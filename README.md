@@ -159,7 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) Trash page: optional pickup time - from that time on the pickup of today leaves the page and the screensaver templates
+- (ticaki) Trash page: optional pickup time - from that time on the pickup of today leaves the page and the screensaver templates; with an empty field an event with a time of its own ends at that time
 - (ticaki) Screensaver: new state `cmd.screenSaver.infoColor` for the color of the own info icon (`#rrggbb` or RGB object)
 - (ticaki) light icon: a user-set on/off color is used instead of the automatic lamp color, theme defaults keep the automatic; a switched-off dimmable lamp shows the off color, a hue lamp without color value no longer loses its icon color
 - (ticaki) popupNotify3 large icon: 32 more icons (garage, gate, arrows, CO2, …) (needs TFT 6.3.0, older TFTs show no icon)

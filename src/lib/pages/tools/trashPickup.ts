@@ -1,6 +1,7 @@
 /**
  * The pickup time of a trash page: from that time on the pickup of today is over, the page and the templates
- * `text.trash.*` show the next dates.
+ * `text.trash.*` show the next dates. Without a pickup time a date with a time of its own (no all-day event) ends at
+ * that time, an all-day date at the end of its day.
  *
  * All times are local times built from the calendar date, so a day with a DST change gets its 23 or 25 hours.
  */
@@ -16,6 +17,8 @@ export interface TrashMessage {
     text1: string;
     /** local midnight of the pickup day in ms - not shown on the page */
     date?: number;
+    /** start of the event in ms, only for an event with a time (no all-day event) - not shown on the page */
+    time?: number;
 }
 
 /** pickup time of a trash page (`pickupTime`, HH:MM) */
@@ -57,37 +60,53 @@ export function trashDay(time: Date | string | number): number {
 }
 
 /**
- * When a pickup is over: at the pickup time of the day, without one at the end of the day.
- *
- * @param date local midnight of the pickup day (ms)
- * @param pickup pickup time
- * @returns ms
+ * @param message one date of a trash page
+ * @returns true when the event has a time of its own (no all-day event)
  */
-export function trashPickupEnd(date: number, pickup: TrashPickupTime | undefined): number {
-    const day = new Date(date);
-    return pickup
-        ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime()
-        : new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+export function trashHasOwnTime(message: TrashMessage): boolean {
+    return typeof message.time === 'number' && Number.isFinite(message.time);
 }
 
 /**
- * The dates the page and the templates `text.trash.*` show: with a pickup time a pickup of today is gone from that
- * time on. Without one nothing changes.
+ * When a pickup is over: at the pickup time of the page, without one at the time of the event, for an all-day
+ * event at the end of the day.
+ *
+ * @param message one date of a trash page
+ * @param pickup pickup time of the page
+ * @returns ms, undefined for a date without day
+ */
+export function trashPickupEnd(message: TrashMessage, pickup: TrashPickupTime | undefined): number | undefined {
+    if (typeof message.date !== 'number' || !Number.isFinite(message.date)) {
+        return undefined;
+    }
+    const day = new Date(message.date);
+    if (pickup) {
+        return new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime();
+    }
+    if (trashHasOwnTime(message)) {
+        return message.time;
+    }
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+}
+
+/**
+ * The dates the page and the templates `text.trash.*` show: a pickup is gone from its end on, see
+ * {@link trashPickupEnd}.
  *
  * @param messages dates of the page
- * @param pickup pickup time
+ * @param pickup pickup time of the page
  * @param now current time (ms)
- * @returns the dates (the same array without a pickup time)
+ * @returns the dates that are not over yet
  */
 export function trashMessagesAfterPickup(
     messages: readonly TrashMessage[],
     pickup: TrashPickupTime | undefined,
     now: number,
-): readonly TrashMessage[] {
-    if (!pickup) {
-        return messages;
-    }
-    return messages.filter(m => typeof m.date !== 'number' || now < trashPickupEnd(m.date, pickup));
+): TrashMessage[] {
+    return messages.filter(m => {
+        const end = trashPickupEnd(m, pickup);
+        return end === undefined || now < end;
+    });
 }
 
 /**

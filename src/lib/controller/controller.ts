@@ -14,6 +14,7 @@ import { getNextTrashRefresh, getTrashDataFromFile, getTrashDataFromState } from
 import {
     nextTrashChangeDelay,
     parseTrashPickupTime,
+    trashHasOwnTime,
     trashMessagesAfterPickup,
     trashPickupEnd,
     type TrashMessage,
@@ -1167,9 +1168,11 @@ export class Controller extends Library.BaseClass {
                     const messages = result.messages;
                     this.trashSource = { ...this.trashSource, [entry.uniqueName]: messages };
                     // a pickup of today is gone from the pickup time on - on the page and in the templates
-                    const shown = [
-                        ...trashMessagesAfterPickup(messages, parseTrashPickupTime(entry.pickupTime), Date.now()),
-                    ];
+                    const shown = trashMessagesAfterPickup(
+                        messages,
+                        parseTrashPickupTime(entry.pickupTime),
+                        Date.now(),
+                    );
                     // a new object: the same one again would not count as a change for the triggers
                     this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
                     trashPagesChanged = true;
@@ -1202,9 +1205,10 @@ export class Controller extends Library.BaseClass {
     }
 
     /**
-     * Brings the trash pages with a pickup time up to the current time without reading the sources again: a pickup
-     * that is over at its pickup time leaves the page and `definition.trashPagesState`. Plans itself for the next
-     * end of a pickup time with the adapter timer.
+     * Brings the trash pages up to the current time without reading the sources again: a pickup that is over at the
+     * pickup time of its page - without one at the time of its event - leaves the page and
+     * `definition.trashPagesState`. Plans itself for the next such end with the adapter timer; all-day events without
+     * a pickup time end at midnight, the daily read of the sources takes care of them.
      */
     async refreshTrashPickups(): Promise<void> {
         if (this.trashPickupTimeout) {
@@ -1223,15 +1227,16 @@ export class Controller extends Library.BaseClass {
             }
             const source = this.trashSource[entry.uniqueName];
             const pickup = parseTrashPickupTime(entry.pickupTime);
-            if (!source || !pickup) {
+            if (!source || (!pickup && !source.some(trashHasOwnTime))) {
                 continue;
             }
             for (const m of source) {
-                if (m.date !== undefined) {
-                    times.push(trashPickupEnd(m.date, pickup));
+                const end = pickup || trashHasOwnTime(m) ? trashPickupEnd(m, pickup) : undefined;
+                if (end !== undefined) {
+                    times.push(end);
                 }
             }
-            const shown = [...trashMessagesAfterPickup(source, pickup, now)];
+            const shown = trashMessagesAfterPickup(source, pickup, now);
             // the list only gets shorter until the next read of the source
             if (shown.length !== (this.trashPages[entry.uniqueName]?.length ?? -1)) {
                 this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };

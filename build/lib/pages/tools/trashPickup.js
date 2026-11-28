@@ -21,6 +21,7 @@ __export(trashPickup_exports, {
   nextTrashChangeDelay: () => nextTrashChangeDelay,
   parseTrashPickupTime: () => parseTrashPickupTime,
   trashDay: () => trashDay,
+  trashHasOwnTime: () => trashHasOwnTime,
   trashMessagesAfterPickup: () => trashMessagesAfterPickup,
   trashPickupEnd: () => trashPickupEnd
 });
@@ -41,15 +42,27 @@ function parseTrashPickupTime(value) {
 function trashDay(time) {
   return new Date(time).setHours(0, 0, 0, 0);
 }
-function trashPickupEnd(date, pickup) {
-  const day = new Date(date);
-  return pickup ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime() : new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+function trashHasOwnTime(message) {
+  return typeof message.time === "number" && Number.isFinite(message.time);
+}
+function trashPickupEnd(message, pickup) {
+  if (typeof message.date !== "number" || !Number.isFinite(message.date)) {
+    return void 0;
+  }
+  const day = new Date(message.date);
+  if (pickup) {
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime();
+  }
+  if (trashHasOwnTime(message)) {
+    return message.time;
+  }
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
 }
 function trashMessagesAfterPickup(messages, pickup, now) {
-  if (!pickup) {
-    return messages;
-  }
-  return messages.filter((m) => typeof m.date !== "number" || now < trashPickupEnd(m.date, pickup));
+  return messages.filter((m) => {
+    const end = trashPickupEnd(m, pickup);
+    return end === void 0 || now < end;
+  });
 }
 function nextTrashChangeDelay(times, now) {
   let next = Infinity;
@@ -65,6 +78,7 @@ function nextTrashChangeDelay(times, now) {
   nextTrashChangeDelay,
   parseTrashPickupTime,
   trashDay,
+  trashHasOwnTime,
   trashMessagesAfterPickup,
   trashPickupEnd
 });

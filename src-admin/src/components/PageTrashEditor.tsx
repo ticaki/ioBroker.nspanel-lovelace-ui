@@ -19,8 +19,11 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
+    IconButton,
+    InputAdornment,
+    Tooltip,
 } from '@mui/material';
-import { Upload as UploadIcon, SearchOutlined as SearchIcon } from '@mui/icons-material';
+import { Upload as UploadIcon, SearchOutlined as SearchIcon, Clear as ClearIcon } from '@mui/icons-material';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import type { IobTheme, ThemeType, ThemeName } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
@@ -106,6 +109,9 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
 
     private renderPickupTime(): React.JSX.Element {
         const { entry } = this.props;
+        const alive = this.state.alive;
+        const value = entry.pickupTime ?? '';
+        const clearLabel = this.getText('trash_pickup_time_clear');
         return (
             <Box sx={{ mb: 2 }}>
                 <TextField
@@ -113,13 +119,33 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                     type="time"
                     autoComplete="off"
                     label={this.getText('trash_pickup_time')}
-                    value={entry.pickupTime ?? ''}
-                    disabled={!this.state.alive}
+                    value={value}
+                    disabled={!alive}
                     onChange={e => {
                         this.handleFieldChange('pickupTime', e.target.value);
                     }}
                     slotProps={{
-                        input: { sx: { backgroundColor: 'transparent', px: 1 } },
+                        input: {
+                            sx: { backgroundColor: 'transparent', px: 1 },
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <Tooltip title={clearLabel}>
+                                        <span>
+                                            <IconButton
+                                                size="small"
+                                                aria-label={clearLabel}
+                                                disabled={!alive || value === ''}
+                                                onClick={() => {
+                                                    this.handleFieldChange('pickupTime', '');
+                                                }}
+                                            >
+                                                <ClearIcon fontSize="small" />
+                                            </IconButton>
+                                        </span>
+                                    </Tooltip>
+                                </InputAdornment>
+                            ),
+                        },
                         inputLabel: { shrink: true },
                     }}
                     helperText={this.getText('trash_pickup_time_help')}
