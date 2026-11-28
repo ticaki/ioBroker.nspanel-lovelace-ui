@@ -40,13 +40,13 @@
   "01 Startup › NSPanel (MQTT) › is offered the startup page, then gets the start page with its items": {
     "nspanel": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
     "web": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
@@ -126,13 +126,13 @@
   "01 Startup › Web panel (WebSocket) › receives the start page as cmd frames and acknowledges every seq": {
     "nspanel": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
     "web": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
@@ -218,7 +218,7 @@
   },
   "02 Navigation › NSPanel › prev → main page": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -241,7 +241,7 @@
   },
   "02 Navigation › NSPanel › up → main page": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "timeout": "timeout~15"
     },
     "web": {},
@@ -328,7 +328,7 @@
   "02 Navigation › Web panel › prev → main page": {
     "nspanel": {},
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -351,7 +351,7 @@
   "02 Navigation › Web panel › up → main page": {
     "nspanel": {},
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "timeout": "timeout~15"
     },
     "states": {
@@ -375,7 +375,7 @@
       "entityUpd": "entityUpd~E2E Entities~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~1?0~{U+E905}~64512~E2E Socket~0~shutter2~1?1~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~text~1?2~{U+E07D}~35921~E2E Battery~54%~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -398,7 +398,7 @@
       "entityUpd": "entityUpd~E2E Entities~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~1?0~{U+E424}~65222~E2E Socket~1~shutter2~1?1~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~text~1?2~{U+E07D}~35921~E2E Battery~54%~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -437,10 +437,10 @@
   },
   "03 Switching › NSPanel, grid page › state false from outside → item shows off again": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -460,10 +460,10 @@
   },
   "03 Switching › NSPanel, grid page › tap with 0 → state false": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -483,10 +483,10 @@
   },
   "03 Switching › NSPanel, grid page › tap → state true, item shows on with another icon color": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -509,7 +509,7 @@
       "entityUpd": "entityUpd~E2E Entities~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~1?0~{U+E905}~64512~E2E Socket~0~shutter2~1?1~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~text~1?2~{U+E07D}~35921~E2E Battery~54%~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -532,7 +532,7 @@
       "entityUpd": "entityUpd~E2E Entities~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~1?0~{U+E424}~65222~E2E Socket~1~shutter2~1?1~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~text~1?2~{U+E07D}~35921~E2E Battery~54%~~~~~~"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E424}~65222~E2E Socket~1~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -632,7 +632,7 @@
   },
   "04 Popups › NSPanel, light popup › close (bExit) → back to the grid": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~42292~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid"
     },
     "web": {},
@@ -701,7 +701,7 @@
       "entityUpdateDetail": "entityUpdateDetail~0?1~{U+E335}~65535~0~20~disable~disable~~~Brightness~disable"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~42292~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -744,7 +744,7 @@
   },
   "04 Popups › NSPanel, shutter popup › close (bExit) → back to the grid": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~42292~E2E Light~0~shutter2~0?2~{U+FD44}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD44}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid"
     },
     "web": {},
@@ -809,7 +809,7 @@
       "entityUpdateDetail": "entityUpdateDetail~0?2~80~~~~{U+E05C}~{U+E4DA}~{U+E044}~enable~enable~enable~~~disable~~~disable~~~disable~shutter~0"
     },
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~42292~E2E Light~0~shutter2~0?2~{U+FD44}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD44}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 80,
@@ -1001,7 +1001,7 @@
   },
   "05 Screensaver ⇄ page › double tap → start page (not the page before), display timeout is sent": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -1046,7 +1046,7 @@
   "06 Screensaver modes › NSPanel › back on a page and into the screensaver again: the switched version stays": {
     "nspanel": {
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~screensaver2~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
       "timeout": "timeout~15",
@@ -1190,7 +1190,7 @@
     "nspanel": {},
     "web": {
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~screensaver2~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
       "timeout": "timeout~15",
@@ -1331,7 +1331,7 @@
   },
   "07 popupNotify3 › NSPanel, TFT 6.0.5 › icon without largeIcon: classic popupNotify with the small icon": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "entityUpdateDetail": "entityUpdateDetail~5~Classic~65504~~~~~~~Text~65535~0~~{U+E739}~65535",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
@@ -1355,7 +1355,7 @@
   },
   "07 popupNotify3 › NSPanel, TFT 6.0.5 › largeIcon on TFT 6.0.5: classic popupNotify": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "entityUpdateDetail": "entityUpdateDetail~5~Old TFT~65504~~~~~~~Text~65535~0~~{U+E739}~65535",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
@@ -1379,7 +1379,7 @@
   },
   "07 popupNotify3 › NSPanel, TFT 6.2.0 › font 0: two lines with CR LF, no buttons; the X (bExit popupNotify3) closes": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "entityUpdateDetail": "entityUpdateDetail~5~{U+E739}~65535~The toilet is occupied right now, please wait a\r\nmoment until it is free again~65535~0~~~~~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
@@ -1403,7 +1403,7 @@
   },
   "07 popupNotify3 › NSPanel, TFT 6.2.0 › icon the panel does not have: popupNotify3 with information-outline": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "entityUpdateDetail": "entityUpdateDetail~5~{U+E2FC}~65535~Light on~65535~3~~~~~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
@@ -1449,7 +1449,7 @@
   },
   "07 popupNotify3 › NSPanel, TFT 6.2.0 › right button (button3): buttonRight state, the popup goes back to the start page": {
     "nspanel": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -1473,7 +1473,7 @@
   "07 popupNotify3 › web panel › largeIcon: popupNotify3, same icons as the panel by default": {
     "nspanel": {},
     "web": {
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "entityUpdateDetail": "entityUpdateDetail~5~{U+E2FC}~65504~Light on~65535~3~~~{U+EE1D}~2016~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
@@ -1871,7 +1871,7 @@
   "08 Screensaver notify (sendTo) › tap on the screensaver › acknowledge to several panels: global by default, a tap removes it on all": {
     "nspanel": {
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "notify": "notify~~",
       "pageType": "pageType~screensaver~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
@@ -1944,7 +1944,7 @@
   "08 Screensaver notify (sendTo) › tap on the screensaver › information: a tap passes to the page, the notification comes back with the screensaver": {
     "nspanel": {
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
-      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~46486~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
+      "entityUpd": "entityUpd~E2E Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~0?0~{U+E905}~64512~E2E Socket~0~light2~0?1~{U+E335}~35921~E2E Light~0~shutter2~0?2~{U+FD43}~63488~E2E Blind~{U+E05C}|{U+E4DA}|{U+E044}|enable|enable|enable~button~0?3~{U+F2A7}~65504~E2E To Sub~1~~~~~~~~~~~~",
       "notify": "notify~Info~stays~65535~65535",
       "pageType": "pageType~screensaver~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",

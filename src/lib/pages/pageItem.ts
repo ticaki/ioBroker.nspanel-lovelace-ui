@@ -404,6 +404,55 @@ export class PageItem extends BaseTriggeredPage {
         return states ? Object.keys(states) : undefined;
     }
 
+    /**
+     * Icon colour of a light. On and off colour decide on their own: a colour the user set for `icon.true` /
+     * `icon.false` is used, a theme default (or no colour) keeps the automatic - lamp colour (hue), colour
+     * temperature (ct) or the theme colour. The on/off state decides on or off, the dimmer only darkens the on
+     * colour (minimum 30).
+     *
+     * @param item data of the light
+     * @param v on/off state, null without one - then the dimmer (> 0) decides, without dimmer the lamp is on
+     * @param dimmer brightness, null without dimmer
+     * @param colorMode colour mode of the lamp
+     * @param rgb colour of the lamp, null without one
+     * @returns the icon colour as decimal RGB565 string
+     */
+    private async getLightIconColor(
+        item: NSPanel.PageItemLightDataItems['data'],
+        v: boolean | null,
+        dimmer: number | null,
+        colorMode: 'ct' | 'hue' | 'none',
+        rgb: RGB | null,
+    ): Promise<string> {
+        const isOn = v ?? (dimmer != null ? dimmer > 0 : true);
+        if (!isOn) {
+            const offColor = item.icon?.false?.color;
+            const userOff = offColor && !offColor.isThemeDefault ? await offColor.getRGBValue() : null;
+            return userOff
+                ? String(Color.rgb_dec565(userOff))
+                : await tools.getIconEntryColor(item.icon, false, Color.Yellow);
+        }
+        const brightness = dimmer != null ? (dimmer > 30 ? dimmer : 30) : true;
+        const onColor = item.icon?.true?.color;
+        const userOn = onColor && !onColor.isThemeDefault ? await onColor.getRGBValue() : null;
+        if (userOn) {
+            return await tools.GetIconColor(userOn, brightness);
+        }
+        if (colorMode === 'hue' && rgb) {
+            return await tools.GetIconColor(rgb, brightness);
+        }
+        if (colorMode === 'ct') {
+            const ct = await tools.getTemperaturColorFromValue(item.ct, dimmer ?? 100);
+            if (ct) {
+                return ct;
+            }
+        }
+        if (dimmer != null) {
+            return await tools.GetIconColor((onColor && (await onColor.getRGBValue())) ?? Color.Yellow, brightness);
+        }
+        return await tools.getIconEntryColor(item.icon, true, Color.Yellow);
+    }
+
     async getPageItemPayload(skipEnabledCheck: boolean = false): Promise<string> {
         await this.controller.statesControler.activateTrigger(this);
         this.lastPopupType = undefined;
@@ -479,23 +528,7 @@ export class PageItem extends BaseTriggeredPage {
                             }
                         }
 
-                        const iconColor =
-                            dimmer != null
-                                ? item.icon?.true?.color
-                                    ? await item.icon.true.color.getRGBValue()
-                                    : Color.Yellow
-                                : null;
-                        message.iconColor =
-                            (colorMode === 'hue'
-                                ? await tools.GetIconColor(
-                                      rgb ?? undefined,
-                                      dimmer != null ? (dimmer > 30 ? dimmer : 30) : v,
-                                  )
-                                : await tools.getTemperaturColorFromValue(item.ct, dimmer ?? 100)) ??
-                            (iconColor
-                                ? await tools.GetIconColor(iconColor, dimmer != null ? (dimmer > 30 ? dimmer : 30) : v)
-                                : await tools.getIconEntryColor(item.icon, dimmer ?? v, Color.Yellow)) ??
-                            '';
+                        message.iconColor = await this.getLightIconColor(item, v, dimmer, colorMode, rgb);
                         if (v) {
                             message.optionalValue = '1';
                         } else {

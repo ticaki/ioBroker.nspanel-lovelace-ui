@@ -53,6 +53,11 @@ export class Dataitem extends BaseClass {
     #tokenWarned = false;
     private _writeable: boolean = false;
     /**
+     * The constant was a theme placeholder (`default.color.from.start.<name>`) - a standard colour, not one the user
+     * set. The placeholder itself is replaced by the theme colour in the constructor.
+     */
+    readonly isThemeDefault: boolean;
+    /**
      * Call isValidAndInit() after constructor and check return value - if false, this object is not configured correctly.
      *
      * @param adapter this of adapter
@@ -65,6 +70,7 @@ export class Dataitem extends BaseClass {
         this.options = options;
         this.stateDB = db;
         this.parent = parent;
+        this.isThemeDefault = Color.isThemePlaceholder(options.type === 'const' ? options.constVal : undefined);
         switch (this.options.type) {
             case 'const': {
                 if (this.options.constVal === '///timeString') {
