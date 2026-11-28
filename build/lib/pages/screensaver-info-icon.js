@@ -25,6 +25,7 @@ __export(screensaver_info_icon_exports, {
   SCREENSAVER_INFO_ICON_ID: () => SCREENSAVER_INFO_ICON_ID,
   SCREENSAVER_INFO_ICON_TEXTS: () => SCREENSAVER_INFO_ICON_TEXTS,
   SCREENSAVER_INFO_NOTIFY_ID: () => SCREENSAVER_INFO_NOTIFY_ID,
+  screensaverInfoColor: () => screensaverInfoColor,
   screensaverInfoFont: () => import_screensaver_info_font.screensaverInfoFont,
   screensaverInfoNotification: () => screensaverInfoNotification,
   screensaverInfoText: () => screensaverInfoText
@@ -43,6 +44,34 @@ const SCREENSAVER_INFO_ICON_TEXTS = {
   "cog-refresh-outline": "screensaver_info_dev_firmware",
   "wrench-clock": "screensaver_info_firmware_update"
 };
+function isColorChannel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 255;
+}
+function screensaverInfoColor(value) {
+  let color = value;
+  if (typeof color === "string") {
+    const text = color.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(text)) {
+      return {
+        r: parseInt(text.substring(1, 3), 16),
+        g: parseInt(text.substring(3, 5), 16),
+        b: parseInt(text.substring(5, 7), 16)
+      };
+    }
+    if (!text.startsWith("{")) {
+      return void 0;
+    }
+    try {
+      color = JSON.parse(text);
+    } catch {
+      return void 0;
+    }
+  }
+  if (typeof color === "object" && color !== null && "r" in color && "g" in color && "b" in color && isColorChannel(color.r) && isColorChannel(color.g) && isColorChannel(color.b)) {
+    return { r: color.r, g: color.g, b: color.b };
+  }
+  return void 0;
+}
 const POPUP_NOTIFY_TEXT_WIDTH = {
   eu: { text: 397, withIcon: 285 },
   "us-l": { text: 397, withIcon: 285 },
@@ -88,6 +117,7 @@ function screensaverInfoNotification(popup) {
   SCREENSAVER_INFO_ICON_ID,
   SCREENSAVER_INFO_ICON_TEXTS,
   SCREENSAVER_INFO_NOTIFY_ID,
+  screensaverInfoColor,
   screensaverInfoFont,
   screensaverInfoNotification,
   screensaverInfoText

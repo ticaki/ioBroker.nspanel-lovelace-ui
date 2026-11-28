@@ -525,6 +525,19 @@ const genericStateObjects = {
             },
             native: {}
           },
+          infoColor: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "StateObjects.screenSaver.infoColor",
+              type: "string",
+              role: "level.color.rgb",
+              read: true,
+              write: true,
+              def: ""
+            },
+            native: {}
+          },
           clockBlink: {
             _id: "",
             type: "state",

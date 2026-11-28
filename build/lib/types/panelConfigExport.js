@@ -54,6 +54,7 @@ const panelSettingStates = [
   { id: "screenSaver.infoIcon", type: "string" },
   { id: "screenSaver.infoText", type: "string" },
   { id: "screenSaver.infoTextFont", type: "number" },
+  { id: "screenSaver.infoColor", type: "string" },
   { id: "dim.standby", type: "number" },
   { id: "dim.active", type: "number" },
   { id: "dim.dayMode", type: "boolean" },

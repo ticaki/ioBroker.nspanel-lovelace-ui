@@ -1099,6 +1099,14 @@ export class Panel extends BaseClass {
             definition.genericStateObjects.panel.panels.cmd.screenSaver.infoTextFont,
         );
 
+        state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.infoColor`);
+        const infoColor = this.screenSaver?.setInfoColor(state?.val);
+        await this.library.writedp(
+            `panels.${this.name}.cmd.screenSaver.infoColor`,
+            infoColor ?? '',
+            definition.genericStateObjects.panel.panels.cmd.screenSaver.infoColor,
+        );
+
         state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.clockBlink`);
         if (state && state.val != null && this.screenSaver) {
             this.screenSaver.clockBlink = !!state.val;
@@ -1858,6 +1866,14 @@ export class Panel extends BaseClass {
                     if (state && this.screenSaver) {
                         const font = this.screenSaver.setInfoTextFont(state.val);
                         await this.library.writedp(`panels.${this.name}.cmd.screenSaver.infoTextFont`, font);
+                    }
+                    break;
+                }
+                case 'screenSaver.infoColor': {
+                    // empty or invalid: the default color, acknowledged with the color used
+                    if (state && this.screenSaver) {
+                        const color = this.screenSaver.setInfoColor(state.val);
+                        await this.library.writedp(`panels.${this.name}.cmd.screenSaver.infoColor`, color);
                     }
                     break;
                 }

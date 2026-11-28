@@ -5,13 +5,9 @@ import iCal from 'node-ical';
 import { type AdapterClassDefinition } from '../../controller/library';
 import type { TrashItem } from '../../types/adminShareConfig';
 import { normalizeTrashItems } from '../../types/adminShareConfig';
+import { trashDay, type TrashMessage } from './trashPickup';
 
-interface ItemObject {
-    icon: string;
-    color: { r: number; g: number; b: number };
-    text: string;
-    text1: string;
-}
+type ItemObject = TrashMessage;
 
 type TrashEntry = {
     trashFile: string;
@@ -211,5 +207,7 @@ function getTrashItem(event: Partial<VEvent>, countItems: number, items: TrashIt
         color: Color.ConvertHexToRgb(iconColor),
         text: customTrash && customTrash !== '' ? customTrash : trashType,
         text1: eventDatum,
+        // the real day for the pickup time, the page shows text1
+        date: trashDay(eventStartdatum),
     };
 }

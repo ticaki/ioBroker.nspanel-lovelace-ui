@@ -104,6 +104,31 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
         return this.props.getText(key);
     }
 
+    private renderPickupTime(): React.JSX.Element {
+        const { entry } = this.props;
+        return (
+            <Box sx={{ mb: 2 }}>
+                <TextField
+                    variant="standard"
+                    type="time"
+                    autoComplete="off"
+                    label={this.getText('trash_pickup_time')}
+                    value={entry.pickupTime ?? ''}
+                    disabled={!this.state.alive}
+                    onChange={e => {
+                        this.handleFieldChange('pickupTime', e.target.value);
+                    }}
+                    slotProps={{
+                        input: { sx: { backgroundColor: 'transparent', px: 1 } },
+                        inputLabel: { shrink: true },
+                    }}
+                    helperText={this.getText('trash_pickup_time_help')}
+                    sx={{ minWidth: 260 }}
+                />
+            </Box>
+        );
+    }
+
     private handleFieldChange(field: keyof TrashEntry, value: any): void {
         const updated = { ...this.props.entry, [field]: value };
         this.props.onEntryChange(updated);
@@ -632,6 +657,9 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                         )}
                     </Box>
                 )}
+
+                {/* pickup time */}
+                {this.renderPickupTime()}
 
                 {/* Trash entry fields (color, icon, trash name, custom name) */}
                 <Box sx={{ mb: 2 }}>

@@ -36,6 +36,7 @@ module.exports = __toCommonJS(pageTrash_exports);
 var import_Color = require("../../const/Color");
 var import_node_ical = __toESM(require("node-ical"));
 var import_adminShareConfig = require("../../types/adminShareConfig");
+var import_trashPickup = require("./trashPickup");
 function getNextTrashRefresh(now) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 1, 0, 0);
   return today.getTime() > now.getTime() ? today : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0, 0);
@@ -168,7 +169,9 @@ function getTrashItem(event, countItems, items) {
     icon,
     color: import_Color.Color.ConvertHexToRgb(iconColor),
     text: customTrash && customTrash !== "" ? customTrash : trashType,
-    text1: eventDatum
+    text1: eventDatum,
+    // the real day for the pickup time, the page shows text1
+    date: (0, import_trashPickup.trashDay)(eventStartdatum)
   };
 }
 // Annotate the CommonJS export names for ESM import in node:

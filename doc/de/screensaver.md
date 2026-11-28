@@ -688,9 +688,10 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 |---|---|
 | **`panels.<Panel>.cmd.screenSaver.infoIcon`** | Das eigene Symbol (Text, beschreibbar). Erwartet wird der **Name eines Material Design Icons** – die Auswahlliste des Datenpunkts bietet neun gängige an: leer für *kein Symbol*, `clock-alert-outline`, `weather-sunny-alert`, `bell-ring-outline`, `calendar-alert`, `alarm`, `information-outline`, `alert-circle-outline` und `alert-circle`. Die Liste ist nur eine Hilfe, jeder andere Icon-Name wird genauso angenommen. **Einen Namen, den der Adapter nicht kennt, reicht er unverändert ans Panel durch** – dort steht dann dieser Text neben der Uhrzeit, im Log nur eine Zeile der Stufe *debug*. Leer bedeutet kein Symbol; ein Tipp auf die Stelle tut dann nichts. |
 | **`panels.<Panel>.cmd.screenSaver.infoTextFont`** | Schrift des Textes zum eigenen Infoicon (Zahl, beschreibbar): `0` 24 px, `1` 32 px (nur westeuropäische Zeichen), `2` 32 px, `3` 48 px (nur westeuropäische Zeichen), `4` 80 px fett (nur westeuropäische Zeichen), `5` 128 px fett (nur ASCII). Leer oder ein anderer Wert ergibt `2`; der Adapter bestätigt den Datenpunkt mit der verwendeten Schrift. Gilt nur für `infoText` – die Texte des Adapters (Timer, Firmware) stehen immer in Schrift `2`. |
+| **`panels.<Panel>.cmd.screenSaver.infoColor`** | Farbe des eigenen Infoicons (Text, beschreibbar): `#rrggbb` oder ein RGB-Objekt `{"r":255,"g":0,"b":0}`. Leer oder ungültig ergibt die Standardfarbe; der Adapter bestätigt den Datenpunkt mit der verwendeten Farbe als `#rrggbb` (leer = Standard). Gilt nur, solange das eigene Symbol angezeigt wird – ein laufender, pausierter oder abgelaufener Timer färbt das Infoicon weiter orange bzw. rot. |
 
 - **Bei Standby-Helligkeit 0 weckt der erste Tipp nur auf**, wie bei den Indikatoren: kein Popup, kein State. Erst der zweite Tipp wirkt.
-- `cmd.screenSaver.infoText` und `cmd.screenSaver.infoTextFont` werden beim [Export und Import](panelConfigTransfer) zusammen mit dem Infoicon übertragen.
+- `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` und `cmd.screenSaver.infoColor` werden beim [Export und Import](panelConfigTransfer) zusammen mit dem Infoicon übertragen.
 
 ## Fallstricke
 

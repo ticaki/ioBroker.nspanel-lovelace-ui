@@ -346,6 +346,8 @@ declare global {
                     iconColor: string;
                     icon: string;
                 }[];
+                /** pickup time HH:MM, empty = end of the day */
+                pickupTime?: string;
                 hidden?: boolean;
                 alwaysOn?: 'none' | 'always' | 'action' | 'ignore';
                 uniqueName: string;

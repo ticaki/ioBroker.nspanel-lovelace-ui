@@ -319,6 +319,7 @@ export const panelSettingDefaults: Readonly<Record<string, PanelSettingValue>> =
     'screenSaver.infoIcon': '',
     'screenSaver.infoText': '',
     'screenSaver.infoTextFont': SCREENSAVER_INFO_FONT_DEFAULT,
+    'screenSaver.infoColor': '',
     'dim.standby': 15,
     'dim.active': 80,
     'dim.dayMode': true,

@@ -18,6 +18,7 @@ import type { IClientPublishOptions } from 'mqtt';
 import {
     SCREENSAVER_CLOCK_BLINK_MIN_VERSION,
     SCREENSAVER_INFO_ICON_TEXTS,
+    screensaverInfoColor,
     screensaverInfoFont,
     screensaverInfoNotification,
     SCREENSAVER_INFO_FONT_DEFAULT,
@@ -253,6 +254,8 @@ export class Screensaver extends Page {
     public infoText: string = '';
     /** font of {@link infoText} in the popup (`cmd.screenSaver.infoTextFont`), see {@link screensaverInfoFont} */
     private _infoTextFont: ScreensaverInfoFont = SCREENSAVER_INFO_FONT_DEFAULT;
+    /** color of the icon of the user (`cmd.screenSaver.infoColor`), undefined: `Color.fgTimeAdd` */
+    private _infoColor: RGB | undefined = undefined;
     /** the clock blinks red/white (`cmd.screenSaver.clockBlink`), see {@link sendsClockBlink} */
     private _clockBlink: boolean = false;
     /** the info icon of the last `time~`, undefined: none */
@@ -327,6 +330,8 @@ export class Screensaver extends Page {
     private colorTimerStatus: TimerStatus = 'off';
     /** the last `color~` was for a shown timer */
     private colorTimerShown: boolean = false;
+    /** color of the info icon (tTimeAdd) of the last `color~`, -1 = none sent yet */
+    private colorTimeAdd: number = -1;
     /** the HMI drops `color~` while a notification is shown */
     private colorsDropped: boolean = false;
     /** the HMI drops `weatherUpdate` while a notification is shown */
@@ -1749,6 +1754,7 @@ export class Screensaver extends Page {
         const colorPayload = this.colorPayload();
         this.colorTimerStatus = this.timerSelection?.status ?? 'off';
         this.colorTimerShown = this.isTimerShown();
+        this.colorTimeAdd = Color.rgb_dec565(this.timeAddColor());
         if (this.sendIfChanged('color', colorPayload)) {
             this.colorsDropped = this.dropsValues();
         }
@@ -1789,7 +1795,8 @@ export class Screensaver extends Page {
     }
 
     /**
-     * @returns color of the info icon: the timer overrides it as long as it is active
+     * @returns color of the info icon: the timer overrides it as long as it is active, the icon of the user has
+     * the color of `cmd.screenSaver.infoColor`
      */
     private timeAddColor(): RGB {
         switch (this.timerSelection?.status) {
@@ -1799,7 +1806,7 @@ export class Screensaver extends Page {
             case 'expired':
                 return Color.Red;
             default:
-                return Color.fgTimeAdd as RGB;
+                return (this.shownInfoIcon?.user && this._infoColor) || (Color.fgTimeAdd as RGB);
         }
     }
 
@@ -1963,9 +1970,10 @@ export class Screensaver extends Page {
         // time and icon get their color from color~, only sent when it changes: with the same background the HMI just
         // sets the font colors of its elements, the page is not drawn again
         const colorsChanged =
-            !!this.clockTimer &&
             this.visibility &&
-            (this.colorTimerStatus !== timer.status || this.colorTimerShown !== showTimer);
+            ((!!this.clockTimer && (this.colorTimerStatus !== timer.status || this.colorTimerShown !== showTimer)) ||
+                // e.g. the color of the icon of the user (-1: the page sends color~ when it is drawn)
+                (this.colorTimeAdd !== -1 && this.colorTimeAdd !== Color.rgb_dec565(this.timeAddColor())));
         const payload = `time~${text}${icon}`;
         this.scheduleTimerTick(timer);
         // the way to the clock: first the color, no moment of an orange or red clock
@@ -2077,6 +2085,19 @@ export class Screensaver extends Page {
     setInfoTextFont(value: unknown): ScreensaverInfoFont {
         this._infoTextFont = screensaverInfoFont(value);
         return this._infoTextFont;
+    }
+
+    /**
+     * Sets the color of the icon of the user from `cmd.screenSaver.infoColor`: a visible screensaver gets a new
+     * `color~` when the color of the shown icon changes.
+     *
+     * @param value value of the state: `#rrggbb` or an RGB object, anything else gives `Color.fgTimeAdd`
+     * @returns the color used as `#rrggbb`, empty for the default color
+     */
+    setInfoColor(value: unknown): string {
+        this._infoColor = screensaverInfoColor(value);
+        void this.HandleTime();
+        return this._infoColor ? Color.ConvertRGBtoHex(this._infoColor.r, this._infoColor.g, this._infoColor.b) : '';
     }
 
     /**

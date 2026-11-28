@@ -11,6 +11,13 @@ import { Color } from '../const/Color';
 import { PageAlarm, PinLock } from '../pages/pageAlarm';
 import type { AlarmStates, PagePopupDataDetails } from '../types/pages';
 import { getNextTrashRefresh, getTrashDataFromFile, getTrashDataFromState } from '../pages/tools/pageTrash';
+import {
+    nextTrashChangeDelay,
+    parseTrashPickupTime,
+    trashMessagesAfterPickup,
+    trashPickupEnd,
+    type TrashMessage,
+} from '../pages/tools/trashPickup';
 import * as definition from '../const/definition';
 import * as adminShareConfig from '../types/adminShareConfig';
 import type { PanelChannel } from '../classes/panel-channel';
@@ -39,10 +46,14 @@ export class Controller extends Library.BaseClass {
     private dateUpdateTimeout: ioBroker.Timeout | undefined;
     private dailyIntervalTimeout: ioBroker.Interval | undefined;
     private trashRefreshTimeout: ioBroker.Timeout | undefined;
+    /** next end of a pickup time of a trash page, see {@link refreshTrashPickups} */
+    private trashPickupTimeout: ioBroker.Timeout | undefined;
     /** PIN lockout of alarm pages with shared status, key = page name */
     private globalPinLocks = new Map<string, PinLock>();
     /** dates of all trash pages by unique id, the value of `definition.trashPagesState` */
     private trashPages: Record<string, unknown[]> = {};
+    /** dates of all trash pages by unique id as the source delivered them, before the pickup time */
+    private trashSource: Record<string, TrashMessage[]> = {};
     private dataCache: Record<string, { time: number; data: any }> = {};
     private options: ControllerOptions;
     public globalPanelInfo: {
@@ -809,6 +820,10 @@ export class Controller extends Library.BaseClass {
         if (this.trashRefreshTimeout) {
             this.adapter.clearTimeout(this.trashRefreshTimeout);
         }
+        if (this.trashPickupTimeout) {
+            this.adapter.clearTimeout(this.trashPickupTimeout);
+            this.trashPickupTimeout = undefined;
+        }
         for (const lock of this.globalPinLocks.values()) {
             lock.clear();
         }
@@ -1117,7 +1132,7 @@ export class Controller extends Library.BaseClass {
                 try {
                     const state = entry.trashState || '';
 
-                    let result: { messages: unknown[]; error?: unknown };
+                    let result: { messages: TrashMessage[]; error?: unknown };
                     if (entry.trashImport) {
                         if (!state) {
                             this.log.warn(`No trash state defined for entry: ${entry.uniqueName}`);
@@ -1149,8 +1164,14 @@ export class Controller extends Library.BaseClass {
                         continue;
                     }
 
+                    const messages = result.messages;
+                    this.trashSource = { ...this.trashSource, [entry.uniqueName]: messages };
+                    // a pickup of today is gone from the pickup time on - on the page and in the templates
+                    const shown = [
+                        ...trashMessagesAfterPickup(messages, parseTrashPickupTime(entry.pickupTime), Date.now()),
+                    ];
                     // a new object: the same one again would not count as a change for the triggers
-                    this.trashPages = { ...this.trashPages, [entry.uniqueName]: result.messages };
+                    this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
                     trashPagesChanged = true;
 
                     if (init) {
@@ -1163,14 +1184,10 @@ export class Controller extends Library.BaseClass {
                         this.log.debug(`Set InternalState for ///pageTrash_${entry.uniqueName}`);
                         await this.adapter.delay(10);
                     }
-                    await this.statesControler.setInternalState(
-                        `///pageTrash_${entry.uniqueName}`,
-                        result.messages,
-                        false,
-                    );
+                    await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);
 
-                    this.log.debug(`count of trash messages : ${result.messages.length}`);
-                    this.log.debug(`Trash message for entry ${entry.uniqueName}: ${JSON.stringify(result.messages)}`);
+                    this.log.debug(`count of trash messages : ${shown.length}`);
+                    this.log.debug(`Trash message for entry ${entry.uniqueName}: ${JSON.stringify(shown)}`);
                 } catch (error: any) {
                     this.log.error(`Error processing trash entry ${entry.uniqueName}: ${error.message}`);
                 }
@@ -1178,8 +1195,62 @@ export class Controller extends Library.BaseClass {
             if (trashPagesChanged) {
                 await this.statesControler.setInternalState(definition.trashPagesState, this.trashPages, false);
             }
+            await this.refreshTrashPickups();
         } catch (error: any) {
             this.log.error(`getTrashDaten error: ${error.message}`);
+        }
+    }
+
+    /**
+     * Brings the trash pages with a pickup time up to the current time without reading the sources again: a pickup
+     * that is over at its pickup time leaves the page and `definition.trashPagesState`. Plans itself for the next
+     * end of a pickup time with the adapter timer.
+     */
+    async refreshTrashPickups(): Promise<void> {
+        if (this.trashPickupTimeout) {
+            this.adapter.clearTimeout(this.trashPickupTimeout);
+            this.trashPickupTimeout = undefined;
+        }
+        if (this.unload || this.adapter.unload) {
+            return;
+        }
+        const now = Date.now();
+        const times: number[] = [];
+        let changed = false;
+        for (const entry of this.adapter.config.pageConfig ?? []) {
+            if (entry.card !== 'cardTrash') {
+                continue;
+            }
+            const source = this.trashSource[entry.uniqueName];
+            const pickup = parseTrashPickupTime(entry.pickupTime);
+            if (!source || !pickup) {
+                continue;
+            }
+            for (const m of source) {
+                if (m.date !== undefined) {
+                    times.push(trashPickupEnd(m.date, pickup));
+                }
+            }
+            const shown = [...trashMessagesAfterPickup(source, pickup, now)];
+            // the list only gets shorter until the next read of the source
+            if (shown.length !== (this.trashPages[entry.uniqueName]?.length ?? -1)) {
+                this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
+                changed = true;
+                await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);
+            }
+        }
+        if (changed) {
+            await this.statesControler.setInternalState(definition.trashPagesState, this.trashPages, false);
+        }
+        const delay = nextTrashChangeDelay(times, now);
+        if (delay !== undefined && !this.unload && !this.adapter.unload) {
+            // a little later: the timer must not run a moment before the change
+            this.trashPickupTimeout = this.adapter.setTimeout(() => {
+                this.trashPickupTimeout = undefined;
+                this.refreshTrashPickups().catch((e: unknown) =>
+                    this.log.error(`Trash pickup update failed: ${e instanceof Error ? e.message : String(e)}`),
+                );
+            }, delay + 500);
         }
     }
 }

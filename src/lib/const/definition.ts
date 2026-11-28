@@ -60,6 +60,7 @@ export const genericStateObjects: {
                     infoIcon: ioBroker.StateObject;
                     infoText: ioBroker.StateObject;
                     infoTextFont: ioBroker.StateObject;
+                    infoColor: ioBroker.StateObject;
                     clockBlink: ioBroker.StateObject;
                     timeout: ioBroker.StateObject;
                     doubleClick: ioBroker.StateObject;
@@ -592,6 +593,19 @@ export const genericStateObjects: {
                             max: 5,
                             step: 1,
                             states: { ...SCREENSAVER_INFO_FONT_STATES },
+                        },
+                        native: {},
+                    },
+                    infoColor: {
+                        _id: '',
+                        type: 'state',
+                        common: {
+                            name: 'StateObjects.screenSaver.infoColor',
+                            type: 'string',
+                            role: 'level.color.rgb',
+                            read: true,
+                            write: true,
+                            def: '',
                         },
                         native: {},
                     },

@@ -1,0 +1,71 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var trashPickup_exports = {};
+__export(trashPickup_exports, {
+  nextTrashChangeDelay: () => nextTrashChangeDelay,
+  parseTrashPickupTime: () => parseTrashPickupTime,
+  trashDay: () => trashDay,
+  trashMessagesAfterPickup: () => trashMessagesAfterPickup,
+  trashPickupEnd: () => trashPickupEnd
+});
+module.exports = __toCommonJS(trashPickup_exports);
+const maxTimerDelay = 2147483647;
+function parseTrashPickupTime(value) {
+  if (typeof value !== "string") {
+    return void 0;
+  }
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) {
+    return void 0;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  return hours < 24 && minutes < 60 ? { hours, minutes } : void 0;
+}
+function trashDay(time) {
+  return new Date(time).setHours(0, 0, 0, 0);
+}
+function trashPickupEnd(date, pickup) {
+  const day = new Date(date);
+  return pickup ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime() : new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+}
+function trashMessagesAfterPickup(messages, pickup, now) {
+  if (!pickup) {
+    return messages;
+  }
+  return messages.filter((m) => typeof m.date !== "number" || now < trashPickupEnd(m.date, pickup));
+}
+function nextTrashChangeDelay(times, now) {
+  let next = Infinity;
+  for (const t of times) {
+    if (t > now && t < next) {
+      next = t;
+    }
+  }
+  return Number.isFinite(next) ? Math.min(next - now, maxTimerDelay) : void 0;
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  nextTrashChangeDelay,
+  parseTrashPickupTime,
+  trashDay,
+  trashMessagesAfterPickup,
+  trashPickupEnd
+});
+//# sourceMappingURL=trashPickup.js.map

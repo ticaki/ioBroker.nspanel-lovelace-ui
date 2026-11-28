@@ -688,9 +688,10 @@ The info icon next to the clock can be tapped with the **TFT 6.2.0** – also in
 |---|---|
 | **`panels.<panel>.cmd.screenSaver.infoIcon`** | Your own icon (text, writable). Expected is the **name of a Material Design icon** – the value list of the datapoint offers nine common ones: empty for *no icon*, `clock-alert-outline`, `weather-sunny-alert`, `bell-ring-outline`, `calendar-alert`, `alarm`, `information-outline`, `alert-circle-outline` and `alert-circle`. The list is only a help, any other icon name is accepted just as well. **A name the adapter does not know is passed on to the panel unchanged** – that text then stands next to the clock, with only a *debug* line in the log. Empty means no icon; tapping the spot then does nothing. |
 | **`panels.<panel>.cmd.screenSaver.infoTextFont`** | Font of the text of the own info icon (number, writable): `0` 24 px, `1` 32 px (Western European characters only), `2` 32 px, `3` 48 px (Western European characters only), `4` 80 px bold (Western European characters only), `5` 128 px bold (ASCII only). Empty or any other value gives `2`; the adapter acknowledges the datapoint with the font used. Applies to `infoText` only – the texts of the adapter (timer, firmware) always use font `2`. |
+| **`panels.<panel>.cmd.screenSaver.infoColor`** | Color of the own info icon (text, writable): `#rrggbb` or an RGB object `{"r":255,"g":0,"b":0}`. Empty or invalid gives the default color; the adapter acknowledges the datapoint with the color used as `#rrggbb` (empty = default). Applies only while the own icon is shown – a running, paused or expired timer still colors the info icon orange or red. |
 
 - **With standby brightness 0 the first tap only wakes the display**, as with the indicators: no popup, no state. Only the second tap works.
-- `cmd.screenSaver.infoText` and `cmd.screenSaver.infoTextFont` are transferred together with the info icon by [export and import](panelConfigTransfer).
+- `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` and `cmd.screenSaver.infoColor` are transferred together with the info icon by [export and import](panelConfigTransfer).
 
 ## Pitfalls
 
