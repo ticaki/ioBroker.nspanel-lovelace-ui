@@ -125,3 +125,41 @@ export function nextTrashChangeDelay(times: readonly number[], now: number): num
     }
     return Number.isFinite(next) ? Math.min(next - now, maxTimerDelay) : undefined;
 }
+
+/** most dates of a trash page that can be written to the states `trash.<page>.<n>` */
+export const TRASH_STATE_COUNT_MAX = 5;
+
+/**
+ * The number of dates written to the states `trash.<page>.<n>` (`stateCount`).
+ *
+ * @param value configured value
+ * @returns 0 (off) to {@link TRASH_STATE_COUNT_MAX}
+ */
+export function parseTrashStateCount(value: unknown): number {
+    const count = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return typeof count === 'number' && Number.isInteger(count) && count > 0
+        ? Math.min(count, TRASH_STATE_COUNT_MAX)
+        : 0;
+}
+
+/**
+ * The time of a pickup for the state `trash.<page>.<n>.date`: the day at the pickup time of the page, without one
+ * the time of the event, for an all-day event 00:00 of the day.
+ *
+ * @param message one date of a trash page
+ * @param pickup pickup time of the page
+ * @returns ms, 0 for a date without day
+ */
+export function trashPickupDate(message: TrashMessage, pickup: TrashPickupTime | undefined): number {
+    if (typeof message.date !== 'number' || !Number.isFinite(message.date)) {
+        return 0;
+    }
+    if (pickup) {
+        const day = new Date(message.date);
+        return new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime();
+    }
+    if (typeof message.time === 'number' && Number.isFinite(message.time)) {
+        return message.time;
+    }
+    return message.date;
+}

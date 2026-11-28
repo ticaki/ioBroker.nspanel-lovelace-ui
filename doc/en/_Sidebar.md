@@ -59,6 +59,7 @@
 - [Alias table](ALIAS)  
 - [Color themes](colorTheme)  
 - [PanelStatusBadge (component)](PanelStatusBadge)  
+- [Example scripts](exampleScripts)  
 
 **Developer**  
 - [Test environment](Testumgebung)  

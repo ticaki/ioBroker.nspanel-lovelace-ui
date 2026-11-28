@@ -33,6 +33,9 @@ import type { TrashEntry, TrashItem } from '../../../src/lib/types/adminShareCon
 import { isMainPageEntry, normalizeTrashItems } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
 
+/** choices of `stateCount`: 0 = off, up to 5 dates as states */
+const TRASH_STATE_COUNTS = [0, 1, 2, 3, 4, 5] as const;
+
 /** Datalist id and swatches offered by the browser's native color picker: yellow, brown, blue, dark gray, green. */
 const TRASH_COLOR_PRESETS_ID = 'trash-color-presets';
 const TRASH_COLOR_PRESETS: readonly string[] = ['#ffff00', '#8b4513', '#0050ff', '#404040', '#00a000'];
@@ -112,8 +115,9 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
         const alive = this.state.alive;
         const value = entry.pickupTime ?? '';
         const clearLabel = this.getText('trash_pickup_time_clear');
+        const stateCount = typeof entry.stateCount === 'number' ? entry.stateCount : 0;
         return (
-            <Box sx={{ mb: 2 }}>
+            <Box sx={{ mb: 2, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <TextField
                     variant="standard"
                     type="time"
@@ -127,30 +131,55 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                     slotProps={{
                         input: {
                             sx: { backgroundColor: 'transparent', px: 1 },
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <Tooltip title={clearLabel}>
-                                        <span>
+                            endAdornment:
+                                value !== '' && alive ? (
+                                    <InputAdornment position="end">
+                                        <Tooltip title={clearLabel}>
                                             <IconButton
                                                 size="small"
                                                 aria-label={clearLabel}
-                                                disabled={!alive || value === ''}
                                                 onClick={() => {
                                                     this.handleFieldChange('pickupTime', '');
+                                                }}
+                                                sx={{
+                                                    p: 0,
+                                                    opacity: 0.4,
+                                                    '&:hover': { opacity: 1, backgroundColor: 'transparent' },
                                                 }}
                                             >
                                                 <ClearIcon fontSize="small" />
                                             </IconButton>
-                                        </span>
-                                    </Tooltip>
-                                </InputAdornment>
-                            ),
+                                        </Tooltip>
+                                    </InputAdornment>
+                                ) : undefined,
                         },
                         inputLabel: { shrink: true },
                     }}
                     helperText={this.getText('trash_pickup_time_help')}
-                    sx={{ minWidth: 260 }}
+                    sx={{ flex: 1, minWidth: 260 }}
                 />
+                <TextField
+                    select
+                    variant="standard"
+                    label={this.getText('trash_state_count')}
+                    value={stateCount}
+                    disabled={!alive}
+                    onChange={e => {
+                        this.handleFieldChange('stateCount', Number(e.target.value));
+                    }}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    helperText={this.getText('trash_state_count_help')}
+                    sx={{ flex: 1, minWidth: 260 }}
+                >
+                    {TRASH_STATE_COUNTS.map(n => (
+                        <MenuItem
+                            key={n}
+                            value={n}
+                        >
+                            {n === 0 ? this.getText('trash_state_count_off') : String(n)}
+                        </MenuItem>
+                    ))}
+                </TextField>
             </Box>
         );
     }

@@ -18,11 +18,14 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var trashPickup_exports = {};
 __export(trashPickup_exports, {
+  TRASH_STATE_COUNT_MAX: () => TRASH_STATE_COUNT_MAX,
   nextTrashChangeDelay: () => nextTrashChangeDelay,
   parseTrashPickupTime: () => parseTrashPickupTime,
+  parseTrashStateCount: () => parseTrashStateCount,
   trashDay: () => trashDay,
   trashHasOwnTime: () => trashHasOwnTime,
   trashMessagesAfterPickup: () => trashMessagesAfterPickup,
+  trashPickupDate: () => trashPickupDate,
   trashPickupEnd: () => trashPickupEnd
 });
 module.exports = __toCommonJS(trashPickup_exports);
@@ -73,13 +76,34 @@ function nextTrashChangeDelay(times, now) {
   }
   return Number.isFinite(next) ? Math.min(next - now, maxTimerDelay) : void 0;
 }
+const TRASH_STATE_COUNT_MAX = 5;
+function parseTrashStateCount(value) {
+  const count = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, TRASH_STATE_COUNT_MAX) : 0;
+}
+function trashPickupDate(message, pickup) {
+  if (typeof message.date !== "number" || !Number.isFinite(message.date)) {
+    return 0;
+  }
+  if (pickup) {
+    const day = new Date(message.date);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), pickup.hours, pickup.minutes).getTime();
+  }
+  if (typeof message.time === "number" && Number.isFinite(message.time)) {
+    return message.time;
+  }
+  return message.date;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  TRASH_STATE_COUNT_MAX,
   nextTrashChangeDelay,
   parseTrashPickupTime,
+  parseTrashStateCount,
   trashDay,
   trashHasOwnTime,
   trashMessagesAfterPickup,
+  trashPickupDate,
   trashPickupEnd
 });
 //# sourceMappingURL=trashPickup.js.map

@@ -3558,6 +3558,8 @@ export type TrashEntry = {
      * templates `text.trash.*` show the next dates
      */
     pickupTime?: string;
+    /** number of the next dates written to the states `trash.<page>.<n>` (0-5), empty/0 = off */
+    stateCount?: number | null;
 } & PageConfigBaseFields;
 
 // Rückgabewert-Typ für das Navigation Assignment Panel

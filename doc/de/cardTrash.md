@@ -178,6 +178,19 @@ An der Abfall-Seite selbst hat sich in 2.0.0 bis 2.0.2 nichts geändert. Für di
 
 Die Templates `text.trash.next` und `text.trash.afterNext` zeigen den nächsten und den übernächsten Termin im unteren Bereich des Screensavers, siehe [Screensaver](screensaver). Oben steht der optionale Name des Termins, sonst die Abfallart; ein langer Name kann dort abgeschnitten werden und lässt sich über den optionalen Namen kürzen. Heute, morgen und der Wochentag erscheinen wie auf der Seite, ein Datum kurz als Tag.Monat (`06.12`). Fehlt ein Termin, blendet sich das Item aus, ohne Meldung im Log. Die Template-Auswahl des Items bietet beide Termine für jede Abfall-Seite einzeln an, als *Nächster Termin (Seite)* und *Übernächster Termin (Seite)*. Die Eindeutige ID einer Seite ist fest: Wird die Seite gelöscht und neu angelegt, muss das Item die neue Seite neu auswählen.
 
+## Termine als Datenpunkte
+
+Mit **Termine als Datenpunkte** (aus, 1 bis 5) schreibt der Adapter die nächsten Termine der Seite in den Objektbaum unter `nspanel-lovelace-ui.<Instanz>.trash.<Seite>.0`, `.1` … – `<Seite>` ist die Eindeutige ID, Leerzeichen und Sonderzeichen werden zu `_`. Es sind dieselben Termine, die die Seite zeigt, in derselben Reihenfolge. Jeder Kanal hat vier nur lesbare Datenpunkte:
+
+| Datenpunkt | Inhalt |
+|---|---|
+| `date` | Abholzeitpunkt in ms (JavaScript-Zeit): der Tag zur **Abholuhrzeit** der Seite, ohne sie die Uhrzeit des Termins, bei einem ganztägigen Termin 00:00 des Abholtags. |
+| `color` | Farbe der Abfallart als `#rrggbb`. |
+| `icon` | Icon-Name wie auf der Seite. |
+| `text` | Angezeigter Name der Abfallart. |
+
+Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#abfall-termin-als-infoicon-neben-der-uhr).
+
 ## Fallstricke
 
 - **Ohne laufende Instanz geht nichts.** Alle Felder sind gesperrt, Suche und Upload laufen nicht. Einen Hinweis auf den Grund gibt der Editor hier — anders als bei anderen Seitentypen — nicht.
