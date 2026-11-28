@@ -2487,7 +2487,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.onColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.light.colorOn]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.light.colorOn)
                     )
                   },
                   false: {
@@ -2497,7 +2497,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.offColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.light.colorOff]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.light.colorOff)
                     )
                   },
                   scale: globals.isIconColorScaleElement(item.colorScale) ? { type: "const", constVal: item.colorScale } : void 0,
@@ -2530,7 +2530,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.onColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.dimmer.colorOn]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.dimmer.colorOn)
                     )
                   },
                   false: {
@@ -2540,7 +2540,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.offColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.dimmer.colorOff]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.dimmer.colorOff)
                     )
                   },
                   scale: globals.isIconColorScaleElement(item.colorScale) ? { type: "const", constVal: item.colorScale } : void 0,
@@ -2608,7 +2608,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.onColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.ct.colorOn]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.ct.colorOn)
                     )
                   },
                   false: {
@@ -2618,7 +2618,7 @@ class ConfigManager extends import_library.BaseClass {
                     ),
                     color: await this.getIconColor(
                       item.offColor,
-                      import_Color.Color[import_page_item_defaults.pageItemDefaults.ct.colorOff]
+                      import_Color.Color.themePlaceholder(import_page_item_defaults.pageItemDefaults.ct.colorOff)
                     )
                   },
                   scale: globals.isIconColorScaleElement(item.colorScale) ? { type: "const", constVal: item.colorScale } : void 0,

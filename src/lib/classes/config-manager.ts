@@ -2936,7 +2936,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.onColor,
-                                            Color[pageItemDefaults.light.colorOn],
+                                            Color.themePlaceholder(pageItemDefaults.light.colorOn),
                                         ),
                                     },
                                     false: {
@@ -2946,7 +2946,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.offColor,
-                                            Color[pageItemDefaults.light.colorOff],
+                                            Color.themePlaceholder(pageItemDefaults.light.colorOff),
                                         ),
                                     },
                                     scale: globals.isIconColorScaleElement(item.colorScale)
@@ -2983,7 +2983,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.onColor,
-                                            Color[pageItemDefaults.dimmer.colorOn],
+                                            Color.themePlaceholder(pageItemDefaults.dimmer.colorOn),
                                         ),
                                     },
                                     false: {
@@ -2993,7 +2993,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.offColor,
-                                            Color[pageItemDefaults.dimmer.colorOff],
+                                            Color.themePlaceholder(pageItemDefaults.dimmer.colorOff),
                                         ),
                                     },
                                     scale: globals.isIconColorScaleElement(item.colorScale)
@@ -3078,7 +3078,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.onColor,
-                                            Color[pageItemDefaults.ct.colorOn],
+                                            Color.themePlaceholder(pageItemDefaults.ct.colorOn),
                                         ),
                                     },
                                     false: {
@@ -3088,7 +3088,7 @@ export class ConfigManager extends BaseClass {
                                         ),
                                         color: await this.getIconColor(
                                             item.offColor,
-                                            Color[pageItemDefaults.ct.colorOff],
+                                            Color.themePlaceholder(pageItemDefaults.ct.colorOff),
                                         ),
                                     },
                                     scale: globals.isIconColorScaleElement(item.colorScale)

@@ -340,6 +340,23 @@ class Color extends ColorBase {
   static swSnowyRainy = { r: 150, g: 150, b: 255 };
   static swSunny = { r: 255, g: 255, b: 0 };
   static swWindy = { r: 150, g: 150, b: 150 };
+  /**
+   * @param s candidate
+   * @returns true if s is a theme placeholder `default.color.from.start.<name>`
+   */
+  static isThemePlaceholder(s) {
+    return typeof s === "string" && s.startsWith("default.color.from.start.");
+  }
+  /**
+   * Theme placeholder of a colour key. Unlike `Color[key]` it stays a placeholder after the theme is set, so a
+   * data item can still tell a standard colour from one the user set (see Dataitem.isThemeDefault).
+   *
+   * @param key name of the theme colour, e.g. 'light'
+   * @returns `default.color.from.start.<key>`
+   */
+  static themePlaceholder(key) {
+    return `default.color.from.start.${key}`;
+  }
   static getColorFromDefaultOrReturn(s) {
     if (typeof s === "string" && s && s.startsWith("default.color.from.start.")) {
       switch (s) {

@@ -297,8 +297,49 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     const states = await this.adapter.getForeignStatesAsync(`${ident}.Music-Provider.*`);
     return states ? Object.keys(states) : void 0;
   }
+  /**
+   * Icon colour of a light. On and off colour decide on their own: a colour the user set for `icon.true` /
+   * `icon.false` is used, a theme default (or no colour) keeps the automatic - lamp colour (hue), colour
+   * temperature (ct) or the theme colour. The on/off state decides on or off, the dimmer only darkens the on
+   * colour (minimum 30).
+   *
+   * @param item data of the light
+   * @param v on/off state, null without one - then the dimmer (> 0) decides, without dimmer the lamp is on
+   * @param dimmer brightness, null without dimmer
+   * @param colorMode colour mode of the lamp
+   * @param rgb colour of the lamp, null without one
+   * @returns the icon colour as decimal RGB565 string
+   */
+  async getLightIconColor(item, v, dimmer, colorMode, rgb) {
+    var _a, _b, _c, _d, _e;
+    const isOn = v != null ? v : dimmer != null ? dimmer > 0 : true;
+    if (!isOn) {
+      const offColor = (_b = (_a = item.icon) == null ? void 0 : _a.false) == null ? void 0 : _b.color;
+      const userOff = offColor && !offColor.isThemeDefault ? await offColor.getRGBValue() : null;
+      return userOff ? String(import_Color.Color.rgb_dec565(userOff)) : await tools.getIconEntryColor(item.icon, false, import_Color.Color.Yellow);
+    }
+    const brightness = dimmer != null ? dimmer > 30 ? dimmer : 30 : true;
+    const onColor = (_d = (_c = item.icon) == null ? void 0 : _c.true) == null ? void 0 : _d.color;
+    const userOn = onColor && !onColor.isThemeDefault ? await onColor.getRGBValue() : null;
+    if (userOn) {
+      return await tools.GetIconColor(userOn, brightness);
+    }
+    if (colorMode === "hue" && rgb) {
+      return await tools.GetIconColor(rgb, brightness);
+    }
+    if (colorMode === "ct") {
+      const ct = await tools.getTemperaturColorFromValue(item.ct, dimmer != null ? dimmer : 100);
+      if (ct) {
+        return ct;
+      }
+    }
+    if (dimmer != null) {
+      return await tools.GetIconColor((_e = onColor && await onColor.getRGBValue()) != null ? _e : import_Color.Color.Yellow, brightness);
+    }
+    return await tools.getIconEntryColor(item.icon, true, import_Color.Color.Yellow);
+  }
   async getPageItemPayload(skipEnabledCheck = false) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba;
     await this.controller.statesControler.activateTrigger(this);
     this.lastPopupType = void 0;
     if (this.dataItems && this.config) {
@@ -348,11 +389,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 colorMode = "hue";
               }
             }
-            const iconColor = dimmer != null ? ((_l = (_k = item.icon) == null ? void 0 : _k.true) == null ? void 0 : _l.color) ? await item.icon.true.color.getRGBValue() : import_Color.Color.Yellow : null;
-            message.iconColor = (_n = (_m = colorMode === "hue" ? await tools.GetIconColor(
-              rgb != null ? rgb : void 0,
-              dimmer != null ? dimmer > 30 ? dimmer : 30 : v
-            ) : await tools.getTemperaturColorFromValue(item.ct, dimmer != null ? dimmer : 100)) != null ? _m : iconColor ? await tools.GetIconColor(iconColor, dimmer != null ? dimmer > 30 ? dimmer : 30 : v) : await tools.getIconEntryColor(item.icon, dimmer != null ? dimmer : v, import_Color.Color.Yellow)) != null ? _n : "";
+            message.iconColor = await this.getLightIconColor(item, v, dimmer, colorMode, rgb);
             if (v) {
               message.optionalValue = "1";
             } else {
@@ -361,7 +398,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           }
           message.displayName = await tools.getHeadlineText(
             item,
-            (_o = message.displayName) != null ? _o : "",
+            (_k = message.displayName) != null ? _k : "",
             (text) => this.library.getTranslation(text)
           );
           return tools.getItemMesssage(message);
@@ -407,7 +444,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           message.optionalValue = optionalValueC.join("|");
           message.displayName = await tools.getHeadlineText(
             item,
-            (_p = message.displayName) != null ? _p : "",
+            (_l = message.displayName) != null ? _l : "",
             (text) => this.library.getTranslation(text)
           );
           return tools.getItemMesssage(message);
@@ -452,7 +489,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           message.optionalValue = optionalValueC.join("|");
           message.displayName = await tools.getHeadlineText(
             item,
-            (_q = message.displayName) != null ? _q : "",
+            (_m = message.displayName) != null ? _m : "",
             (text) => this.library.getTranslation(text)
           );
           return tools.getItemMesssage(message);
@@ -461,17 +498,17 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           if (entry.type === "number") {
             const item = entry.data;
             message.type = "number";
-            const number = (_r = await tools.getValueEntryNumber(item.entity1, false)) != null ? _r : 0;
-            const value = (_s = item.switch1 && await item.switch1.getBoolean()) != null ? _s : null;
+            const number = (_n = await tools.getValueEntryNumber(item.entity1, false)) != null ? _n : 0;
+            const value = (_o = item.switch1 && await item.switch1.getBoolean()) != null ? _o : null;
             message.displayName = this.library.getTranslation(
-              (_t = await tools.getEntryTextOnOff(item.text, true)) != null ? _t : ""
+              (_p = await tools.getEntryTextOnOff(item.text, true)) != null ? _p : ""
             );
-            message.icon = entry.role === "textNotIcon" ? (_u = await tools.getIconEntryValue(item.icon, value, "", null, true)) != null ? _u : "" : (_v = await tools.getIconEntryValue(item.icon, value !== true, "")) != null ? _v : "";
-            message.iconColor = (_w = await tools.getIconEntryColor(item.icon, value !== true, import_Color.Color.HMIOn)) != null ? _w : "";
+            message.icon = entry.role === "textNotIcon" ? (_q = await tools.getIconEntryValue(item.icon, value, "", null, true)) != null ? _q : "" : (_r = await tools.getIconEntryValue(item.icon, value !== true, "")) != null ? _r : "";
+            message.iconColor = (_s = await tools.getIconEntryColor(item.icon, value !== true, import_Color.Color.HMIOn)) != null ? _s : "";
             let min = item.entity1 && item.entity1.value && item.entity1.value.common.min;
             let max = item.entity1 && item.entity1.value && item.entity1.value.common.max;
-            min = (_y = (_x = item.minValue1 && await item.minValue1.getNumber()) != null ? _x : min) != null ? _y : 0;
-            max = (_A = (_z = item.maxValue1 && await item.maxValue1.getNumber()) != null ? _z : max) != null ? _A : 100;
+            min = (_u = (_t = item.minValue1 && await item.minValue1.getNumber()) != null ? _t : min) != null ? _u : 0;
+            max = (_w = (_v = item.maxValue1 && await item.maxValue1.getNumber()) != null ? _v : max) != null ? _w : 100;
             return tools.getPayloadRemoveTilde(
               message.type,
               message.intNameEntity,
@@ -502,17 +539,17 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const showIcon = entry.role === "2values" ? true : value;
             if (entry.role === "text.states") {
               const key = value ? "true" : "false";
-              const dataitem = ((_B = item.text) == null ? void 0 : _B[key]) ? (0, import_data_item.isDataItem)(item.text[key]) ? item.text[key] : item.text[key].value : null;
+              const dataitem = ((_x = item.text) == null ? void 0 : _x[key]) ? (0, import_data_item.isDataItem)(item.text[key]) ? item.text[key] : item.text[key].value : null;
               const states = dataitem ? await dataitem.getCommonStates() : null;
               if (states && dataitem) {
                 const v = await dataitem.getString();
                 if (v != null && states[v]) {
-                  message.displayName = (_C = this.library.getTranslation(states[v])) != null ? _C : "";
+                  message.displayName = (_y = this.library.getTranslation(states[v])) != null ? _y : "";
                 }
               }
             } else {
               message.displayName = this.library.getTranslation(
-                (_D = await tools.getEntryTextOnOff(item.text, !!showIcon)) != null ? _D : ""
+                (_z = await tools.getEntryTextOnOff(item.text, !!showIcon)) != null ? _z : ""
               );
             }
             if (entry.type === "switch") {
@@ -520,7 +557,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             } else if (entry.type === "button") {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
               if ((0, import_function_and_const.isCardEntitiesType)(this.parent.card)) {
-                message.optionalValue = (_E = this.library.getTranslation(await tools.getEntryTextOnOff(item.text1, !!value))) != null ? _E : message.optionalValue;
+                message.optionalValue = (_A = this.library.getTranslation(await tools.getEntryTextOnOff(item.text1, !!value))) != null ? _A : message.optionalValue;
               }
             } else {
               switch (entry.role) {
@@ -561,7 +598,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                   break;
                 }
                 case import_deviceDetails.DEVICE_PAGE_PROGRESS_ROLE: {
-                  const progress = (_F = item.entity2) == null ? void 0 : _F.value;
+                  const progress = (_B = item.entity2) == null ? void 0 : _B.value;
                   message.optionalValue = String(
                     (0, import_deviceDetails.devicePageProgressPercent)(
                       progress ? await progress.getNumber() : null,
@@ -572,7 +609,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                   break;
                 }
                 default: {
-                  const optionalValue = (_H = (_G = await tools.getValueEntryString(item.entity2)) != null ? _G : await tools.getEntryTextOnOff(item.text1, value)) != null ? _H : "";
+                  const optionalValue = (_D = (_C = await tools.getValueEntryString(item.entity2)) != null ? _C : await tools.getEntryTextOnOff(item.text1, value)) != null ? _D : "";
                   message.optionalValue = entry.role === "textRawValue" ? optionalValue : this.library.getTranslation(optionalValue);
                 }
               }
@@ -580,51 +617,51 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             message.icon = await tools.getIconEntryValue(item.icon, showIcon, "home");
             switch (entry.role) {
               case "textNotIcon": {
-                message.icon = (_I = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _I : "";
+                message.icon = (_E = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _E : "";
                 break;
               }
               case "iconNotText": {
-                message.icon = (_J = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _J : "";
+                message.icon = (_F = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _F : "";
                 break;
               }
               case "battery": {
-                const val = (_K = await tools.getValueEntryBoolean(item.entity3)) != null ? _K : false;
-                message.icon = (_L = await tools.getIconEntryValue(item.icon, val, "", "", false)) != null ? _L : "";
+                const val = (_G = await tools.getValueEntryBoolean(item.entity3)) != null ? _G : false;
+                message.icon = (_H = await tools.getIconEntryValue(item.icon, val, "", "", false)) != null ? _H : "";
                 break;
               }
               case "battery.power": {
                 const power = await tools.getValueEntryNumber(item.entity3);
-                message.icon = (_M = await tools.getIconEntryValue(
+                message.icon = (_I = await tools.getIconEntryValue(
                   item.icon,
                   power !== null && power < 0,
                   "",
                   "",
                   false
-                )) != null ? _M : "";
+                )) != null ? _I : "";
                 message.iconColor = await tools.getBatteryPowerColor(item.icon, power);
                 break;
               }
               case "combined": {
-                message.icon = (_N = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _N : "";
-                message.icon += (_O = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _O : "";
+                message.icon = (_J = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _J : "";
+                message.icon += (_K = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _K : "";
                 break;
               }
               default: {
-                const positionIcon = typeof showIcon === "number" && await ((_R = (_Q = (_P = item.icon) == null ? void 0 : _P.true) == null ? void 0 : _Q.value) == null ? void 0 : _R.getString()) === import_page_item_defaults.SHUTTER_POSITION_ICON;
-                message.icon = (_T = await tools.getIconEntryValue(
+                const positionIcon = typeof showIcon === "number" && await ((_N = (_M = (_L = item.icon) == null ? void 0 : _L.true) == null ? void 0 : _M.value) == null ? void 0 : _N.getString()) === import_page_item_defaults.SHUTTER_POSITION_ICON;
+                message.icon = (_P = await tools.getIconEntryValue(
                   item.icon,
                   positionIcon ? showIcon : !!showIcon,
                   "",
                   null,
-                  (_S = !(0, import_function_and_const.isCardEntitiesType)(this.parent.card) && !this.parent.card.startsWith("screens")) != null ? _S : false
-                )) != null ? _T : "";
+                  (_O = !(0, import_function_and_const.isCardEntitiesType)(this.parent.card) && !this.parent.card.startsWith("screens")) != null ? _O : false
+                )) != null ? _P : "";
               }
             }
             const additionalId = entry.data.additionalId ? await entry.data.additionalId.getString() : "";
-            (_U = message.iconColor) != null ? _U : message.iconColor = await tools.getIconEntryColor(item.icon, value != null ? value : true, import_Color.Color.HMIOn);
+            (_Q = message.iconColor) != null ? _Q : message.iconColor = await tools.getIconEntryColor(item.icon, value != null ? value : true, import_Color.Color.HMIOn);
             if (entry.type === "button" && entry.data.confirm) {
               if (this.confirmClick === "unlock") {
-                const newValue = (_V = await entry.data.confirm.getObject()) != null ? _V : await entry.data.confirm.getString();
+                const newValue = (_R = await entry.data.confirm.getObject()) != null ? _R : await entry.data.confirm.getString();
                 if (newValue) {
                   const text = typeof newValue === "object" ? newValue.text : newValue;
                   if ((0, import_function_and_const.isCardEntitiesType)(this.parent.card)) {
@@ -662,7 +699,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               message.intNameEntity + additionalId,
               message.icon,
               message.iconColor,
-              (_W = message.displayName) != null ? _W : "",
+              (_S = message.displayName) != null ? _S : "",
               message.optionalValue
             );
           }
@@ -671,19 +708,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         case "input_sel": {
           const item = entry.data;
           message.type = "input_sel";
-          let value = (_X = await tools.getValueEntryNumber(item.entityInSel)) != null ? _X : await tools.getValueEntryBoolean(item.entityInSel);
+          let value = (_T = await tools.getValueEntryNumber(item.entityInSel)) != null ? _T : await tools.getValueEntryBoolean(item.entityInSel);
           if (entry.role === "alexa-speaker") {
             value = this.parent.currentItem === this.parent.items[0];
           }
           message.icon = await tools.getIconEntryValue(item.icon, !!(value != null ? value : true), "gesture-tap-button");
-          message.iconColor = (_Y = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _Y : import_Color.Color.HMIOn;
+          message.iconColor = (_U = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _U : import_Color.Color.HMIOn;
           message.displayName = await tools.getHeadlineText(
             item,
-            (_Z = message.displayName) != null ? _Z : "",
+            (_V = message.displayName) != null ? _V : "",
             (text) => this.library.getTranslation(text)
           );
           message.optionalValue = this.library.getTranslation(
-            (__ = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? __ : "PRESS"
+            (_W = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _W : "PRESS"
           );
           return tools.getItemMesssage(message);
           break;
@@ -693,14 +730,14 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (entry.type === "fan") {
               const item = entry.data;
               message.type = "fan";
-              const value = (_$ = await tools.getValueEntryBoolean(item.entity1)) != null ? _$ : null;
+              const value = (_X = await tools.getValueEntryBoolean(item.entity1)) != null ? _X : null;
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_aa = message.displayName) != null ? _aa : "",
+                (_Y = message.displayName) != null ? _Y : "",
                 (text) => this.library.getTranslation(text)
               );
-              message.icon = (_ba = await tools.getIconEntryValue(item.icon, value, "")) != null ? _ba : "";
-              message.iconColor = (_ca = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? _ca : "";
+              message.icon = (_Z = await tools.getIconEntryValue(item.icon, value, "")) != null ? _Z : "";
+              message.iconColor = (__ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? __ : "";
               return tools.getPayloadRemoveTilde(
                 message.type,
                 message.intNameEntity,
@@ -723,7 +760,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const item = entry.data;
             message.type = "timer";
             const { opt, on } = await this.getTimerListValue(item);
-            const s = ((_da = this.tempData) == null ? void 0 : _da.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
+            const s = ((_$ = this.tempData) == null ? void 0 : _$.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
             const v = typeof s === "number" ? s > 1 : on;
             {
               message.iconColor = await tools.getIconEntryColor(item.icon, v, import_Color.Color.White);
@@ -735,11 +772,11 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
               }
               message.optionalValue = this.library.getTranslation(
-                (_ea = await tools.getEntryTextOnOff(item.text, on)) != null ? _ea : opt
+                (_aa = await tools.getEntryTextOnOff(item.text, on)) != null ? _aa : opt
               );
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_fa = message.displayName) != null ? _fa : "",
+                (_ba = message.displayName) != null ? _ba : "",
                 (text) => this.library.getTranslation(text)
               );
               return tools.getPayloadRemoveTilde(

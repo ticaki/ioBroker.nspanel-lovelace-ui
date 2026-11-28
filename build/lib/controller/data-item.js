@@ -70,9 +70,15 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
     /** a token of `commonStates` could not be resolved when writing - warned once */
     __privateAdd(this, _tokenWarned, false);
     __publicField(this, "_writeable", false);
+    /**
+     * The constant was a theme placeholder (`default.color.from.start.<name>`) - a standard colour, not one the user
+     * set. The placeholder itself is replaced by the theme colour in the constructor.
+     */
+    __publicField(this, "isThemeDefault");
     this.options = options;
     this.stateDB = db;
     this.parent = parent;
+    this.isThemeDefault = import_Color.Color.isThemePlaceholder(options.type === "const" ? options.constVal : void 0);
     switch (this.options.type) {
       case "const": {
         if (this.options.constVal === "///timeString") {
