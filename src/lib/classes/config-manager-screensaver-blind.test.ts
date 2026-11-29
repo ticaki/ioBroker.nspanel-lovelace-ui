@@ -503,3 +503,21 @@ describe('lib/configuration/admin-screensaver-item - font of the icon field', ()
         );
     });
 });
+
+describe('lib/classes/config-manager - template as screensaver element with several states as enabled', () => {
+    const a = 'alias.0.nurLesen';
+
+    it('keeps the states, unknown ones drop out', async () => {
+        const entity: any = { type: 'template', template: 'text.clock', enabled: [a, 'alias.0.gibtEsNicht'] };
+        const item = await entityData(entity, 'bottom');
+        expect(item.data.enabled).to.deep.equal([{ type: 'triggered', dp: a, read: undefined }]);
+        expect(item).to.not.have.property('enabled');
+    });
+
+    it('the condition applies to every state', async () => {
+        const entity: any = { type: 'template', template: 'text.clock', enabled: [a], visibleCondition: 'val > 0' };
+        const item = await entityData(entity, 'bottom');
+        expect(item.data.enabled).to.deep.equal([{ type: 'triggered', dp: a, read: 'return val > 0;' }]);
+        expect(item).to.not.have.property('visibleCondition');
+    });
+});

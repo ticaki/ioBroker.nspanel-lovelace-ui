@@ -5729,6 +5729,10 @@ export class ConfigManager extends BaseClass {
                             }
                         }
                     }
+                    if (result.data.enabled) {
+                        temp.data = temp.data || {};
+                        temp.data.enabled = result.data.enabled;
+                    }
                 } else if (temp.enabled !== undefined) {
                     if (temp.enabled === false) {
                         throw new Error(
