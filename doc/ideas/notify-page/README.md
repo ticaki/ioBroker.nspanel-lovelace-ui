@@ -50,7 +50,7 @@ anstehender Termin, Internet weg.
 - Stil **MDI** (Material Design Icons) wie im übrigen Panel. Google Material Symbols wurden verglichen und verworfen:
   feiner, aber ohne die Warn-Varianten (`-alert`) und ohne Kloschüssel.
 - „Besetzt“ = Parkverbotsschild `cancel` (Ring mit Strich oben links → unten rechts), z. B. rot.
-- Startumfang 55, um 32 erweitert auf 87 (neue Icons hinten angehängt). Maßgebliche Liste (einzige Quelle für
+- Startumfang 55, um 33 erweitert auf 88 (neue Icons hinten angehängt). Maßgebliche Liste (einzige Quelle für
   Adapter, Admin-Icon-Tab und Generator): `templates/popup-notify3-icons.json`; die Aufzählung hier ist nur die
   Übersicht:
   - Allgemein: `alert`, `information-outline`, `doorbell`, `package-variant-closed`, `mailbox-up`, `phone-ring`,
@@ -72,13 +72,13 @@ anstehender Termin, Internet weg.
     `chevron-triple-left`, `chevron-triple-right`, `school`, `gate-open`, `door-sliding-open`, `lock-open-alert`,
     `car-door`, `garage-alert-variant`, `gate-alert`, `key-alert`, `molecule-co2`, `thermometer-alert`, `heat-wave`,
     `fan-alert`, `flash-alert`, `car-battery`, `battery-charging-high`, `motion-sensor`, `cctv`, `lightbulb-alert`,
-    `leak`, `water-pump-off`, `pill`, `pill-multiple`, `medication`, `bus-school`, `stove`, `pot-steam`
+    `leak`, `water-pump-off`, `pill`, `pill-multiple`, `medication`, `bus-school`, `stove`, `pot-steam`, `trash-can-outline`
 - Button-Icons (aus den vorhandenen Fonts, kein zusätzlicher Flash): OK `check-bold`, Bestätigen `check-circle-outline`,
   Später `alarm-snooze`, Öffnen `door-open` / `lock-open-variant-outline`, Ablehnen `close-thick`.
 
 **Speicher**
 - Icon-Font bei 255 px: gemessen ≈ 3,3 KB pro Icon (zum Vergleich 32 px 136 B, 48 px 250 B, 80 px 461 B),
-  87 Icons ≈ 282 KB Flash (55 waren ≈ 181 KB). Fonts kosten keinen Seiten-RAM.
+  88 Icons ≈ 285 KB Flash (55 waren ≈ 181 KB). Fonts kosten keinen Seiten-RAM.
 
 ## Seite und Protokoll (HMI 6.2.0, Test)
 
