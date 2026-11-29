@@ -379,4 +379,53 @@ describe('lib/const/Color', () => {
             });
         });
     });
+    describe('Color.dimPerceptual', () => {
+        const near = (actual: RGB, expected: RGB): void => {
+            expect(Math.abs(actual.r - expected.r), `r of ${JSON.stringify(actual)}`).to.be.at.most(1);
+            expect(Math.abs(actual.g - expected.g), `g of ${JSON.stringify(actual)}`).to.be.at.most(1);
+            expect(Math.abs(actual.b - expected.b), `b of ${JSON.stringify(actual)}`).to.be.at.most(1);
+        };
+        it('raises blue at 100 and keeps it visible at 30', () => {
+            near(Color.dimPerceptual(BLUE, 100), { r: 68, g: 124, b: 255 });
+            near(Color.dimPerceptual(BLUE, 30), { r: 4, g: 63, b: 255 });
+        });
+        it('keeps red at 100 and dims it at 30', () => {
+            near(Color.dimPerceptual(RED, 100), RED);
+            near(Color.dimPerceptual(RED, 30), { r: 188, g: 0, b: 0 });
+        });
+        it('keeps yellow at 100 and dims it at 30', () => {
+            near(Color.dimPerceptual({ r: 255, g: 255, b: 0 }, 100), { r: 255, g: 255, b: 0 });
+            near(Color.dimPerceptual({ r: 255, g: 255, b: 0 }, 30), { r: 104, g: 104, b: 0 });
+        });
+        it('dims warm white (2800 K) without turning orange', () => {
+            near(Color.dimPerceptual({ r: 255, g: 173, b: 94 }, 30), { r: 133, g: 88, b: 45 });
+        });
+        it('keeps grey neutral', () => {
+            const white = Color.dimPerceptual(WHITE, 100);
+            near(white, WHITE);
+            const dimmed = Color.dimPerceptual(WHITE, 30);
+            expect(dimmed.r).to.equal(dimmed.g);
+            expect(dimmed.g).to.equal(dimmed.b);
+            expect(dimmed.r).to.be.within(90, 100);
+            const black = Color.dimPerceptual(BLACK, 30);
+            expect(black.r).to.equal(black.g);
+            expect(black.g).to.equal(black.b);
+        });
+        it('clamps the dimmer to 30-100', () => {
+            expect(Color.dimPerceptual(BLUE, 0)).to.deep.equal(Color.dimPerceptual(BLUE, 30));
+            expect(Color.dimPerceptual(BLUE, 10)).to.deep.equal(Color.dimPerceptual(BLUE, 30));
+            expect(Color.dimPerceptual(BLUE, 150)).to.deep.equal(Color.dimPerceptual(BLUE, 100));
+        });
+        it('returns integer channels within 0-255', () => {
+            for (const c of [RED, BLUE, WHITE, BLACK, { r: 0, g: 255, b: 255 }, { r: 255, g: 0, b: 255 }]) {
+                for (const d of [30, 50, 75, 100]) {
+                    const rgb = Color.dimPerceptual(c, d);
+                    for (const v of [rgb.r, rgb.g, rgb.b]) {
+                        expect(Number.isInteger(v)).to.equal(true);
+                        expect(v).to.be.within(0, 255);
+                    }
+                }
+            }
+        });
+    });
 });

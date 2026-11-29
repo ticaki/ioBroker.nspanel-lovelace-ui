@@ -159,6 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) light icons dim perceptually: every colour (also colour temperature) stays equally visible when dimmed - only the icons, the slider colour of the light popup is unchanged
 - (ticaki) light icon: a user-set on/off color is used instead of the automatic lamp color, theme defaults keep the automatic; a switched-off dimmable lamp shows the off color, a hue lamp without color value no longer loses its icon color
 - (ticaki) popupNotify3 large icon: 32 more icons (garage, gate, arrows, CO2, …) (needs TFT 6.3.0, older TFTs show no icon)
 - (ticaki) admin: new page item kind "device with details" - a short tap switches or presses a state of the device, navigates, opens the popup of an alias channel or does nothing, a long press (grid pages) or a tap on icon/name (cardEntities, needs TFT 6.3.0) opens a generated detail page with the ticked states of the device (filter list with masks for shelly, sonoff, zigbee2mqtt, hm-rpc and HomematicIP (hmip), ticks learned per adapter; new theme colors for energy, connection and info)
