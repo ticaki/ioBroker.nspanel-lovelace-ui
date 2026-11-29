@@ -407,8 +407,8 @@ export class PageItem extends BaseTriggeredPage {
     /**
      * Icon colour of a light. On and off colour decide on their own: a colour the user set for `icon.true` /
      * `icon.false` is used, a theme default (or no colour) keeps the automatic - lamp colour (hue), colour
-     * temperature (ct) or the theme colour. The on/off state decides on or off, the dimmer only darkens the on
-     * colour (minimum 30).
+     * temperature (ct) or the theme colour. The on/off state decides on or off, the dimmer only dims the on
+     * colour perceptually (Color.dimPerceptual, minimum 30).
      *
      * @param item data of the light
      * @param v on/off state, null without one - then the dimmer (> 0) decides, without dimmer the lamp is on
@@ -432,23 +432,23 @@ export class PageItem extends BaseTriggeredPage {
                 ? String(Color.rgb_dec565(userOff))
                 : await tools.getIconEntryColor(item.icon, false, Color.Yellow);
         }
-        const brightness = dimmer != null ? (dimmer > 30 ? dimmer : 30) : true;
         const onColor = item.icon?.true?.color;
         const userOn = onColor && !onColor.isThemeDefault ? await onColor.getRGBValue() : null;
         if (userOn) {
-            return await tools.GetIconColor(userOn, brightness);
+            return String(Color.rgb_dec565(dimmer != null ? Color.dimPerceptual(userOn, dimmer) : userOn));
         }
         if (colorMode === 'hue' && rgb) {
-            return await tools.GetIconColor(rgb, brightness);
+            return String(Color.rgb_dec565(dimmer != null ? Color.dimPerceptual(rgb, dimmer) : rgb));
         }
         if (colorMode === 'ct') {
-            const ct = await tools.getTemperaturColorFromValue(item.ct, dimmer ?? 100);
+            const ct = await tools.getTemperaturColorFromValue(item.ct, dimmer ?? 100, 'perceptual');
             if (ct) {
                 return ct;
             }
         }
         if (dimmer != null) {
-            return await tools.GetIconColor((onColor && (await onColor.getRGBValue())) ?? Color.Yellow, brightness);
+            const base = (onColor && (await onColor.getRGBValue())) ?? Color.Yellow;
+            return String(Color.rgb_dec565(Color.dimPerceptual(base, dimmer)));
         }
         return await tools.getIconEntryColor(item.icon, true, Color.Yellow);
     }

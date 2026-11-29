@@ -105,6 +105,15 @@ function dec(rgb: RGB): string {
  * @returns the colour of the colour temperature as the icon shows it
  */
 async function ctColor(kelvin: number, dimmer: number = 100): Promise<string> {
+    return (await tools.getTemperaturColorFromValue({ value: c(kelvin) }, dimmer, 'perceptual')) ?? '';
+}
+
+/**
+ * @param kelvin colour temperature
+ * @param dimmer brightness
+ * @returns the colour of the colour temperature as the slider of popupLight shows it (default mode)
+ */
+async function ctSliderColor(kelvin: number, dimmer: number = 100): Promise<string> {
     return (await tools.getTemperaturColorFromValue({ value: c(kelvin) }, dimmer)) ?? '';
 }
 
@@ -154,15 +163,15 @@ describe('lib/pages/pageItem - icon colour of a light', () => {
         it('colours not set at all count as automatic', async () => {
             expect(await iconColor({ ...hue, on: true })).to.equal(dec(LAMP_RGB));
         });
-        it('dimmer darkens the lamp colour and the user colour, minimum 30', async () => {
+        it('dimmer dims the lamp colour and the user colour perceptually, minimum 30', async () => {
             expect(await iconColor({ ...hue, onColor: THEME_ON, on: true, dimmer: 50 })).to.equal(
-                await tools.GetIconColor(LAMP_RGB, 50),
+                dec(Color.dimPerceptual(LAMP_RGB, 50)),
             );
             expect(await iconColor({ ...hue, onColor: USER_ON, on: true, dimmer: 50 })).to.equal(
-                await tools.GetIconColor(USER_ON, 50),
+                dec(Color.dimPerceptual(USER_ON, 50)),
             );
             expect(await iconColor({ ...hue, onColor: USER_ON, on: true, dimmer: 10 })).to.equal(
-                await tools.GetIconColor(USER_ON, 30),
+                dec(Color.dimPerceptual(USER_ON, 30)),
             );
         });
         it('lamp off with a dimmer value > 0 shows the off colour', async () => {
@@ -179,7 +188,7 @@ describe('lib/pages/pageItem - icon colour of a light', () => {
             );
             expect(
                 await iconColor({ colorMode: true, onColor: THEME_ON, offColor: THEME_OFF, on: true, dimmer: 50 }),
-            ).to.equal(await tools.GetIconColor(THEME_ON_RGB, 50));
+            ).to.equal(dec(Color.dimPerceptual(THEME_ON_RGB, 50)));
             expect(await iconColor({ colorMode: true, onColor: USER_ON, on: true })).to.equal(dec(USER_ON));
             expect(await iconColor({ colorMode: true, onColor: THEME_ON, offColor: THEME_OFF, on: false })).to.equal(
                 dec(THEME_OFF_RGB),
@@ -209,12 +218,14 @@ describe('lib/pages/pageItem - icon colour of a light', () => {
             expect(await iconColor({ ...o, on: true })).to.equal(dec(USER_ON));
             expect(await iconColor({ ...o, on: false })).to.equal(dec(USER_OFF));
         });
-        it('dimmer darkens the colour temperature and the user colour', async () => {
+        it('dimmer dims the colour temperature and the user colour perceptually', async () => {
             expect(await iconColor({ ...ct, onColor: THEME_ON, on: true, dimmer: 40 })).to.equal(
                 await ctColor(2700, 40),
             );
+            expect(await ctColor(2700, 40)).to.equal(dec(Color.dimPerceptual({ r: 255, g: 169, b: 87 }, 40)));
+            expect(await ctColor(2700, 100)).to.equal(dec({ r: 255, g: 169, b: 87 }));
             expect(await iconColor({ ...ct, onColor: USER_ON, on: true, dimmer: 40 })).to.equal(
-                await tools.GetIconColor(USER_ON, 40),
+                dec(Color.dimPerceptual(USER_ON, 40)),
             );
         });
         it('lamp off with a dimmer value > 0 shows the off colour', async () => {
@@ -222,13 +233,22 @@ describe('lib/pages/pageItem - icon colour of a light', () => {
                 dec(THEME_OFF_RGB),
             );
         });
+        it('slider colour of popupLight keeps the linear dimming (channels × 0.3…1)', async () => {
+            const k2700: RGB = { r: 255, g: 169, b: 87 };
+            for (const d of [0, 40, 100]) {
+                expect(await ctSliderColor(2700, d)).to.equal(
+                    dec(Color.brightness(k2700, Color.scale(d, 0, 100, 0.3, 1))),
+                );
+            }
+            expect(await ctSliderColor(2700, 0)).to.not.equal(await ctColor(2700, 0));
+        });
     });
 
     describe('without colour information', () => {
-        it('dimmable lamp: theme on colour darkened, off = theme off colour', async () => {
+        it('dimmable lamp: theme on colour dimmed perceptually, off = theme off colour', async () => {
             const o = { onColor: THEME_ON, offColor: THEME_OFF };
             expect(await iconColor({ ...o, on: true, dimmer: 60 })).to.equal(
-                await tools.GetIconColor(THEME_ON_RGB, 60),
+                dec(Color.dimPerceptual(THEME_ON_RGB, 60)),
             );
             expect(await iconColor({ ...o, on: false, dimmer: 60 })).to.equal(dec(THEME_OFF_RGB));
             expect(await iconColor({ ...o, on: true })).to.equal(dec(THEME_ON_RGB));

@@ -138,9 +138,18 @@ export async function getScaledNumber(
     return null;
 }
 
+/**
+ * Colour of a colour temperature, dimmed by the brightness.
+ *
+ * @param i colour temperature item
+ * @param dimmer brightness 0-100
+ * @param dim 'linear': channels × 0.3…1 (slider colour of popupLight), 'perceptual': Color.dimPerceptual (light icon)
+ * @returns the colour as decimal RGB565 string, null without colour temperature
+ */
 export async function getTemperaturColorFromValue(
     i: ChangeTypeOfKeys<NSPanel.ScaledNumberType, Dataitem | undefined>,
     dimmer: number = 100,
+    dim: 'linear' | 'perceptual' = 'linear',
 ): Promise<string | null> {
     if (!i) {
         return null;
@@ -159,7 +168,10 @@ export async function getTemperaturColorFromValue(
 
         let r = Color.kelvinToRGB[Math.trunc(kelvin / 100) * 100];
         if (r) {
-            r = Color.brightness(r, Color.scale(dimmer, 0, 100, 0.3, 1));
+            r =
+                dim === 'perceptual'
+                    ? Color.dimPerceptual(r, dimmer)
+                    : Color.brightness(r, Color.scale(dimmer, 0, 100, 0.3, 1));
         }
         return r ? String(Color.rgb_dec565(r)) : null;
     }
