@@ -72,7 +72,10 @@ function aktualisieren() {
 }
 
 // bei jeder Änderung der Termine, jede Nacht um 00:01 und beim Skriptstart
-on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + SEITE + '\\.'), change: 'ne' }, aktualisieren);
+on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + SEITE + '\\.'), change: 'ne' }, async () => {
+    await sleep(100); // kurz warten, bis alle gleichzeitig geänderten Datenpunkte da sind
+    aktualisieren();
+});
 schedule('1 0 * * *', aktualisieren);
 aktualisieren();
 ```

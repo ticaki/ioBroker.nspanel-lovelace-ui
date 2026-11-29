@@ -72,7 +72,10 @@ function update() {
 }
 
 // on every change of the dates, every night at 00:01 and when the script starts
-on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + PAGE + '\\.'), change: 'ne' }, update);
+on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + PAGE + '\\.'), change: 'ne' }, async () => {
+    await sleep(100); // wait a moment until all states changed at the same time are there
+    update();
+});
 schedule('1 0 * * *', update);
 update();
 ```
