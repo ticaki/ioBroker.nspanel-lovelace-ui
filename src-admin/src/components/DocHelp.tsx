@@ -60,6 +60,16 @@ function mergeSx(own: SystemStyleObject<Theme>, extra: SxProps<Theme> | undefine
     return [own, ...(Array.isArray(extra) ? extra : [extra ?? {}])];
 }
 
+/** Look of the pale "?". */
+const docHelpSx: SystemStyleObject<Theme> = {
+    p: 0.25,
+    ml: 0.5,
+    verticalAlign: 'middle',
+    color: 'text.secondary',
+    opacity: 0.55,
+    '&:hover': { opacity: 1 },
+};
+
 interface DocHelpProps {
     /** Key of a registered topic (`docTopics/<area>.ts`) or a topic object. */
     topic: DocTopicRef;
@@ -77,14 +87,7 @@ export class DocHelp extends React.Component<DocHelpProps> {
     render(): React.JSX.Element {
         const tooltip = docTooltip(this.props.topic);
         const tiny = this.props.size === 'tiny';
-        const ownSx: SystemStyleObject<Theme> = {
-            p: tiny ? '1px' : 0.25,
-            ml: 0.5,
-            verticalAlign: 'middle',
-            color: 'text.secondary',
-            opacity: 0.55,
-            '&:hover': { opacity: 1 },
-        };
+        const ownSx: SystemStyleObject<Theme> = tiny ? { ...docHelpSx, p: '1px' } : docHelpSx;
         return (
             <Tooltip title={tooltip}>
                 <IconButton
@@ -255,6 +258,52 @@ export class DocTooltip extends React.Component<DocTooltipProps> {
                     {this.props.children}
                 </Box>
             </Tooltip>
+        );
+    }
+}
+
+interface DocHelpListProps {
+    /** The help topics of the element, the most fitting one first. */
+    topics: readonly DocTopicRef[];
+    /** Extra styles of the icon button, e.g. `{ ml: 1 }`. */
+    sx?: SxProps<Theme>;
+}
+
+/**
+ * One "?" for an element with one or more help topics, never several "?" next to each other: with one topic a
+ * `DocHelp`; with several the "?" opens the first one and its tooltip (`DocTooltip`) has a link per topic.
+ */
+export class DocHelpList extends React.Component<DocHelpListProps> {
+    render(): React.JSX.Element | null {
+        const { topics, sx } = this.props;
+        if (topics.length === 0) {
+            return null;
+        }
+        if (topics.length === 1) {
+            return (
+                <DocHelp
+                    topic={topics[0]}
+                    sx={sx}
+                />
+            );
+        }
+        return (
+            <DocTooltip
+                topic={topics}
+                sx={{ verticalAlign: 'middle', flexShrink: 0 }}
+            >
+                <IconButton
+                    size="small"
+                    href={docHref(topics[0])}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={docTooltip(topics[0])}
+                    onClick={stopClick}
+                    sx={mergeSx(docHelpSx, sx)}
+                >
+                    <HelpOutlineIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+            </DocTooltip>
         );
     }
 }

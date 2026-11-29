@@ -130,7 +130,12 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                     }}
                     slotProps={{
                         input: {
-                            sx: { backgroundColor: 'transparent', px: 1 },
+                            // the clock symbol of the native time field follows the theme
+                            sx: {
+                                backgroundColor: 'transparent',
+                                px: 1,
+                                colorScheme: theme => theme.palette.mode,
+                            },
                             endAdornment:
                                 value !== '' && alive ? (
                                     <InputAdornment position="end">
@@ -740,6 +745,7 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                         <Box
                             key={`${entry.uniqueName}-${index}`}
                             sx={{
+                                position: 'relative',
                                 display: 'flex',
                                 gap: 2,
                                 mb: 2,
@@ -835,7 +841,13 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                                 sx={{ flex: 1, minWidth: 200 }}
                             />
                             {/* one help link for all six blocks, not one per block */}
-                            {index === 0 && <DocHelp topic="pages2.trashTypes" />}
+                            {index === 0 && (
+                                <DocHelp
+                                    topic="pages2.trashTypes"
+                                    size="tiny"
+                                    sx={{ position: 'absolute', top: '1px', right: '2px', m: 0 }}
+                                />
+                            )}
                         </Box>
                     ))}
                 </Box>

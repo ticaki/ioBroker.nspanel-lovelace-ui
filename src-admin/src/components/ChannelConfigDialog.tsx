@@ -129,7 +129,7 @@ import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-
 import ChannelColorDialog from './ChannelColorDialog';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import { DocButton, DocHelp } from './DocHelp';
+import { DocButton, DocHelp, DocHelpList } from './DocHelp';
 import { pageitemsTopicsOfChannel, pageitemsTopicsOfRole } from '../docTopics/pageitems';
 import { isChannelStatesProblem } from '../channelDatapointCheck';
 
@@ -2955,14 +2955,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                     ({titleSuffix})
                                 </Typography>
                                 {/* type-dependent help: the documentation of exactly this role */}
-                                {!rawMode &&
-                                    !alexaMode &&
-                                    pageitemsTopicsOfRole(channelRole).map(topic => (
-                                        <DocHelp
-                                            key={topic}
-                                            topic={topic}
-                                        />
-                                    ))}
+                                {!rawMode && !alexaMode && <DocHelpList topics={pageitemsTopicsOfRole(channelRole)} />}
                             </Typography>
                             {rawMode && <DocHelp topic="pageitems.rawData" />}
                             {!this.props.hideChannelSelection && (
@@ -3146,16 +3139,13 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                                 />
                                             )}
                                             {/* role-dependent help: the documentation of the chosen channel's role */}
-                                            {pageitemsTopicsOfChannel(
-                                                isCustom ? null : channelRole,
-                                                this.usesScreensaverTimer(),
-                                            ).map(topic => (
-                                                <DocHelp
-                                                    key={topic}
-                                                    topic={topic}
-                                                    sx={{ ml: 0, flexShrink: 0 }}
-                                                />
-                                            ))}
+                                            <DocHelpList
+                                                topics={pageitemsTopicsOfChannel(
+                                                    isCustom ? null : channelRole,
+                                                    this.usesScreensaverTimer(),
+                                                )}
+                                                sx={{ ml: 0, flexShrink: 0 }}
+                                            />
                                         </Box>
                                         {/* Validierungshinweis Channel */}
                                         {channelId.valueStateId !== '' &&
