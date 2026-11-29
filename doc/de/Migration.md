@@ -193,7 +193,7 @@ Alte Skripte senden das vollständige Kommando-Topic (`<topic>.cmnd.CustomSend`)
 
 ## 10. Vom alten NSPanelTs-Skript
 
-Wer noch das alte, eigenständige Skript **NSPanelTs.ts** (javascript-Adapter, ab Version 4.4) benutzt, lässt es zuerst in ein Konfigurationsskript des Adapters umwandeln: Knopf **⇄** in der Panelkachel im Tab Nspanel-Einstellungen, beschrieben unter [Altes NSPanelTs-Skript umwandeln](NSPanelsetting#10-altes-nspanelts-skript-umwandeln). Das alte Skript stoppen, das neue durchsehen und aktivieren – danach geht es hier mit [Skript in Admin übernehmen](#2-der-knopf-skript-in-admin-übernehmen) weiter.
+Wer noch das alte, eigenständige Skript **NSPanelTs.ts** (javascript-Adapter, ab Version 4.4) benutzt, lässt es zuerst in ein Konfigurationsskript des Adapters umwandeln: Knopf **⇄** in der Panelkachel im Tab NSPanel-Einstellungen, beschrieben unter [Altes NSPanelTs-Skript umwandeln](NSPanelsetting#10-altes-nspanelts-skript-umwandeln). Das alte Skript stoppen, das neue durchsehen und aktivieren – danach geht es hier mit [Skript in Admin übernehmen](#2-der-knopf-skript-in-admin-übernehmen) weiter.
 
 ## Fallstricke
 

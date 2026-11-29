@@ -1,4 +1,4 @@
-# Global Settings
+# Globale Einstellungen
 
 Diese Einstellungen gelten für **alle Panels der Instanz** gemeinsam — anders als die Seiten- und Screensaver-Konfiguration, die je Panel festgelegt wird.
 

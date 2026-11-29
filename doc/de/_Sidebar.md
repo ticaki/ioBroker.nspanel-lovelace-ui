@@ -18,9 +18,9 @@
 - [MQTT-Server Einstellungen](General)  
 
 **Adapter Admin**  
-- [Nspanel-Einstellungen](NSPanelsetting)  
-- [Global Settings](globelSettings)  
-- [Maintain](Maintain)  
+- [NSPanel-Einstellungen](NSPanelsetting)  
+- [Globale Einstellungen](globelSettings)  
+- [Wartung](Maintain)  
 - [Skript-Migration](Migration)  
 - [Panel-Konfiguration übertragen](panelConfigTransfer)  
 - [Navigation Flow](naviFlow)  

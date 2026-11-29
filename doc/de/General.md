@@ -22,7 +22,7 @@ Der Adapter spricht das Panel nicht nur über MQTT an, sondern für einige Aufga
 ## Hinweise
 
 - **Alle Felder sind gesperrt, solange die Instanz nicht läuft.** Erst eine laufende Instanz kann den Autofill-Knopf bedienen.
-- **Ein Wechsel des Brokers wirkt sich auf die Panels aus:** Bei der nächsten *Nspanel-Initialisierung* werden die MQTT-Einstellungen im Tasmota überschrieben und auf den hier eingestellten Server gezogen. Panels, die schon laufen, müssen dafür erneut initialisiert werden.
+- **Ein Wechsel des Brokers wirkt sich auf die Panels aus:** Bei der nächsten *NSPanel-Initialisierung* werden die MQTT-Einstellungen im Tasmota überschrieben und auf den hier eingestellten Server gezogen. Panels, die schon laufen, müssen dafür erneut initialisiert werden.
 - Nach dem Speichern startet die Instanz neu — das ist bei ioBroker-Instanzeinstellungen normal.
 
 Wie man von hier aus ein Panel in Betrieb nimmt, steht unter [Adapterinstallation](Adapter-Installation).

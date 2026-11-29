@@ -1,4 +1,4 @@
-# Maintain
+# Wartung
 
 Der erste Tab der Instanz-Einstellungen: Für jedes Panel der Tabelle zeigt er eine **Karte** mit Verbindungsstatus, **Tasmota-Version**, **TFT-Firmware**, **Berry-Treiber** und **Skriptversion**, erkennt Abweichungen und stößt die Aktualisierungen an. Hier sitzt außerdem der Schalter **Panel aktiv** und der Knopf **Skript in Admin übernehmen**, mit dem eine bestehende Skript-Konfiguration in den Admin wandert.
 

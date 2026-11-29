@@ -49,7 +49,7 @@ Die Startseite `http://<ioBroker-Host>:8090/` listet alle Panels mit Modell und 
 <img alt="Startseite der Web-Panels mit drei Panels" src="../Pictures/webPanel/webpanel-04-startseite.png"/>
 
 Bequemer geht es aus dem Admin: Der Knopf **Web-Panel in neuem Tab öffnen** steht in der Panel-Übersicht
-(Tab *Nspanel-Einstellungen*), im Tab [Wartung](Maintain) und in der [Panelinfo](Panelinfo). Ist eine PIN
+(Tab *NSPanel-Einstellungen*), im Tab [Wartung](Maintain) und in der [Panelinfo](Panelinfo). Ist eine PIN
 gesetzt, meldet dieser Knopf den Browser gleich mit an.
 
 > Alle Einstellungen dieses Tabs gelten erst nach dem **Speichern** — die Instanz startet dabei neu.
@@ -75,14 +75,14 @@ Wichtig zu wissen:
 
 ## 3. Ein eigenständiges Web-Panel anlegen
 
-1. Tab **Nspanel-Einstellungen** öffnen. Neben *Nspanel-Initialisierung* steht der Knopf
+1. Tab **NSPanel-Einstellungen** öffnen. Neben *NSPanel-Initialisierung* steht der Knopf
    **Web-Panel hinzufügen** — er erscheint nur, wenn die Web-Panels eingeschaltet sind.
 2. Im Dialog ausfüllen:
    - **Panelname** — eindeutig.
    - **Topic** — eindeutig, wird zum Pfad der Adresse. Erlaubt sind Buchstaben, Ziffern, `_` und `-`,
      dazu `/` als Trenner. Nicht erlaubt als erster Teil: `assets`, `fonts`, `icons`, `auth`, `ws` (die
      braucht der Webserver selbst). Unter dem Feld zeigt der Dialog die fertige Adresse.
-   - **Nspanel Hardwaremodel** — bestimmt Format und Seitenverhältnis der Darstellung. Zur Wahl stehen die
+   - **NSPanel-Hardwaremodell** — bestimmt Format und Seitenverhältnis der Darstellung. Zur Wahl stehen die
      drei Panel-Formate und die beiden Smartphone-Modelle **Smartphone hochkant** und **Smartphone quer**;
      alles dazu in [Abschnitt 4](#4-modell-wählen-format-und-plätze).
    - **Hardware-Tasten anzeigen** — „Zeigt die zwei Tasten des NSPanels unter dem Display; das Bild wird

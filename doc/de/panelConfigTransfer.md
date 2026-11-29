@@ -1,6 +1,6 @@
 # Panel-Konfiguration exportieren und importieren
 
-Die Konfiguration eines Panels lässt sich im Admin als Datei sichern und wieder einspielen. Zwei Knöpfe auf der Panelkachel unter [Nspanel-Einstellungen](NSPanelsetting) genügen dafür: einer schreibt eine JSON-Datei, der andere liest sie wieder ein — mit einer Übersicht vorweg, in der jede Seite einzeln steht und Konflikte von Hand entschieden werden.
+Die Konfiguration eines Panels lässt sich im Admin als Datei sichern und wieder einspielen. Zwei Knöpfe auf der Panelkachel unter [NSPanel-Einstellungen](NSPanelsetting) genügen dafür: einer schreibt eine JSON-Datei, der andere liest sie wieder ein — mit einer Übersicht vorweg, in der jede Seite einzeln steht und Konflikte von Hand entschieden werden.
 
 Zwei Anwendungsfälle:
 
@@ -42,7 +42,7 @@ Nicht in der Datei stehen: die Kommandodatenpunkte des Panels (Buzzer, Relais, P
 
 ## 2. Exportieren
 
-1. In den Tab **Nspanel-Einstellungen** wechseln.
+1. In den Tab **NSPanel-Einstellungen** wechseln.
 2. In der Kachel des Panels rechts oben auf den Knopf mit dem Pfeil nach unten klicken — Tooltip **Panel-Konfiguration exportieren**. Daneben sitzt der Gegenknopf **Panel-Konfiguration importieren** mit dem Pfeil nach oben.
 
 <img alt="Panelkachel mit dem Export- und dem Import-Knopf" src="../Pictures/panel-config-transfer/00-tile-export-import-buttons.png" width="100%"/>

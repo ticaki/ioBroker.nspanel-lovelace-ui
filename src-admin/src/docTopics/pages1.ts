@@ -141,8 +141,8 @@ export const pages1Topics = {
     // pie chart editor
     'pages1.pchartCreate': {
         page: 'cardPChart',
-        de: 'Anlegen im Tab PageConfig',
-        en: 'Creating the page in the PageConfig tab',
+        de: 'Anlegen im Tab Seitenkonfiguration',
+        en: 'Creating the page in the Page configuration tab',
     },
     'pages1.pchartValues': {
         page: 'cardPChart',

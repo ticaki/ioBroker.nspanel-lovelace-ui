@@ -8,7 +8,7 @@ Werkzeugkasten für den Fehlerfall. Hier lässt sich ein Panel neu starten, sein
 
 Über den Werkzeugen steht der rote Knopf **Hilfe zu den Tasmota-Tools**; er öffnet diese Seite im Browser.
 
-**Für den Normalbetrieb wird hier nichts gebraucht.** Beim Einrichten eines Panels erledigt die [Nspanel-Initialisierung](Adapter-Installation) all das automatisch; die Werkzeuge sind für den Fall gedacht, dass davon etwas nachgeholt oder wiederholt werden muss.
+**Für den Normalbetrieb wird hier nichts gebraucht.** Beim Einrichten eines Panels erledigt die [NSPanel-Initialisierung](Adapter-Installation) all das automatisch; die Werkzeuge sind für den Fall gedacht, dass davon etwas nachgeholt oder wiederholt werden muss.
 
 ## Die Werkzeuge
 
@@ -35,4 +35,4 @@ Zwei Knöpfe fragen vor dem Ausführen nach. Beide Dialoge stehen in der Sprache
 
 - **Knöpfe bleiben grau:** Es ist keine IP ausgewählt, oder die Instanz läuft nicht.
 - **Berry-Installation ohne Erfolgsmeldung:** Das Panel kommt nicht ins Internet, oder die Weboberfläche ist passwortgeschützt und das Passwort fehlt in den [MQTT-Server Einstellungen](General).
-- **Nach dem Werksreset meldet sich das Panel nicht mehr:** Das ist erwartet — es muss über [Nspanel-Einstellungen](NSPanelsetting) neu initialisiert werden.
+- **Nach dem Werksreset meldet sich das Panel nicht mehr:** Das ist erwartet — es muss über [NSPanel-Einstellungen](NSPanelsetting) neu initialisiert werden.

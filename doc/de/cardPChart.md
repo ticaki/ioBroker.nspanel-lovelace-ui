@@ -4,7 +4,7 @@ Die Seite `cardPChart` zeigt bis zu fünf Werte als Kreisdiagramm mit Legende (d
 
 Eine Kreisdiagramm-Seite wird im Tab `Seitenkonfiguration` als Seite mit dem Typ `Kreisdiagramm` angelegt: alles im Editor einstellen, Navigation im Panel-Bereich zuweisen. Ein Skript ist nicht nötig; einen Seitentyp im Konfig-Script gibt es für diese Karte nicht.
 
-## Anlegen im Tab `PageConfig`
+## Anlegen im Tab `Seitenkonfiguration`
 
 Im Tab `Seitenkonfiguration` links auf das PLUS klicken, als Typ `Kreisdiagramm` wählen und einen eindeutigen Seitennamen vergeben (`uniqueName`, darf im gesamten Panel nur einmal vorkommen). Der Editor zeigt dann:
 

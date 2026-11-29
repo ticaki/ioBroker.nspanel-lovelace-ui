@@ -53,7 +53,7 @@ Die fertigen Konfigurationen liegen im Repository unter `testumgebung/panels/`. 
 | Smartphone quer | 640 × 320 quer | `nspanel-web-l.json` |
 | Smartphone hochkant | 320 × 640 hoch | `nspanel-web-p.json` |
 
-Der Weg: Reiter **Nspanel-Einstellungen** → auf der Kachel des Panels **Panel-Konfiguration importieren** → Datei wählen → in der Übersicht **Importieren** → danach die Instanz-Einstellungen **speichern**.
+Der Weg: Reiter **NSPanel-Einstellungen** → auf der Kachel des Panels **Panel-Konfiguration importieren** → Datei wählen → in der Übersicht **Importieren** → danach die Instanz-Einstellungen **speichern**.
 
 <img alt="Übersicht vor dem Import" src="../Pictures/testumgebung/02-import-uebersicht.png" width="100%"/>
 
@@ -71,7 +71,7 @@ Alles Weitere zum Dialog — Teileauswahl, Importmodus, Namenskonflikte, Sicherh
 
 ### Ohne Hardware: ein Web-Panel
 
-Am schnellsten geht es ganz ohne Gerät: Reiter **Nspanel-Einstellungen** → **Web-Panel hinzufügen** → Modell wählen → Instanz-Einstellungen speichern → danach wie oben importieren. Der Knopf erscheint nur, wenn die Web-Panels in den Instanz-Einstellungen eingeschaltet sind.
+Am schnellsten geht es ganz ohne Gerät: Reiter **NSPanel-Einstellungen** → **Web-Panel hinzufügen** → Modell wählen → Instanz-Einstellungen speichern → danach wie oben importieren. Der Knopf erscheint nur, wenn die Web-Panels in den Instanz-Einstellungen eingeschaltet sind.
 
 Aufgerufen wird es im Browser unter `http://<ioBroker>:8090/<topic>` — Port 8090 ist die Vorgabe, bei eingeschaltetem HTTPS ist es `https`, und mit gesetzter PIN kommt eine Anmeldeseite davor. Die Einzelheiten stehen auf der Seite [Web-Panel](WebPanel).
 

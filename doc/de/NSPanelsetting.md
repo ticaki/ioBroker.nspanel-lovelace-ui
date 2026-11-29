@@ -1,8 +1,8 @@
-# Nspanel-Einstellungen
+# NSPanel-Einstellungen
 
-Der Tab **Nspanel-Einstellungen** ist die Panelverwaltung des Adapters: Oben steht das Einrichtungsformular, mit dem ein NSPanel angelegt oder neu übertragen wird, daneben der Knopf für ein Web-Panel, darunter für jedes bekannte Panel eine Kachel. In der Kachel sitzen auch die beiden Einstellungen, die es erst seit 2.0.0 gibt: der Haken **Panel benutzt kein Skript** und je ein Knopf für die **Aktion der beiden Hardware-Taster** unter dem Display.
+Der Tab **NSPanel-Einstellungen** ist die Panelverwaltung des Adapters: Oben steht das Einrichtungsformular, mit dem ein NSPanel angelegt oder neu übertragen wird, daneben der Knopf für ein Web-Panel, darunter für jedes bekannte Panel eine Kachel. In der Kachel sitzen auch die beiden Einstellungen, die es erst seit 2.0.0 gibt: der Haken **Panel benutzt kein Skript** und je ein Knopf für die **Aktion der beiden Hardware-Taster** unter dem Display.
 
-![Der Tab Nspanel-Einstellungen mit Einrichtungsformular und zwei Panelkacheln](../Pictures/nspanelSetting/tab-uebersicht.png)
+![Der Tab NSPanel-Einstellungen mit Einrichtungsformular und zwei Panelkacheln](../Pictures/nspanelSetting/tab-uebersicht.png)
 
 **Was wann wirkt** — das gilt für den ganzen Tab:
 
@@ -36,10 +36,10 @@ Der Tab ist sichtbar, sobald die MQTT-Angaben vollständig sind: ein Broker (ein
 | **IP des Panel** | Feste IP des Panels; wird auf vollständiges IPv4-Format geprüft. |
 | **Panelname (eindeutig)** | Name des Panels; er taucht als Name der Datenpunkte und des Konfigurationsskripts auf. |
 | **MQTT-Topic (eindeutig)** | Topic des Panels. Mindestens vier Zeichen, beginnt mit einem Buchstaben, danach Buchstaben, Ziffern, `_` und `/`. |
-| **Nspanel Hardwaremodel** | EU-Querformat, US-Querformat oder US-Hochformat. |
+| **NSPanel-Hardwaremodell** | EU-Querformat, US-Querformat oder US-Hochformat. |
 | **Zeitzone** | Suchfeld mit allen Tasmota-Zeitzonen. Die Einstellung gilt **instanzweit** und wird im zweiten Einrichtungsschritt an das Panel übertragen, das gerade eingerichtet wird. Ein Hilfetext unter dem Feld sagt es: gesendet wird nur beim Einrichten oder Aktualisieren, und nur der gespeicherte Wert — erst speichern, dann einrichten. |
 
-Der Knopf darunter heißt **Nspanel-Initialisierung**, wenn das Topic neu ist, und **NSPanelkonfiguration aktualisieren**, wenn es bereits ein Panel mit diesem Topic gibt. Er ist nur aktiv, wenn die Instanz läuft und alle Felder gültig sind — einschließlich der MQTT-Angaben aus dem anderen Tab.
+Der Knopf darunter heißt **NSPanel-Initialisierung**, wenn das Topic neu ist, und **NSPanelkonfiguration aktualisieren**, wenn es bereits ein Panel mit diesem Topic gibt. Er ist nur aktiv, wenn die Instanz läuft und alle Felder gültig sind — einschließlich der MQTT-Angaben aus dem anderen Tab.
 
 Hat die Paneltabelle ungespeicherte Änderungen, warnt die Rückfrage davor — das Speichern am Ende würde sie verwerfen (siehe [Fallstricke](#fallstricke)). Nach der Rückfrage laufen drei Schritte nacheinander; der Admin meldet nach jedem Schritt einen Meilenstein. Antwortet der Adapter länger als 30 Sekunden nicht, meldet der Admin das und die Einrichtung läuft im Hintergrund weiter — das Instanz-Log zeigt den Fortgang. Was die Schritte im Einzelnen tun (MQTT-Zugang, Grundeinstellungen und Zeitzone, Berry-Treiber, TFT-Firmware, Skripte), steht unter [Adapterinstallation](Adapter-Installation).
 

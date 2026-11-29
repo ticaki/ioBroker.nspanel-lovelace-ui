@@ -4,7 +4,7 @@ The page `cardPChart` shows up to five values as a pie chart with a legend (the 
 
 A pie chart page is created in the `Page configuration` tab as a page of type `Pie chart`: configure everything in the editor, assign the navigation in the panel section. No script is needed; there is no page type for this card in the configuration script.
 
-## Creating the page in the `PageConfig` tab
+## Creating the page in the `Page configuration` tab
 
 In the `Page configuration` tab click the PLUS on the left, choose the type `Pie chart` and enter a unique page name (`uniqueName`, it must be unique across the whole panel). The editor then shows:
 

@@ -38,15 +38,15 @@ Instanz-Einstellungen → Tab **MQTT-Server Einstellungen**.
   - *MQTT-Benutzername* und *MQTT-Passwort* — damit meldet sich das Panel am Broker an.
 - **Tasmota WebUI-Passwort verwenden**: nur nötig, wenn die Weboberfläche des Panels durch ein Passwort geschützt ist. Der Adapter braucht diesen Zugang, um den Berry-Treiber zu installieren.
 
-Danach **speichern** und auf den Tab *Nspanel-Einstellungen* wechseln.
+Danach **speichern** und auf den Tab *NSPanel-Einstellungen* wechseln.
 
 ## 3. Panel anlegen und initialisieren
 
-Instanz-Einstellungen → Tab **Nspanel-Einstellungen**.
+Instanz-Einstellungen → Tab **NSPanel-Einstellungen**.
 
-<img alt="Nspanel-Einstellungen mit dem Bereich Nspanel-Initialisierung" src="../Pictures/Installation/install-02-nspanel-einstellungen.png" width="100%"/>
+<img alt="NSPanel-Einstellungen mit dem Bereich NSPanel-Initialisierung" src="../Pictures/Installation/install-02-nspanel-einstellungen.png" width="100%"/>
 
-Im Bereich **Nspanel-Initialisierung** ausfüllen:
+Im Bereich **NSPanel-Initialisierung** ausfüllen:
 
 | Feld | Bedeutung |
 |---|---|
@@ -54,10 +54,10 @@ Im Bereich **Nspanel-Initialisierung** ausfüllen:
 | *IP des Panel* | die feste IP des Panels im Netz |
 | *Panelname (eindeutig)* | frei wählbar, taucht später als Name des Skripts und der Datenpunkte auf |
 | *MQTT-Topic (eindeutig)* | das Topic, unter dem das Panel sendet und lauscht |
-| *Nspanel Hardwaremodel* | EU-Querformat, US-Hochformat oder US-Querformat |
+| *NSPanel-Hardwaremodell* | EU-Querformat, US-Hochformat oder US-Querformat |
 | *Zeitzone* | Zeitzone des Panels |
 
-Dann den Knopf **Nspanel-Initialisierung** drücken und die Rückfrage bestätigen. ⚠️ **Am Ende erscheint ein Dialog mit „Speichern" und „Stornieren" — erst „Speichern" übernimmt das Panel in die Konfiguration.** Danach erscheint es als Karte in der Liste darunter — mit Verbindungsstatus, MAC-Adresse, IP, Topic und Modell, dazu ein Stift zum Bearbeiten, ein Papierkorb zum Löschen und **Tasmota-Konsole öffnen** für den direkten Sprung in die Weboberfläche des Panels.
+Dann den Knopf **NSPanel-Initialisierung** drücken und die Rückfrage bestätigen. ⚠️ **Am Ende erscheint ein Dialog mit „Speichern" und „Stornieren" — erst „Speichern" übernimmt das Panel in die Konfiguration.** Danach erscheint es als Karte in der Liste darunter — mit Verbindungsstatus, MAC-Adresse, IP, Topic und Modell, dazu ein Stift zum Bearbeiten, ein Papierkorb zum Löschen und **Tasmota-Konsole öffnen** für den direkten Sprung in die Weboberfläche des Panels.
 
 ## 4. Was die Initialisierung tut
 
