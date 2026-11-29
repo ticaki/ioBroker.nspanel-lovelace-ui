@@ -224,7 +224,8 @@ function sourceOf(item: ScreensaverItemConfig): LabelSource {
         : {
               headline: (item.headline ?? '').trim(),
               template: (item.template ?? '').trim(),
-              state: item.state.trim(),
+              // an item stored without a state (older or hand-edited config) must not crash the tab
+              state: typeof item.state === 'string' ? item.state.trim() : '',
               page: templatePageOption(item.readOptions),
           };
     return screensaverTemplateNameKeys.has(source.template) ? { ...source, state: '' } : source;
