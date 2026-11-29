@@ -18,7 +18,7 @@ Contents:
 - [Way 2: `sendTo`](#2-way-2-sendto)
 - [The queue](#3-the-queue)
 - [The three buttons, the X and the feedback states](#4-the-three-buttons-the-x-and-the-feedback-states)
-- [How it looks on the panel](#5-how-it-looks-on-the-panel)
+- [How it looks on the panel](#5-how-it-looks-on-the-panel), [How long it stays](#how-long-it-stays)
 - [Big icon (from TFT 6.2.0)](#6-big-icon-from-tft-620)
 - [Fonts (textSize)](#7-fonts-textsize)
 - [Pitfalls](#pitfalls)
@@ -39,15 +39,19 @@ Each panel carries a set of fields under
 | `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. |
 | `text` / `colorText` | string / json | empty / white | Message text and its colour. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | empty / white | Label and colour of the three buttons. |
-| `icon` / `iconColor` | string / json | empty | Icon in front of the headline; with `largeIcon` the big icon. |
+| `icon` / `iconColor` | string / json | empty | Icon to the left of the text; with `largeIcon` the big icon. |
 | `largeIcon` | boolean | false | Show the message with a big icon, see [Big icon](#6-big-icon-from-tft-620). |
 | `buttonLeftIcon` / `buttonRightIcon` | string | empty | Only with `largeIcon`: icon on the left/right button. Left is "No / Next", right is "Yes / OK" – so the tick goes on the right. |
 | `textSize` | number 0–5, 8 | 3 | Font, and with it how many lines fit, see [Fonts (textSize)](#7-fonts-textsize). `6`/`7` count as `3`. |
 | `buzzer` | boolean | false | One beep when the message appears. |
-| `alwaysOn` | boolean | **true** | The popup stays instead of giving way to the screensaver. |
+| `alwaysOn` | boolean | **true** | The popup stays until someone closes it or a script removes it. With `false` it closes after the screensaver timeout of the panel, see [How long it stays](#how-long-it-stays). |
 
 On this path:
 
+- **Without an `id` nothing appears.** The default is empty, and empty means "delete all". Filling in only `text`
+  and triggering `activate` therefore shows no popup – an `id` must always be set.
+- **The fields keep their value.** Once `alwaysOn` is set to `false`, the next `activate` again gives a popup that
+  closes by itself.
 - **Empty fields stay empty.** The substitutes *Missing Headline* / *Missing Text* only exist on the
   `sendTo` path.
 - **The buzzer can only be on or off here.** A custom Tasmota pattern can only be passed through `sendTo` —
@@ -86,13 +90,13 @@ type PagePopupDataDetails = {
     buttonRight?: string;
     colorButtonRight?: { r: number; g: number; b: number } | string;
     colorText?: { r: number; g: number; b: number } | string;
-    textSize?: string;           // 0–5, 8
+    textSize?: string | number;  // 0–5, 8; missing → small font (24 px), not 3
     icon?: string;
     iconColor?: { r: number; g: number; b: number } | string;
     largeIcon?: boolean;         // true → big icon (from TFT 6.2.0)
     buttonLeftIcon?: string;     // only with largeIcon: name of the icon
     buttonRightIcon?: string;    // only with largeIcon: name of the icon
-    alwaysOn?: boolean;          // missing → true
+    alwaysOn?: boolean;          // only the boolean false turns it off ('false' counts as true)
     buzzer?: boolean | string;   // true or a Tasmota pattern
 };
 
@@ -113,13 +117,40 @@ The colour fields take an `{r,g,b}` object **or** a string such as `#ff0000`. An
 falls back to the default colour. If **no panel is online**, the adapter says so in the callback
 (`{ error: 'No Panels Online' }`); a panel name that does not exist ends up as an error in the log.
 
+What is missing the adapter fills in. On the left a message without any field (only `panel`), on the right one with
+three buttons, a small icon and `textSize: 3`:
+
+| No fields | Three buttons and icon |
+|---|---|
+| ![Yellow headline "Missing Headline", small "Missing Text" below, the X at the top right](../Pictures/pageNotify/popupNotify-03-ohne-angaben.png) | ![Headline, orange doorbell icon to the left of the text, three buttons below in yellow, red and green](../Pictures/pageNotify/popupNotify-01-drei-knoepfe.png) |
+
+```javascript
+sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+    id: 'doorbell',
+    type: 'acknowledge',
+    headline: 'Front door',
+    text: 'Doorbell',
+    textSize: 3,
+    icon: 'doorbell',
+    iconColor: '#ff8000',
+    buttonLeft: 'Later',
+    buttonMid: 'Ignore',
+    buttonRight: 'Open',
+});
+```
+
 ## 3. The queue
 
 Several messages live side by side and are sorted **ascending by `priority`** — the smallest number comes
-first. The panel always shows the front one.
+first. The panel shows the front one. With **equal priority** the newer one is in front; it
+appears at once, and while others are waiting an unlabelled left button reads *Next*.
 
-> **At most ten popups** are kept per panel; anything beyond that is dropped. Broken JSON is **discarded
-> without a word** — no log entry, no reaction on the panel.
+| Priority 40, shown first | After the left button: priority 60 |
+|---|---|
+| ![First message with three buttons](../Pictures/pageNotify/popupNotify-05-warteschlange-erste.png) | ![Second message with the same buttons](../Pictures/pageNotify/popupNotify-06-warteschlange-naechste.png) |
+
+> **At most ten popups** are kept per panel; anything beyond that is dropped. Broken JSON (a string
+> via `sendTo`) shows nothing on the panel; the log has the error `setPopupNotification: Invalid data format`.
 
 ## 4. The three buttons, the X and the feedback states
 
@@ -127,7 +158,7 @@ The three buttons are **answer buttons**: label and colour come from `buttonLeft
 `buttonRight` and `colorButton…`; a button without a label is not shown. **Which colour a button gets without
 an entry depends on the way:** over `sendTo` a colour that is not named stays open and the defaults apply –
 left **yellow**, middle **red**, right **green**. Over the datapoints the three `colorButton…` hold **white**
-and are always sent along – there every button is white until you change the datapoints. What a press does is fixed – and different for each button:
+and are always sent along – there every button and the headline are white ([picture](../Pictures/pageNotify/popupNotify-02-datenpunkte-weiss.png)) until you change the datapoints. What a press does is fixed – and different for each button:
 
 | Button | Queue | Afterwards |
 |---|---|---|
@@ -160,8 +191,22 @@ What was pressed ends up in states – **not** below `cmd`:
 - **Only an empty icon field stays empty.** An unknown name is passed on to the panel unchanged; the log only gets a *debug* entry.
 - **A tilde becomes a hyphen.** `~` separates the fields in the message to the panel, so the adapter replaces it
   with `-` in **every** field – in the headline, the text and the button labels alike.
-- **`alwaysOn: true` keeps the popup open**, otherwise the panel timeout applies and the screensaver takes
-  over. Tapping the screensaver brings an open popup back.
+- **The classic popup wraps by character**, also within a word ([picture](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)). Set your own
+  line breaks with `\n`.
+- **The popup wakes the display** from the screensaver, even at standby brightness 0, and is lit with the active
+  brightness. If the active brightness itself is 0, it stays dark. (A [headline](Screensaver-Notify), by contrast,
+  does not wake the display.)
+
+### How long it stays
+
+| Message | Behaviour |
+|---|---|
+| `alwaysOn` missing or `true` | Stays lit until someone presses a button or the X or a script removes it. |
+| `information`, `alwaysOn: false` | Closes after the screensaver timeout and is done. |
+| `acknowledge`, `alwaysOn: false` | Closes after the screensaver timeout but stays unacknowledged in the queue. It does not come back by itself. |
+| `acknowledge`, `alwaysOn: true`, closed with the X | Stays in the queue and comes back after five minutes. |
+
+Leaving the screensaver by touch shows the front message still waiting.
 
 ## 6. Big icon (from TFT 6.2.0)
 
@@ -169,7 +214,7 @@ For messages you want to recognise from across the room – toilet occupied, sev
 with **`largeIcon: true`** the panel shows the message as a big icon with **one line of text** below it, plus the X
 and up to two buttons as vertical columns on the left and right; on US portrait they sit side by side along the bottom edge. There is no new interface – it is the fields of
 way 1 and way 2 plus `largeIcon`. **Without `largeIcon` everything stays as before**: `icon` is then the small icon
-in front of the headline.
+to the left of the text.
 
 | Severe weather with two buttons | Occupied, no buttons | Long text in one line | 24 px in two lines |
 |---|---|---|---|
@@ -265,7 +310,16 @@ HMI and, like any invalid value, count as `3`. The lines apply to the classic po
 
 ## Pitfalls
 
-**No big icon without `largeIcon`.** An `icon` on its own stays the small icon in front of the headline – existing
+**A waiting message can hide new ones.** An `acknowledge` message closed with the X or run out keeps waiting. If a
+message with a **larger** priority number arrives now, it ends up behind it and **does not appear** – not from standby
+either (debug log: `not first in queue`). Only touching the screensaver brings the front one back, the new one follows
+after it. Acknowledging with **OK** avoids this: the message is gone and the next one
+appears. A message with an equal or smaller number always appears at once. ![Dimmed screensaver: the new message was not shown](../Pictures/pageNotify/popupNotify-08-standby-verdeckt.png)
+
+**Without an `id` through the states nothing visible happens.** An empty `id` deletes all popups, see
+[way 1](#1-way-1-the-states).
+
+**No big icon without `largeIcon`.** An `icon` on its own stays the small icon to the left of the text – existing
 scripts keep working unchanged.
 
 **Older TFT: classic look.** If the panel has no TFT 6.2.0, it shows the message the classic way despite
