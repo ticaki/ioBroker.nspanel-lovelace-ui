@@ -1227,6 +1227,93 @@ class Color extends ColorBase {
     return (0, import_colord.colord)(c).darken(s).toRgb();
   }
   /**
+   * Dims a light colour perceptually (OKLCH), so every colour stays equally visible when dimmed.
+   * At dimmer <= 30 every colour has the perceived lightness 0.50; at 100 the colour keeps its own lightness,
+   * but darker colours (e.g. blue) are raised to 0.62. Chroma drops along with the lightness, so warm white
+   * does not turn orange. Out-of-gamut results are fitted by lowering the chroma.
+   *
+   * @param c colour of the lamp
+   * @param dimmer brightness 0-100, clamped to 30-100
+   * @returns the dimmed colour
+   */
+  static dimPerceptual(c, dimmer) {
+    const L_DIM = 0.5;
+    const L_FULL = 0.62;
+    const d = Number.isFinite(dimmer) ? Math.max(Math.min(dimmer, 100), 30) : 100;
+    const t = (d - 30) / 70;
+    const { L, C, h } = Color.rgbToOklch(c);
+    const lt = Math.max(L, L_FULL);
+    const ln = L_DIM + (lt - L_DIM) * t;
+    const cn = L > 0 ? C * Math.min(1, ln / L) : 0;
+    return Color.oklchToRgb(ln, cn, h);
+  }
+  /**
+   * Converts sRGB to OKLCH (matrices by Björn Ottosson).
+   *
+   * @param c colour 0-255
+   * @returns OKLab lightness L, chroma C and hue h in radians
+   */
+  static rgbToOklch(c) {
+    const lin = (v) => {
+      const x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    const r = lin(c.r);
+    const g = lin(c.g);
+    const b = lin(c.b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return { L, C: Math.hypot(A, B), h: Math.atan2(B, A) };
+  }
+  /**
+   * Converts OKLCH to sRGB. Out-of-gamut colours are fitted by lowering the chroma (bisection).
+   *
+   * @param L OKLab lightness 0-1
+   * @param C chroma
+   * @param h hue in radians
+   * @returns colour 0-255, rounded and clamped
+   */
+  static oklchToRgb(L, C, h) {
+    const toLinear = (chroma2) => {
+      const A = chroma2 * Math.cos(h);
+      const B = chroma2 * Math.sin(h);
+      const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+      const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+      const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+      return [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+      ];
+    };
+    const inGamut = (v) => v.every((x) => x >= -1e-6 && x <= 1 + 1e-6);
+    let chroma = C;
+    if (!inGamut(toLinear(C))) {
+      let lo = 0;
+      let hi = C;
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (inGamut(toLinear(mid))) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      chroma = lo;
+    }
+    const gam = (v) => {
+      const x = Math.min(1, Math.max(0, v));
+      const y = x <= 31308e-7 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+      return Math.round(Math.min(255, Math.max(0, y * 255)));
+    };
+    const [r, g, b] = toLinear(chroma);
+    return { r: gam(r), g: gam(g), b: gam(b) };
+  }
+  /**
    * Convert radians to degrees
    *
    * @param rad radians to convert, expects rad in range +/- PI per Math.atan2

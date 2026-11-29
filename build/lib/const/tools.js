@@ -202,7 +202,7 @@ async function getScaledNumber(i) {
   }
   return null;
 }
-async function getTemperaturColorFromValue(i, dimmer = 100) {
+async function getTemperaturColorFromValue(i, dimmer = 100, dim = "linear") {
   if (!i) {
     return null;
   }
@@ -217,7 +217,7 @@ async function getTemperaturColorFromValue(i, dimmer = 100) {
     }
     let r = import_Color.Color.kelvinToRGB[Math.trunc(kelvin / 100) * 100];
     if (r) {
-      r = import_Color.Color.brightness(r, import_Color.Color.scale(dimmer, 0, 100, 0.3, 1));
+      r = dim === "perceptual" ? import_Color.Color.dimPerceptual(r, dimmer) : import_Color.Color.brightness(r, import_Color.Color.scale(dimmer, 0, 100, 0.3, 1));
     }
     return r ? String(import_Color.Color.rgb_dec565(r)) : null;
   }
