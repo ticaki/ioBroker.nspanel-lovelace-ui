@@ -55,7 +55,7 @@ Daraus folgt:
 
 ## 3. Der Editor im Überblick
 
-![Editor der Abfall-Seite](../Pictures/pageTrash/trash-01-editor.png)
+![Editor der Abfall-Seite mit „Import über .ics-Datei": Datei abfall.ics, Abholuhrzeit 10:30, Termine als Datenpunkte 3 und die ersten zwei Abfallarten](../Pictures/pageTrash/trash-01-editor.png)
 
 Der Editor ist ein Formular, von oben nach unten:
 

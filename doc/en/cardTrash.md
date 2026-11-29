@@ -55,7 +55,7 @@ From this follows:
 
 ## 3. The editor at a glance
 
-![Editor of the trash page](../Pictures/pageTrash/trash-01-editor.png)
+![Editor of the trash page with the import via .ics file: file abfall.ics, pickup time 10:30, 3 dates as states and the first two waste types](../Pictures/pageTrash/trash-01-editor.png)
 
 The editor is a form, from top to bottom:
 
