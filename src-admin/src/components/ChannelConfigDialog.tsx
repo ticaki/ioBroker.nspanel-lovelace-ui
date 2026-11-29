@@ -167,6 +167,12 @@ const USE_VALUE_CONDITIONS_NAVI_ROLES: readonly string[] = [
     'value.humidity',
 ];
 
+/**
+ * Channel roles whose page item is a button as well (config-manager.ts getPageItemConfig, navigation of the media
+ * player): it takes a target page and a long press, the dialog does not show them.
+ */
+const STORED_PRESS_ROLES: readonly string[] = ['media'];
+
 /** Channel roles whose page item reads `minValue` / `maxValue` (config-manager.ts, case 'volume'). */
 const VALUE_RANGE_ROLES: readonly string[] = ['volume'];
 
@@ -382,6 +388,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     private checkRun = 0;
     /** the item of a free place as it was opened - unchanged, an import overwrites nothing; null = the place has an item */
     private freeItem: string | null = null;
+    /** channel and kind the item was opened with - hidden fields that take effect stay as long as these do */
+    private opened: { channelId: string; alexaTimer: boolean } | null = null;
     private valueEntryDialogRef = React.createRef<ChannelValueDialog>();
     private valueEntryDialogMain = React.createRef<ChannelValueDialog>();
     private colorDialogRef = React.createRef<ChannelColorDialog>();
@@ -602,6 +610,10 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             slot: slot ?? null,
         });
         this.freeItem = null;
+        this.opened = {
+            channelId: normalizeChannelId(data?.channelId).valueStateId,
+            alexaTimer: !isNative && isAlexaTimerConfig(data?.alexaTimer),
+        };
         if (isFreePageItem(data)) {
             this.setState(null, () => {
                 this.freeItem = this.shownItemText();
@@ -1016,13 +1028,22 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const maxValueOut = maxValue !== undefined && Number.isFinite(maxValue) ? maxValue : undefined;
         // the adapter reads the light ranges only when they are truthy - 0 is stored as "not set"
         // hidden long press fieldset: store nothing, so no stale value reaches the adapter
-        const longPressAllowed = this.isLongPressAllowed();
+        // a migrated item of these roles may have them without the dialog showing them
+        const storedPress =
+            this.state.slot === null &&
+            this.state.device === null &&
+            !isNavigation &&
+            !isCustom &&
+            STORED_PRESS_ROLES.includes(channelRole ?? '') &&
+            this.opened?.channelId === channelId.valueStateId;
+        const longPressAllowed =
+            this.isLongPressAllowed() || (storedPress && isLongPressCard(this.props.currentPageCard));
         // a slot of the device page has no navigation by long press
         const targetPageLongPressOut =
             longPressAllowed && this.state.slot === null ? targetPageLongPress || null : null;
         const longPressOut = longPressAllowed ? longPress || null : null;
         // navigation items keep their target page, otherwise only a button item stores one
-        const targetPageOut = isNavigation || this.isButtonTargetPageAllowed() ? targetPage : '';
+        const targetPageOut = isNavigation || storedPress || this.isButtonTargetPageAllowed() ? targetPage : '';
         const lightRange = (value: number | undefined): number | undefined =>
             value !== undefined && Number.isFinite(value) && value !== 0 ? value : undefined;
         const extraFields: Pick<
@@ -1081,13 +1102,15 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     }
 
     /**
-     * The item of kind "Alexa timer": the Echo device, name, icons and colors - the fields of the standard kind are
-     * not stored with it.
+     * The item of kind "Alexa timer": the Echo device, name, icons, colors and heat circuit - the other fields of the
+     * standard kind are not stored with it.
      *
      * @param alexaTimer the Echo device
      */
     private buildAlexaTimerConfig(alexaTimer: AlexaTimerConfig): AdminPageItemConfig {
-        const { name, trueIcon, trueColor, falseIcon, falseColor, itemId } = this.state;
+        const { name, trueIcon, trueColor, falseIcon, falseColor, itemId, filter } = this.state;
+        // not shown for this kind, but used by the adapter: only an item that came with them keeps them
+        const stored = this.opened?.alexaTimer === true;
         return {
             channelId: emptyChannelValueConfig(''),
             role: ALEXA_TIMER_ROLE,
@@ -1097,6 +1120,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             falseIcon,
             falseColor,
             itemId,
+            filter,
+            scale: stored ? this.state.scale : undefined,
+            valueEntry: stored ? this.state.valueEntry : undefined,
             useValue: this.isAlexaUseValueVisible(alexaTimer) && this.state.useValue ? true : undefined,
             alexaTimer: copyAlexaTimerConfig(alexaTimer),
         };

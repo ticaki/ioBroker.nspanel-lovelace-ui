@@ -396,8 +396,8 @@ export type ScreensaverMissingField = Extract<
 >;
 
 /**
- * The fields the dialog offers for an imported item that the area it comes from does not have, as long as they are
- * empty. Only a state item has these fields, and only the ones that fit its state.
+ * The fields the dialog offers for an imported item that the area it comes from does not have, as long as the item
+ * does not bring them along. Only a state item has these fields, and only the ones that fit its state.
  *
  * @param item the item in the dialog
  * @param from the area it was exported from
@@ -433,7 +433,8 @@ export function missingScreensaverFields(
     if (target.action && !source.action) {
         fields.push('action', 'longPress');
     }
-    return fields.filter(field => item[field] === undefined || item[field] === '');
+    // an empty unit is a value of its own: no unit instead of the one of the state
+    return fields.filter(field => item[field] === undefined || (field !== 'unit' && item[field] === ''));
 }
 
 /**

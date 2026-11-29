@@ -201,6 +201,8 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Media page (alexa2): the playlist selection now goes to the currently selected Echo device
 - (ticaki) admin: clearing the state of a screensaver item no longer crashes the tab
 - (ticaki) admin: a single screensaver item or page item can be exported to a file and imported into another place (buttons in the title of the item dialogs)
+- (ticaki) admin: opening and applying a screensaver item no longer drops fields the adapter uses - e.g. the icon for 0 of a number state, which the item dialog shows now
+- (ticaki) admin: an Alexa timer item keeps its heat circuit on cardThermo2, an item of role media keeps its long press
 
 ### 2.6.0 (2026-11-22)
 - (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)
