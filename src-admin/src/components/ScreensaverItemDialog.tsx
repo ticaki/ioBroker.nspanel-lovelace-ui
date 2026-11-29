@@ -1870,6 +1870,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                         <DocHelp topic="screensaver.itemDialog" />
                     </Box>
                     <ItemTransferButtons
+                        topic="screensaver.itemTransfer"
                         exportDisabled={this.blocked()}
                         fileName={this.props.exportFileName ?? 'screensaverItem.json'}
                         onExport={this.handleExport}

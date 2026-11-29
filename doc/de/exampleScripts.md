@@ -3,13 +3,14 @@
 Kleine Skripte für den **javascript-Adapter**, die Datenpunkte des Adapters verbinden. Jedes Skript in ein neues JavaScript-Skript kopieren (nicht TypeScript), die Konstanten oben anpassen und starten.
 
 Inhalt:
-- [Abfall-Termin als Infoicon neben der Uhr](#abfall-termin-als-infoicon-neben-der-uhr)
+- [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
+- [Fallstricke](#fallstricke)
 
-## Abfall-Termin als Infoicon neben der Uhr
+## 1. Abfall-Termin als Infoicon neben der Uhr
 
-Zeigt den nächsten Abfall-Termin als [Infoicon](screensaver) neben der Uhr des Screensavers: Icon und Farbe der Abfallart, ein Tipp auf das Icon zeigt alle Termine dieses Tages, z. B. „Morgen wird abgeholt: Biomüll, Papier“. Außerhalb der eingestellten Tage verschwindet das Icon.
+Zeigt den nächsten Abfall-Termin als [Infoicon](screensaver#18-tipp-auf-das-infoicon) neben der Uhr des Screensavers: Icon und Farbe der Abfallart, ein Tipp auf das Icon zeigt alle Termine dieses Tages, z. B. „Morgen wird abgeholt: Biomüll, Papier“. Außerhalb der eingestellten Tage verschwindet das Icon.
 
-Voraussetzung: Auf der [Abfall-Seite](cardTrash#termine-als-datenpunkte) ist **Termine als Datenpunkte** auf mindestens 1 gestellt.
+Voraussetzung: Auf der [Abfall-Seite](cardTrash#12-termine-als-datenpunkte) ist **Termine als Datenpunkte** auf mindestens 1 gestellt. Das Skript kennt nur so viele Termine, wie dort eingestellt sind: Werden an einem Tag mehrere Abfallarten abgeholt, entsprechend mehr wählen. Der Tipp auf das Icon braucht die **TFT 6.2.0**.
 
 Das Skript überschreibt `infoIcon`, `infoColor` und `infoText` des Panels.
 
@@ -81,5 +82,11 @@ aktualisieren();
 ```
 
 - **PANEL** ist der Ordner des Panels im Objektbaum unter `nspanel-lovelace-ui.0.panels`.
-- **SEITE** ist der Ordner der Abfall-Seite unter `nspanel-lovelace-ui.0.trash` (die Eindeutige ID der Seite; Leerzeichen und Sonderzeichen stehen dort als `_`).
+- **SEITE** ist der Ordner der Abfall-Seite unter `nspanel-lovelace-ui.0.trash` (die Eindeutige ID der Seite; Leerzeichen, Umlaute und Sonderzeichen stehen dort als `_`).
+- **TAGE_VORHER** legt fest, wie viele Tage vor der Abholung das Icon erscheint; `0` zeigt es nur am Abholtag.
 - Läuft der Adapter als andere Instanz als `0`, an den drei Stellen `nspanel-lovelace-ui.0` anpassen.
+
+## Fallstricke
+
+- **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
+- **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).

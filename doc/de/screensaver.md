@@ -9,6 +9,7 @@ Inhalt:
 - [Der Editor im Überblick](#2-der-editor-im-überblick)
 - [Version und Panels](#3-version-und-panels)
 - [Items: der Item-Dialog](#4-items-der-item-dialog)
+  - [Item exportieren und importieren](#item-exportieren-und-importieren)
 - [Templates als Item](#5-templates-als-item)
 - [Rohdaten (JSON)](#6-rohdaten-json)
 - [Mehr Items als Plätze: Fenster und Blättern](#7-mehr-items-als-plätze-fenster-und-blättern)
@@ -95,7 +96,7 @@ Klick auf einen freien Platz öffnet den Item-Dialog, Klick auf ein belegtes Ite
 
 ![Neues Item](../Pictures/screensaverAdmin/admin-03-item-neu.png)
 
-**Quelle**: *Datenpunkt* (ein State mit eigenen Feldern) oder *Template* (ein PageItem-Template des Adapters, siehe [Templates](#5-templates-als-item)). Rechts oben im Titel sitzt zusätzlich der Knopf `{ }` für [Rohdaten](#6-rohdaten-json).
+**Quelle**: *Datenpunkt* (ein State mit eigenen Feldern) oder *Template* (ein PageItem-Template des Adapters, siehe [Templates](#5-templates-als-item)). Rechts oben im Titel sitzt zusätzlich der Knopf `{ }` für [Rohdaten](#6-rohdaten-json), links daneben die beiden Knöpfe zum [Exportieren und Importieren](#item-exportieren-und-importieren) des Items.
 
 **Datenpunkt**: Die ID lässt sich eintippen oder über **...** aus dem Objektbaum wählen. Es muss ein **Datenpunkt** sein (`type: state`) – ein Kanal oder Gerät wird mit Hinweis abgelehnt, ebenso eine ID, die es nicht gibt. Sobald der Datenpunkt bekannt ist, zeigt der Dialog *Name · Typ · Einheit* sowie die Rolle und blendet die Felder ein, die zum Typ passen:
 
@@ -104,7 +105,7 @@ Klick auf einen freien Platz öffnet den Item-Dialog, Klick auf ein belegtes Ite
 | Typ des Datenpunkts | Felder |
 |---|---|
 | **boolean** | **Symbol (an / Wert)** und **Symbol aus (false / 0)**, **Farbe an / Wert** und **Farbe aus**, **Text bei wahr** / **Text bei falsch** |
-| **number** | Symbol, zusätzlich **Icon je Wert…**, feste Farbe oder **Farbskala nach Wert**, **Einheit (leer = vom Datenpunkt)**, **Faktor**, **Nachkommastellen** |
+| **number** | **Symbol (an / Wert)** und **Symbol aus (false / 0)**, zusätzlich **Icon je Wert…**, feste Farbe oder **Farbskala nach Wert**, **Einheit (leer = vom Datenpunkt)**, **Faktor**, **Nachkommastellen** |
 | Datum/Zeit (Rolle `date`/`time`) | Symbol, Farbe, **Datumsformat** (sieben Vorgaben zur Auswahl, Vorbelegung *Adapter-Standard (Datum kurz)*; im **Expertenmodus** zusätzlich *Eigenes (JSON)* mit einem Feld für freie `Intl.DateTimeFormatOptions`) |
 | sonst (string …) | Symbol, Farbe |
 
@@ -117,6 +118,8 @@ Je nach Platz kommen Felder dazu oder fallen weg: **Unten** hat die **Überschri
 ### Symbol
 
 Ein Item braucht ein Symbol – ohne Symbol und ohne Icon-Liste kann das Panel es nicht darstellen, der Dialog meldet *Ohne Symbol kann das Panel das Item nicht darstellen* und lässt **Übernehmen** nicht zu. Aus der Rolle werden **Standardsymbole vorbelegt** (und bleiben änderbar): zuerst zählt die Rolle des Kanals über dem Datenpunkt (ein `light`-Kanal gibt die Glühbirne auch für seinen `.ACTUAL`), sonst die Rolle des Datenpunkts selbst (`value.humidity`, `switch.light`, `sensor.door`, `value.temperature` …). Die Zeile „Rolle: …“ nennt beides. Kennt die Rolle keine Symbole, sagt der Dialog es.
+
+Bei einer **Zahl** gilt **Symbol aus (false / 0)**, solange der Wert genau 0 ist. Bleibt das Feld leer, steht auch bei 0 das normale Symbol; vorbelegt wird es bei Zahlen nicht. Ist es gefüllt, zeigt der Dialog unter der Vorschau eine zweite für den Wert 0. Allein genügt es nicht – ein **Symbol (an / Wert)** oder eine Icon-Liste braucht das Item trotzdem.
 
 ### Farbe
 
@@ -137,13 +140,13 @@ Dritte Möglichkeit *Farbe aus Datenpunkt*: ein State, dessen Wert die Farbe ist
 - Jede Zeile besteht aus **bis Wert** und einem **Symbol**. Ein Icon gilt **bis einschließlich** seines Werts, oberhalb des höchsten Werts bleibt dessen Icon stehen. Im Bild: bis 5 `snowflake-thermometer`, bis 18 `thermometer-low`, bis 24 `thermometer`, darüber `thermometer-high` – 23,5 °C zeigt also das mittlere Symbol (siehe Vorschau).
 - **Eintrag hinzufügen** hängt eine Zeile an, der Papierkorb rechts entfernt sie. **Nach Wert sortieren** (ab zwei Zeilen) ordnet die Liste nur für die Übersicht – auf die Reihenfolge kommt es nicht an, der Adapter sortiert selbst.
 - **Übernehmen** bleibt gesperrt, solange eine angefangene Zeile unvollständig ist (*Jeder Eintrag braucht einen Zahlenwert und ein Symbol*); Zeilen ohne Wert **und** ohne Symbol werden ignoriert. Kommt ein Wert doppelt vor, meldet der Dialog es – wirksam ist dann nur einer der Einträge, gesperrt wird deswegen nicht. Eine leere Liste löscht die Einstellung.
-- Die Liste **ersetzt das Symbol** aus dem Feld darüber und zählt als Symbol: ein Item mit Icon-Liste braucht kein eigenes Symbol. Farbe bzw. Farbskala, Einheit, Faktor und Nachkommastellen gelten unverändert weiter.
+- Die Liste **ersetzt das Symbol** aus dem Feld **Symbol (an / Wert)** – nicht das **Symbol aus (false / 0)**: Ist dieses gesetzt, steht es beim Wert 0 statt der Liste. Die Liste zählt als Symbol: ein Item mit Icon-Liste braucht kein eigenes Symbol. Farbe bzw. Farbskala, Einheit, Faktor und Nachkommastellen gelten unverändert weiter.
 
 ### Rollladen (Position)
 
 Ist der gewählte Datenpunkt die Position eines Rollladens, behandelt ihn der Dialog eigens. Als Position gilt eine **Zahl** mit der Rolle `level.blind` oder `value.blind` sowie eine Zahl unter einem Kanal oder Gerät mit der Rolle `blind` (dann nimmt der Dialog dessen `.ACTUAL` bzw. `.SET`). Eine Neigung (`tilt`) ist keine Position.
 
-- Ohne eigenes Symbol **folgt das Symbol der Position** – fünf Symbole von zu bis offen. Ein solches Item braucht darum kein Symbol, **Übernehmen** bleibt frei. Eigene Symbole oder eine Icon-Liste gelten unverändert weiter.
+- Ohne eigenes Symbol (auch **Symbol aus (false / 0)** ist leer) **folgt das Symbol der Position** – fünf Symbole von zu bis offen. Ein solches Item braucht darum kein Symbol, **Übernehmen** bleibt frei. Eigene Symbole oder eine Icon-Liste gelten unverändert weiter.
 - Der Wert steht in **%** ohne Nachkommastellen, solange **Einheit** und **Nachkommastellen** leer bleiben. Ob 0 % „geschlossen“ oder „offen“ heißt, entscheidet die **Rollladensteuerung** in den [Global Settings](globelSettings).
 - Ein Tipp öffnet **kein** Popup und bewegt den Rollladen nie. Auf einem Indikator läuft nur die eingestellte **Aktion beim Drücken**.
 - Unter den Feldern steht dazu der Hinweis *Rollladen: Ohne eigenes Symbol zeigt das Symbol die Position (5 Symbole von zu bis offen); unten und links steht die Position in %. Ein Tipp auf einen Indikator führt nur die gewählte Aktion aus und bewegt den Rollladen nie.* – mit eigenen Symbolen endet er stattdessen mit *Ohne Symbole zeigt das Symbol die Position.*
@@ -181,7 +184,7 @@ Steht im Datenpunkt für die Sichtbarkeit eine **Zahl** statt `true`/`false` (au
 
 **Platz 1 ist mit einer Zahl nicht erreichbar.** Dafür `true`/`false` im Datenpunkt benutzen (oder keinen angeben): Ein Indikator an erster Stelle der Liste mit dem Häkchen **Platz festpinnen** steht fest auf Platz 1 – ausgeblendet bleibt der Platz **leer**, nichts rückt nach. In den anderen Bereichen und ohne das Häkchen steht ein Item auf Platz 1, solange kein sichtbares Item davor kommt; ausgeblendet rückt das nächste sichtbare Item nach.
 
-Wer nur ein- und ausblenden will, nimmt einen Datenpunkt vom Typ `boolean`. Ist er eine Zahl, hilft eine Bedingung, die `true` oder `false` ergibt, z. B. `val > 0` – dann zählt die Zahl nicht als Platz.
+Wer nur ein- und ausblenden will, nimmt einen Datenpunkt vom Typ `boolean`. Ist er eine Zahl, hilft eine Bedingung, die `true` oder `false` ergibt, z. B. `val > 0` (`val` ist hier der Wert dieses Datenpunkts) – dann zählt die Zahl nicht als Platz.
 
 #### Freie Plätze auffüllen
 
@@ -195,6 +198,34 @@ Es springen nur so viele Items ein, wie Plätze frei sind, und zwar in der Reihe
 **Beispiel:** Der Bereich **Indikatoren** hat auf einem EU-Panel 5 Plätze. Darin stehen 6 Items, 3 davon sind gerade ausgeblendet, und alle 3 haben das Häkchen. Sichtbar sind 3 Items, also sind 2 Plätze frei. Die ersten 2 ausgeblendeten Items der Liste füllen diese Plätze, das dritte bleibt weg. Ohne Häkchen blieben 2 Plätze leer.
 
 Im Skript heißt diese Einstellung `ScreensaverEntityFillIfBelowMin`. Dort ist sie ohne Angabe **an**. Bei der [Übernahme aus dem Skript](Migration#screensaver) wird nur ein ausdrückliches `true` als Häkchen übernommen. Fehlt der Eintrag im Skript, ist das Häkchen danach aus – ausgeblendete Items füllen dann keine Lücken mehr. Wer das alte Verhalten möchte, setzt das Häkchen bei den betroffenen Items.
+
+### Item exportieren und importieren
+
+Ein einzelnes Item lässt sich als Datei sichern und auf einem anderen Platz wieder einlesen – im selben Bildschirmschoner, in einem anderen oder in einer anderen Installation. Dafür sitzen in der Titelzeile des Item-Dialogs, links neben `{ }`, zwei Knöpfe:
+
+| Knopf | Wirkung |
+|---|---|
+| **Item als Datei exportieren** (Pfeil nach unten) | Lädt das Item so herunter, wie **Übernehmen** es speichern würde, also mit den Änderungen, die gerade im Dialog stehen. Solange **Übernehmen** gesperrt ist, ist es auch dieser Knopf. |
+| **Item aus Datei importieren** (Pfeil nach oben) | Liest eine solche Datei in den offenen Dialog ein. |
+
+- **In der Datei** steht das eine Item mit allen Einstellungen, auch Template, Sichtbarkeit, Aktionen und [Rohdaten](#6-rohdaten-json), dazu sein Bereich. Datenpunkte und Seiten stehen darin nur mit ihrer ID bzw. ihrem Namen – in einer anderen Installation müssen sie schon vorhanden sein.
+- **Der Dateiname** lautet `<Panel>-<Bildschirmschoner>-<Bereich><Platz>.json`, z. B. `Küche-Standard-indicator4.json`. Als Panel steht dort der Name des zugeordneten Panels, `multiple` bei mehreren und `unassigned` ohne Panel; hat das Panel keinen Namen, fehlt dieser Teil. Der Bereich heißt `favorit`, `alternate`, `left`, `bottom` oder `indicator`. Zeichen außer Buchstaben, Ziffern, `_` und `-` werden zu `_`.
+- **Jeder Platz nimmt ein Item aus jedem Bereich an.** Was der Bereich nicht hat – zum Beispiel die Überschrift außerhalb von **Unten** oder die Aktionen außerhalb der **Indikatoren** –, fällt beim Import weg. Nur ein Template, das nicht in den Bereich gehört, wird abgelehnt; solange der Dialog die Template-Liste nicht hat, entfällt diese Prüfung.
+- **Ein Seiten-Item lässt sich hier nicht einlesen**, es hat andere Felder und [seinen eigenen Export](PageConfig-Dialoge#item-exportieren-und-importieren).
+- **Fehlende Felder:** Bietet der neue Bereich bei einem Datenpunkt-Item Felder, die der alte nicht hatte, nennt ein Hinweis sie: *Das Item kommt aus dem Bereich „%s“. Hier gibt es zusätzlich Felder, die die Datei nicht mitbringt: %s. Sie können leer bleiben.* (für `%s` stehen der Bereich und die Felder).
+- **Überschreiben:** Liegt auf dem Platz schon ein Item oder ist im Dialog etwas eingetragen, kommt vorher die Rückfrage **Item wirklich überschreiben?** – *Das Item in diesem Dialog wird durch das Item aus der Datei ersetzt. Gespeichert wird es erst, wenn der Dialog übernommen wird.* – mit **Abbrechen** und **Überschreiben**. Auf einem leeren Platz wird sofort eingelesen.
+- **Der Import füllt nur den Dialog.** Auf den Platz kommt das Item mit **Übernehmen**, wirksam wird es mit dem Speichern der Instanz-Einstellungen. **Abbrechen** verwirft es. Die Prüfungen des Dialogs gelten wie immer: Gibt es den Datenpunkt nicht, bleibt **Übernehmen** gesperrt.
+
+Lässt sich eine Datei nicht einlesen, bleibt der Dialog unverändert und nennt oben den Grund:
+
+| Meldung | Bedeutung |
+|---|---|
+| *Die Datei ist kein Item-Export dieses Adapters.* | Eine andere JSON-Datei, zum Beispiel der Export eines ganzen [Panels](panelConfigTransfer). |
+| *Die Datei ist kein gültiges JSON: …* | Der Inhalt ist nicht lesbar. |
+| *Die Datei stammt von einem neueren Adapter (Formatversion …), bitte den Adapter aktualisieren.* | Das Format ist neuer als der Adapter. |
+| *Die Datei ist beschädigt oder unvollständig (bei …).* | Ein Feld fehlt oder hat einen ungültigen Inhalt. |
+| *Die Datei enthält ein Seiten-Item, es lässt sich nicht im Screensaver verwenden.* | Die Datei kommt aus der [Pageitem-Konfiguration](PageConfig-Dialoge#item-exportieren-und-importieren). |
+| *Die Vorlage „…“ passt nicht in den Screensaver-Bereich „…“.* | Das Template ist für diesen Bereich nicht vorgesehen. |
 
 ## 5. Templates als Item
 

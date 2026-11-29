@@ -11,6 +11,7 @@ Alle Dialoge haben zwei Eigenschaften gemeinsam:
 
 Inhalt:
 - [Pageitem-Konfiguration](#1-pageitem-konfiguration)
+  - [Item exportieren und importieren](#item-exportieren-und-importieren)
 - [Rohdaten des Items](#2-rohdaten-des-items)
 - [Die Objektauswahl](#3-die-objektauswahl)
 - [Dynamischer Name](#4-dynamischer-name)
@@ -28,7 +29,7 @@ Das ist der Dialog, der hinter jeder einzelnen Fläche einer Karte steckt. Geöf
 
 Oben neben dem Titel *Pageitem-Konfiguration* steht in Klammern, womit man es zu tun hat: die **Rolle** des gewählten Kanals (`dimmer`, `socket` …), bei einer Rolle, die der Adapter nicht kennt, zusätzlich *(unbekannte Rolle)*, sonst *kein Channel ausgewählt* oder *Objekt nicht in ioBroker gefunden*.
 
-Rechts in der Titelzeile sitzt der kleine Knopf **`{ }`** — der Weg zu den [Rohdaten des Items](#2-rohdaten-des-items).
+Rechts in der Titelzeile sitzt der kleine Knopf **`{ }`** — der Weg zu den [Rohdaten des Items](#2-rohdaten-des-items). Links daneben stehen die beiden Knöpfe zum [Exportieren und Importieren](#item-exportieren-und-importieren) des Items.
 
 ### Was ein Pageitem anzeigen soll: die drei Grundfälle
 
@@ -150,6 +151,34 @@ Beide werden **grün**, sobald dahinter etwas eingestellt ist. So sieht man an d
 **Welcher Knopf da steht, entscheidet die Rolle.** **Farbeinstellungen** gibt es nur bei Rollen, deren Pageitem einen Zahlenwert führt: `blind`, `thermostat`, `airCondition`, `temperature`, `value.temperature`, `humidity`, `value.humidity`, `info`, `volume`, `select`, `slider`, `warning`, `level.timer` und `level.mode.fan`. Bei den rein schaltenden Rollen (`socket`, `light`, `dimmer`, `ct`, `rgb`, `rgbSingle`, `hue`, `button`, `gate`, `motion`, `door`, `window`, `lock`, `media`) fehlt er — ein Farbverlauf über einen Wertebereich ergibt dort keinen Sinn. Auch bei `battery` fehlt er: Die Farbe folgt dort der Leistung – die **Farbe** der Spalte *Bedingung ist wahr* gilt beim Laden, die der Spalte *Bedingung ist unwahr* beim Entladen; wird weder geladen noch entladen, bleibt es bei der neutralen Farbe des [Farbthemas](colorTheme). Bei den Lichtrollen bleibt die **Modusliste**, bei `socket`, `button` und den Sensorrollen bleibt die Zeile ganz leer. Nur bei `select` stehen **beide** Knöpfe da. Beim benutzerdefinierten Knopf und im Rohdaten-Modus verschwinden beide. **Farbeinstellungen** erscheint außerdem erst, wenn die Prüfung der Kanal-ID durch ist — beim Öffnen des Dialogs und nach dem Tippen einer ID ist der Knopf kurz weg, bei einem geleerten Feld oder einem Kanal, den es nicht gibt, bleibt er weg.
 
 Unten rechts stehen **Abbrechen** und **Übernehmen**. Während der Prüfung heißt der rechte Knopf *Prüfe…*, bei erkannten Problemen **Details…** (orange) — dazu [Abschnitt 8](#8-die-prüfung-beim-übernehmen).
+
+### Item exportieren und importieren
+
+Ein einzelnes Pageitem lässt sich als Datei sichern und auf einer anderen Fläche wieder einlesen — auf derselben Seite, auf einer anderen oder in einer anderen Installation. Dafür sitzen in der Titelzeile, links neben `{ }`, zwei Knöpfe:
+
+| Knopf | Wirkung |
+|---|---|
+| **Item als Datei exportieren** (Pfeil nach unten) | Lädt das Item so herunter, wie **Übernehmen** es speichern würde, also mit den Änderungen, die gerade im Dialog stehen. Solange **Übernehmen** gesperrt ist, ist es auch dieser Knopf. |
+| **Item aus Datei importieren** (Pfeil nach oben) | Liest eine solche Datei in den offenen Dialog ein. Nur während der Prüfung beim Übernehmen gesperrt. |
+
+- **In der Datei** steht das eine Item mit allen Einstellungen: Kanal, Navigation, Alexa-Timer, Gerät mit Details samt Geräteseite, Farben, Modusliste und [Rohdaten](#2-rohdaten-des-items). Datenpunkte und Zielseiten stehen darin nur mit ihrer ID bzw. ihrem Namen — in einer anderen Installation müssen sie schon vorhanden sein.
+- **Was zum Platz gehört, wandert nicht mit:** der **Heizkreis** der Thermostat-Seite und die interne Kennung des Items. Beides bleibt beim Import das der Fläche. Ein Bildschirmschoner, der dieses Item als Quelle seines Timers nutzt, zeigt danach also den Timer des eingelesenen Items, wenn es einen hat.
+- **Der Dateiname** lautet `<Panel>-<Seite>-<Platz>.json`, z. B. `Küche-Wohnzimmer-4.json`. Als Panel steht dort der Name des zugeordneten Panels, `all` bei allen Panels, `multiple` bei mehreren und `unassigned` ohne Panel; hat das Panel keinen Namen, fehlt dieser Teil. Zeichen außer Buchstaben, Ziffern, `_` und `-` werden zu `_`.
+- **Zwischen den Karten ist der Tausch frei:** Menü-, Thermostat- und Mediaplayer-Seite nehmen gegenseitig ihre Items an. Ob das Item zur Karte passt, zeigt erst die [Prüfung beim Übernehmen](#8-die-prüfung-beim-übernehmen). Einen Hinweis auf fehlende Felder wie beim Bildschirmschoner gibt es hier nicht.
+- **Ein Screensaver-Item lässt sich hier nicht einlesen**, es hat andere Felder und [seinen eigenen Export](screensaver#item-exportieren-und-importieren).
+- **Überschreiben:** Liegt auf der Fläche schon ein Item oder ist im Dialog etwas eingetragen, kommt vorher die Rückfrage **Item wirklich überschreiben?** — *Das Item in diesem Dialog wird durch das Item aus der Datei ersetzt. Gespeichert wird es erst, wenn der Dialog übernommen wird.* — mit **Abbrechen** und **Überschreiben**. Auf einer freien Fläche wird sofort eingelesen.
+- **Der Import füllt nur den Dialog.** Auf die Fläche kommt das Item mit **Übernehmen**, wirksam wird es mit **Speichern** im Tab PageConfig. **Abbrechen** verwirft es.
+- In den Einstellungen eines Platzes der [Geräteseite](deviceDetails) gibt es die beiden Knöpfe nicht.
+
+Lässt sich eine Datei nicht einlesen, bleibt der Dialog unverändert und nennt oben den Grund:
+
+| Meldung | Bedeutung |
+|---|---|
+| *Die Datei ist kein Item-Export dieses Adapters.* | Eine andere JSON-Datei, zum Beispiel der Export eines ganzen [Panels](panelConfigTransfer). |
+| *Die Datei ist kein gültiges JSON: …* | Der Inhalt ist nicht lesbar. |
+| *Die Datei stammt von einem neueren Adapter (Formatversion …), bitte den Adapter aktualisieren.* | Das Format ist neuer als der Adapter. |
+| *Die Datei ist beschädigt oder unvollständig (bei …).* | Ein Feld fehlt oder hat einen ungültigen Inhalt. |
+| *Die Datei enthält ein Screensaver-Item, es lässt sich nicht als Seiten-Item verwenden.* | Die Datei kommt aus dem [Item-Dialog des Bildschirmschoners](screensaver#item-exportieren-und-importieren). |
 
 ## 2. Rohdaten des Items
 

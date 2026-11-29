@@ -3,13 +3,14 @@
 Small scripts for the **javascript adapter** that connect states of the adapter. Copy a script into a new JavaScript script (not TypeScript), adjust the constants at the top and start it.
 
 Contents:
-- [Trash date as info icon next to the clock](#trash-date-as-info-icon-next-to-the-clock)
+- [Trash date as info icon next to the clock](#1-trash-date-as-info-icon-next-to-the-clock)
+- [Pitfalls](#pitfalls)
 
-## Trash date as info icon next to the clock
+## 1. Trash date as info icon next to the clock
 
-Shows the next trash date as [info icon](screensaver) next to the clock of the screensaver: icon and color of the waste type, a tap on the icon shows all dates of that day, e.g. "Collected tomorrow: Organic waste, Paper". Outside the set days the icon disappears.
+Shows the next trash date as [info icon](screensaver#18-tapping-the-info-icon) next to the clock of the screensaver: icon and color of the waste type, a tap on the icon shows all dates of that day, e.g. "Collected tomorrow: Organic waste, Paper". Outside the set days the icon disappears.
 
-Requirement: on the [trash page](cardTrash#dates-as-states) **Dates as states** is set to at least 1.
+Requirement: on the [trash page](cardTrash#12-dates-as-states) **Dates as states** is set to at least 1. The script only knows as many dates as are set there: if several waste types are collected on one day, choose accordingly more. The tap on the icon needs the **TFT 6.2.0**.
 
 The script overwrites `infoIcon`, `infoColor` and `infoText` of the panel.
 
@@ -81,5 +82,11 @@ update();
 ```
 
 - **PANEL** is the folder of the panel in the object tree below `nspanel-lovelace-ui.0.panels`.
-- **PAGE** is the folder of the trash page below `nspanel-lovelace-ui.0.trash` (the unique ID of the page; spaces and special characters appear there as `_`).
+- **PAGE** is the folder of the trash page below `nspanel-lovelace-ui.0.trash` (the unique ID of the page; spaces, umlauts and special characters appear there as `_`).
+- **DAYS_BEFORE** defines how many days before the pickup the icon appears; `0` shows it on the pickup day only.
 - If the adapter runs as an instance other than `0`, change `nspanel-lovelace-ui.0` in the three places.
+
+## Pitfalls
+
+- **An info icon of your own is lost.** The script writes `infoIcon`, `infoColor` and `infoText` again on every change of the dates and every night; what was set there by hand or by another script is overwritten.
+- **A timer icon stands there instead of the date.** A timer on the screensaver displaces your own info icon and its color, see [Tapping the info icon](screensaver#18-tapping-the-info-icon).

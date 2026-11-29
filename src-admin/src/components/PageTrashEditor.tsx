@@ -155,7 +155,12 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                         },
                         inputLabel: { shrink: true },
                     }}
-                    helperText={this.getText('trash_pickup_time_help')}
+                    helperText={
+                        <>
+                            {this.getText('trash_pickup_time_help')}
+                            <DocHelp topic="pages2.trashPickupTime" />
+                        </>
+                    }
                     sx={{ flex: 1, minWidth: 260 }}
                 />
                 <TextField
@@ -168,7 +173,12 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                         this.handleFieldChange('stateCount', Number(e.target.value));
                     }}
                     slotProps={{ inputLabel: { shrink: true } }}
-                    helperText={this.getText('trash_state_count_help')}
+                    helperText={
+                        <>
+                            {this.getText('trash_state_count_help')}
+                            <DocHelp topic="pages2.trashStates" />
+                        </>
+                    }
                     sx={{ flex: 1, minWidth: 260 }}
                 >
                     {TRASH_STATE_COUNTS.map(n => (

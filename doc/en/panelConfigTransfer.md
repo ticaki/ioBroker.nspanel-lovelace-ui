@@ -7,6 +7,8 @@ Two use cases:
 - A **backup** before larger changes. If something goes wrong, the same file goes back into the same panel.
 - **Transfer to another panel**, for instance when a second panel is to look exactly like the first one or a panel is replaced — into another ioBroker installation as well.
 
+If only **a single item** is concerned, the dialog of the item has buttons of its own for it: [screensaver item](screensaver#exporting-and-importing-an-item) and [page item](PageConfig-Dialoge#exporting-and-importing-an-item). The files are not interchangeable.
+
 Contents:
 - [What is in the file](#1-what-is-in-the-file)
 - [Exporting](#2-exporting)
@@ -30,7 +32,7 @@ The file is a JSON file. Its head holds a format marker, the format version, the
 |---|---|
 | **Pages** | All admin pages the panel shows, each with the navigation that applies on this panel (*previous*, *next*, *up*, *home*). In addition the target pages of **page links**, even when they are not assigned to the panel itself — otherwise the link would be empty after the import; this reaches **one level deep** only (the target of a target does not travel along) and covers real page links only, not pages that a mere item points to. Plus the "all panels" pages this panel **excludes**. |
 | **Screensaver** | The screensaver of the panel with the notifications it uses. The panel assignment of the screensaver does not travel along — on import it gets the target panel. |
-| **Other** | The two hardware buttons and the panel settings, that is the datapoints under `panels.<id>.cmd.`: **panel active**, screensaver timeout, layout, rotation time, double click, info icon, its text and the font size of the text, brightness (day, night, standby, schedule), temperature offset, buzzer, [hide pages](PageConfig#hide-pages), detaching the buttons and the navigation point of the home page. Plus `panel uses no script` and the changed navigation of script pages (navigation overrides) — both only take effect when importing with **Overwrite completely**. |
+| **Other** | The two hardware buttons and the panel settings, that is the datapoints under `panels.<id>.cmd.`: **panel active**, screensaver timeout, layout, rotation time, double click, info icon, its color, its text and the font size of the text, brightness (day, night, standby, schedule), temperature offset, buzzer, [hide pages](PageConfig#hide-pages), detaching the buttons and the navigation point of the home page. Plus `panel uses no script` and the changed navigation of script pages (navigation overrides) — both only take effect when importing with **Overwrite completely**. |
 
 > **`Panel active` travels along.** If the file comes from a disabled panel, the import disables the target panel — immediately, because panel settings are datapoints. After importing a foreign backup, check that tick.
 

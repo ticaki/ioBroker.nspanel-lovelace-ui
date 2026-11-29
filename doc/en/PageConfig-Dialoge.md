@@ -11,6 +11,7 @@ All dialogs share two properties:
 
 Contents:
 - [Pageitem Configuration](#1-pageitem-configuration)
+  - [Exporting and importing an item](#exporting-and-importing-an-item)
 - [Raw data of the item](#2-raw-data-of-the-item)
 - [Picking an object](#3-picking-an-object-text-field-and-)
 - [Dynamic name](#4-dynamic-name)
@@ -28,7 +29,7 @@ This is the dialog behind every single slot of a card. It opens with a **click o
 
 At the top, next to the title *Pageitem Configuration*, brackets tell you what you are dealing with: the **role** of the selected channel (`dimmer`, `socket` …), plus *(unknown role)* for a role the adapter does not know, otherwise *no channel selected* or *Object not found in ioBroker*.
 
-On the right of the title row sits the small **`{ }`** button — the way to the [raw data of the item](#2-raw-data-of-the-item).
+On the right of the title row sits the small **`{ }`** button — the way to the [raw data of the item](#2-raw-data-of-the-item). To its left are the two buttons for [exporting and importing](#exporting-and-importing-an-item) the item.
 
 ### What a page item should show: the three basic cases
 
@@ -150,6 +151,34 @@ Both turn **green** as soon as something is configured behind them. So the colou
 **Which button is there is decided by the role.** **Color Settings** only exists for roles whose page item carries a numeric value: `blind`, `thermostat`, `airCondition`, `temperature`, `value.temperature`, `humidity`, `value.humidity`, `info`, `volume`, `select`, `slider`, `warning`, `level.timer` and `level.mode.fan`. For the purely switching roles (`socket`, `light`, `dimmer`, `ct`, `rgb`, `rgbSingle`, `hue`, `button`, `gate`, `motion`, `door`, `window`, `lock`, `media`) it is missing — a colour gradient across a value range makes no sense there. For `battery` it is missing as well: there the colour follows the power – the **Color** of the column *Condition is true* applies while charging, that of the column *Condition is false* while discharging; when the battery neither charges nor discharges, it stays the neutral colour of the [colour theme](colorTheme). For the light roles the **mode list** remains, for `socket`, `button` and the sensor roles the row stays empty altogether. Only for `select` are **both** buttons there. With a custom button and in raw data mode both disappear. **Color Settings** also only appears once the check of the channel ID is through — when the dialog opens and after an ID was typed the button is gone for a moment, with an emptied field or a channel that does not exist it stays away.
 
 At the bottom right there are **Cancel** and **Apply**. During the check the right button reads *Checking…*, with problems detected **Details…** (orange) — see [section 8](#8-the-check-when-applying).
+
+### Exporting and importing an item
+
+A single page item can be saved to a file and read back in on another slot — on the same page, on another one or in another installation. For this, two buttons sit in the title row, to the left of `{ }`:
+
+| Button | Effect |
+|---|---|
+| **Export item as file** (arrow down) | Downloads the item the way **Apply** would store it, so with the changes that are in the dialog at the moment. While **Apply** is disabled, this button is disabled as well. |
+| **Import item from file** (arrow up) | Reads such a file into the open dialog. Disabled only during the check when applying. |
+
+- **The file** holds the one item with all its settings: channel, navigation, Alexa timer, device with details including its device page, colours, mode list and [raw data](#2-raw-data-of-the-item). States and target pages are in it by their ID or name only — in another installation they have to exist already.
+- **What belongs to the place does not travel along:** the **Heat circuit** of the thermostat page and the internal identifier of the item. On import both stay those of the slot. So a screensaver that uses this item as the source of its timer afterwards shows the timer of the imported item, if it has one.
+- **The file name** is `<panel>-<page>-<place>.json`, for example `Kitchen-LivingRoom-4.json`. The panel is the name of the assigned panel, `all` with all panels, `multiple` with several and `unassigned` without a panel; if the panel has no name, this part is missing. Characters other than letters, digits, `_` and `-` become `_`.
+- **Items can be exchanged freely between the cards:** menu, thermostat and media player page accept each other's items. Whether the item fits the card is only shown by the [check when applying](#8-the-check-when-applying). There is no hint about missing fields here as there is on the screensaver.
+- **A screensaver item cannot be read in here**, it has other fields and [an export of its own](screensaver#exporting-and-importing-an-item).
+- **Overwriting:** If there already is an item on the slot or something was entered in the dialog, the question **Overwrite the item?** comes first — *The item in this dialog is replaced by the item from the file. It is only saved when you apply the dialog.* — with **Cancel** and **Overwrite**. On a free slot the file is read in immediately.
+- **The import only fills the dialog.** The item gets onto the slot with **Apply** and takes effect with **Save** in the PageConfig tab. **Cancel** discards it.
+- The settings of a place of the [device page](deviceDetails) do not have the two buttons.
+
+If a file cannot be read in, the dialog stays unchanged and gives the reason at the top:
+
+| Message | Meaning |
+|---|---|
+| *The file is no item export of this adapter.* | Another JSON file, for example the export of a whole [panel](panelConfigTransfer). |
+| *The file is no valid JSON: …* | The content cannot be read. |
+| *The file was written by a newer adapter (format version …), please update the adapter.* | The format is newer than the adapter. |
+| *The file is damaged or incomplete (at …).* | A field is missing or has an invalid content. |
+| *The file holds a screensaver item, it cannot be used as page item.* | The file comes from the [item dialog of the screensaver](screensaver#exporting-and-importing-an-item). |
 
 ## 2. Raw data of the item
 

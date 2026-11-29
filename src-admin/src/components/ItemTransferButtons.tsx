@@ -3,14 +3,18 @@
  * JSON file and import of such a file into the open dialog.
  */
 import React from 'react';
-import { IconButton, Tooltip } from '@mui/material';
+import { IconButton } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadIcon from '@mui/icons-material/Upload';
 import { I18n } from '@iobroker/gui-components';
 import { downloadJson } from '../downloadJson';
 import type { ItemTransferFile } from '../itemTransfer';
+import type { DocTopicKey } from '../docTopics';
+import { DocTooltip } from './DocHelp';
 
 type ItemTransferButtonsProps = {
+    /** section of the documentation, linked in the tooltip of both buttons */
+    topic: DocTopicKey;
     /** the item cannot be saved as it is */
     exportDisabled: boolean;
     importDisabled?: boolean;
@@ -68,30 +72,32 @@ export class ItemTransferButtons extends React.Component<ItemTransferButtonsProp
     render(): React.JSX.Element {
         return (
             <>
-                <Tooltip title={I18n.t('itemTransfer_export')}>
-                    <span>
-                        <IconButton
-                            size="small"
-                            onClick={this.handleExport}
-                            disabled={this.props.exportDisabled}
-                            aria-label={I18n.t('itemTransfer_export')}
-                        >
-                            <DownloadIcon fontSize="small" />
-                        </IconButton>
-                    </span>
-                </Tooltip>
-                <Tooltip title={I18n.t('itemTransfer_import')}>
-                    <span>
-                        <IconButton
-                            size="small"
-                            onClick={() => this.fileInputRef.current?.click()}
-                            disabled={this.props.importDisabled}
-                            aria-label={I18n.t('itemTransfer_import')}
-                        >
-                            <UploadIcon fontSize="small" />
-                        </IconButton>
-                    </span>
-                </Tooltip>
+                <DocTooltip
+                    topic={this.props.topic}
+                    hint={I18n.t('itemTransfer_export')}
+                >
+                    <IconButton
+                        size="small"
+                        onClick={this.handleExport}
+                        disabled={this.props.exportDisabled}
+                        aria-label={I18n.t('itemTransfer_export')}
+                    >
+                        <DownloadIcon fontSize="small" />
+                    </IconButton>
+                </DocTooltip>
+                <DocTooltip
+                    topic={this.props.topic}
+                    hint={I18n.t('itemTransfer_import')}
+                >
+                    <IconButton
+                        size="small"
+                        onClick={() => this.fileInputRef.current?.click()}
+                        disabled={this.props.importDisabled}
+                        aria-label={I18n.t('itemTransfer_import')}
+                    >
+                        <UploadIcon fontSize="small" />
+                    </IconButton>
+                </DocTooltip>
                 <input
                     ref={this.fileInputRef}
                     type="file"

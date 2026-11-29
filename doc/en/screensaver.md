@@ -9,6 +9,7 @@ Contents:
 - [The editor at a glance](#2-the-editor-at-a-glance)
 - [Version and panels](#3-version-and-panels)
 - [Items: the item dialog](#4-items-the-item-dialog)
+  - [Exporting and importing an item](#exporting-and-importing-an-item)
 - [Templates as items](#5-templates-as-items)
 - [Raw data (JSON)](#6-raw-data-json)
 - [More items than places: windows and paging](#7-more-items-than-places-windows-and-paging)
@@ -95,7 +96,7 @@ A click on a free place opens the item dialog, a click on an occupied item edits
 
 ![New item](../Pictures/screensaverAdmin/admin-03-item-neu.png)
 
-**Source**: *State* (one state with fields of its own) or *Template* (a page item template of the adapter, see [Templates](#5-templates-as-items)). At the top right of the title the button `{ }` for [raw data](#6-raw-data-json) sits in addition.
+**Source**: *State* (one state with fields of its own) or *Template* (a page item template of the adapter, see [Templates](#5-templates-as-items)). At the top right of the title the button `{ }` for [raw data](#6-raw-data-json) sits in addition, to its left the two buttons for [exporting and importing](#exporting-and-importing-an-item) the item.
 
 **State**: The id can be typed or picked from the object tree via **...**. It has to be a **state** (`type: state`) – a channel or device is refused with a hint, as is an id that does not exist. As soon as the state is known, the dialog shows *Name · type · unit* as well as the role and reveals the fields that fit the type:
 
@@ -104,7 +105,7 @@ A click on a free place opens the item dialog, a click on an occupied item edits
 | Type of the state | Fields |
 |---|---|
 | **boolean** | **Icon (on / value)** and **Icon off (false / 0)**, **Color on / value** and **Color off**, **Text while true** / **Text while false** |
-| **number** | Icon, additionally **Icon per value…**, fixed color or **color scale by value**, **Unit (empty = of the state)**, **Factor**, **Decimals** |
+| **number** | **Icon (on / value)** and **Icon off (false / 0)**, additionally **Icon per value…**, fixed color or **color scale by value**, **Unit (empty = of the state)**, **Factor**, **Decimals** |
 | date/time (role `date`/`time`) | Icon, color, **Date format** (seven presets to choose from, preset *Adapter default (short date)*; in **expert mode** additionally *Custom (JSON)* with a field for free `Intl.DateTimeFormatOptions`) |
 | other (string …) | Icon, color |
 
@@ -117,6 +118,8 @@ Depending on the place, fields are added or dropped: **Bottom** has the **Headli
 ### Icon
 
 An item needs an icon – without an icon and without an icon list the panel cannot draw it, the dialog says *Without an icon the panel cannot draw the item - please choose an icon* and does not allow **Apply**. **Default icons are preset** from the role (and stay editable): the role of the channel above the state counts first (a `light` channel gives the bulb also for its `.ACTUAL`), otherwise the role of the state itself (`value.humidity`, `switch.light`, `sensor.door`, `value.temperature` …). The line "Role: …" names both. If the role knows no icons, the dialog says so.
+
+With a **number**, **Icon off (false / 0)** applies while the value is exactly 0. If the field stays empty, the normal icon also stands at 0; it is not preset for numbers. If it is filled, the dialog shows a second preview for the value 0 below the preview. It is not enough on its own – the item still needs an **Icon (on / value)** or an icon list.
 
 ### Color
 
@@ -137,13 +140,13 @@ Third choice *color from a state*: a state whose value is the color – `#rrggbb
 - Every row consists of **up to value** and an **icon**. An icon applies **up to and including** its value, above the highest value its icon stays. In the picture: up to 5 `snowflake-thermometer`, up to 18 `thermometer-low`, up to 24 `thermometer`, above that `thermometer-high` – so 23.5 °C shows the middle icon (see the preview).
 - **Add entry** appends a row, the bin on the right removes it. **Sort by value** (from two rows on) orders the list for the overview only – the order does not matter, the adapter sorts it itself.
 - **Apply** stays disabled while a started row is incomplete (*Every entry needs a numeric value and an icon*); rows without a value **and** without an icon are ignored. If a value appears twice, the dialog reports it – only one of those entries then takes effect, but it is not disabled because of it. An empty list removes the setting.
-- The list **replaces the icon** of the field above and counts as the icon: an item with an icon list needs no icon of its own. Color or color scale, unit, factor and decimals keep working as before.
+- The list **replaces the icon** of the field **Icon (on / value)** – not the **Icon off (false / 0)**: if that is set, it stands at the value 0 instead of the list. The list counts as the icon: an item with an icon list needs no icon of its own. Color or color scale, unit, factor and decimals keep working as before.
 
 ### Blind (position)
 
 If the chosen state is the position of a blind, the dialog treats it in its own way. A position is a **number** with the role `level.blind` or `value.blind` as well as a number below a channel or device with the role `blind` (the dialog then takes its `.ACTUAL` or `.SET`). A tilt (`tilt`) is no position.
 
-- Without an icon of its own **the icon follows the position** – five icons from closed to open. Such an item therefore needs no icon, **Apply** stays open. Icons of your own or an icon list keep working as before.
+- Without an icon of its own (**Icon off (false / 0)** is empty as well) **the icon follows the position** – five icons from closed to open. Such an item therefore needs no icon, **Apply** stays open. Icons of your own or an icon list keep working as before.
 - The value stands in **%** without decimals as long as **Unit** and **Decimals** stay empty. Whether 0 % means "closed" or "open" is decided by the **Shutter control** in the [Global Settings](globelSettings).
 - A tap opens **no** popup and never moves the blind. On an indicator only the configured **Action on press** runs.
 - Below the fields the note says *Blind: without an icon of its own the icon shows the position (5 icons from closed to open); bottom and left show the position in %. Tapping an indicator only does the chosen action, it never moves the blind.* – with icons of your own it ends with *Remove the icons to get the icon by position.* instead.
@@ -181,7 +184,7 @@ If the visibility state holds a **number** instead of `true`/`false` (also as te
 
 **Place 1 cannot be reached with a number.** Use `true`/`false` in the state instead (or no state at all): an indicator at the first position of the list with the checkbox **Pin to this slot** always stands on place 1 – while hidden the place stays **empty**, nothing moves up. In the other areas and without the checkbox an item stands on place 1 as long as no visible item comes before it; while hidden the next visible item moves up.
 
-To only show and hide an item, use a state of type `boolean`. If it is a number, a condition that results in `true` or `false` helps, for example `val > 0` – the number then does not count as a place.
+To only show and hide an item, use a state of type `boolean`. If it is a number, a condition that results in `true` or `false` helps, for example `val > 0` (`val` is the value of this state here) – the number then does not count as a place.
 
 #### Filling free slots
 
@@ -195,6 +198,34 @@ Only as many items step in as there are free places, in the order of the list. A
 **Example:** The area **Indicators** has 5 places on an EU panel. It holds 6 items, 3 of them are hidden at the moment, and all 3 have the checkbox. 3 items are visible, so 2 places are free. The first 2 hidden items of the list fill these places, the third one stays away. Without the checkbox, 2 places would stay empty.
 
 In the script this setting is called `ScreensaverEntityFillIfBelowMin`. There it is **on** when not given. When [taking over from the script](Migration#screensaver), only an explicit `true` becomes a ticked checkbox. If the script has no entry, the checkbox is off afterwards – hidden items then no longer fill gaps. If you want the old behavior, tick the checkbox at the items concerned.
+
+### Exporting and importing an item
+
+A single item can be saved to a file and read back in on another place – in the same screensaver, in another one or in another installation. For this, two buttons sit in the title row of the item dialog, to the left of `{ }`:
+
+| Button | Effect |
+|---|---|
+| **Export item as file** (arrow down) | Downloads the item the way **Apply** would store it, so with the changes that are in the dialog at the moment. While **Apply** is disabled, this button is disabled as well. |
+| **Import item from file** (arrow up) | Reads such a file into the open dialog. |
+
+- **The file** holds the one item with all its settings, including template, visibility, actions and [raw data](#6-raw-data-json), plus its area. States and pages are in it by their id or name only – in another installation they have to exist already.
+- **The file name** is `<panel>-<screensaver>-<area><place>.json`, for example `Kitchen-Standard-indicator4.json`. The panel is the name of the assigned panel, `multiple` with several and `unassigned` without a panel; if the panel has no name, this part is missing. The area is `favorit`, `alternate`, `left`, `bottom` or `indicator`. Characters other than letters, digits, `_` and `-` become `_`.
+- **Every place accepts an item from every area.** What the area does not have – for example the headline outside **Bottom** or the actions outside the **Indicators** – is dropped on import. Only a template that does not belong in the area is refused; while the dialog does not have the template list, this check is skipped.
+- **A page item cannot be read in here**, it has other fields and [an export of its own](PageConfig-Dialoge#exporting-and-importing-an-item).
+- **Missing fields:** If, for a state item, the new area offers fields the old one did not have, a hint names them: *The item comes from the area "%s". This area also offers fields the file does not bring along: %s. They may stay empty.* (`%s` stands for the area and the fields).
+- **Overwriting:** If there already is an item on the place or something was entered in the dialog, the question **Overwrite the item?** comes first – *The item in this dialog is replaced by the item from the file. It is only saved when you apply the dialog.* – with **Cancel** and **Overwrite**. On an empty place the file is read in immediately.
+- **The import only fills the dialog.** The item gets onto the place with **Apply** and takes effect when the instance settings are saved. **Cancel** discards it. The checks of the dialog apply as always: if the state does not exist, **Apply** stays disabled.
+
+If a file cannot be read in, the dialog stays unchanged and gives the reason at the top:
+
+| Message | Meaning |
+|---|---|
+| *The file is no item export of this adapter.* | Another JSON file, for example the export of a whole [panel](panelConfigTransfer). |
+| *The file is no valid JSON: …* | The content cannot be read. |
+| *The file was written by a newer adapter (format version …), please update the adapter.* | The format is newer than the adapter. |
+| *The file is damaged or incomplete (at …).* | A field is missing or has an invalid content. |
+| *The file holds a page item, it cannot be used on the screensaver.* | The file comes from the [Pageitem Configuration](PageConfig-Dialoge#exporting-and-importing-an-item). |
+| *The template "…" is not made for the screensaver area "…".* | The template is not intended for this area. |
 
 ## 5. Templates as items
 

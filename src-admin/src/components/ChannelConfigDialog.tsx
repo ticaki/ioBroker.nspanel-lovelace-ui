@@ -2967,6 +2967,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                             {rawMode && <DocHelp topic="pageitems.rawData" />}
                             {!this.props.hideChannelSelection && (
                                 <ItemTransferButtons
+                                    topic="pageitems.itemTransfer"
                                     exportDisabled={!canSave || this.state.isSaving}
                                     importDisabled={this.state.isSaving}
                                     fileName={this.props.exportFileName ?? 'pageItem.json'}
