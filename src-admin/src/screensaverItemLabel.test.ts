@@ -27,6 +27,16 @@ describe('screensaverItemLabel', () => {
         });
     });
 
+    describe('item stored without a state', () => {
+        const stored: Parameters<typeof screensaverItemLabel>[0] = JSON.parse('{"iconOn":"home"}');
+        it('is labelled like an item with an empty state', () => {
+            expect(screensaverItemLabel(stored)).to.deep.equal(screensaverItemLabel({ ...stored, state: '' }));
+        });
+        it('has no object id', () => {
+            expect(screensaverItemObjectId(stored)).to.equal('');
+        });
+    });
+
     describe('readableIdPattern', () => {
         it('keeps a plain id', () => {
             expect(readableIdPattern(' alias.0.Window ')).to.equal('alias.0.Window');

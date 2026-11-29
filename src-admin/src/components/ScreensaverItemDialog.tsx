@@ -340,6 +340,9 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 };
             });
         } catch {
+            if (this.state.draft.state.trim() !== trimmed) {
+                return;
+            }
             this.setState({ objType: null, objUnit: '', objName: '', objRole: '', channelRole: '', objKind: '' });
         }
     }
@@ -634,7 +637,16 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         return this.props.slots === undefined || this.props.index < this.props.slots;
     }
 
-    private set<K extends keyof ScreensaverItemConfig>(field: K, value: ScreensaverItemConfig[K]): void {
+    /**
+     * sets an optional field, an empty value removes it - the state has to stay a text, see handleStateChange
+     *
+     * @param field the field
+     * @param value its new value
+     */
+    private set<K extends Exclude<keyof ScreensaverItemConfig, 'state'>>(
+        field: K,
+        value: ScreensaverItemConfig[K],
+    ): void {
         const draft = { ...this.state.draft };
         if (value === undefined || value === '') {
             delete draft[field];
@@ -895,12 +907,11 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     };
 
     /**
-     * the object of the template changes
+     * the state of the item or the object of the template changes
      *
      * @param id object id
      */
-    private handleTemplateObjectChange = (id: string): void => {
-        // not this.set: it removes a field with an empty value, the state has to stay a text
+    private handleStateChange = (id: string): void => {
         this.setState({ draft: { ...this.state.draft, state: id } });
         void this.loadObject(id);
     };
@@ -1769,7 +1780,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 area={area}
                                 trashPages={this.props.trashPages}
                                 onTemplateChange={this.handleTemplateChange}
-                                onObjectChange={this.handleTemplateObjectChange}
+                                onObjectChange={this.handleStateChange}
                                 onReadOptionsChange={v => this.set('readOptions', v)}
                                 getText={this.props.getText}
                                 lang={this.lang()}
@@ -1788,10 +1799,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 {this.renderStateField(
                                     this.getText('screensaver_item_state'),
                                     draft.state,
-                                    (v: string) => {
-                                        this.set('state', v);
-                                        void this.loadObject(v);
-                                    },
+                                    this.handleStateChange,
                                     'state',
                                 )}
                                 {objType === null && (
