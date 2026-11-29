@@ -168,6 +168,21 @@ An item with a condition carries the eye icon in the panel picture and **takes n
 
 ![The complete item dialog with icon list and visibility](../Pictures/screensaverAdmin/admin-16-item-icon-und-sichtbarkeit.png)
 
+#### A number in the state is a place
+
+If the visibility state holds a **number** instead of `true`/`false` (also as text, for example `"3"`), it decides on which place of the area the item appears. Counting starts **at 0**:
+
+| Value | Effect |
+|---|---|
+| below 0 | hidden |
+| `0` | **hidden** as well – 0 counts as `false` |
+| `1`, `2`, `3` … | the item stands on place 2, 3, 4 … and **overwrites** what would be there, even a pinned item |
+| `true` / `false` | shown and hidden as usual, the place comes from the list |
+
+**Place 1 cannot be reached with a number.** Use `true`/`false` in the state instead (or no state at all): an indicator at the first position of the list with the checkbox **Pin to this slot** always stands on place 1 – while hidden the place stays **empty**, nothing moves up. In the other areas and without the checkbox an item stands on place 1 as long as no visible item comes before it; while hidden the next visible item moves up.
+
+To only show and hide an item, use a state of type `boolean`. If it is a number, a condition that results in `true` or `false` helps, for example `val > 0` – the number then does not count as a place.
+
 #### Filling free slots
 
 The checkbox **Fill free slots even when hidden** stands right below the condition. It exists for state items only, not for templates. It concerns items that are hidden at the moment – by the state that hides the item while false, or by the condition.

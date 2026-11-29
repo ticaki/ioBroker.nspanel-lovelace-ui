@@ -168,6 +168,21 @@ Ein Item mit Bedingung trägt im Panelbild das Augen-Symbol und **belegt auf dem
 
 ![Der vollständige Item-Dialog mit Icon-Liste und Sichtbarkeit](../Pictures/screensaverAdmin/admin-16-item-icon-und-sichtbarkeit.png)
 
+#### Eine Zahl im Datenpunkt ist ein Platz
+
+Steht im Datenpunkt für die Sichtbarkeit eine **Zahl** statt `true`/`false` (auch als Text, z. B. `"3"`), bestimmt sie, auf welchem Platz des Bereichs das Item erscheint. Gezählt wird **ab 0**:
+
+| Wert | Wirkung |
+|---|---|
+| kleiner als 0 | ausgeblendet |
+| `0` | ebenfalls **ausgeblendet** – 0 zählt als `false` |
+| `1`, `2`, `3` … | das Item steht auf Platz 2, 3, 4 … und **überschreibt**, was dort sonst stünde, auch ein angepinntes Item |
+| `true` / `false` | normal ein- und ausgeblendet, der Platz kommt aus der Liste |
+
+**Platz 1 ist mit einer Zahl nicht erreichbar.** Dafür `true`/`false` im Datenpunkt benutzen (oder keinen angeben): Ein Indikator an erster Stelle der Liste mit dem Häkchen **Platz festpinnen** steht fest auf Platz 1 – ausgeblendet bleibt der Platz **leer**, nichts rückt nach. In den anderen Bereichen und ohne das Häkchen steht ein Item auf Platz 1, solange kein sichtbares Item davor kommt; ausgeblendet rückt das nächste sichtbare Item nach.
+
+Wer nur ein- und ausblenden will, nimmt einen Datenpunkt vom Typ `boolean`. Ist er eine Zahl, hilft eine Bedingung, die `true` oder `false` ergibt, z. B. `val > 0` – dann zählt die Zahl nicht als Platz.
+
 #### Freie Plätze auffüllen
 
 Das Häkchen **Freie Plätze auffüllen, auch wenn ausgeblendet** steht direkt unter der Bedingung. Es gibt es nur bei Items mit Datenpunkt, nicht bei Templates. Es betrifft Items, die gerade ausgeblendet sind – durch den Datenpunkt, der das Item bei false ausblendet, oder durch die Bedingung.
