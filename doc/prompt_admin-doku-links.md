@@ -98,8 +98,10 @@ Menüeintrag schaltet deshalb nichts mit um.
    doppelt aufgeht.
    Der Tooltip von `DocTooltip` hat **Popover-Stil** (`background.paper`, `text.primary`, 2px Rand in
    `primary.main`, Schatten), nicht den grauen MUI-Tooltip: Auf dem grauen Tooltip hat die Linkfarbe des Themas
-   keinen Kontrast (`primary.main` 1.6–3.6:1). Auf paper hat der Link die normale Linkfarbe (`primary.main`) und
-   sieht aus wie jeder Link im Admin; im dunklen Thema ist paper dunkel. Der Link ist immer unterstrichen – er
+   keinen Kontrast (`primary.main` 1.6–3.6:1). Auch auf paper reicht `primary.main` nicht in jedem Thema
+   (light und colored 3.2:1, modernLight 4.0:1, modernDark 4.4:1). Der Link nimmt deshalb im hellen Thema
+   `primary.dark` und im dunklen `primary.light` – in allen sechs Admin-Themen mindestens 5.6:1.
+   Der Link ist immer unterstrichen – er
    ist das einzige Klickziel im Tooltip. Keine feste Farbe setzen.
    **Immer in den Farben der Seite, nicht der Kachel:** Setzt eine Ansicht um ihre Kacheln einen eigenen
    `ThemeProvider` (Signalfarben in Maintain und Panelinfo, `getLightSurfaceTheme`), muss sie die Kacheln in

@@ -158,6 +158,16 @@ function isTopicList(topic: DocTopicRef | readonly DocTopicRef[]): topic is read
  */
 export const DocPageThemeContext = React.createContext<Theme | null>(null);
 
+/**
+ * Colour of the link in a `DocTooltip`: at least 4.5:1 on `background.paper` in every admin theme.
+ *
+ * @param theme The theme the tooltip is drawn with.
+ * @returns A shade of the primary colour.
+ */
+function docLinkColor(theme: Theme): string {
+    return theme.palette.mode === 'dark' ? theme.palette.primary.light : theme.palette.primary.dark;
+}
+
 interface DocTooltipProps {
     /** One or more help topics; each becomes a link line "Help: <section>" in the tooltip. */
     topic: DocTopicRef | readonly DocTopicRef[];
@@ -180,8 +190,8 @@ interface DocTooltipProps {
  *
  * The tooltip is drawn in a popover style (`background.paper`, `text.primary`, a 2px `primary.main` border
  * and a shadow) instead of the grey MUI tooltip: the grey surface gives the theme's link colour no contrast.
- * On paper the link keeps the normal link colour (`primary.main`) and looks like every other link in the
- * admin; in a dark theme paper is dark. The link is always underlined - it is the only click target.
+ * On paper the link has `primary.dark` in a light theme and `primary.light` in a dark one: `primary.main` has less
+ * than 4.5:1 on paper in some themes. The link is always underlined - it is the only click target.
  *
  * Surface and link always take the colours of the page, not of a card: a tab whose cards set their own
  * `ThemeProvider` (light signal colours) provides the page theme via `DocPageThemeContext`, and the content
@@ -235,7 +245,7 @@ export class DocTooltip extends React.Component<DocTooltipProps> {
                         rel="noopener noreferrer"
                         underline="always"
                         onClick={stopClick}
-                        sx={{ display: 'inline' }}
+                        sx={{ display: 'inline', color: docLinkColor }}
                     >
                         {docTooltip(topic)}
                         <NorthEastIcon sx={{ fontSize: 14, ml: 0.25, verticalAlign: 'text-bottom' }} />
