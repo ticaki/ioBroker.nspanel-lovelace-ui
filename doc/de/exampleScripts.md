@@ -10,7 +10,7 @@ Inhalt:
 
 Zeigt den nächsten Abfall-Termin als [Infoicon](screensaver#18-tipp-auf-das-infoicon) neben der Uhr des Screensavers: Icon und Farbe der Abfallart, ein Tipp auf das Icon zeigt alle Termine dieses Tages, z. B. „Morgen wird abgeholt: Biomüll, Papier“. Außerhalb der eingestellten Tage verschwindet das Icon.
 
-Voraussetzung: Auf der [Abfall-Seite](cardTrash#12-termine-als-datenpunkte) ist **Termine als Datenpunkte** auf mindestens 1 gestellt. Das Skript kennt nur so viele Termine, wie dort eingestellt sind: Werden an einem Tag mehrere Abfallarten abgeholt, entsprechend mehr wählen. Der Tipp auf das Icon braucht die **TFT 6.2.0**.
+Voraussetzung: Die [Abfall-Seite](cardTrash#12-termine-als-datenpunkte) hat den Importtyp *Import über .ics-Datei*, und dort ist **Termine als Datenpunkte** auf mindestens 1 gestellt. Das Skript kennt nur so viele Termine, wie dort eingestellt sind: Werden an einem Tag mehrere Abfallarten abgeholt, entsprechend mehr wählen. Der Tipp auf das Icon braucht die **TFT 6.2.0**.
 
 Das Skript überschreibt `infoIcon`, `infoColor` und `infoText` des Panels.
 

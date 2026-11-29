@@ -12,13 +12,13 @@ import { PageAlarm, PinLock } from '../pages/pageAlarm';
 import type { AlarmStates, PagePopupDataDetails } from '../types/pages';
 import { getNextTrashRefresh, getTrashDataFromFile, getTrashDataFromState } from '../pages/tools/pageTrash';
 import {
+    getTrashSettings,
     nextTrashChangeDelay,
-    parseTrashPickupTime,
-    parseTrashStateCount,
     trashHasOwnTime,
     trashPickupDate,
     trashMessagesAfterPickup,
     trashPickupEnd,
+    type TrashEntrySettings,
     type TrashMessage,
 } from '../pages/tools/trashPickup';
 import * as definition from '../const/definition';
@@ -1139,7 +1139,7 @@ export class Controller extends Library.BaseClass {
             const counts = new Map<string, number>();
             for (const entry of this.adapter.config.pageConfig ?? []) {
                 if (entry.card === 'cardTrash') {
-                    const count = parseTrashStateCount(entry.stateCount);
+                    const count = getTrashSettings(entry).stateCount;
                     if (count > 0) {
                         counts.set(this.trashStatesId(entry.uniqueName), count);
                     }
@@ -1184,20 +1184,17 @@ export class Controller extends Library.BaseClass {
      *
      * @param entry the trash page
      * @param entry.uniqueName unique name of the page
-     * @param entry.pickupTime pickup time of the page
-     * @param entry.stateCount number of dates written as states
      * @param shown the shown dates, the value of `///pageTrash_<page>`
      */
     private async writeTrashStates(
-        entry: { uniqueName: string; pickupTime?: string; stateCount?: number | null },
+        entry: TrashEntrySettings & { uniqueName: string },
         shown: readonly TrashMessage[],
     ): Promise<void> {
-        const count = parseTrashStateCount(entry.stateCount);
+        const { pickup, stateCount: count } = getTrashSettings(entry);
         if (count === 0) {
             return;
         }
         const defs = definition.genericStateObjects.trash;
-        const pickup = parseTrashPickupTime(entry.pickupTime);
         const base = this.trashStatesId(entry.uniqueName);
         await this.library.writedp('trash', undefined, { ...defs._channel, common: { ...defs._channel.common } });
         await this.library.writedp(base, undefined, {
@@ -1270,11 +1267,7 @@ export class Controller extends Library.BaseClass {
                     const messages = result.messages;
                     this.trashSource = { ...this.trashSource, [entry.uniqueName]: messages };
                     // a pickup of today is gone from the pickup time on - on the page and in the templates
-                    const shown = trashMessagesAfterPickup(
-                        messages,
-                        parseTrashPickupTime(entry.pickupTime),
-                        Date.now(),
-                    );
+                    const shown = trashMessagesAfterPickup(messages, getTrashSettings(entry).pickup, Date.now());
                     // a new object: the same one again would not count as a change for the triggers
                     this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
                     trashPagesChanged = true;
@@ -1329,7 +1322,7 @@ export class Controller extends Library.BaseClass {
                 continue;
             }
             const source = this.trashSource[entry.uniqueName];
-            const pickup = parseTrashPickupTime(entry.pickupTime);
+            const { pickup } = getTrashSettings(entry);
             if (!source || (!pickup && !source.some(trashHasOwnTime))) {
                 continue;
             }

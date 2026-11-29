@@ -67,8 +67,8 @@ The editor is a form, from top to bottom:
 | **Import type** | *Import via iCal Adapter State* or *Import via .ics file*. |
 | **JSON State** or **.ics file including path** | The source of the dates, depending on the import type (see [section 4](#4-where-the-dates-come-from)). |
 | **Search events** / **Upload file** | Reads the source and lists the event names occurring in it. |
-| **Pickup time (optional)** | From this time on the pickup of today is over, it applies to all dates of the page. Empty: the time of the event if it has one, otherwise the end of the pickup day. The small button in the field (**Clear pickup time**) empties it; it only appears while the field is filled. See [Pickup time](#pickup-time). |
-| **Dates as states** | *off* or 1 to 5: the adapter writes this many of the next dates to the object tree (see [section 12](#12-dates-as-states)). |
+| **Pickup time (optional)** | Only with the import type *Import via .ics file*. From this time on the pickup of today is over, it applies to all dates of the page. Empty: the time of the event if it has one, otherwise the end of the pickup day. The small button in the field (**Clear pickup time**) empties it; it only appears while the field is filled. See [Pickup time](#pickup-time). |
+| **Dates as states** | Only with the import type *Import via .ics file*. *off* or 1 to 5: the adapter writes this many of the next dates to the object tree (see [section 12](#12-dates-as-states)). |
 | Six blocks **Color/Icon/Trash type/Optional label** | One block per waste type (see [section 6](#6-the-six-waste-types)). |
 
 ## 4. Where the dates come from
@@ -167,7 +167,7 @@ Every run writes the result into the internal state `pageTrash_<Unique ID>`. Pro
 
 ### Pickup time
 
-Without further settings a date stays until the end of its day, even when the bin was emptied long ago. The field **Pickup time (optional)** defines from when on the pickup of today is over:
+Without further settings a date stays until the end of its day, even when the bin was emptied long ago. With the import type *Import via .ics file* the field **Pickup time (optional)** defines from when on the pickup of today is over. With *Import via iCal Adapter State* the field does not exist, the lines *empty* apply there:
 
 | Field | Event | The pickup is over |
 |---|---|---|
@@ -195,7 +195,7 @@ Nothing changed on the trash page itself between 2.0.0 and 2.0.2. Three general 
 
 ## 12. Dates as states
 
-With **Dates as states** (off, 1 to 5) the adapter writes the next dates of the page to the object tree below `nspanel-lovelace-ui.<instance>.trash.<page>.0`, `.1` … – `<page>` is the unique ID, spaces, umlauts and special characters become `_`. They are the dates of the page in the same order; with *4 trash entries* a fifth date can be written that has no line on the page. Every channel has four read-only states:
+This setting only exists with the import type *Import via .ics file*. With **Dates as states** (off, 1 to 5) the adapter writes the next dates of the page to the object tree below `nspanel-lovelace-ui.<instance>.trash.<page>.0`, `.1` … – `<page>` is the unique ID, spaces, umlauts and special characters become `_`. They are the dates of the page in the same order; with *4 trash entries* a fifth date can be written that has no line on the page. Every channel has four read-only states:
 
 | State | Content |
 |---|---|
@@ -204,7 +204,7 @@ With **Dates as states** (off, 1 to 5) the adapter writes the next dates of the 
 | `icon` | Icon name as on the page. |
 | `text` | Shown name of the waste type. |
 
-With fewer dates the remaining channels are empty (`date` 0). If the number is reduced, *off* is chosen or the page is deleted, the adapter removes the surplus objects at the next start. An example that turns them into the info icon next to the clock is in [Example scripts](exampleScripts#1-trash-date-as-info-icon-next-to-the-clock).
+With fewer dates the remaining channels are empty (`date` 0). If the number is reduced, *off* is chosen, the import type is set to the iCal adapter state or the page is deleted, the adapter removes the surplus objects at the next start. An example that turns them into the info icon next to the clock is in [Example scripts](exampleScripts#1-trash-date-as-info-icon-next-to-the-clock).
 
 ## Dates on the screensaver
 
@@ -221,6 +221,7 @@ The templates `text.trash.next` and `text.trash.afterNext` show the next and the
 - **The object picker filters hard on `ical.`.** Any other source (script, `0_userdata`) can only be reached by typing the ID.
 - **The state has to deliver `_date` and `event`.** With `_date` missing — because the state only knows `date`, for instance — the filter on past dates does not catch and the panel reads `01.01.1970`.
 - **There is no sorting on the state way.** If the ical adapter delivers the table unsorted, the lines appear in that order on the panel too. Only the file way sorts by date.
+- **Pickup time and dates as states are missing in the editor.** Both only exist with the import type *Import via .ics file*. With the iCal adapter state they are hidden and have no effect; stored values are kept and apply again after switching back.
 - **The field ".ics file including path" means the file area of the instance**, not the file system of the server. A file of the same name is overwritten on upload.
 - **Up to six hours of delay.** Neither a change in the calendar nor a newly uploaded file takes effect immediately; the dates are only fetched at the start, on the hours 0, 6, 12 and 18 and daily at 00:01.
 - **The messages stand in the form, not in a window.** They appear translated, but they are easy to miss and gone once closed; the messages in the ioBroker log stay English.

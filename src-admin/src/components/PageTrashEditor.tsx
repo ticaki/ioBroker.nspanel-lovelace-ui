@@ -728,8 +728,8 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                     </Box>
                 )}
 
-                {/* pickup time */}
-                {this.renderPickupTime()}
+                {/* pickup time and dates as states: only for the .ics import, the stored values stay */}
+                {!entry.trashImport && this.renderPickupTime()}
 
                 {/* Trash entry fields (color, icon, trash name, custom name) */}
                 <Box sx={{ mb: 2 }}>

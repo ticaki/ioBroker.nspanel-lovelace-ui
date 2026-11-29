@@ -161,6 +161,30 @@ export function parseTrashStateCount(value: unknown): number {
         : 0;
 }
 
+/** the settings of a trash page that only apply with the import via .ics file */
+export interface TrashEntrySettings {
+    /** true = import via state of the iCal adapter, else via .ics file */
+    trashImport?: boolean;
+    pickupTime?: string;
+    stateCount?: number | null;
+}
+
+/**
+ * The settings in effect: with the import via state of the iCal adapter the admin hides both fields, the stored
+ * values do not apply then (no pickup time, no states).
+ *
+ * @param entry the trash page
+ * @returns pickup time and number of dates written to states
+ */
+export function getTrashSettings(entry: TrashEntrySettings): {
+    pickup: TrashPickupTime | undefined;
+    stateCount: number;
+} {
+    return entry.trashImport
+        ? { pickup: undefined, stateCount: 0 }
+        : { pickup: parseTrashPickupTime(entry.pickupTime), stateCount: parseTrashStateCount(entry.stateCount) };
+}
+
 /**
  * The time of a pickup for the state `trash.<page>.<n>.date`: the day at the pickup time of the page, without one
  * the time of the event, for an all-day event 00:00 of the day.

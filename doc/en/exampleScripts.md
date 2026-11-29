@@ -10,7 +10,7 @@ Contents:
 
 Shows the next trash date as [info icon](screensaver#18-tapping-the-info-icon) next to the clock of the screensaver: icon and color of the waste type, a tap on the icon shows all dates of that day, e.g. "Collected tomorrow: Organic waste, Paper". Outside the set days the icon disappears.
 
-Requirement: on the [trash page](cardTrash#12-dates-as-states) **Dates as states** is set to at least 1. The script only knows as many dates as are set there: if several waste types are collected on one day, choose accordingly more. The tap on the icon needs the **TFT 6.2.0**.
+Requirement: the [trash page](cardTrash#12-dates-as-states) has the import type *Import via .ics file* and **Dates as states** is set to at least 1 there. The script only knows as many dates as are set there: if several waste types are collected on one day, choose accordingly more. The tap on the icon needs the **TFT 6.2.0**.
 
 The script overwrites `infoIcon`, `infoColor` and `infoText` of the panel.
 

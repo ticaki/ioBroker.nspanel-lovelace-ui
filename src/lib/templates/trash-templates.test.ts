@@ -561,6 +561,51 @@ describe('lib/templates - text.trash.*', () => {
                 await few.controller.getTrashDaten(true);
                 expect(await shown(few)).to.deep.equal([0, 1, 2]);
             });
+
+            it(`${way}: pickup time ${fromState ? 'has no effect' : 'ends the date of today'}`, async () => {
+                const settings = { pickupTime: '07:00', stateCount: 2 };
+                const fixture = source(fromState, 9, settings);
+                const entry = { ...fixture.adapter.config.pageConfig[0] };
+                await fixture.controller.initTrashPagesState();
+                await fixture.controller.getTrashDaten(true);
+                expect(await shown(fixture)).to.deep.equal(fromState ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]);
+                // planned only for the .ics import, the configuration keeps the values
+                expect(fixture.timers).to.have.length(fromState ? 0 : 1);
+                expect(fixture.adapter.config.pageConfig[0]).to.deep.equal(entry);
+            });
+
+            it(`${way}: a date with a time ends at ${fromState ? 'its own time' : 'the pickup time'}`, async () => {
+                const fixture = source(fromState, 3, { pickupTime: '07:00' }, 12);
+                await fixture.controller.initTrashPagesState();
+                await fixture.controller.getTrashDaten(true);
+                expect(await shown(fixture)).to.deep.equal(fromState ? [0, 1, 2] : [1, 2]);
+                now = day(0, 12).getTime();
+                await fixture.controller.refreshTrashPickups();
+                expect(await shown(fixture)).to.deep.equal([1, 2]);
+            });
+
+            it(`${way}: ${fromState ? 'writes no states and deletes' : 'writes the states and keeps'} existing ones`, async () => {
+                const fixture = source(fromState, 3, { stateCount: 2 });
+                const base = 'nspanel-lovelace-ui.0.trash';
+                const ids = [`${base}.a`, `${base}.a.0`, `${base}.a.0.date`, `${base}.a.1`, `${base}.a.1.date`];
+                fixture.adapter.getForeignObjectsAsync = async (): Promise<unknown> =>
+                    Object.fromEntries(ids.map(id => [id, {}]));
+                fixture.adapter.getObjectAsync = async (): Promise<unknown> => ({});
+                await fixture.controller.initTrashPagesState();
+                await fixture.controller.getTrashDaten(true);
+                expect(fixture.logged).to.deep.equal([]);
+                expect(fixture.deleted).to.deep.equal(fromState ? ['trash'] : []);
+                expect(fixture.written.get('trash.a.1.text')).to.equal(fromState ? undefined : 'Bio');
+                expect(fixture.written.size > 0).to.equal(!fromState);
+            });
         }
+
+        it('a missing import type is the .ics import', async () => {
+            const fixture = source(false, 3, { pickupTime: '07:00' });
+            delete fixture.adapter.config.pageConfig[0].trashImport;
+            await fixture.controller.initTrashPagesState();
+            await fixture.controller.getTrashDaten(true);
+            expect(await shown(fixture)).to.deep.equal([1, 2]);
+        });
     });
 });

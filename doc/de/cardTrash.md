@@ -67,8 +67,8 @@ Der Editor ist ein Formular, von oben nach unten:
 | **Importtyp** | *Import über Datenpunkt des iCal-Adapters* oder *Import über .ics-Datei*. |
 | **JSON-Datenpunkt** bzw. **.ics-Datei inkl. Pfad** | Die Terminquelle, je nach Importtyp (siehe [Abschnitt 4](#4-woher-die-termine-kommen)). |
 | **Ereignisse suchen** / **Datei hochladen** | Liest die Quelle und listet die vorkommenden Ereignisnamen auf. |
-| **Abholuhrzeit (optional)** | Ab dieser Uhrzeit ist die heutige Abholung vorbei, gültig für alle Termine der Seite. Leer: die Uhrzeit aus dem Termin, wenn er eine hat, sonst das Ende des Abholtags. Der kleine Knopf im Feld (**Abholuhrzeit löschen**) leert es; er erscheint nur bei gefülltem Feld. Siehe [Abholuhrzeit](#abholuhrzeit). |
-| **Termine als Datenpunkte** | *aus* oder 1 bis 5: So viele der nächsten Termine schreibt der Adapter in den Objektbaum (siehe [Abschnitt 12](#12-termine-als-datenpunkte)). |
+| **Abholuhrzeit (optional)** | Nur beim Importtyp *Import über .ics-Datei*. Ab dieser Uhrzeit ist die heutige Abholung vorbei, gültig für alle Termine der Seite. Leer: die Uhrzeit aus dem Termin, wenn er eine hat, sonst das Ende des Abholtags. Der kleine Knopf im Feld (**Abholuhrzeit löschen**) leert es; er erscheint nur bei gefülltem Feld. Siehe [Abholuhrzeit](#abholuhrzeit). |
+| **Termine als Datenpunkte** | Nur beim Importtyp *Import über .ics-Datei*. *aus* oder 1 bis 5: So viele der nächsten Termine schreibt der Adapter in den Objektbaum (siehe [Abschnitt 12](#12-termine-als-datenpunkte)). |
 | Sechs Blöcke **Farbe/Icon/Abfallart/optionaler Name** | Je Abfallart ein Block (siehe [Abschnitt 6](#6-die-sechs-abfallarten)). |
 
 ## 4. Woher die Termine kommen
@@ -167,7 +167,7 @@ Jeder Durchlauf schreibt das Ergebnis in den internen Datenpunkt `pageTrash_<Ein
 
 ### Abholuhrzeit
 
-Ohne weitere Angabe bleibt ein Termin bis zum Ende seines Tages stehen, auch wenn die Tonne längst geleert ist. Das Feld **Abholuhrzeit (optional)** legt fest, ab wann die heutige Abholung vorbei ist:
+Ohne weitere Angabe bleibt ein Termin bis zum Ende seines Tages stehen, auch wenn die Tonne längst geleert ist. Beim Importtyp *Import über .ics-Datei* legt das Feld **Abholuhrzeit (optional)** fest, ab wann die heutige Abholung vorbei ist. Beim *Import über Datenpunkt des iCal-Adapters* gibt es das Feld nicht, dort gelten die Zeilen *leer*:
 
 | Feld | Termin | Die Abholung ist vorbei |
 |---|---|---|
@@ -195,7 +195,7 @@ An der Abfall-Seite selbst hat sich in 2.0.0 bis 2.0.2 nichts geändert. Für di
 
 ## 12. Termine als Datenpunkte
 
-Mit **Termine als Datenpunkte** (aus, 1 bis 5) schreibt der Adapter die nächsten Termine der Seite in den Objektbaum unter `nspanel-lovelace-ui.<Instanz>.trash.<Seite>.0`, `.1` … – `<Seite>` ist die Eindeutige ID, Leerzeichen, Umlaute und Sonderzeichen werden zu `_`. Es sind die Termine der Seite in derselben Reihenfolge; mit *4 Abfalltermine* kann ein fünfter Datenpunkt-Termin dazukommen, für den die Seite keine Zeile hat. Jeder Kanal hat vier nur lesbare Datenpunkte:
+Diese Einstellung gibt es nur beim Importtyp *Import über .ics-Datei*. Mit **Termine als Datenpunkte** (aus, 1 bis 5) schreibt der Adapter die nächsten Termine der Seite in den Objektbaum unter `nspanel-lovelace-ui.<Instanz>.trash.<Seite>.0`, `.1` … – `<Seite>` ist die Eindeutige ID, Leerzeichen, Umlaute und Sonderzeichen werden zu `_`. Es sind die Termine der Seite in derselben Reihenfolge; mit *4 Abfalltermine* kann ein fünfter Datenpunkt-Termin dazukommen, für den die Seite keine Zeile hat. Jeder Kanal hat vier nur lesbare Datenpunkte:
 
 | Datenpunkt | Inhalt |
 |---|---|
@@ -204,7 +204,7 @@ Mit **Termine als Datenpunkte** (aus, 1 bis 5) schreibt der Adapter die nächste
 | `icon` | Icon-Name wie auf der Seite. |
 | `text` | Angezeigter Name der Abfallart. |
 
-Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Wird die Zahl verkleinert, *aus* gewählt oder die Seite gelöscht, entfernt der Adapter die überzähligen Objekte beim nächsten Start. Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#1-abfall-termin-als-infoicon-neben-der-uhr).
+Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Wird die Zahl verkleinert, *aus* gewählt, der Importtyp auf den Datenpunkt des iCal-Adapters gestellt oder die Seite gelöscht, entfernt der Adapter die überzähligen Objekte beim nächsten Start. Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#1-abfall-termin-als-infoicon-neben-der-uhr).
 
 ## Termine auf dem Screensaver
 
@@ -221,6 +221,7 @@ Die Templates `text.trash.next` und `text.trash.afterNext` zeigen den nächsten 
 - **Die Objektauswahl filtert hart auf `ical.`.** Jede andere Quelle (Skript, `0_userdata`) ist nur durch Eintippen der ID zu erreichen.
 - **Der Datenpunkt muss `_date` und `event` liefern.** Fehlt `_date` — etwa weil der Datenpunkt nur `date` kennt —, greift der Filter auf vergangene Termine nicht und am Panel steht `01.01.1970`.
 - **Beim State-Weg wird nicht sortiert.** Liefert der ical-Adapter die Tabelle unsortiert, stehen die Zeilen auch am Panel in dieser Reihenfolge. Nur der Datei-Weg sortiert nach Datum.
+- **Abholuhrzeit und Termine als Datenpunkte fehlen im Editor.** Beide gibt es nur beim Importtyp *Import über .ics-Datei*. Beim Datenpunkt des iCal-Adapters sind sie ausgeblendet und ohne Wirkung; gespeicherte Werte bleiben erhalten und gelten nach dem Zurückschalten wieder.
 - **Das Feld „.ics-Datei inkl. Pfad" meint den Dateibereich der Instanz**, nicht das Dateisystem des Servers. Eine Datei desselben Namens wird beim Hochladen überschrieben.
 - **Bis zu sechs Stunden Verzug.** Weder eine Änderung am Kalender noch eine neu hochgeladene Datei wirkt sofort; die Termine werden nur beim Start, zu den Stunden 0, 6, 12 und 18 Uhr und täglich um 00:01 Uhr geholt.
 - **Die Meldungen stehen im Formular, nicht als Fenster.** Sie erscheinen übersetzt, sind aber leicht zu übersehen und nach dem Schließen weg; die Meldungen im ioBroker-Log bleiben englisch.
