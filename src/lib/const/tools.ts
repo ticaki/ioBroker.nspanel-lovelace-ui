@@ -733,6 +733,13 @@ export async function getEnabled(items: Dataitem | undefined | (Dataitem | undef
     return await items.getBoolean();
 }
 
+/**
+ * Numeric value of `enabled` (the place of a screensaver item). Several data items are added up, the ones without a
+ * number (booleans, missing states) count as 0.
+ *
+ * @param items data item(s) of `enabled`
+ * @returns the number, null when no data item holds a number
+ */
 export async function getEnabledNumber(items: Dataitem | undefined | (Dataitem | undefined)[]): Promise<number | null> {
     if (!items) {
         return null;
@@ -745,7 +752,8 @@ export async function getEnabledNumber(items: Dataitem | undefined | (Dataitem |
             }
         }
         const n = await Promise.all(tasts);
-        return n.reduce((a, b) => (a || 0) + (b || 0), 0);
+        // booleans hold no number: without any number it is no place, as with a single data item
+        return n.reduce((a, b) => (a === null ? b : a + (b ?? 0)), null);
     }
     return await items.getNumber();
 }

@@ -1340,8 +1340,9 @@ export class Controller extends Library.BaseClass {
                 }
             }
             const shown = trashMessagesAfterPickup(source, pickup, now);
-            // the list only gets shorter until the next read of the source
-            if (shown.length !== (this.trashPages[entry.uniqueName]?.length ?? -1)) {
+            // a date behind the shown ones can move up, so the length alone does not tell
+            const before = this.trashPages[entry.uniqueName];
+            if (shown.length !== before?.length || shown.some((m, i) => m !== before[i])) {
                 this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
                 changed = true;
                 await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);

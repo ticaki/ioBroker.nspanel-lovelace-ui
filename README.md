@@ -161,6 +161,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 ### **WORK IN PROGRESS**
 - (ticaki) Trash page: the next 0-5 dates can be written to states (trash.<page>.<n>: date, color, icon, text), example script in the documentation shows the next date as info icon next to the clock
 - (ticaki) Trash page: optional pickup time - from that time on the pickup of today leaves the page and the screensaver templates; with an empty field an event with a time of its own ends at that time
+- (ticaki) Trash page: no date is missing at the end of the list any more after a pickup of the day is over
+- (ticaki) Screensaver: several boolean states as `enabled` of an item show and hide it instead of putting it on the first place
+- (ticaki) Admin: clock symbol of the pickup time visible in dark themes, only one help icon at the channel of a timer item and no extra line for the help icon of the waste types
 - (ticaki) Screensaver: new state `cmd.screenSaver.infoColor` for the color of the own info icon (`#rrggbb` or RGB object)
 - (ticaki) light icons dim perceptually: every colour (also colour temperature) stays equally visible when dimmed - only the icons, the slider colour of the light popup is unchanged
 - (ticaki) light icon: a user-set on/off color is used instead of the automatic lamp color, theme defaults keep the automatic; a switched-off dimmable lamp shows the off color, a hue lamp without color value no longer loses its icon color

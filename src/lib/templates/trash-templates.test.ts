@@ -454,4 +454,113 @@ describe('lib/templates - text.trash.*', () => {
             expect(fixture.timers[0].cleared).to.equal(true);
         });
     });
+
+    describe('six dates, pickup time and states by import type', () => {
+        const RealDate = Date;
+        let now = 0;
+
+        beforeEach(() => {
+            now = new RealDate(2026, 5, 10, 8, 0).getTime();
+            class FakeDate extends RealDate {
+                constructor(...args: any[]) {
+                    super(...((args.length ? args : [now]) as [number]));
+                }
+                static now(): number {
+                    return now;
+                }
+            }
+            global.Date = FakeDate as DateConstructor;
+        });
+        afterEach(() => {
+            global.Date = RealDate;
+        });
+
+        const day = (offset: number, hours = 0): Date => new RealDate(2026, 5, 10 + offset, hours);
+        const p2 = (n: number): string => String(n).padStart(2, '0');
+
+        /**
+         * A page with one date per day, the first today at 00:00 (all-day) or with a time
+         *
+         * @param fromState import via state of the iCal adapter, else via .ics file
+         * @param count number of dates
+         * @param settings further settings of the page
+         * @param timed hour of the dates, all-day without
+         */
+        function source(
+            fromState: boolean,
+            count: number,
+            settings: Record<string, unknown>,
+            timed?: number,
+        ): Fixture & { written: Map<string, unknown>; deleted: string[] } {
+            const entry: Record<string, unknown> = { ...trashEntry('a', 'ical.0.table'), countItems: 6, ...settings };
+            entry.trashImport = fromState;
+            entry.trashFile = 'a.ics';
+            const fixture = setup([entry]);
+            fixture.foreign['ical.0.table'] = Array.from({ length: count }, (_v, n) => ({
+                _date: day(n, timed).toISOString(),
+                event: n % 2 ? 'Bio' : 'Gelb',
+                ...(timed === undefined ? {} : { _allDay: false }),
+            }));
+            const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0'];
+            for (let n = 0; n < count; n++) {
+                const d = day(n);
+                const text = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+                ics.push(
+                    'BEGIN:VEVENT',
+                    `UID:${n}`,
+                    timed === undefined ? `DTSTART;VALUE=DATE:${text}` : `DTSTART:${text}T${p2(timed)}0000`,
+                    `SUMMARY:${n % 2 ? 'Bio' : 'Gelb'}`,
+                    'END:VEVENT',
+                );
+            }
+            ics.push('END:VCALENDAR');
+            fixture.adapter.fileExistsAsync = async (): Promise<boolean> => true;
+            fixture.adapter.readFileAsync = async (): Promise<unknown> => ({ file: Buffer.from(ics.join('\r\n')) });
+            const written = new Map<string, unknown>();
+            const deleted: string[] = [];
+            fixture.adapter.delObjectAsync = async (id: string): Promise<void> => void deleted.push(id);
+            Object.assign(fixture.adapter.library, {
+                cleandp: (s: string): string => s,
+                writedp: async (id: string, val: unknown): Promise<void> => void written.set(id, val),
+                cleanUpTree: async (): Promise<void> => undefined,
+            });
+            return { ...fixture, written, deleted };
+        }
+
+        const shown = async (fixture: Fixture): Promise<(number | undefined)[]> => {
+            const pages = (await fixture.states.getState(trashPagesState))?.val as any;
+            const single = (await fixture.states.getState('///pageTrash_a'))?.val as any;
+            expect(single).to.deep.equal(pages.a);
+            return pages.a.map((m: any) => Math.round((m.date - day(0).getTime()) / 86_400_000));
+        };
+
+        for (const fromState of [false, true]) {
+            const way = fromState ? 'state' : '.ics';
+
+            it(`${way}: still shows six dates after the one of today is over`, async () => {
+                const fixture = source(fromState, 9, {}, 12);
+                await fixture.controller.initTrashPagesState();
+                await fixture.controller.getTrashDaten(true);
+                expect(await shown(fixture)).to.deep.equal([0, 1, 2, 3, 4, 5]);
+                now = day(0, 12).getTime() + 1000;
+                await fixture.controller.refreshTrashPickups();
+                expect(await shown(fixture)).to.deep.equal([1, 2, 3, 4, 5, 6]);
+                // the source read again gives the same
+                await fixture.controller.getTrashDaten();
+                expect(await shown(fixture)).to.deep.equal([1, 2, 3, 4, 5, 6]);
+                expect(fixture.logged).to.deep.equal([]);
+            });
+
+            it(`${way}: never more than six dates, fewer stay fewer`, async () => {
+                const many = source(fromState, 20, {});
+                await many.controller.initTrashPagesState();
+                await many.controller.getTrashDaten(true);
+                expect(await shown(many)).to.deep.equal([0, 1, 2, 3, 4, 5]);
+                const few = source(fromState, 3, {});
+                await few.controller.initTrashPagesState();
+                await few.controller.getTrashDaten(true);
+                expect(await shown(few)).to.deep.equal([0, 1, 2]);
+            });
+        }
+    });
 });

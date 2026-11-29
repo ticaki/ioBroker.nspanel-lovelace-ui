@@ -4,6 +4,7 @@
  * on every window and only the other items page through the free slots. A pin outside the slots counts as no pin.
  */
 import { expect } from 'chai';
+import { PageItem } from './pageItem';
 import { Screensaver } from './screensaver';
 
 const noop = (): void => undefined;
@@ -224,5 +225,48 @@ describe('lib/pages/screensaver - pinned indicators', () => {
             payloads: ['', '', 'a', '', ''],
             items: [undefined, undefined, 'a', undefined, undefined],
         });
+    });
+});
+
+describe('lib/pages/screensaver - several states as enabled', () => {
+    /**
+     * An indicator with data items as Dataitem.getNumber / getBoolean read them
+     *
+     * @param n index of the item
+     * @param values values of the states
+     */
+    const withEnabled = (n: number, ...values: (boolean | number | string | null)[]): any => {
+        const i = item(n);
+        i.dataItems.data.enabled = values.map(val => ({
+            getNumber: async (): Promise<number | null> =>
+                Promise.resolve(
+                    typeof val === 'number' || (typeof val === 'string' && val && !isNaN(Number(val)))
+                        ? parseFloat(String(val))
+                        : null,
+                ),
+            getBoolean: async (): Promise<boolean | null> => Promise.resolve(val === null ? null : !!val),
+        }));
+        i.isEnabled = (): Promise<boolean> => PageItem.prototype.isEnabled.call(i);
+        return i;
+    };
+
+    it('booleans show and hide, the place comes from the list', async () => {
+        const items = [item(0), withEnabled(1, true, true), withEnabled(2, true, false), item(3)];
+        expect((await slots(saver(items))).ids).to.deep.equal(['0?0', '0?1', '0?3', '', '', '', '']);
+        expect((await slots(saver([item(0), withEnabled(1, true)]))).ids.slice(0, 3)).to.deep.equal(['0?0', '0?1', '']);
+    });
+
+    it('a filler with booleans fills a free slot', async () => {
+        const filler = withEnabled(1, true, false);
+        filler.config.fillIfBelowMin = true;
+        expect((await slots(saver([item(0), filler]))).ids.slice(0, 2)).to.deep.equal(['0?0', '0?1']);
+    });
+
+    it('numbers (also as text) stay a place', async () => {
+        for (const values of [[2], ['2'], [1, 1], ['1', 1], [2, true]]) {
+            const { ids } = await slots(saver([item(0), withEnabled(1, ...values)]));
+            expect(ids.slice(0, 4), JSON.stringify(values)).to.deep.equal(['0?0', '', '0?1', '']);
+        }
+        expect((await slots(saver([item(0), withEnabled(1, -1)]))).ids.slice(0, 2)).to.deep.equal(['0?0', '']);
     });
 });

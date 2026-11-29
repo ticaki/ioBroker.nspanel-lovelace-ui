@@ -89,24 +89,43 @@ export function trashPickupEnd(message: TrashMessage, pickup: TrashPickupTime | 
     return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
 }
 
+/** most dates of a trash page: on the page, in the templates and in the states */
+export const TRASH_SHOWN_MAX = 6;
+
+/**
+ * Tells when a source was read far enough: the dates of today and tomorrow can be over before the daily read at
+ * 00:01, the later ones cannot. With {@link TRASH_SHOWN_MAX} later ones the shown dates stay complete until then.
+ *
+ * @param messages the dates read so far
+ * @param now current time (ms)
+ * @returns true when no further date is needed
+ */
+export function trashSourceComplete(messages: readonly TrashMessage[], now: number): boolean {
+    const today = new Date(now);
+    const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2).getTime();
+    return messages.filter(m => !(m.date !== undefined && m.date < limit)).length >= TRASH_SHOWN_MAX;
+}
+
 /**
  * The dates the page and the templates `text.trash.*` show: a pickup is gone from its end on, see
- * {@link trashPickupEnd}.
+ * {@link trashPickupEnd}, of the remaining ones the first {@link TRASH_SHOWN_MAX}.
  *
  * @param messages dates of the page
  * @param pickup pickup time of the page
  * @param now current time (ms)
- * @returns the dates that are not over yet
+ * @returns the dates to show
  */
 export function trashMessagesAfterPickup(
     messages: readonly TrashMessage[],
     pickup: TrashPickupTime | undefined,
     now: number,
 ): TrashMessage[] {
-    return messages.filter(m => {
-        const end = trashPickupEnd(m, pickup);
-        return end === undefined || now < end;
-    });
+    return messages
+        .filter(m => {
+            const end = trashPickupEnd(m, pickup);
+            return end === undefined || now < end;
+        })
+        .slice(0, TRASH_SHOWN_MAX);
 }
 
 /**

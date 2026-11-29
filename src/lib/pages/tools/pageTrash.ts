@@ -5,7 +5,7 @@ import iCal from 'node-ical';
 import { type AdapterClassDefinition } from '../../controller/library';
 import type { TrashItem } from '../../types/adminShareConfig';
 import { normalizeTrashItems } from '../../types/adminShareConfig';
-import { trashDay, type TrashMessage } from './trashPickup';
+import { trashDay, trashSourceComplete, type TrashMessage } from './trashPickup';
 
 type ItemObject = TrashMessage;
 
@@ -71,7 +71,7 @@ export async function getTrashDataFromState(
                 items.push(result);
             }
 
-            if (items.length >= 6) {
+            if (trashSourceComplete(items, Date.now())) {
                 break;
             }
         }
@@ -134,7 +134,7 @@ export async function getTrashDataFromFile(
                     items.push(result);
                 }
 
-                if (items.length >= 6) {
+                if (trashSourceComplete(items, Date.now())) {
                     break;
                 }
             }
