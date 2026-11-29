@@ -90,6 +90,9 @@ function setup(pageConfig?: Record<string, unknown>[]): Fixture {
         delay: async (): Promise<void> => undefined,
         subscribeForeignStatesAsync: async (): Promise<void> => undefined,
         getForeignObjectAsync: async (): Promise<null> => null,
+        getForeignObjectsAsync: async (): Promise<Record<string, never>> => ({}),
+        getObjectAsync: async (): Promise<null> => null,
+        delObjectAsync: async (): Promise<void> => undefined,
         getForeignStateAsync: async (id: string): Promise<unknown> => (id in foreign ? { val: foreign[id] } : null),
     };
     const states = new StatesControler(adapter);
