@@ -200,6 +200,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) new alias channel `battery` (home battery / storage) with the states `ACTUAL` (charge level in %) and optional `POWER` (negative = charging, positive = discharging): the icon follows the charge level in steps of ten, with a flash while charging; green while charging, red while discharging, neutral color when neither. Usable as page item (also as navigation item) and on the screensaver with the new template `text.battery.channel`
 - (ticaki) Media page (alexa2): the playlist selection now goes to the currently selected Echo device
 - (ticaki) admin: clearing the state of a screensaver item no longer crashes the tab
+- (ticaki) admin: a single screensaver item or page item can be exported to a file and imported into another place (buttons in the title of the item dialogs)
 
 ### 2.6.0 (2026-11-22)
 - (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
+import { downloadJson } from './downloadJson';
 import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
 import { Download as DownloadIcon } from '@mui/icons-material';
 import {
@@ -147,16 +148,7 @@ class PageDump extends ConfigGeneric<ConfigGenericProps, PageDumpState> {
                 return;
             }
             const fileName = pageDumpFileName(entry.panelName, entry.page, new Date());
-            const url = URL.createObjectURL(
-                new Blob([`${JSON.stringify(dump, null, 2)}\n`], { type: 'application/json' }),
-            );
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            downloadJson(fileName, dump);
             this.finish('success', this.getText('pageDumpDone').replace('%s', fileName));
         } catch (e) {
             this.finish('error', `${this.getText('pageDumpNoAnswer')} ${String(e)}`);
