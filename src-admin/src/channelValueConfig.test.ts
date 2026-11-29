@@ -47,8 +47,6 @@ describe('src-admin - dynamic name panel text', () => {
     });
 
     it('typed name: prefix + name + suffix', () => {
-        expect(dynamicNamePanelText('Küche', { prefix: 'pre ', value: 'x', suffix: ' Uhr' })).to.equal(
-            'pre Küche Uhr',
-        );
+        expect(dynamicNamePanelText('Küche', { prefix: 'pre ', value: 'x', suffix: ' Uhr' })).to.equal('pre Küche Uhr');
     });
 });
