@@ -52,7 +52,8 @@ export const pageitemsTopics = {
         de: '8. Die Prüfung beim Übernehmen',
         en: '8. The check when applying',
     },
-    'pageitems.popupTimer': { page: 'popupTimer' },
+    // with its heading: in a tooltip with several links the link text has to name its target
+    'pageitems.popupTimer': { page: 'popupTimer', de: 'Timer-Popup', en: 'Timer popup' },
     'pageitems.screensaverTimer': {
         page: 'popupTimer',
         de: '5. Timer aus dem Screensaver verwenden',

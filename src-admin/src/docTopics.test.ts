@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import { headingText, replaceHeadings, slug } from './docAnchors';
 import { DOC_TOPICS, cardDocTopic, CARD_DOC_PAGES, docTopicUrl, type DocTopic } from './docTopics';
-import { pageitemsTopicsOfChannel } from './docTopics/pageitems';
+import { pageitemsRoleTopics, pageitemsTopicsOfChannel } from './docTopics/pageitems';
 import { DOC_BASE, docPageUrl, resolveDocLanguage, type DocLanguage } from './docLink';
 
 const docRoot = path.join(__dirname, '..', '..', 'doc');
@@ -98,6 +98,18 @@ describe('docTopics', () => {
         expect(pageitemsTopicsOfChannel('light', false)).to.deep.equal(['pageitems.role.light']);
         expect(pageitemsTopicsOfChannel('unknown.role', false)).to.deep.equal(['pageitems.channel']);
         expect(pageitemsTopicsOfChannel(null, false)).to.deep.equal(['pageitems.channel']);
+    });
+
+    it('every link of a role tooltip with several links names its section', () => {
+        for (const role of Object.keys(pageitemsRoleTopics)) {
+            for (const useScreensaverTimer of [false, true]) {
+                const keys = pageitemsTopicsOfChannel(role, useScreensaverTimer);
+                for (const key of keys.length > 1 ? keys : []) {
+                    const topic: DocTopic = DOC_TOPICS[key];
+                    expect(topic.de, `${role}: ${key}`).to.not.equal(undefined);
+                }
+            }
+        }
     });
 });
 
