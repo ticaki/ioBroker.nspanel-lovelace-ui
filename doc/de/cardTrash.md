@@ -64,8 +64,8 @@ Der Editor ist ein Formular, von oben nach unten:
 | **Eindeutige ID** | Seitenname; nur lesbar, nach dem Anlegen fest. |
 | **Überschrift** | Kopfzeile am Panel; leer → `Trash`. |
 | **Anzahl der Abfalltermine auf der Seite** | Zahl der Terminzeilen: *4 Abfalltermine* oder *6 Abfalltermine*. Sie entscheidet zugleich über Kartenart und Schreibweise des Datums. |
-| **Importtyp** | *Import über iCal Adapter State* oder *Import über .ics-Datei*. |
-| **JSON State** bzw. **.ics-Datei inkl. Pfad** | Die Terminquelle, je nach Importtyp (siehe [Abschnitt 4](#4-woher-die-termine-kommen)). |
+| **Importtyp** | *Import über Datenpunkt des iCal-Adapters* oder *Import über .ics-Datei*. |
+| **JSON-Datenpunkt** bzw. **.ics-Datei inkl. Pfad** | Die Terminquelle, je nach Importtyp (siehe [Abschnitt 4](#4-woher-die-termine-kommen)). |
 | **Ereignisse suchen** / **Datei hochladen** | Liest die Quelle und listet die vorkommenden Ereignisnamen auf. |
 | **Abholuhrzeit (optional)** | Ab dieser Uhrzeit ist die heutige Abholung vorbei, gültig für alle Termine der Seite. Leer: die Uhrzeit aus dem Termin, wenn er eine hat, sonst das Ende des Abholtags. Der kleine Knopf im Feld (**Abholuhrzeit löschen**) leert es; er erscheint nur bei gefülltem Feld. Siehe [Abholuhrzeit](#abholuhrzeit). |
 | **Termine als Datenpunkte** | *aus* oder 1 bis 5: So viele der nächsten Termine schreibt der Adapter in den Objektbaum (siehe [Abschnitt 12](#12-termine-als-datenpunkte)). |
@@ -77,14 +77,14 @@ Unter **Importtyp** stehen zwei Wege:
 
 | Auswahl | Was gebraucht wird |
 |---|---|
-| **Import über iCal Adapter State** | Ein Datenpunkt des ical-Adapters mit der Termintabelle. |
+| **Import über Datenpunkt des iCal-Adapters** | Ein Datenpunkt des ical-Adapters mit der Termintabelle. |
 | **Import über .ics-Datei** | Eine Kalenderdatei, die in den Dateibereich der Instanz hochgeladen wird. |
 
 ### Weg 1: ical-Adapter
 
-Das Feld **JSON State** nimmt den Datenpunkt mit der Terminliste; der ical-Adapter liefert sie üblicherweise unter `ical.<n>.data.table`. Der Inhalt muss ein JSON-Array sein (als Text oder als Objekt), und jeder Eintrag braucht die Felder **`_date`** (Termindatum) und **`event`** (Ereignisname). Termine vor dem heutigen Tag (0 Uhr) werden verworfen; sortiert wird **nicht** — es gilt die Reihenfolge, die der Adapter liefert.
+Das Feld **JSON-Datenpunkt** nimmt den Datenpunkt mit der Terminliste; der ical-Adapter liefert sie üblicherweise unter `ical.<n>.data.table`. Der Inhalt muss ein JSON-Array sein (als Text oder als Objekt), und jeder Eintrag braucht die Felder **`_date`** (Termindatum) und **`event`** (Ereignisname). Termine vor dem heutigen Tag (0 Uhr) werden verworfen; sortiert wird **nicht** — es gilt die Reihenfolge, die der Adapter liefert.
 
-> Die Objektauswahl zeigt **nur Datenpunkte, deren ID mit `ical.` beginnt**. Wer seine Termine über ein Skript oder in `0_userdata` bereitstellt, findet seinen Datenpunkt im Dialog nicht und muss die ID **von Hand in das Feld eintragen** — das funktioniert, nur weist nichts darauf hin. Die Beschriftung *JSON State* ist in allen Sprachen gleich und nennt nicht, dass die Termintabelle des ical-Adapters gemeint ist.
+> Die Objektauswahl zeigt **nur Datenpunkte, deren ID mit `ical.` beginnt**. Wer seine Termine über ein Skript oder in `0_userdata` bereitstellt, findet seinen Datenpunkt im Dialog nicht und muss die ID **von Hand in das Feld eintragen** — das funktioniert, nur weist nichts darauf hin. Die Beschriftung *JSON-Datenpunkt* nennt nicht, dass die Termintabelle des ical-Adapters gemeint ist.
 
 ### Weg 2: .ics-Datei
 
@@ -136,7 +136,7 @@ Das ist der Kern der Einrichtung und nirgends in der Oberfläche erklärt:
 - Geprüft wird **von 1 nach 6**, der **erste Treffer gewinnt**. Bei überlappenden Begriffen entscheidet die Reihenfolge: Steht „Papier" in Feld 1 und „Altpapier" in Feld 3, landen beide in Zeile 1 mit Farbe, Symbol und Namen aus Feld 1.
 - **Leere Felder werden übersprungen**, ebenso Termine ohne Ereignisnamen.
 - **Termine ohne Treffer werden verworfen** — sie erscheinen gar nicht.
-- Gesammelt werden **höchstens sechs** Termine, danach bricht der Adapter ab.
+- Angezeigt werden **höchstens sechs** Termine; Abholungen, die schon vorbei sind, zählen nicht mit.
 
 Daraus folgt die häufigste Ursache für eine leere Karte: Ist **keine** Abfallart eingetragen, passt kein einziger Termin, und die Seite bleibt dauerhaft leer. Eine Warnung gibt es dafür nicht.
 
@@ -177,7 +177,7 @@ Ohne weitere Angabe bleibt ein Termin bis zum Ende seines Tages stehen, auch wen
 
 Beim Datei-Weg erkennt der Adapter die Uhrzeit am Termin selbst. Beim State-Weg zählt ein Eintrag nur dann als Termin mit Uhrzeit, wenn der ical-Adapter `_allDay: false` mitliefert; fehlt die Angabe, gilt er als ganztägig.
 
-Ist die Abholung vorbei, verschwindet der Termin zu dieser Zeit von der Seite, aus den Screensaver-Templates `text.trash.next` und `text.trash.afterNext` und aus den [Datenpunkten](#12-termine-als-datenpunkte); die folgenden Termine rücken nach. Dafür liest der Adapter die Terminquelle nicht neu ein, neue Termine am Ende der Liste kommen erst mit dem nächsten Durchlauf hinzu.
+Ist die Abholung vorbei, verschwindet der Termin zu dieser Zeit von der Seite, aus den Screensaver-Templates `text.trash.next` und `text.trash.afterNext` und aus den [Datenpunkten](#12-termine-als-datenpunkte); die folgenden Termine rücken nach, am Ende der Liste kommt der nächste Termin der Quelle hinzu. Dafür liest der Adapter die Terminquelle nicht neu ein; was sich in der Quelle geändert hat, wirkt erst mit dem nächsten Durchlauf.
 
 ## 10. Panel-Zuweisung und Navigation
 
@@ -223,6 +223,5 @@ Die Templates `text.trash.next` und `text.trash.afterNext` zeigen den nächsten 
 - **Beim State-Weg wird nicht sortiert.** Liefert der ical-Adapter die Tabelle unsortiert, stehen die Zeilen auch am Panel in dieser Reihenfolge. Nur der Datei-Weg sortiert nach Datum.
 - **Das Feld „.ics-Datei inkl. Pfad" meint den Dateibereich der Instanz**, nicht das Dateisystem des Servers. Eine Datei desselben Namens wird beim Hochladen überschrieben.
 - **Bis zu sechs Stunden Verzug.** Weder eine Änderung am Kalender noch eine neu hochgeladene Datei wirkt sofort; die Termine werden nur beim Start, zu den Stunden 0, 6, 12 und 18 Uhr und täglich um 00:01 Uhr geholt.
-- **Nach der Abholuhrzeit fehlt ein Termin am Ende der Liste.** Der Adapter holt höchstens sechs Termine; fällt einer davon weg, füllt erst der nächste Durchlauf die Liste wieder auf. Bei *6 Abfalltermine* bleibt so lange die letzte Zeile ohne Termin.
 - **Die Meldungen stehen im Formular, nicht als Fenster.** Sie erscheinen übersetzt, sind aber leicht zu übersehen und nach dem Schließen weg; die Meldungen im ioBroker-Log bleiben englisch.
 - **Ein Eintrag aus einer älteren Admin-Version ohne die Liste der Abfallarten kommt leer an.** Der Adapter füllt in diesem Fall sechs leere Blöcke mit den Standardfarben — eine Umwandlung alter Einzelfelder gibt es nicht, die Abfallarten sind neu einzutragen.

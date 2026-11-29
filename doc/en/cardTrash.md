@@ -84,7 +84,7 @@ Under **Import type** there are two ways:
 
 The field **JSON State** takes the state with the list of dates; the ical adapter usually provides it under `ical.<n>.data.table`. The content has to be a JSON array (as text or as an object), and every entry needs the fields **`_date`** (date of the appointment) and **`event`** (event name). Dates before today (midnight) are discarded; there is **no** sorting — the order the adapter delivers applies.
 
-> The object picker only shows **states whose ID begins with `ical.`**. If you provide your dates through a script or in `0_userdata`, you will not find your state in the dialog and have to **type the ID into the field by hand** — that works, but nothing tells you so. The label *JSON State* reads the same in every language and does not say that the ical adapter's table of dates is meant.
+> The object picker only shows **states whose ID begins with `ical.`**. If you provide your dates through a script or in `0_userdata`, you will not find your state in the dialog and have to **type the ID into the field by hand** — that works, but nothing tells you so. The label *JSON State* does not say that the ical adapter's table of dates is meant.
 
 ### Way 2: .ics file
 
@@ -136,7 +136,7 @@ This is the core of the configuration and is explained nowhere in the interface:
 - It is checked **from 1 to 6**, and the **first match wins**. With overlapping terms the order decides: with "Papier" in field 1 and "Altpapier" in field 3, both end up in line 1 with the colour, icon and name of field 1.
 - **Empty fields are skipped**, as are dates without an event name.
 - **Dates without a match are discarded** — they do not appear at all.
-- At most **six** dates are collected, after that the adapter stops.
+- At most **six** dates are shown; pickups that are already over do not count.
 
 From this follows the most common cause of an empty card: with **no** waste type entered, not a single date matches and the page stays empty for good. There is no warning for that.
 
@@ -177,7 +177,7 @@ Without further settings a date stays until the end of its day, even when the bi
 
 On the file way the adapter recognizes the time from the event itself. On the state way an entry only counts as an event with a time if the ical adapter delivers `_allDay: false` with it; without that information it counts as all-day.
 
-When the pickup is over, the date disappears at that time from the page, from the screensaver templates `text.trash.next` and `text.trash.afterNext` and from the [states](#12-dates-as-states); the following dates move up. The adapter does not read the source of the dates again for this, new dates at the end of the list only arrive with the next run.
+When the pickup is over, the date disappears at that time from the page, from the screensaver templates `text.trash.next` and `text.trash.afterNext` and from the [states](#12-dates-as-states); the following dates move up, and the next date of the source joins at the end of the list. The adapter does not read the source of the dates again for this; changes in the source only take effect with the next run.
 
 ## 10. Panel assignment and navigation
 
@@ -223,6 +223,5 @@ The templates `text.trash.next` and `text.trash.afterNext` show the next and the
 - **There is no sorting on the state way.** If the ical adapter delivers the table unsorted, the lines appear in that order on the panel too. Only the file way sorts by date.
 - **The field ".ics file including path" means the file area of the instance**, not the file system of the server. A file of the same name is overwritten on upload.
 - **Up to six hours of delay.** Neither a change in the calendar nor a newly uploaded file takes effect immediately; the dates are only fetched at the start, on the hours 0, 6, 12 and 18 and daily at 00:01.
-- **After the pickup time a date is missing at the end of the list.** The adapter fetches six dates at most; when one of them drops out, only the next run fills the list up again. With *6 trash entries* the last line stays without a date until then.
 - **The messages stand in the form, not in a window.** They appear translated, but they are easy to miss and gone once closed; the messages in the ioBroker log stay English.
 - **An entry from an older admin version without the list of waste types arrives empty.** The adapter then fills six empty blocks with the default colours — there is no conversion of old single fields, the waste types have to be entered again.

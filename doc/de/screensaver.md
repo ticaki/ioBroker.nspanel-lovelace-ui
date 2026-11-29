@@ -137,7 +137,7 @@ Dritte Möglichkeit *Farbe aus Datenpunkt*: ein State, dessen Wert die Farbe ist
 
 ![Icon je Wertebereich](../Pictures/screensaverAdmin/admin-15-item-icon-wertebereich.png)
 
-- Jede Zeile besteht aus **bis Wert** und einem **Symbol**. Ein Icon gilt **bis einschließlich** seines Werts, oberhalb des höchsten Werts bleibt dessen Icon stehen. Im Bild: bis 5 `snowflake-thermometer`, bis 18 `thermometer-low`, bis 24 `thermometer`, darüber `thermometer-high` – 23,5 °C zeigt also das mittlere Symbol (siehe Vorschau).
+- Jede Zeile besteht aus **bis Wert** und einem **Symbol**. Ein Icon gilt **bis einschließlich** seines Werts, oberhalb des höchsten Werts bleibt dessen Icon stehen. Im Bild: bis 5 `snowflake-thermometer`, bis 18 `thermometer-low`, bis 24 `thermometer`, darüber `thermometer-high` – 23,5 °C zeigt also das Symbol `thermometer`.
 - **Eintrag hinzufügen** hängt eine Zeile an, der Papierkorb rechts entfernt sie. **Nach Wert sortieren** (ab zwei Zeilen) ordnet die Liste nur für die Übersicht – auf die Reihenfolge kommt es nicht an, der Adapter sortiert selbst.
 - **Übernehmen** bleibt gesperrt, solange eine angefangene Zeile unvollständig ist (*Jeder Eintrag braucht einen Zahlenwert und ein Symbol*); Zeilen ohne Wert **und** ohne Symbol werden ignoriert. Kommt ein Wert doppelt vor, meldet der Dialog es – wirksam ist dann nur einer der Einträge, gesperrt wird deswegen nicht. Eine leere Liste löscht die Einstellung.
 - Die Liste **ersetzt das Symbol** aus dem Feld **Symbol (an / Wert)** – nicht das **Symbol aus (false / 0)**: Ist dieses gesetzt, steht es beim Wert 0 statt der Liste. Die Liste zählt als Symbol: ein Item mit Icon-Liste braucht kein eigenes Symbol. Farbe bzw. Farbskala, Einheit, Faktor und Nachkommastellen gelten unverändert weiter.
@@ -164,7 +164,7 @@ Dieser Block steht unter den übrigen Feldern, sobald der Datenpunkt bekannt ist
 | Feld | Wirkung |
 |---|---|
 | **Datenpunkt, der das Item bei false ausblendet** | Solange dieser State `false` ist, erscheint das Item nicht auf dem Panel. |
-| **Bedingung über val (sichtbar, solange wahr)** | JavaScript-Ausdruck über `val`, den Wert des Item-Datenpunkts – `val > 0` zeigt das Item also nur bei positiven Werten. |
+| **Bedingung über val (sichtbar, solange wahr)** | JavaScript-Ausdruck über `val`. Ist im Feld darüber ein **Datenpunkt** für die Sichtbarkeit eingetragen, ist `val` dessen Wert, sonst der Wert des Item-Datenpunkts – ohne Sichtbarkeits-Datenpunkt zeigt `val > 0` das Item also nur bei positiven Werten. Bei einem Template wirkt die Bedingung nur zusammen mit einem Sichtbarkeits-Datenpunkt; ohne ihn bleibt sie ohne Wirkung. |
 | **Freie Plätze auffüllen, auch wenn ausgeblendet** | Ein ausgeblendetes Item springt ein, wenn im Bereich sonst ein Platz leer bliebe. Standard: aus. Bei Templates fehlt das Häkchen. Siehe [Freie Plätze auffüllen](#freie-plätze-auffüllen). |
 
 Ein Item mit Bedingung trägt im Panelbild das Augen-Symbol und **belegt auf dem Panel keinen Platz**, solange die Bedingung nicht erfüllt ist – die übrigen Items rücken nach.
@@ -193,7 +193,7 @@ Das Häkchen **Freie Plätze auffüllen, auch wenn ausgeblendet** steht direkt u
 - **Aus (Standard):** Ein ausgeblendetes Item bleibt ausgeblendet, auch wenn dadurch ein Platz leer bleibt.
 - **An:** Hat der Bereich weniger sichtbare Items als Plätze, springt das ausgeblendete Item als Lückenfüller ein. Es zeigt dabei seinen normalen Inhalt – Symbol, Farbe und Text wie sonst auch.
 
-Es springen nur so viele Items ein, wie Plätze frei sind, und zwar in der Reihenfolge der Liste. Ein Lückenfüller steht an seiner eigenen Stelle in der Liste, nicht hinten angehängt.
+Es springen nur so viele Items ein, wie Plätze frei sind, und zwar in der Reihenfolge der Liste. Ein Lückenfüller steht an seiner eigenen Stelle in der Liste, nicht hinten angehängt. Ausnahme: Ein Indikator mit **Platz festpinnen** springt ausgeblendet nie ein – sein eigener Platz bleibt auch mit diesem Häkchen leer, und kein anderer Lückenfüller nimmt ihn ein.
 
 **Beispiel:** Der Bereich **Indikatoren** hat auf einem EU-Panel 5 Plätze. Darin stehen 6 Items, 3 davon sind gerade ausgeblendet, und alle 3 haben das Häkchen. Sichtbar sind 3 Items, also sind 2 Plätze frei. Die ersten 2 ausgeblendeten Items der Liste füllen diese Plätze, das dritte bleibt weg. Ohne Häkchen blieben 2 Plätze leer.
 
@@ -372,7 +372,7 @@ Mit einer älteren TFT kommt der Druck ohne Zähler an: Ein Indikator **mit** Ak
 
 ### Aktion bei langem Drücken
 
-Im Item-Dialog eines Indikators steht unter der **Aktion beim Drücken** ein zweiter Block **Aktion bei langem Drücken**. Er gilt in den Versionen Advanced und Kacheln auf allen drei Modellen und braucht die **TFT 6.0.9**; der Dialog sagt es selbst: *Benötigt TFT 6.0.9 oder neuer. Ohne Aktion hier wirkt ein langer Druck wie ein kurzer.*
+Im Item-Dialog eines Indikators steht unter der **Aktion beim Drücken** ein zweiter Block **Aktion bei langem Drücken**. Er gilt in den Versionen Advanced und Kacheln auf allen drei Modellen und braucht die **TFT 6.0.9**; der Dialog sagt es selbst: *Benötigt TFT 6.0.9 oder neuer. Ohne Aktion hier zählt jeder Druck als kurzer Tipp: bis TFT 6.1.x wirkt ein langer Druck wie ein kurzer, ab 6.2.0 erkennt das Panel dann keinen langen Druck.*
 
 | Auswahl | Wirkung |
 |---|---|

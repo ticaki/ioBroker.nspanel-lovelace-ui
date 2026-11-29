@@ -137,7 +137,7 @@ Third choice *color from a state*: a state whose value is the color – `#rrggbb
 
 ![Icon per value range](../Pictures/screensaverAdmin/admin-15-item-icon-wertebereich.png)
 
-- Every row consists of **up to value** and an **icon**. An icon applies **up to and including** its value, above the highest value its icon stays. In the picture: up to 5 `snowflake-thermometer`, up to 18 `thermometer-low`, up to 24 `thermometer`, above that `thermometer-high` – so 23.5 °C shows the middle icon (see the preview).
+- Every row consists of **up to value** and an **icon**. An icon applies **up to and including** its value, above the highest value its icon stays. In the picture: up to 5 `snowflake-thermometer`, up to 18 `thermometer-low`, up to 24 `thermometer`, above that `thermometer-high` – so 23.5 °C shows the icon `thermometer`.
 - **Add entry** appends a row, the bin on the right removes it. **Sort by value** (from two rows on) orders the list for the overview only – the order does not matter, the adapter sorts it itself.
 - **Apply** stays disabled while a started row is incomplete (*Every entry needs a numeric value and an icon*); rows without a value **and** without an icon are ignored. If a value appears twice, the dialog reports it – only one of those entries then takes effect, but it is not disabled because of it. An empty list removes the setting.
 - The list **replaces the icon** of the field **Icon (on / value)** – not the **Icon off (false / 0)**: if that is set, it stands at the value 0 instead of the list. The list counts as the icon: an item with an icon list needs no icon of its own. Color or color scale, unit, factor and decimals keep working as before.
@@ -164,7 +164,7 @@ This block stands below the other fields as soon as the state is known (with a t
 | Field | Effect |
 |---|---|
 | **State that hides the item while false** | While this state is `false`, the item does not appear on the panel. |
-| **Condition over val (shown while true)** | JavaScript expression over `val`, the value of the item's state – so `val > 0` shows the item for positive values only. |
+| **Condition over val (shown while true)** | JavaScript expression over `val`. If a visibility **state** is entered in the field above, `val` is the value of that state, otherwise the value of the item's state – without a visibility state `val > 0` therefore shows the item for positive values only. With a template the condition only works together with a visibility state; without one it has no effect. |
 | **Fill free slots even when hidden** | A hidden item steps in when a place in the area would otherwise stay empty. Default: off. Templates do not have this checkbox. See [Filling free slots](#filling-free-slots). |
 
 An item with a condition carries the eye icon in the panel picture and **takes no place on the panel** while the condition is not met – the other items move up.
@@ -193,7 +193,7 @@ The checkbox **Fill free slots even when hidden** stands right below the conditi
 - **Off (default):** A hidden item stays hidden, even if a place stays empty because of it.
 - **On:** If the area has fewer visible items than places, the hidden item steps in as a gap filler. It shows its normal content – icon, color and text just as usual.
 
-Only as many items step in as there are free places, in the order of the list. A gap filler stands at its own position in the list, not appended at the end.
+Only as many items step in as there are free places, in the order of the list. A gap filler stands at its own position in the list, not appended at the end. Exception: an indicator with **Pin to this slot** never steps in while hidden – its own place stays empty even with this checkbox, and no other gap filler takes it.
 
 **Example:** The area **Indicators** has 5 places on an EU panel. It holds 6 items, 3 of them are hidden at the moment, and all 3 have the checkbox. 3 items are visible, so 2 places are free. The first 2 hidden items of the list fill these places, the third one stays away. Without the checkbox, 2 places would stay empty.
 
@@ -372,7 +372,7 @@ With an older TFT the press arrives without the counter: an indicator **with** a
 
 ### Action on long press
 
-In the item dialog of an indicator a second block **Action on long press** stands below the **Action on press**. It works in the versions Advanced and Tiles on all three models and needs the **TFT 6.0.9**; the dialog says so itself: *Needs TFT 6.0.9 or newer. Without an action here, a long press acts like a short press.*
+In the item dialog of an indicator a second block **Action on long press** stands below the **Action on press**. It works in the versions Advanced and Tiles on all three models and needs the **TFT 6.0.9**; the dialog says so itself: *Needs TFT 6.0.9 or newer. Without an action here, every press counts as a short tap: up to TFT 6.1.x a long press acts like a short one, from 6.2.0 on the panel then detects no long press.*
 
 | Choice | Effect |
 |---|---|
