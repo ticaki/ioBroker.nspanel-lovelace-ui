@@ -36,6 +36,7 @@ module.exports = __toCommonJS(pageTrash_exports);
 var import_Color = require("../../const/Color");
 var import_node_ical = __toESM(require("node-ical"));
 var import_adminShareConfig = require("../../types/adminShareConfig");
+var import_trashPickup = require("./trashPickup");
 function getNextTrashRefresh(now) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 1, 0, 0);
   return today.getTime() > now.getTime() ? today : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0, 0);
@@ -64,7 +65,8 @@ async function getTrashDataFromState(trashJSON, entry) {
       const result = getTrashItem(
         { start: trashObject._date, summary: trashObject.event },
         countItems,
-        trashItems
+        trashItems,
+        trashObject._allDay === false
       );
       if (result) {
         items.push(result);
@@ -106,7 +108,7 @@ async function getTrashDataFromFile(entry, adapter) {
     });
     for (const event of arrayData) {
       if (event.type === "VEVENT") {
-        const result = getTrashItem(event, countItems, trashItems);
+        const result = getTrashItem(event, countItems, trashItems, event.datetype === "date-time");
         if (result) {
           items.push(result);
         }
@@ -121,7 +123,7 @@ async function getTrashDataFromFile(entry, adapter) {
     return { messages: items, error };
   }
 }
-function getTrashItem(event, countItems, items) {
+function getTrashItem(event, countItems, items, withTime) {
   const eventSummary = event.summary !== void 0 ? event.summary : null;
   const eventName = typeof eventSummary === "string" ? eventSummary : eventSummary == null ? void 0 : eventSummary.val;
   if (!eventName || typeof eventName !== "string" || eventName.trim() === "") {
@@ -168,7 +170,11 @@ function getTrashItem(event, countItems, items) {
     icon,
     color: import_Color.Color.ConvertHexToRgb(iconColor),
     text: customTrash && customTrash !== "" ? customTrash : trashType,
-    text1: eventDatum
+    text1: eventDatum,
+    // the real day for the pickup time, the page shows text1
+    date: (0, import_trashPickup.trashDay)(eventStartdatum),
+    // an event with a time ends there when the page has no pickup time
+    ...withTime && Number.isFinite(eventStartdatum.getTime()) ? { time: eventStartdatum.getTime() } : {}
   };
 }
 // Annotate the CommonJS export names for ESM import in node:

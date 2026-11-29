@@ -42,6 +42,7 @@ import {
 } from '../../../src/lib/types/adminShareConfig';
 import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import ChannelConfigDialog from './ChannelConfigDialog';
+import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { DocHelp } from './DocHelp';
 import icons from '../icons.json';
 import { I18n, type IobTheme, type ThemeName, type ThemeType } from '@iobroker/gui-components';
@@ -1309,6 +1310,14 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                     pagesList={this.state.filteredPagesList}
                     currentPageName={this.props.entry.uniqueName}
                     currentPageCard={this.props.entry.card}
+                    exportFileName={itemTransferFileName(
+                        assignedPanelName(
+                            (this.props.entry.navigationAssignment ?? []).map(a => a.topic),
+                            this.props.panels ?? [],
+                        ),
+                        this.props.entry.uniqueName,
+                        String((this.state.editingSlotIndex ?? 0) + 1),
+                    )}
                     hideTriggerButton
                     onSave={this.handleItemSave}
                 />

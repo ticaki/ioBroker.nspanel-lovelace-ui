@@ -346,6 +346,10 @@ declare global {
                     iconColor: string;
                     icon: string;
                 }[];
+                /** pickup time HH:MM, empty = end of the day */
+                pickupTime?: string;
+                /** number of dates written to trash.<page>.<n> (0-5), empty/0 = off */
+                stateCount?: number | null;
                 hidden?: boolean;
                 alwaysOn?: 'none' | 'always' | 'action' | 'ignore';
                 uniqueName: string;

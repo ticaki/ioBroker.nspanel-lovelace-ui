@@ -59,6 +59,7 @@
 - [Alias-Tabelle](ALIAS)  
 - [Farbthemen](colorTheme)  
 - [PanelStatusBadge (Komponente)](PanelStatusBadge)  
+- [Beispielskripte](exampleScripts)  
 
 **Entwickler**  
 - [Testumgebung](Testumgebung)  

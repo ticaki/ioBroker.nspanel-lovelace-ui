@@ -36,6 +36,16 @@ import PaletteIcon from '@mui/icons-material/Palette';
 import { I18n, type ThemeName, type ThemeType } from '@iobroker/gui-components';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import RawItemConfigDialog, { RawItemButton, RawItemNotice, type RawItemValue } from './RawItemConfigDialog';
+import { ItemTransferButtons } from './ItemTransferButtons';
+import { ItemOverwriteDialog } from './ItemOverwriteDialog';
+import {
+    isFreePageItem,
+    itemTransferErrorText,
+    pageItemFile,
+    parsePageItemFile,
+    type ItemTransferFile,
+    type PageItemTransfer,
+} from '../itemTransfer';
 import { EntitySelector } from './EntitySelector';
 import { dynamicNamePanelText, hasDynamicName, type ValuePreviewParts } from '../channelValueConfig';
 import IconSelect from '../IconSelect';
@@ -157,6 +167,12 @@ const USE_VALUE_CONDITIONS_NAVI_ROLES: readonly string[] = [
     'value.humidity',
 ];
 
+/**
+ * Channel roles whose page item is a button as well (config-manager.ts getPageItemConfig, navigation of the media
+ * player): it takes a target page and a long press, the dialog does not show them.
+ */
+const STORED_PRESS_ROLES: readonly string[] = ['media'];
+
 /** Channel roles whose page item reads `minValue` / `maxValue` (config-manager.ts, case 'volume'). */
 const VALUE_RANGE_ROLES: readonly string[] = ['volume'];
 
@@ -212,6 +228,8 @@ type ChannelConfigDialogProps = {
     currentPageName?: string;
     /** Card-Typ der aktuellen Seite – wird für CheckPageItemConfig benötigt */
     currentPageCard?: MenuEntry['card'] | Thermo2Entry['card'] | MediaEntry['card'];
+    /** suggested name of the file of an export */
+    exportFileName?: string;
     /** cardThermo2: Bezeichnungen der Heizkreise (Index = filter); gesetzt → Heizkreis-Auswahl sichtbar */
     heatCircuits?: string[];
     onSave?: (config: AdminPageItemConfig) => void;
@@ -238,6 +256,12 @@ interface SlotEdit {
 }
 
 interface ChannelConfigDialogState {
+    /** why the chosen file was not imported, '' = no error */
+    importError: string;
+    /** counts the imports: the fields are mounted anew, so they keep nothing of the item before */
+    importCount: number;
+    /** a checked file that waits for the confirmation to overwrite the item */
+    pendingImport: PageItemTransfer | null;
     open: boolean;
     isGridCard: boolean;
     channelId: ChannelValueConfig;
@@ -360,6 +384,12 @@ const DATAPOINT_CHECK_DEBOUNCE_MS = 800;
  */
 class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, ChannelConfigDialogState> {
     private datapointCheckTimer: ReturnType<typeof setTimeout> | null = null;
+    /** counts the imports: the answer of a channel check that was started for the item before is dropped */
+    private checkRun = 0;
+    /** the item of a free place as it was opened - unchanged, an import overwrites nothing; null = the place has an item */
+    private freeItem: string | null = null;
+    /** channel and kind the item was opened with - hidden fields that take effect stay as long as these do */
+    private opened: { channelId: string; alexaTimer: boolean } | null = null;
     private valueEntryDialogRef = React.createRef<ChannelValueDialog>();
     private valueEntryDialogMain = React.createRef<ChannelValueDialog>();
     private colorDialogRef = React.createRef<ChannelColorDialog>();
@@ -394,6 +424,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     constructor(props: ChannelConfigDialogProps) {
         super(props);
         this.state = {
+            importError: '',
+            importCount: 0,
+            pendingImport: null,
             open: false,
             channelId: emptyChannelValueConfig(props.initialChannelId ?? ''),
             name: '',
@@ -481,6 +514,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     private handleOpen = (): void => {
         this.setState({
             open: true,
+            importError: '',
+            pendingImport: null,
             datapointErrors: [],
             datapointDuplicates: [],
             checkResultMessages: [],
@@ -517,6 +552,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                 : null;
         this.setState({
             open: true,
+            importError: '',
+            pendingImport: null,
             channelId: normalizeChannelId(data?.channelId),
             name: data?.name ?? '',
             isNavigation: data?.isNavigation ?? false,
@@ -572,6 +609,16 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             deviceEntriesId: isDeviceDetailsConfig(data?.device) ? data.device.deviceId.trim() : '',
             slot: slot ?? null,
         });
+        this.freeItem = null;
+        this.opened = {
+            channelId: normalizeChannelId(data?.channelId).valueStateId,
+            alexaTimer: !isNative && isAlexaTimerConfig(data?.alexaTimer),
+        };
+        if (isFreePageItem(data)) {
+            this.setState(null, () => {
+                this.freeItem = this.shownItemText();
+            });
+        }
         this.deviceBefore = isDeviceDetailsConfig(data?.device) ? structuredClone(data.device) : undefined;
         this.kindStash = {};
         this.shortPressStash = {};
@@ -594,6 +641,56 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         }
         void this.loadAdapterColorTheme();
     }
+
+    private handleExport = (): ItemTransferFile | null => pageItemFile(this.buildSaveConfig());
+
+    /** the shown item without the fields of its place, to find out whether something was entered */
+    private shownItemText(): string {
+        return JSON.stringify(pageItemFile(this.buildSaveConfig()).item);
+    }
+
+    private handleImport = (text: string): void => {
+        if (!this.state.open) {
+            return;
+        }
+        const result = parsePageItemFile(text);
+        if (!result.ok) {
+            this.setState({ importError: itemTransferErrorText(result.error, key => I18n.t(key)) });
+            return;
+        }
+        if (this.freeItem === null || this.freeItem !== this.shownItemText()) {
+            this.setState({ importError: '', pendingImport: result.item });
+            return;
+        }
+        this.loadImport(result.item);
+    };
+
+    private handleOverwriteConfirm = (): void => {
+        const { pendingImport } = this.state;
+        if (pendingImport) {
+            this.loadImport(pendingImport);
+        }
+    };
+
+    private handleOverwriteCancel = (): void => {
+        this.setState({ pendingImport: null });
+    };
+
+    private loadImport(item: PageItemTransfer): void {
+        this.checkRun++;
+        this.setState(prev => ({
+            ...this.resetChannelChecks(),
+            channelNameSuggestion: '',
+            importCount: prev.importCount + 1,
+        }));
+        // id and heat circuit belong to the place, not to the file
+        const { itemId, filter, isGridCard } = this.state;
+        this.openWith({ ...item, itemId, filter }, isGridCard);
+    }
+
+    private handleImportReadError = (importError: string): void => {
+        this.setState({ importError });
+    };
 
     private handleClose = (): void => {
         this.setState({ open: false });
@@ -931,13 +1028,22 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const maxValueOut = maxValue !== undefined && Number.isFinite(maxValue) ? maxValue : undefined;
         // the adapter reads the light ranges only when they are truthy - 0 is stored as "not set"
         // hidden long press fieldset: store nothing, so no stale value reaches the adapter
-        const longPressAllowed = this.isLongPressAllowed();
+        // a migrated item of these roles may have them without the dialog showing them
+        const storedPress =
+            this.state.slot === null &&
+            this.state.device === null &&
+            !isNavigation &&
+            !isCustom &&
+            STORED_PRESS_ROLES.includes(channelRole ?? '') &&
+            this.opened?.channelId === channelId.valueStateId;
+        const longPressAllowed =
+            this.isLongPressAllowed() || (storedPress && isLongPressCard(this.props.currentPageCard));
         // a slot of the device page has no navigation by long press
         const targetPageLongPressOut =
             longPressAllowed && this.state.slot === null ? targetPageLongPress || null : null;
         const longPressOut = longPressAllowed ? longPress || null : null;
         // navigation items keep their target page, otherwise only a button item stores one
-        const targetPageOut = isNavigation || this.isButtonTargetPageAllowed() ? targetPage : '';
+        const targetPageOut = isNavigation || storedPress || this.isButtonTargetPageAllowed() ? targetPage : '';
         const lightRange = (value: number | undefined): number | undefined =>
             value !== undefined && Number.isFinite(value) && value !== 0 ? value : undefined;
         const extraFields: Pick<
@@ -996,13 +1102,15 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     }
 
     /**
-     * The item of kind "Alexa timer": the Echo device, name, icons and colors - the fields of the standard kind are
-     * not stored with it.
+     * The item of kind "Alexa timer": the Echo device, name, icons, colors and heat circuit - the other fields of the
+     * standard kind are not stored with it.
      *
      * @param alexaTimer the Echo device
      */
     private buildAlexaTimerConfig(alexaTimer: AlexaTimerConfig): AdminPageItemConfig {
-        const { name, trueIcon, trueColor, falseIcon, falseColor, itemId } = this.state;
+        const { name, trueIcon, trueColor, falseIcon, falseColor, itemId, filter } = this.state;
+        // not shown for this kind, but used by the adapter: only an item that came with them keeps them
+        const stored = this.opened?.alexaTimer === true;
         return {
             channelId: emptyChannelValueConfig(''),
             role: ALEXA_TIMER_ROLE,
@@ -1012,6 +1120,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             falseIcon,
             falseColor,
             itemId,
+            filter,
+            scale: stored ? this.state.scale : undefined,
+            valueEntry: stored ? this.state.valueEntry : undefined,
             useValue: this.isAlexaUseValueVisible(alexaTimer) && this.state.useValue ? true : undefined,
             alexaTimer: copyAlexaTimerConfig(alexaTimer),
         };
@@ -1334,6 +1445,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
 
     private async checkChannelExists(objectId: string, checked: boolean | undefined = undefined): Promise<void> {
         const { socket } = this.props;
+        const run = this.checkRun;
         this.setState({ checkingChannel: true });
         if (!socket) {
             this.setState({ channelExists: false, checkingChannel: false, colorFieldDisabled: true });
@@ -1342,6 +1454,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         try {
             const isCustom = checked === undefined ? this.state.isCustom : checked;
             const obj: ioBroker.Object | null | undefined = await socket.getObject(objectId);
+            if (run !== this.checkRun) {
+                return;
+            }
             const role = obj?.common?.role ?? null;
             const stateIsWriteable =
                 obj?.type === 'state' ? (obj.common.type !== 'boolean' ? undefined : obj.common?.write === true) : null;
@@ -1366,7 +1481,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     channelNameSuggestion,
                 },
                 () => {
-                    if (obj != null && roleIsValid && channelRole) {
+                    if (run === this.checkRun && obj != null && roleIsValid && channelRole) {
                         void this.checkDatapoints(
                             objectId,
                             channelRole as keyof typeof requiredScriptDataPoints,
@@ -1376,6 +1491,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                 },
             );
         } catch (e) {
+            if (run !== this.checkRun) {
+                return;
+            }
             console.error('[ChannelConfigDialog] checkChannelExists failed for', objectId, e);
             this.setState({ channelExists: false, checkingChannel: false, colorFieldDisabled: true });
         }
@@ -1400,12 +1518,16 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             return;
         }
 
+        const run = this.checkRun;
         this.setState({ checkingDatapoints: true });
         try {
             const prefix = `${channelId}.`;
             let colorFieldDisabled = true;
             const allObjects: Record<string, ioBroker.Object> | null | undefined =
                 await socket.getObjectViewSystem('state');
+            if (run !== this.checkRun) {
+                return;
+            }
             if (isCustom) {
                 if (
                     !allObjects?.[channelId] ||
@@ -1581,6 +1703,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                 colorFieldDisabled,
             });
         } catch (e) {
+            if (run !== this.checkRun) {
+                return;
+            }
             console.error('[ChannelConfigDialog] checkDatapoints failed for', channelId, e);
             this.setState({ checkingDatapoints: false, hasProblems: true });
         }
@@ -2841,6 +2966,17 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                             </Typography>
                             {rawMode && <DocHelp topic="pageitems.rawData" />}
                             {!this.props.hideChannelSelection && (
+                                <ItemTransferButtons
+                                    topic="pageitems.itemTransfer"
+                                    exportDisabled={!canSave || this.state.isSaving}
+                                    importDisabled={this.state.isSaving}
+                                    fileName={this.props.exportFileName ?? 'pageItem.json'}
+                                    onExport={this.handleExport}
+                                    onImport={this.handleImport}
+                                    onReadError={this.handleImportReadError}
+                                />
+                            )}
+                            {!this.props.hideChannelSelection && (
                                 <RawItemButton
                                     active={rawMode}
                                     onClick={this.handleRawOpen}
@@ -2849,7 +2985,17 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         </Box>
                     </DialogTitle>
 
-                    <DialogContent>
+                    {this.state.importError && (
+                        <Alert
+                            severity="error"
+                            sx={{ mx: 3, mb: 1, flexShrink: 0 }}
+                            data-item-transfer="error"
+                            onClose={() => this.setState({ importError: '' })}
+                        >
+                            {this.state.importError}
+                        </Alert>
+                    )}
+                    <DialogContent key={`content_${this.state.importCount}`}>
                         {raw ? (
                             <RawItemNotice
                                 value={raw}
@@ -3556,7 +3702,10 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         )}
                     </DialogContent>
 
-                    <DialogActions sx={{ flexDirection: 'column', alignItems: 'stretch', gap: 1, px: 2, pb: 2 }}>
+                    <DialogActions
+                        key={`actions_${this.state.importCount}`}
+                        sx={{ flexDirection: 'column', alignItems: 'stretch', gap: 1, px: 2, pb: 2 }}
+                    >
                         {/* Color-Button (+ Modusliste bei Licht-Rollen) in eigener Zeile, wenn nicht im Native-Modus */}
                         {(!internColorFieldsDisabled || modeListVisible) && (
                             <Box sx={{ display: 'flex', gap: 1 }}>
@@ -3630,6 +3779,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     </DialogActions>
                 </Dialog>
 
+                <ItemOverwriteDialog
+                    open={this.state.pendingImport !== null}
+                    onConfirm={this.handleOverwriteConfirm}
+                    onClose={this.handleOverwriteCancel}
+                />
                 {/* raw data of the item */}
                 <RawItemConfigDialog
                     ref={this.rawDialogRef}
@@ -3708,7 +3862,12 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         this.setState({ valueEntry: undefined, valueEntryPreview: '', valueEntryParts: null })
                     }
                     onPreviewUpdate={(text: string, parts: ValuePreviewParts) =>
-                        this.setState({ valueEntryPreview: text, valueEntryParts: parts })
+                        this.setState(prev =>
+                            // a late preview of the item an import replaced: the new one has no dynamic name
+                            hasDynamicName(prev.valueEntry)
+                                ? { valueEntryPreview: text, valueEntryParts: parts }
+                                : { valueEntryPreview: '', valueEntryParts: null },
+                        )
                     }
                     valueStateTypes={['string', 'number']}
                 />

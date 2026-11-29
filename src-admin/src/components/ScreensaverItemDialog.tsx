@@ -39,6 +39,24 @@ import RawItemConfigDialog, { RawItemButton, RawItemNotice, type RawItemValue } 
 import ChannelColorDialog from './ChannelColorDialog';
 import ScreensaverCycleValuesDialog from './ScreensaverCycleValuesDialog';
 import ScreensaverIconSelectDialog from './ScreensaverIconSelectDialog';
+import { ItemTransferButtons } from './ItemTransferButtons';
+import { ItemOverwriteDialog } from './ItemOverwriteDialog';
+import {
+    isEmptyScreensaverItem,
+    itemTransferErrorText,
+    missingScreensaverFields,
+    parseScreensaverItemFile,
+    screensaverItemFile,
+    type ItemTransferFile,
+    type ScreensaverItemTransfer,
+    type ScreensaverStateKind,
+} from '../itemTransfer';
+import {
+    buildScreensaverItem,
+    screensaverColorMode,
+    type LoadedScreensaverItem,
+    type ScreensaverColorMode,
+} from '../screensaverItemBuild';
 import IconSelect from '../IconSelect';
 import icons from '../icons.json';
 import {
@@ -69,7 +87,7 @@ import {
     type PageItemRoleDefaults,
 } from '../../../src/lib/const/page-item-defaults';
 import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
-import { loadAdapterColorTheme, themeColorHex } from '../adapterColorTheme';
+import { loadAdapterColorTheme, rgbToHex, themeColorHex } from '../adapterColorTheme';
 import { screensaverItemToScript } from '../../../src/lib/configuration/admin-screensaver-item';
 import { cycleValueToState } from '../../../src/lib/const/screensaver-cycle';
 
@@ -95,6 +113,8 @@ export interface ScreensaverItemDialogProps {
     theme?: any;
     themeName?: any;
     expertMode?: boolean;
+    /** suggested name of the file of an export */
+    exportFileName?: string;
     pagesList?: string[];
     /** page item templates of the adapter, undefined while unknown (adapter offline) */
     templates?: PageItemTemplateInfo[];
@@ -103,6 +123,14 @@ export interface ScreensaverItemDialogProps {
 }
 
 interface ScreensaverItemDialogState {
+    /** why the chosen file was not imported, '' = no error */
+    importError: string;
+    /** counts the imports: the fields are mounted anew, so they keep nothing of the item before */
+    importCount: number;
+    /** a checked file that waits for the confirmation to overwrite the item */
+    pendingImport: ScreensaverItemTransfer | null;
+    /** area the shown item was imported from, null = not imported (or the hint about missing fields was closed) */
+    importedFrom: ScreensaverArea | null;
     draft: ScreensaverItemConfig;
     /** common.type of the state, null = not found, undefined = not checked */
     objType: string | null | undefined;
@@ -119,7 +147,9 @@ interface ScreensaverItemDialogState {
     longPressObj: { kind: string; write: boolean; type: string } | null | undefined;
     /** the state the color comes from: type; null = not found, undefined = not checked */
     colorObj: { kind: string } | null | undefined;
-    colorMode: 'fixed' | 'scale' | 'state';
+    colorMode: ScreensaverColorMode;
+    /** the item the dialog was opened with or an import loaded, null = a new item */
+    loaded: LoadedScreensaverItem | null;
     /** radio at the top: one state with own fields or a page item template */
     source: ScreensaverItemSource;
     /** color theme of the adapter - the default colors of the item */
@@ -202,6 +232,10 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     constructor(props: ScreensaverItemDialogProps) {
         super(props);
         this.state = {
+            importError: '',
+            importCount: 0,
+            pendingImport: null,
+            importedFrom: null,
             draft: { state: '' },
             objType: undefined,
             objUnit: '',
@@ -213,6 +247,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             longPressObj: undefined,
             colorObj: undefined,
             colorMode: 'fixed',
+            loaded: null,
             source: 'state',
             colorTheme: Color.defaultTheme,
         };
@@ -221,29 +256,50 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     componentDidUpdate(prev: ScreensaverItemDialogProps): void {
         if (this.props.open && !prev.open) {
             void this.loadColorTheme();
-            const draft: ScreensaverItemConfig = this.props.item ? structuredClone(this.props.item) : { state: '' };
-            if (typeof draft.state !== 'string') {
-                // an item stored without a state (older or hand-edited config) must not crash the tab
-                draft.state = '';
-            }
-            this.setState(
-                {
-                    draft,
-                    colorMode: draft.colorScale ? 'scale' : draft.colorState ? 'state' : 'fixed',
-                    objType: undefined,
-                    actionObj: undefined,
-                    longPressObj: undefined,
-                    colorObj: undefined,
-                    source: screensaverItemSource(draft),
-                },
-                () => {
-                    void this.loadObject(draft.state);
-                    void this.loadActionObject(draft.action?.state);
-                    void this.loadLongPressObject(draft.longPress?.state);
-                    void this.loadColorObject(draft.colorState);
-                },
-            );
+            this.loadItem(this.props.item);
         }
+    }
+
+    /**
+     * shows an item in the dialog: the stored one on opening, the one of the file on an import
+     *
+     * @param item the item, undefined = new
+     * @param importedFrom area of the item in the file it was imported from
+     */
+    private loadItem(item: ScreensaverItemConfig | undefined, importedFrom: ScreensaverArea | null = null): void {
+        const draft: ScreensaverItemConfig = item ? structuredClone(item) : { state: '' };
+        if (typeof draft.state !== 'string') {
+            // an item stored without a state (older or hand-edited config) must not crash the tab
+            draft.state = '';
+        }
+        const colorMode = screensaverColorMode(draft);
+        const source = screensaverItemSource(draft);
+        this.setState(
+            {
+                draft,
+                importError: '',
+                pendingImport: null,
+                importedFrom,
+                colorMode,
+                loaded: item ? { state: draft.state, source, colorMode, kind: 'unknown' } : null,
+                objType: undefined,
+                objUnit: '',
+                objName: '',
+                objRole: '',
+                channelRole: '',
+                objKind: '',
+                actionObj: undefined,
+                longPressObj: undefined,
+                colorObj: undefined,
+                source,
+            },
+            () => {
+                void this.loadObject(draft.state);
+                void this.loadActionObject(draft.action?.state);
+                void this.loadLongPressObject(draft.longPress?.state);
+                void this.loadColorObject(draft.colorState);
+            },
+        );
     }
 
     private getText(key: string): string {
@@ -329,8 +385,17 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                         draft.iconOff = defaults.iconOff;
                     }
                 }
+                const kind = ScreensaverItemDialog.kindOf(
+                    obj ? String(obj.common?.type ?? '') : null,
+                    objRole,
+                    objKind,
+                );
+                const { loaded } = prev;
                 return {
                     draft,
+                    // the first answer for the state of the loaded item
+                    loaded:
+                        loaded?.kind === 'unknown' && loaded.state.trim() === trimmed ? { ...loaded, kind } : loaded,
                     objType: obj ? String(obj.common?.type ?? '') : null,
                     objUnit: obj ? String(obj.common?.unit ?? '') : '',
                     objName: objectName(obj, this.lang()),
@@ -373,6 +438,9 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     : null,
             });
         } catch {
+            if ((this.state.draft.action?.state ?? '').trim() !== trimmed) {
+                return;
+            }
             this.setState({ actionObj: null });
         }
     }
@@ -403,6 +471,9 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     : null,
             });
         } catch {
+            if ((this.state.draft.longPress?.state ?? '').trim() !== trimmed) {
+                return;
+            }
             this.setState({ longPressObj: null });
         }
     }
@@ -425,6 +496,9 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             }
             this.setState({ colorObj: obj ? { kind: String(obj.type ?? '') } : null });
         } catch {
+            if ((this.state.draft.colorState ?? '').trim() !== trimmed) {
+                return;
+            }
             this.setState({ colorObj: null });
         }
     }
@@ -523,7 +597,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             return undefined;
         }
         if (longPress.kind === 'popup') {
-            return this.popupSupported() ? { kind: 'popup' } : undefined;
+            // an object that is not known (yet) decides nothing
+            return this.state.objKind === '' || this.popupSupported() ? { kind: 'popup' } : undefined;
         }
         if (longPress.kind === 'trigger') {
             return { kind: 'trigger' };
@@ -699,6 +774,85 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     };
 
     private apply = (): void => {
+        const item = this.itemToSave();
+        if (item) {
+            this.props.onSave(item);
+        }
+    };
+
+    private handleExport = (): ItemTransferFile | null => {
+        const item = this.itemToSave();
+        return item ? screensaverItemFile(item, this.props.area) : null;
+    };
+
+    private handleImport = (text: string): void => {
+        if (!this.props.open) {
+            return;
+        }
+        const result = parseScreensaverItemFile(text, this.props.area, this.props.templates);
+        if (!result.ok) {
+            this.setState({ importError: itemTransferErrorText(result.error, key => this.getText(key)) });
+            return;
+        }
+        if (this.props.item || !isEmptyScreensaverItem(this.state.draft)) {
+            this.setState({ importError: '', pendingImport: result.item });
+            return;
+        }
+        this.loadImport(result.item);
+    };
+
+    private loadImport(imported: ScreensaverItemTransfer): void {
+        this.setState(prev => ({ importCount: prev.importCount + 1 }));
+        this.loadItem(imported.item, imported.from);
+    }
+
+    private handleOverwriteConfirm = (): void => {
+        const { pendingImport } = this.state;
+        if (pendingImport) {
+            this.loadImport(pendingImport);
+        }
+    };
+
+    private handleOverwriteCancel = (): void => {
+        this.setState({ pendingImport: null });
+    };
+
+    /** the fields an item of another area does not bring along - once the type of its state is known */
+    private renderMissingHint(): React.JSX.Element | null {
+        const { importedFrom, draft, source } = this.state;
+        if (!importedFrom || source === 'template') {
+            return null;
+        }
+        const missing = missingScreensaverFields(draft, importedFrom, this.props.area, this.kind());
+        if (!missing.length) {
+            return null;
+        }
+        // the labels explain in brackets what an empty field means - too long for a list
+        const names = missing.map(field => this.getText(`screensaver_item_${field}`).replace(/\s*[(（].*$/, ''));
+        return (
+            <Alert
+                severity="info"
+                sx={{ mx: 3, mb: 1, flexShrink: 0 }}
+                data-ss="import-missing"
+                onClose={() => this.setState({ importedFrom: null })}
+            >
+                {this.getText('itemTransfer_missing')
+                    .replace('%s', () => this.getText(`screensaver_area_${importedFrom}`))
+                    .replace('%s', () => names.join(', '))}
+            </Alert>
+        );
+    }
+
+    private handleImportReadError = (importError: string): void => {
+        this.setState({ importError });
+    };
+
+    /**
+     * the item as it is stored
+     *
+     * @returns the item, null while the fields are incomplete
+     */
+    private itemToSave(): ScreensaverItemConfig | null {
         const { raw } = this.state.draft;
         const standard = this.buildStandardItem();
         if (raw) {
@@ -708,13 +862,10 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 state: this.state.draft.state ?? '',
             };
             delete kept.raw;
-            this.props.onSave({ ...kept, raw });
-            return;
+            return { ...kept, raw };
         }
-        if (standard) {
-            this.props.onSave(standard);
-        }
-    };
+        return standard;
+    }
 
     /**
      * the item from the standard fields of the dialog, regardless of the raw mode
@@ -722,106 +873,33 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      * @returns the item to store, null while the fields are incomplete (no state / no template)
      */
     private buildStandardItem(): ScreensaverItemConfig | null {
-        const draft = { ...this.state.draft };
-        delete draft.raw;
-        draft.state = (draft.state ?? '').trim();
-        if (this.state.source === 'template') {
-            // the template brings icon, colors and texts - only what the script's template element knows is kept
-            if (!draft.template || (this.templateNeed() === 'channel' && !draft.state)) {
-                return null;
-            }
-            const kept: ScreensaverItemConfig = { state: draft.state, template: draft.template };
-            if (draft.enabled) {
-                kept.enabled = draft.enabled;
-            }
-            if (draft.visibleCondition) {
-                kept.visibleCondition = draft.visibleCondition;
-            }
-            if (draft.readOptions && Object.keys(draft.readOptions).length > 0) {
-                kept.readOptions = draft.readOptions;
-            }
-            const action = this.completeAction();
-            if (action) {
-                kept.action = action;
-            }
-            const longPress = this.completeLongPress();
-            if (longPress) {
-                kept.longPress = longPress;
-            }
-            if (draft.iconTextSize !== undefined) {
-                kept.iconTextSize = draft.iconTextSize;
-            }
-            if (draft.pinned === true && this.props.area === 'indicator') {
-                kept.pinned = true;
-            }
-            return kept;
-        }
-        if (!draft.state) {
-            return null;
-        }
-        delete draft.template;
-        delete draft.readOptions;
-        switch (this.state.colorMode) {
-            case 'scale':
-                // colorOn / colorOff are the ends of the scale, empty = default color of the theme
-                delete draft.colorState;
-                break;
-            case 'state':
-                delete draft.colorOn;
-                delete draft.colorOff;
-                delete draft.colorScale;
-                break;
-            default:
-                delete draft.colorScale;
-                delete draft.colorState;
-        }
-        const kind = this.kind();
-        if (kind !== 'boolean') {
-            delete draft.iconOff;
-            // a number with a scale: colorOff is the color of the lower end
-            if (kind !== 'number' || this.state.colorMode !== 'scale') {
-                delete draft.colorOff;
-            }
-            delete draft.textOn;
-            delete draft.textOff;
-        }
-        if (kind !== 'number') {
-            delete draft.unit;
-            delete draft.factor;
-            delete draft.decimals;
-            delete draft.colorScale;
-            // the adapter evaluates the icon list for number states only
-            delete draft.iconSelect;
-        }
-        if (kind !== 'date') {
-            delete draft.dateFormat;
-        }
-        const fields = screensaverItemFields(this.props.area);
-        if (!fields.headline) {
-            delete draft.headline;
-        }
-        if (!fields.value) {
-            delete draft.unit;
-            delete draft.factor;
-            delete draft.decimals;
-            delete draft.dateFormat;
-        }
-        if (!fields.text) {
-            delete draft.textOn;
-            delete draft.textOff;
-        }
-        if (!this.completeAction()) {
-            delete draft.action;
-        }
-        if (!this.completeLongPress()) {
-            delete draft.longPress;
-        }
-        return draft;
+        const { draft, source, colorMode, loaded } = this.state;
+        return buildScreensaverItem({
+            draft,
+            source,
+            colorMode,
+            kind: this.kind(),
+            loaded,
+            templateNeedsObject: this.templateNeed() === 'channel',
+            actionsAllowed: screensaverItemFields(this.props.area).action,
+            actionComplete: !!this.completeAction(),
+            longPressComplete: !!this.completeLongPress(),
+        });
     }
 
     /** what the state holds - decides which fields make sense */
-    private kind(): 'unknown' | 'boolean' | 'number' | 'date' | 'other' {
+    private kind(): ScreensaverStateKind {
         const { objType, objRole, objKind } = this.state;
+        return ScreensaverItemDialog.kindOf(objType, objRole, objKind);
+    }
+
+    /**
+     * @param objType common.type of the object
+     * @param objRole common.role of the object
+     * @param objKind type of the object
+     * @returns what the state holds
+     */
+    private static kindOf(objType: string | null | undefined, objRole: string, objKind: string): ScreensaverStateKind {
         if (typeof objType !== 'string' || objKind !== 'state') {
             return 'unknown';
         }
@@ -1638,8 +1716,37 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         );
     }
 
-    /** the item as the place shows it */
-    private renderPreview(): React.JSX.Element {
+    /**
+     * the color of a number item at a value, like the adapter (tools getIconEntryColor)
+     *
+     * @param value the value
+     * @returns hex color
+     */
+    private numberColor(value: number): string {
+        const { draft, colorMode } = this.state;
+        const on = draft.colorOn || this.defaultColor('colorOn');
+        if (colorMode === 'state') {
+            return on;
+        }
+        const off = draft.colorOff || this.defaultColor('colorOff');
+        const to = Color.ConvertHexToRgb(on);
+        return rgbToHex(
+            Color.computeNumberScaleColor(
+                value,
+                to,
+                Color.ConvertHexToRgb(off),
+                colorMode === 'scale' ? draft.colorScale : undefined,
+                to,
+            ),
+        );
+    }
+
+    /**
+     * the item as the place shows it
+     *
+     * @param zero a number whose value is 0: the adapter shows the off icon, also instead of an icon list
+     */
+    private renderPreview(zero: boolean = false): React.JSX.Element {
         const { draft, objUnit, objName } = this.state;
         const fields = screensaverItemFields(this.props.area);
         const kind = this.kind();
@@ -1647,13 +1754,16 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         // the position of a blind: shown in %, half open as sample
         const blind = this.blindPosition();
         const unit = draft.unit ?? (blind ? '%' : objUnit);
-        const sample = blind ? 50 : 23.456 * (draft.factor ?? 1);
+        // the adapter ignores a factor of 0
+        const sample = zero ? 0 : blind ? 50 : 23.456 * (draft.factor || 1);
         const src = iconSrc(
-            kind === 'number' && draft.iconSelect?.length
-                ? ScreensaverItemDialog.iconForValue(draft.iconSelect, sample)
-                : this.blindPositionIcons()
-                  ? getShutterIconByPosition(sample)
-                  : draft.iconOn,
+            zero
+                ? draft.iconOff
+                : kind === 'number' && draft.iconSelect?.length
+                  ? ScreensaverItemDialog.iconForValue(draft.iconSelect, sample)
+                  : this.blindPositionIcons()
+                    ? getShutterIconByPosition(sample)
+                    : draft.iconOn,
         );
         let value = '';
         switch (kind) {
@@ -1677,6 +1787,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const inline = !!this.props.inline;
         return (
             <Box
+                data-ss={zero ? 'preview-zero' : 'preview'}
                 sx={{
                     width: inline ? 200 : big ? 150 : 120,
                     minHeight: inline ? 60 : big ? 110 : 90,
@@ -1709,7 +1820,11 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     </Box>
                 )}
                 {src ? (
-                    ScreensaverItemDialog.coloredIcon(src, size, draft.colorOn || this.defaultColor('colorOn'))
+                    ScreensaverItemDialog.coloredIcon(
+                        src,
+                        size,
+                        kind === 'number' ? this.numberColor(sample) : draft.colorOn || this.defaultColor('colorOn'),
+                    )
                 ) : (
                     <Box sx={{ width: size, height: size, borderRadius: '50%', border: '1px dashed #666' }} />
                 )}
@@ -1754,6 +1869,14 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                             .replace('%s', String(count))}
                         <DocHelp topic="screensaver.itemDialog" />
                     </Box>
+                    <ItemTransferButtons
+                        topic="screensaver.itemTransfer"
+                        exportDisabled={this.blocked()}
+                        fileName={this.props.exportFileName ?? 'screensaverItem.json'}
+                        onExport={this.handleExport}
+                        onImport={this.handleImport}
+                        onReadError={this.handleImportReadError}
+                    />
                     <RawItemButton
                         active={!!draft.raw}
                         onClick={this.handleRawOpen}
@@ -1763,7 +1886,21 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                         sx={{ ml: 0 }}
                     />
                 </DialogTitle>
-                <DialogContent dividers>
+                {this.state.importError && (
+                    <Alert
+                        severity="error"
+                        sx={{ mx: 3, mb: 1, flexShrink: 0 }}
+                        data-ss="import-error"
+                        onClose={() => this.setState({ importError: '' })}
+                    >
+                        {this.state.importError}
+                    </Alert>
+                )}
+                {this.renderMissingHint()}
+                <DialogContent
+                    key={this.state.importCount}
+                    dividers
+                >
                     {draft.raw ? null : this.renderSourceSwitch()}
                     {draft.raw ? (
                         <RawItemNotice
@@ -1863,7 +2000,10 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                         minWidth: 300,
                                     })}
                             </Box>
-                            {this.renderPreview()}
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
+                                {this.renderPreview()}
+                                {kind === 'number' && draft.iconOff && this.renderPreview(true)}
+                            </Box>
                         </Box>
                     )}
 
@@ -1879,9 +2019,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
                                 {this.renderIconField(
                                     'iconOn',
-                                    kind === 'boolean' ? 'screensaver_item_iconOn' : 'screensaver_item_icons',
+                                    kind === 'boolean' || kind === 'number'
+                                        ? 'screensaver_item_iconOn'
+                                        : 'screensaver_item_icons',
                                 )}
-                                {kind === 'boolean' && this.renderIconField('iconOff', 'screensaver_item_iconOff')}
+                                {(kind === 'boolean' || kind === 'number') &&
+                                    this.renderIconField('iconOff', 'screensaver_item_iconOff')}
                             </Box>
                             {this.renderIconFontField()}
                             {kind === 'number' && this.renderIconSelectSection()}
@@ -2058,6 +2201,11 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     </Button>
                 </DialogActions>
 
+                <ItemOverwriteDialog
+                    open={this.state.pendingImport !== null}
+                    onConfirm={this.handleOverwriteConfirm}
+                    onClose={this.handleOverwriteCancel}
+                />
                 <RawItemConfigDialog
                     ref={this.rawDialogRef}
                     kind="screensaverItem"

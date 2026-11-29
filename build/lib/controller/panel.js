@@ -583,7 +583,7 @@ class Panel extends import_library.BaseClass {
     }
   }
   init = async () => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     if (this.unload || this.adapter.unload) {
       return;
     }
@@ -919,13 +919,20 @@ class Panel extends import_library.BaseClass {
       infoTextFont != null ? infoTextFont : import_screensaver_info_font.SCREENSAVER_INFO_FONT_DEFAULT,
       definition.genericStateObjects.panel.panels.cmd.screenSaver.infoTextFont
     );
+    state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.infoColor`);
+    const infoColor = (_i = this.screenSaver) == null ? void 0 : _i.setInfoColor(state == null ? void 0 : state.val);
+    await this.library.writedp(
+      `panels.${this.name}.cmd.screenSaver.infoColor`,
+      infoColor != null ? infoColor : "",
+      definition.genericStateObjects.panel.panels.cmd.screenSaver.infoColor
+    );
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.clockBlink`);
     if (state && state.val != null && this.screenSaver) {
       this.screenSaver.clockBlink = !!state.val;
     }
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.clockBlink`,
-      (_j = (_i = this.screenSaver) == null ? void 0 : _i.clockBlink) != null ? _j : false,
+      (_k = (_j = this.screenSaver) == null ? void 0 : _j.clockBlink) != null ? _k : false,
       definition.genericStateObjects.panel.panels.cmd.screenSaver.clockBlink
     );
     if (this.buttons && this.screenSaver) {
@@ -1573,6 +1580,13 @@ class Panel extends import_library.BaseClass {
           if (state && this.screenSaver) {
             const font = this.screenSaver.setInfoTextFont(state.val);
             await this.library.writedp(`panels.${this.name}.cmd.screenSaver.infoTextFont`, font);
+          }
+          break;
+        }
+        case "screenSaver.infoColor": {
+          if (state && this.screenSaver) {
+            const color = this.screenSaver.setInfoColor(state.val);
+            await this.library.writedp(`panels.${this.name}.cmd.screenSaver.infoColor`, color);
           }
           break;
         }

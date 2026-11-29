@@ -39,6 +39,7 @@ import { rawItemListLabel } from './RawItemConfigDialog';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { EntitySelector } from './EntitySelector';
 import ChannelConfigDialog from './ChannelConfigDialog';
+import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { MediaPlayerSelectDialog } from './MediaPlayerSelectDialog';
 import { DocHelp } from './DocHelp';
 import type { DocTopicKey } from '../docTopics';
@@ -49,6 +50,7 @@ import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
 import { getPageItemDefaultsByRole, getPageNaviItemDefaultsByRole } from '../../../src/lib/const/page-item-defaults';
 import {
     type AdminPageItemConfig,
+    type AdminPanelConfig,
     type MediaBackend,
     type MediaEntry,
     type MediaListKind,
@@ -83,6 +85,8 @@ export interface PageMediaEditorProps {
     expertMode?: boolean;
     /** Alle verfügbaren Seiten (aus sendTo) – Navigationsziele im Item-Dialog */
     pagesList?: string[];
+    /** configured panels - the name of the panel for the file name of an exported item */
+    panels?: AdminPanelConfig[];
 }
 
 /** places of the bar at the bottom (pageMenu.ts maxItems of cardMedia) */
@@ -1935,6 +1939,14 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                     pagesList={this.props.pagesList ?? []}
                     currentPageName={entry.uniqueName}
                     currentPageCard="cardMedia"
+                    exportFileName={itemTransferFileName(
+                        assignedPanelName(
+                            (this.props.entry.navigationAssignment ?? []).map(a => a.topic),
+                            this.props.panels ?? [],
+                        ),
+                        this.props.entry.uniqueName,
+                        String((this.state.editingIndex ?? 0) + 1),
+                    )}
                     hideTriggerButton
                     onSave={this.handleItemSave}
                 />

@@ -14,8 +14,11 @@ Contents:
 - [How a date finds its line](#7-how-a-date-finds-its-line)
 - [What appears on the panel](#8-what-appears-on-the-panel)
 - [When the dates are refreshed](#9-when-the-dates-are-refreshed)
+  - [Pickup time](#pickup-time)
 - [Panel assignment and navigation](#10-panel-assignment-and-navigation)
 - [State of 2.0.2](#11-state-of-202)
+- [Dates as states](#12-dates-as-states)
+- [Dates on the screensaver](#dates-on-the-screensaver)
 - [Pitfalls](#pitfalls)
 
 ## 1. Creating the page
@@ -64,6 +67,8 @@ The editor is a form, from top to bottom:
 | **Import type** | *Import via iCal Adapter State* or *Import via .ics file*. |
 | **JSON State** or **.ics file including path** | The source of the dates, depending on the import type (see [section 4](#4-where-the-dates-come-from)). |
 | **Search events** / **Upload file** | Reads the source and lists the event names occurring in it. |
+| **Pickup time (optional)** | From this time on the pickup of today is over, it applies to all dates of the page. Empty: the time of the event if it has one, otherwise the end of the pickup day. The small button in the field (**Clear pickup time**) empties it; it only appears while the field is filled. See [Pickup time](#pickup-time). |
+| **Dates as states** | *off* or 1 to 5: the adapter writes this many of the next dates to the object tree (see [section 12](#12-dates-as-states)). |
 | Six blocks **Color/Icon/Trash type/Optional label** | One block per waste type (see [section 6](#6-the-six-waste-types)). |
 
 ## 4. Where the dates come from
@@ -160,6 +165,20 @@ The adapter fetches the dates **when the instance starts** and after that in the
 
 Every run writes the result into the internal state `pageTrash_<Unique ID>`. Problems with the source appear as a warning or an error in the ioBroker log, for example *"No trash state defined for entry …"*, *"Trash state … has no data ."* or *"No trash .ics-file defined for entry …"*.
 
+### Pickup time
+
+Without further settings a date stays until the end of its day, even when the bin was emptied long ago. The field **Pickup time (optional)** defines from when on the pickup of today is over:
+
+| Field | Event | The pickup is over |
+|---|---|---|
+| filled | any | on the pickup day at this time – even if the event has a time of its own |
+| empty | with a time | at the time of the event (its start) |
+| empty | all-day | at the end of the pickup day |
+
+On the file way the adapter recognizes the time from the event itself. On the state way an entry only counts as an event with a time if the ical adapter delivers `_allDay: false` with it; without that information it counts as all-day.
+
+When the pickup is over, the date disappears at that time from the page, from the screensaver templates `text.trash.next` and `text.trash.afterNext` and from the [states](#12-dates-as-states); the following dates move up. The adapter does not read the source of the dates again for this, new dates at the end of the list only arrive with the next run.
+
 ## 10. Panel assignment and navigation
 
 Panel, navigation targets, *Start page (main)*, *Hidden* and *Screensaver behavior* live in the right-hand column, described under [PageConfig – Overview](PageConfig#panel-assignment-and-navigation).
@@ -173,6 +192,19 @@ Nothing changed on the trash page itself between 2.0.0 and 2.0.2. Three general 
 - A configuration script is **no longer needed**. A panel with the option *Panel uses no script* can consist of admin pages alone, the trash page included.
 - The **Documentation** link below the page list leads to the wiki page of the chosen card type — for this page type therefore to `cardTrash`.
 - The new page type **Page link** ([pageLink](pageLink)) can show a trash page under a second name on another panel. Content and dates stay those of the original page.
+
+## 12. Dates as states
+
+With **Dates as states** (off, 1 to 5) the adapter writes the next dates of the page to the object tree below `nspanel-lovelace-ui.<instance>.trash.<page>.0`, `.1` … – `<page>` is the unique ID, spaces, umlauts and special characters become `_`. They are the dates of the page in the same order; with *4 trash entries* a fifth date can be written that has no line on the page. Every channel has four read-only states:
+
+| State | Content |
+|---|---|
+| `date` | Pickup time in ms (JavaScript time): the day at the **pickup time** of the page, without one the time of the event, for an all-day event 00:00 of the pickup day. |
+| `color` | Color of the waste type as `#rrggbb`. |
+| `icon` | Icon name as on the page. |
+| `text` | Shown name of the waste type. |
+
+With fewer dates the remaining channels are empty (`date` 0). If the number is reduced, *off* is chosen or the page is deleted, the adapter removes the surplus objects at the next start. An example that turns them into the info icon next to the clock is in [Example scripts](exampleScripts#1-trash-date-as-info-icon-next-to-the-clock).
 
 ## Dates on the screensaver
 
@@ -191,5 +223,6 @@ The templates `text.trash.next` and `text.trash.afterNext` show the next and the
 - **There is no sorting on the state way.** If the ical adapter delivers the table unsorted, the lines appear in that order on the panel too. Only the file way sorts by date.
 - **The field ".ics file including path" means the file area of the instance**, not the file system of the server. A file of the same name is overwritten on upload.
 - **Up to six hours of delay.** Neither a change in the calendar nor a newly uploaded file takes effect immediately; the dates are only fetched at the start, on the hours 0, 6, 12 and 18 and daily at 00:01.
+- **After the pickup time a date is missing at the end of the list.** The adapter fetches six dates at most; when one of them drops out, only the next run fills the list up again. With *6 trash entries* the last line stays without a date until then.
 - **The messages stand in the form, not in a window.** They appear translated, but they are easy to miss and gone once closed; the messages in the ioBroker log stay English.
 - **An entry from an older admin version without the list of waste types arrives empty.** The adapter then fills six empty blocks with the default colours — there is no conversion of old single fields, the waste types have to be entered again.

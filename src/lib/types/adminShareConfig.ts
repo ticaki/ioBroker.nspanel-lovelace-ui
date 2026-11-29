@@ -3553,6 +3553,13 @@ export type TrashEntry = {
     trashState: string; // Object ID Selector
     trashFile: string; // textfield for file name incl. path
     items: TrashItem[]; // Array statt 6 einzelne Felder pro Typ
+    /**
+     * pickup time HH:MM, empty = end of the day: from this time on the pickup of today is over - the page and the
+     * templates `text.trash.*` show the next dates
+     */
+    pickupTime?: string;
+    /** number of the next dates written to the states `trash.<page>.<n>` (0-5), empty/0 = off */
+    stateCount?: number | null;
 } & PageConfigBaseFields;
 
 // Rückgabewert-Typ für das Navigation Assignment Panel

@@ -1,0 +1,174 @@
+import { expect } from 'chai';
+import type { ScreensaverArea, ScreensaverItemConfig } from '../../src/lib/types/adminShareConfig';
+import { screensaverItemToScript } from '../../src/lib/configuration/admin-screensaver-item';
+import { parseScreensaverItemFile, screensaverItemFile, type ScreensaverStateKind } from './itemTransfer';
+import { buildScreensaverItem, screensaverColorMode, type ScreensaverItemBuildInput } from './screensaverItemBuild';
+
+/** a migrated window contact: a number 0 / 1 with an icon for 0 */
+const migrated: ScreensaverItemConfig = {
+    state: 'hm-rpc.0.ABC.1.STATE',
+    headline: 'Haustür',
+    iconOn: 'door-open',
+    iconOff: 'door',
+    unit: '',
+    factor: 0,
+    decimals: 0,
+    colorScale: { val_min: 0, val_max: 1, val_best: 0 },
+    colorOn: '#ff0000',
+    colorOff: '#00ff00',
+};
+
+/** the item with every field, also those the dialog does not show for a kind */
+const full: ScreensaverItemConfig = {
+    ...migrated,
+    iconSelect: [{ value: 1, icon: 'home' }],
+    textOn: 'on',
+    textOff: 'off',
+    dateFormat: { dateStyle: 'short' },
+    enabled: 'a.0.b',
+    visibleCondition: 'val',
+    fillIfBelowMin: false,
+    pinned: true,
+    iconTextSize: 3,
+    action: { kind: 'navigate', page: 'main' },
+    longPress: { kind: 'trigger' },
+};
+
+/**
+ * the input of an item that was opened and not changed
+ *
+ * @param item the stored item
+ * @param kind what its state holds
+ * @param change what was changed
+ */
+function opened(
+    item: ScreensaverItemConfig,
+    kind: ScreensaverStateKind,
+    change: Partial<ScreensaverItemBuildInput> = {},
+): ScreensaverItemBuildInput {
+    const colorMode = screensaverColorMode(item);
+    const source = item.template ? 'template' : 'state';
+    return {
+        draft: item,
+        source,
+        colorMode,
+        kind,
+        loaded: { state: item.state, source, colorMode, kind },
+        templateNeedsObject: true,
+        actionsAllowed: true,
+        actionComplete: true,
+        longPressComplete: true,
+        ...change,
+    };
+}
+
+describe('screensaverItemBuild', () => {
+    const kinds: ScreensaverStateKind[] = ['boolean', 'number', 'date', 'other', 'unknown'];
+    const areas: ScreensaverArea[] = ['favorit', 'alternate', 'left', 'bottom', 'indicator'];
+
+    it('a migrated number item keeps the icon for 0 through save, export and import', () => {
+        const saved = buildScreensaverItem(opened(migrated, 'number'));
+        expect(saved).to.deep.equal(migrated);
+        const file = JSON.stringify(screensaverItemFile(migrated, 'indicator'));
+        const parsed = parseScreensaverItemFile(file, 'indicator', undefined);
+        const imported = parsed.ok ? buildScreensaverItem(opened(parsed.item.item, 'number')) : null;
+        expect(imported).to.deep.equal(migrated);
+        if (!imported) {
+            return;
+        }
+        const element = screensaverItemToScript(imported, 'indicator', { type: 'number', role: 'value.window' });
+        expect(element).to.deep.equal(
+            screensaverItemToScript(migrated, 'indicator', { type: 'number', role: 'value.window' }),
+        );
+        expect(element).to.include({
+            ScreensaverEntityIconOn: 'door-open',
+            ScreensaverEntityIconOff: 'door',
+            ScreensaverEntityText: 'Haustür',
+            ScreensaverEntityUnitText: '',
+        });
+    });
+
+    it('opening and applying changes nothing, whatever the state holds and wherever the item is', () => {
+        for (const kind of kinds) {
+            for (const actionsAllowed of [true, false]) {
+                const unchanged = opened(full, kind, {
+                    actionsAllowed,
+                    actionComplete: actionsAllowed,
+                    longPressComplete: actionsAllowed,
+                });
+                expect(buildScreensaverItem(unchanged), kind).to.deep.equal(full);
+                for (const item of [
+                    { ...full, colorScale: undefined, colorOn: undefined, colorState: 'a.0.color' },
+                    { ...full, colorScale: undefined, colorState: 'a.0.color' },
+                    { ...full, template: 'text.x', readOptions: { a: 1 } },
+                ]) {
+                    expect(buildScreensaverItem({ ...unchanged, ...opened(item, kind) }), kind).to.deep.equal(item);
+                }
+            }
+            for (const area of areas) {
+                const file = JSON.stringify(screensaverItemFile(full, area));
+                const parsed = parseScreensaverItemFile(file, area, undefined);
+                expect(parsed).to.deep.equal({ ok: true, item: { item: full, from: area } });
+            }
+        }
+    });
+
+    it('what the source area does not show is used by an area that does', () => {
+        const file = JSON.stringify(screensaverItemFile(migrated, 'indicator'));
+        const parsed = parseScreensaverItemFile(file, 'bottom', undefined);
+        expect(parsed).to.deep.equal({ ok: true, item: { item: migrated, from: 'indicator' } });
+    });
+
+    it('the color mode is the one the adapter uses', () => {
+        expect(screensaverColorMode({})).to.equal('fixed');
+        expect(screensaverColorMode({ colorState: 'a.0.b' })).to.equal('state');
+        expect(screensaverColorMode({ colorState: 'a.0.b', colorOn: '#ffffff' })).to.equal('fixed');
+        expect(screensaverColorMode({ colorState: 'a.0.b', colorScale: { val_min: 0, val_max: 1 } })).to.equal('scale');
+    });
+
+    it('a state of another kind drops what the dialog does not show for it', () => {
+        const before = opened(full, 'number').loaded;
+        const toBoolean = buildScreensaverItem(opened(full, 'boolean', { loaded: before }));
+        expect(toBoolean).to.not.have.any.keys('unit', 'factor', 'decimals', 'colorScale', 'iconSelect', 'dateFormat');
+        expect(toBoolean).to.include({ iconOff: 'door', textOn: 'on', textOff: 'off' });
+        const toOther = buildScreensaverItem(opened(full, 'other', { loaded: before }));
+        expect(toOther).to.not.have.any.keys('iconOff', 'colorOff', 'textOn', 'unit', 'iconSelect');
+        // not known yet, or the state of the loaded item does not exist: nothing is dropped
+        expect(buildScreensaverItem(opened(full, 'unknown', { loaded: before }))).to.deep.equal(full);
+        const missing = opened(full, 'unknown').loaded;
+        expect(buildScreensaverItem(opened(full, 'boolean', { loaded: missing }))).to.deep.equal(full);
+    });
+
+    it('a new item has no leftovers of another kind, a number keeps the icon for 0', () => {
+        const item = buildScreensaverItem(opened(full, 'number', { loaded: null }));
+        expect(item).to.include({ iconOff: 'door', unit: '', factor: 0 });
+        expect(item).to.not.have.any.keys('textOn', 'textOff', 'dateFormat');
+        expect(buildScreensaverItem(opened(full, 'other', { loaded: null }))).to.not.have.any.keys('iconOff', 'unit');
+        expect(buildScreensaverItem(opened({ state: ' ' }, 'unknown', { loaded: null }))).to.equal(null);
+    });
+
+    it('a changed color mode or source drops the fields of the old one', () => {
+        const loaded = opened(full, 'number').loaded;
+        const fixed = buildScreensaverItem(opened(full, 'number', { colorMode: 'fixed', loaded }));
+        expect(fixed).to.not.have.any.keys('colorScale', 'colorState', 'colorOff');
+        expect(fixed).to.include({ iconOff: 'door', colorOn: '#ff0000' });
+        const state = buildScreensaverItem(opened(full, 'number', { colorMode: 'state', loaded }));
+        expect(state).to.not.have.any.keys('colorScale', 'colorOn', 'colorOff');
+        const draft = { ...full, template: 'text.x' };
+        expect(buildScreensaverItem({ ...opened(draft, 'number', { loaded }), source: 'template' })).to.deep.equal({
+            state: full.state,
+            template: 'text.x',
+            enabled: 'a.0.b',
+            visibleCondition: 'val',
+            action: full.action,
+            longPress: full.longPress,
+            iconTextSize: 3,
+            pinned: true,
+        });
+    });
+
+    it('an incomplete action is not stored', () => {
+        const item = buildScreensaverItem(opened(full, 'number', { actionComplete: false, longPressComplete: false }));
+        expect(item).to.not.have.any.keys('action', 'longPress');
+    });
+});

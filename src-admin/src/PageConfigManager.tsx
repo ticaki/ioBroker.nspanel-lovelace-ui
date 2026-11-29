@@ -686,6 +686,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     oContext={this.props.oContext}
                     theme={this.props.theme}
                     expertMode={this.props.expertMode ?? false}
+                    panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
                     pagesList={pagesList}
                 />
             );
@@ -714,6 +715,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     oContext={this.props.oContext}
                     theme={this.props.theme}
                     expertMode={this.props.expertMode ?? false}
+                    panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
                     pagesList={pagesList}
                 />
             );

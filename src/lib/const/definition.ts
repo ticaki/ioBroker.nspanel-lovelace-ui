@@ -60,6 +60,7 @@ export const genericStateObjects: {
                     infoIcon: ioBroker.StateObject;
                     infoText: ioBroker.StateObject;
                     infoTextFont: ioBroker.StateObject;
+                    infoColor: ioBroker.StateObject;
                     clockBlink: ioBroker.StateObject;
                     timeout: ioBroker.StateObject;
                     doubleClick: ioBroker.StateObject;
@@ -123,6 +124,16 @@ export const genericStateObjects: {
                 };
             };
         };
+    };
+    /** the next dates of the trash pages: `trash.<page>.<n>`, see `stateCount` of cardTrash */
+    trash: {
+        _channel: ioBroker.FolderObject;
+        page: ioBroker.ChannelObject;
+        entry: ioBroker.ChannelObject;
+        date: ioBroker.StateObject;
+        color: ioBroker.StateObject;
+        icon: ioBroker.StateObject;
+        text: ioBroker.StateObject;
     };
 } = {
     default: {
@@ -592,6 +603,19 @@ export const genericStateObjects: {
                             max: 5,
                             step: 1,
                             states: { ...SCREENSAVER_INFO_FONT_STATES },
+                        },
+                        native: {},
+                    },
+                    infoColor: {
+                        _id: '',
+                        type: 'state',
+                        common: {
+                            name: 'StateObjects.screenSaver.infoColor',
+                            type: 'string',
+                            role: 'level.color.rgb',
+                            read: true,
+                            write: true,
+                            def: '',
                         },
                         native: {},
                     },
@@ -2197,6 +2221,85 @@ export const genericStateObjects: {
                     },
                 },
             },
+        },
+    },
+
+    trash: {
+        _channel: {
+            _id: '',
+            type: 'folder',
+            common: {
+                name: 'StateObjects.trash.trash',
+            },
+            native: {},
+        },
+        page: {
+            _id: '',
+            type: 'channel',
+            common: {
+                name: 'StateObjects.trash.page',
+            },
+            native: {},
+        },
+        entry: {
+            _id: '',
+            type: 'channel',
+            common: {
+                name: 'StateObjects.trash.entry',
+            },
+            native: {},
+        },
+        date: {
+            _id: '',
+            type: 'state',
+            common: {
+                name: 'StateObjects.trash.date',
+                type: 'number',
+                role: 'value.time',
+                read: true,
+                write: false,
+                def: 0,
+            },
+            native: {},
+        },
+        color: {
+            _id: '',
+            type: 'state',
+            common: {
+                name: 'StateObjects.trash.color',
+                type: 'string',
+                role: 'level.color.rgb',
+                read: true,
+                write: false,
+                def: '',
+            },
+            native: {},
+        },
+        icon: {
+            _id: '',
+            type: 'state',
+            common: {
+                name: 'StateObjects.trash.icon',
+                type: 'string',
+                role: 'text',
+                read: true,
+                write: false,
+                def: '',
+            },
+            native: {},
+        },
+        text: {
+            _id: '',
+            type: 'state',
+            common: {
+                name: 'StateObjects.trash.text',
+                type: 'string',
+                role: 'text',
+                read: true,
+                write: false,
+                def: '',
+            },
+            native: {},
         },
     },
 

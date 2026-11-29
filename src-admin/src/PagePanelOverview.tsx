@@ -1,5 +1,6 @@
 import React from 'react';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
+import { downloadJson } from './downloadJson';
 import {
     Alert,
     Checkbox,
@@ -399,16 +400,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 now,
             });
             const fileName = panelConfigExportFileName(panel.name || panel.topic, now);
-            const url = URL.createObjectURL(
-                new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }),
-            );
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            downloadJson(fileName, data);
             const secrets = pagesWithStrippedSecrets(data);
             const done = this.getText('exportPanelDone').replace('%s', fileName);
             this.setState({

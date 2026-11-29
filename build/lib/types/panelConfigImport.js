@@ -210,6 +210,7 @@ const panelSettingDefaults = {
   "screenSaver.infoIcon": "",
   "screenSaver.infoText": "",
   "screenSaver.infoTextFont": import_screensaver_info_font.SCREENSAVER_INFO_FONT_DEFAULT,
+  "screenSaver.infoColor": "",
   "dim.standby": 15,
   "dim.active": 80,
   "dim.dayMode": true,

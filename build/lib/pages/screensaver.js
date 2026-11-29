@@ -165,6 +165,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     __publicField(this, "infoText", "");
     /** font of {@link infoText} in the popup (`cmd.screenSaver.infoTextFont`), see {@link screensaverInfoFont} */
     __publicField(this, "_infoTextFont", import_screensaver_info_icon.SCREENSAVER_INFO_FONT_DEFAULT);
+    /** color of the icon of the user (`cmd.screenSaver.infoColor`), undefined: `Color.fgTimeAdd` */
+    __publicField(this, "_infoColor");
     /** the clock blinks red/white (`cmd.screenSaver.clockBlink`), see {@link sendsClockBlink} */
     __publicField(this, "_clockBlink", false);
     /** the info icon of the last `time~`, undefined: none */
@@ -215,6 +217,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     __publicField(this, "colorTimerStatus", "off");
     /** the last `color~` was for a shown timer */
     __publicField(this, "colorTimerShown", false);
+    /** color of the info icon (tTimeAdd) of the last `color~`, -1 = none sent yet */
+    __publicField(this, "colorTimeAdd", -1);
     /** the HMI drops `color~` while a notification is shown */
     __publicField(this, "colorsDropped", false);
     /** the HMI drops `weatherUpdate` while a notification is shown */
@@ -1434,6 +1438,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     const colorPayload = this.colorPayload();
     this.colorTimerStatus = (_b = (_a = this.timerSelection) == null ? void 0 : _a.status) != null ? _b : "off";
     this.colorTimerShown = this.isTimerShown();
+    this.colorTimeAdd = import_Color.Color.rgb_dec565(this.timeAddColor());
     if (this.sendIfChanged("color", colorPayload)) {
       this.colorsDropped = this.dropsValues();
     }
@@ -1442,10 +1447,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     return `color~${import_Color.Color.rgb_dec565(import_Color.Color.background)}~${import_Color.Color.rgb_dec565(this.timeColor())}~${import_Color.Color.rgb_dec565(import_Color.Color.fgTimeAmPm)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgDate)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgMain)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgForecast)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgBar)}~${import_Color.Color.rgb_dec565(import_Color.Color.fgMainAlt)}~${import_Color.Color.rgb_dec565(this.timeAddColor())}`;
   }
   /**
-   * @returns color of the info icon: the timer overrides it as long as it is active
+   * @returns color of the info icon: the timer overrides it as long as it is active, the icon of the user has
+   * the color of `cmd.screenSaver.infoColor`
    */
   timeAddColor() {
-    var _a;
+    var _a, _b;
     switch ((_a = this.timerSelection) == null ? void 0 : _a.status) {
       case "running":
       case "paused":
@@ -1453,7 +1459,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       case "expired":
         return import_Color.Color.Red;
       default:
-        return import_Color.Color.fgTimeAdd;
+        return ((_b = this.shownInfoIcon) == null ? void 0 : _b.user) && this._infoColor || import_Color.Color.fgTimeAdd;
     }
   }
   /**
@@ -1530,7 +1536,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
     const icon = infoIcon ? `~${import_icon_mapping.Icons.GetIcon(infoIcon.name)}` : "";
     this.shownInfoIcon = icon ? infoIcon : void 0;
-    const colorsChanged = !!this.clockTimer && this.visibility && (this.colorTimerStatus !== timer.status || this.colorTimerShown !== showTimer);
+    const colorsChanged = this.visibility && (!!this.clockTimer && (this.colorTimerStatus !== timer.status || this.colorTimerShown !== showTimer) || // e.g. the color of the icon of the user (-1: the page sends color~ when it is drawn)
+    this.colorTimeAdd !== -1 && this.colorTimeAdd !== import_Color.Color.rgb_dec565(this.timeAddColor()));
     const payload = `time~${text}${icon}`;
     this.scheduleTimerTick(timer);
     if (colorsChanged && !showTimer) {
@@ -1631,6 +1638,18 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
   setInfoTextFont(value) {
     this._infoTextFont = (0, import_screensaver_info_icon.screensaverInfoFont)(value);
     return this._infoTextFont;
+  }
+  /**
+   * Sets the color of the icon of the user from `cmd.screenSaver.infoColor`: a visible screensaver gets a new
+   * `color~` when the color of the shown icon changes.
+   *
+   * @param value value of the state: `#rrggbb` or an RGB object, anything else gives `Color.fgTimeAdd`
+   * @returns the color used as `#rrggbb`, empty for the default color
+   */
+  setInfoColor(value) {
+    this._infoColor = (0, import_screensaver_info_icon.screensaverInfoColor)(value);
+    void this.HandleTime();
+    return this._infoColor ? import_Color.Color.ConvertRGBtoHex(this._infoColor.r, this._infoColor.g, this._infoColor.b) : "";
   }
   /**
    * A tap on the info icon next to the clock (TFT 6.2.0+ and web panels, `buttonPress2,bInfo,button,<taps>`):

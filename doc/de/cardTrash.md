@@ -14,8 +14,11 @@ Inhalt:
 - [Wie ein Termin seine Zeile findet](#7-wie-ein-termin-seine-zeile-findet)
 - [Was auf dem Panel erscheint](#8-was-auf-dem-panel-erscheint)
 - [Wann die Termine aktualisiert werden](#9-wann-die-termine-aktualisiert-werden)
+  - [Abholuhrzeit](#abholuhrzeit)
 - [Panel-Zuweisung und Navigation](#10-panel-zuweisung-und-navigation)
 - [Stand 2.0.2](#11-stand-202)
+- [Termine als Datenpunkte](#12-termine-als-datenpunkte)
+- [Termine auf dem Screensaver](#termine-auf-dem-screensaver)
 - [Fallstricke](#fallstricke)
 
 ## 1. Seite anlegen
@@ -64,6 +67,8 @@ Der Editor ist ein Formular, von oben nach unten:
 | **Importtyp** | *Import über iCal Adapter State* oder *Import über .ics-Datei*. |
 | **JSON State** bzw. **.ics-Datei inkl. Pfad** | Die Terminquelle, je nach Importtyp (siehe [Abschnitt 4](#4-woher-die-termine-kommen)). |
 | **Ereignisse suchen** / **Datei hochladen** | Liest die Quelle und listet die vorkommenden Ereignisnamen auf. |
+| **Abholuhrzeit (optional)** | Ab dieser Uhrzeit ist die heutige Abholung vorbei, gültig für alle Termine der Seite. Leer: die Uhrzeit aus dem Termin, wenn er eine hat, sonst das Ende des Abholtags. Der kleine Knopf im Feld (**Abholuhrzeit löschen**) leert es; er erscheint nur bei gefülltem Feld. Siehe [Abholuhrzeit](#abholuhrzeit). |
+| **Termine als Datenpunkte** | *aus* oder 1 bis 5: So viele der nächsten Termine schreibt der Adapter in den Objektbaum (siehe [Abschnitt 12](#12-termine-als-datenpunkte)). |
 | Sechs Blöcke **Farbe/Icon/Abfallart/optionaler Name** | Je Abfallart ein Block (siehe [Abschnitt 6](#6-die-sechs-abfallarten)). |
 
 ## 4. Woher die Termine kommen
@@ -160,6 +165,20 @@ Der Adapter holt die Termine **beim Start der Instanz** und danach in der Stunde
 
 Jeder Durchlauf schreibt das Ergebnis in den internen Datenpunkt `pageTrash_<Eindeutige ID>`. Probleme der Quelle stehen als Warnung oder Fehler im ioBroker-Log, etwa *„No trash state defined for entry …"*, *„Trash state … has no data ."* oder *„No trash .ics-file defined for entry …"*.
 
+### Abholuhrzeit
+
+Ohne weitere Angabe bleibt ein Termin bis zum Ende seines Tages stehen, auch wenn die Tonne längst geleert ist. Das Feld **Abholuhrzeit (optional)** legt fest, ab wann die heutige Abholung vorbei ist:
+
+| Feld | Termin | Die Abholung ist vorbei |
+|---|---|---|
+| gefüllt | jeder | am Abholtag zu dieser Uhrzeit – auch wenn der Termin selbst eine Uhrzeit hat |
+| leer | mit Uhrzeit | zur Uhrzeit des Termins (sein Beginn) |
+| leer | ganztägig | am Ende des Abholtags |
+
+Beim Datei-Weg erkennt der Adapter die Uhrzeit am Termin selbst. Beim State-Weg zählt ein Eintrag nur dann als Termin mit Uhrzeit, wenn der ical-Adapter `_allDay: false` mitliefert; fehlt die Angabe, gilt er als ganztägig.
+
+Ist die Abholung vorbei, verschwindet der Termin zu dieser Zeit von der Seite, aus den Screensaver-Templates `text.trash.next` und `text.trash.afterNext` und aus den [Datenpunkten](#12-termine-als-datenpunkte); die folgenden Termine rücken nach. Dafür liest der Adapter die Terminquelle nicht neu ein, neue Termine am Ende der Liste kommen erst mit dem nächsten Durchlauf hinzu.
+
 ## 10. Panel-Zuweisung und Navigation
 
 Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
@@ -173,6 +192,19 @@ An der Abfall-Seite selbst hat sich in 2.0.0 bis 2.0.2 nichts geändert. Für di
 - Ein Konfigurationsskript ist **nicht mehr nötig**. Ein Panel mit der Option *Panel benutzt kein Skript* kann allein aus Admin-Seiten bestehen, die Abfall-Seite eingeschlossen.
 - Der Verweis **Dokumentation** unter der Seitenliste führt auf die Wiki-Seite des gewählten Kartentyps — für diesen Seitentyp also auf `cardTrash`.
 - Der neue Seitentyp **Verknüpfung** ([pageLink](pageLink)) kann eine Abfall-Seite unter einem zweiten Namen auf einem weiteren Panel zeigen. Inhalt und Termine bleiben die der Originalseite.
+
+## 12. Termine als Datenpunkte
+
+Mit **Termine als Datenpunkte** (aus, 1 bis 5) schreibt der Adapter die nächsten Termine der Seite in den Objektbaum unter `nspanel-lovelace-ui.<Instanz>.trash.<Seite>.0`, `.1` … – `<Seite>` ist die Eindeutige ID, Leerzeichen, Umlaute und Sonderzeichen werden zu `_`. Es sind die Termine der Seite in derselben Reihenfolge; mit *4 Abfalltermine* kann ein fünfter Datenpunkt-Termin dazukommen, für den die Seite keine Zeile hat. Jeder Kanal hat vier nur lesbare Datenpunkte:
+
+| Datenpunkt | Inhalt |
+|---|---|
+| `date` | Abholzeitpunkt in ms (JavaScript-Zeit): der Tag zur **Abholuhrzeit** der Seite, ohne sie die Uhrzeit des Termins, bei einem ganztägigen Termin 00:00 des Abholtags. |
+| `color` | Farbe der Abfallart als `#rrggbb`. |
+| `icon` | Icon-Name wie auf der Seite. |
+| `text` | Angezeigter Name der Abfallart. |
+
+Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Wird die Zahl verkleinert, *aus* gewählt oder die Seite gelöscht, entfernt der Adapter die überzähligen Objekte beim nächsten Start. Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#1-abfall-termin-als-infoicon-neben-der-uhr).
 
 ## Termine auf dem Screensaver
 
@@ -191,5 +223,6 @@ Die Templates `text.trash.next` und `text.trash.afterNext` zeigen den nächsten 
 - **Beim State-Weg wird nicht sortiert.** Liefert der ical-Adapter die Tabelle unsortiert, stehen die Zeilen auch am Panel in dieser Reihenfolge. Nur der Datei-Weg sortiert nach Datum.
 - **Das Feld „.ics-Datei inkl. Pfad" meint den Dateibereich der Instanz**, nicht das Dateisystem des Servers. Eine Datei desselben Namens wird beim Hochladen überschrieben.
 - **Bis zu sechs Stunden Verzug.** Weder eine Änderung am Kalender noch eine neu hochgeladene Datei wirkt sofort; die Termine werden nur beim Start, zu den Stunden 0, 6, 12 und 18 Uhr und täglich um 00:01 Uhr geholt.
+- **Nach der Abholuhrzeit fehlt ein Termin am Ende der Liste.** Der Adapter holt höchstens sechs Termine; fällt einer davon weg, füllt erst der nächste Durchlauf die Liste wieder auf. Bei *6 Abfalltermine* bleibt so lange die letzte Zeile ohne Termin.
 - **Die Meldungen stehen im Formular, nicht als Fenster.** Sie erscheinen übersetzt, sind aber leicht zu übersehen und nach dem Schließen weg; die Meldungen im ioBroker-Log bleiben englisch.
 - **Ein Eintrag aus einer älteren Admin-Version ohne die Liste der Abfallarten kommt leer an.** Der Adapter füllt in diesem Fall sechs leere Blöcke mit den Standardfarben — eine Umwandlung alter Einzelfelder gibt es nicht, die Abfallarten sind neu einzutragen.

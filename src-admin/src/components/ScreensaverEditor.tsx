@@ -49,6 +49,7 @@ import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
 import type { DocTopicKey } from '../docTopics';
 import { ScreensaverItemDialog } from './ScreensaverItemDialog';
+import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { trashPageNames } from '../templateList';
 import ScreensaverNotifyListDialog from './ScreensaverNotifyListDialog';
 import IconSelect from '../IconSelect';
@@ -3060,6 +3061,11 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     onClose={() => this.setState({ editing: null })}
                     onSave={this.handleItemSave}
                     onDelete={() => editing && this.deleteItem(editing)}
+                    exportFileName={itemTransferFileName(
+                        assignedPanelName(this.props.entry.panels ?? [], this.props.panels),
+                        this.props.entry.name,
+                        `${editing?.area ?? ''}${(editing?.index ?? 0) + 1}`,
+                    )}
                     getText={key => this.getText(key)}
                     oContext={oContext}
                     theme={theme}

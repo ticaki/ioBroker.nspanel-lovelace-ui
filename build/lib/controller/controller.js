@@ -40,6 +40,7 @@ var import_tools = require("../const/tools");
 var import_Color = require("../const/Color");
 var import_pageAlarm = require("../pages/pageAlarm");
 var import_pageTrash = require("../pages/tools/pageTrash");
+var import_trashPickup = require("../pages/tools/trashPickup");
 var definition = __toESM(require("../const/definition"));
 var adminShareConfig = __toESM(require("../types/adminShareConfig"));
 var import_panel_setup = require("../tools/panel-setup");
@@ -54,10 +55,14 @@ class Controller extends Library.BaseClass {
   dateUpdateTimeout;
   dailyIntervalTimeout;
   trashRefreshTimeout;
+  /** next end of a pickup time of a trash page, see {@link refreshTrashPickups} */
+  trashPickupTimeout;
   /** PIN lockout of alarm pages with shared status, key = page name */
   globalPinLocks = /* @__PURE__ */ new Map();
   /** dates of all trash pages by unique id, the value of `definition.trashPagesState` */
   trashPages = {};
+  /** dates of all trash pages by unique id as the source delivered them, before the pickup time */
+  trashSource = {};
   dataCache = {};
   options;
   globalPanelInfo = {
@@ -758,6 +763,10 @@ class Controller extends Library.BaseClass {
     if (this.trashRefreshTimeout) {
       this.adapter.clearTimeout(this.trashRefreshTimeout);
     }
+    if (this.trashPickupTimeout) {
+      this.adapter.clearTimeout(this.trashPickupTimeout);
+      this.trashPickupTimeout = void 0;
+    }
     for (const lock of this.globalPinLocks.values()) {
       lock.clear();
     }
@@ -997,6 +1006,100 @@ class Controller extends Library.BaseClass {
       (0, import_tools.getInternalDefaults)("string", "text", false)
     );
     await this.statesControler.setInternalState(definition.trashPagesState, this.trashPages, false);
+    await this.cleanUpTrashStates();
+  }
+  /**
+   * @param uniqueName unique name of a trash page
+   * @returns the id of its folder of dates below the adapter, `trash.<page>`
+   */
+  trashStatesId(uniqueName) {
+    return `trash.${this.library.cleandp(uniqueName, false, true)}`;
+  }
+  /**
+   * Deletes below `trash.` what no trash page writes any more: channels `<n>` from `stateCount` on, the folders of
+   * pages that are gone or write no dates, and `trash` itself when nothing is left.
+   */
+  async cleanUpTrashStates() {
+    var _a;
+    try {
+      const counts = /* @__PURE__ */ new Map();
+      for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
+        if (entry.card === "cardTrash") {
+          const count = (0, import_trashPickup.parseTrashStateCount)(entry.stateCount);
+          if (count > 0) {
+            counts.set(this.trashStatesId(entry.uniqueName), count);
+          }
+        }
+      }
+      const prefix = `${this.adapter.namespace}.`;
+      const objects = await this.adapter.getForeignObjectsAsync(`${prefix}trash.*`);
+      const remove = /* @__PURE__ */ new Set();
+      for (const fullId of Object.keys(objects != null ? objects : {})) {
+        if (!fullId.startsWith(`${prefix}trash.`)) {
+          continue;
+        }
+        const parts = fullId.slice(prefix.length).split(".");
+        const page = parts.slice(0, 2).join(".");
+        const count = counts.get(page);
+        if (count === void 0) {
+          remove.add(page);
+        } else if (parts.length >= 3 && !(/^\d+$/.test(parts[2]) && Number(parts[2]) < count)) {
+          remove.add(parts.slice(0, 3).join("."));
+        }
+      }
+      if (counts.size === 0 && (remove.size > 0 || await this.adapter.getObjectAsync("trash"))) {
+        remove.clear();
+        remove.add("trash");
+      }
+      for (const id of remove) {
+        await this.library.cleanUpTree([], [`${id}.`], id.split(".").length);
+        if (await this.adapter.getObjectAsync(id)) {
+          await this.adapter.delObjectAsync(id, { recursive: true });
+        }
+        this.log.debug(`Trash states: deleted ${id}`);
+      }
+    } catch (e) {
+      this.log.warn(`Trash states: clean up failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  /**
+   * Writes the first `stateCount` shown dates of a trash page to `trash.<page>.<n>`, channels without a date are
+   * emptied. Only changed values are written (library.writedp).
+   *
+   * @param entry the trash page
+   * @param entry.uniqueName unique name of the page
+   * @param entry.pickupTime pickup time of the page
+   * @param entry.stateCount number of dates written as states
+   * @param shown the shown dates, the value of `///pageTrash_<page>`
+   */
+  async writeTrashStates(entry, shown) {
+    const count = (0, import_trashPickup.parseTrashStateCount)(entry.stateCount);
+    if (count === 0) {
+      return;
+    }
+    const defs = definition.genericStateObjects.trash;
+    const pickup = (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime);
+    const base = this.trashStatesId(entry.uniqueName);
+    await this.library.writedp("trash", void 0, { ...defs._channel, common: { ...defs._channel.common } });
+    await this.library.writedp(base, void 0, {
+      ...defs.page,
+      common: { ...defs.page.common, name: entry.uniqueName }
+    });
+    for (let n = 0; n < count; n++) {
+      const m = shown[n];
+      const id = `${base}.${n}`;
+      await this.library.writedp(id, void 0, { ...defs.entry, common: { ...defs.entry.common } });
+      const values = [
+        ["date", m ? (0, import_trashPickup.trashPickupDate)(m, pickup) : 0],
+        ["color", m ? trashColorHex(m.color) : ""],
+        ["icon", m ? m.icon : ""],
+        ["text", m ? m.text : ""]
+      ];
+      for (const [key, val] of values) {
+        const def = defs[key];
+        await this.library.writedp(`${id}.${key}`, val, { ...def, common: { ...def.common } });
+      }
+    }
   }
   async getTrashDaten(init = false) {
     try {
@@ -1039,7 +1142,14 @@ class Controller extends Library.BaseClass {
             );
             continue;
           }
-          this.trashPages = { ...this.trashPages, [entry.uniqueName]: result.messages };
+          const messages = result.messages;
+          this.trashSource = { ...this.trashSource, [entry.uniqueName]: messages };
+          const shown = (0, import_trashPickup.trashMessagesAfterPickup)(
+            messages,
+            (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime),
+            Date.now()
+          );
+          this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
           trashPagesChanged = true;
           if (init) {
             await this.statesControler.setInternalState(
@@ -1051,13 +1161,10 @@ class Controller extends Library.BaseClass {
             this.log.debug(`Set InternalState for ///pageTrash_${entry.uniqueName}`);
             await this.adapter.delay(10);
           }
-          await this.statesControler.setInternalState(
-            `///pageTrash_${entry.uniqueName}`,
-            result.messages,
-            false
-          );
-          this.log.debug(`count of trash messages : ${result.messages.length}`);
-          this.log.debug(`Trash message for entry ${entry.uniqueName}: ${JSON.stringify(result.messages)}`);
+          await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);
+          await this.writeTrashStates(entry, shown);
+          this.log.debug(`count of trash messages : ${shown.length}`);
+          this.log.debug(`Trash message for entry ${entry.uniqueName}: ${JSON.stringify(shown)}`);
         } catch (error) {
           this.log.error(`Error processing trash entry ${entry.uniqueName}: ${error.message}`);
         }
@@ -1065,10 +1172,69 @@ class Controller extends Library.BaseClass {
       if (trashPagesChanged) {
         await this.statesControler.setInternalState(definition.trashPagesState, this.trashPages, false);
       }
+      await this.refreshTrashPickups();
     } catch (error) {
       this.log.error(`getTrashDaten error: ${error.message}`);
     }
   }
+  /**
+   * Brings the trash pages up to the current time without reading the sources again: a pickup that is over at the
+   * pickup time of its page - without one at the time of its event - leaves the page and
+   * `definition.trashPagesState`. Plans itself for the next such end with the adapter timer; all-day events without
+   * a pickup time end at midnight, the daily read of the sources takes care of them.
+   */
+  async refreshTrashPickups() {
+    var _a, _b, _c;
+    if (this.trashPickupTimeout) {
+      this.adapter.clearTimeout(this.trashPickupTimeout);
+      this.trashPickupTimeout = void 0;
+    }
+    if (this.unload || this.adapter.unload) {
+      return;
+    }
+    const now = Date.now();
+    const times = [];
+    let changed = false;
+    for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
+      if (entry.card !== "cardTrash") {
+        continue;
+      }
+      const source = this.trashSource[entry.uniqueName];
+      const pickup = (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime);
+      if (!source || !pickup && !source.some(import_trashPickup.trashHasOwnTime)) {
+        continue;
+      }
+      for (const m of source) {
+        const end = pickup || (0, import_trashPickup.trashHasOwnTime)(m) ? (0, import_trashPickup.trashPickupEnd)(m, pickup) : void 0;
+        if (end !== void 0) {
+          times.push(end);
+        }
+      }
+      const shown = (0, import_trashPickup.trashMessagesAfterPickup)(source, pickup, now);
+      if (shown.length !== ((_c = (_b = this.trashPages[entry.uniqueName]) == null ? void 0 : _b.length) != null ? _c : -1)) {
+        this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
+        changed = true;
+        await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);
+        await this.writeTrashStates(entry, shown);
+      }
+    }
+    if (changed) {
+      await this.statesControler.setInternalState(definition.trashPagesState, this.trashPages, false);
+    }
+    const delay = (0, import_trashPickup.nextTrashChangeDelay)(times, now);
+    if (delay !== void 0 && !this.unload && !this.adapter.unload) {
+      this.trashPickupTimeout = this.adapter.setTimeout(() => {
+        this.trashPickupTimeout = void 0;
+        this.refreshTrashPickups().catch(
+          (e) => this.log.error(`Trash pickup update failed: ${e instanceof Error ? e.message : String(e)}`)
+        );
+      }, delay + 500);
+    }
+  }
+}
+function trashColorHex(color) {
+  const valid = [color.r, color.g, color.b].every((c) => Number.isInteger(c) && c >= 0 && c <= 255);
+  return valid ? import_Color.Color.ConvertRGBtoHex(color.r, color.g, color.b) : "";
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

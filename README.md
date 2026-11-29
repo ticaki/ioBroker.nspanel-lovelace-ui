@@ -159,6 +159,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) Trash page: the next 0-5 dates can be written to states (trash.<page>.<n>: date, color, icon, text), example script in the documentation shows the next date as info icon next to the clock
+- (ticaki) Trash page: optional pickup time - from that time on the pickup of today leaves the page and the screensaver templates; with an empty field an event with a time of its own ends at that time
+- (ticaki) Screensaver: new state `cmd.screenSaver.infoColor` for the color of the own info icon (`#rrggbb` or RGB object)
 - (ticaki) light icons dim perceptually: every colour (also colour temperature) stays equally visible when dimmed - only the icons, the slider colour of the light popup is unchanged
 - (ticaki) light icon: a user-set on/off color is used instead of the automatic lamp color, theme defaults keep the automatic; a switched-off dimmable lamp shows the off color, a hue lamp without color value no longer loses its icon color
 - (ticaki) popupNotify3 large icon: 33 more icons (garage, gate, arrows, CO2, trash can outline, …) (needs TFT 6.3.0, older TFTs show no icon)
@@ -197,6 +200,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) new alias channel `battery` (home battery / storage) with the states `ACTUAL` (charge level in %) and optional `POWER` (negative = charging, positive = discharging): the icon follows the charge level in steps of ten, with a flash while charging; green while charging, red while discharging, neutral color when neither. Usable as page item (also as navigation item) and on the screensaver with the new template `text.battery.channel`
 - (ticaki) Media page (alexa2): the playlist selection now goes to the currently selected Echo device
 - (ticaki) admin: clearing the state of a screensaver item no longer crashes the tab
+- (ticaki) admin: a single screensaver item or page item can be exported to a file and imported into another place (buttons in the title of the item dialogs)
+- (ticaki) admin: opening and applying a screensaver item no longer drops fields the adapter uses - e.g. the icon for 0 of a number state, which the item dialog shows now
+- (ticaki) admin: an Alexa timer item keeps its heat circuit on cardThermo2, an item of role media keeps its long press
 
 ### 2.6.0 (2026-11-22)
 - (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)

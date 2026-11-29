@@ -50,6 +50,7 @@ import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
 import type { DocTopicKey } from '../docTopics';
 import ChannelConfigDialog from './ChannelConfigDialog';
+import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import IconSelect from '../IconSelect';
 import icons from '../icons.json';
 import { getPageItemDefaultsByRole, getPageNaviItemDefaultsByRole } from '../../../src/lib/const/page-item-defaults';
@@ -58,6 +59,7 @@ import {
     type Thermo2CircuitConfig,
     type Thermo2SortOrder,
     type AdminPageItemConfig,
+    type AdminPanelConfig,
     ADAPTER_NAME,
     thermo2MaxCircuits,
     thermo2Defaults,
@@ -80,6 +82,8 @@ export interface PageThermo2EditorProps {
     expertMode?: boolean;
     /** Alle verfügbaren Seiten (aus sendTo) – Navigationsziele im Item-Dialog */
     pagesList?: string[];
+    /** configured panels - the name of the panel for the file name of an exported item */
+    panels?: AdminPanelConfig[];
 }
 
 /** channel roles the adapter accepts for a heat circuit (pageThermo2.ts getPage) */
@@ -2203,6 +2207,14 @@ export class PageThermo2Editor extends ConfigGeneric<
                     pagesList={this.props.pagesList ?? []}
                     currentPageName={entry.uniqueName}
                     currentPageCard="cardThermo2"
+                    exportFileName={itemTransferFileName(
+                        assignedPanelName(
+                            (this.props.entry.navigationAssignment ?? []).map(a => a.topic),
+                            this.props.panels ?? [],
+                        ),
+                        this.props.entry.uniqueName,
+                        String((this.state.editingIndex ?? 0) + this.state.pendingGaps + 1),
+                    )}
                     heatCircuits={labels}
                     hideTriggerButton
                     onSave={this.handleItemSave}

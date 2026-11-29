@@ -5,13 +5,9 @@ import iCal from 'node-ical';
 import { type AdapterClassDefinition } from '../../controller/library';
 import type { TrashItem } from '../../types/adminShareConfig';
 import { normalizeTrashItems } from '../../types/adminShareConfig';
+import { trashDay, type TrashMessage } from './trashPickup';
 
-interface ItemObject {
-    icon: string;
-    color: { r: number; g: number; b: number };
-    text: string;
-    text1: string;
-}
+type ItemObject = TrashMessage;
 
 type TrashEntry = {
     trashFile: string;
@@ -63,10 +59,12 @@ export async function getTrashDataFromState(
             if (new Date(trashObject._date).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0)) {
                 continue;
             }
+            // iCal adapter: `_allDay` false = an event with a time, missing (older versions) counts as all-day
             const result = getTrashItem(
                 { start: trashObject._date, summary: trashObject.event },
                 countItems,
                 trashItems,
+                trashObject._allDay === false,
             );
 
             if (result) {
@@ -130,7 +128,8 @@ export async function getTrashDataFromFile(
         // Iteriere über Events
         for (const event of arrayData) {
             if (event.type === 'VEVENT') {
-                const result = getTrashItem(event, countItems, trashItems);
+                // node-ical: DTSTART with a time has datetype 'date-time', an all-day event 'date'
+                const result = getTrashItem(event, countItems, trashItems, event.datetype === 'date-time');
                 if (result) {
                     items.push(result);
                 }
@@ -148,7 +147,12 @@ export async function getTrashDataFromFile(
     }
 }
 
-function getTrashItem(event: Partial<VEvent>, countItems: number, items: TrashItem[]): ItemObject | null {
+function getTrashItem(
+    event: Partial<VEvent>,
+    countItems: number,
+    items: TrashItem[],
+    withTime: boolean,
+): ItemObject | null {
     const eventSummary = event.summary !== undefined ? event.summary : null;
 
     // Extrahiere String-Wert aus ParameterValue-Objekt oder verwende direkt den String
@@ -211,5 +215,9 @@ function getTrashItem(event: Partial<VEvent>, countItems: number, items: TrashIt
         color: Color.ConvertHexToRgb(iconColor),
         text: customTrash && customTrash !== '' ? customTrash : trashType,
         text1: eventDatum,
+        // the real day for the pickup time, the page shows text1
+        date: trashDay(eventStartdatum),
+        // an event with a time ends there when the page has no pickup time
+        ...(withTime && Number.isFinite(eventStartdatum.getTime()) ? { time: eventStartdatum.getTime() } : {}),
     };
 }

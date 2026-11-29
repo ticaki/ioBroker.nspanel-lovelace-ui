@@ -45,6 +45,56 @@ export interface ScreensaverInfoIcon {
     user: boolean;
 }
 
+/**
+ * @param value one channel of a color
+ * @returns true for a whole number 0..255
+ */
+function isColorChannel(value: unknown): value is number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255;
+}
+
+/**
+ * The color of the icon of the user from `cmd.screenSaver.infoColor`: a hex string `#rrggbb` or an RGB object
+ * `{"r":0,"g":0,"b":0}` (also as JSON text).
+ *
+ * @param value value of the state
+ * @returns the color, undefined when empty or invalid - then the icon keeps its default color
+ */
+export function screensaverInfoColor(value: unknown): RGB | undefined {
+    let color: unknown = value;
+    if (typeof color === 'string') {
+        const text = color.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(text)) {
+            return {
+                r: parseInt(text.substring(1, 3), 16),
+                g: parseInt(text.substring(3, 5), 16),
+                b: parseInt(text.substring(5, 7), 16),
+            };
+        }
+        if (!text.startsWith('{')) {
+            return undefined;
+        }
+        try {
+            color = JSON.parse(text);
+        } catch {
+            return undefined;
+        }
+    }
+    if (
+        typeof color === 'object' &&
+        color !== null &&
+        'r' in color &&
+        'g' in color &&
+        'b' in color &&
+        isColorChannel(color.r) &&
+        isColorChannel(color.g) &&
+        isColorChannel(color.b)
+    ) {
+        return { r: color.r, g: color.g, b: color.b };
+    }
+    return undefined;
+}
+
 /** width in px of the text field of the classic popupNotify: without icon (tText) and with icon (tTextAlt) */
 export interface PopupNotifyTextWidth {
     text: number;

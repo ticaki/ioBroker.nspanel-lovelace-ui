@@ -100,6 +100,8 @@ export const pages2Topics = {
         en: '5. Searching for events and applying them',
     },
     'pages2.trashTypes': { page: 'cardTrash', de: '6. Die sechs Abfallarten', en: '6. The six waste types' },
+    'pages2.trashPickupTime': { page: 'cardTrash', de: 'Abholuhrzeit', en: 'Pickup time' },
+    'pages2.trashStates': { page: 'cardTrash', de: '12. Termine als Datenpunkte', en: '12. Dates as states' },
     'pages2.trashMatching': {
         page: 'cardTrash',
         de: '7. Wie ein Termin seine Zeile findet',

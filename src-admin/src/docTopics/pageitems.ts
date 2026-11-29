@@ -39,6 +39,11 @@ export const pageitemsTopics = {
         de: 'Symbol und Farbe für „wahr" und „unwahr"',
         en: 'Icon and colour for "true" and "false"',
     },
+    'pageitems.itemTransfer': {
+        page: 'PageConfig-Dialoge',
+        de: 'Item exportieren und importieren',
+        en: 'Exporting and importing an item',
+    },
     'pageitems.rawData': { page: 'PageConfig-Dialoge', de: '2. Rohdaten des Items', en: '2. Raw data of the item' },
     'pageitems.colorOptions': { page: 'PageConfig-Dialoge', de: '6. Farboptionen', en: '6. Color Options' },
     'pageitems.modeList': { page: 'PageConfig-Dialoge', de: '7. Modusliste', en: '7. Mode list' },

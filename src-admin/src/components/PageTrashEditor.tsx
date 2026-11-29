@@ -19,8 +19,11 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
+    IconButton,
+    InputAdornment,
+    Tooltip,
 } from '@mui/material';
-import { Upload as UploadIcon, SearchOutlined as SearchIcon } from '@mui/icons-material';
+import { Upload as UploadIcon, SearchOutlined as SearchIcon, Clear as ClearIcon } from '@mui/icons-material';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import type { IobTheme, ThemeType, ThemeName } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
@@ -29,6 +32,9 @@ import { DocHelp } from './DocHelp';
 import type { TrashEntry, TrashItem } from '../../../src/lib/types/adminShareConfig';
 import { isMainPageEntry, normalizeTrashItems } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+
+/** choices of `stateCount`: 0 = off, up to 5 dates as states */
+const TRASH_STATE_COUNTS = [0, 1, 2, 3, 4, 5] as const;
 
 /** Datalist id and swatches offered by the browser's native color picker: yellow, brown, blue, dark gray, green. */
 const TRASH_COLOR_PRESETS_ID = 'trash-color-presets';
@@ -102,6 +108,90 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
 
     getText(key: string): string {
         return this.props.getText(key);
+    }
+
+    private renderPickupTime(): React.JSX.Element {
+        const { entry } = this.props;
+        const alive = this.state.alive;
+        const value = entry.pickupTime ?? '';
+        const clearLabel = this.getText('trash_pickup_time_clear');
+        const stateCount = typeof entry.stateCount === 'number' ? entry.stateCount : 0;
+        return (
+            <Box sx={{ mb: 2, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                <TextField
+                    variant="standard"
+                    type="time"
+                    autoComplete="off"
+                    label={this.getText('trash_pickup_time')}
+                    value={value}
+                    disabled={!alive}
+                    onChange={e => {
+                        this.handleFieldChange('pickupTime', e.target.value);
+                    }}
+                    slotProps={{
+                        input: {
+                            sx: { backgroundColor: 'transparent', px: 1 },
+                            endAdornment:
+                                value !== '' && alive ? (
+                                    <InputAdornment position="end">
+                                        <Tooltip title={clearLabel}>
+                                            <IconButton
+                                                size="small"
+                                                aria-label={clearLabel}
+                                                onClick={() => {
+                                                    this.handleFieldChange('pickupTime', '');
+                                                }}
+                                                sx={{
+                                                    p: 0,
+                                                    opacity: 0.4,
+                                                    '&:hover': { opacity: 1, backgroundColor: 'transparent' },
+                                                }}
+                                            >
+                                                <ClearIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
+                                    </InputAdornment>
+                                ) : undefined,
+                        },
+                        inputLabel: { shrink: true },
+                    }}
+                    helperText={
+                        <>
+                            {this.getText('trash_pickup_time_help')}
+                            <DocHelp topic="pages2.trashPickupTime" />
+                        </>
+                    }
+                    sx={{ flex: 1, minWidth: 260 }}
+                />
+                <TextField
+                    select
+                    variant="standard"
+                    label={this.getText('trash_state_count')}
+                    value={stateCount}
+                    disabled={!alive}
+                    onChange={e => {
+                        this.handleFieldChange('stateCount', Number(e.target.value));
+                    }}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    helperText={
+                        <>
+                            {this.getText('trash_state_count_help')}
+                            <DocHelp topic="pages2.trashStates" />
+                        </>
+                    }
+                    sx={{ flex: 1, minWidth: 260 }}
+                >
+                    {TRASH_STATE_COUNTS.map(n => (
+                        <MenuItem
+                            key={n}
+                            value={n}
+                        >
+                            {n === 0 ? this.getText('trash_state_count_off') : String(n)}
+                        </MenuItem>
+                    ))}
+                </TextField>
+            </Box>
+        );
     }
 
     private handleFieldChange(field: keyof TrashEntry, value: any): void {
@@ -632,6 +722,9 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                         )}
                     </Box>
                 )}
+
+                {/* pickup time */}
+                {this.renderPickupTime()}
 
                 {/* Trash entry fields (color, icon, trash name, custom name) */}
                 <Box sx={{ mb: 2 }}>
