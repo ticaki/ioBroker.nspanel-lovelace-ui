@@ -619,7 +619,7 @@ async function getEnabledNumber(items) {
       }
     }
     const n = await Promise.all(tasts);
-    return n.reduce((a, b) => (a || 0) + (b || 0), 0);
+    return n.reduce((a, b) => a === null ? b : a + (b != null ? b : 0), null);
   }
   return await items.getNumber();
 }

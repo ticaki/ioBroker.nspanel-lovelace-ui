@@ -71,7 +71,7 @@ async function getTrashDataFromState(trashJSON, entry) {
       if (result) {
         items.push(result);
       }
-      if (items.length >= 6) {
+      if ((0, import_trashPickup.trashSourceComplete)(items, Date.now())) {
         break;
       }
     }
@@ -112,7 +112,7 @@ async function getTrashDataFromFile(entry, adapter) {
         if (result) {
           items.push(result);
         }
-        if (items.length >= 6) {
+        if ((0, import_trashPickup.trashSourceComplete)(items, Date.now())) {
           break;
         }
       }

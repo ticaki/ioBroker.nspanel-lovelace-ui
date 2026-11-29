@@ -18,7 +18,9 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var trashPickup_exports = {};
 __export(trashPickup_exports, {
+  TRASH_SHOWN_MAX: () => TRASH_SHOWN_MAX,
   TRASH_STATE_COUNT_MAX: () => TRASH_STATE_COUNT_MAX,
+  getTrashSettings: () => getTrashSettings,
   nextTrashChangeDelay: () => nextTrashChangeDelay,
   parseTrashPickupTime: () => parseTrashPickupTime,
   parseTrashStateCount: () => parseTrashStateCount,
@@ -26,7 +28,8 @@ __export(trashPickup_exports, {
   trashHasOwnTime: () => trashHasOwnTime,
   trashMessagesAfterPickup: () => trashMessagesAfterPickup,
   trashPickupDate: () => trashPickupDate,
-  trashPickupEnd: () => trashPickupEnd
+  trashPickupEnd: () => trashPickupEnd,
+  trashSourceComplete: () => trashSourceComplete
 });
 module.exports = __toCommonJS(trashPickup_exports);
 const maxTimerDelay = 2147483647;
@@ -61,11 +64,17 @@ function trashPickupEnd(message, pickup) {
   }
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
 }
+const TRASH_SHOWN_MAX = 6;
+function trashSourceComplete(messages, now) {
+  const today = new Date(now);
+  const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2).getTime();
+  return messages.filter((m) => !(m.date !== void 0 && m.date < limit)).length >= TRASH_SHOWN_MAX;
+}
 function trashMessagesAfterPickup(messages, pickup, now) {
   return messages.filter((m) => {
     const end = trashPickupEnd(m, pickup);
     return end === void 0 || now < end;
-  });
+  }).slice(0, TRASH_SHOWN_MAX);
 }
 function nextTrashChangeDelay(times, now) {
   let next = Infinity;
@@ -80,6 +89,9 @@ const TRASH_STATE_COUNT_MAX = 5;
 function parseTrashStateCount(value) {
   const count = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
   return typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, TRASH_STATE_COUNT_MAX) : 0;
+}
+function getTrashSettings(entry) {
+  return entry.trashImport ? { pickup: void 0, stateCount: 0 } : { pickup: parseTrashPickupTime(entry.pickupTime), stateCount: parseTrashStateCount(entry.stateCount) };
 }
 function trashPickupDate(message, pickup) {
   if (typeof message.date !== "number" || !Number.isFinite(message.date)) {
@@ -96,7 +108,9 @@ function trashPickupDate(message, pickup) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  TRASH_SHOWN_MAX,
   TRASH_STATE_COUNT_MAX,
+  getTrashSettings,
   nextTrashChangeDelay,
   parseTrashPickupTime,
   parseTrashStateCount,
@@ -104,6 +118,7 @@ function trashPickupDate(message, pickup) {
   trashHasOwnTime,
   trashMessagesAfterPickup,
   trashPickupDate,
-  trashPickupEnd
+  trashPickupEnd,
+  trashSourceComplete
 });
 //# sourceMappingURL=trashPickup.js.map

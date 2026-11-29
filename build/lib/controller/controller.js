@@ -1025,7 +1025,7 @@ class Controller extends Library.BaseClass {
       const counts = /* @__PURE__ */ new Map();
       for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
         if (entry.card === "cardTrash") {
-          const count = (0, import_trashPickup.parseTrashStateCount)(entry.stateCount);
+          const count = (0, import_trashPickup.getTrashSettings)(entry).stateCount;
           if (count > 0) {
             counts.set(this.trashStatesId(entry.uniqueName), count);
           }
@@ -1068,17 +1068,14 @@ class Controller extends Library.BaseClass {
    *
    * @param entry the trash page
    * @param entry.uniqueName unique name of the page
-   * @param entry.pickupTime pickup time of the page
-   * @param entry.stateCount number of dates written as states
    * @param shown the shown dates, the value of `///pageTrash_<page>`
    */
   async writeTrashStates(entry, shown) {
-    const count = (0, import_trashPickup.parseTrashStateCount)(entry.stateCount);
+    const { pickup, stateCount: count } = (0, import_trashPickup.getTrashSettings)(entry);
     if (count === 0) {
       return;
     }
     const defs = definition.genericStateObjects.trash;
-    const pickup = (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime);
     const base = this.trashStatesId(entry.uniqueName);
     await this.library.writedp("trash", void 0, { ...defs._channel, common: { ...defs._channel.common } });
     await this.library.writedp(base, void 0, {
@@ -1144,11 +1141,7 @@ class Controller extends Library.BaseClass {
           }
           const messages = result.messages;
           this.trashSource = { ...this.trashSource, [entry.uniqueName]: messages };
-          const shown = (0, import_trashPickup.trashMessagesAfterPickup)(
-            messages,
-            (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime),
-            Date.now()
-          );
+          const shown = (0, import_trashPickup.trashMessagesAfterPickup)(messages, (0, import_trashPickup.getTrashSettings)(entry).pickup, Date.now());
           this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
           trashPagesChanged = true;
           if (init) {
@@ -1184,7 +1177,7 @@ class Controller extends Library.BaseClass {
    * a pickup time end at midnight, the daily read of the sources takes care of them.
    */
   async refreshTrashPickups() {
-    var _a, _b, _c;
+    var _a;
     if (this.trashPickupTimeout) {
       this.adapter.clearTimeout(this.trashPickupTimeout);
       this.trashPickupTimeout = void 0;
@@ -1200,7 +1193,7 @@ class Controller extends Library.BaseClass {
         continue;
       }
       const source = this.trashSource[entry.uniqueName];
-      const pickup = (0, import_trashPickup.parseTrashPickupTime)(entry.pickupTime);
+      const { pickup } = (0, import_trashPickup.getTrashSettings)(entry);
       if (!source || !pickup && !source.some(import_trashPickup.trashHasOwnTime)) {
         continue;
       }
@@ -1211,7 +1204,8 @@ class Controller extends Library.BaseClass {
         }
       }
       const shown = (0, import_trashPickup.trashMessagesAfterPickup)(source, pickup, now);
-      if (shown.length !== ((_c = (_b = this.trashPages[entry.uniqueName]) == null ? void 0 : _b.length) != null ? _c : -1)) {
+      const before = this.trashPages[entry.uniqueName];
+      if (shown.length !== (before == null ? void 0 : before.length) || shown.some((m, i) => m !== before[i])) {
         this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
         changed = true;
         await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);

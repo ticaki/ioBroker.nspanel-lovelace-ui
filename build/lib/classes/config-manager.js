@@ -4787,6 +4787,10 @@ class ConfigManager extends import_library.BaseClass {
               }
             }
           }
+          if (result.data.enabled) {
+            temp.data = temp.data || {};
+            temp.data.enabled = result.data.enabled;
+          }
         } else if (temp.enabled !== void 0) {
           if (temp.enabled === false) {
             throw new Error(
