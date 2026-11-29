@@ -2,7 +2,7 @@
 
 Eine Alarm-Seite macht aus dem Panel die Bedieneinheit einer Alarmanlage: vier Schaltflächen zum Aktivieren, vier zum Deaktivieren, eine PIN-Tastatur und drei Datenpunkte, über die eine echte Anlage angebunden wird. Dieselbe Karte dient als **Entsperrseite** — dann fragt sie nur die PIN ab und springt danach auf eine andere Seite.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **Alarm**. Ein Konfigurationsskript ist dafür nicht nötig — und auch nicht möglich: Der Adapter überspringt eine Seite mit dem Kartentyp `cardAlarm` oder `cardUnlock` aus einer Skript-Konfiguration ausdrücklich und protokolliert `is only supported in the admin configuration! Skipped!`. Für diesen Kartentyp gibt es damit genau einen Weg.
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Alarm**. Ein Konfigurationsskript ist dafür nicht nötig — und auch nicht möglich: Der Adapter überspringt eine Seite mit dem Kartentyp `cardAlarm` oder `cardUnlock` aus einer Skript-Konfiguration ausdrücklich und protokolliert `is only supported in the admin configuration! Skipped!`. Für diesen Kartentyp gibt es damit genau einen Weg.
 
 Inhalt:
 - [Seite anlegen](#1-seite-anlegen)
@@ -19,7 +19,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Alarm** wählen, im Feld *Neue Seite* einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste **Seiten**, rechts öffnet sich der Editor.
 
@@ -180,9 +180,9 @@ Die Anbindung einer realen Anlage läuft ausschließlich über diese Datenpunkte
 
 ## 10. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte **Navigation/Panel**, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation) und [Seitendetails](PageConfig#seitendetails).
+Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Screensavers* liegen in der rechten Spalte **Navigation/Panel**, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation) und [Seitendetails](PageConfig#seitendetails).
 
-- Für eine Alarmseite lohnt ein Blick auf **Verhalten des Bildschirmschoners**: Mit *Niemals aktivieren* bleibt die Seite stehen, statt nach der Wartezeit in den [Bildschirmschoner](screensaver) zu wechseln — sinnvoll, wenn der Zustand der Anlage dauerhaft sichtbar sein soll.
+- Für eine Alarmseite lohnt ein Blick auf **Verhalten des Screensavers**: Mit *Niemals aktivieren* bleibt die Seite stehen, statt nach der Wartezeit in den [Bildschirmschoner](screensaver) zu wechseln — sinnvoll, wenn der Zustand der Anlage dauerhaft sichtbar sein soll.
 - Eine Seite **ohne Panelzuweisung** wird nicht gebaut.
 - **PageItems kennt dieser Kartentyp nicht** — die Karte besteht nur aus den Schaltflächen, die der Zustandsautomat vorgibt.
 - Wirksam werden alle Änderungen erst mit **Speichern**; der Adapter startet dafür neu.

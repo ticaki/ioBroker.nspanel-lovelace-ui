@@ -1,6 +1,6 @@
 # Page Thermo (klassisch) – Konfiguration im Admin
 
-Die klassische Thermostat-Seite `cardThermo` zeigt **ein** Thermostat: links die Ist-Temperatur und die Luftfeuchte, in der Mitte den Sollwert mit den Tasten − und +, darunter eine Leiste mit **acht** Plätzen für Modus-Symbole und Zustandsanzeigen. Angelegt wird sie im Tab **PageConfig**, Seitentyp **Thermostat (klassisch)**.
+Die klassische Thermostat-Seite `cardThermo` zeigt **ein** Thermostat: links die Ist-Temperatur und die Luftfeuchte, in der Mitte den Sollwert mit den Tasten − und +, darunter eine Leiste mit **acht** Plätzen für Modus-Symbole und Zustandsanzeigen. Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Thermostat (klassisch)**.
 
 Konfiguriert werden nur **Überschrift**, **Thermostat-Channel**, **Einheit** und die Grenzen der Solltemperatur. Alles andere leitet der Adapter aus den Datenpunkten ab, die er unterhalb des Channels findet – der Editor sagt das selbst: *„Klassische Thermostat-Seite: ein Alias-Channel mit der Rolle thermostat oder airCondition. Der Adapter liest Ist-, Soll- und Luftfeuchte-Datenpunkte unterhalb des Channels; die Schaltflächen unten werden nicht konfiguriert, sondern aus den dort gefundenen Datenpunkten abgeleitet (Modus, Boost, Fenster offen, …)."*
 
@@ -19,7 +19,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links in der Liste **Seiten** auf das PLUS klicken, als Typ **Thermostat (klassisch)** wählen und eine **eindeutige ID** vergeben (der Seitenname, über den die Seite in der Navigation angesprochen wird).
 3. Die neue Seite erscheint in der Liste; rechts öffnet sich der Editor. Eine neue Seite hat noch keinen Channel – ohne Channel baut der Adapter eine leere Karte und schreibt den Grund als Fehler ins Log der Instanz.
 
@@ -39,7 +39,7 @@ Beide Karten steuern Heizung und Klima, sie unterscheiden sich im Umfang:
 | Modus-Symbole | nur aus dem `MODE`-Datenpunkt eines `airCondition`-Channels; bei der Rolle `thermostat` gibt es keine | eigene **Modusanzeige** mit frei vergebenen Modustexten |
 | Symbol, Farbe und Einheit der Wertzeilen | nicht konfigurierbar | je Zeile einstellbar |
 | Blättern | automatisch, sobald mehr als acht Flächen zusammenkommen – nicht einstellbar | drei Blätter-Modi in den Seitendetails |
-| Option *Werte in Zehnteln* (Tab **Global Settings**) | ohne Wirkung | gilt für die Grenzen der Solltemperatur |
+| Option *Werte in Zehnteln* (Tab **Globale Einstellungen**) | ohne Wirkung | gilt für die Grenzen der Solltemperatur |
 
 Kurz: `cardThermo` ist die schnelle Karte für **ein** Thermostat, dessen Alias viele Zustände mitbringt (Fenster, Party, Urlaub, Störung …), und die einzige Karte, die zwei Sollwerte eines `airCondition`-Channels nebeneinander zeigt. Wer mehrere Heizkreise, eigene Schaltflächen oder ein einstellbares Aussehen braucht, nimmt [cardThermo2](cardThermo2).
 
@@ -55,7 +55,7 @@ Kurz: `cardThermo` ist die schnelle Karte für **ein** Thermostat, dessen Alias 
 
 Die Beschriftungen der Wertzeilen am Panel sind fest: *Temperatur* über der Ist-Temperatur, *Feuchte* über der Luftfeuchte. Die Ist-Temperatur zeigt eine Dezimalstelle, die Luftfeuchte keine.
 
-**Startseite (main)**, **Versteckt**, **Verhalten des Bildschirmschoners** und die Navigationsziele liegen rechts in der Spalte **Navigation/Panel** – beschrieben unter [PageConfig](PageConfig#panelzuweisung-und-navigation) und [Seitendetails](PageConfig#seitendetails). Blätter-Einstellungen erscheinen dort für diese Karte nicht; sie gehören nur zu den Menü-, Thermo2- und Medienseiten.
+**Startseite (main)**, **Versteckt**, **Verhalten des Screensavers** und die Navigationsziele liegen rechts in der Spalte **Navigation/Panel** – beschrieben unter [Seitenkonfiguration](PageConfig#panelzuweisung-und-navigation) und [Seitendetails](PageConfig#seitendetails). Blätter-Einstellungen erscheinen dort für diese Karte nicht; sie gehören nur zu den Menü-, Thermo2- und Medienseiten.
 
 ## 4. Minimum, Maximum, Schrittweite
 
@@ -66,7 +66,7 @@ Die drei Werte werden **genau so gespeichert, wie das Skript sie hätte** – da
 - Eine Schrittweite unter einem Zehntelgrad hebt der Adapter auf ein Zehntel an.
 - **Leere Felder**: der Adapter nimmt `common.min` / `common.max` / `common.step` des Solltemperatur-Datenpunkts; fehlen auch die, gelten 15 °C bis 30 °C in Schritten von 0,5 °C. Eine `0` bleibt dagegen ein gültiges Minimum.
 
-Die Option *Werte in Zehnteln* im Tab **Global Settings** betrifft nur `cardThermo2`, nicht diese Seite – ihr Hilfetext sagt das ausdrücklich.
+Die Option *Werte in Zehnteln* im Tab **Globale Einstellungen** betrifft nur `cardThermo2`, nicht diese Seite – ihr Hilfetext sagt das ausdrücklich.
 
 ## 5. Was der Adapter aus den Datenpunkten baut
 
@@ -156,7 +156,7 @@ Die [Migration](Migration) macht aus einer `cardThermo`-Seite des Skripts einen 
 
 - **Ohne laufende Instanz geht nichts.** Alle Felder sind gesperrt und der Channel wird nicht geprüft.
 - **Ein unbrauchbarer Channel lässt sich speichern.** Der Editor warnt nur. Die Seite entsteht dann als leere Karte, der Grund steht als Fehler im Log.
-- **„Verhalten des Bildschirmschoners" wirkt auf dieser Karte nicht.** Der Adapter setzt die Einstellung beim Bauen der Seite auf *Standard-Timeout* zurück – auch *Niemals aktivieren* und *Von der vorherigen Seite übernehmen* bleiben ohne Folgen (bekannter Fehler). **Versteckt** und **Startseite (main)** wirken normal.
+- **„Verhalten des Screensavers" wirkt auf dieser Karte nicht.** Der Adapter setzt die Einstellung beim Bauen der Seite auf *Standard-Timeout* zurück – auch *Niemals aktivieren* und *Von der vorherigen Seite übernehmen* bleiben ohne Folgen (bekannter Fehler). **Versteckt** und **Startseite (main)** wirken normal.
 - **Eine leere Einheit kostet die Einheit der Ist-Temperatur.** Die große Zahl bekommt dann `common.unit` des Solltemperatur-Datenpunkts, die Zeile der Ist-Temperatur aber gar keine Einheit. Wer `°C` sehen will, trägt es ein.
 - **Die Einheit der Luftfeuchte ist fest `%`** und lässt sich nicht ändern.
 - **Das Maximum bestimmt die Einheit aller drei Zahlen.** Wird nur das Maximum leer gelassen, gelten Minimum und Schrittweite als Zehntelgrad, während das Maximum aus dem Datenpunkt kommt – eine `15` im Minimum wird so zu 1,5 °C. Entweder alle drei Felder füllen oder alle drei leer lassen.

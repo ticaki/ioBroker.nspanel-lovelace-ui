@@ -33,7 +33,7 @@ Zwei Wörter kommen auf dieser Seite immer wieder vor:
 | Begriff | Bedeutung |
 |---|---|
 | **Kanal** | Ein Objekt in ioBroker, das zusammengehörige Datenpunkte bündelt. Seine **Rolle** (`common.role`) sagt dem Adapter, was es ist – für einen Timer `level.timer`. Meist legt man dafür einen Alias an, siehe [Alias-Tabelle](ALIAS#leveltimer). |
-| **Pageitem** | Ein Eintrag auf einer Seite des Panels, angelegt im Tab PageConfig über die [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration). |
+| **Pageitem** | Ein Eintrag auf einer Seite des Panels, angelegt im Tab Seitenkonfiguration über die [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration). |
 
 ## Welche Art brauche ich?
 
@@ -58,7 +58,7 @@ Timer und Wecker eines Echo-Geräts (Adapter alexa2) brauchen keinen Kanal; sie 
 
    ![Der Tab Objekte mit dem Kanal 0_userdata.0.Eieruhr vom Typ channel und der Rolle level.timer, ohne Datenpunkte darunter](../Pictures/popupTimer/timer-08-eieruhr-kanal.png)
 
-2. **Pageitem anlegen.** Im Tab **PageConfig** eine Seite mit Pageitems öffnen (z. B. eine cardEntities oder cardGrid) und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
+2. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Seite mit Pageitems öffnen (z. B. eine cardEntities oder cardGrid) und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
 3. **Kanal wählen.** Bei **Art des Items** bleibt **Standard** stehen. Im Feld **ioBroker-Kanal** den Kanal `0_userdata.0.Eieruhr` wählen. – *Ergebnis: neben dem Titel steht `(level.timer)`, unter dem Feld „ok (role=level.timer)“.*
 
    Dass der Kanal keine Datenpunkte hat, ist hier kein Fehler: Bei `level.timer` ist kein Datenpunkt Pflicht, deshalb steht am Feld kein Warnzeichen und der Knopf am Fuß heißt **Übernehmen** (siehe [Prüfzeichen](PageConfig-Dialoge#der-iobroker-kanal-und-seine-prüfzeichen)).
@@ -224,7 +224,7 @@ Ein Timer-Item kann statt eines Kanals die Timer eines **Echo-Geräts** zeigen �
 
 Voraussetzung: der Adapter alexa2 läuft, und in seiner Instanz ist die Option **Fragen Sie die Aktivität bei Geräteinteraktion automatisch ab** eingeschaltet (warum, steht unter [Voraussetzungen](#voraussetzungen)).
 
-1. Im Tab **PageConfig** eine Seite mit Pageitems öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
+1. Im Tab **Seitenkonfiguration** eine Seite mit Pageitems öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
 2. Oben bei **Art des Items** **Alexa-Timer** wählen. – *Ergebnis: statt des Kanalfelds stehen dort **alexa2-Instanz** und **Echo-Gerät**.*
 3. Die **alexa2-Instanz** und das **Echo-Gerät** wählen. Angeboten werden nur Geräte, die Timer können. – *Ergebnis: Steht keine Warnung darunter, ist alles bereit.*
 4. **Name** eintragen (optional), z. B. *Küche*. – *Ergebnis: so heißt der Eintrag; ohne Namen *Timer*.*

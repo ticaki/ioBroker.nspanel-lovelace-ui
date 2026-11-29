@@ -2,7 +2,7 @@
 
 Die QR-Seite zeigt auf dem Panel einen **QR-Code** mit zwei Textzeilen darunter. Der häufigste Zweck: Gäste scannen den Code und sind im WLAN, ohne das Passwort abzutippen. Die Karte kann aber auch einen beliebigen Text, eine Internetadresse oder eine Telefonnummer übertragen.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **QR**. Das ist der einzige Weg: Eine Seite mit dem Kartentyp `cardQR` im Konfigurationsskript verwirft der Adapter mit `Page: <Name> with card type cardQR is only supported in the admin configuration! Skipped!` und baut sie nicht (`config-manager.ts`).
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **QR**. Das ist der einzige Weg: Eine Seite mit dem Kartentyp `cardQR` im Konfigurationsskript verwirft der Adapter mit `Page: <Name> with card type cardQR is only supported in the admin configuration! Skipped!` und baut sie nicht (`config-manager.ts`).
 
 Den QR-Code zeichnet die Panel-Firmware. Der Adapter schickt nur die Zeichenkette — sehr lange Inhalte werden dadurch auf dem kleinen Display schnell unleserlich.
 
@@ -20,7 +20,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links unter **Seitentyp** den Eintrag **QR** wählen, im Feld **Neue Seite** einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste **Seiten**, rechts öffnet sich der Editor.
 
@@ -152,15 +152,15 @@ Die Karte aktualisiert sich höchstens einmal pro Sekunde. Wie viele QR-Seiten m
 
 ## 8. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, **Startseite (main)**, **Versteckt** und **Verhalten des Bildschirmschoners** liegen — wie bei allen Kartentypen — in der rechten Spalte und sind unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation) beschrieben. Die QR-Seite hat dort keine Besonderheiten; sie kann auch als Startseite dienen.
+Panel, Navigationsziele, **Startseite (main)**, **Versteckt** und **Verhalten des Screensavers** liegen — wie bei allen Kartentypen — in der rechten Spalte und sind unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation) beschrieben. Die QR-Seite hat dort keine Besonderheiten; sie kann auch als Startseite dienen.
 
 Erinnerung: Eine Seite **ohne Panel-Zuweisung** wird nicht gebaut und ist am Panel nicht vorhanden.
 
 ## 9. Übernahme aus der alten Tabelle
 
-Wer die QR-Seiten früher in der eigenen Tabelle `pageQRdata` gepflegt hat, findet sie nach dem Update als Seiten im Tab PageConfig wieder. Die Umstellung passiert beim ersten Start von selbst, die alte Tabelle wird danach entfernt.
+Wer die QR-Seiten früher in der eigenen Tabelle `pageQRdata` gepflegt hat, findet sie nach dem Update als Seiten im Tab Seitenkonfiguration wieder. Die Umstellung passiert beim ersten Start von selbst, die alte Tabelle wird danach entfernt.
 
-Übernommen werden: eindeutige ID, Überschrift, QR-Code-Typ, Inhalt, WLAN-Verschlüsselung, Schalter-Datenpunkt, *Verstecktes Netzwerk*, *Passwort nicht am Panel anzeigen*, *Versteckt* und *Verhalten des Bildschirmschoners*. Stand in der alten Tabelle keine Verschlüsselung, gilt wie bei einer neuen Seite `WPA2`.
+Übernommen werden: eindeutige ID, Überschrift, QR-Code-Typ, Inhalt, WLAN-Verschlüsselung, Schalter-Datenpunkt, *Verstecktes Netzwerk*, *Passwort nicht am Panel anzeigen*, *Versteckt* und *Verhalten des Screensavers*. Stand in der alten Tabelle keine Verschlüsselung, gilt wie bei einer neuen Seite `WPA2`.
 
 > ⚠️ **Das WLAN-Passwort ist neu einzutragen.** In der alten Tabelle lag es an anderer Stelle und wird **nicht** übertragen; danach steht das Passwortfeld leer. Der QR-Code wird trotzdem gebaut und sieht gültig aus; nur verbindet sich niemand mehr.
 >
@@ -168,7 +168,7 @@ Wer die QR-Seiten früher in der eigenen Tabelle `pageQRdata` gepflegt hat, find
 >
 > Nach einem Update einer bestehenden Anlage also: **jede genannte QR-Seite einmal öffnen** und das Passwort eintragen oder einen Eintrag aus den zentralen Zugangsdaten wählen ([Abschnitt 5](#5-das-passwort-aus-den-zentralen-zugangsdaten)).
 
-Seit **2.0.0** räumt der Knopf **Skript in Admin übernehmen** im Tab `Maintain` auch die Verweise auf QR-Seiten aus einem Konfigurationsskript heraus. In der Vorschau steht dazu *Dieser Seitentyp wird nur im Admin konfiguriert – der Verweis im Skript ist tot und wird entfernt*; ein Admin-Eintrag entsteht dabei nicht, die Seite selbst war ja schon immer nur im Admin konfigurierbar. Der Ablauf steht unter [Migration](Migration). Anschließend lässt sich das Panel mit **Panel benutzt kein Skript** (siehe [NSPanelsetting](NSPanelsetting)) ganz vom Skript lösen.
+Seit **2.0.0** räumt der Knopf **Skript in Admin übernehmen** im Tab `Wartung` auch die Verweise auf QR-Seiten aus einem Konfigurationsskript heraus. In der Vorschau steht dazu *Dieser Seitentyp wird nur im Admin konfiguriert – der Verweis im Skript ist tot und wird entfernt*; ein Admin-Eintrag entsteht dabei nicht, die Seite selbst war ja schon immer nur im Admin konfigurierbar. Der Ablauf steht unter [Migration](Migration). Anschließend lässt sich das Panel mit **Panel benutzt kein Skript** (siehe [NSPanelsetting](NSPanelsetting)) ganz vom Skript lösen.
 
 ## Fallstricke
 

@@ -48,7 +48,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 
 ## Quick start: device with detail page
 
-1. **Create the page item.** In the tab **PageConfig** open a grid page (cardGrid, cardGrid2, cardGrid3) or an entities page and click a free place. – *Result: the Pageitem Configuration is open.*
+1. **Create the page item.** In the tab **Page configuration** open a grid page (cardGrid, cardGrid2, cardGrid3) or an entities page and click a free place. – *Result: the Pageitem Configuration is open.*
 2. **Choose the kind.** At the very top, at **Kind of item**, choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device or channel)**.*
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
@@ -63,7 +63,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 
 Requirement: an item of the kind **Device with details** as in the quick start above. On a hardware panel the device page also needs a current TFT version, see [Limits](#10-limits).
 
-1. Open the item in the tab **PageConfig** and choose **Device page** at **Long press opens**. – *Result: the area of the device page appears below; the info places are already filled with the first ticked entries of the filter list.*
+1. Open the item in the tab **Page configuration** and choose **Device page** at **Long press opens**. – *Result: the area of the device page appears below; the info places are already filled with the first ticked entries of the filter list.*
 2. Choose the **Layout**: **1 – Control**, **2 – Progress** or **3 – Values**. The small pictures show where which slot sits; the numbers belong to the rows below.
 3. Choose the **Main icon**, e.g. `robot-vacuum`. Empty = the icon of the item.
 4. **Status line**: choose the value that should stand at the bottom as text, e.g. the status of the device.
@@ -609,7 +609,7 @@ If an element without a popup is held, its background blinks green and grey afte
 - **The status line** has one line; its width is in the table above. Longer text alternates in up to three parts (each at most 63 bytes), see [Operation on the panel](#9-operation-on-the-panel).
 - **Numbers cannot be adjusted on the detail page**, even if the state is writable. Switches, buttons and values with a value list can be operated. If you need a slider, put an alias channel (slider) into a slot of the device page.
 - **The kind of a slot is fixed.** You choose *what* a slot shows, not *how*: number, position and kind of the places are given by the layout.
-- **Generated pages cannot be edited.** Device page and detail page are not in the page list of the tab PageConfig. In the [navigation flow](naviFlow) the device page appears read-only (with a lock) below the page of its item.
+- **Generated pages cannot be edited.** Device page and detail page are not in the page list of the tab Page configuration. In the [navigation flow](naviFlow) the device page appears read-only (with a lock) below the page of its item.
 
 The technical details (protocol, dimensions) are available for developers in [doc/ideas/device-details](https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/tree/main/doc/ideas/device-details) (German).
 
@@ -629,4 +629,4 @@ The technical details (protocol, dimensions) are available for developers in [do
 - **No way leads back from the target page to the device page.** See the note under [Jumping from the device page to another page](#jumping-from-the-device-page-to-another-page).
 - **The i icon is missing although the tick is set.** Nothing is ticked in the filter list – the detail page would have no rows then.
 - **The selections show only the saved values.** The adapter is not running right now; it delivers the values of the device to the dialog. The item can still be saved unchanged.
-- **"Apply" does not save yet.** As with every page item, everything only takes effect with **Save** in the tab PageConfig; the adapter restarts for it.
+- **"Apply" does not save yet.** As with every page item, everything only takes effect with **Save** in the tab Page configuration; the adapter restarts for it.

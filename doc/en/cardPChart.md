@@ -2,11 +2,11 @@
 
 The page `cardPChart` shows up to five values as a pie chart with a legend (the legend of HMI 6.0.5 has five rows). The panel computes the percentages itself; headline and legend use the font color of the panel. It needs TFT version 6.0.5 (EU panel).
 
-A pie chart page is created in the `PageConfig` tab as a page of type `Pie chart`: configure everything in the editor, assign the navigation in the panel section. No script is needed; there is no page type for this card in the configuration script.
+A pie chart page is created in the `Page configuration` tab as a page of type `Pie chart`: configure everything in the editor, assign the navigation in the panel section. No script is needed; there is no page type for this card in the configuration script.
 
 ## Creating the page in the `PageConfig` tab
 
-In the `PageConfig` tab click the PLUS on the left, choose the type `Pie chart` and enter a unique page name (`uniqueName`, it must be unique across the whole panel). The editor then shows:
+In the `Page configuration` tab click the PLUS on the left, choose the type `Pie chart` and enter a unique page name (`uniqueName`, it must be unique across the whole panel). The editor then shows:
 
 1. **Headline** of the page.
 2. **Legend**: what is printed next to the name of each slice – the name only, name and value, name and percent, or name, value and percent (default).

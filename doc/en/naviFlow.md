@@ -1,6 +1,6 @@
 # Navigation Flow
 
-This tab draws the **navigation of a panel as a graph**: every page is a **node**, every connection between two pages a **line**. It shows at a glance whether the pages hang together as intended, and where each page comes from. Since 2.0.0 the tab is also an **editor**: with the tick box *Edit navigation*, `prev`, `next`, `home` and `parent` are dragged in the graph instead of being filled in field by field in the tab [PageConfig](PageConfig).
+This tab draws the **navigation of a panel as a graph**: every page is a **node**, every connection between two pages a **line**. It shows at a glance whether the pages hang together as intended, and where each page comes from. Since 2.0.0 the tab is also an **editor**: with the tick box *Edit navigation*, `prev`, `next`, `home` and `parent` are dragged in the graph instead of being filled in field by field in the tab [Page configuration](PageConfig).
 
 ![The Navigation Flow with legend and graph](../Pictures/naviFlow/naviflow-01-graph.png)
 
@@ -84,7 +84,7 @@ The origin answers the frequent question "why does the panel look different from
 
 ## 5. Page details on the right
 
-A **click on a node** opens a panel on the right and highlights all lines of that page. For a page it holds the name, the headline (as long as it is a fixed one and not read from a state), the card type, the screensaver behaviour, the paging settings and the number of page items. If the page belongs to the admin configuration, the button **Open page configuration** leads straight into the tab [PageConfig](PageConfig) on that page; moved nodes are saved beforehand.
+A **click on a node** opens a panel on the right and highlights all lines of that page. For a page it holds the name, the headline (as long as it is a fixed one and not read from a state), the card type, the screensaver behaviour, the paging settings and the number of page items. If the page belongs to the admin configuration, the button **Open page configuration** leads straight into the tab [Page configuration](PageConfig) on that page; moved nodes are saved beforehand.
 
 A **state or channel node** shows *State info* or *Channel info* instead: the id, the headlines, in which role and with which item type the page uses it, whether the value is shown instead of the icon, and the icons — if an icon itself comes from a state, the panel shows the **current value** together with the note which state it comes from. A click on the free area closes the panel.
 
@@ -119,7 +119,7 @@ Dropping also works on the **area** of the target node — nobody has to hit the
 
 If, according to the **current, not yet saved** configuration, the page is not assigned to the chosen panel at all, the warning "This page is not assigned to this panel in the current configuration - check the assignment in the page configuration tab" appears at the bottom. The graph then still shows the page from the last adapter start.
 
-**Where the change is written:** for an admin page into its panel assignment (the same place the tab [PageConfig](PageConfig#panel-assignment-and-navigation) edits with four select fields) — so the two ways are interchangeable. For a script page into a list of overrides of its own, see [section 8](#8-overriding-script-pages).
+**Where the change is written:** for an admin page into its panel assignment (the same place the tab [Page configuration](PageConfig#panel-assignment-and-navigation) edits with four select fields) — so the two ways are interchangeable. For a script page into a list of overrides of its own, see [section 8](#8-overriding-script-pages).
 
 ## 7. Scope for pages assigned to all panels
 
@@ -179,6 +179,6 @@ Whoever does not recognise the lines afterwards finds the reason here:
 - **A page looks orphaned after switching *Show home links to main* off.** The filter only hides the line, not the link.
 - **The override of a script page comes to nothing when an admin page replaces the same page.** The adapter then takes the navigation node out again and logs a warning ("page is replaced by the admin configuration"). Overrides for generated pages and for pages whose navigation node is named differently in the script than the page are equally without effect. If the script no longer delivers the page at all, the override stays and waits (log entry on info level).
 - **Changing the tab makes changed links invisible.** Leave the tab and come back and the view is rebuilt: the dashed border and the line drawn ahead are gone, the graph shows the state of the last adapter start again. **The change is still in the form** nevertheless and is applied with *Save*. Whoever really wants to drop it has to leave the instance settings without saving.
-- **Links of the start page can be set here but have no effect.** In the tab [PageConfig](PageConfig#panel-assignment-and-navigation) the four navigation fields of a page flagged as the start page are locked; in the edit mode of the flow they are not. A link drawn here is stored, but when building the adapter **discards the own links of the start page** entirely (log entry on debug level) — after the next start the old connection is back. To change the neighbourhood of the start page, edit the **neighbouring page** and point its `prev`/`next` at the start page.
+- **Links of the start page can be set here but have no effect.** In the tab [Page configuration](PageConfig#panel-assignment-and-navigation) the four navigation fields of a page flagged as the start page are locked; in the edit mode of the flow they are not. A link drawn here is stored, but when building the adapter **discards the own links of the start page** entirely (log entry on debug level) — after the next start the old connection is back. To change the neighbourhood of the start page, edit the **neighbouring page** and point its `prev`/`next` at the start page.
 - **The question about a stale override comes only once per session.** Whoever chooses *Later* does not see the dialog again until the admin page is reloaded; the warning colour on the pencil stays, though.
 - **On tablets and phones** buttons from other flows need a **double tap**.

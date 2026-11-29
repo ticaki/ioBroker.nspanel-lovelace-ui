@@ -2,7 +2,7 @@
 
 The trash page shows the next **waste collection dates**: one line per date with a coloured icon, the name of the waste type and when it is collected — "today", "tomorrow", the weekday or the date. The dates come from a state of the **ical adapter** or from an uploaded **`.ics` file**.
 
-You create it in the **PageConfig** tab, page type **Trash**. The adapter does **not** build a card type of its own from the entry but an ordinary list page (see [section 2](#2-what-the-adapter-builds-from-the-entry)).
+You create it in the **Page configuration** tab, page type **Trash**. The adapter does **not** build a card type of its own from the entry but an ordinary list page (see [section 2](#2-what-the-adapter-builds-from-the-entry)).
 
 Contents:
 - [Creating the page](#1-creating-the-page)
@@ -23,7 +23,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left pick **Trash** as the **Page Type**, enter a name under **New Page**, press **+**.
 3. The page appears in the list **Pages** and the editor opens on the right.
 
@@ -219,7 +219,7 @@ The templates `text.trash.next` and `text.trash.afterNext` show the next and the
 - **"Apply selection" fills the page anew.** Occupied slots get the trash type and the standard icon, the remaining ones are cleared, and the optional labels disappear in all six blocks; only the colours stay. The transfer follows the order of clicking.
 - **All six trash types take effect, even with four date lines.** Blocks 5 and 6 are not ineffective; a match there takes one of the four places.
 - **The object picker filters hard on `ical.`.** Any other source (script, `0_userdata`) can only be reached by typing the ID.
-- **The state has to deliver `_date` and `event`.** With `_date` missing — because the state only knows `date`, for instance — the filter on past dates does not catch and the panel reads `01.01.1970`.
+- **The state has to deliver `_date` and `event`.** With `_date` missing — because the state only knows `date`, for instance — the date counts as past and does not appear.
 - **There is no sorting on the state way.** If the ical adapter delivers the table unsorted, the lines appear in that order on the panel too. Only the file way sorts by date.
 - **Pickup time and dates as states are missing in the editor.** Both only exist with the import type *Import via .ics file*. With the iCal adapter state they are hidden and have no effect; stored values are kept and apply again after switching back.
 - **The field ".ics file including path" means the file area of the instance**, not the file system of the server. A file of the same name is overwritten on upload.

@@ -2,7 +2,7 @@
 
 Die Diagramm-Seite zeichnet **einen** Messwert über die Zeit — als **Säulendiagramm** oder als **Liniendiagramm**. Die Daten holt sie entweder selbst aus einem Verlaufsadapter (InfluxDB, History, SQL) oder sie übernimmt fertig aufbereitete Werte aus zwei eigenen Datenpunkten.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **Diagramm**. Ein Konfigurationsskript ist dafür nicht nötig; Seiten aus der alten Tabelle *Page Chart* kommen über die [Migration](Migration) in diesen Seitentyp.
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Diagramm**. Ein Konfigurationsskript ist dafür nicht nötig; Seiten aus der alten Tabelle *Page Chart* kommen über die [Migration](Migration) in diesen Seitentyp.
 
 Inhalt:
 - [Seite anlegen](#1-seite-anlegen)
@@ -20,7 +20,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Diagramm** wählen, im Feld **Neue Seite** einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste, rechts öffnet sich der Editor.
 
@@ -148,9 +148,9 @@ Läuft noch eine Datenbankabfrage, liefert der Adapter die zuletzt gelesenen Dat
 
 ## 10. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation). Eine Seite **ohne** Panelzuweisung wird gar nicht gebaut.
+Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Screensavers* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation). Eine Seite **ohne** Panelzuweisung wird gar nicht gebaut.
 
-> Der Verweis **Dokumentation** unten links im Tab baut seine Adresse aus dem **Kartentyp**, nicht aus dem Diagrammtyp: Säulen- und Liniendiagramm sind beide `cardChart`, der Verweis führt also in beiden Fällen auf **diese** Seite. Steht der Seitentyp-Filter auf *Alle* oder *Hauptseiten*, nimmt der Verweis den Kartentyp der **ausgewählten** Seite; ist keine Seite ausgewählt, führt er auf [PageConfig](PageConfig).
+> Der Verweis **Dokumentation** unten links im Tab baut seine Adresse aus dem **Kartentyp**, nicht aus dem Diagrammtyp: Säulen- und Liniendiagramm sind beide `cardChart`, der Verweis führt also in beiden Fällen auf **diese** Seite. Steht der Seitentyp-Filter auf *Alle* oder *Hauptseiten*, nimmt der Verweis den Kartentyp der **ausgewählten** Seite; ist keine Seite ausgewählt, führt er auf [Seitenkonfiguration](PageConfig).
 
 ## 11. Seiten aus der alten Tabelle „Page Chart"
 

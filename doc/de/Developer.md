@@ -41,14 +41,14 @@ So läuft es:
 
 1. **TFT-Datei auswählen** — nur `.tft`, höchstens 16 MB (so groß ist der Display-Speicher des NSPanels). Der Dateiname erscheint neben dem Knopf; dieselbe Datei lässt sich erneut wählen.
 2. **Panel** — *Alle Panels* oder ein einzelnes. Die Liste holt der Admin vom laufenden Adapter; darin stehen nur Panels mit echtem Berry-Treiber: keine Web-Panels, kein Emulator und kein Panel, das noch keine Treiberversion gemeldet hat.
-3. **TFT einspielen** — der Admin schickt die Datei in Stücken von 512 KB an den Adapter (der Knopf zeigt den Fortschritt in Prozent). Der Adapter legt sie im temporären Verzeichnis des Systems ab, öffnet dafür einen **freien Port** und schickt den gewählten Panels per MQTT denselben Befehl wie beim normalen TFT-Update, nur mit der eigenen Adresse (`FlashNextionAdv0 http://<IP von ioBroker>:<Port>/<Datei>`). Die Meldung *Flash gestartet* heißt nur, dass der Befehl raus ist — den Flash selbst zeigt die Karte des Panels im Tab [Maintain](Maintain) (`flashing`, Fortschritt in Prozent).
+3. **TFT einspielen** — der Admin schickt die Datei in Stücken von 512 KB an den Adapter (der Knopf zeigt den Fortschritt in Prozent). Der Adapter legt sie im temporären Verzeichnis des Systems ab, öffnet dafür einen **freien Port** und schickt den gewählten Panels per MQTT denselben Befehl wie beim normalen TFT-Update, nur mit der eigenen Adresse (`FlashNextionAdv0 http://<IP von ioBroker>:<Port>/<Datei>`). Die Meldung *Flash gestartet* heißt nur, dass der Befehl raus ist — den Flash selbst zeigt die Karte des Panels im Tab [Wartung](Maintain) (`flashing`, Fortschritt in Prozent).
 
 Was dabei zu beachten ist:
 
-- **Die „IP von ioBroker" muss gesetzt und für die Panels erreichbar sein** — das Feld aus dem Tab *MQTT-Server* (siehe [NSPanelsetting](NSPanelsetting)). Der Adapter nimmt den gerade im Admin eingetragenen Wert, auch ungespeichert; fehlt er oder steht dort `127.0.0.1`, meldet er *Die „IP von ioBroker" ist nicht gesetzt*.
+- **Die „IP von ioBroker" muss gesetzt und für die Panels erreichbar sein** — das Feld aus dem Tab *MQTT-Server Einstellungen* (siehe [NSPanelsetting](NSPanelsetting)). Der Adapter nimmt den gerade im Admin eingetragenen Wert, auch ungespeichert; fehlt er oder steht dort `127.0.0.1`, meldet er *Die „IP von ioBroker" ist nicht gesetzt*.
 - **Der Server lebt nur kurz.** Er stoppt fünf Minuten nach dem letzten Zugriff, spätestens nach 45 Minuten, und löscht die Datei dann wieder; ein Adapterneustart räumt ebenfalls auf. Ein Panel, das die Datei bis dahin nicht geholt hat, bekommt keine.
 - **Nur Panels, die gerade laufen.** Für ein ausgewähltes Panel, das der Adapter nicht betreibt, kommt *Für diese Auswahl wurde kein laufendes Panel gefunden*.
-- **Keine Prüfung auf das Hardwaremodell.** Der Adapter prüft Endung und Größe, nicht, ob die Firmware zum Panel passt. Eine Entwicklerversion meldet sich nach dem Flash als TFT `0.0.0` — die Karte im Tab Maintain wird orange und bietet *TFT UPDATE* an, der Bildschirmschoner zeigt das Zahnrad (siehe **hideDeveloperSymbols** oben). Zurück zur offiziellen Firmware geht es jederzeit mit *TFT UPDATE*.
+- **Keine Prüfung auf das Hardwaremodell.** Der Adapter prüft Endung und Größe, nicht, ob die Firmware zum Panel passt. Eine Entwicklerversion meldet sich nach dem Flash als TFT `0.0.0` — die Karte im Tab Wartung wird orange und bietet *TFT UPDATE* an, der Bildschirmschoner zeigt das Zahnrad (siehe **hideDeveloperSymbols** oben). Zurück zur offiziellen Firmware geht es jederzeit mit *TFT UPDATE*.
 
 | Meldung | Grund |
 |---|---|

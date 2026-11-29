@@ -507,7 +507,7 @@ javascript.0.timer.global.*.targetTs
 
 The field **Page item** lists the timer items on the pages of the panels of this screensaver, as *page - name of the item* (items of the same name on one page with their place number behind it). Offered are only items that really count down: internal timers and external timers with `STATUS`. Alarm clocks, plain time displays and items with the checkbox **Use the timer of the screensaver** are missing from the list. The chosen item works even if its page has never been opened.
 
-- *Some timers can only be selected after a page has been changed and saved.* – older items get their internal id with the next save in the PageConfig tab and appear in the list then.
+- *Some timers can only be selected after a page has been changed and saved.* – older items get their internal id with the next save in the Page configuration tab and appear in the list then.
 - The link stays when the item is moved within its page or renamed. An item cannot be moved to another page, only copied – the copy is a new item and has to be chosen anew.
 - If the item is deleted, the panel shows the clock, the log warns once, and the dialog says *The chosen item no longer exists or no longer fits. On the panel the clock stays until another one is chosen.*
 - Without a fitting item it says *No suitable page item on the pages of the panels of this screensaver.*

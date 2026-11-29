@@ -1,6 +1,6 @@
 # Page link – configuration in the admin
 
-A **page link** shows the content of another admin page under its own name, its own headline and its own navigation. It is created in the tab **PageConfig**, page type **Page link**.
+A **page link** shows the content of another admin page under its own name, its own headline and its own navigation. It is created in the tab **Page configuration**, page type **Page link**.
 
 This page type exists **in the admin only**. There is no way through the configuration script: the adapter resolves the link before the pages are built, and at page build time it does not know this card type at all.
 
@@ -16,7 +16,7 @@ Contents:
 
 ## 1. What this page type is for
 
-The same page is to appear at **several places of the navigation** — the weather page once behind the start page of the living room panel and once in the paging chain of the hallway panel, the garage overview as a normal page on one panel and as the start page on the other. Without a page link the page would have to be created a second time and maintained twice on every change; and a page cannot be duplicated in the tab **PageConfig** either.
+The same page is to appear at **several places of the navigation** — the weather page once behind the start page of the living room panel and once in the paging chain of the hallway panel, the garage overview as a normal page on one panel and as the start page on the other. Without a page link the page would have to be created a second time and maintained twice on every change; and a page cannot be duplicated in the tab **Page configuration** either.
 
 The page link solves that: the content stays maintained **once** — on the linked page —, the link only brings its own ID, its own headline and its own place in the navigation. The hint below the editor says the same in one sentence:
 
@@ -26,7 +26,7 @@ Every page type can be linked — [pageMenu](pageMenu), [cardAlarm](cardAlarm), 
 
 ## 2. Creating a page link
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left choose the page type **Page link**, enter a name in the field **New Page**, press **+**.
 3. The link appears in the list **Pages**; its editor opens on the right with three fields.
 
@@ -102,7 +102,7 @@ In both cases the same applies: the page is missing on the panel **entirely** �
 
 > ⚠️ **Deleting the linked page does not clean up the page link.** It stays in place with its old target and is broken from then on. The confirmation before deleting does at least **name** the link among the pages pointing at the deleted one — but it is neither removed nor moved. In the list it shows as the line **→ name**.
 
-> **Nothing is renamed any more:** the name of a page is fixed once it exists — that of the linked page as well as that of the link itself (see [PageConfig](PageConfig#creating-and-deleting-pages)). A page link can therefore no longer lose its target through a rename; only deleting breaks it.
+> **Nothing is renamed any more:** the name of a page is fixed once it exists — that of the linked page as well as that of the link itself (see [Page configuration](PageConfig#creating-and-deleting-pages)). A page link can therefore no longer lose its target through a rename; only deleting breaks it.
 
 > **The content cannot be changed on the page link.** Whoever wants to adjust something on the panel has to do it on the linked page — and the change then appears on **all** links of that page. The button **Open linked page** is the short way there.
 

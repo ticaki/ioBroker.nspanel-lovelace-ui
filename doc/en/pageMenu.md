@@ -1,6 +1,6 @@
 # Menu pages – configuration in the admin
 
-The menu page is the workhorse card type: a page of **tiles** that switch devices, show values or jump to other pages. Five variants sit behind it — three grids and two lists. You create it in the **PageConfig** tab, page type **Menu page**.
+The menu page is the workhorse card type: a page of **tiles** that switch devices, show values or jump to other pages. Five variants sit behind it — three grids and two lists. You create it in the **Page configuration** tab, page type **Menu page**.
 
 Contents:
 - [Creating the page](#1-creating-the-page)
@@ -17,7 +17,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left pick the page type **Menu page**, enter a name, press **+**.
 3. The page is created as **Grid (6 slots)** — you switch the variant afterwards in the editor.
 

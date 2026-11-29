@@ -7,7 +7,7 @@ The editors of the individual card types look different, but they all fall back 
 All dialogs share two properties:
 
 - **Clicking next to them does not close them.** Pageitem Configuration, raw data, dynamic name and value display additionally close with **Esc**; **Color Options** and the **mode list** do not react to Esc at all — they only close through their own buttons. That keeps a half-finished entry from being lost.
-- **Their *Apply* does not save anything yet.** It only writes the setting back into the admin's form. Nothing takes effect until **Save** in the PageConfig tab, and the adapter restarts for that (see [PageConfig – overview](PageConfig#saving)).
+- **Their *Apply* does not save anything yet.** It only writes the setting back into the admin's form. Nothing takes effect until **Save** in the Page configuration tab, and the adapter restarts for that (see [PageConfig – overview](PageConfig#saving)).
 
 Contents:
 - [Pageitem Configuration](#1-pageitem-configuration)
@@ -167,7 +167,7 @@ A single page item can be saved to a file and read back in on another slot — o
 - **Items can be exchanged freely between the cards:** menu, thermostat and media player page accept each other's items. Whether the item fits the card is only shown by the [check when applying](#8-the-check-when-applying). There is no hint about missing fields here as there is on the screensaver.
 - **A screensaver item cannot be read in here**, it has other fields and [an export of its own](screensaver#exporting-and-importing-an-item).
 - **Overwriting:** If there already is an item on the slot or something was entered in the dialog, the question **Overwrite the item?** comes first — *The item in this dialog is replaced by the item from the file. It is only saved when you apply the dialog.* — with **Cancel** and **Overwrite**. On a free slot the file is read in immediately.
-- **The import only fills the dialog.** The item gets onto the slot with **Apply** and takes effect with **Save** in the PageConfig tab. **Cancel** discards it.
+- **The import only fills the dialog.** The item gets onto the slot with **Apply** and takes effect with **Save** in the Page configuration tab. **Cancel** discards it.
 - The settings of a place of the [device page](deviceDetails) do not have the two buttons.
 
 If a file cannot be read in, the dialog stays unchanged and gives the reason at the top:
@@ -346,7 +346,7 @@ If states were already detected as missing or duplicated, or the role does not f
 
 > **A missing object is not the same as a missing state.** If the channel field says *Object not found in ioBroker*, the dialog locks every field except the ID, and while the button is labelled **Details…** it stays **grey and does nothing** (it is the same button as *Apply* and needs an existing channel). The only way out of that state is to correct the ID — or **Cancel**.
 
-> **If the adapter is not running**, no check is possible; the dialog then applies without one. So an item passing without complaint means nothing while the adapter is stopped. In the PageConfig tab the editor is greyed out with a stopped adapter anyway (see [PageConfig – overview](PageConfig)).
+> **If the adapter is not running**, no check is possible; the dialog then applies without one. So an item passing without complaint means nothing while the adapter is stopped. In the Page configuration tab the editor is greyed out with a stopped adapter anyway (see [PageConfig – overview](PageConfig)).
 
 ## Pitfalls
 

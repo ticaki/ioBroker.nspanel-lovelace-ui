@@ -15,7 +15,7 @@ Kopfzeile: Name des Panels, der Verbindungsstatus und — falls der Adapter eine
 |---|---|---|
 | **Panel aktiv** | `cmd.activated` | Schaltet das Panel im Adapter an und aus. |
 | **Layout** | `cmd.screenSaver.layout` | Version des Bildschirmschoners (z. B. `advanced`). |
-| **Bildschirmschoner-Timeout** | `cmd.screenSaver.timeout` | Sekunden bis zum Bildschirmschoner. |
+| **Screensaver-Timeout** | `cmd.screenSaver.timeout` | Sekunden bis zum Bildschirmschoner. |
 | **Tagesmodus** | `cmd.dim.dayMode` | Umschaltung zwischen Tag- und Nachthelligkeit. |
 | **Zeitplan aktivieren** | `cmd.dim.schedule` | Schaltet die zeitgesteuerte Helligkeit ein. |
 | **Temperaturoffset** | `cmd.tempOffset` | Korrekturwert für den eingebauten Temperatursensor, siehe [Temperaturoffset](#temperaturoffset). |
@@ -51,5 +51,5 @@ Im Schnellzugriff ist das Feld ein Textfeld: Wert eintippen, mit **Eingabe** bes
 ## Hinweise
 
 - Läuft die Instanz nicht, erscheint statt der Kacheln ein Hinweis darauf — dann hilft ein Blick ins Protokoll.
-- Die Farbe der Kachel folgt derselben Logik wie im Tab [Maintain](Maintain): orange heißt „der Adapter hat etwas gefunden", etwa eine veraltete Firmware oder eine neuere Skriptversion.
+- Die Farbe der Kachel folgt derselben Logik wie im Tab [Wartung](Maintain): orange heißt „der Adapter hat etwas gefunden", etwa eine veraltete Firmware oder eine neuere Skriptversion.
 - Welche Werte eine Kachel zeigt, ist im Adapter festgelegt; die vollständige Liste aller Datenpunkte eines Panels steht im Objektbaum unter `nspanel-lovelace-ui.<Instanz>.panels.<Panel>`.

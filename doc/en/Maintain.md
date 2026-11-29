@@ -116,7 +116,7 @@ A **browser window of a real panel**, by contrast, gets no card of its own — i
 
 ## 7. Taking the script over into the admin
 
-Every panel card has the **Take script over into admin** button in its script row. With it the configuration that the script of the panel sent to the adapter moves into the admin configuration: pages into the [PageConfig](PageConfig) tab, the screensaver into the [Screensaver](screensaver) tab, the hardware buttons onto the panel card under [NSPanelsetting](NSPanelsetting).
+Every panel card has the **Take script over into admin** button in its script row. With it the configuration that the script of the panel sent to the adapter moves into the admin configuration: pages into the [Page configuration](PageConfig) tab, the screensaver into the [Screensaver](screensaver) tab, the hardware buttons onto the panel card under [NSPanelsetting](NSPanelsetting).
 
 Which page types are taken over, what happens to the script source and how things continue afterwards is described in full under [Migration](Migration). This section is about the procedure in the admin.
 
@@ -200,7 +200,7 @@ The same values are available as states under `panels.<panel>.info.*`, see [Pane
 - **The script version of a switched-off panel looks up to date.** For panels the adapter is not operating, the field shows the version of the shipped template when no script object exists at all. The display is only reliable for connected panels.
 - **BERRY UPDATE without internet at the panel leaves the driver behind.** On the adapter's instruction the Tasmota renames the old file before it fetches the new one. If the download fails, the panel keeps running with a driver only until the next Tasmota restart — repeat *BERRY UPDATE* as soon as the panel gets internet access (see [BERRY UPDATE](#berry-update)).
 - **A recommended Tasmota downgrade does not colour the card.** It only appears in the version field; the card stays inconspicuous. With the TFT firmware it does turn orange.
-- **The note on web panels ends wrongly.** It closes with "Only the script applies." — which has not been true since 2.0.0: a web panel gets its pages in the [PageConfig](PageConfig) tab and needs no script (see [WebPanel](WebPanel)).
+- **The note on web panels ends wrongly.** It closes with "Only the script applies." — which has not been true since 2.0.0: a web panel gets its pages in the [Page configuration](PageConfig) tab and needs no script (see [WebPanel](WebPanel)).
 - **The Tasmota console uses the IP that is entered.** If the panel table holds an outdated address, the button opens the wrong device — even when the right address has long been read along in the *Tasmota version* field.
 - **"Panel active" works without saving.** The switch writes a state, not the configuration. A panel switched off stays off even after an adapter restart — which is easily mistaken for "the panel is broken".
 - **Save before the take-over, reload afterwards.** Otherwise a later save overwrites the newly created entries again.

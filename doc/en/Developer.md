@@ -45,7 +45,7 @@ This is how it works:
 
 What to keep in mind:
 
-- **The "IP of the ioBroker" has to be set and reachable by the panels** — the field of the *MQTT server* tab (see [NSPanelsetting](NSPanelsetting)). The adapter takes the value currently entered in the admin, even unsaved; if it is missing or reads `127.0.0.1`, it reports *The "IP of the ioBroker" is not set*.
+- **The "IP of the ioBroker" has to be set and reachable by the panels** — the field of the *MQTT server settings* tab (see [NSPanelsetting](NSPanelsetting)). The adapter takes the value currently entered in the admin, even unsaved; if it is missing or reads `127.0.0.1`, it reports *The "IP of the ioBroker" is not set*.
 - **The server lives only briefly.** It stops five minutes after the last access, 45 minutes at the latest, and then deletes the file again; an adapter restart cleans up as well. A panel that has not fetched the file by then gets none.
 - **Only panels that are running.** For a selected panel the adapter is not operating, the answer is *No running panel found for this selection*.
 - **No check against the hardware model.** The adapter checks extension and size, not whether the firmware fits the panel. A developer build reports itself as TFT `0.0.0` after the flash — the card in the Maintain tab turns orange and offers *TFT UPDATE*, the screensaver shows the cog (see **hideDeveloperSymbols** above). *TFT UPDATE* brings back the official firmware at any time.

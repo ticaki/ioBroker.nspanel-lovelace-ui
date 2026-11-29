@@ -7,7 +7,7 @@ Die Editoren der einzelnen Kartentypen sehen unterschiedlich aus, greifen aber a
 Alle Dialoge haben zwei Eigenschaften gemeinsam:
 
 - **Ein Klick daneben schließt sie nicht.** Pageitem-Konfiguration, Rohdaten, Dynamischer Name und Wertanzeige gehen zusätzlich mit **Esc** zu; **Farboptionen** und **Modusliste** reagieren auf Esc gar nicht — sie gehen nur über ihre eigenen Knöpfe zu. Das verhindert, dass eine halbe Eingabe verloren geht.
-- **Ihr *Übernehmen* speichert noch nichts.** Es schreibt die Einstellung nur in das Formular des Admins zurück. Wirksam wird alles erst mit **Speichern** im Tab PageConfig, und dafür startet der Adapter neu (siehe [PageConfig – Übersicht](PageConfig#speichern)).
+- **Ihr *Übernehmen* speichert noch nichts.** Es schreibt die Einstellung nur in das Formular des Admins zurück. Wirksam wird alles erst mit **Speichern** im Tab Seitenkonfiguration, und dafür startet der Adapter neu (siehe [PageConfig – Übersicht](PageConfig#speichern)).
 
 Inhalt:
 - [Pageitem-Konfiguration](#1-pageitem-konfiguration)
@@ -167,7 +167,7 @@ Ein einzelnes Pageitem lässt sich als Datei sichern und auf einer anderen Fläc
 - **Zwischen den Karten ist der Tausch frei:** Menü-, Thermostat- und Mediaplayer-Seite nehmen gegenseitig ihre Items an. Ob das Item zur Karte passt, zeigt erst die [Prüfung beim Übernehmen](#8-die-prüfung-beim-übernehmen). Einen Hinweis auf fehlende Felder wie beim Bildschirmschoner gibt es hier nicht.
 - **Ein Screensaver-Item lässt sich hier nicht einlesen**, es hat andere Felder und [seinen eigenen Export](screensaver#item-exportieren-und-importieren).
 - **Überschreiben:** Liegt auf der Fläche schon ein Item oder ist im Dialog etwas eingetragen, kommt vorher die Rückfrage **Item wirklich überschreiben?** — *Das Item in diesem Dialog wird durch das Item aus der Datei ersetzt. Gespeichert wird es erst, wenn der Dialog übernommen wird.* — mit **Abbrechen** und **Überschreiben**. Auf einer freien Fläche wird sofort eingelesen.
-- **Der Import füllt nur den Dialog.** Auf die Fläche kommt das Item mit **Übernehmen**, wirksam wird es mit **Speichern** im Tab PageConfig. **Abbrechen** verwirft es.
+- **Der Import füllt nur den Dialog.** Auf die Fläche kommt das Item mit **Übernehmen**, wirksam wird es mit **Speichern** im Tab Seitenkonfiguration. **Abbrechen** verwirft es.
 - In den Einstellungen eines Platzes der [Geräteseite](deviceDetails) gibt es die beiden Knöpfe nicht.
 
 Lässt sich eine Datei nicht einlesen, bleibt der Dialog unverändert und nennt oben den Grund:
@@ -346,7 +346,7 @@ Sind schon vorher Datenpunkte als fehlend oder doppelt erkannt oder passt die Ro
 
 > **Ein fehlendes Objekt ist etwas anderes als ein fehlender Datenpunkt.** Steht unter dem Kanalfeld *Objekt nicht in ioBroker gefunden*, sperrt der Dialog alle Felder außer der ID, und der Knopf heißt zwar **Details…**, bleibt aber **grau und ohne Funktion** (er ist derselbe Knopf wie *Übernehmen* und braucht einen existierenden Kanal). Der einzige Weg aus diesem Zustand ist, die ID richtigzustellen — oder **Abbrechen**.
 
-> **Läuft der Adapter nicht**, ist keine Prüfung möglich; der Dialog übernimmt dann ohne sie. Dass ein Item ohne Beanstandung durchgeht, heißt bei gestopptem Adapter also nichts. Im Tab PageConfig ist der Editor bei gestopptem Adapter ohnehin ausgegraut (siehe [PageConfig – Übersicht](PageConfig)).
+> **Läuft der Adapter nicht**, ist keine Prüfung möglich; der Dialog übernimmt dann ohne sie. Dass ein Item ohne Beanstandung durchgeht, heißt bei gestopptem Adapter also nichts. Im Tab Seitenkonfiguration ist der Editor bei gestopptem Adapter ohnehin ausgegraut (siehe [PageConfig – Übersicht](PageConfig)).
 
 ## Fallstricke
 

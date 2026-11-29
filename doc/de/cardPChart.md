@@ -2,11 +2,11 @@
 
 Die Seite `cardPChart` zeigt bis zu fünf Werte als Kreisdiagramm mit Legende (die Legende der HMI 6.0.5 hat fünf Zeilen). Die Prozentwerte rechnet das Panel selbst, Überschrift und Legende erscheinen in der Schriftfarbe des Panels. Voraussetzung ist die TFT-Version 6.0.5 (EU-Panel).
 
-Eine Kreisdiagramm-Seite wird im Tab `PageConfig` als Seite mit dem Typ `Kreisdiagramm` angelegt: alles im Editor einstellen, Navigation im Panel-Bereich zuweisen. Ein Skript ist nicht nötig; einen Seitentyp im Konfig-Script gibt es für diese Karte nicht.
+Eine Kreisdiagramm-Seite wird im Tab `Seitenkonfiguration` als Seite mit dem Typ `Kreisdiagramm` angelegt: alles im Editor einstellen, Navigation im Panel-Bereich zuweisen. Ein Skript ist nicht nötig; einen Seitentyp im Konfig-Script gibt es für diese Karte nicht.
 
 ## Anlegen im Tab `PageConfig`
 
-Im Tab `PageConfig` links auf das PLUS klicken, als Typ `Kreisdiagramm` wählen und einen eindeutigen Seitennamen vergeben (`uniqueName`, darf im gesamten Panel nur einmal vorkommen). Der Editor zeigt dann:
+Im Tab `Seitenkonfiguration` links auf das PLUS klicken, als Typ `Kreisdiagramm` wählen und einen eindeutigen Seitennamen vergeben (`uniqueName`, darf im gesamten Panel nur einmal vorkommen). Der Editor zeigt dann:
 
 1. **Überschrift** der Seite.
 2. **Legende**: was neben dem Namen jeder Scheibe steht – nur der Name, Name und Wert, Name und Prozent oder Name, Wert und Prozent (Vorgabe).

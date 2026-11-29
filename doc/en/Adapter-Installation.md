@@ -90,7 +90,7 @@ Every sub-step can be followed in the instance **log**. Once it is done, the pan
 | Message *no download confirmation from Tasmota after the Berry install* | Tasmota did not fetch the file — check internet access and, with a protected WebUI, the stored password, then repeat step 3. |
 | Message *TFT firmware version could not be determined online* | The **adapter** itself cannot reach the version list (internet or proxy on the ioBroker host). |
 | The adapter cannot reach the Tasmota interface | Enable **use the Tasmota WebUI password** in the *MQTT server settings* tab and store the password. |
-| You want a test build of the TFT firmware | The *Global settings* tab has the **beta TFT** switch. For testing only, leave it off in normal operation. |
+| You want a test build of the TFT firmware | The *Global Settings* tab has the **beta TFT** switch. For testing only, leave it off in normal operation. |
 | Versions in the *Maintain* tab stay at `???` | The panel is not answering over MQTT — check the connection, the topic and the power supply. After an adapter start it takes a moment for the values to arrive. |
 | A panel should be removed completely | The bin on the panel card removes the entry from the configuration. The device itself keeps its Tasmota settings — to really wipe it, use the factory reset in *tasmotaTools* (expert mode). |
 

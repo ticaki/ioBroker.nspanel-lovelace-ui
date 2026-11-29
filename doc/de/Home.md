@@ -30,7 +30,7 @@ Das **Konfigurationsskript** (ein JavaScript im ioBroker) gibt es weiterhin, es 
 
 ## Wenn etwas nicht geht
 
-- **Panel-Status und Diagnose:** der Tab *Maintain* in den Instanz-Einstellungen ([Maintain](Maintain)).
+- **Panel-Status und Diagnose:** der Tab *Wartung* in den Instanz-Einstellungen ([Wartung](Maintain)).
 - **Datenpunkte und Rollen:** die [Alias-Tabelle](ALIAS) zeigt, welche Rollen eine Karte erwartet.
 - **Fragen an die Community:** [ioBroker-Forum](https://forum.iobroker.net/topic/80055/alphatest-nspanel-lovelace-ui-v0-1-1).
 - **Fehler und Wünsche:** [GitHub Issues](https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/issues).

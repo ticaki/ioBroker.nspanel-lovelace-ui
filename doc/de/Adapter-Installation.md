@@ -73,7 +73,7 @@ Im **Log** der Instanz lässt sich jeder Teilschritt mitlesen. Ist alles durch, 
 
 ## 5. Nach der Initialisierung
 
-- Im Tab **Maintain** steht je Panel die installierte **Tasmota-Version**, die **TFT-Version** und die **Skriptversion**, jeweils mit einem Knopf zum Aktualisieren; *Skripte für alle Panels aktualisieren* macht das in einem Rutsch. Diese Knöpfe sind auch der Weg, den Berry-Treiber oder die TFT-Firmware später neu aufzuspielen.
+- Im Tab **Wartung** steht je Panel die installierte **Tasmota-Version**, die **TFT-Version** und die **Skriptversion**, jeweils mit einem Knopf zum Aktualisieren; *Skripte für alle Panels aktualisieren* macht das in einem Rutsch. Diese Knöpfe sind auch der Weg, den Berry-Treiber oder die TFT-Firmware später neu aufzuspielen.
 - Seiten anlegen — **im Admin** ([Standard Pages](Pages)). Alle Seitentypen haben dort einen Editor.
 - Den Bildschirmschoner einrichten: Screensaver – Admin.
 - Das Konfigurationsskript ist nur für **erfahrene Nutzer in besonderen Konstellationen** nötig; als Einstiegsbeispiel gibt es [example_sendTo_script_iobroker.ts](https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/blob/main/script/example_sendTo_script_iobroker.ts).
@@ -90,8 +90,8 @@ Im **Log** der Instanz lässt sich jeder Teilschritt mitlesen. Ist alles durch, 
 | Meldung *Keine Download-Bestätigung von Tasmota nach der Berry-Installation erhalten* | Tasmota hat die Datei nicht geholt — Internetzugang und, bei geschütztem WebUI, das hinterlegte Passwort prüfen, dann Schritt 3 wiederholen. |
 | Meldung *TFT-Firmware-Version konnte nicht online ermittelt werden* | Der **Adapter** selbst kommt nicht an die Versionsliste (Internet oder Proxy auf dem ioBroker-Host). |
 | Der Adapter kommt nicht an die Tasmota-Oberfläche | Im Tab *MQTT-Server Einstellungen* **Tasmota WebUI-Passwort verwenden** einschalten und das Passwort hinterlegen. |
-| TFT-Firmware soll eine Testversion sein | Im Tab *Global Settings* gibt es den Schalter für die **Beta-TFT**. Nur für Tests, im Normalbetrieb aus lassen. |
-| Versionen im Tab *Maintain* bleiben auf `???` | Das Panel antwortet nicht über MQTT — Verbindung, Topic und Stromversorgung prüfen. Nach einem Adapterstart dauert es einen Moment, bis die Werte da sind. |
+| TFT-Firmware soll eine Testversion sein | Im Tab *Globale Einstellungen* gibt es den Schalter für die **Beta-TFT**. Nur für Tests, im Normalbetrieb aus lassen. |
+| Versionen im Tab *Wartung* bleiben auf `???` | Das Panel antwortet nicht über MQTT — Verbindung, Topic und Stromversorgung prüfen. Nach einem Adapterstart dauert es einen Moment, bis die Werte da sind. |
 | Ein Panel soll ganz weg | Papierkorb auf der Panel-Karte entfernt den Eintrag aus der Konfiguration. Das Gerät selbst behält seine Tasmota-Einstellungen — soll es wirklich leer sein, hilft nur der Werksreset aus den *tasmotaTools* (Expertenmodus). |
 
 ## Fallstricke

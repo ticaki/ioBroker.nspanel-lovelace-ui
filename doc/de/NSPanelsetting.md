@@ -26,7 +26,7 @@ Inhalt:
 
 Der Tab ist sichtbar, sobald die MQTT-Angaben vollständig sind: ein Broker (eingebauter Server **oder** eine Broker-Adresse), ein Port und ein Login — beim externen Broker genügt statt Benutzer und Passwort auch eine zentrale Zugangsdaten-ID. Ein Panel muss dafür noch nicht existieren, denn hier entsteht das erste. Die Felder dazu stehen im Tab [MQTT-Server Einstellungen](General).
 
-Über dem Formular liegt der rote Link **Hilfe zur Adapterinstallation** (öffnet das Wiki in einem neuen Tab). Ist im Tab [Global Settings](globelSettings) die Beta-TFT eingeschaltet, steht hier zusätzlich die Warnung *Beta-Version in Verwendung*.
+Über dem Formular liegt der rote Link **Hilfe zur Adapterinstallation** (öffnet das Wiki in einem neuen Tab). Ist im Tab [Globale Einstellungen](globelSettings) die Beta-TFT eingeschaltet, steht hier zusätzlich die Warnung *Beta-Version in Verwendung*.
 
 ## 2. Panel anlegen oder aktualisieren
 
@@ -79,7 +79,7 @@ Der Haken (`native.panels[].noScript`) stellt das Panel auf **Admin-Betrieb**: E
 | **Panel-Skripte werden abgewiesen** | Schickt ein Skript eine Konfiguration für dieses Topic, speichert der Adapter sie nicht und lädt das Panel nicht neu. Er schreibt einen Fehler ins Log und schickt ihn an den Absender zurück: das Skript im JavaScript-Adapter deaktivieren oder löschen, sonst sendet es bei jedem Start erneut. Das **globale Skript** ist nie betroffen; es gilt weiter und wird bei Änderungen sogar in die laufenden Panels nachgeladen. Alte Skripte, die das vollständige Kommando-Topic (`<Topic>.cmnd.CustomSend`) senden, erkennt der Adapter dabei mit. |
 | **Gespeicherte Skript-Konfiguration bleibt liegen** | Die zuletzt gespeicherte Konfiguration des Panels wird beim Adapterstart nicht mehr benutzt — auch nicht als Nebenlieferant für die Seiten der anderen Panels. Gelöscht wird sie nicht: Wer den Haken entfernt, hat sie wieder. |
 | **Aufbau aus leerer Vorlage** | Statt der Platzhalter-Startseite („Die Leere") startet der Adapter mit einer leeren Seitenliste und nimmt die Seiten aus dem Admin; fehlt eine Startseite, ergänzt er seine eigene und schreibt eine Info ins Log. |
-| **Keine Versionsprüfung, kein Update-Angebot** | Im Tab [Maintain](Maintain) steht bei *Skriptversion* **Skript deaktiviert**, der Knopf *SCRIPT UPDATE* wird nicht angezeigt, und *Skripte für alle Panels aktualisieren* lässt das Panel aus. Ein Auftrag, das Panel-Skript zu erzeugen, wird mit Meldung abgelehnt; bei der Initialisierung legt der Adapter nur noch das globale Skript an. Im Tab [Panelinfo](Panelinfo) zeigt der Skriptname ebenfalls *Skript deaktiviert*. |
+| **Keine Versionsprüfung, kein Update-Angebot** | Im Tab [Wartung](Maintain) steht bei *Skriptversion* **Skript deaktiviert**, der Knopf *SCRIPT UPDATE* wird nicht angezeigt, und *Skripte für alle Panels aktualisieren* lässt das Panel aus. Ein Auftrag, das Panel-Skript zu erzeugen, wird mit Meldung abgelehnt; bei der Initialisierung legt der Adapter nur noch das globale Skript an. Im Tab [Panelinfo](Panelinfo) zeigt der Skriptname ebenfalls *Skript deaktiviert*. |
 | **Übernahme gesperrt** | Bei gesetztem Haken lehnt der Adapter *Skript in Admin übernehmen* ab: Haken entfernen, konvertieren, danach wieder setzen. |
 | **Hardware-Taster brauchen den Admin** | Ohne Skript gibt es niemanden, der für einen Taster entscheiden könnte. Steht seine Aktion auf *hier nicht konfiguriert*, hat die Taste keine Funktion; der Dialog weist darauf hin. |
 

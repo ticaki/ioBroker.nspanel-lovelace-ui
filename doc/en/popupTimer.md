@@ -33,7 +33,7 @@ Two words come up again and again on this page:
 | Term | Meaning |
 |---|---|
 | **Channel** | An object in ioBroker that bundles states belonging together. Its **role** (`common.role`) tells the adapter what it is – for a timer `level.timer`. Usually you create an alias for it, see [alias table](ALIAS#leveltimer). |
-| **Page item** | An entry on a page of the panel, created in the PageConfig tab through the [Pageitem Configuration](PageConfig-Dialoge#1-pageitem-configuration). |
+| **Page item** | An entry on a page of the panel, created in the Page configuration tab through the [Pageitem Configuration](PageConfig-Dialoge#1-pageitem-configuration). |
 
 ## Which kind do I need?
 
@@ -58,7 +58,7 @@ Timers and alarms of an Echo device (alexa2 adapter) need no channel; they have 
 
    ![The Objects tab with the channel 0_userdata.0.Eieruhr (here with the German name) of the type channel and the role level.timer, without states below it](../Pictures/popupTimer/timer-08-eieruhr-kanal.png)
 
-2. **Create a page item.** In the **PageConfig** tab open a page with page items (e.g. a cardEntities or cardGrid) and click on a free place. – *Result: the Pageitem Configuration is open.*
+2. **Create a page item.** In the **Page configuration** tab open a page with page items (e.g. a cardEntities or cardGrid) and click on a free place. – *Result: the Pageitem Configuration is open.*
 3. **Choose the channel.** **Kind of item** stays at **Standard**. In the field **ioBroker Channel** choose the channel `0_userdata.0.EggTimer`. – *Result: next to the title it says `(level.timer)`, below the field "ok (role=level.timer)".*
 
    That the channel has no states is not an error here: no state of `level.timer` is mandatory, so there is no warning sign at the field and the button at the bottom reads **Apply** (see [check marks](PageConfig-Dialoge#the-iobroker-channel-and-its-check-marks)).
@@ -224,7 +224,7 @@ Instead of a channel, a timer item can show the timers of an **Echo device** –
 
 Requirement: the alexa2 adapter is running, and in its instance the option **Automatically query activity on device interaction** is switched on (why: see [Requirements](#requirements)).
 
-1. In the **PageConfig** tab open a page with page items and click on a free place. – *Result: the Pageitem Configuration is open.*
+1. In the **Page configuration** tab open a page with page items and click on a free place. – *Result: the Pageitem Configuration is open.*
 2. At the top, at **Kind of item**, choose **Alexa timer**. – *Result: instead of the channel field there are **alexa2 instance** and **Echo device**.*
 3. Choose the **alexa2 instance** and the **Echo device**. Only devices that can do timers are offered. – *Result: without a warning below, everything is ready.*
 4. Enter a **Name** (optional), e.g. *Kitchen*. – *Result: that is the name of the entry; without a name *Timer*.*

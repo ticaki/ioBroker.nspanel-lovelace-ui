@@ -1,6 +1,6 @@
 # Migration – vom Konfigurationsskript in den Admin
 
-Diese Seite beschreibt den Weg von einem bestehenden Konfigurationsskript in den Admin. Sie ist die einzige Seite der Doku, die das Skript noch erwähnt: Alles andere beschreibt den Admin als den Weg, auf dem Panels eingerichtet werden. Drei Dinge gehören dazu — der Knopf **Skript in Admin übernehmen** im Tab `Maintain`, die automatische Übernahme der alten Tabs *Page Power* und *Page Chart* beim Adapterstart und der Haken **Panel benutzt kein Skript**, mit dem ein übernommenes Panel das Skript endgültig los wird.
+Diese Seite beschreibt den Weg von einem bestehenden Konfigurationsskript in den Admin. Sie ist die einzige Seite der Doku, die das Skript noch erwähnt: Alles andere beschreibt den Admin als den Weg, auf dem Panels eingerichtet werden. Drei Dinge gehören dazu — der Knopf **Skript in Admin übernehmen** im Tab `Wartung`, die automatische Übernahme der alten Tabs *Page Power* und *Page Chart* beim Adapterstart und der Haken **Panel benutzt kein Skript**, mit dem ein übernommenes Panel das Skript endgültig los wird.
 
 Inhalt:
 - [Voraussetzungen](#1-voraussetzungen)
@@ -32,9 +32,9 @@ Das Skript-Objekt selbst muss nicht mehr existieren. Fehlt es, legt der Adapter 
 
 ## 2. Der Knopf „Skript in Admin übernehmen"
 
-Tab `Maintain`, in jeder Panel-Kachel in der Zeile **Skriptversion** neben **SCRIPT UPDATE**.
+Tab `Wartung`, in jeder Panel-Kachel in der Zeile **Skriptversion** neben **SCRIPT UPDATE**.
 
-<img alt="Panel-Kachel im Tab Maintain mit dem Knopf Skript in Admin übernehmen" src="../Pictures/Migration/migration-01-maintain-knopf.png" width="100%"/>
+<img alt="Panel-Kachel im Tab Wartung mit dem Knopf Skript in Admin übernehmen" src="../Pictures/Migration/migration-01-maintain-knopf.png" width="100%"/>
 
 | Zustand | Bedeutung |
 |---|---|
@@ -68,7 +68,7 @@ Unten liegen **Übernehmen** und der Knopf zum Schließen. Ist nichts zu überne
 
 | Seitentyp im Skript | Was der Adapter macht |
 |---|---|
-| `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule`, `cardThermo`, `cardThermo2`, `cardMedia` | **Neuer Admin-Eintrag** im Tab `PageConfig`, mit allen Items und der Navigation des Panels. |
+| `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule`, `cardThermo`, `cardThermo2`, `cardMedia` | **Neuer Admin-Eintrag** im Tab `Seitenkonfiguration`, mit allen Items und der Navigation des Panels. |
 | `cardPower`, `cardChart`, `cardLChart` | **Kein neuer Eintrag.** Diese Seiten gibt es nur im Admin (`cardPower`, `cardChart`). Der Adapter sucht den vorhandenen Eintrag, hängt die Navigation des Panels an ihn und entfernt die Seite aus dem Skript. Findet er keinen Eintrag, bleibt die Seite im Skript (*Für diese Skript-Seite wurde kein passender Admin-Eintrag gefunden*). Hat der Eintrag schon eine eigene Navigation im Admin, ist der Verweis im Skript tot und wird nur entfernt. |
 | `cardQR`, `cardAlarm`, `cardUnlock` | Werden ausschließlich im Admin konfiguriert (`PageQR`, `PageAlarm`): Der Verweis wird nur aus dem Skript entfernt. |
 | alles andere, `globalLink`, Seiten ohne `type` (native Seiten) | Bleiben im Skript, mit Grund in **Probleme und Hinweise**. |
@@ -134,7 +134,7 @@ Nach der Änderung startet der JavaScript-Adapter das Skript neu; es sendet dann
 
 <img alt="Bericht nach der Übernahme mit Backup und Hinweis auf das Neuladen" src="../Pictures/Migration/migration-03-bericht.png" width="100%"/>
 
-Nach dem Neuladen stehen die Seiten im Tab `PageConfig` (Menü-Seiten siehe `pageMenu`, Thermostatseiten siehe `cardThermo2`), der Screensaver im Tab `Screensaver` und die Buttons in der Panel-Kachel unter `NSPanelsetting`.
+Nach dem Neuladen stehen die Seiten im Tab `Seitenkonfiguration` (Menü-Seiten siehe `pageMenu`, Thermostatseiten siehe `cardThermo2`), der Screensaver im Tab `Screensaver` und die Buttons in der Panel-Kachel unter `NSPanelsetting`.
 
 Ein erneuter Klick zeigt *Nichts zu übernehmen* — es sei denn, es bleiben Seiten übrig, die der Admin nicht abbilden kann; die stehen weiterhin unter **Probleme und Hinweise** und bleiben im Skript.
 
@@ -158,7 +158,7 @@ Die Tabellen hinter den alten Tabs *Page Power* und *Page Chart* gibt es nicht m
 
 **Wann.** Beim Start, in demselben Durchgang, der auch andere alte Felder der Instanz-Konfiguration aufräumt, und nur solange das Feld überhaupt noch existiert: zuerst *Page Chart*, dann *Page Power*. Danach löscht der Adapter die Tabelle, schreibt die Instanz-Konfiguration, meldet *Updated configuration … to the latest version. Restart adapter!* und wird vom js-controller neu gestartet. Beim nächsten Start ist nichts mehr zu tun.
 
-**Was dabei entsteht.** Je Zeile ein Eintrag im Tab `PageConfig` — Seitentyp **Leistung** (`cardPower`) bzw. **Diagramm** (`cardChart`, Säulen- oder Liniendiagramm). Alle Felder der Zeile wandern mit; Felder vom falschen Typ fallen auf die Vorgaben des Adapters zurück, genau wie die alte Tabelle sie gelesen hat. Zeilen ohne Namen werden übersprungen, bereits übernommene Zeilen erkennt der Adapter und lässt sie in Ruhe.
+**Was dabei entsteht.** Je Zeile ein Eintrag im Tab `Seitenkonfiguration` — Seitentyp **Leistung** (`cardPower`) bzw. **Diagramm** (`cardChart`, Säulen- oder Liniendiagramm). Alle Felder der Zeile wandern mit; Felder vom falschen Typ fallen auf die Vorgaben des Adapters zurück, genau wie die alte Tabelle sie gelesen hat. Zeilen ohne Namen werden übersprungen, bereits übernommene Zeilen erkennt der Adapter und lässt sie in Ruhe.
 
 | Fall | Verhalten |
 |---|---|
@@ -183,7 +183,7 @@ Der Haken sitzt in der Panel-Kachel unter `NSPanelsetting`, unter dem Modell:
 | Wirkung | Im Detail |
 |---|---|
 | Gesendete Panel-Skripte werden abgewiesen | Schickt ein Skript trotzdem eine Konfiguration für dieses Panel, speichert der Adapter sie nicht und lädt das Panel nicht neu. Er schreibt einen Fehler ins Log und schickt ihn an den Absender zurück: das Skript im JavaScript-Adapter deaktivieren oder löschen, sonst sendet es bei jedem Start erneut. Das **globale Skript** ist nie betroffen. |
-| Keine Skriptversionsprüfung, kein Update-Angebot | Im Tab `Maintain` steht bei **Skriptversion** *Skript deaktiviert*; der Knopf **SCRIPT UPDATE** verschwindet, und das Panel zählt nicht mehr zu **Skripte für alle Panels aktualisieren**. Ein Auftrag zum Erzeugen des Skripts wird mit Meldung abgelehnt. |
+| Keine Skriptversionsprüfung, kein Update-Angebot | Im Tab `Wartung` steht bei **Skriptversion** *Skript deaktiviert*; der Knopf **SCRIPT UPDATE** verschwindet, und das Panel zählt nicht mehr zu **Skripte für alle Panels aktualisieren**. Ein Auftrag zum Erzeugen des Skripts wird mit Meldung abgelehnt. |
 | Aufbau nur aus Admin + globalem Skript | Die zuletzt gespeicherte Skript-Konfiguration des Panels wird beim Adapterstart nicht mehr benutzt, auch nicht als Nebenlieferant für andere Panels. Fehlt eine Startseite, legt der Adapter still eine an, ohne die sonst übliche Log-Meldung. |
 | Die Übernahme ist gesperrt | Bei gesetztem Haken lehnt der Adapter **Skript in Admin übernehmen** ab. |
 

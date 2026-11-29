@@ -1,6 +1,6 @@
 # Page Thermo (classic) – configuration in the admin
 
-The classic thermostat page `cardThermo` shows **one** thermostat: on the left the actual temperature and the humidity, in the middle the set point with the − and + keys, below it a bar with **eight** slots for mode icons and status displays. It is created in the tab **PageConfig**, page type **Thermostat (classic)**.
+The classic thermostat page `cardThermo` shows **one** thermostat: on the left the actual temperature and the humidity, in the middle the set point with the − and + keys, below it a bar with **eight** slots for mode icons and status displays. It is created in the tab **Page configuration**, page type **Thermostat (classic)**.
 
 Only the **Headline**, the **Thermostat channel**, the **Unit** and the limits of the set temperature are configured. Everything else is derived by the adapter from the states it finds below the channel – the editor says so itself: *"Classic thermostat page: one alias channel with the role thermostat or airCondition. The adapter reads the actual, set and humidity states below the channel; the buttons at the bottom are not configured but derived from the states it finds there (mode, boost, window open, ...)."*
 
@@ -19,7 +19,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. In the list **Pages** on the left click the PLUS, choose the type **Thermostat (classic)** and enter a **Unique ID** (the page name the navigation refers to).
 3. The new page appears in the list; the editor opens on the right. A new page has no channel yet – without a channel the adapter builds an empty card and writes the reason as an error into the log of the instance.
 
@@ -55,7 +55,7 @@ In short: `cardThermo` is the quick card for **one** thermostat whose alias brin
 
 The labels of the value lines on the panel are fixed: *Temperature* above the actual temperature, *Humidity* above the humidity. The actual temperature shows one decimal place, the humidity none.
 
-**Start page (main)**, **Hidden**, **Screensaver behavior** and the navigation targets are on the right in the column **Navigation/Panel** – described under [PageConfig](PageConfig#panel-assignment-and-navigation) and [page details](PageConfig#page-details). Paging settings do not appear there for this card; they belong to the menu, Thermo2 and media pages only.
+**Start page (main)**, **Hidden**, **Screensaver behavior** and the navigation targets are on the right in the column **Navigation/Panel** – described under [Page configuration](PageConfig#panel-assignment-and-navigation) and [page details](PageConfig#page-details). Paging settings do not appear there for this card; they belong to the menu, Thermo2 and media pages only.
 
 ## 4. Minimum, maximum, step
 

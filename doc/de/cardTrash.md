@@ -2,7 +2,7 @@
 
 Die Abfall-Seite zeigt die nächsten **Müllabfuhr-Termine**: je Zeile ein farbiges Symbol, der Name der Abfallart und wann abgeholt wird — „Heute", „morgen", der Wochentag oder das Datum. Die Termine kommen aus einem Datenpunkt des **ical-Adapters** oder aus einer hochgeladenen **`.ics`-Datei**.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **Abfall**. Der Adapter baut daraus **keine eigene Kartenart**, sondern eine gewöhnliche Listenseite (siehe [Abschnitt 2](#2-was-der-adapter-aus-dem-eintrag-baut)).
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Abfall**. Der Adapter baut daraus **keine eigene Kartenart**, sondern eine gewöhnliche Listenseite (siehe [Abschnitt 2](#2-was-der-adapter-aus-dem-eintrag-baut)).
 
 Inhalt:
 - [Seite anlegen](#1-seite-anlegen)
@@ -23,7 +23,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als **Seitentyp** den Eintrag **Abfall** wählen, unter **Neue Seite** einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste **Seiten**, rechts öffnet sich der Editor.
 
@@ -181,7 +181,7 @@ Ist die Abholung vorbei, verschwindet der Termin zu dieser Zeit von der Seite, a
 
 ## 10. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
+Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Screensavers* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
 
 Unten **Speichern** bzw. **Speichern und schließen**. Die Instanz startet danach neu und baut die Seite auf.
 
@@ -219,7 +219,7 @@ Die Templates `text.trash.next` und `text.trash.afterNext` zeigen den nächsten 
 - **„Auswahl übernehmen" füllt die Seite neu.** Belegte Plätze bekommen Abfallart und Standardsymbol, die übrigen werden geleert, die optionalen Namen verschwinden in allen sechs Blöcken; nur die Farben bleiben. Übernommen wird in der Anklick-Reihenfolge.
 - **Alle sechs Abfallarten wirken, auch bei vier Terminzeilen.** Die Blöcke 5 und 6 sind nicht wirkungslos; ein Treffer dort belegt einen der vier Plätze.
 - **Die Objektauswahl filtert hart auf `ical.`.** Jede andere Quelle (Skript, `0_userdata`) ist nur durch Eintippen der ID zu erreichen.
-- **Der Datenpunkt muss `_date` und `event` liefern.** Fehlt `_date` — etwa weil der Datenpunkt nur `date` kennt —, greift der Filter auf vergangene Termine nicht und am Panel steht `01.01.1970`.
+- **Der Datenpunkt muss `_date` und `event` liefern.** Fehlt `_date` — etwa weil der Datenpunkt nur `date` kennt —, gilt der Termin als vergangen und erscheint nicht.
 - **Beim State-Weg wird nicht sortiert.** Liefert der ical-Adapter die Tabelle unsortiert, stehen die Zeilen auch am Panel in dieser Reihenfolge. Nur der Datei-Weg sortiert nach Datum.
 - **Abholuhrzeit und Termine als Datenpunkte fehlen im Editor.** Beide gibt es nur beim Importtyp *Import über .ics-Datei*. Beim Datenpunkt des iCal-Adapters sind sie ausgeblendet und ohne Wirkung; gespeicherte Werte bleiben erhalten und gelten nach dem Zurückschalten wieder.
 - **Das Feld „.ics-Datei inkl. Pfad" meint den Dateibereich der Instanz**, nicht das Dateisystem des Servers. Eine Datei desselben Namens wird beim Hochladen überschrieben.

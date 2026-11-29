@@ -38,7 +38,7 @@ Die Datei ist eine JSON-Datei. Ihr Kopf hält eine Formatkennung, die Formatvers
 
 Die Dialogtexte der drei Teile lauten *Dem Panel zugewiesene Seiten mit ihrer Navigation*, *Screensaver des Panels mit seinen Benachrichtigungen* und *Hardware-Tasten und Panel-Einstellungen (Datenpunkte `cmd.*`); bei „Komplett überschreiben" zusätzlich die Navigations-Overrides*.
 
-Nicht in der Datei stehen: die Kommandodatenpunkte des Panels (Buzzer, Relais, Popups, Seitensprünge), die Texte der Screensaver-Benachrichtigungen aus den Datenpunkten und — wichtig — **alles, was aus einem Skript kommt**. Export und Import betreffen ausschließlich die Seiten aus dem Tab [PageConfig](PageConfig) und den Screensaver aus dem Tab [Screensaver](screensaver). Seiten des Panel-Skripts und des globalen Skripts bleiben unberührt; sie spielen beim Import nur als Namensnachbarn eine Rolle (siehe [Abschnitt 8](#8-seiten-die-auch-in-einem-skript-vorkommen)).
+Nicht in der Datei stehen: die Kommandodatenpunkte des Panels (Buzzer, Relais, Popups, Seitensprünge), die Texte der Screensaver-Benachrichtigungen aus den Datenpunkten und — wichtig — **alles, was aus einem Skript kommt**. Export und Import betreffen ausschließlich die Seiten aus dem Tab [Seitenkonfiguration](PageConfig) und den Screensaver aus dem Tab [Screensaver](screensaver). Seiten des Panel-Skripts und des globalen Skripts bleiben unberührt; sie spielen beim Import nur als Namensnachbarn eine Rolle (siehe [Abschnitt 8](#8-seiten-die-auch-in-einem-skript-vorkommen)).
 
 ## 2. Exportieren
 

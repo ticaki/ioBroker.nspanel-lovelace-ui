@@ -31,10 +31,10 @@ Inhalt:
 ## 1. Bildschirmschoner anlegen
 
 1. Instanz-Einstellungen öffnen → Tab **Screensaver**.
-2. Links im Feld **Neuer Bildschirmschoner** einen Namen eintippen und auf **+** klicken (oder Eingabetaste). Der Name muss eindeutig sein – sonst meldet das Feld *Ein Bildschirmschoner mit diesem Namen existiert bereits* und der Knopf bleibt gesperrt. Der Name dient nur der Liste und dem Log.
+2. Links im Feld **Neuer Screensaver** einen Namen eintippen und auf **+** klicken (oder Eingabetaste). Der Name muss eindeutig sein – sonst meldet das Feld *Ein Screensaver mit diesem Namen existiert bereits* und der Knopf bleibt gesperrt. Der Name dient nur der Liste und dem Log.
 3. Der Eintrag erscheint in der Liste, rechts öffnet sich der Editor. Ein neuer Eintrag startet als Version **Standard** ohne Panel – die Plätze erscheinen erst, wenn ein Panel gewählt ist (siehe [Version und Panels](#3-version-und-panels)).
 
-Jede Zeile der Liste nennt unter dem Namen die Version und die zugeordneten Panels, bei keinem Panel *kein Panel*. Der Papierkorb am Listeneintrag erscheint beim Überfahren und löscht ihn mit Rückfrage. Unter der Liste stehen die **Panels ohne Eintrag (behalten den Bildschirmschoner des Skripts)**.
+Jede Zeile der Liste nennt unter dem Namen die Version und die zugeordneten Panels, bei keinem Panel *kein Panel*. Der Papierkorb am Listeneintrag erscheint beim Überfahren und löscht ihn mit Rückfrage. Unter der Liste stehen die **Panels ohne Eintrag (behalten den Screensaver des Skripts)**.
 
 ## 2. Der Editor im Überblick
 
@@ -73,7 +73,7 @@ Der Hinweis unter dem Panelbild erinnert daran, dass ein hier zugeordnetes Panel
 
 ![Panels](../Pictures/screensaverAdmin/admin-02-panels.png)
 
-- **Panels**: Die Liste zeigt alle Panels der Instanz (Tooltip mit Topic, IP und Modell). Das **Modell des ersten gewählten Panels** bestimmt, wie viele Plätze die Bereiche haben – `eu` und `us-l` im Querformat, `us-p` im Hochformat mit eigenem Layout. Haben die gewählten Panels verschiedene Modelle, sagt der Editor, für welches er zeichnet. Steht ein Panel in zwei Einträgen, gewinnt der erste in der Liste; der Editor und das Log warnen. Ohne Panel meldet der Editor *Kein Panel gewählt – dieser Bildschirmschoner wird nicht verwendet*.
+- **Panels**: Die Liste zeigt alle Panels der Instanz (Tooltip mit Topic, IP und Modell). Das **Modell des ersten gewählten Panels** bestimmt, wie viele Plätze die Bereiche haben – `eu` und `us-l` im Querformat, `us-p` im Hochformat mit eigenem Layout. Haben die gewählten Panels verschiedene Modelle, sagt der Editor, für welches er zeichnet. Steht ein Panel in zwei Einträgen, gewinnt der erste in der Liste; der Editor und das Log warnen. Ohne Panel meldet der Editor *Kein Panel gewählt – dieser Screensaver wird nicht verwendet*.
 - **Version wechseln**: Items, die in der neuen Version keinen Bereich mehr haben, bleiben erhalten und werden oben gemeldet – mit dem Knopf **Entfernen** lassen sie sich auf einmal löschen. Wer zurück zur alten Version wechselt, hat sie wieder.
 
 ![Versionswechsel](../Pictures/screensaverAdmin/admin-14-version-wechsel.png)
@@ -147,7 +147,7 @@ Dritte Möglichkeit *Farbe aus Datenpunkt*: ein State, dessen Wert die Farbe ist
 Ist der gewählte Datenpunkt die Position eines Rollladens, behandelt ihn der Dialog eigens. Als Position gilt eine **Zahl** mit der Rolle `level.blind` oder `value.blind` sowie eine Zahl unter einem Kanal oder Gerät mit der Rolle `blind` (dann nimmt der Dialog dessen `.ACTUAL` bzw. `.SET`). Eine Neigung (`tilt`) ist keine Position.
 
 - Ohne eigenes Symbol (auch **Symbol aus (false / 0)** ist leer) **folgt das Symbol der Position** – fünf Symbole von zu bis offen. Ein solches Item braucht darum kein Symbol, **Übernehmen** bleibt frei. Eigene Symbole oder eine Icon-Liste gelten unverändert weiter.
-- Der Wert steht in **%** ohne Nachkommastellen, solange **Einheit** und **Nachkommastellen** leer bleiben. Ob 0 % „geschlossen“ oder „offen“ heißt, entscheidet die **Rollladensteuerung** in den [Global Settings](globelSettings).
+- Der Wert steht in **%** ohne Nachkommastellen, solange **Einheit** und **Nachkommastellen** leer bleiben. Ob 0 % „geschlossen“ oder „offen“ heißt, entscheidet die **Rollladensteuerung** in den [Globalen Einstellungen](globelSettings).
 - Ein Tipp öffnet **kein** Popup und bewegt den Rollladen nie. Auf einem Indikator läuft nur die eingestellte **Aktion beim Drücken**.
 - Unter den Feldern steht dazu der Hinweis *Rollladen: Ohne eigenes Symbol zeigt das Symbol die Position (5 Symbole von zu bis offen); unten und links steht die Position in %. Ein Tipp auf einen Indikator führt nur die gewählte Aktion aus und bewegt den Rollladen nie.* – mit eigenen Symbolen endet er stattdessen mit *Ohne Symbole zeigt das Symbol die Position.*
 
@@ -507,7 +507,7 @@ javascript.0.timer.global.*.targetTs
 
 Das Feld **Pageitem** listet die Timer-Items auf den Seiten der Panels dieses Bildschirmschoners, als *Seite - Name des Items* (bei gleichen Namen auf einer Seite mit der Platznummer dahinter). Angeboten werden nur Items, die wirklich herunterzählen: interne Timer und externe Timer mit `STATUS`. Wecker, reine Zeitanzeigen und Items mit dem Häkchen **Timer aus dem Screensaver verwenden** fehlen in der Liste. Das gewählte Item arbeitet auch, wenn seine Seite nie geöffnet wurde.
 
-- *Einige Timer sind erst auswählbar, nachdem eine Seite geändert und gespeichert wurde.* – ältere Items bekommen ihre interne Kennung erst beim nächsten Speichern im Tab PageConfig und erscheinen dann in der Liste.
+- *Einige Timer sind erst auswählbar, nachdem eine Seite geändert und gespeichert wurde.* – ältere Items bekommen ihre interne Kennung erst beim nächsten Speichern im Tab Seitenkonfiguration und erscheinen dann in der Liste.
 - Der Bezug bleibt beim Umsortieren und Umbenennen des Items bestehen. Ein Item lässt sich nicht auf eine andere Seite verschieben, nur kopieren – die Kopie ist ein neues Item und muss neu gewählt werden.
 - Wird das Item gelöscht, zeigt das Panel die Uhrzeit, das Log warnt einmal, und der Dialog meldet *Das gewählte Item gibt es nicht mehr oder es passt nicht mehr. Am Panel bleibt die Uhrzeit, bis ein anderes gewählt wird.*
 - Gibt es kein passendes Item, steht dort *Kein passendes Pageitem auf den Seiten der Panels dieses Screensavers.*
@@ -589,13 +589,13 @@ Der Knopf **Optionen** unter dem Panelbild öffnet zwei Einstellungen (bis 2.0.2
 | Feld | Wirkung |
 |---|---|
 | **Rotationszeit (s)** | Takt, in dem das Panel die Fenster eines Bereichs mit mehr Items als Plätzen weiterblättert. `0` = aus; Werte von 1 und 2 Sekunden behandelt der Adapter als 3 Sekunden. |
-| **Wischgesten auf dem Bildschirmschoner** | Eine Geste auf dem Bildschirmschoner schreibt ihre Kennzahl in `panels.<Panel>.buttons.screensaverGesture`: `2` = Verlassen (bExit), `3` = nach oben, `4` = nach unten, `5` = nach links, `6` = nach rechts. |
+| **Wischgesten auf dem Screensaver** | Eine Geste auf dem Bildschirmschoner schreibt ihre Kennzahl in `panels.<Panel>.buttons.screensaverGesture`: `2` = Verlassen (bExit), `3` = nach oben, `4` = nach unten, `5` = nach links, `6` = nach rechts. |
 
 Die Gesten-Kennzahl kommt nur an, wenn zusätzlich der State `panels.<Panel>.cmd.screenSaver.doubleClick` des Panels an ist (Vorgabe: an). Ist er aus, setzt der Adapter `buttons.screensaverGesture` beim Start auf `0` (`inactive`) und schreibt danach nichts mehr hinein.
 
 ## 13. Benachrichtigungen
 
-Der Knopf **Benachrichtigungen** unter dem Panelbild (bis 2.0.2 die Glocke im Bild) öffnet sie: zwei Zeilen, die sich über den Bildschirmschoner legen, solange ein Datenpunkt „an“ ist. Alle Bildschirmschoner teilen sich eine gemeinsame Liste; das Häkchen **Auf diesem Bildschirmschoner anzeigen** entscheidet, wo eine Benachrichtigung erscheint. Die Zahl am Knopf nennt, wie viele auf diesem Bildschirmschoner eingeschaltet sind. Der Knopf ist nur bei laufender Instanz bedienbar.
+Der Knopf **Benachrichtigungen** unter dem Panelbild (bis 2.0.2 die Glocke im Bild) öffnet sie: zwei Zeilen, die sich über den Bildschirmschoner legen, solange ein Datenpunkt „an“ ist. Alle Bildschirmschoner teilen sich eine gemeinsame Liste; das Häkchen **Auf diesem Screensaver anzeigen** entscheidet, wo eine Benachrichtigung erscheint. Die Zahl am Knopf nennt, wie viele auf diesem Bildschirmschoner eingeschaltet sind. Der Knopf ist nur bei laufender Instanz bedienbar.
 
 > Alles Weitere – Inhalt, Bedingungen, Priorität, Quittieren und Summer – steht auf der eigenen Seite [Screensaver-Notify](Screensaver-Notify).
 
@@ -641,7 +641,7 @@ Die Version **Kacheln** zeichnet den Bildschirmschoner als Raster von Flächen: 
 
 Diese Version braucht eine TFT, die die Seite `screensaver5` enthält. Die stabile TFT der Versionsliste – **5.1.1**, Modell `us-p`: **5.1.3** – hat sie nicht, die offizielle `nspanel-v6.0.7.HMI` ebenso wenig. Die **Beta 6.0.9** hat sie: Die Versionsliste nennt sie für alle drei Modelle, und der TFT-Server hält `nspanel-v6.0.9.tft`, `nspanel-us-l-v6.0.9.tft` und `nspanel-us-p-v6.0.9.tft` bereit. Mit dem Haken für die Beta führt das **TFT UPDATE** also auf eine TFT mit der Seite.
 
-- Das **TFT UPDATE** im Tab [Maintain](Maintain) lädt die Datei `nspanel[-modell]-v<version>.tft` vom TFT-Server; die Version kommt aus der Versionsliste, aus dem Haken *Beta-Firmware* oder aus der festgenagelten Version in den [Global Settings](globelSettings). Für die Kacheln muss die Beta eingeschaltet sein – ohne sie lädt das Update die stabile 5.1.1 bzw. 5.1.3 ohne die Seite.
+- Das **TFT UPDATE** im Tab [Wartung](Maintain) lädt die Datei `nspanel[-modell]-v<version>.tft` vom TFT-Server; die Version kommt aus der Versionsliste, aus dem Haken *Beta-Firmware* oder aus der festgenagelten Version in den [Globalen Einstellungen](globelSettings). Für die Kacheln muss die Beta eingeschaltet sein – ohne sie lädt das Update die stabile 5.1.1 bzw. 5.1.3 ohne die Seite.
 - Eine Seite `screensaver4` der offiziellen HMI 6.0.7 ist eine davon unabhängige Animation und hat mit dieser Version nichts zu tun.
 - Der Admin prüft die TFT **nicht**: Die Version lässt sich wählen, auch wenn das Panel die Seite nicht hat. Der Adapter schickt dann `pageType~screensaver5` an ein Panel, das die Seite nicht kennt – was es daraufhin anzeigt, ist nicht dokumentiert.
 - Die Projektdateien `nspanel[-modell]-v6.0.8.screensaver5.HMI` im Repository (`HMI/`, `HMI/us-l/`, `HMI/us-p/`) sind die Vorstufe: Gegenüber 6.0.7 meldet ein Indikator seinen Druck genau einmal, und auf `us-l`/`us-p` reagieren die Indikatoren der Version Advanced überhaupt erst (siehe [Indikatoren und Tasten](#8-indikatoren-und-tasten)). Eine veröffentlichte TFT 6.0.8 gibt es nicht; auf das Panel kommt das alles mit der 6.0.9.
@@ -763,7 +763,7 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 - **„Popup öffnen“ fehlt in der Auswahl:** Der Kanal oder das Gerät des Items hat keine Rolle, die zu einem Popup führt – oder das Item ist ein State ohne Kanal darüber. Welche Rollen gehen, steht unter [Popup öffnen](#popup-öffnen); ein Tor (`gate`) ist bewusst nicht dabei.
 - **Der lange Druck öffnet kein Popup, sondern wirkt wie ein Tipp:** Beim Start hat der Adapter zu dem Kanal kein Popup gefunden – das Log nennt den Grund. Oder im Skript ist zusätzlich eine Taste, ein Schalter oder eine Seite für den langen Druck gesetzt; die haben Vorrang.
 - **Der Indikator schreibt immer denselben Wert:** Die Liste der Aktion **Werte zum Umschalten** hat nur einen Eintrag – oder etwas anderes setzt den Datenpunkt laufend auf einen Wert, der nicht in der Liste steht; dann beginnt jeder Druck wieder beim ersten Eintrag.
-- **`buttons.screensaverGesture` bleibt leer:** Entweder ist **Wischgesten auf dem Bildschirmschoner** aus oder der State `cmd.screenSaver.doubleClick` des Panels.
+- **`buttons.screensaverGesture` bleibt leer:** Entweder ist **Wischgesten auf dem Screensaver** aus oder der State `cmd.screenSaver.doubleClick` des Panels.
 - **Nach „Rohdaten entfernen“ ist das Item leer:** Die Standardfelder kommen zurück, nicht die Inhalte des JSON – ein ursprünglich als Rohdaten angelegtes Item muss danach neu ausgefüllt werden. Vor dem Entfernen das JSON sichern.
 - **Das Panel zeigt die Uhrzeit statt des Timers:** Der An/Aus-Datenpunkt ist nicht wahr, der Daten-Datenpunkt ist leer oder enthält unbekannten Text, oder er steht auf 0, ohne dass der Timer seit dem Adapterstart gezählt hätte (bei einer Zahl ohne Zeiteinheit heißt 0 „kein Timer“). Bei der Quelle *Pageitem* gibt es das Item nicht mehr – das Log warnt einmal, der Uhrzeit-Dialog meldet es. Siehe [Timer statt Uhrzeit](#timer-statt-uhrzeit).
 - **Der Timer bleibt auf `0.0` in Rot:** Das ist der Alarm. Er endet erst, wenn der An/Aus-Datenpunkt falsch wird oder neue Daten in der Zukunft liegen; ein Tipp blendet nur die Uhrzeit ein, das rote Infoicon bleibt.

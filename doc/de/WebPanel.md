@@ -49,7 +49,7 @@ Die Startseite `http://<ioBroker-Host>:8090/` listet alle Panels mit Modell und 
 <img alt="Startseite der Web-Panels mit drei Panels" src="../Pictures/webPanel/webpanel-04-startseite.png"/>
 
 Bequemer geht es aus dem Admin: Der Knopf **Web-Panel in neuem Tab öffnen** steht in der Panel-Übersicht
-(Tab *Nspanel-Einstellungen*), im Tab [Maintain](Maintain) und in der [Panelinfo](Panelinfo). Ist eine PIN
+(Tab *Nspanel-Einstellungen*), im Tab [Wartung](Maintain) und in der [Panelinfo](Panelinfo). Ist eine PIN
 gesetzt, meldet dieser Knopf den Browser gleich mit an.
 
 > Alle Einstellungen dieses Tabs gelten erst nach dem **Speichern** — die Instanz startet dabei neu.
@@ -105,7 +105,7 @@ den **Papierkorb**; das geht nur, solange die Instanz läuft.
 
 <img alt="Panel-Übersicht mit zwei NSPanels und dem Web-Panel Tablet Küche" src="../Pictures/webPanel/webpanel-03-panelkarten.png" width="100%"/>
 
-**Seiten bekommt es wie jedes andere Panel:** Im Tab [PageConfig](PageConfig) taucht das Web-Panel in der
+**Seiten bekommt es wie jedes andere Panel:** Im Tab [Seitenkonfiguration](PageConfig) taucht das Web-Panel in der
 Panel-Auswahl auf, Seiten und Navigation werden genauso zugewiesen. Ein Konfigurationsskript ist
 **nicht nötig** — ohne Skript startet es mit der Admin-Konfiguration (ab der Version nach 1.7.0; in 1.7.0
 selbst brauchte auch ein Web-Panel noch ein Skript).

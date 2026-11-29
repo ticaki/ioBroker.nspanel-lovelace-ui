@@ -33,7 +33,7 @@ Ein Klick öffnet **Benachrichtigungen** – die gemeinsame Liste. Jede Zeile ze
 
 | Element | Bedeutung |
 |---|---|
-| **Auf diesem Bildschirmschoner anzeigen** | Das Häkchen schaltet die Benachrichtigung für den gerade geöffneten Bildschirmschoner ein. Ohne Häkchen bleibt sie in der Liste, geht aber an kein Panel. |
+| **Auf diesem Screensaver anzeigen** | Das Häkchen schaltet die Benachrichtigung für den gerade geöffneten Bildschirmschoner ein. Ohne Häkchen bleibt sie in der Liste, geht aber an kein Panel. |
 | Prioritäts-Chip | Die Prioritätszahl, siehe [Priorität](#4-priorität-welche-meldung-das-panel-zeigt). |
 | Beschriftung | Die **Beschreibung**, sonst Präfix + Überschrift + Einheit, sonst der Text, sonst der erste Datenpunkt. |
 | Zweite Zeile | Die Datenpunkte, bei Bedarf die Bedingung und „Quittieren (Gruppen-ID)“. |
@@ -152,7 +152,7 @@ Der Dialog arbeitet auf einer Kopie: Erst **Übernehmen** in der Liste schreibt 
 
 Auf dem Panel entsteht daraus eine Überschriftzeile (Symbol + Präfix + Wert/Text + Einheit) und darunter die Textzeile (Präfix + Text + Suffix) – auf dem Panel wie auf dem [Web-Panel](WebPanel).
 
-**Aus einem Skript übernehmen (ab 2.0.0).** [Maintain](Maintain) → **Skript in den Admin übernehmen** bringt die Benachrichtigungen des Panel-Skripts mit:
+**Aus einem Skript übernehmen (ab 2.0.0).** [Wartung](Maintain) → **Skript in den Admin übernehmen** bringt die Benachrichtigungen des Panel-Skripts mit:
 
 - Jede wird eine Zeile der gemeinsamen Liste, als **Beschreibung** trägt sie den Panelnamen mit laufender Nummer (*Wohnzimmer 1*, *Wohnzimmer 2* …), und sie ist für den neu angelegten Bildschirmschoner gleich angehakt.
 - Die Vorschau der Übernahme zählt sie mit („*n* Benachrichtigungen“), zusammen mit der Zahl der Screensaver-Items.

@@ -1,6 +1,6 @@
 # Page Thermo2 – configuration in the admin
 
-The thermostat page `cardThermo2` is created in the admin: tab **PageConfig**, page type **Thermostat (Thermo2)**. The editor draws the page the way the panel shows it – every spot of the card can be clicked and opens the matching settings. In the adapter the admin page runs through the same code as a page taken over from a script (`PageThermo2.getPage`), so the result on the panel is identical.
+The thermostat page `cardThermo2` is created in the admin: tab **Page configuration**, page type **Thermostat (Thermo2)**. The editor draws the page the way the panel shows it – every spot of the card can be clicked and opens the matching settings. In the adapter the admin page runs through the same code as a page taken over from a script (`PageThermo2.getPage`), so the result on the panel is identical.
 
 The page manages **several heat circuits**, shows three value lines per circuit (actual temperature, set temperature in the ring, humidity) plus a mode display, and takes **nine slots** for page items around the ring – four on the left, four on the right and one between − and +. Whoever only needs a single thermostat without own slots takes [Page Thermo (classic)](cardThermo).
 
@@ -31,7 +31,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. In the list **Pages** on the left click the PLUS, choose the type **Thermostat (Thermo2)** and enter a **Unique ID** (the page name the navigation refers to).
 3. The new page appears in the list; the editor opens on the right. A new page has no heat circuit yet – the editor says *"At least one heat circuit with a channel is required, otherwise the page shows nothing"* and offers the button **Heat circuit** (see [section 3](#3-heat-circuit-data-source-and-headline)).
 

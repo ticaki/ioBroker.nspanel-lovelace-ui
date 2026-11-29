@@ -2,7 +2,7 @@
 
 The power page shows a house in the middle and up to **six energy flows** around it — photovoltaics, grid, battery, heat pump, wallbox. Every flow has an icon, a value and an **animation** whose speed follows the power. The centre is the virtual distribution box: all flows meet there, and above and below the house icon sits one value of its own each.
 
-You create it in the **PageConfig** tab, page type **Power**. Several power pages are possible, and which panel a page appears on is set by the navigation assignment in the same tab — no configuration script is needed for that. Pages coming from the former table *Page Power* or from a script only reach this tab through the [Migration](Migration).
+You create it in the **Page configuration** tab, page type **Power**. Several power pages are possible, and which panel a page appears on is set by the navigation assignment in the same tab — no configuration script is needed for that. Pages coming from the former table *Page Power* or from a script only reach this tab through the [Migration](Migration).
 
 Contents:
 - [Creating the page](#1-creating-the-page)
@@ -18,7 +18,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left pick the page type **Power**, enter a name, press **+**.
 3. The page appears in the list and the editor opens on the right.
 

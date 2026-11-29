@@ -21,7 +21,7 @@ Inhalt:
 
 Der Tab erscheint erst, wenn die MQTT-Angaben vollständig sind — eigener Server oder Broker-IP, Port und Zugangsdaten (Benutzer und Passwort, bei einem fremden Broker alternativ die zentrale Credential-Id) — und **mindestens ein Panel** in der Tabelle unter [NSPanelsetting](NSPanelsetting) steht. Fehlt davon etwas, ist der Tab nicht sichtbar.
 
-![Der Tab Maintain mit der Karte eines verbundenen Panels](../Pictures/maintain/maintain-01-panelkarte.png)
+![Der Tab Wartung mit der Karte eines verbundenen Panels](../Pictures/maintain/maintain-01-panelkarte.png)
 
 Über den Karten liegen:
 
@@ -30,7 +30,7 @@ Der Tab erscheint erst, wenn die MQTT-Angaben vollständig sind — eigener Serv
 | **Dokumentation** | Öffnet diese Seite in einem neuen Tab. |
 | **Hilfe zur Adapterinstallation** (roter Text-Knopf) | Öffnet die Wiki-Seite [Adapter-Installation](Adapter-Installation) in einem neuen Tab. |
 | **Skripte für alle Panels aktualisieren** | Dasselbe wie *SCRIPT UPDATE*, aber für alle Panels, deren Skriptversion von der mitgelieferten Vorlage abweicht. Panels mit dem Haken **Panel benutzt kein Skript** werden ausgelassen. Der Knopf ist orange, solange es etwas zu tun gibt, und grau, wenn nichts ansteht, die Instanz nicht läuft oder gerade ein anderer Vorgang läuft. Schlägt das Update einzelner Panels fehl, läuft der Sammellauf über die übrigen weiter und nennt am Ende die betroffenen Panels in der roten Fehlerzeile (*Für diese Panels ist das Skript-Update fehlgeschlagen: …*). |
-| Hinweis **Beta-Version in Verwendung** | Erscheint, solange *Beta-Firmware* in den [Global Settings](globelSettings) eingeschaltet ist. |
+| Hinweis **Beta-Version in Verwendung** | Erscheint, solange *Beta-Firmware* in den [Globalen Einstellungen](globelSettings) eingeschaltet ist. |
 | Rote Fehlerzeile | Meldung des Adapters zum letzten Vorgang; lässt sich schließen. |
 
 Die Daten holt der Tab beim Öffnen, bei jeder Rückkehr in den Browser-Tab, nach jeder Aktion und etwa fünf Sekunden nach einer Änderung des Online-Status eines Panels beim Adapter ab. **Läuft die Instanz nicht**, gibt es keine Daten: Beim Öffnen bleibt der Tab leer und meldet, dass der Adapter nicht läuft; stirbt die Instanz bei geöffnetem Tab, werden die Karten grau und alle Bedienelemente gesperrt.
@@ -60,13 +60,13 @@ Drei Knöpfe, ein Muster: Jeder fragt vorher nach — bei Tasmota und TFT mit de
 
 Der Adapter liest die empfohlene Tasmota-Version aus der Versionsliste und schickt dem Panel über MQTT den OTA-Befehl auf `tasmota32-<SPRACHE>.bin` von `ota.tasmota.com`. Die Sprache ist die des Admin (Chinesisch fällt auf Englisch zurück). Das Panel lädt selbst und startet neu.
 
-Ist in den [Global Settings](globelSettings) die *Beta-Firmware* eingeschaltet, nimmt der Adapter den Eintrag `tasmota-beta` der Versionsliste — fehlt er, die stabile Version; auch das Versionsfeld der Karte vergleicht dann gegen die Beta.
+Ist in den [Globalen Einstellungen](globelSettings) die *Beta-Firmware* eingeschaltet, nimmt der Adapter den Eintrag `tasmota-beta` der Versionsliste — fehlt er, die stabile Version; auch das Versionsfeld der Karte vergleicht dann gegen die Beta.
 
 ### TFT UPDATE
 
-Der Adapter bestimmt die zum Hardwaremodell passende TFT-Datei (`nspanel[-modell]-v<version>.tft`), berücksichtigt dabei *Beta-Firmware* und eine festgenagelte Version aus den [Global Settings](globelSettings), und schickt dem Panel den Flash-Befehl. Das Panel lädt die Datei **selbst** vom TFT-Server (Internetzugang nötig) und startet neu; das dauert einige Minuten.
+Der Adapter bestimmt die zum Hardwaremodell passende TFT-Datei (`nspanel[-modell]-v<version>.tft`), berücksichtigt dabei *Beta-Firmware* und eine festgenagelte Version aus den [Globalen Einstellungen](globelSettings), und schickt dem Panel den Flash-Befehl. Das Panel lädt die Datei **selbst** vom TFT-Server (Internetzugang nötig) und startet neu; das dauert einige Minuten.
 
-Eine eigene, nicht vom TFT-Server stammende Firmware lässt sich im Tab [Developer](Developer) einspielen — der Adapter stellt die Datei dann selbst bereit.
+Eine eigene, nicht vom TFT-Server stammende Firmware lässt sich im Tab [Entwickler](Developer) einspielen — der Adapter stellt die Datei dann selbst bereit.
 
 ### BERRY UPDATE
 
@@ -74,7 +74,7 @@ Eine eigene, nicht vom TFT-Server stammende Firmware lässt sich im Tab [Develop
 
 Seit 2.3.0 zeigt die Karte unter den Firmware-Feldern das Feld **Berry-Treiber** mit der Generation des Treibers, die das Panel gemeldet hat (`12`), und daneben den Knopf **BERRY UPDATE**. Weicht die Generation von der in der Versionsliste empfohlenen ab, steht das im Feld — `12 (Update verfügbar: 13)` bzw. `(Downgrade empfohlen: …)` —, die Karte wird orange und der Knopf kräftig blau, genau wie bei Tasmota und TFT.
 
-Nach der Rückfrage schickt der Adapter dem Tasmota über dessen Weboberfläche (an die IP der Karte) den Auftrag, die bisherige `autoexec.be` nach `autoexec.old` umzubenennen und die neue Datei vom Berry-Server zu laden — das Panel lädt sie **selbst aus dem Internet**, ohne Internetzugang schlägt es fehl. Mit *Beta-Firmware* in den [Global Settings](globelSettings) nimmt der Adapter den Eintrag `berry-beta` der Versionsliste. Anders als der gleichnamige Knopf im Tab [Tasmota-Tools](tasmotatools) wartet der Adapter hier auf die Download-Bestätigung des Tasmota (höchstens zehn Sekunden) und **startet Tasmota danach neu** — erst damit läuft der neue Treiber; das Panel ist dabei einige Sekunden nicht erreichbar. Bleibt die Bestätigung aus, gibt es keinen Neustart, und die rote Fehlerzeile meldet *Keine Download-Bestätigung von Tasmota nach der Berry-Installation erhalten*. Der alte Treiber läuft dann noch, aber nur bis zum nächsten Neustart des Tasmota, denn seine Datei ist bereits umbenannt: *BERRY UPDATE* wiederholen, sobald das Panel ins Internet kommt.
+Nach der Rückfrage schickt der Adapter dem Tasmota über dessen Weboberfläche (an die IP der Karte) den Auftrag, die bisherige `autoexec.be` nach `autoexec.old` umzubenennen und die neue Datei vom Berry-Server zu laden — das Panel lädt sie **selbst aus dem Internet**, ohne Internetzugang schlägt es fehl. Mit *Beta-Firmware* in den [Globalen Einstellungen](globelSettings) nimmt der Adapter den Eintrag `berry-beta` der Versionsliste. Anders als der gleichnamige Knopf im Tab [Tasmota-Tools](tasmotatools) wartet der Adapter hier auf die Download-Bestätigung des Tasmota (höchstens zehn Sekunden) und **startet Tasmota danach neu** — erst damit läuft der neue Treiber; das Panel ist dabei einige Sekunden nicht erreichbar. Bleibt die Bestätigung aus, gibt es keinen Neustart, und die rote Fehlerzeile meldet *Keine Download-Bestätigung von Tasmota nach der Berry-Installation erhalten*. Der alte Treiber läuft dann noch, aber nur bis zum nächsten Neustart des Tasmota, denn seine Datei ist bereits umbenannt: *BERRY UPDATE* wiederholen, sobald das Panel ins Internet kommt.
 
 Das Feld fehlt bei Web-Panels. Beim Emulator steht `Emulator (12)` — er hat keinen echten Treiber, der Knopf bleibt grau, und einen Update-Hinweis gibt es nicht.
 
@@ -99,7 +99,7 @@ Wer vom Skript auf den Admin umsteigen will, braucht diesen Knopf nicht, sondern
 
 ## 5. Panels ohne Skript
 
-Der Haken **Panel benutzt kein Skript** sitzt in der Panel-Kachel unter [NSPanelsetting](NSPanelsetting); ein Web-Panel kommt ebenfalls ohne Skript aus (siehe [WebPanel](WebPanel)). Alle Folgen und die richtige Reihenfolge beim Umstieg stehen unter [Migration](Migration). **Im Tab Maintain** bedeutet der Haken:
+Der Haken **Panel benutzt kein Skript** sitzt in der Panel-Kachel unter [NSPanelsetting](NSPanelsetting); ein Web-Panel kommt ebenfalls ohne Skript aus (siehe [WebPanel](WebPanel)). Alle Folgen und die richtige Reihenfolge beim Umstieg stehen unter [Migration](Migration). **Im Tab Wartung** bedeutet der Haken:
 
 - Das Feld **Skriptversion** zeigt *Skript deaktiviert*; es wird keine Version mehr geprüft.
 - Der Knopf **SCRIPT UPDATE** ist nicht vorhanden — die Zeile hat nur noch das Feld und den Übernahme-Knopf.
@@ -116,7 +116,7 @@ Ein **Browser-Fenster eines echten Panels** bekommt dagegen keine eigene Karte �
 
 ## 7. Skript in den Admin übernehmen
 
-Jede Panel-Karte hat in der Skript-Zeile den Knopf **Skript in Admin übernehmen**. Damit wandert die Konfiguration, die das Skript des Panels an den Adapter geschickt hat, in die Admin-Konfiguration: Seiten in den Tab [PageConfig](PageConfig), der Bildschirmschoner in den Tab [Screensaver](screensaver), die Hardware-Buttons in die Panel-Kachel unter [NSPanelsetting](NSPanelsetting).
+Jede Panel-Karte hat in der Skript-Zeile den Knopf **Skript in Admin übernehmen**. Damit wandert die Konfiguration, die das Skript des Panels an den Adapter geschickt hat, in die Admin-Konfiguration: Seiten in den Tab [Seitenkonfiguration](PageConfig), der Bildschirmschoner in den Tab [Screensaver](screensaver), die Hardware-Buttons in die Panel-Kachel unter [NSPanelsetting](NSPanelsetting).
 
 Welche Seitentypen übernommen werden, was mit dem Skript-Quelltext passiert und wie es danach weitergeht, steht vollständig unter [Migration](Migration). Hier geht es um den Ablauf im Admin.
 
@@ -200,7 +200,7 @@ Dieselben Werte stehen als Datenpunkte unter `panels.<Panel>.info.*`, siehe [Pan
 - **Die Skriptversion eines ausgeschalteten Panels sieht aktuell aus.** Für Panels, die der Adapter nicht betreibt, zeigt das Feld die Version der mitgelieferten Vorlage, wenn gar kein Skript-Objekt existiert. Verlässlich ist die Anzeige nur bei verbundenen Panels.
 - **BERRY UPDATE ohne Internet am Panel lässt den Treiber zurück.** Das Tasmota benennt auf Anweisung des Adapters die alte Datei um, bevor es die neue lädt. Schlägt der Download fehl, läuft das Panel nur noch bis zum nächsten Tasmota-Neustart mit Treiber — *BERRY UPDATE* wiederholen, sobald das Panel ins Internet kommt (siehe [BERRY UPDATE](#berry-update)).
 - **Ein empfohlenes Tasmota-Downgrade färbt die Karte nicht.** Es steht nur im Versionsfeld; die Karte bleibt unauffällig. Bei der TFT-Firmware wird sie dagegen orange.
-- **Der Hinweis bei Web-Panels endet falsch.** Er schließt mit „Nur das Skript gilt." — das stimmt seit 2.0.0 nicht mehr: Ein Web-Panel bekommt seine Seiten im Tab [PageConfig](PageConfig) und braucht kein Skript (siehe [WebPanel](WebPanel)).
+- **Der Hinweis bei Web-Panels endet falsch.** Er schließt mit „Nur das Skript gilt." — das stimmt seit 2.0.0 nicht mehr: Ein Web-Panel bekommt seine Seiten im Tab [Seitenkonfiguration](PageConfig) und braucht kein Skript (siehe [WebPanel](WebPanel)).
 - **Die Tasmota-Konsole nimmt die eingetragene IP.** Steht in der Panel-Tabelle eine veraltete Adresse, öffnet der Knopf das falsche Gerät — auch wenn im Feld *Tasmota-Version* längst die richtige Adresse mitgelesen wurde.
 - **„Panel aktiv" wirkt ohne Speichern.** Der Schalter schreibt einen Datenpunkt, nicht die Konfiguration. Ein ausgeschaltetes Panel bleibt auch nach einem Adapterneustart aus — das fällt leicht als „Panel kaputt" auf.
 - **Vor der Übernahme speichern, danach neu laden.** Sonst überschreibt ein späteres Speichern die neu angelegten Einträge wieder.

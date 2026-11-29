@@ -1,6 +1,6 @@
 # Navigation Flow
 
-Dieser Tab zeichnet die **Navigation eines Panels als Graph**: Jede Seite ist ein **Knoten**, jede Verbindung zwischen zwei Seiten eine **Linie**. Damit lässt sich auf einen Blick prüfen, ob die Seiten so zusammenhängen, wie es gedacht war, und woher jede Seite kommt. Seit 2.0.0 ist der Tab außerdem ein **Editor**: Mit dem Haken *Navigation bearbeiten* werden `prev`, `next`, `home` und `parent` direkt im Graphen gezogen statt Feld für Feld im Tab [PageConfig](PageConfig).
+Dieser Tab zeichnet die **Navigation eines Panels als Graph**: Jede Seite ist ein **Knoten**, jede Verbindung zwischen zwei Seiten eine **Linie**. Damit lässt sich auf einen Blick prüfen, ob die Seiten so zusammenhängen, wie es gedacht war, und woher jede Seite kommt. Seit 2.0.0 ist der Tab außerdem ein **Editor**: Mit dem Haken *Navigation bearbeiten* werden `prev`, `next`, `home` und `parent` direkt im Graphen gezogen statt Feld für Feld im Tab [Seitenkonfiguration](PageConfig).
 
 ![Der Navigation Flow mit Legende und Graph](../Pictures/naviFlow/naviflow-01-graph.png)
 
@@ -84,7 +84,7 @@ Die Herkunft beantwortet die häufige Frage „warum sieht das Panel anders aus 
 
 ## 5. Seitendetails rechts
 
-Ein **Klick auf einen Knoten** öffnet rechts eine Tafel und hebt alle Linien dieser Seite hervor. Bei einer Seite stehen dort Name, Überschrift (sofern sie eine feste und keine aus einem Datenpunkt gelesene ist), Kartentyp, Bildschirmschoner-Verhalten, Blätter-Einstellungen und die Zahl der Flächen. Gehört die Seite zur Admin-Konfiguration, führt der Knopf **Seitenkonfiguration öffnen** direkt in den Tab [PageConfig](PageConfig) auf diese Seite; verschobene Knoten werden vorher gespeichert.
+Ein **Klick auf einen Knoten** öffnet rechts eine Tafel und hebt alle Linien dieser Seite hervor. Bei einer Seite stehen dort Name, Überschrift (sofern sie eine feste und keine aus einem Datenpunkt gelesene ist), Kartentyp, Bildschirmschoner-Verhalten, Blätter-Einstellungen und die Zahl der Flächen. Gehört die Seite zur Admin-Konfiguration, führt der Knopf **Seitenkonfiguration öffnen** direkt in den Tab [Seitenkonfiguration](PageConfig) auf diese Seite; verschobene Knoten werden vorher gespeichert.
 
 Ein **Datenpunkt- oder Channel-Knoten** zeigt stattdessen *Datenpunkt-Info* bzw. *Channel-Info*: die ID, die Überschriften, in welcher Rolle und mit welchem Elementtyp die Seite ihn nutzt, ob Wert statt Icon angezeigt wird, und die Icons — kommt ein Icon selbst aus einem Datenpunkt, zeigt die Tafel den **aktuellen Wert** mit dem Hinweis, aus welchem Datenpunkt er stammt. Ein Klick auf die freie Fläche schließt die Tafel.
 
@@ -119,7 +119,7 @@ Das Ablegen gelingt auch auf der **Fläche** des Zielknotens — den kleinen Anf
 
 Ist die Seite dem gewählten Panel nach der **aktuellen, noch nicht gespeicherten** Konfiguration gar nicht zugewiesen, erscheint unten die Warnung „Diese Seite ist diesem Panel in der aktuellen Konfiguration nicht zugewiesen – Zuweisung im Seiten-Tab prüfen". Der Graph zeigt die Seite dann noch aus dem letzten Adapterstart.
 
-**Wohin die Änderung geschrieben wird:** Bei einer Admin-Seite in deren Panelzuweisung (dieselbe Stelle, die der Tab [PageConfig](PageConfig#panelzuweisung-und-navigation) mit vier Auswahlfeldern bearbeitet) — die beiden Wege sind also austauschbar. Bei einer Skript-Seite in eine eigene Liste von Überschreibungen, siehe [Abschnitt 8](#8-skript-seiten-überschreiben).
+**Wohin die Änderung geschrieben wird:** Bei einer Admin-Seite in deren Panelzuweisung (dieselbe Stelle, die der Tab [Seitenkonfiguration](PageConfig#panelzuweisung-und-navigation) mit vier Auswahlfeldern bearbeitet) — die beiden Wege sind also austauschbar. Bei einer Skript-Seite in eine eigene Liste von Überschreibungen, siehe [Abschnitt 8](#8-skript-seiten-überschreiben).
 
 ## 7. Geltungsbereich bei Seiten für alle Panels
 
@@ -179,6 +179,6 @@ Wer die Linien danach nicht wiedererkennt, findet hier den Grund:
 - **Eine Seite sieht nach dem Abschalten von *Home-Verbindungen zu main anzeigen* verwaist aus.** Der Filter versteckt nur die Linie, nicht den Verweis.
 - **Die Überschreibung einer Skript-Seite verpufft, wenn eine Admin-Seite dieselbe Seite ersetzt.** Der Adapter nimmt den Navigationsknoten dann wieder heraus und protokolliert eine Warnung („page is replaced by the admin configuration"). Ebenso wirkungslos bleiben Überschreibungen für erzeugte Seiten und für Seiten, deren Navigationsknoten im Skript anders heißt als die Seite. Liefert das Skript die Seite gar nicht mehr, bleibt die Überschreibung liegen und wartet (Log-Eintrag auf Info-Ebene).
 - **Der Tab-Wechsel macht geänderte Verweise unsichtbar.** Verlässt man den Tab und kommt zurück, wird die Ansicht neu aufgebaut: Der gestrichelte Rahmen und die vorgezogene Linie sind weg, der Graph zeigt wieder den Stand des letzten Adapterstarts. **Die Änderung ist trotzdem noch im Formular** und wird mit *Speichern* übernommen. Wer sie wirklich verwerfen will, muss die Instanz-Einstellungen ohne Speichern verlassen.
-- **Verweise der Startseite lassen sich hier setzen, wirken aber nicht.** Im Tab [PageConfig](PageConfig#panelzuweisung-und-navigation) sind die vier Navigationsfelder einer als Startseite markierten Seite gesperrt; im Editiermodus des Flows sind sie es nicht. Gespeichert wird ein hier gezogener Verweis zwar, beim Bauen **verwirft der Adapter die eigenen Verweise der Startseite** aber vollständig (Logeintrag auf Debug-Ebene) — nach dem nächsten Start steht die alte Verbindung wieder da. Wer die Nachbarschaft der Startseite ändern will, bearbeitet die **Nachbarseite** und richtet deren `prev`/`next` auf die Startseite.
+- **Verweise der Startseite lassen sich hier setzen, wirken aber nicht.** Im Tab [Seitenkonfiguration](PageConfig#panelzuweisung-und-navigation) sind die vier Navigationsfelder einer als Startseite markierten Seite gesperrt; im Editiermodus des Flows sind sie es nicht. Gespeichert wird ein hier gezogener Verweis zwar, beim Bauen **verwirft der Adapter die eigenen Verweise der Startseite** aber vollständig (Logeintrag auf Debug-Ebene) — nach dem nächsten Start steht die alte Verbindung wieder da. Wer die Nachbarschaft der Startseite ändern will, bearbeitet die **Nachbarseite** und richtet deren `prev`/`next` auf die Startseite.
 - **Die Frage nach einer veralteten Überschreibung kommt nur einmal je Sitzung.** Wer *Später* wählt, sieht den Dialog bis zum Neuladen der Admin-Seite nicht wieder; die Warnfarbe am Stift bleibt aber.
 - **Auf Tablets und Telefonen** brauchen Schaltflächen aus anderen Flows einen **Doppeltipp**.

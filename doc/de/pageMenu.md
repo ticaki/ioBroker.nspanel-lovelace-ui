@@ -1,6 +1,6 @@
 # Menü-Seiten – Konfiguration im Admin
 
-Die Menü-Seite ist der Arbeitspferd-Kartentyp: eine Seite aus **Flächen**, die Geräte schalten, Werte zeigen oder auf andere Seiten springen. Fünf Varianten stecken dahinter — drei Raster und zwei Listen. Angelegt wird sie im Tab **PageConfig**, Seitentyp **Menü-Seite**.
+Die Menü-Seite ist der Arbeitspferd-Kartentyp: eine Seite aus **Flächen**, die Geräte schalten, Werte zeigen oder auf andere Seiten springen. Fünf Varianten stecken dahinter — drei Raster und zwei Listen. Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Menü-Seite**.
 
 Inhalt:
 - [Seite anlegen](#1-seite-anlegen)
@@ -17,7 +17,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Menü-Seite** wählen, einen Namen eintragen, **+** drücken.
 3. Die Seite entsteht als **Grid (6 Felder)** — die Variante stellt man anschließend im Editor um.
 
@@ -127,7 +127,7 @@ Eine von Hand über **Seite hinzufügen** angelegte Zusatzseite lässt den Platz
 ![Blättern der Seitenelemente in den Seitendetails](../Pictures/pageMenu/menu-03-scrollmodus.png)
 
 
-Wie das Panel durch mehrere Seiten blättert, steht **nicht im Editor**, sondern in der **rechten Spalte** unter den Seitendetails — zwischen **Versteckt** und **Verhalten des Bildschirmschoners**. Die Felder erscheinen bei **jeder** Menü-Seite, auch solange sie nur eine einzige Seite füllt, und ebenso bei [cardThermo2](cardThermo2) und [cardMedia](cardMedia).
+Wie das Panel durch mehrere Seiten blättert, steht **nicht im Editor**, sondern in der **rechten Spalte** unter den Seitendetails — zwischen **Versteckt** und **Verhalten des Screensavers**. Die Felder erscheinen bei **jeder** Menü-Seite, auch solange sie nur eine einzige Seite füllt, und ebenso bei [cardThermo2](cardThermo2) und [cardMedia](cardMedia).
 
 Die Radiogruppe **Blättern der Seitenelemente** hat drei Werte; der Admin schreibt den passenden Hinweis darunter:
 
@@ -164,7 +164,7 @@ Am Panel bleiben unbelegte Felder leer. Wie viele Zeichen eine Beschriftung vert
 
 ## 9. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite (main)*, *Versteckt*, die Blätter-Einstellungen aus [Abschnitt 7](#7-blättern-der-seitenelemente) und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
+Panel, Navigationsziele, *Startseite (main)*, *Versteckt*, die Blätter-Einstellungen aus [Abschnitt 7](#7-blättern-der-seitenelemente) und *Verhalten des Screensavers* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
 
 Für Menü-Seiten ist die Panel-Zuweisung doppelt wichtig: Sie entscheidet nicht nur, wo die Seite erscheint, sondern über das Panelmodell auch, **wie viele Plätze** zur Verfügung stehen und ob die Variante Grid2 überhaupt wählbar ist.
 

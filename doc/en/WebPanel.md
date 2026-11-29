@@ -105,7 +105,7 @@ running.
 
 <img alt="Panel overview with two NSPanels and the web panel Tablet Küche" src="../Pictures/webPanel/webpanel-03-panelkarten.png" width="100%"/>
 
-**It gets pages like any other panel:** in the [PageConfig](PageConfig) tab the web panel shows up in the
+**It gets pages like any other panel:** in the [Page configuration](PageConfig) tab the web panel shows up in the
 panel selection, pages and navigation are assigned the same way. A configuration script is **not
 needed** — without a script it starts with the admin configuration (from the version after 1.7.0; in 1.7.0
 itself a web panel still needed a script).

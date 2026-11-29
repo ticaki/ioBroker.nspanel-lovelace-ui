@@ -17,7 +17,7 @@ Der Adapter spricht mit den Panels ausschließlich über **MQTT**. In diesem Tab
 
 ## Was das Tasmota-Passwort bewirkt
 
-Der Adapter spricht das Panel nicht nur über MQTT an, sondern für einige Aufgaben auch direkt über dessen Weboberfläche — etwa beim Installieren des Berry-Treibers, beim Neustart und bei den Werkzeugen im Tab *tasmotaTools*. Ist die Oberfläche passwortgeschützt, hängt er die hier hinterlegten Zugangsdaten automatisch an diese Aufrufe an. Fehlt das Passwort, scheitern genau diese Aktionen.
+Der Adapter spricht das Panel nicht nur über MQTT an, sondern für einige Aufgaben auch direkt über dessen Weboberfläche — etwa beim Installieren des Berry-Treibers, beim Neustart und bei den Werkzeugen im Tab *Tasmota-Tools*. Ist die Oberfläche passwortgeschützt, hängt er die hier hinterlegten Zugangsdaten automatisch an diese Aufrufe an. Fehlt das Passwort, scheitern genau diese Aktionen.
 
 ## Hinweise
 

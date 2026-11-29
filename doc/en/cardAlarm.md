@@ -2,7 +2,7 @@
 
 An alarm page turns the panel into the control unit of an alarm system: four buttons to arm, four to disarm, a PIN pad and three states through which a real system is connected. The same card also serves as an **unlock page** — then it only asks for the PIN and jumps on to another page afterwards.
 
-It is created in the tab **PageConfig**, page type **Alarm**. A configuration script is not needed for this — and not possible either: the adapter explicitly skips a page with the card type `cardAlarm` or `cardUnlock` from a script configuration and logs `is only supported in the admin configuration! Skipped!`. So for this card type there is exactly one way.
+It is created in the tab **Page configuration**, page type **Alarm**. A configuration script is not needed for this — and not possible either: the adapter explicitly skips a page with the card type `cardAlarm` or `cardUnlock` from a script configuration and logs `is only supported in the admin configuration! Skipped!`. So for this card type there is exactly one way.
 
 Contents:
 - [Creating the page](#1-creating-the-page)
@@ -19,7 +19,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left pick the page type **Alarm**, enter a name in the field *New Page*, press **+**.
 3. The page appears in the list **Pages**, the editor opens on the right.
 

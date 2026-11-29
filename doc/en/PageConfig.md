@@ -1,8 +1,8 @@
 # PageConfig – overview
 
-The **PageConfig** tab is where the pages of the panels are built: create them, set them up, assign them to a panel and link them to each other. Everything configured here lives in the configuration of the instance — **no configuration script is needed for it**. Coming from a script, the way into the admin is described under [Migration](Migration).
+The **Page configuration** tab is where the pages of the panels are built: create them, set them up, assign them to a panel and link them to each other. Everything configured here lives in the configuration of the instance — **no configuration script is needed for it**. Coming from a script, the way into the admin is described under [Migration](Migration).
 
-![The PageConfig tab: page list on the left, editor in the middle, navigation/panel on the right](../Pictures/pageConfig/pageconfig-01-uebersicht.png)
+![The Page configuration tab: page list on the left, editor in the middle, navigation/panel on the right](../Pictures/pageConfig/pageconfig-01-uebersicht.png)
 
 This tab is the common shell for **ten page types**. What is shown in the middle depends on the type of the selected page; everything around it — list, filter, panel assignment, navigation, page details, saving — is the same for every type and is described on this page. The settings of the individual cards have pages of their own, see [sub-pages per card type](#sub-pages-per-card-type).
 

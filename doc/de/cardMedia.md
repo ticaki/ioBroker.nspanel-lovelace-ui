@@ -2,7 +2,7 @@
 
 Die Mediaplayer-Seite `cardMedia` steuert **einen** Player: Kopfzeile, Logo, Titel- und Interpret-Zeile mit Laufzeit, die Transporttasten (Zufall, Zurück, Play/Pause, Weiter), einen Ein/Aus-Knopf, den Lautstärkeregler und darunter eine Leiste mit **fünf** Plätzen. Die Leiste füllt der Adapter zuerst mit den Standard-Elementen, die der Player hergibt (Lautsprecher, Playlisten, Favoriten, Uhr …), danach kommen die eigenen Seitenelemente.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **Mediaplayer**. Der Editor zeichnet die Seite ähnlich wie das Panel – jede Stelle der Karte ist anklickbar und öffnet die passenden Einstellungen.
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Mediaplayer**. Der Editor zeichnet die Seite ähnlich wie das Panel – jede Stelle der Karte ist anklickbar und öffnet die passenden Einstellungen.
 
 **Unterstützt werden genau fünf Adapter:** `alexa2`, `sonos`, `spotify-premium`, `mpd` und `squeezeboxrpc`. Jede andere ID lehnt der Adapter ab; der Editor meldet das sofort mit *„Diese ID gehört zu keinem unterstützten Adapter (alexa2, sonos, spotify-premium, mpd, squeezeboxrpc)."*
 
@@ -24,7 +24,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Mediaplayer** wählen, einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste, rechts öffnet sich der Editor. Eine neue Seite hat noch keinen Player: Oben steht *„Noch kein Player ausgewählt."* mit dem Knopf **Player**, der direkt in den Player-Dialog führt.
 
@@ -270,7 +270,7 @@ Im Editor blättert die Anzeige **Seite x/y** unter der Vorschau; in der Einstel
 
 ## 10. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
+Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Screensavers* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
 
 Unten **Speichern** bzw. **Speichern und schließen**. Die Instanz startet danach neu und baut die Seite auf.
 

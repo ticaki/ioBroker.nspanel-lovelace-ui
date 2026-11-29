@@ -2,7 +2,7 @@
 
 The QR page shows a **QR code** on the panel with two lines of text below it. The most common purpose: guests scan the code and are on the WiFi without typing the password. The card can also carry any text, a web address or a phone number.
 
-It is created in the tab **PageConfig**, page type **QR**. That is the only way: a page with the card type `cardQR` in a configuration script is discarded by the adapter with `Page: <name> with card type cardQR is only supported in the admin configuration! Skipped!` and is not built (`config-manager.ts`).
+It is created in the tab **Page configuration**, page type **QR**. That is the only way: a page with the card type `cardQR` in a configuration script is discarded by the adapter with `Page: <name> with card type cardQR is only supported in the admin configuration! Skipped!` and is not built (`config-manager.ts`).
 
 The QR code itself is drawn by the panel firmware. The adapter only sends the string — very long contents therefore become unreadable quickly on the small display.
 
@@ -20,7 +20,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left under **Page Type** pick the entry **QR**, enter a name in the field **New Page**, press **+**.
 3. The page appears in the list **Pages**, the editor opens on the right.
 
@@ -160,7 +160,7 @@ A reminder: a page **without a panel assignment** is not built and does not exis
 
 ## 9. Taken over from the old table
 
-Whoever used to keep the QR pages in the separate table `pageQRdata` will find them as pages in the PageConfig tab after the update. The conversion happens by itself on the first start, the old table is removed afterwards.
+Whoever used to keep the QR pages in the separate table `pageQRdata` will find them as pages in the Page configuration tab after the update. The conversion happens by itself on the first start, the old table is removed afterwards.
 
 Taken over are: unique ID, headline, QR code type, content, WiFi encryption, switch state, *Hidden Network*, *Do not show the password on the panel*, *Hidden* and *Screensaver behavior*. If the old table held no encryption, `WPA2` applies, just as on a new page.
 

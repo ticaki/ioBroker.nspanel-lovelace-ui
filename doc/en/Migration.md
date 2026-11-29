@@ -68,7 +68,7 @@ At the bottom sit **Take over** and the button to close. If there is nothing to 
 
 | Page type in the script | What the adapter does |
 |---|---|
-| `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule`, `cardThermo`, `cardThermo2`, `cardMedia` | **A new admin entry** in the tab `PageConfig`, with all items and the navigation of the panel. |
+| `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule`, `cardThermo`, `cardThermo2`, `cardMedia` | **A new admin entry** in the tab `Page configuration`, with all items and the navigation of the panel. |
 | `cardPower`, `cardChart`, `cardLChart` | **No new entry.** These pages exist in the admin only (`cardPower`, `cardChart`). The adapter looks for the existing entry, attaches the navigation of the panel to it and removes the page from the script. If it finds no entry, the page stays in the script (*No matching admin entry found for this script page*). If the entry already has a navigation of its own in the admin, the reference in the script is dead and is only removed. |
 | `cardQR`, `cardAlarm`, `cardUnlock` | Are configured in the admin exclusively (`PageQR`, `PageAlarm`): the reference is only removed from the script. |
 | everything else, `globalLink`, pages without a `type` (native pages) | Stay in the script, with the reason in **Problems and notes**. |
@@ -134,7 +134,7 @@ After the change the JavaScript adapter restarts the script; it then sends the r
 
 <img alt="Report after the conversion with the backup and the note about reloading" src="../Pictures/Migration/migration-03-bericht.png" width="100%"/>
 
-After the reload the pages stand in the tab `PageConfig` (menu pages see `pageMenu`, thermostat pages see `cardThermo2`), the screensaver in the tab `Screensaver` and the buttons in the panel card under `NSPanelsetting`.
+After the reload the pages stand in the tab `Page configuration` (menu pages see `pageMenu`, thermostat pages see `cardThermo2`), the screensaver in the tab `Screensaver` and the buttons in the panel card under `NSPanelsetting`.
 
 Another click says *Nothing to take over* — unless pages are left over that the admin cannot express; those still stand under **Problems and notes** and stay in the script.
 
@@ -158,7 +158,7 @@ The tables behind the old tabs *Page Power* and *Page Chart* do not exist any mo
 
 **When.** At the start, in the same run that also tidies up other old fields of the instance configuration, and only as long as the field still exists at all: first *Page Chart*, then *Page Power*. After that the adapter deletes the table, writes the instance configuration, reports *Updated configuration … to the latest version. Restart adapter!* and is restarted by the js-controller. At the next start there is nothing left to do.
 
-**What comes out of it.** One entry in the tab `PageConfig` per row — page type **Power** (`cardPower`) or **Chart** (`cardChart`, column or line chart). All fields of the row move along; fields of the wrong type fall back to the defaults of the adapter, exactly as the old table read them. Rows without a name are skipped, and rows already taken over are recognised by the adapter and left alone.
+**What comes out of it.** One entry in the tab `Page configuration` per row — page type **Power** (`cardPower`) or **Chart** (`cardChart`, column or line chart). All fields of the row move along; fields of the wrong type fall back to the defaults of the adapter, exactly as the old table read them. Rows without a name are skipped, and rows already taken over are recognised by the adapter and left alone.
 
 | Case | Behaviour |
 |---|---|

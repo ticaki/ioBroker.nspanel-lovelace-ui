@@ -17,7 +17,7 @@ The adapter talks to the panels **only over MQTT**. This tab defines which broke
 
 ## What the Tasmota password is for
 
-The adapter does not only talk to the panel over MQTT; for some jobs it uses the panel's web interface directly — installing the Berry driver, restarting, and the tools in the *tasmotaTools* tab. If that interface is protected, the adapter appends the credentials stored here automatically. Without the password exactly those actions fail.
+The adapter does not only talk to the panel over MQTT; for some jobs it uses the panel's web interface directly — installing the Berry driver, restarting, and the tools in the *Tasmota tools* tab. If that interface is protected, the adapter appends the credentials stored here automatically. Without the password exactly those actions fail.
 
 ## Notes
 

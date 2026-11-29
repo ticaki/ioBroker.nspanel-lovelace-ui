@@ -1,6 +1,6 @@
 # Page Thermo2 – Konfiguration im Admin
 
-Die Thermostat-Seite `cardThermo2` wird im Admin angelegt: Tab **PageConfig**, Seitentyp **Thermostat (Thermo2)**. Der Editor zeichnet die Seite so, wie das Panel sie zeigt – jede Stelle der Karte ist anklickbar und öffnet die passenden Einstellungen. Im Adapter läuft die Admin-Seite durch denselben Code wie eine aus einem Skript übernommene Seite (`PageThermo2.getPage`), das Ergebnis auf dem Panel ist identisch.
+Die Thermostat-Seite `cardThermo2` wird im Admin angelegt: Tab **Seitenkonfiguration**, Seitentyp **Thermostat (Thermo2)**. Der Editor zeichnet die Seite so, wie das Panel sie zeigt – jede Stelle der Karte ist anklickbar und öffnet die passenden Einstellungen. Im Adapter läuft die Admin-Seite durch denselben Code wie eine aus einem Skript übernommene Seite (`PageThermo2.getPage`), das Ergebnis auf dem Panel ist identisch.
 
 Die Seite verwaltet **mehrere Heizkreise**, zeigt je Heizkreis drei Wertzeilen (Ist-Temperatur, Solltemperatur im Stellring, Luftfeuchte) sowie eine Modusanzeige und nimmt rund um den Stellring **neun Flächen** für PageItems auf – vier links, vier rechts und eine zwischen − und +. Wer nur ein einzelnes Thermostat ohne eigene Flächen braucht, nimmt [Page Thermo (klassisch)](cardThermo).
 
@@ -31,7 +31,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links in der Liste **Seiten** auf das PLUS klicken, als Typ **Thermostat (Thermo2)** wählen und eine **eindeutige ID** vergeben (der Seitenname, über den die Seite in der Navigation angesprochen wird).
 3. Die neue Seite erscheint in der Liste; rechts öffnet sich der Editor. Eine neue Seite hat noch keinen Heizkreis – der Editor meldet *„Mindestens ein Heizkreis mit Channel ist nötig, sonst zeigt die Seite nichts an"* und bietet den Knopf **Heizkreis** an (siehe [Abschnitt 3](#3-heizkreis-datenquelle-und-überschrift)).
 
@@ -237,7 +237,7 @@ Mehr als neun Flächen verteilt der Adapter auf mehrere Seiten. **Wie** geblätt
 
 ## 12. Panel-Zuweisung, Navigation, Speichern
 
-- Panel, Navigationsziele (`prev`, `next`, `parent`, `home`), **Startseite (main)**, **Versteckt** und **Verhalten des Bildschirmschoners** liegen rechts in der Spalte **Navigation/Panel**, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation). Ohne eigene `next`/`prev` ist die Seite nur erreichbar, wenn eine **andere** Seite mit ihrem `prev`/`next` auf sie zeigt oder ein Pageitem sie als Ziel hat; das Feld zeigt einen so entstandenen Nachbarn grau an.
+- Panel, Navigationsziele (`prev`, `next`, `parent`, `home`), **Startseite (main)**, **Versteckt** und **Verhalten des Screensavers** liegen rechts in der Spalte **Navigation/Panel**, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation). Ohne eigene `next`/`prev` ist die Seite nur erreichbar, wenn eine **andere** Seite mit ihrem `prev`/`next` auf sie zeigt oder ein Pageitem sie als Ziel hat; das Feld zeigt einen so entstandenen Nachbarn grau an.
 - Unten **Speichern** bzw. **Speichern und schließen**. Die Instanz startet danach neu und baut die Seite auf.
 - Baut der Adapter die Seite nicht oder überspringt er einen Heizkreis (Objekt fehlt, falsche Rolle, `SET` nicht gefunden oder nicht beschreibbar), steht der Grund im Log der Instanz – unter anderem *invalid SET datapoint. Not exists or not writeable!*
 - Die Karte wird auch im [Web-Panel](WebPanel) nachgebildet; seit 2.0.2 übernimmt es dort die Größen und Positionen der Flächen vom HMI.

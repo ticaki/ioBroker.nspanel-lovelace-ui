@@ -1,6 +1,6 @@
 # Verknüpfung – Konfiguration im Admin
 
-Eine **Verknüpfung** zeigt den Inhalt einer anderen Admin-Seite unter eigenem Namen, eigener Überschrift und eigener Navigation. Sie wird im Tab **PageConfig** angelegt, Seitentyp **Verknüpfung**.
+Eine **Verknüpfung** zeigt den Inhalt einer anderen Admin-Seite unter eigenem Namen, eigener Überschrift und eigener Navigation. Sie wird im Tab **Seitenkonfiguration** angelegt, Seitentyp **Verknüpfung**.
 
 Diesen Seitentyp gibt es **nur im Admin**. Ein Weg über das Konfigurationsskript existiert nicht: Der Adapter löst die Verknüpfung auf, bevor die Seiten gebaut werden, und kennt den Kartentyp beim Seitenbau gar nicht.
 
@@ -16,7 +16,7 @@ Inhalt:
 
 ## 1. Wozu dieser Seitentyp
 
-Dieselbe Seite soll an **mehreren Stellen der Navigation** auftauchen — die Wetterseite einmal hinter der Startseite des Wohnzimmer-Panels und einmal im Blätterweg des Flur-Panels, die Garagen-Übersicht als normale Seite auf dem einen und als Startseite auf dem anderen Panel. Ohne Verknüpfung müsste die Seite dafür ein zweites Mal angelegt und bei jeder Änderung doppelt gepflegt werden; eine Seite lässt sich im Tab **PageConfig** auch nicht duplizieren.
+Dieselbe Seite soll an **mehreren Stellen der Navigation** auftauchen — die Wetterseite einmal hinter der Startseite des Wohnzimmer-Panels und einmal im Blätterweg des Flur-Panels, die Garagen-Übersicht als normale Seite auf dem einen und als Startseite auf dem anderen Panel. Ohne Verknüpfung müsste die Seite dafür ein zweites Mal angelegt und bei jeder Änderung doppelt gepflegt werden; eine Seite lässt sich im Tab **Seitenkonfiguration** auch nicht duplizieren.
 
 Die Verknüpfung löst das: Der Inhalt bleibt **einmal** gepflegt — an der verknüpften Seite —, die Verknüpfung bringt nur ihre eigene ID, ihre eigene Überschrift und ihre eigene Einordnung in die Navigation mit. Der Hinweis unter dem Editor sagt dasselbe in einem Satz:
 
@@ -26,7 +26,7 @@ Jeder Seitentyp lässt sich verknüpfen — [pageMenu](pageMenu), [cardAlarm](ca
 
 ## 2. Verknüpfung anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Verknüpfung** wählen, im Feld **Neue Seite** einen Namen eintragen, **+** drücken.
 3. Die Verknüpfung erscheint in der Liste **Seiten**; rechts öffnet sich ihr Editor mit drei Feldern.
 
@@ -73,7 +73,7 @@ Woher die Kopie ihre Angaben nimmt:
 | Panel-Zuweisung und Navigationsziele (*next*, *prev*, *home*, *parent*) | **Verknüpfung** |
 | **Startseite (main)** | **Verknüpfung** |
 | **Versteckt** | **Verknüpfung** |
-| **Verhalten des Bildschirmschoners** | **Verknüpfung** |
+| **Verhalten des Screensavers** | **Verknüpfung** |
 | Kartentyp, Seitenelemente, alle übrigen Felder der Karte | **verknüpfte Seite** |
 
 Die Kopie ist eine echte Kopie: Die verknüpfte Seite bleibt unberührt, und beide Seiten erscheinen am Panel getrennt und gleichwertig. Genau deshalb kann dieselbe Übersicht auf einem Panel die Startseite sein und auf einem anderen eine gewöhnliche Seite im Blätterweg.
@@ -82,7 +82,7 @@ Die Kopie ist eine echte Kopie: Die verknüpfte Seite bleibt unberührt, und bei
 
 ## 6. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, **Startseite (main)**, **Versteckt** und **Verhalten des Bildschirmschoners** liegen wie bei jedem Seitentyp in der rechten Spalte und sind unter [PageConfig – Übersicht](PageConfig) beschrieben. Für Verknüpfungen gilt dort zusätzlich:
+Panel, Navigationsziele, **Startseite (main)**, **Versteckt** und **Verhalten des Screensavers** liegen wie bei jedem Seitentyp in der rechten Spalte und sind unter [PageConfig – Übersicht](PageConfig) beschrieben. Für Verknüpfungen gilt dort zusätzlich:
 
 - Eine Verknüpfung **ohne Panel-Zuweisung** wird nicht gebaut — der Panel-Filter *Nicht zugewiesen* findet sie wieder.
 - Verknüpfung und verknüpfte Seite sollten **demselben Panel in der Regel nicht beide** zugewiesen sein: Das Panel hätte dann denselben Inhalt zweimal, unter zwei Namen. Sinnvoll ist das nur, wenn die zweite Fassung bewusst anders eingeordnet ist, etwa versteckt oder als Startseite.
@@ -102,7 +102,7 @@ In beiden Fällen gilt: Die Seite fehlt am Panel **ganz** — Navigationsziele a
 
 > ⚠️ **Löschen der verknüpften Seite räumt die Verknüpfung nicht mit.** Sie bleibt mit ihrem alten Ziel stehen und ist ab sofort defekt. Die Rückfrage vor dem Löschen **nennt** die Verknüpfung immerhin unter den Seiten, die auf die gelöschte zeigen — entfernt oder umgehängt wird sie aber nicht. In der Liste ist sie an der Zeile **→ Name** zu erkennen.
 
-> **Umbenannt wird nichts mehr:** Der Name einer Seite ist nach dem Anlegen fest — der der verknüpften Seite wie der der Verknüpfung selbst (siehe [PageConfig](PageConfig#seiten-anlegen-und-löschen)). Damit kann eine Verknüpfung ihr Ziel nicht mehr durch ein Umbenennen verlieren; nur das Löschen bricht sie.
+> **Umbenannt wird nichts mehr:** Der Name einer Seite ist nach dem Anlegen fest — der der verknüpften Seite wie der der Verknüpfung selbst (siehe [Seitenkonfiguration](PageConfig#seiten-anlegen-und-löschen)). Damit kann eine Verknüpfung ihr Ziel nicht mehr durch ein Umbenennen verlieren; nur das Löschen bricht sie.
 
 > **Der Inhalt lässt sich an der Verknüpfung nicht ändern.** Wer am Panel etwas anpassen will, muss es an der verknüpften Seite tun — und die Änderung erscheint dann an **allen** Verknüpfungen dieser Seite. Der Knopf **Verknüpfte Seite öffnen** ist der kurze Weg dorthin.
 

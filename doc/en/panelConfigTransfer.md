@@ -38,7 +38,7 @@ The file is a JSON file. Its head holds a format marker, the format version, the
 
 The dialog texts of the three parts read *Pages assigned to the panel with their navigation*, *Screensaver of the panel with its notifications* and *Hardware buttons and panel settings (datapoints `cmd.*`); with "Overwrite completely" also the navigation overrides*.
 
-Not in the file: the command datapoints of the panel (buzzer, relays, popups, page jumps), the texts of the screensaver notifications taken from datapoints and — importantly — **everything that comes from a script**. Export and import only cover the pages from the [PageConfig](PageConfig) tab and the screensaver from the [Screensaver](screensaver) tab. Pages of the panel script and of the global script are left untouched; on import they only matter as neighbours by name (see [section 8](#8-pages-that-also-exist-in-a-script)).
+Not in the file: the command datapoints of the panel (buzzer, relays, popups, page jumps), the texts of the screensaver notifications taken from datapoints and — importantly — **everything that comes from a script**. Export and import only cover the pages from the [Page configuration](PageConfig) tab and the screensaver from the [Screensaver](screensaver) tab. Pages of the panel script and of the global script are left untouched; on import they only matter as neighbours by name (see [section 8](#8-pages-that-also-exist-in-a-script)).
 
 ## 2. Exporting
 

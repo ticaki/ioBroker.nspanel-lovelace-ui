@@ -2,7 +2,7 @@
 
 The chart page draws **one** measurement over time — as a **column chart** or as a **line chart**. It either fetches the data from a history adapter (InfluxDB, History, SQL) itself, or it takes ready-made values out of two states of your own.
 
-You create it in the **PageConfig** tab, page type **Chart**. No configuration script is needed for that; pages from the old table *Page Chart* reach this page type through the [Migration](Migration).
+You create it in the **Page configuration** tab, page type **Chart**. No configuration script is needed for that; pages from the old table *Page Chart* reach this page type through the [Migration](Migration).
 
 Contents:
 - [Creating the page](#1-creating-the-page)
@@ -20,7 +20,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left pick the page type **Chart**, enter a name in the field **New Page**, press **+**.
 3. The page appears in the list and the editor opens on the right.
 
@@ -150,7 +150,7 @@ If a database query is still running, the adapter delivers the data read last; i
 
 Panel, navigation targets, *Start page*, *Hidden* and *Screensaver behavior* live in the right-hand column, described under [PageConfig – Overview](PageConfig#panel-assignment-and-navigation). A page **without** a panel assignment is not built at all.
 
-> The **Documentation** link at the bottom left of the tab builds its address from the **card type**, not from the chart type: column and line chart are both `cardChart`, so the link leads to **this** page in both cases. With the page type filter on *All* or *Main pages* the link takes the card type of the **selected** page; with no page selected it leads to [PageConfig](PageConfig).
+> The **Documentation** link at the bottom left of the tab builds its address from the **card type**, not from the chart type: column and line chart are both `cardChart`, so the link leads to **this** page in both cases. With the page type filter on *All* or *Main pages* the link takes the card type of the **selected** page; with no page selected it leads to [Page configuration](PageConfig).
 
 ## 11. Pages from the old table „Page Chart"
 

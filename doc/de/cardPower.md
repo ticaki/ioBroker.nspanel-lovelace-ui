@@ -2,7 +2,7 @@
 
 Die Energie-Seite zeigt ein Haus in der Mitte und bis zu **sechs Energieflüsse** darum herum — Photovoltaik, Netzbezug, Batterie, Wärmepumpe, Wallbox. Zu jedem Fluss gehören ein Symbol, ein Wert und eine **Animation**, deren Geschwindigkeit sich nach der Leistung richtet. Die Mitte ist der virtuelle Verteilerkasten: dort laufen alle Flüsse zusammen, über und unter dem Haussymbol steht je ein eigener Wert.
 
-Angelegt wird sie im Tab **PageConfig**, Seitentyp **Leistung**. Es sind mehrere Energie-Seiten möglich, und auf welchem Panel eine Seite erscheint, legt die Navigationszuweisung im selben Tab fest — ein Konfigurationsskript ist dafür nicht nötig. Seiten, die aus der früheren Tabelle *Page Power* oder aus einem Skript stammen, kommen nur über die [Migration](Migration) in diesen Tab.
+Angelegt wird sie im Tab **Seitenkonfiguration**, Seitentyp **Leistung**. Es sind mehrere Energie-Seiten möglich, und auf welchem Panel eine Seite erscheint, legt die Navigationszuweisung im selben Tab fest — ein Konfigurationsskript ist dafür nicht nötig. Seiten, die aus der früheren Tabelle *Page Power* oder aus einem Skript stammen, kommen nur über die [Migration](Migration) in diesen Tab.
 
 Inhalt:
 - [Seite anlegen](#1-seite-anlegen)
@@ -18,7 +18,7 @@ Inhalt:
 
 ## 1. Seite anlegen
 
-1. Instanz-Einstellungen öffnen → Tab **PageConfig**.
+1. Instanz-Einstellungen öffnen → Tab **Seitenkonfiguration**.
 2. Links als Seitentyp **Leistung** wählen, einen Namen eintragen, **+** drücken.
 3. Die Seite erscheint in der Liste, rechts öffnet sich der Editor.
 
@@ -159,7 +159,7 @@ Die Karte ist fest aufgebaut: Überschrift, Haussymbol mit zwei Werten, sechs Fl
 
 ## 9. Panel-Zuweisung und Navigation
 
-Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Bildschirmschoners* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
+Panel, Navigationsziele, *Startseite*, *Versteckt* und *Verhalten des Screensavers* liegen in der rechten Spalte, beschrieben unter [PageConfig – Übersicht](PageConfig#panelzuweisung-und-navigation).
 
 Der Verweis **Dokumentation** unten links im Tab baut seine Adresse aus dem **gewählten Seitentyp** — bei **Leistung** führt er auf diese Seite. Steht der Filter auf *Alle* oder *Hauptseiten*, richtet er sich nach dem Kartentyp des ausgewählten Eintrags.
 

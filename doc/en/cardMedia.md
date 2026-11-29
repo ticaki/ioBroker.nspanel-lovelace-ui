@@ -2,7 +2,7 @@
 
 The media player page `cardMedia` controls **one** player: header line, logo, title and artist line with the running time, the transport buttons (shuffle, back, play/pause, next), a power button, the volume slider and below it a bar with **five** places. The adapter fills the bar first with the standard items the player offers (speakers, playlists, favorites, clock …), the own page items come after them.
 
-It is created in the tab **PageConfig**, page type **Media player**. The editor draws the page similar to the panel – every spot of the card can be clicked and opens the matching settings.
+It is created in the tab **Page configuration**, page type **Media player**. The editor draws the page similar to the panel – every spot of the card can be clicked and opens the matching settings.
 
 **Exactly five adapters are supported:** `alexa2`, `sonos`, `spotify-premium`, `mpd` and `squeezeboxrpc`. Any other ID is rejected by the adapter; the editor reports that right away with *„This id does not belong to a supported adapter (alexa2, sonos, spotify-premium, mpd, squeezeboxrpc)."*
 
@@ -24,7 +24,7 @@ Contents:
 
 ## 1. Creating the page
 
-1. Open the instance settings → tab **PageConfig**.
+1. Open the instance settings → tab **Page configuration**.
 2. On the left choose the page type **Media player**, enter a name, press **+**.
 3. The page appears in the list, the editor opens on the right. A new page has no player yet: at the top it says *„No player selected yet."* with the button **Player**, which leads straight into the player dialog.
 

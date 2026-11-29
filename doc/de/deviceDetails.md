@@ -4,7 +4,7 @@ Viele Geräte liefern mehr Werte, als auf eine Kachel passen: Temperatur, WLAN-S
 
 Statt der Detailseite kann der lange Druck eine **Geräteseite** öffnen: eine eigene Seite für genau dieses Gerät mit großem Icon, festen Plätzen für Werte, Knöpfe, Schalter oder einen Fortschrittsbalken und einer Statuszeile. Das passt z. B. für Saugroboter, Waschmaschine, Rasenmäher oder Auto.
 
-Beides gibt es **nur im Admin** (Tab PageConfig), nicht im Konfigurationsskript.
+Beides gibt es **nur im Admin** (Tab Seitenkonfiguration), nicht im Konfigurationsskript.
 
 Inhalt:
 - [Was ist was?](#was-ist-was)
@@ -48,7 +48,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 
 ## Schnellstart: Gerät mit Detailseite
 
-1. **Pageitem anlegen.** Im Tab **PageConfig** eine Grid-Seite (cardGrid, cardGrid2, cardGrid3) oder eine Entities-Seite öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
+1. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Grid-Seite (cardGrid, cardGrid2, cardGrid3) oder eine Entities-Seite öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
 2. **Art wählen.** Ganz oben bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device oder Channel)**.*
 3. **Gerät wählen.** Die ID eintippen oder mit **…** im Objektbaum aussuchen. – *Ergebnis: unter dem Feld steht der Name des Geräts und wie viele Einträge angehakt sind, z. B. „Robbi – 14 Einträge angehakt“.*
 4. **Kurzer Tipp** einstellen: Soll ein Tipp das Gerät schalten, bleibt **Ein State des Geräts (an/aus oder Taster)** stehen; sonst **Keine (nur Details)**.
@@ -63,7 +63,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 
 Voraussetzung: ein Item der Art **Gerät mit Details** wie im Schnellstart oben. Am Hardware-Panel braucht die Geräteseite außerdem eine aktuelle TFT-Version, siehe [Grenzen](#10-grenzen).
 
-1. Das Item im Tab **PageConfig** öffnen und bei **Long-Press öffnet** **Geräteseite** wählen. – *Ergebnis: darunter erscheint der Bereich der Geräteseite; die Info-Plätze sind schon mit den ersten angehakten Einträgen der Filterliste belegt.*
+1. Das Item im Tab **Seitenkonfiguration** öffnen und bei **Long-Press öffnet** **Geräteseite** wählen. – *Ergebnis: darunter erscheint der Bereich der Geräteseite; die Info-Plätze sind schon mit den ersten angehakten Einträgen der Filterliste belegt.*
 2. **Layout** wählen: **1 – Steuern**, **2 – Fortschritt** oder **3 – Werte**. Die kleinen Bilder zeigen, wo welcher Slot sitzt; die Nummern gehören zu den Zeilen darunter.
 3. **Haupt-Icon** wählen, z. B. `robot-vacuum`. Leer = das Icon des Items.
 4. **Statuszeile**: den Wert wählen, der unten als Text stehen soll, z. B. den Status des Geräts.
@@ -607,7 +607,7 @@ Wird ein Element ohne Popup gehalten, blinkt am Hardware-Panel sein Hintergrund 
 - **Die Statuszeile** hat eine Zeile; ihre Breite steht in der Tabelle oben. Längerer Text wechselt in bis zu drei Abschnitten (jeder höchstens 63 Byte), siehe [Bedienung am Panel](#9-bedienung-am-panel).
 - **Zahlen lassen sich auf der Detailseite nicht verstellen**, auch wenn der Datenpunkt schreibbar ist. Bedienbar sind Schalter, Taster und Werte mit Werteliste. Wer einen Regler braucht, legt einen Alias-Kanal (slider) in einen Slot der Geräteseite.
 - **Die Art eines Slots ist fest.** Du wählst, *was* ein Slot zeigt, nicht *wie*: Anzahl, Lage und Art der Plätze gibt das Layout vor.
-- **Erzeugte Seiten lassen sich nicht bearbeiten.** Geräteseite und Detailseite stehen nicht in der Seitenliste des Tabs PageConfig. Im [Navigation Flow](naviFlow) erscheint die Geräteseite schreibgeschützt (mit Schloss) unter der Seite ihres Items.
+- **Erzeugte Seiten lassen sich nicht bearbeiten.** Geräteseite und Detailseite stehen nicht in der Seitenliste des Tabs Seitenkonfiguration. Im [Navigation Flow](naviFlow) erscheint die Geräteseite schreibgeschützt (mit Schloss) unter der Seite ihres Items.
 
 Die technischen Einzelheiten (Protokoll, Maße) stehen für Entwickler in [doc/ideas/device-details](https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/tree/main/doc/ideas/device-details).
 
@@ -627,4 +627,4 @@ Die technischen Einzelheiten (Protokoll, Maße) stehen für Entwickler in [doc/i
 - **Von der Zielseite führt kein Weg zurück zur Geräteseite.** Siehe den Hinweis unter [Von der Geräteseite auf eine andere Seite springen](#von-der-geräteseite-auf-eine-andere-seite-springen).
 - **Das i-Icon fehlt, obwohl das Häkchen gesetzt ist.** In der Filterliste ist nichts angehakt – dann hätte die Detailseite keine Zeilen.
 - **Die Auswahlen zeigen nur die gespeicherten Werte.** Der Adapter läuft gerade nicht; die Werte des Geräts liefert er dem Dialog. Das Item lässt sich trotzdem unverändert speichern.
-- **„Übernehmen“ speichert noch nichts.** Wie bei jedem Pageitem wird alles erst mit **Speichern** im Tab PageConfig wirksam; der Adapter startet dafür neu.
+- **„Übernehmen“ speichert noch nichts.** Wie bei jedem Pageitem wird alles erst mit **Speichern** im Tab Seitenkonfiguration wirksam; der Adapter startet dafür neu.
