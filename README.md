@@ -159,53 +159,30 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) Trash page: the next 0-5 dates can be written to states (trash.<page>.<n>: date, color, icon, text), example script in the documentation shows the next date as info icon next to the clock (.ics import only)
-- (ticaki) Trash page: optional pickup time - from that time on the pickup of today leaves the page and the screensaver templates (.ics import only); without it an event with a time of its own ends at that time
-- (ticaki) Trash page: no date is missing at the end of the list any more after a pickup of the day is over
-- (ticaki) Screensaver: several boolean states as `enabled` of an item show and hide it instead of putting it on the first place, also for template items
-- (ticaki) Admin: clock symbol of the pickup time visible in dark themes, only one help icon at the channel of a timer item and no extra line for the help icon of the waste types, help links in tooltips readable in light themes
-- (ticaki) Screensaver: new state `cmd.screenSaver.infoColor` for the color of the own info icon (`#rrggbb` or RGB object)
-- (ticaki) light icons dim perceptually: every colour (also colour temperature) stays equally visible when dimmed - only the icons, the slider colour of the light popup is unchanged
-- (ticaki) light icon: a user-set on/off color is used instead of the automatic lamp color, theme defaults keep the automatic; a switched-off dimmable lamp shows the off color, a hue lamp without color value no longer loses its icon color
-- (ticaki) popupNotify3 large icon: 33 more icons (garage, gate, arrows, CO2, trash can outline, …) (needs TFT 6.3.0, older TFTs show no icon)
-- (ticaki) admin: new page item kind "device with details" - a short tap switches or presses a state of the device, navigates, opens the popup of an alias channel or does nothing, a long press (grid pages) or a tap on icon/name (cardEntities, needs TFT 6.3.0) opens a generated detail page with the ticked states of the device (filter list with masks for shelly, sonoff, zigbee2mqtt, hm-rpc and HomematicIP (hmip), ticks learned per adapter; new theme colors for energy, connection and info)
-- (ticaki) cardEntities: an unhandled long press no longer falls back to the short press
-- (ticaki) device with details: the detail page is a cardEntities page (rows per page as on every cardEntities page, classic paging) with real controls - switch for a writable boolean, button for `read: false`, a selection popup for a writable number or string with `common.states`, value with unit (or the text of `common.states`) for every other state - numbers are not edited with a slider; the icon of a battery level (role `value.battery`) follows the charge level in steps of 10 % - on the detail page and on the device page (also as status icon), an own icon of the slot wins
-- (ticaki) device with details: rows with the same name show their difference (or an own text) behind the name; if both do not fit the name field, the name is shortened so the appended text stays visible (e.g. "Luftfeuchti... Ext 100")
-- (ticaki) device with details: optionally the long press opens a device page (cardDevice1 "control", cardDevice2 "progress", cardDevice3 "values"; needs TFT 6.3.0, panels with an older TFT open the detail page) with a big device icon, fixed slots (info, value, progress bar, button, switch), a status line and an info icon that opens the detail page; optionally the short tap already opens the device page; the device page is built at adapter start like every other page - it opens without delay and appears read-only in the navigation flow below the page of its item, with the links of its slots
-- (ticaki) device page: every slot shows a state of the device, any other data point or an alias channel (light, socket, blind, select, slider, timer, sensors - operated like on a grid page) and can get its own name, own icons and colors for true/false, a color scale and a long press action; the short tap of a slot can open another page instead (navigation), and a slot can be a plain navigation element with icon and label
-- (ticaki) device page: small status icons in a grid by stage - "control" up to 16 icons in 8 x 2 (the info lines get narrower or give way), "values" up to 8 icons in place of the first tiles; filled places move up without gaps and only filled columns are shown; a status icon can be tapped and held like any other element
-- (ticaki) device page: a status text that is wider than its line is split into up to 3 parts that alternate every 3 seconds
-- (ticaki) web panel: device pages - every element can be tapped and held like on the panel
-- (ticaki) admin: device with details - the page item dialog chooses what the long press opens (detail page or device page) and sets up the device page: layout with preview, main icon, status line (a state of the device or a custom data point), every slot (a fitting state of the device or "user defined": any data point, an alias channel or a navigation with target page, label, icon and color), the info icon and the short tap "open the device page"; "…" opens the page item dialog without the choice of the channel (own name, icons and colors for true/false, color scale, font of the icon, navigation, long press and for an alias channel the options of its role), a status icon has a small dialog of its own
-- (ticaki) admin: device page - the status icons are chosen per device page ("control": none, 1–3, 4–5 or 6–8 columns, "values": none, 1–4 or 5–8 icons) with as many status icon places as the choice holds and a preview of it; fields the choice does not show are hidden, not deleted, and come back with a larger choice; choice and places survive a change of layout
-- (ticaki) device with details: the device page runs on every panel model (eu, us-l, us-p and the web panels web-l / web-p); web panels of the models web-l / web-p can show additional elements per layout (2 more buttons on "control", 1 info and 2 buttons on "progress", 2 infos and 1 switch on "values") - switched on per device page with the admin option "Web panel elements (web-l / web-p)", all other panels show the page without them
-- (ticaki) device with details: an alias channel of a device page slot that is missing or does not fit is named in the log at adapter start (once, with page and item)
-- (ticaki) cardGrid, cardGrid2, cardGrid3 and device pages: reaching the long press of a cell (0.5 s) lets its background blink green/grey until the finger is lifted (needs TFT 6.3.0, eu)
-- (ticaki) us-p cardSchedule: a tap on a row of type shutter2 opens popupShutter2 like on eu and us-l (needs TFT 6.3.0)
-- (ticaki) cardEntities, cardGrid, cardGrid2, cardGrid3, cardSchedule, cardThermo2, cardMedia: closing a popup no longer jumps back to the first items, the page stays where it was scrolled to
-- (ticaki) Adapter start: shorter waits during startup (1 ms instead of 1 s / 100 ms) - panels are ready faster
-- (ticaki) Page items: prefix and suffix of the dynamic name are always added - also to a typed name and without a value state, in the row and in the popup headline of all roles; a select (and fan) shows a state as name with its value instead of the state ID
-- (ticaki) NSPanel settings: new button on the panel card converts the configuration of the old standalone script NSPanelTs.ts (javascript adapter, v4.4 up to v5.1.1.x) into a new, disabled configuration script of the adapter - what the adapter can do almost the same way is taken over (with a short note), only what has no counterpart is kept as TODO comment
-- (ticaki) Media page (alexa2): option to not move the playing music to the new Echo when switching the speaker
-- (ticaki) Media page (alexa2): optional toolbar item "Timer" for the Alexa timers of the currently selected Echo device - while a timer runs it shows the remaining time (as on the screensaver) instead of the icon
-- (ticaki) Media page: the order of the toolbar items can be changed by drag and drop in the admin
-- (ticaki) Timer page item: option "value instead of icon" shows the remaining time while a timer runs
-- (ticaki) Selection popups: an empty value or list entry is no longer sent as "error"
-- (ticaki) panel setup, berry/TFT install, restart and reset of tasmota: the log shows the cause of network errors (e.g. `ECONNREFUSED`, `EHOSTUNREACH`) instead of only "fetch failed"
-- (ticaki) panel setup: clear hint in the admin if the panel does not answer (Tasmota HTTP API off since 15.4.0.2, enable with SetOption128 1)
-- (ticaki) Web panel: the schedule page (cardSchedule) is drawn like on the hardware panel unless the instance option "Web panel: allow extensions over the hardware panel" is on - only icon and name, the value only for text rows (no switch, no selection value), a tap on the row does what the panel does
-- (ticaki) dependencies updated
-- (ticaki) alarm/unlock page: the PIN lockout is now enforced in the adapter – every attempt during the lockout is rejected and extends the wait – a page with shared status shares the lockout across all panels
-- (ticaki) Admin: screensaver indicators can be pinned to their slot - a hidden pinned item leaves its slot empty and the other indicators do not move up onto it
-- (ticaki) Admin: playlist suggestions and format check for alexa2 media pages
-- (ticaki) Admin: media page headline can show only the active device
-- (ticaki) new alias channel `battery` (home battery / storage) with the states `ACTUAL` (charge level in %) and optional `POWER` (negative = charging, positive = discharging): the icon follows the charge level in steps of ten, with a flash while charging; green while charging, red while discharging, neutral color when neither. Usable as page item (also as navigation item) and on the screensaver with the new template `text.battery.channel`
-- (ticaki) Media page (alexa2): the playlist selection now goes to the currently selected Echo device
-- (ticaki) admin: clearing the state of a screensaver item no longer crashes the tab
-- (ticaki) admin: a single screensaver item or page item can be exported to a file and imported into another place (buttons in the title of the item dialogs)
-- (ticaki) admin: opening and applying a screensaver item no longer drops fields the adapter uses - e.g. the icon for 0 of a number state, which the item dialog shows now
-- (ticaki) admin: an Alexa timer item keeps its heat circuit on cardThermo2, an item of role media keeps its long press
+- (ticaki) **please check:** light icons - on/off colors you set yourself now take precedence over the automatic lamp color; a switched-off dimmable lamp shows its off color; dimmed icons stay clearly visible in every color
+- (ticaki) new page item kind "device with details": a tap operates the device, a long press (grid pages) or a tap on icon/name (cardEntities, TFT 6.3.0) opens a page with the states of the device you select - suggestions for Shelly, Sonoff, Zigbee2MQTT, HomeMatic and HomematicIP
+- (ticaki) device page (TFT 6.3.0): instead of the detail page a device can open a page with big icon, status line, status icons and freely assignable values, buttons and switches - three layouts ("control", "progress", "values") for all panel models and the web panel; with an older TFT the detail page opens
+- (ticaki) home battery: new alias channel `battery` (`ACTUAL` = charge level, optional `POWER` = charging/discharging) as page item and on the screensaver (template `text.battery.channel`)
+- (ticaki) switching from the old script: a new button in the NSPanel settings converts the configuration of NSPanelTs.ts (v4.4 up to v5.1.1.x) into a configuration script of the adapter; what has no counterpart is marked as TODO
+- (ticaki) trash page (.ics import): optional pickup time after which today's date disappears, without it an event with a time of its own ends at that time
+- (ticaki) trash page (.ics import): up to 5 upcoming dates can be written to states, e.g. for own scripts - the documentation has an example that shows the next pickup as info icon next to the clock - fixed #954
+- (ticaki) screensaver: indicators can be pinned to their place, other indicators no longer move up onto it
+- (ticaki) screensaver: the color of the own info icon can be set with `cmd.screenSaver.infoColor`
+- (ticaki) screensaver: several true/false states for the visibility of an item show and hide it instead of moving it to the first place
+- (ticaki) Alexa media page: new toolbar item "Timer" for the selected Echo, option to leave the music on the old Echo when switching the speaker, suggestions and format check for playlists
+- (ticaki) Alexa media page: the playlist selection goes to the currently selected Echo
+- (ticaki) media page: order of the toolbar items by drag and drop, the headline can show only the active device
+- (ticaki) timer page item: a running timer can show the remaining time instead of the icon
+- (ticaki) page items: prefix and suffix of the name are always shown, also with a typed name and in the popup; selections and fans show the value of a name state instead of its ID
+- (ticaki) alarm/unlock page: the lockout after wrong PINs can no longer be bypassed - every attempt during the lockout extends the wait, pages with shared status share it across all panels
+- (ticaki) TFT 6.3.0: the background of a grid cell blinks as soon as the long press is recognized (eu, also device pages); 33 more large icons for the notification popup; us-p: the shutter popup can be opened from the schedule page
+- (ticaki) pages keep their scroll position when a popup is closed; selection popups no longer show an empty entry as "error"
+- (ticaki) web panel: the schedule page looks and works like on the real panel (unless the web panel extensions are enabled)
+- (ticaki) panels are ready faster after an adapter start
+- (ticaki) panel setup: understandable hint if the panel does not answer because its HTTP API is off (Tasmota 15.4.0.2 or newer: `SetOption128 1`), the log names the cause of network errors
+- (ticaki) admin: single page items and screensaver items can be exported and imported in their dialogs
+- (ticaki) admin fixes: clearing the state of a screensaver item no longer crashes the tab, item dialogs no longer lose settings when applied (e.g. icon for the value 0, heat circuit of an Alexa timer, long press of a media item), help links readable in light themes
+- (ticaki) dependencies updated - fixed #960
 
 ### 2.6.0 (2026-11-22)
 - (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)
