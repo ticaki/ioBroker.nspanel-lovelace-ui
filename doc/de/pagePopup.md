@@ -19,7 +19,7 @@ Inhalt:
 - [Weg 2: `sendTo`](#2-weg-2-sendto)
 - [Die Warteschlange](#3-die-warteschlange)
 - [Die drei Knöpfe, das X und die Rückmeldungen](#4-die-drei-knöpfe-das-x-und-die-rückmeldungen)
-- [Darstellung am Panel](#5-darstellung-am-panel)
+- [Darstellung am Panel](#5-darstellung-am-panel), [Wie lange es stehen bleibt](#wie-lange-es-stehen-bleibt)
 - [Großes Symbol (ab TFT 6.2.0)](#6-großes-symbol-ab-tft-620)
 - [Schriften (textSize)](#7-schriften-textsize)
 - [Fallstricke](#fallstricke)
@@ -40,15 +40,19 @@ Meldung ab.
 | `headline` / `colorHeadline` | string / json | leer / weiß | Überschrift und ihre Farbe. |
 | `text` / `colorText` | string / json | leer / weiß | Meldungstext und seine Farbe. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | leer / weiß | Beschriftung und Farbe der drei Knöpfe. |
-| `icon` / `iconColor` | string / json | leer | Symbol vor der Überschrift; mit `largeIcon` das große Symbol. |
+| `icon` / `iconColor` | string / json | leer | Symbol links neben dem Text; mit `largeIcon` das große Symbol. |
 | `largeIcon` | boolean | false | Meldung mit großem Symbol zeigen, siehe [Großes Symbol](#6-großes-symbol-ab-tft-620). |
 | `buttonLeftIcon` / `buttonRightIcon` | string | leer | Nur mit `largeIcon`: Symbol auf dem linken/rechten Knopf. Links ist „Nein / Weiter“, rechts „Ja / OK“ – den Haken also rechts. |
 | `textSize` | number 0–5, 8 | 3 | Schrift und damit, wie viele Zeilen passen, siehe [Schriften (textSize)](#7-schriften-textsize). `6`/`7` gelten als `3`. |
 | `buzzer` | boolean | false | Einmaliger Ton beim Anzeigen. |
-| `alwaysOn` | boolean | **true** | Popup bleibt stehen, statt in den Bildschirmschoner zu laufen. |
+| `alwaysOn` | boolean | **true** | Popup bleibt stehen, bis es jemand schließt oder ein Skript es entfernt. Mit `false` schließt es sich nach dem Screensaver-Timeout des Panels, siehe [Wie lange es stehen bleibt](#wie-lange-es-stehen-bleibt). |
 
 Auf diesem Weg gilt:
 
+- **Ohne `id` erscheint nichts.** Die Vorgabe ist leer, und leer heißt „alle löschen“. Wer nur `text` füllt und
+  `activate` auslöst, bekommt also kein Popup – es muss immer eine `id` gesetzt sein.
+- **Die Felder behalten ihren Wert.** Wer `alwaysOn` einmal auf `false` stellt, bekommt auch beim nächsten
+  `activate` ein Popup, das sich selbst schließt.
 - **Leere Felder bleiben leer.** Die Ersatztexte *Missing Headline* / *Missing Text* gibt es nur auf dem
   `sendTo`-Weg.
 - **Der Summer kann hier nur an oder aus sein.** Ein eigenes Tasmota-Muster lässt sich nur über `sendTo`
@@ -87,13 +91,13 @@ type PagePopupDataDetails = {
     buttonRight?: string;
     colorButtonRight?: { r: number; g: number; b: number } | string;
     colorText?: { r: number; g: number; b: number } | string;
-    textSize?: string;           // 0–5, 8
+    textSize?: string | number;  // 0–5, 8; fehlt → kleine Schrift (24 px), nicht 3
     icon?: string;
     iconColor?: { r: number; g: number; b: number } | string;
     largeIcon?: boolean;         // true → großes Symbol (ab TFT 6.2.0)
     buttonLeftIcon?: string;     // nur mit largeIcon: Name des Symbols
     buttonRightIcon?: string;    // nur mit largeIcon: Name des Symbols
-    alwaysOn?: boolean;          // fehlt → true
+    alwaysOn?: boolean;          // nur der Boolean false schaltet ab ('false' gilt als true)
     buzzer?: boolean | string;   // true oder ein Tasmota-Muster
 };
 
@@ -114,13 +118,41 @@ Die Farbfelder nehmen ein `{r,g,b}`-Objekt **oder** eine Zeichenkette wie `#ff00
 Wert fällt stillschweigend auf die Standardfarbe zurück. Ist **kein Panel online**, meldet der Adapter das
 im Rückruf (`{ error: 'No Panels Online' }`); ein Panelname, den es nicht gibt, landet als Fehler im Log.
 
+Was fehlt, ersetzt der Adapter. Links eine Meldung ohne jede Angabe (nur `panel`), rechts eine mit drei Knöpfen,
+kleinem Symbol und `textSize: 3`:
+
+| Ohne Angaben | Drei Knöpfe und Symbol |
+|---|---|
+| ![Gelbe Überschrift „Missing Headline“, darunter klein „Missing Text“, rechts oben das X](../Pictures/pageNotify/popupNotify-03-ohne-angaben.png) | ![Überschrift „Haustür“, orangefarbenes Klingelsymbol links neben „Es klingelt“, unten die Knöpfe Später (gelb), Ignorieren (rot) und Öffnen (grün)](../Pictures/pageNotify/popupNotify-01-drei-knoepfe.png) |
+
+```javascript
+sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+    id: 'klingel',
+    type: 'acknowledge',
+    headline: 'Haustür',
+    text: 'Es klingelt',
+    textSize: 3,
+    icon: 'doorbell',
+    iconColor: '#ff8000',
+    buttonLeft: 'Später',
+    buttonMid: 'Ignorieren',
+    buttonRight: 'Öffnen',
+});
+```
+
 ## 3. Die Warteschlange
 
 Mehrere Meldungen liegen nebeneinander und werden **aufsteigend nach `priority`** sortiert — die kleinste
-Zahl steht vorn. Das Panel zeigt immer die vorderste.
+Zahl steht vorn. Das Panel zeigt die vorderste. Bei **gleicher Priorität** steht die neuere
+vorn; sie erscheint dann sofort, und ist der linke Knopf unbeschriftet, steht dort *Next*, solange noch andere warten.
+
+| Priorität 40, zuerst gezeigt | Nach dem linken Knopf: Priorität 60 |
+|---|---|
+| ![„Erste“, Meldung 1 mit den Knöpfen Später, Mitte und OK](../Pictures/pageNotify/popupNotify-05-warteschlange-erste.png) | ![„Zweite“, Meldung 2 mit denselben Knöpfen](../Pictures/pageNotify/popupNotify-06-warteschlange-naechste.png) |
 
 > **Höchstens zehn Popups** hält der Adapter je Panel vor; was darüber hinaus ankommt, fällt hinten weg.
-> Ein fehlerhaftes JSON wird **ohne Meldung verworfen** — kein Logeintrag, keine Reaktion am Panel.
+> Ein fehlerhaftes JSON (Zeichenkette per `sendTo`) zeigt
+> am Panel nichts; im Log steht der Fehler `setPopupNotification: Invalid data format`.
 
 ## 4. Die drei Knöpfe, das X und die Rückmeldungen
 
@@ -128,7 +160,7 @@ Die drei Knöpfe sind **Antwortknöpfe**: Beschriftung und Farbe kommen aus `but
 `buttonRight` und `colorButton…`; ein Knopf ohne Beschriftung erscheint nicht. **Welche Farbe ein Knopf ohne
 Angabe bekommt, hängt am Weg:** Über `sendTo` bleibt eine nicht genannte Farbe offen, und es gelten die
 Vorgaben links **gelb**, Mitte **rot**, rechts **grün**. Über die Datenpunkte stehen die drei `colorButton…`
-auf **weiß** und werden immer mitgeschickt – dort sind alle Knöpfe weiß, bis du die Datenpunkte änderst. Was ein Druck tut, ist fest – und bei jedem Knopf anders:
+auf **weiß** und werden immer mitgeschickt – dort sind alle Knöpfe und die Überschrift weiß ([Bild](../Pictures/pageNotify/popupNotify-02-datenpunkte-weiss.png)), bis du die Datenpunkte änderst. Was ein Druck tut, ist fest – und bei jedem Knopf anders:
 
 | Knopf | Warteschlange | Danach |
 |---|---|---|
@@ -161,8 +193,22 @@ Was gedrückt wurde, steht hinterher in Datenpunkten – **nicht** unter `cmd`:
 - **Nur ein leeres Symbolfeld bleibt leer.** Einen unbekannten Namen reicht der Adapter unverändert ans Panel durch; im Log steht dazu nur ein Eintrag der Stufe *debug*.
 - **Eine Tilde wird zum Bindestrich.** `~` trennt die Felder in der Nachricht ans Panel. Der Adapter ersetzt sie
   deshalb in **jedem** Feld durch `-` – in Überschrift, Text und den Knopfbeschriftungen gleichermaßen.
-- **`alwaysOn: true` hält das Popup offen**, sonst greift der Panel-Timeout und der Bildschirmschoner
-  übernimmt. Tippt man den Bildschirmschoner an, holt das Panel ein offenes Popup zurück.
+- **Das klassische Popup bricht zeichenweise um**, auch mitten im Wort ([Bild](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)). Eigene
+  Umbrüche setzt man mit `\n`.
+- **Das Popup weckt das Display** aus dem Bildschirmschoner, auch bei Standby-Helligkeit 0, und leuchtet mit der
+  aktiven Helligkeit. Steht die aktive Helligkeit selbst auf 0, bleibt es dunkel. (Eine
+  [Schlagzeile](Screensaver-Notify) weckt das Display dagegen nicht.)
+
+### Wie lange es stehen bleibt
+
+| Meldung | Verhalten |
+|---|---|
+| `alwaysOn` fehlt oder `true` | Bleibt hell stehen, bis jemand einen Knopf oder das X drückt oder ein Skript sie entfernt. |
+| `information`, `alwaysOn: false` | Schließt sich nach dem Screensaver-Timeout und ist damit erledigt. |
+| `acknowledge`, `alwaysOn: false` | Schließt sich nach dem Screensaver-Timeout, bleibt aber unquittiert in der Warteschlange. Von selbst kommt sie nicht wieder. |
+| `acknowledge`, `alwaysOn: true`, mit X geschlossen | Bleibt in der Warteschlange und kommt nach fünf Minuten wieder. |
+
+Verlässt man den Bildschirmschoner durch Antippen, zeigt das Panel die vorderste noch wartende Meldung.
 
 ## 6. Großes Symbol (ab TFT 6.2.0)
 
@@ -170,7 +216,7 @@ Für Meldungen, die man aus der Entfernung erkennen soll – WC besetzt, Unwette
 **`largeIcon: true`** zeigt das Panel die Meldung als großes Symbol, darunter **eine Zeile Text**, dazu das X und bis
 zu zwei Knöpfe als senkrechte Spalten links und rechts; im US-Hochformat stehen sie nebeneinander am unteren Rand. Eine neue Schnittstelle gibt es nicht – es sind die Felder
 aus Weg 1 und Weg 2 plus `largeIcon`. **Ohne `largeIcon` bleibt alles wie bisher**: `icon` ist dann das kleine
-Symbol vor der Überschrift.
+Symbol links neben dem Text.
 
 | Unwetter mit zwei Knöpfen | Besetzt, ohne Knöpfe | Langer Text in einer Zeile | 24 px in zwei Zeilen |
 |---|---|---|---|
@@ -266,7 +312,17 @@ der HMI und gelten wie jeder ungültige Wert als `3`. Die Zeilen gelten für das
 
 ## Fallstricke
 
-**Ohne `largeIcon` kein großes Symbol.** Ein gesetztes `icon` allein bleibt das kleine Symbol vor der Überschrift –
+**Eine wartende Meldung kann neue verdecken.** Eine `acknowledge`-Meldung, die per X geschlossen wurde oder abgelaufen
+ist, wartet weiter. Kommt nun eine Meldung mit **größerer** Prioritätszahl, landet sie dahinter und **erscheint
+nicht** – auch nicht aus dem Standby heraus (debug-Log: `not first in queue`). Erst beim Antippen des Bildschirmschoners
+kommt die vorderste wieder, die neue folgt danach. Wer per **OK** quittiert, hat das Problem
+nicht: Dann ist die Meldung weg und die nächste erscheint. Ebenso erscheint eine Meldung mit gleicher oder kleinerer Zahl
+immer sofort. ![Abgedunkelter Bildschirmschoner: die neue Meldung wurde nicht angezeigt](../Pictures/pageNotify/popupNotify-08-standby-verdeckt.png)
+
+**Ohne `id` über die Datenpunkte passiert nichts Sichtbares.** Leere `id` löscht alle Popups, siehe
+[Weg 1](#1-weg-1-die-datenpunkte).
+
+**Ohne `largeIcon` kein großes Symbol.** Ein gesetztes `icon` allein bleibt das kleine Symbol links neben dem Text –
 so funktionieren bestehende Skripte unverändert weiter.
 
 **Ältere TFT: klassische Darstellung.** Hat das Panel keine TFT 6.2.0, zeigt es die Meldung trotz `largeIcon`
