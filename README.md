@@ -158,7 +158,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.7.1 (2026-11-30)
 - (ticaki) much faster adapter start, especially with many objects and several panels
 - (ticaki) memory leak fixed: timers were left behind for every page item of the admin configuration
 - (ticaki) a panel without usable configuration no longer affects the panels after it on an adapter start
@@ -220,15 +220,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (tt-tom17) admin translations: 36 missing keys added to all nine translated languages (cardPower editor, navigation tabs, Tasmota tools, channel dialog), language files revised
 - (ticaki) admin translations: remaining labels of the instance settings translated, outdated texts updated, own keys so that state values shown on the panel (e.g. `true`, `sunny`) are not translated by accident; vacuum status texts corrected - fixed #928
 - (ticaki) admin: small fixes (frame of the color theme select, long press hint for TFT 6.2.0)
-
-### 2.4.1 (2026-11-18)
-- (ticaki) TFT 6.1.1: popups opened from the screensaver (Advanced and Tiles, long press of an indicator) show the full name as heading - the light popup with color showed "change model conf to us-l/p", other popups cut the name after 11 characters
-- (ticaki) Web panel: a browser that kept the page open over an adapter update reloads itself once and gets the new frontend
-- (ticaki) Web panel: the long press of a screensaver indicator no longer operates the popup it opens (releasing the finger moved the shutter or picked a color)
-- (ticaki) admin developer: download the configuration of a single page with its page items (stored and runtime) for support
-- (ticaki) web panel: colour temperature slider of the light popup was inverted
-- (ticaki) colour temperature with min/max of the state was set mirrored
-- (ticaki) colour temperature: fallback to the state's min/max or the defaults when the scale is missing, values outside are limited
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
