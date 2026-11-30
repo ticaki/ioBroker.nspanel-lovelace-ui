@@ -1,3 +1,4 @@
+import type { ConfigManager } from '../classes/config-manager';
 import * as utils from '@iobroker/adapter-core';
 import type { Library } from '../controller/library';
 import type { Controller } from '../controller/controller';
@@ -17,6 +18,7 @@ declare class NspanelLovelaceUi extends utils.Adapter {
         preItem: any,
         prePage: any,
         messages: string[],
+        sharedManager?: ConfigManager,
     ): Promise<{
         pageItem: NSPanel.PageItemDataItemsOptions | undefined;
         messages: string[];

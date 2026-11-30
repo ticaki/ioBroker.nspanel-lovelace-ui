@@ -148,9 +148,6 @@ class StatesControler extends import_library.BaseClass {
   };
   async delete() {
     await super.delete();
-    if (StatesControler.tempObjectDBTimeout) {
-      this.adapter.clearTimeout(StatesControler.tempObjectDBTimeout);
-    }
     if (this.intervalObjectDatabase) {
       this.adapter.clearInterval(this.intervalObjectDatabase);
     }
@@ -1120,6 +1117,23 @@ class StatesControler extends import_library.BaseClass {
     return StatesControler.TempObjectDB;
   }
   /**
+   * Loads all objects and the enums into the temporary database. The data is set last, all at once: while it is
+   * missing other callers wait for this load.
+   *
+   * @param tempObjectDB the database to fill
+   */
+  async loadTempObjectDB(tempObjectDB) {
+    const data = await this.adapter.getForeignObjectsAsync(`*`);
+    if (!data) {
+      throw new Error("getObjects fail. Critical Error!");
+    }
+    const temp = await this.adapter.getEnumsAsync(["rooms", "functions"]);
+    tempObjectDB.enums = { ...temp["enum.rooms"], ...temp["enum.functions"] };
+    tempObjectDB.keys = Object.keys(data);
+    tempObjectDB.hits = void 0;
+    tempObjectDB.data = data;
+  }
+  /**
    * Filterfunktion umso genauer die Filter um so weniger Ressourcen werden verbraucht.
    *
    * @param dpInit string RegExp oder '' für aus; string wird mit include verwendet.
@@ -1127,26 +1141,29 @@ class StatesControler extends import_library.BaseClass {
    * @returns 2 arrays keys: gefilterte keys und data: alle Objekte...
    */
   async getFilteredObjects(dpInit, enums) {
+    var _a, _b;
     const tempObjectDB = StatesControler.getTempObjectDB(this.adapter);
     if (!tempObjectDB.data) {
-      tempObjectDB.data = await this.adapter.getForeignObjectsAsync(`*`);
-      if (!tempObjectDB.data) {
-        throw new Error("getObjects fail. Critical Error!");
+      (_a = tempObjectDB.loading) != null ? _a : tempObjectDB.loading = this.loadTempObjectDB(tempObjectDB);
+      try {
+        await tempObjectDB.loading;
+      } finally {
+        tempObjectDB.loading = void 0;
       }
-      tempObjectDB.keys = Object.keys(tempObjectDB.data);
-      const temp = await this.adapter.getEnumsAsync(["rooms", "functions"]);
-      tempObjectDB.enums = { ...temp["enum.rooms"], ...temp["enum.functions"] };
     }
     const result = {
       data: tempObjectDB.data,
       keys: tempObjectDB.keys
     };
     if (dpInit) {
-      if (typeof dpInit !== "string") {
-        result.keys = tempObjectDB.keys.filter((a) => a.match(dpInit) !== null);
-      } else {
-        result.keys = tempObjectDB.keys.filter((a) => a.includes(dpInit));
+      const search = `${typeof dpInit}:${String(dpInit)}`;
+      (_b = tempObjectDB.hits) != null ? _b : tempObjectDB.hits = /* @__PURE__ */ new Map();
+      let hits = tempObjectDB.hits.get(search);
+      if (!hits) {
+        hits = typeof dpInit !== "string" ? tempObjectDB.keys.filter((a) => a.match(dpInit) !== null) : tempObjectDB.keys.filter((a) => a.includes(dpInit));
+        tempObjectDB.hits.set(search, hits);
       }
+      result.keys = hits;
     }
     if (enums && tempObjectDB.enums) {
       if (typeof enums === "string") {

@@ -158,10 +158,13 @@ async function mediaPlayerInfo(adapter, rawId) {
     config: { card: "cardMedia", data: {} }
   };
   let messages = [];
+  const manager = new import_config_manager.ConfigManager(adapter);
   try {
-    ({ messages } = await import_pageMedia.PageMedia.getPage(new import_config_manager.ConfigManager(adapter), page, gridItem, [], true));
+    ({ messages } = await import_pageMedia.PageMedia.getPage(manager, page, gridItem, [], true));
   } catch (e) {
     messages = [String(e)];
+  } finally {
+    await manager.delete();
   }
   const ok = messages[0] === "done";
   return {

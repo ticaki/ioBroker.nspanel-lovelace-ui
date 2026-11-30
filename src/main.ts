@@ -717,7 +717,6 @@ class NspanelLovelaceUi extends utils.Adapter {
                 // 4) Ergebnis-Log pro Panel
                 if (!usedConfig) {
                     this.log.warn(`No usable config found for ${a.topic}`);
-                    await manager.delete();
                 } else if (usedConfig === 'raw') {
                     this.log.debug(`Config for ${a.topic}: raw`);
                 } else if (usedConfig === 'default') {
@@ -738,6 +737,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                     }
                 }
             }
+            await manager.delete();
             try {
                 this.mainConfiguration = await ConfigManager.getConfig(this, config);
             } catch (e: any) {
@@ -1668,7 +1668,6 @@ class NspanelLovelaceUi extends utils.Adapter {
                         } = { messages: [], panelConfig: undefined };
                         const config = structuredClone(obj.message.panelTopic);
                         r = await manager.setScriptConfig({ ...obj.message, panelTopic: config });
-                        await manager.delete();
                         const result = r.messages;
                         // the global script is the only script source of the panels marked "panel uses no
                         // script" - reload them now, the other panels get it with their next script run
@@ -1688,6 +1687,8 @@ class NspanelLovelaceUi extends utils.Adapter {
                                 obj.callback,
                             );
                         }
+                    } finally {
+                        await manager.delete();
                     }
                     break;
                 }
@@ -3846,6 +3847,8 @@ class NspanelLovelaceUi extends utils.Adapter {
         /** the page of the item; `alwaysOn` is handed on to the page generated from the item (device page) */
         prePage: { card: string; uniqueName: string; alwaysOn?: 'none' | 'always' | 'action' | 'ignore' },
         messages: string[],
+        /** config manager of the caller, who also deletes it - without it the item gets one of its own */
+        sharedManager?: ConfigManager,
     ): Promise<{
         pageItem: NSPanel.PageItemDataItemsOptions | undefined;
         messages: string[];
@@ -3866,7 +3869,6 @@ class NspanelLovelaceUi extends utils.Adapter {
         let pageItem: NSPanel.PageItemDataItemsOptions | undefined = undefined;
         let pageConfig: ScriptConfig.PageType | undefined = undefined;
         if (preItem && prePage) {
-            const manager = new ConfigManager(this);
             // device with details without own state or channel: an item without name shows the name of the device
             const shortPress = preItem.device && !preItem.useNative ? deviceShortPressOf(preItem.device) : undefined;
             if (
@@ -3890,6 +3892,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 return { pageItem, messages, error };
             }
 
+            const manager = sharedManager ?? new ConfigManager(this);
             const page = {
                 type: prePage.card as ScriptConfig.PagetypeType,
                 uniqueName: prePage.uniqueName,
@@ -3952,6 +3955,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
             } catch (e: any) {
                 error = `Error in configuration: ${e.message}`;
+            } finally {
+                if (!sharedManager) {
+                    await manager.delete();
+                }
             }
         }
         return { pageItem, messages, error, pageConfig, unloggedMessages };

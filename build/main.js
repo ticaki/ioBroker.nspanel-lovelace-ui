@@ -556,7 +556,6 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         if (!usedConfig) {
           this.log.warn(`No usable config found for ${a.topic}`);
-          await manager.delete();
         } else if (usedConfig === "raw") {
           this.log.debug(`Config for ${a.topic}: raw`);
         } else if (usedConfig === "default") {
@@ -573,6 +572,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           }
         }
       }
+      await manager.delete();
       try {
         this.mainConfiguration = await import_config_manager.ConfigManager.getConfig(this, config);
       } catch (e) {
@@ -1385,7 +1385,6 @@ class NspanelLovelaceUi extends utils.Adapter {
             let r = { messages: [], panelConfig: void 0 };
             const config = structuredClone(obj.message.panelTopic);
             r = await manager.setScriptConfig({ ...obj.message, panelTopic: config });
-            await manager.delete();
             const result = r.messages;
             if (!this.config.testCase && this.controller) {
               result.push(...await this.reloadNoScriptPanels());
@@ -1403,6 +1402,8 @@ class NspanelLovelaceUi extends utils.Adapter {
                 obj.callback
               );
             }
+          } finally {
+            await manager.delete();
           }
           break;
         }
@@ -3313,14 +3314,13 @@ class NspanelLovelaceUi extends utils.Adapter {
       return false;
     }
   }
-  async convertAdminPageItemToPageItemConfig(preItem, prePage, messages) {
+  async convertAdminPageItemToPageItemConfig(preItem, prePage, messages, sharedManager) {
     var _a, _b, _c, _d, _e;
     let error = void 0;
     const unloggedMessages = [];
     let pageItem = void 0;
     let pageConfig = void 0;
     if (preItem && prePage) {
-      const manager = new import_config_manager.ConfigManager(this);
       const shortPress = preItem.device && !preItem.useNative ? (0, import_deviceDetails.deviceShortPressOf)(preItem.device) : void 0;
       if (!preItem.name && preItem.device && (shortPress === "none" || shortPress === "navigation" || shortPress === "devicePage")) {
         const device = await this.getForeignObjectAsync(preItem.device.deviceId);
@@ -3333,6 +3333,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         error = "Invalid/Empty item native configuration!";
         return { pageItem, messages, error };
       }
+      const manager = sharedManager != null ? sharedManager : new import_config_manager.ConfigManager(this);
       const page = {
         type: prePage.card,
         uniqueName: prePage.uniqueName,
@@ -3392,6 +3393,10 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
       } catch (e) {
         error = `Error in configuration: ${e.message}`;
+      } finally {
+        if (!sharedManager) {
+          await manager.delete();
+        }
       }
     }
     return { pageItem, messages, error, pageConfig, unloggedMessages };

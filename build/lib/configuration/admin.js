@@ -127,6 +127,13 @@ function isNewItemMessage(text, now, logged = loggedItemMessages) {
 }
 class AdminConfiguration extends import_library.BaseClass {
   pageConfig = [];
+  /** shared by everything a run of {@link processentrys} builds, deleted at its end */
+  manager;
+  getManager() {
+    var _a;
+    (_a = this.manager) != null ? _a : this.manager = new import_config_manager.ConfigManager(this.adapter);
+    return this.manager;
+  }
   /**
    * Logs the messages of the conversion of a page item that nobody logged yet (e.g. a slot of a device page that
    * was left out) as warnings with page and item - once, also when the page is assigned to several panels.
@@ -190,6 +197,10 @@ class AdminConfiguration extends import_library.BaseClass {
 Option: ${shallowDescribe(option)}
 Stack: ${stack}`
       );
+    } finally {
+      const manager = this.manager;
+      this.manager = void 0;
+      await (manager == null ? void 0 : manager.delete());
     }
     return option;
   }
@@ -231,8 +242,7 @@ Stack: ${stack}`
         states[id] = {};
       }
     }
-    const manager = new import_config_manager.ConfigManager(this.adapter);
-    const result = await manager.getScreensaverConfig(
+    const result = await this.getManager().getScreensaverConfig(
       (0, import_admin_screensaver.buildScreensaverScriptConfig)(entry, topic, states, (_e = this.adapter.config.screensaverNotify) != null ? _e : []),
       [],
       {
@@ -281,8 +291,12 @@ Stack: ${stack}`
     };
     applyScrollFields(gridItem, entry);
     const messages = [];
-    const manager = new import_config_manager.ConfigManager(this.adapter);
-    ({ gridItem } = await import_pageThermo2.PageThermo2.getPage(manager, buildThermo2ScriptPage(entry), gridItem, messages));
+    ({ gridItem } = await import_pageThermo2.PageThermo2.getPage(
+      this.getManager(),
+      buildThermo2ScriptPage(entry),
+      gridItem,
+      messages
+    ));
     for (const msg of messages) {
       this.log.debug(`cardThermo2 '${entry.uniqueName}': ${msg}`);
     }
@@ -294,7 +308,8 @@ Stack: ${stack}`
       const result = await this.adapter.convertAdminPageItemToPageItemConfig(
         item,
         { card: "cardThermo2", uniqueName: entry.uniqueName, alwaysOn },
-        []
+        [],
+        this.getManager()
       );
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
@@ -335,8 +350,11 @@ Stack: ${stack}`
       pageItems: []
     };
     let messages = [];
-    const manager = new import_config_manager.ConfigManager(this.adapter);
-    ({ gridItem, messages } = await manager.getPageThermo(buildThermoScriptPage(entry), gridItem, messages));
+    ({ gridItem, messages } = await this.getManager().getPageThermo(
+      buildThermoScriptPage(entry),
+      gridItem,
+      messages
+    ));
     for (const msg of messages) {
       this.log.debug(`cardThermo '${entry.uniqueName}': ${msg}`);
     }
@@ -373,8 +391,7 @@ Stack: ${stack}`
     };
     applyScrollFields(gridItem, entry);
     const messages = [];
-    const manager = new import_config_manager.ConfigManager(this.adapter);
-    ({ gridItem } = await import_pageMedia.PageMedia.getPage(manager, buildMediaScriptPage(entry), gridItem, messages));
+    ({ gridItem } = await import_pageMedia.PageMedia.getPage(this.getManager(), buildMediaScriptPage(entry), gridItem, messages));
     for (const msg of messages) {
       this.log.debug(`cardMedia '${entry.uniqueName}': ${msg}`);
     }
@@ -386,7 +403,8 @@ Stack: ${stack}`
       const result = await this.adapter.convertAdminPageItemToPageItemConfig(
         item,
         { card: "cardMedia", uniqueName: entry.uniqueName, alwaysOn },
-        []
+        [],
+        this.getManager()
       );
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
@@ -601,7 +619,8 @@ Stack: ${stack}`
               const result = await this.adapter.convertAdminPageItemToPageItemConfig(
                 item,
                 { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
-                []
+                [],
+                this.getManager()
               );
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
@@ -654,7 +673,8 @@ Stack: ${stack}`
               const result = await this.adapter.convertAdminPageItemToPageItemConfig(
                 item,
                 { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
-                []
+                [],
+                this.getManager()
               );
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
@@ -823,8 +843,11 @@ Stack: ${stack}`
     if (subPages.length === 0) {
       return;
     }
-    const manager = new import_config_manager.ConfigManager(this.adapter);
-    const { panelConfig } = await manager.getPageConfig({ pages: [], subPages }, { pages: [], navigation: [] }, []);
+    const { panelConfig } = await this.getManager().getPageConfig(
+      { pages: [], subPages },
+      { pages: [], navigation: [] },
+      []
+    );
     for (const page of panelConfig.pages) {
       option.pages.push(page);
       (0, import_navigation_overrides.recordGeneratedPage)(option, page.uniqueID);

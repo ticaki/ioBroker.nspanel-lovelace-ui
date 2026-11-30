@@ -99,6 +99,8 @@ describe('configuration/admin - messages of the page item conversion', () => {
                     },
                 ],
             },
+            setInterval: () => undefined,
+            clearInterval: () => undefined,
             convertAdminPageItemToPageItemConfig: async () =>
                 Promise.resolve({
                     pageItem: { type: 'text', data: {} },

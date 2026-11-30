@@ -184,9 +184,7 @@ export class StatesControler extends BaseClass {
 
     async delete(): Promise<void> {
         await super.delete();
-        if (StatesControler.tempObjectDBTimeout) {
-            this.adapter.clearTimeout(StatesControler.tempObjectDBTimeout);
-        }
+        // tempObjectDBTimeout stays: it is shared by all instances and has to empty the cache, the adapter ends it
         if (this.intervalObjectDatabase) {
             this.adapter.clearInterval(this.intervalObjectDatabase);
         }
@@ -1326,6 +1324,10 @@ export class StatesControler extends BaseClass {
         data: Record<string, ioBroker.Object> | undefined;
         keys: string[];
         enums: Record<string, ioBroker.EnumObject> | undefined;
+        /** the running load of all objects - panels start in parallel and share it */
+        loading?: Promise<void>;
+        /** keys found by a dpInit (type and text of the search), the same search runs very often on a start */
+        hits?: Map<string, string[]>;
     } = {
         data: undefined,
         keys: [],
@@ -1347,6 +1349,25 @@ export class StatesControler extends BaseClass {
         }
         return StatesControler.TempObjectDB;
     }
+
+    /**
+     * Loads all objects and the enums into the temporary database. The data is set last, all at once: while it is
+     * missing other callers wait for this load.
+     *
+     * @param tempObjectDB the database to fill
+     */
+    private async loadTempObjectDB(tempObjectDB: typeof StatesControler.TempObjectDB): Promise<void> {
+        const data = await this.adapter.getForeignObjectsAsync(`*`);
+        if (!data) {
+            throw new Error('getObjects fail. Critical Error!');
+        }
+        const temp = await this.adapter.getEnumsAsync(['rooms', 'functions']);
+        tempObjectDB.enums = { ...temp['enum.rooms'], ...temp['enum.functions'] };
+        tempObjectDB.keys = Object.keys(data);
+        tempObjectDB.hits = undefined;
+        tempObjectDB.data = data;
+    }
+
     /**
      * Filterfunktion umso genauer die Filter um so weniger Ressourcen werden verbraucht.
      *
@@ -1357,24 +1378,29 @@ export class StatesControler extends BaseClass {
     async getFilteredObjects(dpInit: string | RegExp, enums?: string | string[]): Promise<typeof result> {
         const tempObjectDB = StatesControler.getTempObjectDB(this.adapter);
         if (!tempObjectDB.data) {
-            tempObjectDB.data = await this.adapter.getForeignObjectsAsync(`*`);
-            if (!tempObjectDB.data) {
-                throw new Error('getObjects fail. Critical Error!');
+            tempObjectDB.loading ??= this.loadTempObjectDB(tempObjectDB);
+            try {
+                await tempObjectDB.loading;
+            } finally {
+                tempObjectDB.loading = undefined;
             }
-            tempObjectDB.keys = Object.keys(tempObjectDB.data);
-            const temp = await this.adapter.getEnumsAsync(['rooms', 'functions']);
-            tempObjectDB.enums = { ...temp['enum.rooms'], ...temp['enum.functions'] };
         }
         const result: { data: Record<string, ioBroker.Object> | undefined; keys: string[] } = {
             data: tempObjectDB.data,
             keys: tempObjectDB.keys,
         };
         if (dpInit) {
-            if (typeof dpInit !== 'string') {
-                result.keys = tempObjectDB.keys.filter(a => a.match(dpInit) !== null);
-            } else {
-                result.keys = tempObjectDB.keys.filter(a => a.includes(dpInit));
+            const search = `${typeof dpInit}:${String(dpInit)}`;
+            tempObjectDB.hits ??= new Map();
+            let hits = tempObjectDB.hits.get(search);
+            if (!hits) {
+                hits =
+                    typeof dpInit !== 'string'
+                        ? tempObjectDB.keys.filter(a => a.match(dpInit) !== null)
+                        : tempObjectDB.keys.filter(a => a.includes(dpInit));
+                tempObjectDB.hits.set(search, hits);
             }
+            result.keys = hits;
         }
         if (enums && tempObjectDB.enums) {
             if (typeof enums === 'string') {

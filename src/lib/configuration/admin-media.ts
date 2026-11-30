@@ -214,10 +214,13 @@ export async function mediaPlayerInfo(adapter: NspanelLovelaceUi, rawId: unknown
         config: { card: 'cardMedia', data: {} },
     };
     let messages: string[] = [];
+    const manager = new ConfigManager(adapter);
     try {
-        ({ messages } = await PageMedia.getPage(new ConfigManager(adapter), page, gridItem, [], true));
+        ({ messages } = await PageMedia.getPage(manager, page, gridItem, [], true));
     } catch (e) {
         messages = [String(e)];
+    } finally {
+        await manager.delete();
     }
     const ok = messages[0] === 'done';
     return {

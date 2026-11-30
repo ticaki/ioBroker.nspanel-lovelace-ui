@@ -689,12 +689,29 @@ class Library extends BaseClass {
     }
     return false;
   }
+  /** loaded translation files by language, see {@link loadTranslations} */
+  translationFiles = {};
+  /**
+   * The translations of a language. Each `import()` of the compiled code copies all keys of the file, so the
+   * result is kept.
+   *
+   * @param language language of the file
+   */
+  async loadTranslations(language) {
+    const loaded = this.translationFiles[language];
+    if (loaded) {
+      return loaded;
+    }
+    const file = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${language}/translations.json`)));
+    this.translationFiles[language] = file;
+    return file;
+  }
   async getTranslationObj(key) {
     const language = ["en", "de", "ru", "pt", "nl", "fr", "it", "es", "pl", "uk", "zh-cn"];
     const result = {};
     for (const l of language) {
       try {
-        const i = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${l}/translations.json`)));
+        const i = await this.loadTranslations(l);
         if (i[key] !== void 0) {
           result[l] = i[key];
         }
@@ -716,7 +733,7 @@ class Library extends BaseClass {
   async getTranslationStatesObj(states) {
     const language = this.getLocalLanguage();
     try {
-      const i = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${language}/translations.json`)));
+      const i = await this.loadTranslations(language);
       if (typeof states === "object" && !Array.isArray(states)) {
         const result = {};
         for (const key in states) {

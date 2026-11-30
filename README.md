@@ -158,6 +158,11 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) much faster adapter start, especially with many objects and several panels
+- (ticaki) memory leak fixed: timers were left behind for every page item of the admin configuration
+- (ticaki) a panel without usable configuration no longer affects the panels after it on an adapter start
+
 ### 2.7.0 (2026-11-30)
 - (ticaki) **please check:** light icons - on/off colors you set yourself now take precedence over the automatic lamp color; a switched-off dimmable lamp shows its off color; dimmed icons stay clearly visible in every color
 - (ticaki) new page item kind "device with details": a tap operates the device, a long press (grid pages) or a tap on icon/name (cardEntities, TFT 6.3.0) opens a page with the states of the device you select - suggestions for Shelly, Sonoff, Zigbee2MQTT, HomeMatic and HomematicIP

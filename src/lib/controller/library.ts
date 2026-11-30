@@ -802,12 +802,31 @@ export class Library extends BaseClass {
         return false;
     }
 
+    /** loaded translation files by language, see {@link loadTranslations} */
+    private translationFiles: Partial<Record<ioBroker.Languages, Record<string, string>>> = {};
+
+    /**
+     * The translations of a language. Each `import()` of the compiled code copies all keys of the file, so the
+     * result is kept.
+     *
+     * @param language language of the file
+     */
+    private async loadTranslations(language: ioBroker.Languages): Promise<Record<string, string>> {
+        const loaded = this.translationFiles[language];
+        if (loaded) {
+            return loaded;
+        }
+        const file: Record<string, string> = await import(`../../../admin/i18n/${language}/translations.json`);
+        this.translationFiles[language] = file;
+        return file;
+    }
+
     async getTranslationObj(key: string): Promise<ioBroker.StringOrTranslated> {
         const language: ioBroker.Languages[] = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
         const result: Partial<Record<ioBroker.Languages, string>> = {};
         for (const l of language) {
             try {
-                const i = await import(`../../../admin/i18n/${l}/translations.json`);
+                const i = await this.loadTranslations(l);
                 if (i[key] !== undefined) {
                     result[l] = i[key];
                 }
@@ -831,7 +850,7 @@ export class Library extends BaseClass {
     ): Promise<string[] | Record<string, string> | string> {
         const language: ioBroker.Languages = this.getLocalLanguage();
         try {
-            const i = await import(`../../../admin/i18n/${language}/translations.json`);
+            const i = await this.loadTranslations(language);
             if (typeof states === 'object' && !Array.isArray(states)) {
                 const result: Record<string, string> = {};
                 for (const key in states) {

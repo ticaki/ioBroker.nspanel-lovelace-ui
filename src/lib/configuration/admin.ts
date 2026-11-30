@@ -183,6 +183,13 @@ export function isNewItemMessage(text: string, now: number, logged: Map<string, 
 
 export class AdminConfiguration extends BaseClass {
     private pageConfig: ShareConfig.PageContentEntry[] = [];
+    /** shared by everything a run of {@link processentrys} builds, deleted at its end */
+    private manager: ConfigManager | undefined;
+
+    private getManager(): ConfigManager {
+        this.manager ??= new ConfigManager(this.adapter);
+        return this.manager;
+    }
 
     /**
      * Logs the messages of the conversion of a page item that nobody logged yet (e.g. a slot of a device page that
@@ -247,6 +254,10 @@ export class AdminConfiguration extends BaseClass {
             this.log.error(
                 `[processentrys] Failed to process panel "${option.name ?? shallowDescribe(option)}": ${msg}\nOption: ${shallowDescribe(option)}\nStack: ${stack}`,
             );
+        } finally {
+            const manager = this.manager;
+            this.manager = undefined;
+            await manager?.delete();
         }
         return option;
     }
@@ -293,8 +304,7 @@ export class AdminConfiguration extends BaseClass {
                 states[id] = {};
             }
         }
-        const manager = new ConfigManager(this.adapter);
-        const result = await manager.getScreensaverConfig(
+        const result = await this.getManager().getScreensaverConfig(
             buildScreensaverScriptConfig(entry, topic, states, this.adapter.config.screensaverNotify ?? []),
             [],
             {
@@ -348,8 +358,12 @@ export class AdminConfiguration extends BaseClass {
         } as PageBase;
         applyScrollFields(gridItem, entry);
         const messages: string[] = [];
-        const manager = new ConfigManager(this.adapter);
-        ({ gridItem } = await PageThermo2.getPage(manager, buildThermo2ScriptPage(entry), gridItem, messages));
+        ({ gridItem } = await PageThermo2.getPage(
+            this.getManager(),
+            buildThermo2ScriptPage(entry),
+            gridItem,
+            messages,
+        ));
         for (const msg of messages) {
             // getPage has already logged the finding, keep the summary at debug level
             this.log.debug(`cardThermo2 '${entry.uniqueName}': ${msg}`);
@@ -366,6 +380,7 @@ export class AdminConfiguration extends BaseClass {
                 item,
                 { card: 'cardThermo2', uniqueName: entry.uniqueName, alwaysOn },
                 [],
+                this.getManager(),
             );
             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
             if (!result.error && result.pageItem) {
@@ -407,8 +422,11 @@ export class AdminConfiguration extends BaseClass {
             pageItems: [],
         };
         let messages: string[] = [];
-        const manager = new ConfigManager(this.adapter);
-        ({ gridItem, messages } = await manager.getPageThermo(buildThermoScriptPage(entry), gridItem, messages));
+        ({ gridItem, messages } = await this.getManager().getPageThermo(
+            buildThermoScriptPage(entry),
+            gridItem,
+            messages,
+        ));
         for (const msg of messages) {
             // getPageThermo has already logged the finding, keep the summary at debug level
             this.log.debug(`cardThermo '${entry.uniqueName}': ${msg}`);
@@ -450,8 +468,7 @@ export class AdminConfiguration extends BaseClass {
         } as PageBase;
         applyScrollFields(gridItem, entry);
         const messages: string[] = [];
-        const manager = new ConfigManager(this.adapter);
-        ({ gridItem } = await PageMedia.getPage(manager, buildMediaScriptPage(entry), gridItem, messages));
+        ({ gridItem } = await PageMedia.getPage(this.getManager(), buildMediaScriptPage(entry), gridItem, messages));
         for (const msg of messages) {
             // getPage has already logged the finding, keep the summary at debug level
             this.log.debug(`cardMedia '${entry.uniqueName}': ${msg}`);
@@ -468,6 +485,7 @@ export class AdminConfiguration extends BaseClass {
                 item,
                 { card: 'cardMedia', uniqueName: entry.uniqueName, alwaysOn },
                 [],
+                this.getManager(),
             );
             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
             if (!result.error && result.pageItem) {
@@ -723,6 +741,7 @@ export class AdminConfiguration extends BaseClass {
                                 item,
                                 { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
                                 [],
+                                this.getManager(),
                             );
                             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
                             if (!result.error && result.pageItem) {
@@ -778,6 +797,7 @@ export class AdminConfiguration extends BaseClass {
                                 item,
                                 { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
                                 [],
+                                this.getManager(),
                             );
                             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
                             if (!result.error && result.pageItem) {
@@ -998,8 +1018,11 @@ export class AdminConfiguration extends BaseClass {
         if (subPages.length === 0) {
             return;
         }
-        const manager = new ConfigManager(this.adapter);
-        const { panelConfig } = await manager.getPageConfig({ pages: [], subPages }, { pages: [], navigation: [] }, []);
+        const { panelConfig } = await this.getManager().getPageConfig(
+            { pages: [], subPages },
+            { pages: [], navigation: [] },
+            [],
+        );
         for (const page of panelConfig.pages) {
             option.pages.push(page);
             recordGeneratedPage(option, page.uniqueID);
