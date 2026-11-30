@@ -158,7 +158,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.7.0 (2026-11-30)
 - (ticaki) **please check:** light icons - on/off colors you set yourself now take precedence over the automatic lamp color; a switched-off dimmable lamp shows its off color; dimmed icons stay clearly visible in every color
 - (ticaki) new page item kind "device with details": a tap operates the device, a long press (grid pages) or a tap on icon/name (cardEntities, TFT 6.3.0) opens a page with the states of the device you select - suggestions for Shelly, Sonoff, Zigbee2MQTT, HomeMatic and HomematicIP
 - (ticaki) device page (TFT 6.3.0): instead of the detail page a device can open a page with big icon, status line, status icons and freely assignable values, buttons and switches - three layouts ("control", "progress", "values") for all panel models and the web panel; with an older TFT the detail page opens
@@ -224,17 +224,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) web panel: colour temperature slider of the light popup was inverted
 - (ticaki) colour temperature with min/max of the state was set mirrored
 - (ticaki) colour temperature: fallback to the state's min/max or the defaults when the scale is missing, values outside are limited
-
-### 2.4.0 (2026-11-17)
-- (ticaki) screensaver: new long press action "Open popup" for indicators (Advanced and Tiles, TFT 6.0.9+) - opens the popup of the light, shutter, fan, selection or timer channel and returns to the screensaver afterwards (script: `ScreensaverEntityLongPressPopup: true`)
-- (ticaki) screensaver notifications: tapping away a dismissible notification with a group ID writes that ID to `panels.<panel>.screensaverNotify.id` and `screensaverNotify.id`; sendTo `screensaverNotify` finds the panel given in `panel` (topic) again and answers with `result: 'ok'`
-- (ticaki) panel setup: an existing panel is recognized by its MAC address - changing topic, name or IP updates it instead of creating a duplicate and moves its pages, screensaver and navigation assignments, its script configuration and its configuration script along (fixed #899)
-- (ticaki) admin: panel names and topics must be unique, orphaned panel assignments of pages and screensavers are marked and can be removed, a duplicated panel entry can be deleted on its own and is skipped with a warning on start
-- (ticaki) admin, screensaver items: new option to fill free slots even while hidden - by default a hidden item no longer fills a free slot
-- (ticaki) admin, panel cards (Maintain, Panelinfo, panel overview): one "?" per card for its documentation, buttons and fields link their help in the tooltip; a long panel title no longer widens the Panelinfo card
-- (ticaki) gate channel: a boolean status (`sensor.gate`) or a channel with only SET is shown, up/down work again; with a boolean status up is disabled when open and down when closed, stop no longer depends on the status
-- (ticaki) fixes: a temperature offset set in Tasmota (`TempOffset`) is taken over instead of overwritten; the internal MQTT server matches topics exactly and no longer mistakes a panel whose name starts with the name of another one; a failed Berry driver download restores the previous driver
-- (ticaki) log: no error without configured panels, no "Update detected" on every MQTT connect, panel name in the screensaver message, clearer script update errors, "setActivePage called but nothing changed" only as debug
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
