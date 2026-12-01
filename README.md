@@ -159,6 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) TFT 6.2.0 is now the stable version (eu, us-l, us-p)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
 
 ### 2.7.1 (2026-11-30)
