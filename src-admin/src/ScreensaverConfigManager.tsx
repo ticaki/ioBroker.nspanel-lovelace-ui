@@ -489,7 +489,6 @@ class ScreensaverConfigManager extends ConfigGeneric<
                 theme={this.props.theme}
                 themeName={this.props.themeName}
                 alive={alive}
-                expertMode={this.props.expertMode ?? false}
                 pagesList={pagesList}
                 pageEntries={Array.isArray(data.pageConfig) ? data.pageConfig : []}
                 weatherEntities={this.state.weatherEntities}

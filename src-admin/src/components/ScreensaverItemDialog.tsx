@@ -78,6 +78,7 @@ import {
     screensaverItemHasIconFont,
     screensaverItemSource,
 } from '../../../src/lib/types/adminShareConfig';
+import { tryParseDateFormatOptions } from '../dateFormatOptions';
 import { textSizeLabel, textSizeOfOption, textSizeOptions } from '../textSizeOptions';
 import {
     getScreensaverItemDefaultsByRole,
@@ -112,7 +113,6 @@ export interface ScreensaverItemDialogProps {
     oContext: any;
     theme?: any;
     themeName?: any;
-    expertMode?: boolean;
     /** suggested name of the file of an export */
     exportFileName?: string;
     pagesList?: string[];
@@ -132,6 +132,10 @@ interface ScreensaverItemDialogState {
     /** area the shown item was imported from, null = not imported (or the hint about missing fields was closed) */
     importedFrom: ScreensaverArea | null;
     draft: ScreensaverItemConfig;
+    /** "custom" is chosen as date format - also while the JSON equals a preset */
+    dateFormatCustom: boolean;
+    /** text of the JSON field of a custom date format, may be invalid - the draft keeps the last valid format then */
+    dateFormatText: string;
     /** common.type of the state, null = not found, undefined = not checked */
     objType: string | null | undefined;
     objUnit: string;
@@ -165,6 +169,16 @@ let iconMap: Map<string, string> | null = null;
  */
 function isLongPressKind(value: string): value is ScreensaverItemLongPressAction['kind'] {
     return value === 'button' || value === 'switch' || value === 'navigate' || value === 'popup' || value === 'trigger';
+}
+
+/**
+ * index of the preset a date format equals, -1 = none
+ *
+ * @param format the date format
+ */
+function dateFormatPreset(format: Intl.DateTimeFormatOptions): number {
+    const json = JSON.stringify(format);
+    return screensaverDateFormats.findIndex(p => JSON.stringify(p.options) === json);
 }
 
 /**
@@ -237,6 +251,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             pendingImport: null,
             importedFrom: null,
             draft: { state: '' },
+            dateFormatCustom: false,
+            dateFormatText: '',
             objType: undefined,
             objUnit: '',
             objName: '',
@@ -277,6 +293,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         this.setState(
             {
                 draft,
+                dateFormatCustom: !!draft.dateFormat && dateFormatPreset(draft.dateFormat) < 0,
+                dateFormatText: draft.dateFormat ? JSON.stringify(draft.dateFormat) : '',
                 importError: '',
                 pendingImport: null,
                 importedFrom,
@@ -1125,12 +1143,30 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         }
     }
 
-    /** date format: a list of Intl presets, in expert mode also free JSON */
+    private handleDateFormatSelect = (value: string): void => {
+        if (value === 'custom') {
+            const format = this.state.draft.dateFormat ?? { dateStyle: 'short' };
+            this.set('dateFormat', format);
+            this.setState({ dateFormatCustom: true, dateFormatText: JSON.stringify(format) });
+            return;
+        }
+        this.set('dateFormat', value === '' ? undefined : { ...screensaverDateFormats[Number(value)].options });
+        this.setState({ dateFormatCustom: false });
+    };
+
+    private handleDateFormatText = (dateFormatText: string): void => {
+        const format = tryParseDateFormatOptions(dateFormatText);
+        if (format) {
+            this.set('dateFormat', format);
+        }
+        this.setState({ dateFormatText });
+    };
+
+    /** date format: a list of Intl presets and free JSON */
     private renderDateFormat(): React.JSX.Element {
-        const current = this.state.draft.dateFormat;
-        const json = current ? JSON.stringify(current) : '';
-        const preset = screensaverDateFormats.findIndex(p => JSON.stringify(p.options) === json);
-        const value = current ? (preset >= 0 ? String(preset) : 'custom') : '';
+        const { draft, dateFormatCustom, dateFormatText } = this.state;
+        const value = dateFormatCustom ? 'custom' : draft.dateFormat ? String(dateFormatPreset(draft.dateFormat)) : '';
+        const invalid = dateFormatCustom && !tryParseDateFormatOptions(dateFormatText);
         return (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 2 }}>
                 <FormControl
@@ -1141,14 +1177,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     <Select
                         value={value}
                         displayEmpty
-                        onChange={e => {
-                            const v = String(e.target.value);
-                            if (v === '' || v === 'custom') {
-                                this.set('dateFormat', v === '' ? undefined : (current ?? { dateStyle: 'short' }));
-                            } else {
-                                this.set('dateFormat', { ...screensaverDateFormats[Number(v)].options });
-                            }
-                        }}
+                        onChange={e => this.handleDateFormatSelect(String(e.target.value))}
                     >
                         <MenuItem value="">{this.getText('screensaver_item_dateFormatDefault')}</MenuItem>
                         {screensaverDateFormats.map((p, i) => (
@@ -1159,26 +1188,19 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 {this.getText(p.key)} – {this.dateSample(p.options)}
                             </MenuItem>
                         ))}
-                        {this.props.expertMode && (
-                            <MenuItem value="custom">{this.getText('screensaver_item_dateFormatCustom')}</MenuItem>
-                        )}
+                        <MenuItem value="custom">{this.getText('screensaver_item_dateFormatCustom')}</MenuItem>
                     </Select>
                 </FormControl>
-                {this.props.expertMode && value === 'custom' && (
+                {dateFormatCustom && (
                     <TextField
                         variant="standard"
                         type="text"
                         autoComplete="off"
                         label="Intl.DateTimeFormatOptions (JSON)"
-                        defaultValue={json}
-                        onBlur={e => {
-                            try {
-                                const parsed = JSON.parse(e.target.value) as Intl.DateTimeFormatOptions;
-                                this.set('dateFormat', parsed);
-                            } catch {
-                                // keep the previous value
-                            }
-                        }}
+                        value={dateFormatText}
+                        onChange={e => this.handleDateFormatText(e.target.value)}
+                        error={invalid}
+                        helperText={invalid ? this.getText('valueEntryDialog_dateFormatInvalid') : undefined}
                         slotProps={{ inputLabel: { shrink: true } }}
                         sx={{ mb: 2, minWidth: 320 }}
                     />
