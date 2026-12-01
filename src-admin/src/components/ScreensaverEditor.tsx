@@ -137,7 +137,6 @@ export interface ScreensaverEditorProps {
     theme?: any;
     themeName?: any;
     alive: boolean;
-    expertMode?: boolean;
     /** pages the adapter knows - navigation targets in the item dialog */
     pagesList?: string[];
     /** native.pageConfig: the page items that can be the source of the timer, the trash pages of the item dialog */
@@ -3070,7 +3069,6 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     oContext={oContext}
                     theme={theme}
                     themeName={this.props.themeName}
-                    expertMode={this.props.expertMode ?? false}
                     pagesList={this.props.pagesList ?? []}
                     templates={this.props.templates}
                     trashPages={trashPageNames(this.props.pageEntries ?? [])}

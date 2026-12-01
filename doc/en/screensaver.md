@@ -106,10 +106,10 @@ A click on a free place opens the item dialog, a click on an occupied item edits
 |---|---|
 | **boolean** | **Icon (on / value)** and **Icon off (false / 0)**, **Color on / value** and **Color off**, **Text while true** / **Text while false** |
 | **number** | **Icon (on / value)** and **Icon off (false / 0)**, additionally **Icon per value…**, fixed color or **color scale by value**, **Unit (empty = of the state)**, **Factor**, **Decimals** |
-| date/time (role `date`/`time`) | Icon, color, **Date format** (seven presets to choose from, preset *Adapter default (short date)*; in **expert mode** additionally *Custom (JSON)* with a field for free `Intl.DateTimeFormatOptions`) |
+| date/time (role `date`/`time`) | Icon, color, **Date format** (seven presets to choose from, preset *Adapter default (short date)*; plus *Custom (JSON)* with a field for free `Intl.DateTimeFormatOptions`) |
 | other (string …) | Icon, color |
 
-**Expert mode** (the icon at the bottom left of the admin bar) acts in the item dialog in one place only: with a date or time state the field **Date format** then additionally offers *Custom (JSON)* and below it a field for free `Intl.DateTimeFormatOptions`. All other fields are open without it.
+The item dialog needs no **expert mode**, all fields are open without it. With *Custom (JSON)* the field below the date format reports invalid input, the last valid format then stays in effect.
 
 Depending on the place, fields are added or dropped: **Bottom** has the **Headline (empty = name of the state)**, **Indicators** show the icon only and have the **Action on press** instead (see [Indicators](#8-indicators-and-buttons)); value and text fields are dropped there.
 

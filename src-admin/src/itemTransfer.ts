@@ -13,6 +13,7 @@ import {
     type ScreensaverItemConfig,
 } from '../../src/lib/types/adminShareConfig';
 import { Color } from '../../src/lib/const/Color';
+import { isDateFormatOptions } from './dateFormatOptions';
 import { devicePageConfigOf, isDeviceDetailsConfig } from '../../src/lib/types/deviceDetails';
 
 /**
@@ -62,23 +63,6 @@ const optional =
     value =>
         value === undefined || check(value);
 
-/**
- * options Intl.DateTimeFormat takes
- *
- * @param value
- */
-const isDateOptions: Check = value => {
-    if (!isRawItemObject(value)) {
-        return false;
-    }
-    try {
-        new Intl.DateTimeFormat('en', value);
-        return true;
-    } catch {
-        return false;
-    }
-};
-
 const isColorScale: Check = value =>
     isRawItemObject(value) &&
     isIconColorScaleElement(value) &&
@@ -101,7 +85,7 @@ const isChannelValue: Check = value =>
         value.dateFormat === '' ||
         (isRawItemObject(value.dateFormat) &&
             isString(value.dateFormat.local) &&
-            isDateOptions(value.dateFormat.format)));
+            isDateFormatOptions(value.dateFormat.format)));
 
 const isDevice: Check = value =>
     isDeviceDetailsConfig(value) &&
@@ -161,7 +145,7 @@ const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
     unit: isString,
     factor: isNumber,
     decimals: isNumber,
-    dateFormat: isDateOptions,
+    dateFormat: isDateFormatOptions,
     textOn: isString,
     textOff: isString,
     action: value =>

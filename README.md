@@ -158,6 +158,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
+
 ### 2.7.1 (2026-11-30)
 - (ticaki) much faster adapter start, especially with many objects and several panels
 - (ticaki) memory leak fixed: timers were left behind for every page item of the admin configuration

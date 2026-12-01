@@ -16,6 +16,7 @@ import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
 import type { DocTopicRef } from '../docTopics';
 import { emptyChannelValueConfig, type ChannelValueConfig } from '../../../src/lib/types/adminShareConfig';
+import { tryParseDateFormatOptions } from '../dateFormatOptions';
 import { visibleValueConfig, type ValuePreviewParts } from '../channelValueConfig';
 
 /** Feature flags passed by the parent to show/hide optional sections. */
@@ -115,30 +116,6 @@ const PREVIEW_DEBOUNCE_MS = 300;
 /** Returns the browser locale string (e.g. 'de-DE'). */
 function getBrowserLocale(): string {
     return typeof navigator !== 'undefined' ? navigator.language : 'en-US';
-}
-
-/**
- * Tries to parse `json` as Intl.DateTimeFormatOptions and probes it against a
- * sample date. Returns the parsed options when valid, otherwise null.
- *
- * @param json  Raw user input
- */
-function tryParseDateFormatOptions(json: string): Intl.DateTimeFormatOptions | null {
-    const trimmed = json.trim();
-    if (!trimmed) {
-        return null;
-    }
-    try {
-        const opts: unknown = JSON.parse(trimmed);
-        if (typeof opts !== 'object' || opts === null || Array.isArray(opts)) {
-            return null;
-        }
-        // Probe: apply to a test date to validate option keys
-        new Date(0).toLocaleString('en-US', opts as Intl.DateTimeFormatOptions);
-        return opts;
-    } catch {
-        return null;
-    }
 }
 
 /**
