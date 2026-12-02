@@ -223,6 +223,8 @@ export class Screensaver extends Page {
     private updateRun: number = 0;
     /** counts the runs of HandleScreensaverStatusIcons(): only the newest goes on after the pause */
     private statusIconsRun: number = 0;
+    /** how often update() read the values since the last {@link hourlyRefresh} */
+    private updateCount: number = 0;
     /**
      * ms update() and HandleScreensaverStatusIcons() wait before they read the values: changes that arrive right
      * after the trigger (e.g. the real value after an outdated one) are taken along
@@ -1659,6 +1661,7 @@ export class Screensaver extends Page {
         }
         // from here the values are read: a trigger arriving from now on runs again after the throttle
         this.restartTriggerThrottle(from => Screensaver.updatePlaces.has(this.placeOf(from) ?? ''));
+        this.updateCount++;
         await super.update();
 
         const message = await this.getData(['left', 'bottom', 'indicator', 'alternate', 'favorit']);
@@ -1694,6 +1697,17 @@ export class Screensaver extends Page {
         // not all of their data has a trigger: the filter of these messages sends only what changed
         await this.sendStatusIcons();
         await this.HandleNotification();
+    }
+
+    /**
+     * Called every hour: when update() did not read the values since the last call, it runs now - values of read
+     * functions without a trigger are read again. update() also sends the status icons. Then the counter starts again at 0.
+     */
+    async hourlyRefresh(): Promise<void> {
+        if (this.updateCount === 0) {
+            await this.update();
+        }
+        this.updateCount = 0;
     }
 
     /**

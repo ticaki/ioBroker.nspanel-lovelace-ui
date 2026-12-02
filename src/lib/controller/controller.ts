@@ -211,6 +211,14 @@ export class Controller extends Library.BaseClass {
         if (hourNow % 6 === 0) {
             await this.getTrashDaten();
         }
+        // every hour: screensavers without an update in the last hour read their values again
+        for (const panel of this.panels) {
+            try {
+                await panel.screenSaver?.hourlyRefresh();
+            } catch (err: unknown) {
+                this.log.error(`hourlyRefresh of panel ${panel.name} failed: ${String(err)}`);
+            }
+        }
         if (this.unload || this.adapter.unload) {
             return;
         }
