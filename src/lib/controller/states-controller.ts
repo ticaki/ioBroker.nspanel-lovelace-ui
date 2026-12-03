@@ -49,6 +49,8 @@ export class StatesControler extends BaseClass {
     private lastObjectDatabaseCleanup = Date.now();
     // Performance-optimized lookup maps
     private targetToTriggerMap = new Map<BaseTriggeredPage, Set<string>>();
+    /** parent page → ids with a receiver whose parent it is, for the parent branch of {@link activateTrigger} */
+    private parentToTriggerMap = new Map<BaseTriggeredPage, Set<string>>();
     private activeTriggerCount = new Map<string, number>();
     /**
      * Holds subscriptions created while the subscription system is temporarily blocked.
@@ -102,7 +104,30 @@ export class StatesControler extends BaseClass {
             void this.expireObjectSubscriptions();
         }, 180_000);
     }
-    deletePageLoop = async (f?: getInternalFunctionType): Promise<void> => {
+    /**
+     * Removes the receivers of unloaded pages from the trigger database and the ids nobody listens to anymore.
+     * Calls run one after another: a run holds {@link blockedSubscriptions} across its awaits, a second run at the
+     * same time (several panels change page, the interval) would take it away from under the first one.
+     *
+     * @param f only the internal states of this function are removed completely
+     * @returns when this call and all calls before it are done
+     */
+    deletePageLoop = (f?: getInternalFunctionType): Promise<void> => {
+        const run = this.deletePageLoopQueue.then(() => this.runDeletePageLoop(f));
+        // a failed run must not stop the following ones, the caller gets the error
+        this.deletePageLoopQueue = run.catch(() => undefined);
+        return run;
+    };
+
+    /** the last queued {@link deletePageLoop} run */
+    private deletePageLoopQueue: Promise<void> = Promise.resolve();
+
+    /**
+     * One run of {@link deletePageLoop}, never two at the same time.
+     *
+     * @param f only the internal states of this function are removed completely
+     */
+    private async runDeletePageLoop(f?: getInternalFunctionType): Promise<void> {
         const removeIds: string[] = [];
 
         // Performance-optimiert: Verwende for..in statt Object.keys()
@@ -124,27 +149,22 @@ export class StatesControler extends BaseClass {
             }
 
             if (removeIdx.length > 0) {
-                // FIXED: Sichere Array-Manipulation mit expliziten Array-Namen
                 // Absteigend sortieren, damit Splices Indizes nicht verschieben
                 removeIdx.sort((a, b) => b - a);
+                // collect the targets before the splice moves the others onto their indices
+                const removedTargets = removeIdx.map(idx => entry.to[idx]);
 
                 // Für alle relevanten Array-Properties den gleichen Index entfernen
-                const arrayProperties = ['to', 'subscribed', 'triggerAllowed', 'change'] as const;
                 for (const idx of removeIdx) {
-                    for (const prop of arrayProperties) {
-                        const arr = entry[prop] as any[];
-                        if (arr && Array.isArray(arr) && idx >= 0 && idx < arr.length) {
-                            arr.splice(idx, 1);
-                        }
-                    }
+                    entry.to.splice(idx, 1);
+                    entry.subscribed.splice(idx, 1);
+                    entry.triggerAllowed.splice(idx, 1);
+                    entry.change.splice(idx, 1);
                 }
 
                 // Update performance maps
-                for (const idx of removeIdx) {
-                    const target = entry.to[idx];
-                    if (target) {
-                        this.removeFromTargetMap(target, id);
-                    }
+                for (const target of removedTargets) {
+                    this.removeFromTargetMap(target, id, entry.to);
                 }
             }
 
@@ -153,34 +173,37 @@ export class StatesControler extends BaseClass {
             }
         }
 
-        // Cleanup for removed IDs
-        this.blockedSubscriptions = [];
-        for (const id of removeIds) {
-            if (!id.startsWith(this.adapter.namespace)) {
+        // Cleanup for removed IDs - subscriptions of new triggers wait until the unsubscriptions are done
+        const blocked: string[] = [];
+        this.blockedSubscriptions = blocked;
+        try {
+            for (const id of removeIds) {
                 if (!id.startsWith(this.adapter.namespace)) {
                     await this.adapter.unsubscribeForeignStatesAsync(id);
                 }
+
+                const entry = this.triggerDB[id];
+                if (entry) {
+                    for (const target of entry.to) {
+                        this.removeFromTargetMap(target, id, []);
+                    }
+                }
+                delete this.triggerDB[id];
+                this.activeTriggerCount.delete(id);
+                this.releaseObjectSubscription(id);
             }
 
-            delete this.triggerDB[id];
-            this.activeTriggerCount.delete(id);
-            this.releaseObjectSubscription(id);
-        }
-
-        while (this.blockedSubscriptions && this.blockedSubscriptions.length > 0) {
-            for (let idx = this.blockedSubscriptions.length - 1; idx >= 0; idx--) {
-                if (idx >= this.blockedSubscriptions.length) {
-                    continue;
-                }
-                const id = this.blockedSubscriptions[idx];
+            // setTrigger adds to the list, deactivateTrigger takes out what is not needed anymore - also meanwhile
+            let id: string | undefined;
+            while ((id = blocked.pop()) !== undefined) {
                 if (!id.startsWith(this.adapter.namespace)) {
                     await this.adapter.subscribeForeignStatesAsync(id);
                 }
-                this.blockedSubscriptions.splice(idx, 1);
             }
+        } finally {
+            this.blockedSubscriptions = undefined;
         }
-        this.blockedSubscriptions = undefined;
-    };
+    }
 
     async delete(): Promise<void> {
         await super.delete();
@@ -210,23 +233,64 @@ export class StatesControler extends BaseClass {
 
         // Cleanup performance maps
         this.targetToTriggerMap.clear();
+        this.parentToTriggerMap.clear();
         this.activeTriggerCount.clear();
     }
 
     // Performance optimization helper methods
     private addToTargetMap(target: BaseTriggeredPage, triggerId: string): void {
-        if (!this.targetToTriggerMap.has(target)) {
-            this.targetToTriggerMap.set(target, new Set());
+        let triggers = this.targetToTriggerMap.get(target);
+        if (!triggers) {
+            triggers = new Set();
+            this.targetToTriggerMap.set(target, triggers);
         }
-        this.targetToTriggerMap.get(target)!.add(triggerId);
+        triggers.add(triggerId);
     }
 
-    private removeFromTargetMap(target: BaseTriggeredPage, triggerId: string): void {
+    /**
+     * Notes that a receiver of `triggerId` has `target.parent` as parent, see {@link parentToTriggerMap}.
+     *
+     * @param target receiver of the trigger
+     * @param triggerId state id
+     */
+    private addToParentMap(target: BaseTriggeredPage, triggerId: string): void {
+        const parent = target.parent;
+        if (!parent) {
+            return;
+        }
+        let triggers = this.parentToTriggerMap.get(parent);
+        if (!triggers) {
+            triggers = new Set();
+            this.parentToTriggerMap.set(parent, triggers);
+        }
+        triggers.add(triggerId);
+    }
+
+    /**
+     * Takes a receiver of `triggerId` out of both maps - out of the parent map only when no other receiver of the
+     * same id has that parent.
+     *
+     * @param target the receiver that left the trigger
+     * @param triggerId state id
+     * @param remaining receivers the trigger still has
+     */
+    private removeFromTargetMap(target: BaseTriggeredPage, triggerId: string, remaining: BaseTriggeredPage[]): void {
         const triggers = this.targetToTriggerMap.get(target);
         if (triggers) {
             triggers.delete(triggerId);
             if (triggers.size === 0) {
                 this.targetToTriggerMap.delete(target);
+            }
+        }
+        const parent = target.parent;
+        if (!parent || remaining.some(a => a.parent === parent)) {
+            return;
+        }
+        const parentTriggers = this.parentToTriggerMap.get(parent);
+        if (parentTriggers) {
+            parentTriggers.delete(triggerId);
+            if (parentTriggers.size === 0) {
+                this.parentToTriggerMap.delete(parent);
             }
         }
     }
@@ -389,6 +453,7 @@ export class StatesControler extends BaseClass {
 
                 // Update performance maps
                 this.addToTargetMap(from, id);
+                this.addToParentMap(from, id);
 
                 if (this.adapter.config.debugLogStates) {
                     this.log.debug(`Add a trigger for ${from.name} to ${id}`);
@@ -404,7 +469,7 @@ export class StatesControler extends BaseClass {
         }
 
         // 4) Platz reservieren (default-Werte), bevor wir I/O machen
-        this.triggerDB[id] = {
+        const created: (typeof this.triggerDB)[string] = {
             state: { val: null, ack: false, ts: 0, from: '', lc: 0 },
             to: [from],
             ts: Date.now(),
@@ -415,6 +480,9 @@ export class StatesControler extends BaseClass {
             internal: false,
             placeholder: true,
         };
+        this.triggerDB[id] = created;
+        // the parent branch of activateTrigger sees the entry from now on, as the loop over triggerDB did before
+        this.addToParentMap(from, id);
 
         try {
             const obj = await this.getObjectAsync(id);
@@ -457,7 +525,16 @@ export class StatesControler extends BaseClass {
             }
         } catch (err) {
             // Rollback bei Fehlern
-            delete this.triggerDB[id];
+            if (this.triggerDB[id] === created) {
+                delete this.triggerDB[id];
+            }
+            // receivers that came meanwhile go with the entry - unless a new entry of the id has them
+            const remaining = this.triggerDB[id]?.to ?? [];
+            for (const target of created.to) {
+                if (!remaining.includes(target)) {
+                    this.removeFromTargetMap(target, id, remaining);
+                }
+            }
             this.releaseObjectSubscription(id);
             throw err;
         }
@@ -513,8 +590,15 @@ export class StatesControler extends BaseClass {
         }
 
         // Fallback: Check parent relationships (less common case)
-        for (const id in this.triggerDB) {
+        const parentTriggerIds = this.parentToTriggerMap.get(to);
+        if (!parentTriggerIds) {
+            return;
+        }
+        for (const id of [...parentTriggerIds]) {
             const entry = this.triggerDB[id];
+            if (!entry) {
+                continue;
+            }
             const index = entry.to.findIndex(a => a.parent && a.parent === to);
             if (index === -1) {
                 continue;
