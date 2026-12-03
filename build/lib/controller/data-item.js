@@ -343,7 +343,10 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
       { val: null, ack: true, ts: Date.now(), lc: Date.now(), from: "" }
     ) : await this.getRawState();
     if (state) {
-      state = structuredClone(state);
+      state = { ...state };
+      if (typeof state.val === "object" && state.val !== null) {
+        state.val = structuredClone(state.val);
+      }
       if (commonStates) {
         state.val = this.applyCommonStates(commonStates, state.val);
       }

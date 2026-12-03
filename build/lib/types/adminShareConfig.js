@@ -487,14 +487,20 @@ function isHexColor(value) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 function formatEntryNumber(value, locale = "de-DE", decimals = null) {
-  if (decimals !== null) {
-    return value.toLocaleString(locale, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      useGrouping: false
-    });
+  return getEntryNumberFormat(locale, decimals).format(value);
+}
+const entryNumberFormats = /* @__PURE__ */ new Map();
+function getEntryNumberFormat(locale, decimals) {
+  const key = `${locale}|${decimals === null ? "" : decimals}`;
+  let format = entryNumberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(
+      locale,
+      decimals !== null ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false } : { useGrouping: false }
+    );
+    entryNumberFormats.set(key, format);
   }
-  return value.toLocaleString(locale, { useGrouping: false });
+  return format;
 }
 function screensaverNotifyLines(parts) {
   var _a, _b, _c, _d, _e, _f;
