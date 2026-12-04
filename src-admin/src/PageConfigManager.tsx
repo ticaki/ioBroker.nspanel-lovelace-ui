@@ -570,6 +570,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     onEntryChange={this.handleEntryChange}
                     onSelectPage={this.handleSelectPage}
                     getText={key => this.getText(key)}
+                    socket={this.props.oContext?.socket}
                 />
             );
         }

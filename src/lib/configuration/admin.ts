@@ -368,6 +368,14 @@ export class AdminConfiguration extends BaseClass {
             // getPage has already logged the finding, keep the summary at debug level
             this.log.debug(`cardThermo2 '${entry.uniqueName}': ${msg}`);
         }
+        if (
+            gridItem.config?.card === 'cardThermo2' &&
+            typeof entry.defaultCircuit === 'number' &&
+            Number.isInteger(entry.defaultCircuit) &&
+            entry.defaultCircuit >= 0
+        ) {
+            gridItem.config.defaultCircuit = entry.defaultCircuit;
+        }
 
         const items = entry.pageItems ?? [];
         const lastFilled = items.reduceRight<number>((acc, v, i) => (acc === -1 && v != null ? i : acc), -1);

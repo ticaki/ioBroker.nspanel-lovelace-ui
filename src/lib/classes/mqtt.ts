@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import * as forge from 'node-forge';
 import type { Controller } from '../controller/controller';
 import { parseUrlFetchResult } from '../tools/berry-install';
+import { registerUsedResource } from '../tools/used-resources';
 
 /**
  * Callback invoked when an MQTT message arrives on a subscribed topic.
@@ -724,6 +725,7 @@ export class MQTTServerClass extends BaseClass {
                 this.server.removeListener('error', reject);
                 this.ready = true;
                 this.log.info(`MQTT server started and listening on port ${port}`);
+                void registerUsedResource(this.adapter, 'tcpPort', { port });
                 resolve();
             });
         });

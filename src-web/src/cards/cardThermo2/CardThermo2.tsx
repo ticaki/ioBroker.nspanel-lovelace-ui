@@ -16,6 +16,7 @@ import {
     RING_SWEEP,
     clampTemp,
     formatTenths,
+    isInRingGap,
     ringFraction,
     tempFromTouch,
     type CardThermo2Model,
@@ -318,8 +319,8 @@ export class CardThermo2 extends React.Component<CardProps<CardThermo2Model>, Ca
 
     // --- ring drag ---------------------------------------------------------------------
 
-    /** target for a pointer position, undefined when the svg is not mounted */
-    private targetFromPointer(e: React.PointerEvent<SVGSVGElement>): number | undefined {
+    /** pointer position relative to the ring centre in svg units, undefined when the svg is not mounted */
+    private pointerOffset(e: React.PointerEvent<SVGSVGElement>): { dx: number; dy: number } | undefined {
         const svg = this.svgRef.current;
         if (!svg) {
             return undefined;
@@ -331,11 +332,25 @@ export class CardThermo2 extends React.Component<CardProps<CardThermo2Model>, Ca
         // the stage is scaled with css transform, so map client -> svg units
         const x = ((e.clientX - rect.left) / rect.width) * (2 * RING_BOX);
         const y = ((e.clientY - rect.top) / rect.height) * (2 * RING_BOX);
+        return { dx: x - RING_BOX, dy: y - RING_BOX };
+    }
+
+    /** target for a pointer position, undefined when the svg is not mounted */
+    private targetFromPointer(e: React.PointerEvent<SVGSVGElement>): number | undefined {
+        const offset = this.pointerOffset(e);
+        if (!offset) {
+            return undefined;
+        }
         const { minTemp, maxTemp, tempStep } = this.props.model;
-        return tempFromTouch(x - RING_BOX, y - RING_BOX, minTemp, maxTemp, tempStep);
+        return tempFromTouch(offset.dx, offset.dy, minTemp, maxTemp, tempStep);
     }
 
     private readonly onRingDown = (e: React.PointerEvent<SVGSVGElement>): void => {
+        const offset = this.pointerOffset(e);
+        // a touch that starts in the open part of the ring (mode text) sets nothing
+        if (!offset || isInRingGap(offset.dx, offset.dy)) {
+            return;
+        }
         const value = this.targetFromPointer(e);
         if (value === undefined) {
             return;

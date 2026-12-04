@@ -1018,14 +1018,31 @@ export function isHexColor(value: unknown): value is string {
  * @param decimals fixed number of decimals, null = as many as the number has
  */
 export function formatEntryNumber(value: number, locale: string = 'de-DE', decimals: number | null = null): string {
-    if (decimals !== null) {
-        return value.toLocaleString(locale, {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals,
-            useGrouping: false,
-        });
+    return getEntryNumberFormat(locale, decimals).format(value);
+}
+
+/** one formatter per locale and decimals - toLocaleString with options builds a new one on every call */
+const entryNumberFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * the cached formatter of {@link formatEntryNumber}, same options as toLocaleString got before
+ *
+ * @param locale locale of the format
+ * @param decimals fixed number of decimals, null = as many as the number has
+ */
+function getEntryNumberFormat(locale: string, decimals: number | null): Intl.NumberFormat {
+    const key = `${locale}|${decimals === null ? '' : decimals}`;
+    let format = entryNumberFormats.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(
+            locale,
+            decimals !== null
+                ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }
+                : { useGrouping: false },
+        );
+        entryNumberFormats.set(key, format);
     }
-    return value.toLocaleString(locale, { useGrouping: false });
+    return format;
 }
 
 /** parts of the two lines of a notification - each already resolved to the text the panel prints */
@@ -2968,6 +2985,12 @@ export type Thermo2Entry = {
     sortOrder?: Thermo2SortOrder;
     /** headline of the page, empty = uniqueName (only set by a page link, the editor has no field) */
     headline?: string;
+    /**
+     * 0-based index of the circuit shown when the page becomes visible, counted like the editor tabs and
+     * the panel ({@link thermo2ExpandedCircuits}: an airCondition channel is heating and cooling, unusable
+     * circuits are skipped); undefined = the circuit chosen last (after the adapter start the first one)
+     */
+    defaultCircuit?: number;
 } & PageScrollFields &
     PageConfigBaseFields;
 
@@ -2995,6 +3018,95 @@ export function emptyThermo2Entry(uniqueName: string): Thermo2Entry {
         hidden: false,
         alwaysOn: 'none',
     };
+}
+
+/** a heat circuit as the panel counts it: an airCondition channel is two circuits, heating and cooling */
+export type Thermo2ExpandedCircuit = {
+    /** index in `thermoItems` */
+    stored: number;
+    /** cooling half of an airCondition channel */
+    cooling: boolean;
+    /** headline as the panel shows it */
+    label: string;
+};
+
+/**
+ * Whether the adapter can use a stored heat circuit: alias with channel, or states with set and actual
+ * state (the same check as `buildThermo2ScriptPage`).
+ *
+ * @param circuit Stored circuit.
+ * @returns true if the circuit reaches the panel.
+ */
+export function thermo2CircuitUsable(circuit: Thermo2CircuitConfig): boolean {
+    if (circuit.source === 'states') {
+        return !!(circuit.setState ?? '').trim() && !!(circuit.actualState ?? '').trim();
+    }
+    return !!(circuit.channelId ?? '').trim();
+}
+
+/**
+ * Headline of a stored circuit as the panel shows it.
+ *
+ * @param circuit Stored circuit.
+ * @param cooling Cooling half of an airCondition channel.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns The headline, 'HEATING' / 'COOLING' without a name.
+ */
+export function thermo2CircuitLabel(
+    circuit: Thermo2CircuitConfig,
+    cooling: boolean,
+    objectNames: Readonly<Record<string, string>>,
+): string {
+    if (cooling) {
+        return (circuit.name2 ?? '').trim() || 'COOLING';
+    }
+    const id = circuit.source === 'states' ? '' : (circuit.channelId ?? '').trim();
+    return (circuit.name ?? '').trim() || (id && objectNames[id]) || 'HEATING';
+}
+
+/**
+ * The heat circuits as the panel counts them - the tabs of the cardThermo2 editor, the `filter` of the
+ * page items and `defaultCircuit` use this index. Unusable circuits are skipped, an alias channel with
+ * role airCondition takes two places (heating, then cooling).
+ *
+ * @param thermoItems Stored circuits.
+ * @param roles `common.role` of the channel objects by id; a missing entry counts as thermostat.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns The circuits in panel order.
+ */
+export function thermo2ExpandedCircuits(
+    thermoItems: readonly (Thermo2CircuitConfig | null | undefined)[],
+    roles: Readonly<Record<string, string | null>>,
+    objectNames: Readonly<Record<string, string>>,
+): Thermo2ExpandedCircuit[] {
+    const out: Thermo2ExpandedCircuit[] = [];
+    thermoItems.forEach((circuit, stored) => {
+        if (!circuit || !thermo2CircuitUsable(circuit)) {
+            return;
+        }
+        out.push({ stored, cooling: false, label: thermo2CircuitLabel(circuit, false, objectNames) });
+        if (circuit.source !== 'states' && roles[(circuit.channelId ?? '').trim()] === 'airCondition') {
+            out.push({ stored, cooling: true, label: thermo2CircuitLabel(circuit, true, objectNames) });
+        }
+    });
+    return out;
+}
+
+/**
+ * Labels of the heat circuits of a thermo2 entry for the default circuit selection, by the index of
+ * {@link thermo2ExpandedCircuits} and with the text of the editor tabs (`<n>: <headline>`).
+ *
+ * @param entry Thermo2 entry.
+ * @param roles `common.role` of the channel objects by id; a missing entry counts as thermostat.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns One label per circuit as the panel counts them.
+ */
+export function thermo2CircuitNames(
+    entry: Thermo2Entry,
+    roles: Readonly<Record<string, string | null>>,
+    objectNames: Readonly<Record<string, string>>,
+): string[] {
+    return thermo2ExpandedCircuits(entry.thermoItems ?? [], roles, objectNames).map((c, i) => `${i + 1}: ${c.label}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3590,6 +3702,12 @@ export type PageLinkEntry = {
     headline?: string;
     /** uniqueName of the linked admin page */
     target: string;
+    /**
+     * only for a cardThermo2 target: 0-based index of the circuit shown when the page becomes visible
+     * (counted like `Thermo2Entry.defaultCircuit`), replaces `defaultCircuit` of the target;
+     * undefined = the one of the target
+     */
+    defaultCircuit?: number;
 } & PageConfigBaseFields;
 
 export type PageConfigEntry =
@@ -3640,8 +3758,8 @@ export function pageLinkProblem(
  * Replaces every page link by a copy of its target page. The copy takes uniqueName, hidden,
  * alwaysOn, navigation and the start page flag of the link; everything else (page items,
  * card fields) comes from the target. Headline: the one of the link, else the one of the target,
- * else the uniqueName of the target. Links whose target is missing or a link itself are
- * dropped and reported.
+ * else the uniqueName of the target. A `defaultCircuit` of the link replaces the one of a
+ * cardThermo2 target. Links whose target is missing or a link itself are dropped and reported.
  *
  * @param entries Admin page entries (`native.pageConfig`).
  * @returns The entries without links and the links that could not be resolved.
@@ -3678,6 +3796,9 @@ export function resolvePageLinks(entries: readonly PageConfigEntry[]): {
             ? structuredClone(entry.navigationAssignment)
             : undefined;
         copy.isMainPage = !!entry.isMainPage;
+        if (copy.card === 'cardThermo2' && entry.defaultCircuit !== undefined) {
+            copy.defaultCircuit = entry.defaultCircuit;
+        }
         if (copy.card === 'cardChart' || copy.card === 'cardPower') {
             // the script navigation belongs to the script page of the target, the link navigates on its own
             copy.scriptNavigation = false;

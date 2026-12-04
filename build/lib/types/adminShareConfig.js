@@ -191,7 +191,11 @@ __export(adminShareConfig_exports, {
   servicePageName: () => servicePageName,
   shortStateLabel: () => shortStateLabel,
   stateRefNodeId: () => stateRefNodeId,
+  thermo2CircuitLabel: () => thermo2CircuitLabel,
+  thermo2CircuitNames: () => thermo2CircuitNames,
+  thermo2CircuitUsable: () => thermo2CircuitUsable,
   thermo2Defaults: () => thermo2Defaults,
+  thermo2ExpandedCircuits: () => thermo2ExpandedCircuits,
   thermo2MaxCircuits: () => thermo2MaxCircuits,
   thermo2SortOrders: () => thermo2SortOrders,
   thermoChannelRoles: () => thermoChannelRoles,
@@ -487,14 +491,20 @@ function isHexColor(value) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 function formatEntryNumber(value, locale = "de-DE", decimals = null) {
-  if (decimals !== null) {
-    return value.toLocaleString(locale, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      useGrouping: false
-    });
+  return getEntryNumberFormat(locale, decimals).format(value);
+}
+const entryNumberFormats = /* @__PURE__ */ new Map();
+function getEntryNumberFormat(locale, decimals) {
+  const key = `${locale}|${decimals === null ? "" : decimals}`;
+  let format = entryNumberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(
+      locale,
+      decimals !== null ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false } : { useGrouping: false }
+    );
+    entryNumberFormats.set(key, format);
   }
-  return value.toLocaleString(locale, { useGrouping: false });
+  return format;
 }
 function screensaverNotifyLines(parts) {
   var _a, _b, _c, _d, _e, _f;
@@ -1283,6 +1293,39 @@ function emptyThermo2Entry(uniqueName) {
     alwaysOn: "none"
   };
 }
+function thermo2CircuitUsable(circuit) {
+  var _a, _b, _c;
+  if (circuit.source === "states") {
+    return !!((_a = circuit.setState) != null ? _a : "").trim() && !!((_b = circuit.actualState) != null ? _b : "").trim();
+  }
+  return !!((_c = circuit.channelId) != null ? _c : "").trim();
+}
+function thermo2CircuitLabel(circuit, cooling, objectNames) {
+  var _a, _b, _c;
+  if (cooling) {
+    return ((_a = circuit.name2) != null ? _a : "").trim() || "COOLING";
+  }
+  const id = circuit.source === "states" ? "" : ((_b = circuit.channelId) != null ? _b : "").trim();
+  return ((_c = circuit.name) != null ? _c : "").trim() || id && objectNames[id] || "HEATING";
+}
+function thermo2ExpandedCircuits(thermoItems, roles, objectNames) {
+  const out = [];
+  thermoItems.forEach((circuit, stored) => {
+    var _a;
+    if (!circuit || !thermo2CircuitUsable(circuit)) {
+      return;
+    }
+    out.push({ stored, cooling: false, label: thermo2CircuitLabel(circuit, false, objectNames) });
+    if (circuit.source !== "states" && roles[((_a = circuit.channelId) != null ? _a : "").trim()] === "airCondition") {
+      out.push({ stored, cooling: true, label: thermo2CircuitLabel(circuit, true, objectNames) });
+    }
+  });
+  return out;
+}
+function thermo2CircuitNames(entry, roles, objectNames) {
+  var _a;
+  return thermo2ExpandedCircuits((_a = entry.thermoItems) != null ? _a : [], roles, objectNames).map((c, i) => `${i + 1}: ${c.label}`);
+}
 const thermoChannelRoles = ["thermostat", "airCondition"];
 function emptyThermoEntry(uniqueName) {
   return {
@@ -1538,6 +1581,9 @@ function resolvePageLinks(entries) {
     copy.alwaysOn = entry.alwaysOn;
     copy.navigationAssignment = entry.navigationAssignment ? structuredClone(entry.navigationAssignment) : void 0;
     copy.isMainPage = !!entry.isMainPage;
+    if (copy.card === "cardThermo2" && entry.defaultCircuit !== void 0) {
+      copy.defaultCircuit = entry.defaultCircuit;
+    }
     if (copy.card === "cardChart" || copy.card === "cardPower") {
       copy.scriptNavigation = false;
       delete copy.scriptName;
@@ -2513,7 +2559,11 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   servicePageName,
   shortStateLabel,
   stateRefNodeId,
+  thermo2CircuitLabel,
+  thermo2CircuitNames,
+  thermo2CircuitUsable,
   thermo2Defaults,
+  thermo2ExpandedCircuits,
   thermo2MaxCircuits,
   thermo2SortOrders,
   thermoChannelRoles,
