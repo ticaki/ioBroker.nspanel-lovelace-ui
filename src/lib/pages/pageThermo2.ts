@@ -497,11 +497,7 @@ export class PageThermo2 extends PageMenu {
                 }
                 headline = airCondition
                     ? item.name2 || 'COOLING'
-                    : item.name ||
-                      (typeof o.common.name === 'object'
-                          ? o.common[configManager.adapter.language || 'en']
-                          : o.common.name) ||
-                      'HEATING';
+                    : item.name || tools.getStringFromStringOrTranslated(adapter, o.common.name) || 'HEATING';
                 actual = foundedStates[role].ACTUAL?.dp || '';
                 humidity = foundedStates[role].HUMIDITY?.dp || '';
                 set = airCondition ? foundedStates[role].SET2?.dp || '' : foundedStates[role].SET?.dp || '';
@@ -727,7 +723,8 @@ export class PageThermo2 extends PageMenu {
                 mode: mode,
             };
             if (Array.isArray(gridItem.config.data)) {
-                gridItem.config.data.push(data);
+                // the automatic items of this circuit are filtered by its position in data
+                filterIndex = gridItem.config.data.push(data) - 1;
             }
             if (!foundedStates) {
                 continue;
@@ -740,7 +737,6 @@ export class PageThermo2 extends PageMenu {
                 adapter.log.error(msg);
                 continue;
             }
-            filterIndex++;
 
             gridItem.pageItems = gridItem.pageItems || [];
             if (role === 'thermostat' || role === 'airCondition') {

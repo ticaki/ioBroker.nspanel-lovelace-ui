@@ -459,7 +459,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
           adapter.log.error(msg);
           continue;
         }
-        headline = airCondition ? item.name2 || "COOLING" : item.name || (typeof o.common.name === "object" ? o.common[configManager.adapter.language || "en"] : o.common.name) || "HEATING";
+        headline = airCondition ? item.name2 || "COOLING" : item.name || tools.getStringFromStringOrTranslated(adapter, o.common.name) || "HEATING";
         actual = ((_a = foundedStates[role].ACTUAL) == null ? void 0 : _a.dp) || "";
         humidity = ((_b = foundedStates[role].HUMIDITY) == null ? void 0 : _b.dp) || "";
         set = airCondition ? ((_c = foundedStates[role].SET2) == null ? void 0 : _c.dp) || "" : ((_d = foundedStates[role].SET) == null ? void 0 : _d.dp) || "";
@@ -637,7 +637,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         mode
       };
       if (Array.isArray(gridItem.config.data)) {
-        gridItem.config.data.push(data);
+        filterIndex = gridItem.config.data.push(data) - 1;
       }
       if (!foundedStates) {
         continue;
@@ -648,7 +648,6 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         adapter.log.error(msg);
         continue;
       }
-      filterIndex++;
       gridItem.pageItems = gridItem.pageItems || [];
       if (role === "thermostat" || role === "airCondition") {
         if (foundedStates[role].MODESET) {
