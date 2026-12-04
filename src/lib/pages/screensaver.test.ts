@@ -2583,3 +2583,34 @@ describe('lib/pages/pageItem - indicator command on the screensaver', () => {
         expect(calls).to.deep.equal(['update', 'update', 'button:true']);
     });
 });
+
+describe('lib/pages/screensaver - hourly refresh', () => {
+    const make = (count: number): { saver: any; update: sinon.SinonStub } => {
+        const saver: any = Object.create(Screensaver.prototype);
+        saver.updateCount = count;
+        const update = sinon.stub(saver, 'update').resolves();
+        return { saver, update };
+    };
+
+    it('runs update() when there was no update since the last call', async () => {
+        const { saver, update } = make(0);
+        await saver.hourlyRefresh();
+        expect(update.calledOnce).to.equal(true);
+        expect(saver.updateCount).to.equal(0);
+    });
+
+    it('does not run update() after an update, the counter starts again at 0', async () => {
+        const { saver, update } = make(3);
+        await saver.hourlyRefresh();
+        expect(update.called).to.equal(false);
+        expect(saver.updateCount).to.equal(0);
+    });
+
+    it('runs update() on the second call without an update in between', async () => {
+        const { saver, update } = make(1);
+        await saver.hourlyRefresh();
+        expect(update.called).to.equal(false);
+        await saver.hourlyRefresh();
+        expect(update.calledOnce).to.equal(true);
+    });
+});

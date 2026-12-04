@@ -174,6 +174,7 @@ class Controller extends Library.BaseClass {
    * @returns void
    */
   hourLoop = async () => {
+    var _a;
     const now = /* @__PURE__ */ new Date();
     const next = new Date(now);
     const hourNow = now.getHours();
@@ -193,6 +194,13 @@ class Controller extends Library.BaseClass {
     }
     if (hourNow % 6 === 0) {
       await this.getTrashDaten();
+    }
+    for (const panel of this.panels) {
+      try {
+        await ((_a = panel.screenSaver) == null ? void 0 : _a.hourlyRefresh());
+      } catch (err) {
+        this.log.error(`hourlyRefresh of panel ${panel.name} failed: ${String(err)}`);
+      }
     }
     if (this.unload || this.adapter.unload) {
       return;
