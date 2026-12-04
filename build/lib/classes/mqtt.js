@@ -44,6 +44,7 @@ var import_aedes = require("aedes");
 var import_node_crypto = require("node:crypto");
 var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
+var import_used_resources = require("../tools/used-resources");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
   const t = topic.split("/");
@@ -564,6 +565,7 @@ class MQTTServerClass extends import_library.BaseClass {
         this.server.removeListener("error", reject);
         this.ready = true;
         this.log.info(`MQTT server started and listening on port ${port}`);
+        void (0, import_used_resources.registerUsedResource)(this.adapter, "tcpPort", { port });
         resolve();
       });
     });

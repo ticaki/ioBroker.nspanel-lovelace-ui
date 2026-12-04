@@ -166,9 +166,10 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) less CPU load on value updates
 - (ticaki) web panel: heating circuits of cardThermo2 can be selected
 - (ticaki) web panel: tapping the mode text of cardThermo2 no longer sets the maximum temperature
-- (ticaki) cardThermo2: default heating circuit per page, a page link can open another circuit
 - (ticaki) cardThermo2: headline of a circuit with a multilingual channel name
 - (ticaki) cardThermo2: automatic items of a circuit no longer appear under the previous circuit after a circuit made of single states
+- (@GermanBluefox) the used ports (MQTT server, web panels) are reported to js-controller 8, which warns when a port is used twice
+- (ticaki) cardThermo2: default heating circuit per page, a page link can open another circuit
 
 ### 2.7.1 (2026-11-30)
 - (ticaki) much faster adapter start, especially with many objects and several panels
