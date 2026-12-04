@@ -159,11 +159,8 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) TFT 6.2.0 is now the stable version (eu, us-l, us-p)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
 - (ticaki) adapter crash fixed when several panels changed pages at the same time
-- (ticaki) memory leak fixed: removed pages were kept in an internal list after every page change
-- (ticaki) less CPU load on value updates
 - (ticaki) web panel: heating circuits of cardThermo2 can be selected
 - (ticaki) web panel: tapping the mode text of cardThermo2 no longer sets the maximum temperature
 - (ticaki) cardThermo2: headline of a circuit with a multilingual channel name
@@ -171,6 +168,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (@GermanBluefox) the used ports (MQTT server, web panels) are reported to js-controller 8, which warns when a port is used twice
 - (ticaki) cardThermo2: default heating circuit per page, a page link can open another circuit
 - (ticaki) screensaver: values computed by a read function (e.g. date calculations) are now refreshed at least every hour
+- (ticaki) optimizations
 
 ### 2.7.1 (2026-11-30)
 - (ticaki) much faster adapter start, especially with many objects and several panels
