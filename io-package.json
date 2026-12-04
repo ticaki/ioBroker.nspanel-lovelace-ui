@@ -141,6 +141,7 @@
     "readme": "https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/blob/main/README.md",
     "loglevel": "info",
     "mode": "daemon",
+    "declareUsedResources": true,
     "type": "hardware",
     "compact": true,
     "connectionType": "local",
