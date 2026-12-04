@@ -27,6 +27,7 @@ var import_definition = require("../const/definition");
 var import_library = require("./library");
 var import_crc16 = require("../tools/crc16");
 var import_berry_driver = require("../const/berry-driver");
+const KEEPS_SCREENSAVER_SLOTS = /* @__PURE__ */ new Set(["weatherUpdate", "time", "date", "statusUpdate"]);
 const STALE_DONE_WINDOW = 1e3;
 const DONE_NEXT_DELAY = 250;
 const DISPLAY_ACK_NEXT_DELAY = 0;
@@ -55,6 +56,14 @@ class PanelSend extends import_library.BaseClass {
    * restart of the display.
    */
   _displayAck = false;
+  /**
+   * Counts everything that may have changed the slots of a screensaver behind the back of its last `weatherUpdate`:
+   * a message of another kind than {@link KEEPS_SCREENSAVER_SLOTS}, a page loaded by the display, a restart of the
+   * display or a cleared queue. A `weatherUpdate` counts as confirmed only when nothing of that was queued since it.
+   */
+  slotEpoch = 0;
+  /** the last `weatherUpdate` the display acknowledged itself, see {@link weatherConfirmed} */
+  confirmedWeather;
   _losingDelay = 1e3;
   panel = void 0;
   get displayAck() {
@@ -67,6 +76,7 @@ class PanelSend extends import_library.BaseClass {
     this._displayAck = v;
     if (!v) {
       this.clearDoneFallback();
+      this.invalidateWeather();
     }
   }
   get losingDelay() {
@@ -93,6 +103,26 @@ class PanelSend extends import_library.BaseClass {
     this.losingMessageCount = 0;
     this._losingDelay = 1e3;
     this.staleDone = 0;
+    this.invalidateWeather();
+  }
+  /**
+   * The display may no longer show what the last `weatherUpdate` drew, see {@link slotEpoch}.
+   */
+  invalidateWeather() {
+    this.slotEpoch++;
+    this.confirmedWeather = void 0;
+  }
+  /**
+   * true when the display processed this `weatherUpdate` and acknowledged it itself (`event,ack,<crc>`, not only
+   * Tasmota's 'Done'), and nothing was queued or happened since then that may have reset the page or dropped the
+   * message (see {@link slotEpoch}), and no other `weatherUpdate` waits in the queue. Then a screensaver may send only
+   * the slots that changed since it.
+   *
+   * @param payload the `weatherUpdate` as it was handed to the queue
+   * @returns true when the display shows exactly what this message drew
+   */
+  weatherConfirmed(payload) {
+    return this.confirmedWeather !== void 0 && this.confirmedWeather === payload && !this.messageDb.some((m) => m.payload.startsWith("weatherUpdate~"));
   }
   clearDoneFallback() {
     if (this.doneFallback) {
@@ -114,6 +144,7 @@ class PanelSend extends import_library.BaseClass {
     }
     if (kind === "renderCurrentPage") {
       this.displayAck = true;
+      this.invalidateWeather();
     } else if (!this.displayAck) {
       if (this.adapter.config.debugLogMqtt) {
         this.log.debug(`Ignore display ack ${crc} - display ack mode is off`);
@@ -129,14 +160,15 @@ class PanelSend extends import_library.BaseClass {
       }
       return;
     }
-    this.acknowledgeHead(DISPLAY_ACK_NEXT_DELAY);
+    this.acknowledgeHead(DISPLAY_ACK_NEXT_DELAY, true);
   }
   /**
    * The head of the queue reached its goal: remove it and send the next message after `delay`.
    *
    * @param delay pause before the next message (ms)
+   * @param byDisplay the display acknowledged it itself (`event,ack,<crc>`), not only Tasmota's 'Done'
    */
-  acknowledgeHead(delay) {
+  acknowledgeHead(delay, byDisplay) {
     if (this.messageTimeout) {
       this.adapter.clearTimeout(this.messageTimeout);
     }
@@ -151,6 +183,9 @@ class PanelSend extends import_library.BaseClass {
         this.staleDoneUntil = Date.now() + STALE_DONE_WINDOW;
       } else {
         this.staleDone = 0;
+      }
+      if (oldMessage.payload.startsWith("weatherUpdate~")) {
+        this.confirmedWeather = byDisplay && oldMessage.epoch === this.slotEpoch ? oldMessage.payload : void 0;
       }
       if (oldMessage.payload === "pageType~pageStartup") {
         this.messageDb = [];
@@ -193,7 +228,7 @@ class PanelSend extends import_library.BaseClass {
       if (this.adapter.config.debugLogMqtt) {
         this.log.debug(`No display ack for ${JSON.stringify(head)} - 'Done' counts`);
       }
-      this.acknowledgeHead(0);
+      this.acknowledgeHead(0, false);
     }, DISPLAY_ACK_TIMEOUT);
   }
   onMessage = async (topic, message) => {
@@ -236,7 +271,7 @@ class PanelSend extends import_library.BaseClass {
             }
             return;
           }
-          this.acknowledgeHead(DONE_NEXT_DELAY);
+          this.acknowledgeHead(DONE_NEXT_DELAY, false);
         } else {
           if (ackForType && head.sent > 0 && msg.CustomSend === "Done") {
             head.done++;
@@ -254,6 +289,9 @@ class PanelSend extends import_library.BaseClass {
   };
   addMessage = (payload, ackForType, force, opt) => {
     var _a;
+    if (!KEEPS_SCREENSAVER_SLOTS.has(payload.split("~", 1)[0])) {
+      this.invalidateWeather();
+    }
     if (this.isTooLong(payload)) {
       return;
     }
@@ -285,7 +323,8 @@ class PanelSend extends import_library.BaseClass {
       opt,
       ackForType,
       sent: 0,
-      done: 0
+      done: 0,
+      epoch: this.slotEpoch
     });
     if (this.messageTimeout === void 0) {
       void this.sendMessageLoop();

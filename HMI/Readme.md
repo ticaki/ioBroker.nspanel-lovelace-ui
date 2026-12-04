@@ -588,6 +588,8 @@ An indicator shows its icon only, the whole tile is the touch area. A bottom ite
 | indicator icon | 33 + 6j | 27 + 6j |
 | indicator icon color | 34 + 6j | 28 + 6j |
 
+From 6.3.1 on (provisional number, `HMI/tools/weather_partial_update.py`) `screensaver2` and `screensaver5` read the type field of every slot (`1 + 6k`, the first field of the slot): `-` means the slot did not change since the last `weatherUpdate~`, the HMI skips its 5 other fields and keeps text, colors and id of the slot. The fields behind the last slot (long press mask: `screensaver5` 73, `screensaver2` 91) are always read. The adapter sends the marker only when the display has acknowledged the previous `weatherUpdate~` and nothing that may reset the page came in between - otherwise every slot complete, as before. Example (3 slots): `weatherUpdate~-~~~~~~~0?2~i~65535~Name~20~-~~~~~~0`.
+
 `color~` like the standard screensaver: 1 background, 2 time, 3 AM/PM, 4 date, 6..9 names of item 1..4, 10..13 values of item 1..4, 16 info icon. On eu and us-l item 5 uses 9 and 13.
 
 `statusUpdate~icon1~color1~icon2~color2~...`: only the colors are used, fields 2 and 4 color the two status bars like on `screensaver3`. An empty color makes the bar black.

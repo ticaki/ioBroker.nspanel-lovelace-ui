@@ -165,6 +165,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) memory leak fixed: removed pages were kept in an internal list after every page change
 - (ticaki) less CPU load on value updates
 - (@GermanBluefox) the used ports (MQTT server, web panels) are reported to js-controller 8, which warns when a port is used twice
+- (ticaki) screensaver advanced/tiles: when only some items change, only these are sent and redrawn (needs TFT 6.3.1)
 
 ### 2.7.1 (2026-11-30)
 - (ticaki) much faster adapter start, especially with many objects and several panels

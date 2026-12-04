@@ -20,7 +20,15 @@ type QueuedMessage = {
      * in the display ack mode for every message
      */
     done: number;
+    /** {@link PanelSend.slotEpoch} when the message was queued */
+    epoch: number;
 };
+
+/**
+ * Messages that leave the slots of screensaver2/screensaver5 as they are (see {@link PanelSend.weatherConfirmed}):
+ * every other message may reload the page, lay a popup over it or make the screensaver drop a `weatherUpdate`.
+ */
+const KEEPS_SCREENSAVER_SLOTS: ReadonlySet<string> = new Set(['weatherUpdate', 'time', 'date', 'statusUpdate']);
 
 /** Kind of acknowledgement the display sends with the crc of the processed message */
 export type DisplayAckKind = 'ack' | 'renderCurrentPage';
@@ -67,6 +75,14 @@ export class PanelSend extends BaseClass {
      * restart of the display.
      */
     private _displayAck = false;
+    /**
+     * Counts everything that may have changed the slots of a screensaver behind the back of its last `weatherUpdate`:
+     * a message of another kind than {@link KEEPS_SCREENSAVER_SLOTS}, a page loaded by the display, a restart of the
+     * display or a cleared queue. A `weatherUpdate` counts as confirmed only when nothing of that was queued since it.
+     */
+    private slotEpoch = 0;
+    /** the last `weatherUpdate` the display acknowledged itself, see {@link weatherConfirmed} */
+    private confirmedWeather: string | undefined;
 
     private _losingDelay = 1000;
     panel: Panel | undefined = undefined;
@@ -81,6 +97,7 @@ export class PanelSend extends BaseClass {
         this._displayAck = v;
         if (!v) {
             this.clearDoneFallback();
+            this.invalidateWeather();
         }
     }
 
@@ -112,6 +129,32 @@ export class PanelSend extends BaseClass {
         this.losingMessageCount = 0;
         this._losingDelay = 1000;
         this.staleDone = 0;
+        this.invalidateWeather();
+    }
+
+    /**
+     * The display may no longer show what the last `weatherUpdate` drew, see {@link slotEpoch}.
+     */
+    private invalidateWeather(): void {
+        this.slotEpoch++;
+        this.confirmedWeather = undefined;
+    }
+
+    /**
+     * true when the display processed this `weatherUpdate` and acknowledged it itself (`event,ack,<crc>`, not only
+     * Tasmota's 'Done'), and nothing was queued or happened since then that may have reset the page or dropped the
+     * message (see {@link slotEpoch}), and no other `weatherUpdate` waits in the queue. Then a screensaver may send only
+     * the slots that changed since it.
+     *
+     * @param payload the `weatherUpdate` as it was handed to the queue
+     * @returns true when the display shows exactly what this message drew
+     */
+    public weatherConfirmed(payload: string): boolean {
+        return (
+            this.confirmedWeather !== undefined &&
+            this.confirmedWeather === payload &&
+            !this.messageDb.some(m => m.payload.startsWith('weatherUpdate~'))
+        );
     }
 
     private clearDoneFallback(): void {
@@ -135,6 +178,8 @@ export class PanelSend extends BaseClass {
         }
         if (kind === 'renderCurrentPage') {
             this.displayAck = true;
+            // a page was loaded: its slots are empty, whoever opened it
+            this.invalidateWeather();
         } else if (!this.displayAck) {
             if (this.adapter.config.debugLogMqtt) {
                 this.log.debug(`Ignore display ack ${crc} - display ack mode is off`);
@@ -150,15 +195,16 @@ export class PanelSend extends BaseClass {
             }
             return;
         }
-        this.acknowledgeHead(DISPLAY_ACK_NEXT_DELAY);
+        this.acknowledgeHead(DISPLAY_ACK_NEXT_DELAY, true);
     }
 
     /**
      * The head of the queue reached its goal: remove it and send the next message after `delay`.
      *
      * @param delay pause before the next message (ms)
+     * @param byDisplay the display acknowledged it itself (`event,ack,<crc>`), not only Tasmota's 'Done'
      */
-    private acknowledgeHead(delay: number): void {
+    private acknowledgeHead(delay: number, byDisplay: boolean): void {
         if (this.messageTimeout) {
             this.adapter.clearTimeout(this.messageTimeout);
         }
@@ -174,6 +220,10 @@ export class PanelSend extends BaseClass {
                 this.staleDoneUntil = Date.now() + STALE_DONE_WINDOW;
             } else {
                 this.staleDone = 0;
+            }
+            if (oldMessage.payload.startsWith('weatherUpdate~')) {
+                this.confirmedWeather =
+                    byDisplay && oldMessage.epoch === this.slotEpoch ? oldMessage.payload : undefined;
             }
             if (oldMessage.payload === 'pageType~pageStartup') {
                 this.messageDb = [];
@@ -218,7 +268,7 @@ export class PanelSend extends BaseClass {
             if (this.adapter.config.debugLogMqtt) {
                 this.log.debug(`No display ack for ${JSON.stringify(head)} - 'Done' counts`);
             }
-            this.acknowledgeHead(0);
+            this.acknowledgeHead(0, false);
         }, DISPLAY_ACK_TIMEOUT);
     }
     onMessage: callbackMessageType = async (topic: string, message: string) => {
@@ -268,7 +318,7 @@ export class PanelSend extends BaseClass {
                         return;
                     }
                     // Give the Nextion time to render the previous frame before the next one hits its 1024-byte buffer
-                    this.acknowledgeHead(DONE_NEXT_DELAY);
+                    this.acknowledgeHead(DONE_NEXT_DELAY, false);
                 } else {
                     if (ackForType && head.sent > 0 && msg.CustomSend === 'Done') {
                         head.done++;
@@ -291,6 +341,9 @@ export class PanelSend extends BaseClass {
         force?: boolean,
         opt?: IClientPublishOptions,
     ): void => {
+        if (!KEEPS_SCREENSAVER_SLOTS.has(payload.split('~', 1)[0])) {
+            this.invalidateWeather();
+        }
         if (this.isTooLong(payload)) {
             return;
         }
@@ -329,6 +382,7 @@ export class PanelSend extends BaseClass {
             ackForType: ackForType,
             sent: 0,
             done: 0,
+            epoch: this.slotEpoch,
         });
         if (this.messageTimeout === undefined) {
             void this.sendMessageLoop();
