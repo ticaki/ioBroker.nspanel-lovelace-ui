@@ -69,8 +69,10 @@ import {
     normalizeChannelId,
     emptyChannelValueConfig,
     requiredScriptDataPoints,
+    thermo2CircuitNames,
 } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+import { Thermo2CircuitSelect } from './Thermo2CircuitSelect';
 
 export interface PageThermo2EditorProps {
     entry: Thermo2Entry;
@@ -2157,6 +2159,19 @@ export class PageThermo2Editor extends ConfigGeneric<
                         topic="pages2.thermo2SortOrder"
                         sx={{ ml: -1.5 }}
                     />
+                    {thermoItems.length >= 2 && (
+                        <Thermo2CircuitSelect
+                            id="thermo2-default-circuit-label"
+                            label={this.getText('thermo2_defaultCircuit')}
+                            emptyLabel={this.getText('thermo2_defaultCircuitLast')}
+                            helperText={this.getText('thermo2_defaultCircuitHint')}
+                            names={thermo2CircuitNames(entry)}
+                            value={entry.defaultCircuit}
+                            disabled={!alive}
+                            onChange={v => this.props.onEntryChange({ ...entry, defaultCircuit: v })}
+                            getText={key => this.getText(key)}
+                        />
+                    )}
                     <Button
                         size="small"
                         variant="outlined"

@@ -2985,6 +2985,11 @@ export type Thermo2Entry = {
     sortOrder?: Thermo2SortOrder;
     /** headline of the page, empty = uniqueName (only set by a page link, the editor has no field) */
     headline?: string;
+    /**
+     * 0-based index into `thermoItems` of the circuit shown when the page becomes visible;
+     * undefined = the circuit chosen last (after the adapter start the first one)
+     */
+    defaultCircuit?: number;
 } & PageScrollFields &
     PageConfigBaseFields;
 
@@ -3012,6 +3017,17 @@ export function emptyThermo2Entry(uniqueName: string): Thermo2Entry {
         hidden: false,
         alwaysOn: 'none',
     };
+}
+
+/**
+ * Names of the heat circuits of a thermo2 entry for the default circuit selection, by index in
+ * `thermoItems` (trimmed, '' if the circuit has no name).
+ *
+ * @param entry Thermo2 entry.
+ * @returns One name per stored circuit.
+ */
+export function thermo2CircuitNames(entry: Thermo2Entry): string[] {
+    return (entry.thermoItems ?? []).map(c => (c?.name ?? '').trim());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3607,6 +3623,11 @@ export type PageLinkEntry = {
     headline?: string;
     /** uniqueName of the linked admin page */
     target: string;
+    /**
+     * only for a cardThermo2 target: 0-based index of the circuit shown when the page becomes visible,
+     * replaces `defaultCircuit` of the target; undefined = the one of the target
+     */
+    defaultCircuit?: number;
 } & PageConfigBaseFields;
 
 export type PageConfigEntry =
@@ -3657,8 +3678,8 @@ export function pageLinkProblem(
  * Replaces every page link by a copy of its target page. The copy takes uniqueName, hidden,
  * alwaysOn, navigation and the start page flag of the link; everything else (page items,
  * card fields) comes from the target. Headline: the one of the link, else the one of the target,
- * else the uniqueName of the target. Links whose target is missing or a link itself are
- * dropped and reported.
+ * else the uniqueName of the target. A `defaultCircuit` of the link replaces the one of a
+ * cardThermo2 target. Links whose target is missing or a link itself are dropped and reported.
  *
  * @param entries Admin page entries (`native.pageConfig`).
  * @returns The entries without links and the links that could not be resolved.
@@ -3695,6 +3716,9 @@ export function resolvePageLinks(entries: readonly PageConfigEntry[]): {
             ? structuredClone(entry.navigationAssignment)
             : undefined;
         copy.isMainPage = !!entry.isMainPage;
+        if (copy.card === 'cardThermo2' && entry.defaultCircuit !== undefined) {
+            copy.defaultCircuit = entry.defaultCircuit;
+        }
         if (copy.card === 'cardChart' || copy.card === 'cardPower') {
             // the script navigation belongs to the script page of the target, the link navigates on its own
             copy.scriptNavigation = false;

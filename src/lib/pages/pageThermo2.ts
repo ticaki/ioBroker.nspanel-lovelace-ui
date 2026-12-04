@@ -352,7 +352,29 @@ export class PageThermo2 extends PageMenu {
             tools.getPayloadArray(message.options),
         );
     }
+    /**
+     * Selects the default heating circuit of the page (`config.defaultCircuit`) when the page becomes visible
+     * after it was hidden - not when a closed popup shows it again. Without a default, or with an index
+     * outside the circuits, the circuit chosen last stays.
+     */
+    private applyDefaultCircuit(): void {
+        if (this.config?.card !== 'cardThermo2') {
+            return;
+        }
+        const index = this.config.defaultCircuit;
+        if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= this.heatCycles) {
+            return;
+        }
+        this.index = index;
+        if (this.config.filterType != null) {
+            this.config.filterType = this.index;
+        }
+    }
+
     protected async onVisibilityChange(val: boolean): Promise<void> {
+        if (val && !this.shown) {
+            this.applyDefaultCircuit();
+        }
         await super.onVisibilityChange(val);
         if (val) {
             for (const item of this.pageItems ?? []) {

@@ -2,10 +2,16 @@ import React from 'react';
 import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material';
 import { Link as LinkIcon } from '@mui/icons-material';
 import type { PageConfigEntry, PageLinkEntry } from '../../../src/lib/types/adminShareConfig';
-import { isMainPageEntry, isPageLinkEntry, pageLinkProblem } from '../../../src/lib/types/adminShareConfig';
+import {
+    isMainPageEntry,
+    isPageLinkEntry,
+    pageLinkProblem,
+    thermo2CircuitNames,
+} from '../../../src/lib/types/adminShareConfig';
 import { getDisplayName } from './PageConfigLayout';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
+import { Thermo2CircuitSelect } from './Thermo2CircuitSelect';
 
 export interface PageLinkEditorProps {
     entry: PageLinkEntry;
@@ -39,6 +45,15 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
         const target = targets.find(e => e.uniqueName === entry.target);
         const problem = pageLinkProblem(entry, entries);
         const targetHeadline = target ? ('headline' in target && target.headline) || target.uniqueName : '';
+        const circuitNames = target && target.card === 'cardThermo2' ? thermo2CircuitNames(target) : [];
+        const circuitInvalid =
+            !!target &&
+            entry.defaultCircuit !== undefined &&
+            !(
+                Number.isInteger(entry.defaultCircuit) &&
+                entry.defaultCircuit >= 0 &&
+                entry.defaultCircuit < circuitNames.length
+            );
 
         return (
             <Box>
@@ -124,7 +139,12 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
                             value={target ? entry.target : ''}
                             disabled={!alive}
                             onChange={e => {
-                                this.handleFieldChange('target', e.target.value);
+                                // the circuits belong to the old target
+                                this.props.onEntryChange({
+                                    ...this.props.entry,
+                                    target: e.target.value,
+                                    defaultCircuit: undefined,
+                                });
                             }}
                         >
                             {targets.map(t => (
@@ -153,6 +173,34 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
                         sx={{ ml: -1.5, mb: 0.5 }}
                     />
                 </Box>
+
+                {circuitNames.length >= 2 && (
+                    <Box sx={{ mb: 2 }}>
+                        <Thermo2CircuitSelect
+                            id="page-link-circuit-label"
+                            label={this.getText('page_link_circuit')}
+                            emptyLabel={this.getText('page_link_circuitTarget')}
+                            helperText={this.getText('page_link_circuitHint')}
+                            names={circuitNames}
+                            value={entry.defaultCircuit}
+                            disabled={!alive}
+                            onChange={v => this.handleFieldChange('defaultCircuit', v)}
+                            getText={key => this.getText(key)}
+                        />
+                    </Box>
+                )}
+
+                {circuitInvalid && (
+                    <Alert
+                        severity="warning"
+                        sx={{ mb: 2 }}
+                    >
+                        {this.getText('page_link_circuitInvalid').replace(
+                            '%s',
+                            String((entry.defaultCircuit ?? 0) + 1),
+                        )}
+                    </Alert>
+                )}
 
                 {problem && (
                     <Alert

@@ -191,6 +191,7 @@ __export(adminShareConfig_exports, {
   servicePageName: () => servicePageName,
   shortStateLabel: () => shortStateLabel,
   stateRefNodeId: () => stateRefNodeId,
+  thermo2CircuitNames: () => thermo2CircuitNames,
   thermo2Defaults: () => thermo2Defaults,
   thermo2MaxCircuits: () => thermo2MaxCircuits,
   thermo2SortOrders: () => thermo2SortOrders,
@@ -1289,6 +1290,13 @@ function emptyThermo2Entry(uniqueName) {
     alwaysOn: "none"
   };
 }
+function thermo2CircuitNames(entry) {
+  var _a;
+  return ((_a = entry.thermoItems) != null ? _a : []).map((c) => {
+    var _a2;
+    return ((_a2 = c == null ? void 0 : c.name) != null ? _a2 : "").trim();
+  });
+}
 const thermoChannelRoles = ["thermostat", "airCondition"];
 function emptyThermoEntry(uniqueName) {
   return {
@@ -1544,6 +1552,9 @@ function resolvePageLinks(entries) {
     copy.alwaysOn = entry.alwaysOn;
     copy.navigationAssignment = entry.navigationAssignment ? structuredClone(entry.navigationAssignment) : void 0;
     copy.isMainPage = !!entry.isMainPage;
+    if (copy.card === "cardThermo2" && entry.defaultCircuit !== void 0) {
+      copy.defaultCircuit = entry.defaultCircuit;
+    }
     if (copy.card === "cardChart" || copy.card === "cardPower") {
       copy.scriptNavigation = false;
       delete copy.scriptName;
@@ -2519,6 +2530,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   servicePageName,
   shortStateLabel,
   stateRefNodeId,
+  thermo2CircuitNames,
   thermo2Defaults,
   thermo2MaxCircuits,
   thermo2SortOrders,
