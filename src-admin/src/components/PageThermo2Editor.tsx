@@ -70,9 +70,12 @@ import {
     emptyChannelValueConfig,
     requiredScriptDataPoints,
     thermo2CircuitNames,
+    thermo2CircuitUsable,
+    thermo2ExpandedCircuits,
+    type Thermo2ExpandedCircuit,
 } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
-import { Thermo2CircuitSelect } from './Thermo2CircuitSelect';
+import { Thermo2CircuitSelect, objectName } from './Thermo2CircuitSelect';
 
 export interface PageThermo2EditorProps {
     entry: Thermo2Entry;
@@ -137,7 +140,7 @@ type ColorField =
     | 'iconHeatCycleOffColor2';
 
 /** a circuit as the panel counts it: an airCondition channel is heating and cooling */
-type ExpandedCircuit = { stored: number; cooling: boolean; label: string };
+type ExpandedCircuit = Thermo2ExpandedCircuit;
 
 /** what a slot of the mock shows */
 type SlotContent =
@@ -251,24 +254,6 @@ function isWritableNumberState(obj: ioBroker.Object): boolean {
  */
 function isModeState(obj: ioBroker.Object): boolean {
     return !!obj && obj.type === 'state' && (obj.common?.type === 'number' || obj.common?.type === 'string');
-}
-
-/**
- * common.name of an object as plain text
- *
- * @param obj object from the browser
- * @param lang admin language
- */
-function objectName(obj: ioBroker.Object | null | undefined, lang: string): string {
-    const raw: unknown = obj?.common?.name;
-    if (typeof raw === 'string') {
-        return raw;
-    }
-    if (raw && typeof raw === 'object') {
-        const map = raw as Record<string, string>;
-        return map[lang] || map.en || Object.values(map)[0] || '';
-    }
-    return '';
 }
 
 /**
@@ -500,29 +485,12 @@ export class PageThermo2Editor extends ConfigGeneric<
     }
 
     /**
-     * headline of a stored circuit as the panel shows it
-     *
-     * @param circuit stored circuit
-     * @param cooling cooling half of an airCondition
-     */
-    private circuitName(circuit: Thermo2CircuitConfig, cooling: boolean): string {
-        const id = (circuit.channelId ?? '').trim();
-        if (cooling) {
-            return (circuit.name2 ?? '').trim() || 'COOLING';
-        }
-        return (circuit.name ?? '').trim() || (id && this.state.objectNames[id]) || 'HEATING';
-    }
-
-    /**
      * whether a stored circuit is usable by the adapter (alias with channel or states with set + actual)
      *
      * @param circuit stored circuit
      */
     private circuitUsable(circuit: Thermo2CircuitConfig): boolean {
-        if (circuit.source === 'states') {
-            return !!(circuit.setState ?? '').trim() && !!(circuit.actualState ?? '').trim();
-        }
-        return !!(circuit.channelId ?? '').trim();
+        return thermo2CircuitUsable(circuit);
     }
 
     /**
@@ -534,23 +502,12 @@ export class PageThermo2Editor extends ConfigGeneric<
     }
 
     /**
-     * the expanded circuits of a given list of stored circuits
+     * the expanded circuits of a given list of stored circuits (shared with the default circuit selection)
      *
      * @param thermoItems stored circuits
      */
     private expandedOf(thermoItems: Thermo2CircuitConfig[]): ExpandedCircuit[] {
-        const out: ExpandedCircuit[] = [];
-        thermoItems.forEach((circuit, stored) => {
-            if (!circuit || !this.circuitUsable(circuit)) {
-                return;
-            }
-            const id = (circuit.channelId ?? '').trim();
-            out.push({ stored, cooling: false, label: this.circuitName(circuit, false) });
-            if (circuit.source !== 'states' && this.state.roles[id] === 'airCondition') {
-                out.push({ stored, cooling: true, label: this.circuitName(circuit, true) });
-            }
-        });
-        return out;
+        return thermo2ExpandedCircuits(thermoItems, this.state.roles, this.state.objectNames);
     }
 
     /** labels of the expanded circuits for the item dialog */
@@ -2159,17 +2116,16 @@ export class PageThermo2Editor extends ConfigGeneric<
                         topic="pages2.thermo2SortOrder"
                         sx={{ ml: -1.5 }}
                     />
-                    {thermoItems.length >= 2 && (
+                    {expanded.length >= 2 && (
                         <Thermo2CircuitSelect
                             id="thermo2-default-circuit-label"
                             label={this.getText('thermo2_defaultCircuit')}
                             emptyLabel={this.getText('thermo2_defaultCircuitLast')}
                             helperText={this.getText('thermo2_defaultCircuitHint')}
-                            names={thermo2CircuitNames(entry)}
+                            names={thermo2CircuitNames(entry, this.state.roles, this.state.objectNames)}
                             value={entry.defaultCircuit}
                             disabled={!alive}
                             onChange={v => this.props.onEntryChange({ ...entry, defaultCircuit: v })}
-                            getText={key => this.getText(key)}
                         />
                     )}
                     <Button

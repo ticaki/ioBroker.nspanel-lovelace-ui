@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "No se encontró el objeto %s",
     "thermo2_circuitAll": "todos los circuitos",
     "thermo2_circuitLabel": "Circuito",
-    "thermo2_circuitNumber": "Circuito de calefacción %s",
     "thermo2_clickDisplay": "Visualización: icono, color, unidad",
     "thermo2_clickHeadline": "Circuito: canal, puntos de datos, título",
     "thermo2_clickLimits": "Consigna: mínimo, máximo, paso",

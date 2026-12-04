@@ -1,5 +1,6 @@
 import React from 'react';
 import { FormControl, FormHelperText, InputLabel, MenuItem, Select } from '@mui/material';
+import type { Thermo2CircuitConfig } from '../../../src/lib/types/adminShareConfig';
 
 export interface Thermo2CircuitSelectProps {
     /** id of the label element, unique on the page */
@@ -8,18 +9,17 @@ export interface Thermo2CircuitSelectProps {
     /** text of the empty entry at the top (value undefined) */
     emptyLabel: string;
     helperText: string;
-    /** names of the circuits by index in `thermoItems`, '' = no name */
+    /** labels of the circuits as the editor tabs show them (`thermo2CircuitNames`), by their index */
     names: string[];
     /** stored 0-based index; an index outside {@link names} is shown as the empty entry */
     value: number | undefined;
     disabled: boolean;
     onChange: (value: number | undefined) => void;
-    getText: (key: string) => string;
 }
 
 /**
- * Selection of a heat circuit of a cardThermo2 page by its index in `thermoItems`, with an empty
- * entry at the top. A circuit without name is shown as "Heating circuit n" (1-based).
+ * Selection of a heat circuit of a cardThermo2 page by its index as the editor tabs and the panel count
+ * the circuits (airCondition = heating and cooling), with an empty entry at the top.
  */
 export class Thermo2CircuitSelect extends React.Component<Thermo2CircuitSelectProps> {
     render(): React.JSX.Element {
@@ -54,7 +54,7 @@ export class Thermo2CircuitSelect extends React.Component<Thermo2CircuitSelectPr
                             key={i}
                             value={String(i)}
                         >
-                            {name || this.props.getText('thermo2_circuitNumber').replace('%s', String(i + 1))}
+                            {name}
                         </MenuItem>
                     ))}
                 </Select>
@@ -62,4 +62,84 @@ export class Thermo2CircuitSelect extends React.Component<Thermo2CircuitSelectPr
             </FormControl>
         );
     }
+}
+
+/**
+ * name of an object in the given language (fallback English, then the first one)
+ *
+ * @param obj the object
+ * @param lang admin language
+ * @returns the name, '' without one
+ */
+export function objectName(obj: ioBroker.Object | null | undefined, lang: string): string {
+    const raw: unknown = obj?.common?.name;
+    if (typeof raw === 'string') {
+        return raw;
+    }
+    if (raw && typeof raw === 'object') {
+        const values: string[] = [];
+        let found = '';
+        for (const [key, val] of Object.entries(raw)) {
+            if (typeof val !== 'string') {
+                continue;
+            }
+            values.push(val);
+            if (key === lang && val) {
+                found = val;
+            }
+        }
+        if (found) {
+            return found;
+        }
+        const en: unknown = 'en' in raw ? raw.en : undefined;
+        return (typeof en === 'string' && en) || values[0] || '';
+    }
+    return '';
+}
+
+/** The only socket method the circuit loader uses; `AdminConnection` of the admin provides it. */
+export interface Thermo2CircuitSocket {
+    getObject(id: string): Promise<ioBroker.Object | null | undefined>;
+}
+
+/** roles and names of the circuit channels, the input of `thermo2ExpandedCircuits` */
+export interface Thermo2CircuitObjects {
+    roles: Record<string, string | null>;
+    objectNames: Record<string, string>;
+}
+
+/**
+ * Reads role and name of the alias channels of the given circuits that are not known yet.
+ *
+ * @param socket admin connection
+ * @param thermoItems stored circuits
+ * @param known roles and names read before
+ * @param lang admin language
+ * @returns the known and the new roles and names, `null` as role for a missing object
+ */
+export async function loadThermo2CircuitObjects(
+    socket: Thermo2CircuitSocket,
+    thermoItems: readonly (Thermo2CircuitConfig | null | undefined)[],
+    known: Thermo2CircuitObjects,
+    lang: string,
+): Promise<Thermo2CircuitObjects> {
+    const roles = { ...known.roles };
+    const objectNames = { ...known.objectNames };
+    for (const circuit of thermoItems) {
+        const id = circuit && circuit.source !== 'states' ? (circuit.channelId ?? '').trim() : '';
+        if (!id || id in roles) {
+            continue;
+        }
+        try {
+            const obj = await socket.getObject(id);
+            roles[id] = obj ? String(obj.common?.role ?? '') : null;
+            const name = objectName(obj, lang);
+            if (name) {
+                objectNames[id] = name;
+            }
+        } catch {
+            roles[id] = null;
+        }
+    }
+    return { roles, objectNames };
 }

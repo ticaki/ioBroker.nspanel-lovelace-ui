@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "Het object %s is niet gevonden",
     "thermo2_circuitAll": "alle verwarmingskringen",
     "thermo2_circuitLabel": "Verwarmingskring",
-    "thermo2_circuitNumber": "Verwarmingscircuit %s",
     "thermo2_clickDisplay": "Weergave: pictogram, kleur, eenheid",
     "thermo2_clickHeadline": "Kring: kanaal, datapunten, kop",
     "thermo2_clickLimits": "Ingestelde temperatuur: minimum, maximum, stap",

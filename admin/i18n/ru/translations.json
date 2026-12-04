@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "Объект %s не найден",
     "thermo2_circuitAll": "все контуры",
     "thermo2_circuitLabel": "Контур",
-    "thermo2_circuitNumber": "Контур отопления %s",
     "thermo2_clickDisplay": "Отображение: значок, цвет, единица",
     "thermo2_clickHeadline": "Контур: канал, точки данных, заголовок",
     "thermo2_clickLimits": "Заданная температура: минимум, максимум, шаг",

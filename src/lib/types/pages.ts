@@ -732,7 +732,10 @@ export type cardThermo2DataItemOptions = {
     card: Extract<cardGridTypes, 'cardThermo2'>;
 
     sortOrder?: 'H' | 'V' | 'HM' | 'VM' | 'HB' | 'VB';
-    /** 0-based index of the heating circuit selected when the page becomes visible; undefined = the one chosen last */
+    /**
+     * 0-based index into `data` (airCondition = heating and cooling) of the heating circuit selected when the page
+     * becomes visible; undefined = the one chosen last
+     */
     defaultCircuit?: number;
     cardRole?: CardRole;
     data: ChangeTypeOfKeys<PageThermo2BaseConfig, NSPanel.DataItemsOptions | undefined>;

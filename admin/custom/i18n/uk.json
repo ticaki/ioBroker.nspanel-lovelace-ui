@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "Об'єкт %s не знайдено",
     "thermo2_circuitAll": "усі контури",
     "thermo2_circuitLabel": "Контур",
-    "thermo2_circuitNumber": "Контур опалення %s",
     "thermo2_clickDisplay": "Відображення: значок, колір, одиниця",
     "thermo2_clickHeadline": "Контур: канал, точки даних, заголовок",
     "thermo2_clickLimits": "Задана температура: мінімум, максимум, крок",

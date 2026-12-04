@@ -11,7 +11,13 @@ import {
 import { getDisplayName } from './PageConfigLayout';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
-import { Thermo2CircuitSelect } from './Thermo2CircuitSelect';
+import { I18n } from '@iobroker/gui-components';
+import {
+    Thermo2CircuitSelect,
+    loadThermo2CircuitObjects,
+    type Thermo2CircuitObjects,
+    type Thermo2CircuitSocket,
+} from './Thermo2CircuitSelect';
 
 export interface PageLinkEditorProps {
     entry: PageLinkEntry;
@@ -22,13 +28,61 @@ export interface PageLinkEditorProps {
     /** selects another page of the list */
     onSelectPage: (uniqueName: string) => void;
     getText: (key: string) => string;
+    /** admin connection - roles and names of the circuit channels of a cardThermo2 target */
+    socket?: Thermo2CircuitSocket;
 }
+
+/** roles and names of the circuit channels of the target, as the cardThermo2 editor counts its tabs */
+type PageLinkEditorState = Thermo2CircuitObjects;
 
 /**
  * Editor of a page link: name, headline and the linked page. Navigation, hidden and alwaysOn are
  * set in the navigation panel on the right like on every other page.
  */
-export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
+export class PageLinkEditor extends React.Component<PageLinkEditorProps, PageLinkEditorState> {
+    private unmounted = false;
+
+    constructor(props: PageLinkEditorProps) {
+        super(props);
+        this.state = { roles: {}, objectNames: {} };
+    }
+
+    componentDidMount(): void {
+        void this.loadCircuitObjects();
+    }
+
+    componentDidUpdate(prevProps: Readonly<PageLinkEditorProps>): void {
+        if (prevProps.entry.target !== this.props.entry.target || prevProps.entries !== this.props.entries) {
+            void this.loadCircuitObjects();
+        }
+    }
+
+    componentWillUnmount(): void {
+        this.unmounted = true;
+    }
+
+    /** reads the roles of the circuit channels of a cardThermo2 target - an airCondition is two circuits */
+    private async loadCircuitObjects(): Promise<void> {
+        const { socket, entry, entries } = this.props;
+        const target = entries.find(e => e && !isPageLinkEntry(e) && e.uniqueName === entry.target);
+        if (!socket || !target || target.card !== 'cardThermo2') {
+            return;
+        }
+        const loaded = await loadThermo2CircuitObjects(
+            socket,
+            target.thermoItems ?? [],
+            this.state,
+            I18n.getLanguage(),
+        );
+        if (
+            !this.unmounted &&
+            (Object.keys(loaded.roles).length !== Object.keys(this.state.roles).length ||
+                Object.keys(loaded.objectNames).length !== Object.keys(this.state.objectNames).length)
+        ) {
+            this.setState(loaded);
+        }
+    }
+
     private getText(key: string): string {
         return this.props.getText(key);
     }
@@ -45,9 +99,25 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
         const target = targets.find(e => e.uniqueName === entry.target);
         const problem = pageLinkProblem(entry, entries);
         const targetHeadline = target ? ('headline' in target && target.headline) || target.uniqueName : '';
-        const circuitNames = target && target.card === 'cardThermo2' ? thermo2CircuitNames(target) : [];
+        const circuitNames =
+            target && target.card === 'cardThermo2'
+                ? thermo2CircuitNames(target, this.state.roles, this.state.objectNames)
+                : [];
+        // the roles decide how many circuits there are - no warning before they are read
+        const circuitsPending =
+            !!this.props.socket &&
+            !!target &&
+            target.card === 'cardThermo2' &&
+            (target.thermoItems ?? []).some(
+                c =>
+                    !!c &&
+                    c.source !== 'states' &&
+                    !!(c.channelId ?? '').trim() &&
+                    !((c.channelId ?? '').trim() in this.state.roles),
+            );
         const circuitInvalid =
             !!target &&
+            !circuitsPending &&
             entry.defaultCircuit !== undefined &&
             !(
                 Number.isInteger(entry.defaultCircuit) &&
@@ -185,7 +255,6 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps> {
                             value={entry.defaultCircuit}
                             disabled={!alive}
                             onChange={v => this.handleFieldChange('defaultCircuit', v)}
-                            getText={key => this.getText(key)}
                         />
                     </Box>
                 )}

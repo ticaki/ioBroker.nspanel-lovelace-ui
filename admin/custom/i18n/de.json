@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "Das Objekt %s wurde nicht gefunden",
     "thermo2_circuitAll": "alle Heizkreise",
     "thermo2_circuitLabel": "Heizkreis",
-    "thermo2_circuitNumber": "Heizkreis %s",
     "thermo2_clickDisplay": "Anzeige: Symbol, Farbe, Einheit",
     "thermo2_clickHeadline": "Heizkreis: Channel, Datenpunkte, Überschrift",
     "thermo2_clickLimits": "Solltemperatur: Minimum, Maximum, Schrittweite",

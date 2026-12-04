@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "未找到对象 %s",
     "thermo2_circuitAll": "所有回路",
     "thermo2_circuitLabel": "回路",
-    "thermo2_circuitNumber": "加热回路 %s",
     "thermo2_clickDisplay": "显示：图标、颜色、单位",
     "thermo2_clickHeadline": "回路：通道、数据点、标题",
     "thermo2_clickLimits": "设定温度：最小、最大、步长",

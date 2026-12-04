@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "Nie znaleziono obiektu %s",
     "thermo2_circuitAll": "wszystkie obiegi",
     "thermo2_circuitLabel": "Obieg",
-    "thermo2_circuitNumber": "Obieg grzewczy %s",
     "thermo2_clickDisplay": "Wyświetlanie: ikona, kolor, jednostka",
     "thermo2_clickHeadline": "Obieg: kanał, punkty danych, nagłówek",
     "thermo2_clickLimits": "Temperatura zadana: minimum, maksimum, krok",

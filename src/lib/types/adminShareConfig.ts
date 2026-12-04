@@ -2986,8 +2986,9 @@ export type Thermo2Entry = {
     /** headline of the page, empty = uniqueName (only set by a page link, the editor has no field) */
     headline?: string;
     /**
-     * 0-based index into `thermoItems` of the circuit shown when the page becomes visible;
-     * undefined = the circuit chosen last (after the adapter start the first one)
+     * 0-based index of the circuit shown when the page becomes visible, counted like the editor tabs and
+     * the panel ({@link thermo2ExpandedCircuits}: an airCondition channel is heating and cooling, unusable
+     * circuits are skipped); undefined = the circuit chosen last (after the adapter start the first one)
      */
     defaultCircuit?: number;
 } & PageScrollFields &
@@ -3019,15 +3020,93 @@ export function emptyThermo2Entry(uniqueName: string): Thermo2Entry {
     };
 }
 
+/** a heat circuit as the panel counts it: an airCondition channel is two circuits, heating and cooling */
+export type Thermo2ExpandedCircuit = {
+    /** index in `thermoItems` */
+    stored: number;
+    /** cooling half of an airCondition channel */
+    cooling: boolean;
+    /** headline as the panel shows it */
+    label: string;
+};
+
 /**
- * Names of the heat circuits of a thermo2 entry for the default circuit selection, by index in
- * `thermoItems` (trimmed, '' if the circuit has no name).
+ * Whether the adapter can use a stored heat circuit: alias with channel, or states with set and actual
+ * state (the same check as `buildThermo2ScriptPage`).
+ *
+ * @param circuit Stored circuit.
+ * @returns true if the circuit reaches the panel.
+ */
+export function thermo2CircuitUsable(circuit: Thermo2CircuitConfig): boolean {
+    if (circuit.source === 'states') {
+        return !!(circuit.setState ?? '').trim() && !!(circuit.actualState ?? '').trim();
+    }
+    return !!(circuit.channelId ?? '').trim();
+}
+
+/**
+ * Headline of a stored circuit as the panel shows it.
+ *
+ * @param circuit Stored circuit.
+ * @param cooling Cooling half of an airCondition channel.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns The headline, 'HEATING' / 'COOLING' without a name.
+ */
+export function thermo2CircuitLabel(
+    circuit: Thermo2CircuitConfig,
+    cooling: boolean,
+    objectNames: Readonly<Record<string, string>>,
+): string {
+    if (cooling) {
+        return (circuit.name2 ?? '').trim() || 'COOLING';
+    }
+    const id = circuit.source === 'states' ? '' : (circuit.channelId ?? '').trim();
+    return (circuit.name ?? '').trim() || (id && objectNames[id]) || 'HEATING';
+}
+
+/**
+ * The heat circuits as the panel counts them - the tabs of the cardThermo2 editor, the `filter` of the
+ * page items and `defaultCircuit` use this index. Unusable circuits are skipped, an alias channel with
+ * role airCondition takes two places (heating, then cooling).
+ *
+ * @param thermoItems Stored circuits.
+ * @param roles `common.role` of the channel objects by id; a missing entry counts as thermostat.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns The circuits in panel order.
+ */
+export function thermo2ExpandedCircuits(
+    thermoItems: readonly (Thermo2CircuitConfig | null | undefined)[],
+    roles: Readonly<Record<string, string | null>>,
+    objectNames: Readonly<Record<string, string>>,
+): Thermo2ExpandedCircuit[] {
+    const out: Thermo2ExpandedCircuit[] = [];
+    thermoItems.forEach((circuit, stored) => {
+        if (!circuit || !thermo2CircuitUsable(circuit)) {
+            return;
+        }
+        out.push({ stored, cooling: false, label: thermo2CircuitLabel(circuit, false, objectNames) });
+        if (circuit.source !== 'states' && roles[(circuit.channelId ?? '').trim()] === 'airCondition') {
+            out.push({ stored, cooling: true, label: thermo2CircuitLabel(circuit, true, objectNames) });
+        }
+    });
+    return out;
+}
+
+/**
+ * Labels of the heat circuits of a thermo2 entry for the default circuit selection, by the index of
+ * {@link thermo2ExpandedCircuits} and with the text of the editor tabs (`<n>: <headline>`).
  *
  * @param entry Thermo2 entry.
- * @returns One name per stored circuit.
+ * @param roles `common.role` of the channel objects by id; a missing entry counts as thermostat.
+ * @param objectNames Names of the channel objects by id (in the admin language).
+ * @returns One label per circuit as the panel counts them.
  */
-export function thermo2CircuitNames(entry: Thermo2Entry): string[] {
-    return (entry.thermoItems ?? []).map(c => (c?.name ?? '').trim());
+export function thermo2CircuitNames(
+    entry: Thermo2Entry,
+    roles: Readonly<Record<string, string | null>>,
+    objectNames: Readonly<Record<string, string>>,
+): string[] {
+    return thermo2ExpandedCircuits(entry.thermoItems ?? [], roles, objectNames).map((c, i) => `${i + 1}: ${c.label}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3624,8 +3703,9 @@ export type PageLinkEntry = {
     /** uniqueName of the linked admin page */
     target: string;
     /**
-     * only for a cardThermo2 target: 0-based index of the circuit shown when the page becomes visible,
-     * replaces `defaultCircuit` of the target; undefined = the one of the target
+     * only for a cardThermo2 target: 0-based index of the circuit shown when the page becomes visible
+     * (counted like `Thermo2Entry.defaultCircuit`), replaces `defaultCircuit` of the target;
+     * undefined = the one of the target
      */
     defaultCircuit?: number;
 } & PageConfigBaseFields;

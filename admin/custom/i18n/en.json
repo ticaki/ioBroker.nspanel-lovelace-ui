@@ -1954,7 +1954,6 @@
     "thermo2_channelMissing": "The object %s was not found",
     "thermo2_circuitAll": "all heat circuits",
     "thermo2_circuitLabel": "Heat circuit",
-    "thermo2_circuitNumber": "Heating circuit %s",
     "thermo2_clickDisplay": "Display: icon, color, unit",
     "thermo2_clickHeadline": "Heat circuit: channel, data points, headline",
     "thermo2_clickLimits": "Set temperature: minimum, maximum, step",
