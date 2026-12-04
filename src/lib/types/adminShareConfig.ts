@@ -1018,14 +1018,31 @@ export function isHexColor(value: unknown): value is string {
  * @param decimals fixed number of decimals, null = as many as the number has
  */
 export function formatEntryNumber(value: number, locale: string = 'de-DE', decimals: number | null = null): string {
-    if (decimals !== null) {
-        return value.toLocaleString(locale, {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals,
-            useGrouping: false,
-        });
+    return getEntryNumberFormat(locale, decimals).format(value);
+}
+
+/** one formatter per locale and decimals - toLocaleString with options builds a new one on every call */
+const entryNumberFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * the cached formatter of {@link formatEntryNumber}, same options as toLocaleString got before
+ *
+ * @param locale locale of the format
+ * @param decimals fixed number of decimals, null = as many as the number has
+ */
+function getEntryNumberFormat(locale: string, decimals: number | null): Intl.NumberFormat {
+    const key = `${locale}|${decimals === null ? '' : decimals}`;
+    let format = entryNumberFormats.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(
+            locale,
+            decimals !== null
+                ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }
+                : { useGrouping: false },
+        );
+        entryNumberFormats.set(key, format);
     }
-    return value.toLocaleString(locale, { useGrouping: false });
+    return format;
 }
 
 /** parts of the two lines of a notification - each already resolved to the text the panel prints */

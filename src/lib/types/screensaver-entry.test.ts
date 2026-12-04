@@ -412,6 +412,27 @@ describe('lib/types - screensaver weather (admin tab)', () => {
         expect(formatEntryNumber(2.456, 'de-DE', 0)).to.equal('2');
     });
 
+    it('prints numbers exactly like toLocaleString, also on repeated calls with cached formatters', () => {
+        const values = [0, -0, 1_234_567.891, -42.5, 1.23e-4, 1e21, 3, Number.NaN, Infinity];
+        for (const locale of ['de-DE', 'en-US', 'fr-FR', 'de-CH', 'ar-EG', 'hi-IN']) {
+            for (const decimals of [null, 0, 1, 2, 5]) {
+                for (let round = 0; round < 2; round++) {
+                    for (const value of values) {
+                        const expected =
+                            decimals === null
+                                ? value.toLocaleString(locale, { useGrouping: false })
+                                : value.toLocaleString(locale, {
+                                      minimumFractionDigits: decimals,
+                                      maximumFractionDigits: decimals,
+                                      useGrouping: false,
+                                  });
+                        expect(formatEntryNumber(value, locale, decimals)).to.equal(expected);
+                    }
+                }
+            }
+        }
+    });
+
     it('joins the two lines of a notification', () => {
         expect(
             screensaverNotifyLines({

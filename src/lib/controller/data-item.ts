@@ -363,7 +363,12 @@ export class Dataitem extends BaseClass {
                   { val: null, ack: true, ts: Date.now(), lc: Date.now(), from: '' }
                 : await this.getRawState();
         if (state) {
-            state = structuredClone(state);
+            // a copy protects the cache: commonStates and read replace val - an object or array also gets its own
+            // copy, a read function might change it in place
+            state = { ...state };
+            if (typeof state.val === 'object' && state.val !== null) {
+                state.val = structuredClone(state.val);
+            }
             if (commonStates) {
                 // may be undefined like the result of a read script
                 state.val = this.applyCommonStates(commonStates, state.val);
