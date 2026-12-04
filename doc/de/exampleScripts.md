@@ -4,6 +4,7 @@ Kleine Skripte für den **javascript-Adapter**, die Datenpunkte des Adapters ver
 
 Inhalt:
 - [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
+- [Adapter-Updates als Popup](#2-adapter-updates-als-popup)
 - [Fallstricke](#fallstricke)
 
 ## 1. Abfall-Termin als Infoicon neben der Uhr
@@ -86,7 +87,60 @@ aktualisieren();
 - **TAGE_VORHER** legt fest, wie viele Tage vor der Abholung das Icon erscheint; `0` zeigt es nur am Abholtag.
 - Läuft der Adapter als andere Instanz als `0`, an den drei Stellen `nspanel-lovelace-ui.0` anpassen.
 
+## 2. Adapter-Updates als Popup
+
+Zeigt die verfügbaren Adapter-Updates als [Popup](pagePopup) auf den Panels, je Adapter eine Zeile mit neuer und installierter Version, z. B. `javascript: 9.1.0 (9.0.6)`. Gibt es keine Updates mehr, nimmt das Skript das Popup wieder weg.
+
+Voraussetzung: Der Admin-Adapter liefert unter `admin.0.info.updatesJson` die Liste der Updates (das tut er von sich aus). Das Skript schaut bei jeder Änderung dieses Datenpunkts und beim Skriptstart nach.
+
+```javascript
+// Adapter-Updates als Popup auf den Panels
+
+const ID = 'AdapterUpdates'; // Name des Popups, damit das Skript es wieder entfernen kann
+
+function aktualisieren(json) {
+    // eine Zeile je Adapter: Name: neue Version (installierte Version)
+    const zeilen = [];
+    try {
+        const updates = JSON.parse(json);
+        for (const name of Object.keys(updates)) {
+            zeilen.push(name + ': ' + updates[name].availableVersion + ' (' + updates[name].installedVersion + ')');
+        }
+    } catch {
+        // kein gültiges JSON: so tun, als gäbe es keine Updates
+    }
+
+    if (zeilen.length > 0) {
+        sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+            id: ID,
+            headline: 'Adapterupdates verfügbar',
+            text: zeilen.join('\n'),
+            buttonRight: 'OK',
+            alwaysOn: false,
+        });
+    } else {
+        // keine Updates (mehr): Popup entfernen
+        sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: ID, priority: -1 });
+    }
+}
+
+// bei jeder Änderung der Update-Liste und beim Skriptstart
+on({ id: 'admin.0.info.updatesJson', change: 'ne' }, async obj => {
+    await sleep(100); // kurz warten, wie in allen Beispielen
+    aktualisieren(obj.state.val);
+});
+aktualisieren(getState('admin.0.info.updatesJson').val);
+```
+
+- **Ohne `panel`** geht das Popup an **alle** Panels und weckt das Display auch aus dem Bildschirmschoner. Soll es nur auf einem Panel erscheinen, in die Nachricht `panel: 'Küche'` aufnehmen – erlaubt sind Name, friendlyName oder Topic des Panels, für mehrere Panels ein Array wie `panel: ['Küche', 'Flur']`.
+- **`priority: -1`** mit derselben `id` entfernt das Popup wieder. Eine neue Nachricht mit derselben `id` ersetzt das vorhandene Popup, es stapelt sich also nichts.
+- **OK** rechts erledigt das Popup; geht es an mehrere Panels, verschwindet es damit auf allen. Was die Knöpfe sonst tun, steht unter [Die drei Knöpfe](pagePopup#4-die-drei-knöpfe-das-x-und-die-rückmeldungen).
+- **`alwaysOn: false`** lässt das Popup nach dem Screensaver-Timeout des Panels von selbst schließen; damit ist es erledigt. Wer es stehen lassen will, bis jemand OK drückt, lässt die Zeile weg.
+- Viele Zeilen passen nicht auf einmal aufs Panel; dann blättert das Panel den Text durch.
+- Läuft der Admin oder dieser Adapter als andere Instanz als `0`, `admin.0` bzw. `nspanel-lovelace-ui.0` anpassen.
+
 ## Fallstricke
 
 - **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
 - **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
+- **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.

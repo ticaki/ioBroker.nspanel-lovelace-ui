@@ -139,6 +139,8 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
 });
 ```
 
+A complete script that shows available adapter updates as popup and removes it again is in [Example scripts](exampleScripts#2-adapter-updates-as-popup).
+
 ## 3. The queue
 
 Several messages live side by side and are sorted **ascending by `priority`** — the smallest number comes
