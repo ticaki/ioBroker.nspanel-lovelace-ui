@@ -46,6 +46,7 @@ var import_ws = require("ws");
 var import_library = require("../controller/library");
 var import_web_protocol = require("./web-protocol");
 var import_fido = require("./fido");
+var import_used_resources = require("../tools/used-resources");
 const WS_PING_INTERVAL_MS = 3e4;
 const WEB_TOKEN_COOKIE = "nspanel_web_token";
 const WEB_TOKEN_COOKIE_MAX_AGE = 31536e4;
@@ -296,6 +297,11 @@ class WebServer extends import_library.BaseClass {
     if (!this.server) {
       return false;
     }
+    void (0, import_used_resources.registerUsedResource)(
+      this.adapter,
+      "tcpPort",
+      this.options.bind ? { port, bind: this.options.bind } : { port }
+    );
     this.pingInterval = this.adapter.setInterval(() => this.pingClients(), WS_PING_INTERVAL_MS);
     this.log.info(`Web panels available at ${this.protocol}://${this.displayHost()}:${port}/<topic>`);
     if (!this.guard.enabled) {

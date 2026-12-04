@@ -9,6 +9,7 @@ import { BaseClass, type AdapterClassDefinition } from '../controller/library';
 import type { WebClient, VirtualPanelManager, WebPanelEntry } from './virtual-panel-manager';
 import { parseClientFrame, parseWebBuildId, type ServerFrame } from './web-protocol';
 import { relyingPartyFromHost, type FidoService } from './fido';
+import { registerUsedResource } from '../tools/used-resources';
 
 /** Dead browsers are detected by a ping every ... ms */
 const WS_PING_INTERVAL_MS = 30_000;
@@ -365,6 +366,11 @@ export class WebServer extends BaseClass {
         if (!this.server) {
             return false;
         }
+        void registerUsedResource(
+            this.adapter,
+            'tcpPort',
+            this.options.bind ? { port, bind: this.options.bind } : { port },
+        );
         this.pingInterval = this.adapter.setInterval(() => this.pingClients(), WS_PING_INTERVAL_MS);
         this.log.info(`Web panels available at ${this.protocol}://${this.displayHost()}:${port}/<topic>`);
         if (!this.guard.enabled) {
