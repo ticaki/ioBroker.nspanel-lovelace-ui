@@ -4,6 +4,7 @@ import {
     formatTenths,
     handleCommand,
     initial,
+    isInRingGap,
     parseEntityUpd,
     parseEntityUpdateDetail,
     ringFraction,
@@ -143,5 +144,23 @@ describe('cardThermo2 parse', () => {
         expect(tempFromTouch(10, 80, 150, 300, 5)).toBe(300);
         // rounded to the step
         expect(tempFromTouch(-80, -1, 150, 300, 10)).toBe(180);
+    });
+
+    it('isInRingGap: only the open part at the bottom (mode text) is the gap', () => {
+        // straight down, below the centre: the mode text
+        expect(isInRingGap(0, 80)).toBe(true);
+        expect(isInRingGap(0, 10)).toBe(true);
+        expect(isInRingGap(-10, 80)).toBe(true);
+        expect(isInRingGap(10, 80)).toBe(true);
+        // the ends of the ring (135 / 45 degrees) and just outside the gap
+        expect(isInRingGap(-60, 59)).toBe(false);
+        expect(isInRingGap(60, 59)).toBe(false);
+        expect(isInRingGap(-60, 61)).toBe(true);
+        expect(isInRingGap(60, 61)).toBe(true);
+        // the ring itself and the centre
+        expect(isInRingGap(0, -80)).toBe(false);
+        expect(isInRingGap(-80, 0)).toBe(false);
+        expect(isInRingGap(80, 0)).toBe(false);
+        expect(isInRingGap(0, 0)).toBe(false);
     });
 });
