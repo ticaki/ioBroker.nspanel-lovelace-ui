@@ -96,6 +96,16 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     this.filterDuplicateMessages = false;
     this.minUpdateInterval = 2e3;
   }
+  /**
+   * Prefix of the internal states of the heating circuit buttons. Keyed by the topic of the panel
+   * instance, not by its name: the web clone of a hardware panel has the same name (`<topic>/web` as
+   * topic), and the internal states are shared by all panels.
+   *
+   * @returns `///<topic>/<page>/`
+   */
+  get heatCycleIdPrefix() {
+    return `///${this.basePanel.topic}/${this.name}/`;
+  }
   async init() {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const config = structuredClone(this.config);
@@ -122,7 +132,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
       }
       for (let i = this.heatCycles; i > 0; --i) {
         await this.basePanel.statesControler.setInternalState(
-          `///${this.basePanel.name}/${this.name}/${i - 1}`,
+          `${this.heatCycleIdPrefix}${i - 1}`,
           i === this.index - 1 ? true : false,
           true,
           {
@@ -159,11 +169,11 @@ class PageThermo2 extends import_pageMenu.PageMenu {
             entity1: {
               value: {
                 type: "internal",
-                dp: `///${this.basePanel.name}/${this.name}/${i - 1}`,
+                dp: `${this.heatCycleIdPrefix}${i - 1}`,
                 change: "ts"
               }
             },
-            setValue2: { type: "internal", dp: `///${this.basePanel.name}/${this.name}/${i - 1}` }
+            setValue2: { type: "internal", dp: `${this.heatCycleIdPrefix}${i - 1}` }
           }
         });
       }
@@ -338,7 +348,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     }
   }
   async onStateTrigger(id) {
-    if (id.startsWith(`///${this.basePanel.name}/${this.name}/`)) {
+    if (id.startsWith(this.heatCycleIdPrefix)) {
       return;
     }
     await this.update();
@@ -355,7 +365,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         await this.update();
       }
     }
-    return id == `///${this.basePanel.name}/${this.name}/${this.index}`;
+    return id == `${this.heatCycleIdPrefix}${this.index}`;
   };
   static async getPage(configManager, page, gridItem, messages) {
     var _a, _b, _c, _d, _e, _f, _g, _h;

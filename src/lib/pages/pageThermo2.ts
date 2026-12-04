@@ -79,6 +79,17 @@ export class PageThermo2 extends PageMenu {
         this.minUpdateInterval = 2000;
     }
 
+    /**
+     * Prefix of the internal states of the heating circuit buttons. Keyed by the topic of the panel
+     * instance, not by its name: the web clone of a hardware panel has the same name (`<topic>/web` as
+     * topic), and the internal states are shared by all panels.
+     *
+     * @returns `///<topic>/<page>/`
+     */
+    private get heatCycleIdPrefix(): string {
+        return `///${this.basePanel.topic}/${this.name}/`;
+    }
+
     async init(): Promise<void> {
         const config = structuredClone(this.config);
         // search states for mode auto
@@ -110,7 +121,7 @@ export class PageThermo2 extends PageMenu {
             }
             for (let i = this.heatCycles; i > 0; --i) {
                 await this.basePanel.statesControler.setInternalState(
-                    `///${this.basePanel.name}/${this.name}/${i - 1}`,
+                    `${this.heatCycleIdPrefix}${i - 1}`,
                     i === this.index - 1 ? true : false,
                     true,
                     {
@@ -161,11 +172,11 @@ export class PageThermo2 extends PageMenu {
                         entity1: {
                             value: {
                                 type: 'internal',
-                                dp: `///${this.basePanel.name}/${this.name}/${i - 1}`,
+                                dp: `${this.heatCycleIdPrefix}${i - 1}`,
                                 change: 'ts',
                             },
                         },
-                        setValue2: { type: 'internal', dp: `///${this.basePanel.name}/${this.name}/${i - 1}` },
+                        setValue2: { type: 'internal', dp: `${this.heatCycleIdPrefix}${i - 1}` },
                     },
                 });
             }
@@ -362,7 +373,7 @@ export class PageThermo2 extends PageMenu {
         }
     }
     protected async onStateTrigger(id: string): Promise<void> {
-        if (id.startsWith(`///${this.basePanel.name}/${this.name}/`)) {
+        if (id.startsWith(this.heatCycleIdPrefix)) {
             return;
         }
         await this.update();
@@ -380,7 +391,7 @@ export class PageThermo2 extends PageMenu {
             }
             //this.adapter.setTimeout(() => this.update, 100);
         }
-        return id == `///${this.basePanel.name}/${this.name}/${this.index}`;
+        return id == `${this.heatCycleIdPrefix}${this.index}`;
     };
     static async getPage(
         configManager: ConfigManager,
