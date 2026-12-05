@@ -453,6 +453,34 @@ export class PageItem extends BaseTriggeredPage {
         return await tools.getIconEntryColor(item.icon, true, Color.Yellow);
     }
 
+    /**
+     * true when the screensaver shows the name (displayName) of this item. The HMIs and the web panel ignore it for
+     * indicators (screensaver2/5) and for favorit/left of screensaver2 - the payload leaves it empty there, so a
+     * change of it does not resend anything. Other pages and screensaver kinds: always true.
+     *
+     * @returns false when the name of this item is not shown
+     */
+    screensaverShowsName(): boolean {
+        const place = this.config?.modeScr;
+        if (place === 'indicator') {
+            return false;
+        }
+        if ((place === 'favorit' || place === 'left') && this.parent.card === 'screensaver2') {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * true when the screensaver shows the value (optionalValue) of this item. The HMIs and the web panel ignore it
+     * for indicators (screensaver2/5). Icon and color still follow the value. Other places and pages: always true.
+     *
+     * @returns false when the value of this item is not shown
+     */
+    screensaverShowsValue(): boolean {
+        return this.config?.modeScr !== 'indicator';
+    }
+
     async getPageItemPayload(skipEnabledCheck: boolean = false): Promise<string> {
         await this.controller.statesControler.activateTrigger(this);
         this.lastPopupType = undefined;
@@ -697,24 +725,30 @@ export class PageItem extends BaseTriggeredPage {
                         }
                         // 2values: entity1 / the mean decide the color only - 0 must not switch icon and text to false
                         const showIcon = entry.role === '2values' ? true : value;
-                        if (entry.role === 'text.states') {
-                            const key = value ? 'true' : 'false';
-                            const dataitem = item.text?.[key]
-                                ? isDataItem(item.text[key])
-                                    ? item.text[key]
-                                    : item.text[key].value
-                                : null;
-                            const states = dataitem ? await dataitem.getCommonStates() : null;
-                            if (states && dataitem) {
-                                const v = await dataitem.getString();
-                                if (v != null && states[v]) {
-                                    message.displayName = this.library.getTranslation(states[v]) ?? '';
+                        // the screensaver does not show name / value everywhere: not built, sent empty (see below)
+                        const showsName = this.screensaverShowsName();
+                        const showsValue = this.screensaverShowsValue();
+                        // the block has no effect on value
+                        if (showsName) {
+                            if (entry.role === 'text.states') {
+                                const key = value ? 'true' : 'false';
+                                const dataitem = item.text?.[key]
+                                    ? isDataItem(item.text[key])
+                                        ? item.text[key]
+                                        : item.text[key].value
+                                    : null;
+                                const states = dataitem ? await dataitem.getCommonStates() : null;
+                                if (states && dataitem) {
+                                    const v = await dataitem.getString();
+                                    if (v != null && states[v]) {
+                                        message.displayName = this.library.getTranslation(states[v]) ?? '';
+                                    }
                                 }
+                            } else {
+                                message.displayName = this.library.getTranslation(
+                                    (await tools.getEntryTextOnOff(item.text, !!showIcon)) ?? '',
+                                );
                             }
-                        } else {
-                            message.displayName = this.library.getTranslation(
-                                (await tools.getEntryTextOnOff(item.text, !!showIcon)) ?? '',
-                            );
                         }
                         if (entry.type === 'switch') {
                             message.optionalValue = (value ?? true) ? '1' : '0';
@@ -906,13 +940,14 @@ export class PageItem extends BaseTriggeredPage {
                                 this.confirmClick = 'lock';
                             }
                         }
+                        // the optionalValue above still runs: 2values/4values change value, icon and color follow it
                         return tools.getPayloadRemoveTilde(
                             entry.type,
                             message.intNameEntity + additionalId,
                             message.icon,
                             message.iconColor,
-                            message.displayName ?? '',
-                            message.optionalValue,
+                            showsName ? (message.displayName ?? '') : '',
+                            showsValue ? message.optionalValue : '',
                         );
                     }
 

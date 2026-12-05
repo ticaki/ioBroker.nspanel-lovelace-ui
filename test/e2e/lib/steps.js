@@ -124,15 +124,16 @@ function expectScreensaver(payload, card, layout, temperature) {
      * @param {ReturnType<typeof parseWeatherUpdate>['bottom']} slots slots of an area
      * @param {string[]} names configured headlines in this order
      * @param {string} area name for the messages
+     * @param {boolean} [showsName] false: the item sends no headline (the display does not show it)
      */
-    const area = (slots, names, area) => {
+    const area = (slots, names, area, showsName = true) => {
         slots.forEach((slot, i) => {
             const name = names[i];
             if (name === undefined) {
                 expect(slot, `${area} ${i} empty`).to.deep.equal(empty);
                 return;
             }
-            expect(slot.name, `${area} ${i} headline`).to.equal(name);
+            expect(slot.name, `${area} ${i} headline`).to.equal(showsName ? name : '');
             if (name === 'Temp') {
                 expect(slot.value, `${area} ${i} value`).to.match(temperature);
             } else {
@@ -146,12 +147,13 @@ function expectScreensaver(payload, card, layout, temperature) {
     if (layout === 'tiles') {
         expect(w.favorit, 'tiles has no favorit').to.equal(undefined);
     } else {
-        expect(w.favorit.name, 'favorit name').to.equal('Temperature');
+        // screensaver2 does not show the name of favorit and left - the adapter leaves it empty
+        expect(w.favorit.name, 'favorit name').to.equal(card === 'screensaver2' ? '' : 'Temperature');
         expect(w.favorit.icon, 'favorit icon').to.equal(icon('thermometer'));
         expect(w.favorit.value, 'favorit value').to.match(temperature);
     }
     area(w.bottom, SCREENSAVER.bottom.slice(0, w.bottom.length), 'bottom');
-    area(w.left, SCREENSAVER.left, 'left');
+    area(w.left, SCREENSAVER.left, 'left', card !== 'screensaver2');
     if (layout === 'alternate') {
         expect(w.alternate.name, 'alternate name').to.equal(SCREENSAVER.alternate);
         expect(w.alternate.value, 'alternate value').to.equal('48%');
@@ -170,7 +172,10 @@ function expectScreensaver(payload, card, layout, temperature) {
             expect(slot.id, 'indicator 1 id').to.match(/^\d+\?\d+$/);
         } else {
             expect(slot, `indicator ${i} empty`).to.deep.equal(empty);
+            return;
         }
+        // indicators show only their icon - no headline, no value
+        expect(slot.name + slot.value, `indicator ${i} name/value`).to.equal('');
     });
     return w;
 }

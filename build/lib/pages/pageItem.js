@@ -338,6 +338,34 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     }
     return await tools.getIconEntryColor(item.icon, true, import_Color.Color.Yellow);
   }
+  /**
+   * true when the screensaver shows the name (displayName) of this item. The HMIs and the web panel ignore it for
+   * indicators (screensaver2/5) and for favorit/left of screensaver2 - the payload leaves it empty there, so a
+   * change of it does not resend anything. Other pages and screensaver kinds: always true.
+   *
+   * @returns false when the name of this item is not shown
+   */
+  screensaverShowsName() {
+    var _a;
+    const place = (_a = this.config) == null ? void 0 : _a.modeScr;
+    if (place === "indicator") {
+      return false;
+    }
+    if ((place === "favorit" || place === "left") && this.parent.card === "screensaver2") {
+      return false;
+    }
+    return true;
+  }
+  /**
+   * true when the screensaver shows the value (optionalValue) of this item. The HMIs and the web panel ignore it
+   * for indicators (screensaver2/5). Icon and color still follow the value. Other places and pages: always true.
+   *
+   * @returns false when the value of this item is not shown
+   */
+  screensaverShowsValue() {
+    var _a;
+    return ((_a = this.config) == null ? void 0 : _a.modeScr) !== "indicator";
+  }
   async getPageItemPayload(skipEnabledCheck = false) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba;
     await this.controller.statesControler.activateTrigger(this);
@@ -537,20 +565,24 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               value = true;
             }
             const showIcon = entry.role === "2values" ? true : value;
-            if (entry.role === "text.states") {
-              const key = value ? "true" : "false";
-              const dataitem = ((_x = item.text) == null ? void 0 : _x[key]) ? (0, import_data_item.isDataItem)(item.text[key]) ? item.text[key] : item.text[key].value : null;
-              const states = dataitem ? await dataitem.getCommonStates() : null;
-              if (states && dataitem) {
-                const v = await dataitem.getString();
-                if (v != null && states[v]) {
-                  message.displayName = (_y = this.library.getTranslation(states[v])) != null ? _y : "";
+            const showsName = this.screensaverShowsName();
+            const showsValue = this.screensaverShowsValue();
+            if (showsName) {
+              if (entry.role === "text.states") {
+                const key = value ? "true" : "false";
+                const dataitem = ((_x = item.text) == null ? void 0 : _x[key]) ? (0, import_data_item.isDataItem)(item.text[key]) ? item.text[key] : item.text[key].value : null;
+                const states = dataitem ? await dataitem.getCommonStates() : null;
+                if (states && dataitem) {
+                  const v = await dataitem.getString();
+                  if (v != null && states[v]) {
+                    message.displayName = (_y = this.library.getTranslation(states[v])) != null ? _y : "";
+                  }
                 }
+              } else {
+                message.displayName = this.library.getTranslation(
+                  (_z = await tools.getEntryTextOnOff(item.text, !!showIcon)) != null ? _z : ""
+                );
               }
-            } else {
-              message.displayName = this.library.getTranslation(
-                (_z = await tools.getEntryTextOnOff(item.text, !!showIcon)) != null ? _z : ""
-              );
             }
             if (entry.type === "switch") {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
@@ -699,8 +731,8 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               message.intNameEntity + additionalId,
               message.icon,
               message.iconColor,
-              (_S = message.displayName) != null ? _S : "",
-              message.optionalValue
+              showsName ? (_S = message.displayName) != null ? _S : "" : "",
+              showsValue ? message.optionalValue : ""
             );
           }
           break;
