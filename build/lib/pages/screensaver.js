@@ -38,11 +38,8 @@ var screensaver_exports = {};
 __export(screensaver_exports, {
   INDICATOR_LONG_PRESS_MASK_MIN_VERSION: () => INDICATOR_LONG_PRESS_MASK_MIN_VERSION,
   NOTIFY_BACKGROUND_MIN_VERSION: () => NOTIFY_BACKGROUND_MIN_VERSION,
-  SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION: () => SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION,
   Screensaver: () => Screensaver,
-  UNCHANGED_SLOT: () => UNCHANGED_SLOT,
   indicatorLongPressMask: () => indicatorLongPressMask,
-  partialWeatherPayload: () => partialWeatherPayload,
   resolveScreensaverOptions: () => resolveScreensaverOptions,
   screensaverNotifyPayload: () => screensaverNotifyPayload
 });
@@ -79,37 +76,6 @@ function resolveScreensaverOptions(options) {
 }
 const INDICATOR_LONG_PRESS_MASK_MIN_VERSION = "6.2.0";
 const NOTIFY_BACKGROUND_MIN_VERSION = "6.2.0";
-const SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION = "6.3.1";
-const UNCHANGED_SLOT = "-";
-const WEATHER_SLOT_FIELDS = 6;
-function partialWeatherPayload(base, full) {
-  const prev = base.split("~");
-  const next = full.split("~");
-  if (next[0] !== "weatherUpdate" || prev[0] !== next[0] || prev.length !== next.length) {
-    return void 0;
-  }
-  const slots = Math.floor((next.length - 1) / WEATHER_SLOT_FIELDS);
-  const out = [next[0]];
-  let unchanged = 0;
-  for (let slot = 0; slot < slots; slot++) {
-    const start = 1 + slot * WEATHER_SLOT_FIELDS;
-    const fields = next.slice(start, start + WEATHER_SLOT_FIELDS);
-    if (fields[0] !== "" || prev[start] !== "") {
-      return void 0;
-    }
-    if (fields.every((field, i) => field === prev[start + i])) {
-      out.push(UNCHANGED_SLOT, "", "", "", "", "");
-      unchanged++;
-    } else {
-      out.push(...fields);
-    }
-  }
-  if (unchanged === 0) {
-    return void 0;
-  }
-  out.push(...next.slice(1 + slots * WEATHER_SLOT_FIELDS));
-  return out.join("~");
-}
 function screensaverNotifyPayload(heading, text, colors, withBackground) {
   const fields = [colors.head, colors.text, ...withBackground ? [colors.background] : []].map(
     (c) => import_Color.Color.isRGB(c) ? String(import_Color.Color.rgb_dec565(c)) : ""
@@ -259,11 +225,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     __publicField(this, "colorsDropped", false);
     /** the HMI drops `weatherUpdate` while a notification is shown */
     __publicField(this, "weatherDropped", false);
-    /**
-     * The last `weatherUpdate`: complete (`full`) and as it went to the queue (`sent`, maybe shortened). Only kept when the
-     * HMI took it (no notification shown), the base of the next shortened one, see {@link partialWeather}.
-     */
-    __publicField(this, "weatherBase");
     /**
      * The page was loaded again (`pageType~`): `time~` follows the content of the next update(), behind `color~` and
      * `weatherUpdate~` - the HMI sets the clock from a global variable while loading the page, it is not urgent.
@@ -1163,17 +1124,16 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * Sends a message of a filtered type when it differs from the last one of that type.
    *
    * @param kind type of the message
-   * @param payload the message, the memory of the sent messages always keeps it complete
-   * @param wire what really goes to the panel (a shortened `weatherUpdate`), the payload by default
+   * @param payload the message
    * @returns true when it was sent
    */
-  sendIfChanged(kind, payload, wire = payload) {
+  sendIfChanged(kind, payload) {
     if (this.lastSent.get(kind) === payload) {
       return false;
     }
     this.lastSent.set(kind, payload);
     super.resetLastMessage();
-    this.sendToPanel(wire, false);
+    this.sendToPanel(payload, false);
     return true;
   }
   /**
@@ -1193,31 +1153,9 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
   }
   sendWeather(payload) {
-    var _a;
-    const wire = (_a = this.partialWeather(payload)) != null ? _a : payload;
-    if (this.sendIfChanged("weatherUpdate", payload, wire)) {
+    if (this.sendIfChanged("weatherUpdate", payload)) {
       this.weatherDropped = this.dropsValues();
-      this.weatherBase = this.weatherDropped ? void 0 : { full: payload, sent: wire };
     }
-  }
-  /**
-   * A `weatherUpdate` with only the changed slots ({@link partialWeatherPayload}) - only when nothing can be wrong:
-   * screensaver2/screensaver5 on a TFT {@link SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION}+ (never a web panel), no
-   * notification shown, and the display acknowledged the last `weatherUpdate` itself with nothing in between that
-   * may have reset the page (any message but weatherUpdate/time/date/statusUpdate, a page load, a restart, a lost
-   * queue - {@link PanelSend.weatherConfirmed}). Everything else goes out complete.
-   *
-   * @param full the complete `weatherUpdate`
-   * @returns the shortened message, undefined: send it complete
-   */
-  partialWeather(full) {
-    var _a;
-    const base = this.weatherBase;
-    const card = (_a = this.config) == null ? void 0 : _a.card;
-    if (!base || card !== "screensaver2" && card !== "screensaver5" || this.basePanel.isVirtual || !this.basePanel.meetsVersion(SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION) || this.dropsValues() || !this.basePanel.panelSend.weatherConfirmed(base.sent)) {
-      return void 0;
-    }
-    return partialWeatherPayload(base.full, full);
   }
   /**
    * Any touch makes the HMI clear a notification by itself (`tc0` press, unless the display is off) - and the adapter
@@ -1320,7 +1258,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
   resetLastMessage() {
     super.resetLastMessage();
     this.lastSent.clear();
-    this.weatherBase = void 0;
   }
   /**
    * A wanted `pageType~` must reach the panel, also when it is the last message: nothing else was sent since then.
@@ -1367,9 +1304,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
   sendToPanelClass(payload, ackForType, force, opt) {
     if (this.indicatorPopup && this.sleep && !payload.startsWith("entityUpdateDetail") && !payload.startsWith("pageType~popup")) {
       return;
-    }
-    if (!/^(weatherUpdate|time|date|statusUpdate)~/.test(payload)) {
-      this.weatherBase = void 0;
     }
     if (payload.startsWith("pageType~")) {
       this.lastSent.clear();
@@ -2427,11 +2361,8 @@ let Screensaver = _Screensaver;
 0 && (module.exports = {
   INDICATOR_LONG_PRESS_MASK_MIN_VERSION,
   NOTIFY_BACKGROUND_MIN_VERSION,
-  SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION,
   Screensaver,
-  UNCHANGED_SLOT,
   indicatorLongPressMask,
-  partialWeatherPayload,
   resolveScreensaverOptions,
   screensaverNotifyPayload
 });

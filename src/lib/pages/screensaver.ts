@@ -134,61 +134,6 @@ export const INDICATOR_LONG_PRESS_MASK_MIN_VERSION = '6.2.0';
  */
 export const NOTIFY_BACKGROUND_MIN_VERSION = '6.2.0';
 
-/**
- * TFT version from which on screensaver2/screensaver5 skip a slot of `weatherUpdate` whose type field (the first of its
- * 6 fields) is {@link UNCHANGED_SLOT} (`HMI/tools/weather_partial_update.py`), see {@link Screensaver.partialWeather}.
- *
- * PROVISIONAL: 6.3.0 is out as a beta without it - set this to the first TFT release that really contains the change.
- */
-export const SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION = '6.3.1';
-
-/**
- * Type field of a slot of `weatherUpdate` that did not change since the last one: the HMI and the web panel keep what
- * the slot shows. The adapter sends the type field of every slot empty (getData), so `-` never stands there otherwise.
- */
-export const UNCHANGED_SLOT = '-';
-
-/** fields per slot of `weatherUpdate`: type~intName~icon~iconColor~displayName~optionalValue */
-const WEATHER_SLOT_FIELDS = 6;
-
-/**
- * A `weatherUpdate` with only the slots that differ from `base`: an unchanged slot becomes {@link UNCHANGED_SLOT} and 5
- * empty fields, the fields behind the last slot (long press mask) are always sent.
- *
- * @param base the last complete `weatherUpdate` the display shows
- * @param full the new complete `weatherUpdate`
- * @returns the shortened message, undefined when it has to go out complete: another structure (slot count, kind), a
- *     type field that is not empty, or no slot is left out
- */
-export function partialWeatherPayload(base: string, full: string): string | undefined {
-    const prev = base.split('~');
-    const next = full.split('~');
-    if (next[0] !== 'weatherUpdate' || prev[0] !== next[0] || prev.length !== next.length) {
-        return undefined;
-    }
-    const slots = Math.floor((next.length - 1) / WEATHER_SLOT_FIELDS);
-    const out = [next[0]];
-    let unchanged = 0;
-    for (let slot = 0; slot < slots; slot++) {
-        const start = 1 + slot * WEATHER_SLOT_FIELDS;
-        const fields = next.slice(start, start + WEATHER_SLOT_FIELDS);
-        if (fields[0] !== '' || prev[start] !== '') {
-            return undefined;
-        }
-        if (fields.every((field, i) => field === prev[start + i])) {
-            out.push(UNCHANGED_SLOT, '', '', '', '', '');
-            unchanged++;
-        } else {
-            out.push(...fields);
-        }
-    }
-    if (unchanged === 0) {
-        return undefined;
-    }
-    out.push(...next.slice(1 + slots * WEATHER_SLOT_FIELDS));
-    return out.join('~');
-}
-
 /** The colors of the notification on the screensaver as the color theme holds them (a missing key is a string). */
 export interface ScreensaverNotifyColors {
     /** headline (`tNotifyHead.pco`), field 3 */
@@ -393,11 +338,6 @@ export class Screensaver extends Page {
     private colorsDropped: boolean = false;
     /** the HMI drops `weatherUpdate` while a notification is shown */
     private weatherDropped: boolean = false;
-    /**
-     * The last `weatherUpdate`: complete (`full`) and as it went to the queue (`sent`, maybe shortened). Only kept when the
-     * HMI took it (no notification shown), the base of the next shortened one, see {@link partialWeather}.
-     */
-    private weatherBase: { full: string; sent: string } | undefined = undefined;
     /**
      * The page was loaded again (`pageType~`): `time~` follows the content of the next update(), behind `color~` and
      * `weatherUpdate~` - the HMI sets the clock from a global variable while loading the page, it is not urgent.
@@ -1461,18 +1401,17 @@ export class Screensaver extends Page {
      * Sends a message of a filtered type when it differs from the last one of that type.
      *
      * @param kind type of the message
-     * @param payload the message, the memory of the sent messages always keeps it complete
-     * @param wire what really goes to the panel (a shortened `weatherUpdate`), the payload by default
+     * @param payload the message
      * @returns true when it was sent
      */
-    private sendIfChanged(kind: FilteredMessage, payload: string, wire: string = payload): boolean {
+    private sendIfChanged(kind: FilteredMessage, payload: string): boolean {
         if (this.lastSent.get(kind) === payload) {
             return false;
         }
         this.lastSent.set(kind, payload);
         // this memory decides, the filter of the base class only knows the very last message of any type
         super.resetLastMessage();
-        this.sendToPanel(wire, false);
+        this.sendToPanel(payload, false);
         return true;
     }
 
@@ -1494,37 +1433,9 @@ export class Screensaver extends Page {
     }
 
     private sendWeather(payload: string): void {
-        const wire = this.partialWeather(payload) ?? payload;
-        if (this.sendIfChanged('weatherUpdate', payload, wire)) {
+        if (this.sendIfChanged('weatherUpdate', payload)) {
             this.weatherDropped = this.dropsValues();
-            this.weatherBase = this.weatherDropped ? undefined : { full: payload, sent: wire };
         }
-    }
-
-    /**
-     * A `weatherUpdate` with only the changed slots ({@link partialWeatherPayload}) - only when nothing can be wrong:
-     * screensaver2/screensaver5 on a TFT {@link SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION}+ (never a web panel), no
-     * notification shown, and the display acknowledged the last `weatherUpdate` itself with nothing in between that
-     * may have reset the page (any message but weatherUpdate/time/date/statusUpdate, a page load, a restart, a lost
-     * queue - {@link PanelSend.weatherConfirmed}). Everything else goes out complete.
-     *
-     * @param full the complete `weatherUpdate`
-     * @returns the shortened message, undefined: send it complete
-     */
-    private partialWeather(full: string): string | undefined {
-        const base = this.weatherBase;
-        const card = this.config?.card;
-        if (
-            !base ||
-            (card !== 'screensaver2' && card !== 'screensaver5') ||
-            this.basePanel.isVirtual ||
-            !this.basePanel.meetsVersion(SCREENSAVER_PARTIAL_UPDATE_MIN_VERSION) ||
-            this.dropsValues() ||
-            !this.basePanel.panelSend.weatherConfirmed(base.sent)
-        ) {
-            return undefined;
-        }
-        return partialWeatherPayload(base.full, full);
     }
 
     /**
@@ -1635,7 +1546,6 @@ export class Screensaver extends Page {
     resetLastMessage(): void {
         super.resetLastMessage();
         this.lastSent.clear();
-        this.weatherBase = undefined;
     }
 
     /**
@@ -1699,10 +1609,6 @@ export class Screensaver extends Page {
             !payload.startsWith('pageType~popup')
         ) {
             return;
-        }
-        if (!/^(weatherUpdate|time|date|statusUpdate)~/.test(payload)) {
-            // anything else may reset or cover the slots: the next weatherUpdate is complete (PanelSend checks it too)
-            this.weatherBase = undefined;
         }
         if (payload.startsWith('pageType~')) {
             this.lastSent.clear();

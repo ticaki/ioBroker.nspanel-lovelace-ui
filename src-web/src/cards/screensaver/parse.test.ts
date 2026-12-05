@@ -102,32 +102,6 @@ describe('screensaver parse', () => {
         expect(handleCommand('notify', ['', ''], model, ctxS)?.notify).toBeUndefined();
     });
 
-    it('weatherUpdate: a slot with the type "-" keeps the entity of the last weatherUpdate, the mask is read', () => {
-        const ctxS = ctx('screensaver2');
-        let model = initial();
-        model = handleCommand(
-            'weatherUpdate',
-            parseCommand(wu(e('S', 65504, '', '15.8 °C'), e('R', 52810, 'Regen', '49 %'), '5')).args,
-            model,
-            ctxS,
-        )!;
-        const first = model.entities[0];
-        model = handleCommand(
-            'weatherUpdate',
-            parseCommand(wu('-~~~~~', e('R', 52810, 'Regen', '50 %'), '4')).args,
-            model,
-            ctxS,
-        )!;
-        expect(model.entities).toHaveLength(2);
-        expect(model.entities[0]).toBe(first);
-        expect(model.entities[1].optionalValue).toBe('50 %');
-        expect(model.longPressMask).toBe(4);
-        // no entity before at that place: an empty one, not the marker
-        const fresh = parseWeatherUpdate(parseCommand(wu('-~~~~~')).args);
-        expect(fresh[0].type).toBe('');
-        expect(isBlankEntity(fresh[0])).toBe(true);
-    });
-
     it('standard layout: favorit + 4 bottom entities', () => {
         const payload = wu(
             e('S', 65504, '', '15.8 °C'),

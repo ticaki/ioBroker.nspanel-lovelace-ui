@@ -159,7 +159,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) screensaver advanced/tiles: when only some items change, only these are sent and redrawn (needs TFT 6.3.1)
 - (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
 
 ### 2.8.0 (2026-12-04)

@@ -162,24 +162,9 @@ export function parseEntityUpd(_args: string[], prev: ScreensaverModel, _ctx: Pa
     return prev;
 }
 
-/**
- * Type field of an entity of `weatherUpdate` that did not change since the last one (TFT 6.3.1+, like
- * `UNCHANGED_SLOT` of the adapter): the slot keeps what it shows. The adapter sends it only to TFTs, never to a web
- * panel - understood here all the same.
- */
-export const UNCHANGED_SLOT = '-';
-
-/**
- * `weatherUpdate~[entity]~[entity]~…[~mask]` - the entities, without the long press mask behind them. An entity with
- * the type {@link UNCHANGED_SLOT} keeps the one of `prev` at its place (an empty entity when there is none).
- *
- * @param args the fields after `weatherUpdate`
- * @param prev the entities of the last `weatherUpdate`
- */
-export function parseWeatherUpdate(args: string[], prev: readonly Entity6[] = []): Entity6[] {
-    return parseEntityList(args.slice(0, args.length - (args.length % ENTITY_FIELDS)), 0).map((entity, i): Entity6 =>
-        entity.type === UNCHANGED_SLOT ? (prev[i] ?? { ...entity, type: '' }) : entity,
-    );
+/** `weatherUpdate~[entity]~[entity]~…[~mask]` - the entities, without the long press mask behind them */
+export function parseWeatherUpdate(args: string[]): Entity6[] {
+    return parseEntityList(args.slice(0, args.length - (args.length % ENTITY_FIELDS)), 0);
 }
 
 /**
@@ -284,11 +269,7 @@ export function handleCommand(
 ): ScreensaverModel | undefined {
     switch (cmd) {
         case 'weatherUpdate':
-            return {
-                ...prev,
-                entities: parseWeatherUpdate(args, prev.entities),
-                longPressMask: parseLongPressMask(args),
-            };
+            return { ...prev, entities: parseWeatherUpdate(args), longPressMask: parseLongPressMask(args) };
         case 'color':
             return { ...prev, colors: parseColor(args) };
         case 'statusUpdate':
