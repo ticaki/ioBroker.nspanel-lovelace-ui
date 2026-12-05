@@ -32,16 +32,19 @@ Protocol
 
 Geometry of the new objects (text objects, copies of f1Icon without code, sta 1 like f<n>Icon):
                  f<n>Top (icon)                               f<n>Txt (text)
-  EU   f1..f5    x = 90k, y 0, 90 x 75, font 4, xcen 1, ycen 0  x = 90k, y 75, 90 x 32, font 2, xcen 1, ycen 1
-  us-l f1..f5    the same with x + 15
-  us-p f1..f4    x = 80k, y 4, 80 x 80, font 4, xcen 1, ycen 0  x = 80k, y 84, 80 x 32, font 2
+  EU   f1..f5    x = 90k, y 0, 90 x 68, font 4, xcen 1, ycen 0  x = 90k, y 68, 90 x 26, font 0, xcen 1, ycen 0
+  us-l f1..f5    x = 15 + 90k, y 0, 90 x 75, font 4, ycen 0     x = 15 + 90k, y 75, 90 x 32, font 2, xcen 1, ycen 1
+  us-p f1..f4    x = 80k, y 4, 80 x 80, font 4, xcen 1, ycen 0  x = 80k, y 84, 80 x 32, font 2, xcen 1, ycen 1
   us-p f5..f8    x = 80k, y 242, 80 x 80                         x = 80k, y 322, 80 x 32
-  The tile f<n>Icon keeps its rectangle (EU 90 x 107, us-p 80 x 128). EU: 75 + 32 = 107 fills the tile; the icon box is
-  75 instead of 80 high on purpose - Nextion clips a glyph at the box edge (confirmed on the panel), and the icons of
-  font 4 (80 px) draw only down to about row 65. us-p: 80 + 32 = 112 of 128, 4 px from the top of the tile, 12 px to
-  the clock (f1..f4) or to the bottom items / notification (f5..f8). txt_maxl: f<n>Top 11 like f<n>Icon (a short text
-  instead of an icon fits), f<n>Txt 15 (4k-1). isbr 0. Font 2 = 32 px text on every model (us-p: its own variant, the
-  adapter measures with the width table of the model).
+  The tile f<n>Icon keeps its rectangle (EU 90 x 107, us-p 80 x 128).
+  EU (new, ss5text2): icon box 68 high - the icons of font 4 (80 px) draw at most down to row 65, nothing is clipped
+  (Nextion clips a glyph at the box edge, confirmed on the panel). Below it 24 px text (font 0) top-aligned in a 26 px
+  box: about 13 px from the lower edge of the icon to the capitals (before ~24). 68 + 26 = 94 of 107.
+  us-l / us-p (still the first layout, ss5text1): us-l icon box 75 + 32 px text (font 2, centred) = 107 fills the tile;
+  us-p 80 + 32 = 112 of 128, 4 px from the top of the tile, 12 px to the clock (f1..f4) or to the bottom items /
+  notification (f5..f8). us-l and us-p follow the EU layout only after it has been accepted on the panel.
+  txt_maxl: f<n>Top 11 like f<n>Icon (a short text instead of an icon fits), f<n>Txt 15 (4k-1). isbr 0. Font 0/2 =
+  24/32 px text (us-p: its own variant, the adapter measures with the width table of the model).
   The new objects are appended behind all objects (behind f<n>Icon: drawn after it when the page is built; ids of the
   existing objects stay). Further vaTxtMode, a copy of vaTap (local number variable): the layout drawn now, 0/1.
 
@@ -76,7 +79,7 @@ To check (maintainer):
     press)? Not verified - nothing in the project shows how Nextion treats a touch on an object with tsw 0 above
     another one (cardEntities2 uses tsw 0 on bText, but nothing touchable lies below it). If not: give f<n>Top/f<n>Txt
     the down code of f<n>Icon instead of tsw 0.
-  - icon box 75 px (EU/us-l): no icon cut at the bottom; us-p 80 px.
+  - icon box 68 px (EU), 75 px (us-l), 80 px (us-p): no icon cut at the bottom.
   - colours: icon = colour of the slot, text = colour of the bottom values (color~ 10..13).
   - switching both ways (bit 8 on/off) leaves no remains of the other layout.
   - with weather_partial_update.py (6.3.1) on top: the adapter must send the complete weatherUpdate when bit 8 changes
@@ -99,7 +102,7 @@ MASK = 'vaLPMask'
 TEMPLATE = 'vaTap'
 MASK_FIELD = 73
 TOP_MAXL, TXT_MAXL = ICON_MAXL, 15
-ICON_FONT, TEXT_FONT = 4, 2
+ICON_FONT = 4
 WEATHER_IF = 'if(tInstruction.txt=="weatherUpdate"&&tNotifyHead.txt==""&&tNotifyText.txt=="")'
 COLOR_IF = 'if(tInstruction.txt=="color"&&tNotifyHead.txt==""&&tNotifyText.txt=="")'
 MASK_COMMENT = '// bit mask of the indicators with a long press (bit N-1 = indicator N), empty -> 0'
@@ -109,8 +112,14 @@ VAL_PCO = re.compile(r'covx tTmp\.txt,e(\d+)Val\.pco,0,0')
 
 # model: (indicator count, tile w, tile h) -> affected indicators, rectangles relative to the tile
 MODELS = {
-    (7, 90, 107): ('eu', range(1, 6), (0, 75), (75, 32)),     # us-l: same, x from f<n>Icon
-    (8, 80, 128): ('us-p', range(1, 9), (4, 80), (84, 32)),
+    (7, 90, 107): ('eu', range(1, 6)),     # us-l: same tiles moved by 15 px, x from f<n>Icon
+    (8, 80, 128): ('us-p', range(1, 9)),
+}
+# per model, relative to the tile: f<n>Top (dy, h, ycen), f<n>Txt (dy, h, font, ycen); the font of f<n>Top is ICON_FONT
+GEOMETRY = {
+    'eu': ((0, 68, 0), (68, 26, 0, 0)),    # new: 24 px text closer to the icon
+    'us-l': ((0, 75, 0), (75, 32, 2, 1)),  # as before (until the EU layout is accepted)
+    'us-p': ((4, 80, 0), (84, 32, 2, 1)),  # as before
 }
 
 
@@ -245,10 +254,11 @@ def patch_page(page):
     key = (len(icons), icons[0][1].get('w'), icons[0][1].get('h'))
     if key not in MODELS:
         raise SystemExit(f'{PAGE}: unknown layout {key} (indicators, tile w, tile h)')
-    model, numbers, (top_dy, top_h), (txt_dy, txt_h) = MODELS[key]
+    model, numbers = MODELS[key]
     numbers = list(numbers)
     if model == 'eu' and icons[0][1].get('x') == 15:
         model = 'us-l'
+    (top_dy, top_h, top_ycen), (txt_dy, txt_h, txt_font, txt_ycen) = GEOMETRY[model]
     columns = 5 if model != 'us-p' else 4
 
     def column(n):
@@ -266,8 +276,8 @@ def patch_page(page):
     for n in numbers:
         cell = page.obj(f'f{n}Icon')
         x, y, w = cell.get('x'), cell.get('y'), cell.get('w')
-        t = text_obj(template, top(n), x, y + top_dy, w, top_h, ICON_FONT, TOP_MAXL, xcen=1, ycen=0)
-        v = text_obj(template, txt(n), x, y + txt_dy, w, txt_h, TEXT_FONT, TXT_MAXL, xcen=1, ycen=1)
+        t = text_obj(template, top(n), x, y + top_dy, w, top_h, ICON_FONT, TOP_MAXL, xcen=1, ycen=top_ycen)
+        v = text_obj(template, txt(n), x, y + txt_dy, w, txt_h, txt_font, TXT_MAXL, xcen=1, ycen=txt_ycen)
         for o in (t, v):
             o.set('isbr', 0)
             if o.items and any(item[0] == 'code' and item[2] for item in o.items):
