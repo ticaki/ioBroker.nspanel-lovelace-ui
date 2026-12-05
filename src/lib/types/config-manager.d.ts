@@ -619,6 +619,8 @@ declare namespace ScriptConfig {
          * Native configuration no validation
          */
         native: any;
+        /** cardThermo2: heat circuit of the item (0-based), undefined = every circuit - wins over `native.filter` */
+        filter?: number;
     } & ({ navigate: boolean; targetPage: string } | { navigate?: undefined; targetPage?: undefined });
 
     export type PageBaseCustomItem = {
@@ -638,6 +640,8 @@ declare namespace ScriptConfig {
         offColor?: RGB | string;
         colorScale?: IconScaleElement;
         buttonText?: string;
+        /** cardThermo2: heat circuit of the item (0-based), undefined = every circuit */
+        filter?: number;
     };
 
     export type PageBaseItem = (

@@ -329,7 +329,8 @@
             }
           }
         }
-      }
+      },
+      "filter": 2
     },
     "messages": [],
     "logs": [],
@@ -114022,13 +114023,13 @@
     "itemConfig": {
       "template": "text.alias.fahrplan.departure",
       "dpInit": "alias.0.ext.timeTable",
-      "filter": 2,
       "data": {
         "enabled": {
           "type": "triggered",
           "dp": "alias.0.ext.timeTable.ENABLED"
         }
-      }
+      },
+      "filter": 2
     },
     "messages": [],
     "logs": [],

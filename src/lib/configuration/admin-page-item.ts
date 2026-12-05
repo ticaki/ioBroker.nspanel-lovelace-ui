@@ -100,10 +100,10 @@ export function adminPageItemToScriptItem(
     const deviceTap = !preItem.useNative && preItem.device ? deviceShortPressOf(preItem.device) : undefined;
     if (deviceTap === 'none' || (deviceTap === 'devicePage' && !preItem.device?.devicePage)) {
         // `devicePage` without a device page does nothing, like `none`
-        return deviceWithoutShortPressItem(preItem, 'text');
+        return withHeatCircuit(deviceWithoutShortPressItem(preItem, 'text'), preItem);
     }
     if (deviceTap === 'devicePage') {
-        return deviceWithoutShortPressItem(preItem, 'button');
+        return withHeatCircuit(deviceWithoutShortPressItem(preItem, 'button'), preItem);
     }
     if (preItem.useNative) {
         const raw = isRawItemObject(preItem.native) ? structuredClone(preItem.native) : undefined;
@@ -178,8 +178,6 @@ export function adminPageItemToScriptItem(
             item.useValue = preItem.useValue;
             item.inSel_Alias = preItem.inSel_Alias || undefined;
             item.modeList = preItem.modeList?.length ? preItem.modeList : undefined;
-            // cardThermo2: heat circuit the item belongs to (page items only, not custom items)
-            item.filter = typeof preItem.filter === 'number' ? preItem.filter : undefined;
             // condition for the value text (icon text of info, slider, temperature, ... items)
             item.useValueConditions = preItem.useValueConditions ? preItem.useValueConditions : undefined;
             // role volume: range of the volume slider (the config manager reads both for volume only)
@@ -201,6 +199,24 @@ export function adminPageItemToScriptItem(
             item.maxValueColorTemp = preItem.maxValueColorTemp ? preItem.maxValueColorTemp : undefined;
             item.colormode = preItem.colormode === true ? 'xy' : undefined;
         }
+    }
+    return withHeatCircuit(item, preItem);
+}
+
+/**
+ * cardThermo2: the heat circuit the admin item belongs to (`filter`, 0-based, undefined = every circuit), for
+ * every kind of item - state, navigation, raw and empty items as well. The config manager hands it on to the
+ * runtime item.
+ *
+ * A raw item keeps a filter of its own when the admin item has none.
+ *
+ * @param item the script item
+ * @param preItem item of the admin
+ * @returns the script item
+ */
+function withHeatCircuit(item: ScriptConfig.PageItem, preItem: AdminPageItemConfig): ScriptConfig.PageItem {
+    if (typeof preItem.filter === 'number') {
+        item.filter = preItem.filter;
     }
     return item;
 }
