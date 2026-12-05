@@ -158,6 +158,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
+
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
 - (ticaki) adapter crash fixed when several panels changed pages at the same time

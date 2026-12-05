@@ -72,8 +72,9 @@ anything that matters only evaluate live records (`Hmi.files`).
 - Icon glyph = MDI code point − 0xF0001 + 0xE000; glyphs never move. Own icons FD40–FD7F, FD80–FDFF reserved.
   Source of truth `script/icons.json` (+ `script/custom-icons.json`), generated with `script/update-icons.ts`.
 - Text width = Σ (left + width + right) of the zi table, no kerning → exactly computable (`font_widths.py`).
-- `isbr=1` wraps per character, mid-word. The adapter builds the lines itself, separated by **CR LF**. Text in a box
-  that is too low is not drawn at all. Max glyph height/width 255 px (u8).
+- `isbr=1` wraps per character, mid-word. The adapter builds the lines itself, separated by **CR LF**. A glyph larger
+  than its box is clipped at the box edges, not dropped (confirmed on the panel: a font 9 icon (255 px) in a 90×107
+  screensaver5 indicator shows only a corner). Max glyph height/width 255 px (u8).
 - Visible area: EU x 0–449 (the rest is under the frame; `m0` at x=462 is the red “change model” strip), us-l x 15–464,
   us-p full width.
 - Editor warning “Component overlap” only for exactly identical rectangles – shift by 1–3 px.
