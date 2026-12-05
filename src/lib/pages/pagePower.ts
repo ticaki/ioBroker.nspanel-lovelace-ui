@@ -150,9 +150,20 @@ export class PagePower extends Page {
         this.minUpdateInterval = 2000;
     }
 
+    /**
+     * Internal state of the internal sum. Keyed by the topic of the panel instance: the internal states
+     * are shared by all panels, and the same page can exist on several panels (e.g. a hardware panel and
+     * its web clone, which has the same name).
+     *
+     * @returns `///<topic>/<page>/powerSum`
+     */
+    private get powerSumId(): string {
+        return `///${this.basePanel.topic}/${this.name}/powerSum`;
+    }
+
     async init(): Promise<void> {
         await this.basePanel.statesControler.setInternalState(
-            `///${this.name}/powerSum`,
+            this.powerSumId,
             0,
             true,
             { name: '', type: 'number', role: '', read: true, write: true },
@@ -164,6 +175,11 @@ export class PagePower extends Page {
             this.enums || this.dpInit
                 ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, undefined, this.enums)
                 : config;
+        // the page configuration only knows the page (`///<page>/powerSum`) - use the state of this panel
+        const sumValue = tempConfig.data?.homeValueBot?.value;
+        if (sumValue && sumValue.type === 'internal' && sumValue.dp === `///${this.name}/powerSum`) {
+            sumValue.dp = this.powerSumId;
+        }
         // create Dataitems
         //this.log.debug(JSON.stringify(tempConfig));
         const tempItem: Partial<pages.cardPowerDataItems> = await this.basePanel.statesControler.createDataItems(
@@ -177,11 +193,7 @@ export class PagePower extends Page {
     }
 
     onInternalCommand = async (id: string, _state: nsPanelState | undefined): Promise<ioBroker.StateValue> => {
-        if (!id.startsWith(`///${this.name}`)) {
-            return null;
-        }
-        const token = id.split('/').pop();
-        if (token === 'powerSum') {
+        if (id === this.powerSumId) {
             const items = this.items;
             if (!items || items.card !== 'cardPower') {
                 return null;
@@ -215,6 +227,15 @@ export class PagePower extends Page {
         }
         return null;
     };
+
+    /**
+     * Removes the internal state of the sum (callback {@link onInternalCommand}) - a new page of the
+     * same panel registers it again.
+     */
+    async delete(): Promise<void> {
+        await this.basePanel.statesControler.deletePageLoop(this.onInternalCommand);
+        await super.delete();
+    }
 
     /**
      * Page config of a script page `cardPower` from a migrated entry of the page config

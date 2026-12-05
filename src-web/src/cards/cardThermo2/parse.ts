@@ -178,6 +178,28 @@ export function ringFraction(value: number, min: number, max: number): number {
 }
 
 /**
+ * Angle of a touch on the ring: 0 at the ring start (min), clockwise, 0..360.
+ *
+ * @param dx x distance from the centre (stage pixels, right = positive)
+ * @param dy y distance from the centre (stage pixels, down = positive)
+ */
+function ringAngle(dx: number, dy: number): number {
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..180, 0 = right, 90 = down
+    return (deg - RING_START + 720) % 360;
+}
+
+/**
+ * Is a touch at `(dx, dy)` relative to the ring centre in the open part of the ring at the bottom
+ * (where the mode text is)? A touch that starts there does not set a value.
+ *
+ * @param dx x distance from the centre (stage pixels, right = positive)
+ * @param dy y distance from the centre (stage pixels, down = positive)
+ */
+export function isInRingGap(dx: number, dy: number): boolean {
+    return ringAngle(dx, dy) > RING_SWEEP;
+}
+
+/**
  * The target temperature for a touch at `(dx, dy)` relative to the ring centre, like the
  * `touch_pos` timer of the HMI: the angle is mapped to 0..270 degrees, touches in the open
  * part at the bottom snap to min or max, the result is rounded to the step.
@@ -189,8 +211,7 @@ export function ringFraction(value: number, min: number, max: number): number {
  * @param step step *10
  */
 export function tempFromTouch(dx: number, dy: number, min: number, max: number, step: number): number {
-    const deg = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..180, 0 = right, 90 = down
-    let a = (deg - RING_START + 720) % 360; // 0 at the ring start, clockwise
+    let a = ringAngle(dx, dy);
     if (a > RING_SWEEP) {
         // open part at the bottom: nearest end wins
         a = a > RING_SWEEP + (360 - RING_SWEEP) / 2 ? 0 : RING_SWEEP;

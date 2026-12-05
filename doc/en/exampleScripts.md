@@ -4,6 +4,7 @@ Small scripts for the **javascript adapter** that connect states of the adapter.
 
 Contents:
 - [Trash date as info icon next to the clock](#1-trash-date-as-info-icon-next-to-the-clock)
+- [Adapter updates as popup](#2-adapter-updates-as-popup)
 - [Pitfalls](#pitfalls)
 
 ## 1. Trash date as info icon next to the clock
@@ -86,7 +87,60 @@ update();
 - **DAYS_BEFORE** defines how many days before the pickup the icon appears; `0` shows it on the pickup day only.
 - If the adapter runs as an instance other than `0`, change `nspanel-lovelace-ui.0` in the three places.
 
+## 2. Adapter updates as popup
+
+Shows the available adapter updates as [popup](pagePopup) on the panels, one line per adapter with the new and the installed version, e.g. `javascript: 9.1.0 (9.0.6)`. When there are no updates any more, the script removes the popup again.
+
+Requirement: the admin adapter provides the list of updates in `admin.0.info.updatesJson` (it does so on its own). The script checks on every change of this state and when the script starts.
+
+```javascript
+// Adapter updates as popup on the panels
+
+const ID = 'AdapterUpdates'; // name of the popup, so the script can remove it again
+
+function update(json) {
+    // one line per adapter: name: new version (installed version)
+    const lines = [];
+    try {
+        const updates = JSON.parse(json);
+        for (const name of Object.keys(updates)) {
+            lines.push(name + ': ' + updates[name].availableVersion + ' (' + updates[name].installedVersion + ')');
+        }
+    } catch {
+        // no valid JSON: treat it as no updates
+    }
+
+    if (lines.length > 0) {
+        sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+            id: ID,
+            headline: 'Adapter updates available',
+            text: lines.join('\n'),
+            buttonRight: 'OK',
+            alwaysOn: false,
+        });
+    } else {
+        // no updates (any more): remove the popup
+        sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: ID, priority: -1 });
+    }
+}
+
+// on every change of the update list and when the script starts
+on({ id: 'admin.0.info.updatesJson', change: 'ne' }, async obj => {
+    await sleep(100); // wait a moment, as in all examples
+    update(obj.state.val);
+});
+update(getState('admin.0.info.updatesJson').val);
+```
+
+- **Without `panel`** the popup goes to **all** panels and also wakes the display from the screensaver. To show it on one panel only, add `panel: 'Kitchen'` to the message – name, friendlyName or topic of the panel are allowed, for several panels an array like `panel: ['Kitchen', 'Hall']`.
+- **`priority: -1`** with the same `id` removes the popup again. A new message with the same `id` replaces the existing popup, so nothing piles up.
+- **OK** on the right finishes the popup; if it goes to several panels, it disappears on all of them. What the buttons do otherwise is described under [The three buttons](pagePopup#4-the-three-buttons-the-x-and-the-feedback-states).
+- **`alwaysOn: false`** closes the popup on its own after the screensaver timeout of the panel; it is finished then. To keep it until someone presses OK, leave the line out.
+- Many lines do not fit on the panel at once; the panel then pages through the text.
+- If the admin or this adapter runs as an instance other than `0`, change `admin.0` or `nspanel-lovelace-ui.0` accordingly.
+
 ## Pitfalls
 
 - **An info icon of your own is lost.** The script writes `infoIcon`, `infoColor` and `infoText` again on every change of the dates and every night; what was set there by hand or by another script is overwritten.
 - **A timer icon stands there instead of the date.** A timer on the screensaver displaces your own info icon and its color, see [Tapping the info icon](screensaver#18-tapping-the-info-icon).
+- **The update popup does not appear.** If no panel is online when the message is sent, the adapter drops it; the popup then only appears with the next change of the update list or after a restart of the script.

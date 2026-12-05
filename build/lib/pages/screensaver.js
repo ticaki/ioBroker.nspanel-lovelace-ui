@@ -183,6 +183,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     __publicField(this, "updateRun", 0);
     /** counts the runs of HandleScreensaverStatusIcons(): only the newest goes on after the pause */
     __publicField(this, "statusIconsRun", 0);
+    /** how often update() read the values since the last {@link hourlyRefresh} */
+    __publicField(this, "updateCount", 0);
     /** running pauses of {@link waitForCollect}: delete() clears the timers and ends the waits */
     __publicField(this, "collectWaits", /* @__PURE__ */ new Set());
     /** last sent message per type, see {@link sendIfChanged} */
@@ -1419,6 +1421,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       var _a;
       return _Screensaver.updatePlaces.has((_a = this.placeOf(from)) != null ? _a : "");
     });
+    this.updateCount++;
     await super.update();
     const message = await this.getData(["left", "bottom", "indicator", "alternate", "favorit"]);
     if (run !== this.updateRun || !this.visibility) {
@@ -1449,6 +1452,16 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     await this.sendTimeAfterRender();
     await this.sendStatusIcons();
     await this.HandleNotification();
+  }
+  /**
+   * Called every hour: when update() did not read the values since the last call, it runs now - values of read
+   * functions without a trigger are read again. update() also sends the status icons. Then the counter starts again at 0.
+   */
+  async hourlyRefresh() {
+    if (this.updateCount === 0) {
+      await this.update();
+    }
+    this.updateCount = 0;
   }
   /**
    * Waits {@link Screensaver.collectDelay} ms.

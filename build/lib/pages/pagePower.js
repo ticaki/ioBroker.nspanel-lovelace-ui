@@ -126,9 +126,20 @@ class PagePower extends import_Page.Page {
     }
     this.minUpdateInterval = 2e3;
   }
+  /**
+   * Internal state of the internal sum. Keyed by the topic of the panel instance: the internal states
+   * are shared by all panels, and the same page can exist on several panels (e.g. a hardware panel and
+   * its web clone, which has the same name).
+   *
+   * @returns `///<topic>/<page>/powerSum`
+   */
+  get powerSumId() {
+    return `///${this.basePanel.topic}/${this.name}/powerSum`;
+  }
   async init() {
+    var _a, _b;
     await this.basePanel.statesControler.setInternalState(
-      `///${this.name}/powerSum`,
+      this.powerSumId,
       0,
       true,
       { name: "", type: "number", role: "", read: true, write: true },
@@ -136,6 +147,10 @@ class PagePower extends import_Page.Page {
     );
     const config = structuredClone(this.config);
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
+    const sumValue = (_b = (_a = tempConfig.data) == null ? void 0 : _a.homeValueBot) == null ? void 0 : _b.value;
+    if (sumValue && sumValue.type === "internal" && sumValue.dp === `///${this.name}/powerSum`) {
+      sumValue.dp = this.powerSumId;
+    }
     const tempItem = await this.basePanel.statesControler.createDataItems(
       tempConfig,
       this
@@ -145,11 +160,7 @@ class PagePower extends import_Page.Page {
     await super.init();
   }
   onInternalCommand = async (id, _state) => {
-    if (!id.startsWith(`///${this.name}`)) {
-      return null;
-    }
-    const token = id.split("/").pop();
-    if (token === "powerSum") {
+    if (id === this.powerSumId) {
       const items = this.items;
       if (!items || items.card !== "cardPower") {
         return null;
@@ -178,6 +189,14 @@ class PagePower extends import_Page.Page {
     }
     return null;
   };
+  /**
+   * Removes the internal state of the sum (callback {@link onInternalCommand}) - a new page of the
+   * same panel registers it again.
+   */
+  async delete() {
+    await this.basePanel.statesControler.deletePageLoop(this.onInternalCommand);
+    await super.delete();
+  }
   /**
    * Page config of a script page `cardPower` from a migrated entry of the page config
    * (deprecated transition after the migration of the table "Page Power"): the entry delivers the

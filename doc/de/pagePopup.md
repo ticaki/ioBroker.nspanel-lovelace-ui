@@ -140,6 +140,8 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
 });
 ```
 
+Ein vollständiges Skript, das verfügbare Adapter-Updates als Popup zeigt und wieder entfernt, steht unter [Beispielskripte](exampleScripts#2-adapter-updates-als-popup).
+
 ## 3. Die Warteschlange
 
 Mehrere Meldungen liegen nebeneinander und werden **aufsteigend nach `priority`** sortiert — die kleinste

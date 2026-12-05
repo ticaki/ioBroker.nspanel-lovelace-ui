@@ -1300,7 +1300,7 @@ export class StatesControler extends BaseClass {
      * @param val Value
      * @param ack false use value/ true use func
      * @param common optional for first call
-     * @param func optional for first call
+     * @param func optional for first call - a later call with func replaces the callback (new owner of the state)
      * @returns true if set
      */
     public async setInternalState(
@@ -1311,6 +1311,11 @@ export class StatesControler extends BaseClass {
         func: getInternalFunctionType | undefined = undefined,
     ): Promise<boolean> {
         if (this.triggerDB[id] !== undefined) {
+            if (func) {
+                // registered again (page or panel created anew) - the callback of the new owner applies,
+                // the old one may belong to a removed page
+                this.triggerDB[id].f = func;
+            }
             const f = this.triggerDB[id].f;
 
             const newState = {

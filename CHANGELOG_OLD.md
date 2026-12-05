@@ -1,4 +1,24 @@
 # Older changes
+## 2.5.0 (2026-11-21)
+- (ticaki) beta TFT 6.2.0, notification popup: new option `largeIcon` - big icon, one text line and up to two icon buttons (`buttonLeftIcon`/`buttonRightIcon`); older TFTs show the classic popup, without `largeIcon` nothing changes; the admin icon tab can filter these icons; `cmd.pagePopup.textSize` lists the available fonts and also accepts 0 and 8 (96 px clock font)
+- (ticaki) screensaver: the long press of an indicator is sent when the finger is lifted (TFT 6.2.0 and web panel), after 500 ms the clock blinks yellow/green as a sign to let go; only indicators with a long press action detect it, new long press option "only trigger the state" - **note:** whoever used `buttons.indicatorLong-N` without a long press action must choose this option with TFT 6.2.0
+- (ticaki) screensaver: new state `cmd.screenSaver.clockBlink` and sendTo `screensaverClockBlink` let the clock blink red/white until switched off (TFT 6.2.0 and web panel)
+- (ticaki) screensaver: the info icon next to the clock can be tapped (TFT 6.2.0 and web panel) - timer and firmware icons explain themselves in a popup, the own info icon writes `buttons.infoIcon` and shows the new text `cmd.screenSaver.infoText` (font: `cmd.screenSaver.infoTextFont`); the own icon now takes precedence over the development firmware icon
+- (ticaki) screensaver notifications: background area with three new colors in the color theme (headline, text, background) and new option "background blinks" with a second color (TFT 6.2.0 and web panel); a change of prefix, unit, suffix or icon states updates them, new content is sent at most every 30 s, a notification tapped away stays hidden until the screensaver shows again
+- (ticaki) screensaver: with standby brightness 0 the first press on an indicator only wakes the display
+- (ticaki) navigation: a locked (hidden) page shows a popup "page locked" instead of silently doing nothing, arrows and swipes go on from the page shown over the simple target; admin marks hidden pages with a closed eye
+- (ticaki) navigation: reaching the long press of an arrow (0.5 s) lets heading and arrows blink yellow/green (TFT 6.2.0 and web panel, the web panel now knows the long press of the arrows too); cardThermo2 no longer repeats a held arrow, cardEntities and cardThermo2 no longer send an empty arrow press when the page loads
+- (ticaki) hardware buttons: new mode "navigation" with target next/prev/home/parent - acts like the matching arrow of the page shown, an open popup is closed first, the screensaver is never left
+- (ticaki) TFT 6.2.0: faster acknowledgement of large messages, no hanging display (0x24) after fast message sequences, more free page RAM for further features; messages bigger than the display can receive (1017 bytes) are dropped with an error log instead of hanging the display
+- (ticaki) charts: a line chart with too many points (e.g. 24 h) is thinned out instead of staying black; the bar chart of the web panel follows the axis logic of the HMI #925
+- (ticaki) web panel: shows only what the panel can by default (new option for web panel extensions), cuts long texts at the field border like the panel, a touch of the screensaver clears the notification like on the panel
+- (ticaki) web panel clone: big icons no longer overwrite the info states of the hardware panel, the hardware buttons switch the target state only once
+- (ticaki) states `cmd.pagePopup.activate`, `cmd.buttons.left`/`right` and `cmd.screenSaver.activate`: every write without ack triggers them, afterwards they are set back to `false`; `cmd.goToNavigationPoint` queues values written during a page change and executes only the newest
+- (ticaki) adapter start no longer restarts a Tasmota that is flashing a TFT
+- (tt-tom17) admin translations: 36 missing keys added to all nine translated languages (cardPower editor, navigation tabs, Tasmota tools, channel dialog), language files revised
+- (ticaki) admin translations: remaining labels of the instance settings translated, outdated texts updated, own keys so that state values shown on the panel (e.g. `true`, `sunny`) are not translated by accident; vacuum status texts corrected - fixed #928
+- (ticaki) admin: small fixes (frame of the color theme select, long press hint for TFT 6.2.0)
+
 ## 2.4.1 (2026-11-18)
 - (ticaki) TFT 6.1.1: popups opened from the screensaver (Advanced and Tiles, long press of an indicator) show the full name as heading - the light popup with color showed "change model conf to us-l/p", other popups cut the name after 11 characters
 - (ticaki) Web panel: a browser that kept the page open over an adapter update reloads itself once and gets the new frontend

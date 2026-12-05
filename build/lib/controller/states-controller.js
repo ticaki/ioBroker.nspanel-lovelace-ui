@@ -1094,12 +1094,15 @@ class StatesControler extends import_library.BaseClass {
    * @param val Value
    * @param ack false use value/ true use func
    * @param common optional for first call
-   * @param func optional for first call
+   * @param func optional for first call - a later call with func replaces the callback (new owner of the state)
    * @returns true if set
    */
   async setInternalState(id, val, ack = false, common = void 0, func = void 0) {
     var _a;
     if (this.triggerDB[id] !== void 0) {
+      if (func) {
+        this.triggerDB[id].f = func;
+      }
       const f = this.triggerDB[id].f;
       const newState = {
         ...this.triggerDB[id].state,

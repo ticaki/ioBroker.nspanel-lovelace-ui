@@ -32,7 +32,7 @@ export class PageMenu extends Page {
      * (`setVisibility(true)` on a visible page) - the scroll position stays then, only a page that was hidden starts
      * at the first items.
      */
-    private shown: boolean = false;
+    protected shown: boolean = false;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         if (!globals.isPageMenuConfig(config)) {

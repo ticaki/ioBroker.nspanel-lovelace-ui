@@ -274,7 +274,7 @@ Stack: ${stack}`
    * @returns The page for the panel configuration; without a usable circuit it has no data.
    */
   async buildThermo2Page(entry, alwaysOn, generated) {
-    var _a, _b;
+    var _a, _b, _c;
     let gridItem = {
       uniqueID: entry.uniqueName,
       hidden: !!entry.hidden,
@@ -300,7 +300,10 @@ Stack: ${stack}`
     for (const msg of messages) {
       this.log.debug(`cardThermo2 '${entry.uniqueName}': ${msg}`);
     }
-    const items = (_a = entry.pageItems) != null ? _a : [];
+    if (((_a = gridItem.config) == null ? void 0 : _a.card) === "cardThermo2" && typeof entry.defaultCircuit === "number" && Number.isInteger(entry.defaultCircuit) && entry.defaultCircuit >= 0) {
+      gridItem.config.defaultCircuit = entry.defaultCircuit;
+    }
+    const items = (_b = entry.pageItems) != null ? _b : [];
     const lastFilled = items.reduceRight((acc, v, i) => acc === -1 && v != null ? i : acc, -1);
     for (let index = 0; index <= lastFilled; index++) {
       const stored = items[index];
@@ -313,7 +316,7 @@ Stack: ${stack}`
       );
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
-        gridItem.pageItems = (_b = gridItem.pageItems) != null ? _b : [];
+        gridItem.pageItems = (_c = gridItem.pageItems) != null ? _c : [];
         gridItem.pageItems.push(result.pageItem);
         if (result.pageConfig) {
           generated.push(result.pageConfig);
