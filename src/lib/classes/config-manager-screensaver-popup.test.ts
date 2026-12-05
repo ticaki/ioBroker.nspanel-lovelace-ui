@@ -278,3 +278,33 @@ describe('lib/classes/config-manager - pinned indicator (admin `pinned`)', () =>
         expect(left[0].pinnedSlot).to.equal(undefined);
     });
 });
+
+describe('lib/classes/config-manager - indicator text below the icon (admin `showText`)', () => {
+    it('admin list -> script -> page item: screensaverShowText on the indicators with the option, state and template', async () => {
+        const entry = {
+            ...emptyScreensaverEntry('Text', 'tiles'),
+            panels: ['NSPanel_1'],
+            indicator: [
+                { state: `${INFO}.ACTUAL` },
+                { state: `${INFO}.ACTUAL`, showText: true },
+                { state: BLIND, template: 'text.window.isOpen', showText: true },
+            ],
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        const { configArray } = await manager().getScreensaverConfig(config);
+        const indicators = (configArray.pageItems ?? []).filter(i => i.modeScr === 'indicator');
+        expect(indicators).to.have.length(3);
+        expect(indicators.map(i => i.screensaverShowText)).to.deep.equal([undefined, true, true]);
+        // the field of the element does not reach the runtime item of the template
+        expect(indicators[2]).to.not.have.property('ScreensaverEntityShowText');
+    });
+
+    it('an element of the bottom list never gets it', async () => {
+        const { configArray } = await manager().getScreensaverConfig({
+            bottomScreensaverEntity: [script({ ScreensaverEntity: `${INFO}.ACTUAL`, ScreensaverEntityShowText: true })],
+        } as unknown as ScriptConfig.Config);
+        const bottom = (configArray.pageItems ?? []).filter(i => i.modeScr === 'bottom');
+        expect(bottom).to.have.length(1);
+        expect(bottom[0].screensaverShowText).to.equal(undefined);
+    });
+});

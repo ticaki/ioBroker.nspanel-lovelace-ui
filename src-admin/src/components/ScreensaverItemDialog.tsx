@@ -76,6 +76,7 @@ import {
     screensaverDateFormats,
     screensaverItemFields,
     screensaverItemHasIconFont,
+    screensaverItemHasShowText,
     screensaverItemSource,
 } from '../../../src/lib/types/adminShareConfig';
 import { tryParseDateFormatOptions } from '../dateFormatOptions';
@@ -1216,6 +1217,45 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         return `${scale.val_min} … ${scale.val_max}${best} (${scale.mode ?? 'mixed'})`;
     }
 
+    /**
+     * true when the item shows its value as text below the icon: the option is on and the place offers it (screensaver
+     * `tiles`, area indicator) - the dialog then shows the fields of the value as well
+     */
+    private showsText(): boolean {
+        return screensaverItemHasShowText(this.props.mode, this.props.area) && this.state.draft.showText === true;
+    }
+
+    /** text below the icon - the screensaver `tiles` only, area indicator */
+    private renderShowTextField(): React.JSX.Element | null {
+        if (!screensaverItemHasShowText(this.props.mode, this.props.area)) {
+            return null;
+        }
+        return (
+            <Box
+                sx={{ mb: 2 }}
+                data-ss="show-text"
+            >
+                <FormControlLabel
+                    sx={{ display: 'flex' }}
+                    control={
+                        <Checkbox
+                            checked={this.state.draft.showText === true}
+                            onChange={e => this.set('showText', e.target.checked || undefined)}
+                        />
+                    }
+                    label={this.getText('screensaver_item_showText')}
+                />
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: 'block', ml: 4 }}
+                >
+                    {this.getText('screensaver_item_showTextHint')}
+                </Typography>
+            </Box>
+        );
+    }
+
     /** the state the color comes from, with the hint on the value format and the warning if it is no state */
     /**
      * font of the icon field - the screensaver `tiles` only, area indicator: only icon fonts are
@@ -1772,7 +1812,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      */
     private renderPreview(zero: boolean = false): React.JSX.Element {
         const { draft, objUnit, objName } = this.state;
-        const fields = screensaverItemFields(this.props.area);
+        const fields = screensaverItemFields(this.props.area, this.showsText());
         const kind = this.kind();
         const big = this.props.area === 'favorit';
         // the position of a blind: shown in %, half open as sample
@@ -1863,7 +1903,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const roleText = channelRole
             ? `${objRole || '-'} (${this.getText('screensaver_item_channelRole').replace('%s', channelRole)})`
             : objRole || '-';
-        const fields = screensaverItemFields(area);
+        const fields = screensaverItemFields(area, this.showsText());
         const kind = this.kind();
         const template = this.state.source === 'template';
         const roleDefaults = this.roleDefaults();
@@ -1953,6 +1993,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 dialogName="selectScreensaverItem_dpInit"
                             />
                             {draft.template && this.renderIconFontField()}
+                            {draft.template && this.renderShowTextField()}
                         </>
                     ) : (
                         <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start' }}>
@@ -2051,6 +2092,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                     this.renderIconField('iconOff', 'screensaver_item_iconOff')}
                             </Box>
                             {this.renderIconFontField()}
+                            {this.renderShowTextField()}
                             {kind === 'number' && this.renderIconSelectSection()}
                             {this.blindPosition() && (
                                 <Alert

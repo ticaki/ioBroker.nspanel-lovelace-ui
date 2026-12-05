@@ -14,6 +14,10 @@ interface Options {
     iconText?: string;
     entity1?: string | number | boolean;
     entity2?: string | number;
+    /** indicator option ScreensaverEntityShowText */
+    showText?: boolean;
+    /** on / off text of a boolean (text1, the value of the item when entity2 is missing) */
+    text1?: string;
 }
 
 /**
@@ -34,7 +38,7 @@ async function fields(o: Options): Promise<string[]> {
     Object.assign(item, {
         id: 'test',
         log,
-        config: { modeScr: o.place },
+        config: { modeScr: o.place, ...(o.showText ? { screensaverShowText: true } : {}) },
         adapter,
         library: { getTranslation: (k: string): string => k },
         parent: { card: o.card },
@@ -54,6 +58,7 @@ async function fields(o: Options): Promise<string[]> {
                 entity1: o.entity1 !== undefined ? { value: c(o.entity1) } : undefined,
                 entity2: o.entity2 !== undefined ? { value: c(o.entity2) } : undefined,
                 text: { true: c('label'), false: c('label') },
+                text1: o.text1 !== undefined ? { true: c(o.text1), false: c(`not ${o.text1}`) } : undefined,
             },
         },
     });
@@ -134,6 +139,71 @@ describe('lib/pages/pageItem - screensaver items without unused texts', () => {
             expect(p[5]).to.equal('21');
         });
     }
+
+    describe('indicator with text below the icon (ScreensaverEntityShowText)', () => {
+        it('screensaver5: the value like a bottom item in the value field, no name, icon unchanged', async () => {
+            const o: Options = {
+                card: 'screensaver5',
+                place: 'indicator',
+                type: 'button',
+                entity1: true,
+                entity2: '21',
+            };
+            const ind = await fields({ ...o, showText: true });
+            const plain = await fields(o);
+            const bottom = await fields({ ...o, type: 'text', place: 'bottom' });
+            expect(ind[5]).to.equal('21');
+            expect(ind[5]).to.equal(bottom[5]);
+            expect(ind[4]).to.equal('');
+            expect(ind.slice(0, 4)).to.deep.equal(plain.slice(0, 4));
+            // without the option: as before
+            expect(plain[4]).to.equal('');
+            expect(plain[5]).to.equal('');
+        });
+
+        it('screensaver5: on / off text of a boolean instead of 1/0 of the button', async () => {
+            const o: Options = { card: 'screensaver5', place: 'indicator', type: 'button', entity1: false };
+            expect((await fields({ ...o, showText: true, text1: 'open' }))[5]).to.equal('not open');
+            expect((await fields({ ...o, showText: true, entity1: true, text1: 'open' }))[5]).to.equal('open');
+        });
+
+        it('screensaver5: 2values keeps the mean for icon and color, the text in the value field', async () => {
+            const o: Options = { card: 'screensaver5', place: 'indicator', role: '2values', entity1: 10, entity2: 30 };
+            const ind = await fields({ ...o, showText: true });
+            const plain = await fields(o);
+            expect(ind[5]).to.equal('1030');
+            expect(ind.slice(0, 4)).to.deep.equal(plain.slice(0, 4));
+        });
+
+        it('screensaver5: combined - the value text in the value field, the icon field only the icon', async () => {
+            const o: Options = {
+                card: 'screensaver5',
+                place: 'indicator',
+                role: 'combined',
+                type: 'button',
+                entity1: true,
+                iconText: '21.5°',
+            };
+            const ind = await fields({ ...o, showText: true });
+            const plain = await fields(o);
+            expect(plain[2]).to.contain('21.5°');
+            expect(ind[2]).not.to.contain('21.5°');
+            expect(plain[2].startsWith(ind[2])).to.equal(true);
+            expect(ind[5]).to.equal('21.5°');
+            expect(ind[4]).to.equal('');
+        });
+
+        it('screensaver2 has no text layout: the option changes nothing', async () => {
+            const o: Options = {
+                card: 'screensaver2',
+                place: 'indicator',
+                type: 'button',
+                entity1: true,
+                entity2: '21',
+            };
+            expect(await fields({ ...o, showText: true })).to.deep.equal(await fields(o));
+        });
+    });
 
     it('item of a card page keeps name and value', async () => {
         const p = await fields({ card: 'cardEntities', place: undefined, entity1: true, entity2: '21' });

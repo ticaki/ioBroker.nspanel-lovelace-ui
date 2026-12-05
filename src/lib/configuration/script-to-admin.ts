@@ -1519,6 +1519,7 @@ const screensaverStateKeys = [
     'ScreensaverEntityLongPressSwitch',
     'ScreensaverEntityLongPressPopup',
     'ScreensaverEntityLongPressTrigger',
+    'ScreensaverEntityShowText',
     'ScreensaverEntityIconSelect',
     'ScreensaverEntityEnabled',
     'ScreensaverEntityVisibleCondition',
@@ -1542,6 +1543,7 @@ const screensaverTemplateKeys = [
     'ScreensaverEntityLongPressSwitch',
     'ScreensaverEntityLongPressPopup',
     'ScreensaverEntityLongPressTrigger',
+    'ScreensaverEntityShowText',
 ] as const;
 /** keys of a native screensaver element that make it the same as a template element (see convertScreensaverItem) */
 const nativeTemplateKeys: readonly string[] = ['template', 'dpInit', 'modeScr', 'readOptions'];
@@ -1736,6 +1738,9 @@ function convertScreensaverItem(
             if (longPress) {
                 item.longPress = longPress;
             }
+            if (element.ScreensaverEntityShowText === true) {
+                item.showText = true;
+            }
         }
         return item;
     }
@@ -1877,6 +1882,9 @@ function convertScreensaverItem(
         const longPress = convertIndicatorLongPress(element, reason, where);
         if (longPress) {
             item.longPress = longPress;
+        }
+        if (element.ScreensaverEntityShowText === true) {
+            item.showText = true;
         }
     }
     return item;

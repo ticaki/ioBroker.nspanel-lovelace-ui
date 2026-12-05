@@ -189,6 +189,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) device with details: masks for icloud, matter, sonos, alexa2, homepilot20, nuki-extended, tuya and wled - a matter device is the folder of its node, homepilot20 takes the device name from the state `name`, alexa2 has separate masks for Echo and smart home devices
 - (ticaki) cardThermo2: the heating circuit of an item is respected for state, navigation, raw and device items and for empty slots - before they showed up for every circuit and caused extra pages
 - (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
+- (ticaki) screensaver tiles: an indicator can show its value or text below the icon (option "Show text below the icon", script `ScreensaverEntityShowText`; needs a TFT with this layout, web panel supported)
 
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input

@@ -42,7 +42,9 @@ import {
     type Box,
     type Column,
 } from './layout';
+import { NEXTION_FONTS } from '../../protocol/fonts';
 import {
+    indicatorTextLayout,
     isBlankEntity,
     splitAreas,
     splitTime,
@@ -65,6 +67,21 @@ const TILES_ICON = 66;
 
 /** font of the indicator fields f1Icon..f7Icon of screensaver5 */
 const TILES_INDICATOR_FONT = 4;
+
+/** indicator with text (tiles, text bit of the long press mask): height of the icon box (f1Icon.. of the HMI, eu / us-l) */
+const TILES_TEXT_ICON_BOX = 75;
+
+/** indicator with text: height of the icon box on the portrait models (us-p, web-p) */
+const TILES_TEXT_ICON_BOX_PORTRAIT = 80;
+
+/**
+ * indicator with text: top of the icon in its box - the font 4 line top aligned instead of centred in the 107 px cell
+ * (13 px higher than without text)
+ */
+const TILES_TEXT_ICON_TOP = 1;
+
+/** indicator with text: font of the text below the icon (32 px text font) */
+const TILES_TEXT_FONT = 2;
 
 /** web-p: the bottom rows of the standard and alternate layout (107 px each, like tiles) */
 const PORTRAIT_STANDARD_ROWS: readonly number[] = [420, 527];
@@ -1673,15 +1690,62 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
     private renderTiles(areas: ScreensaverAreas): React.JSX.Element {
         const geo = tilesGeometry(this.panelModel());
         const portrait = isPortrait(this.panelModel());
+        // bit of the long press mask: the indicators that can have a text (top row in landscape, all in portrait)
+        // switch to icon on top + text below, also those whose text is empty
+        const withText = indicatorTextLayout(this.props.model.longPressMask, areas.indicator.length);
+        const textSlot = (cell: Box): boolean => withText && (portrait || cell.top === 0);
         // an icon in another font (`¬<n>`) keeps the centre of the icon in font 4 in the middle of its cell
         const iconOf = (entity: Entity6, cell: Box): React.JSX.Element | null => {
             const size = tilesIconSize(entity.icon, TILES_ICON, TILES_INDICATOR_FONT);
             const shift = Math.round((TILES_ICON - size) / 2);
-            return this.renderIcon(entity, size, {
-                position: 'absolute',
-                top: Math.floor((cell.height - TILES_ICON) / 2) - 6 + shift,
-                left: Math.floor((cell.width - TILES_ICON) / 2) + shift,
-            });
+            const left = Math.floor((cell.width - TILES_ICON) / 2) + shift;
+            if (!textSlot(cell)) {
+                return this.renderIcon(entity, size, {
+                    position: 'absolute',
+                    top: Math.floor((cell.height - TILES_ICON) / 2) - 6 + shift,
+                    left,
+                });
+            }
+            // icon box y 0 (eu 75 / portrait 80 high), the font 4 line top aligned: what reaches below is cut off
+            // like on the Nextion; text box below it, 32 high in font 2, centred and cut at the edge of the field
+            const iconBox = portrait ? TILES_TEXT_ICON_BOX_PORTRAIT : TILES_TEXT_ICON_BOX;
+            const font = NEXTION_FONTS[TILES_TEXT_FONT];
+            return (
+                <>
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: cell.width,
+                            height: iconBox,
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {this.renderIcon(entity, size, {
+                            position: 'absolute',
+                            top: TILES_TEXT_ICON_TOP + shift,
+                            left,
+                        })}
+                    </div>
+                    {this.renderText(
+                        entity.optionalValue,
+                        {
+                            top: textTop(iconBox + font.capTop, font.fontSize),
+                            left: 0,
+                            width: cell.width,
+                            textAlign: 'center',
+                            overflow: 'hidden',
+                            textOverflow: 'clip',
+                            fontSize: font.fontSize,
+                            fontWeight: font.fontWeight,
+                            color: this.color(this.props.model.colors?.forecastVal[0]),
+                        },
+                        undefined,
+                        'indicator-text',
+                    )}
+                </>
+            );
         };
         return (
             <>

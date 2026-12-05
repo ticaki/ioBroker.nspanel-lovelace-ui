@@ -24,14 +24,15 @@ function e(icon: string, name = '', value = '', id = ''): string {
  * @param bottom icon fields of the bottom entities
  * @param indicator icon fields of the indicators
  */
-function render(bottom: string[], indicator: string[]): string {
+function render(bottom: string[], indicator: string[], values: string[] = [], longPressMask = 0): string {
     const entities = [
         ...bottom.map((icon, i) => e(icon, `b${i + 1}`, `${i + 1}`)),
-        ...indicator.map((icon, i) => e(icon, '', '', `0?${i + 10}`)),
+        ...indicator.map((icon, i) => e(icon, '', values[i] ?? '', `0?${i + 10}`)),
     ];
     const model: ScreensaverModel = {
         ...initial(),
         entities: parseWeatherUpdate(parseCommand(['weatherUpdate', ...entities].join('~')).args),
+        longPressMask,
     };
     return renderToStaticMarkup(
         React.createElement(Screensaver, {
@@ -81,6 +82,32 @@ describe('screensaver tiles with an icon font ¬<n>', () => {
         const html = render([BULB, '', '', '', ''], [`${BULB}¬3`, '', '', '', '', '', '']);
         // 66 px at 14/12, 43 px shifted by (66 - 43) / 2 = 11.5 -> 12
         expect(part(html, 'indicator1')).toContain('top:26px;left:24px');
+    });
+});
+
+describe('screensaver tiles: indicators with text below the icon (text bit 256)', () => {
+    const icons = [BULB, BULB, BULB, BULB, BULB, BULB, BULB];
+    const values = ['21.5 °C', '', 'open', '', '', 'f6', 'f7'];
+
+    it('without the bit: icon centred, no text - also when the value field is filled', () => {
+        const html = render(['', '', '', '', ''], icons, values, 1);
+        expect(part(html, 'indicator1')).toContain('top:14px');
+        expect(html).not.toContain('data-role="indicator-text"');
+    });
+
+    it('with the bit: f1-f5 icon top aligned in a 75 px box, text below in font 2; f6/f7 unchanged', () => {
+        const html = render(['', '', '', '', ''], icons, values, 256 + 1);
+        const first = part(html, 'indicator1');
+        expect(first).toContain('height:75px;overflow:hidden');
+        expect(first).toContain('top:1px');
+        const text = html.slice(html.indexOf('data-role="indicator-text"'));
+        expect(text).toContain('font-size:24px');
+        expect(text).toContain('text-overflow:clip');
+        expect(text).toContain('21.5 °C');
+        // an empty text draws nothing, the icon moves up anyway
+        expect(part(html, 'indicator2')).toContain('top:1px');
+        expect(part(html, 'indicator6')).toContain('top:14px');
+        expect(part(html, 'indicator6')).not.toContain('f6');
     });
 });
 

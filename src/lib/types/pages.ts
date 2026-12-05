@@ -964,6 +964,11 @@ export type screensaverMessage = {
     options: Record<NSPanel.ScreenSaverPlaces, string[]>;
     /** per indicator slot of `options.indicator` as sent: true when its indicator has a long press (long press mask) */
     indicatorLongPress?: boolean[];
+    /**
+     * true when an indicator of the text slots shows its value below the icon (screensaver5): the long press mask gets
+     * the text bit (Screensaver indicatorTextBit)
+     */
+    indicatorText?: boolean;
 };
 
 export type PageEntitiesMessage = {

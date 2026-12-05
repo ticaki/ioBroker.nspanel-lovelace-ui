@@ -1616,6 +1616,12 @@ export namespace NSPanel {
         list?: EnumListConfig;
         /** an item created from a list item: the number of its list on the page (PageMenu sorts / filters per list) */
         listGroup?: number;
+        /**
+         * screensaver indicator: icon on top and the value as text below it (ScreensaverEntityShowText,
+         * config-manager getScreensaverConfig) - only the screensaver `tiles` (HMI page screensaver5) shows it,
+         * see PageItem.screensaverShowsValue
+         */
+        screensaverShowText?: boolean;
     };
 
     type ColorEntryType = Record<BooleanUnion, RGB | undefined> & { scale?: IconScaleElement };

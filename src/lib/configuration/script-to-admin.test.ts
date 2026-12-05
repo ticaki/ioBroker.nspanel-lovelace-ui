@@ -3311,6 +3311,24 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         );
     });
 
+    it('takes the text below the icon over (ScreensaverEntityShowText)', () => {
+        const element: any = {
+            type: 'template',
+            template: 'text.battery.bydhvs',
+            dpInit: 'bydhvs.0',
+            modeScr: 'indicator',
+            ScreensaverEntityShowText: true,
+        };
+        const result = plan(baseConfig({ indicatorScreensaverEntity: [element] }));
+        const entry = result.screensaverEntry!;
+        expect(entry.indicator[0]).to.deep.equal({
+            state: 'bydhvs.0',
+            template: 'text.battery.bydhvs',
+            showText: true,
+        });
+        expect(screensaverItemToScript(entry.indicator[0]!, 'indicator')).to.deep.equal(element);
+    });
+
     it('keeps readOptions the admin cannot store as raw item', () => {
         const element: any = {
             type: 'template',
