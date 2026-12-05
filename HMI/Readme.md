@@ -584,7 +584,7 @@ Layout from top to bottom:
 | bottom items e1..e5 | bottom items e1..e4 |
 | two status bars | two status bars |
 
-An indicator shows its icon only, the whole tile is the touch area. A bottom item shows name, icon and value.
+An indicator shows its icon only (or icon and value with bit 8 of the mask, see below), the whole tile is the touch area. A bottom item shows name, icon and value.
 
 `weatherUpdate~` has 12 slots of 6 fields, `type~id~icon~color~name~value`. Numbers are the parameter numbers, 0 is the instruction:
 
@@ -597,6 +597,13 @@ An indicator shows its icon only, the whole tile is the touch area. A bottom ite
 | indicator id | 32 + 6j, j = 0..6 | 26 + 6j, j = 0..7 |
 | indicator icon | 33 + 6j | 27 + 6j |
 | indicator icon color | 34 + 6j | 28 + 6j |
+| indicator value (text layout only) | 36 + 6j | 30 + 6j |
+| mask (behind the last slot) | 73 | 73 |
+
+The mask (from 6.2.0, `HMI/tools/indicator_long_press_mask.py`) is a decimal bit mask, empty or missing = 0:
+
+- bits 0..7: bit N-1 = indicator N has a long press (only then the clock blinks and the release sends `buttonPress3`).
+- bit 8 (value 256, `HMI/tools/screensaver5_indicator_text.py`, test files `*.ss5text1.HMI` on top of 6.3.0): text layout of the indicators. Instead of the big icon centred in the tile, the tile shows the icon (field `icon`, with font suffix `¬<font id>` like before, color field `color`) at the top and the **value field** of the slot below it in a 32 px text (font 2, centred, one line, the HMI keeps 15 bytes, the panel clips at the tile width - the adapter shortens). An empty value is normal, the icon stays at the top. The bit switches the whole view at once (eu, us-l: f1..f5, the top row - f6 and f7 beside the clock always keep the big icon; us-p: all 8), never single indicators. The text takes the color of the bottom values (`color~` 10..13: eu/us-l f<n> like item n, us-p f1..f4 and f5..f8 like item 1..4 of the same column). The whole tile stays the touch area. Without the bit (and on older TFTs, which only test bits 0..7) the indicators look as before. The value field is read only in the text layout.
 
 `color~` like the standard screensaver: 1 background, 2 time, 3 AM/PM, 4 date, 6..9 names of item 1..4, 10..13 values of item 1..4, 16 info icon. On eu and us-l item 5 uses 9 and 13.
 
