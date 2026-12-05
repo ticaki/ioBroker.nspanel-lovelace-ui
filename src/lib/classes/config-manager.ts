@@ -2398,6 +2398,7 @@ export class ConfigManager extends BaseClass {
             };
         }
 
+        // getPageItemConfig sets the filter for every item - here for the callers of this function itself
         if (item.filter != null) {
             itemConfig.filter = item.filter;
         }
@@ -2601,10 +2602,42 @@ export class ConfigManager extends BaseClass {
         };
     }
 
+    /**
+     * The runtime item of a script item (page items of the menu pages, cardThermo2, ...).
+     *
+     * cardThermo2: the heat circuit of the item (`filter`) is handed on here for every kind of item - state,
+     * navigation, raw, Alexa timer and empty items alike. A raw item is not changed (it can be shared), it gets a copy.
+     *
+     * @param item the script item
+     * @param page page of the item
+     * @param messages messages so far
+     * @returns the runtime item (undefined if none), the messages and a page generated from the item
+     */
     async getPageItemConfig(
         item: ScriptConfig.PageItem,
         page: ScriptConfig.PageType,
         messages: string[] = [],
+    ): Promise<{
+        itemConfig: NSPanel.PageItemDataItemsOptions | undefined;
+        messages: string[];
+        pageConfig?: ScriptConfig.PageType;
+    }> {
+        const result = await this.buildPageItemConfig(item, page, messages);
+        const filter = item.filter;
+        if (filter != null && result.itemConfig) {
+            if (this.isNativePageItem(item) && result.itemConfig === item.native) {
+                result.itemConfig = { ...result.itemConfig, filter };
+            } else {
+                result.itemConfig.filter = filter;
+            }
+        }
+        return result;
+    }
+
+    private async buildPageItemConfig(
+        item: ScriptConfig.PageItem,
+        page: ScriptConfig.PageType,
+        messages: string[],
     ): Promise<{
         itemConfig: NSPanel.PageItemDataItemsOptions | undefined;
         messages: string[];
@@ -4518,9 +4551,6 @@ export class ConfigManager extends BaseClass {
                         const roleStr = typeof role === 'string' ? role : String(role);
                         throw new Error(`DP: ${item.id} - Channel role ${roleStr} is not supported!!!`);
                     }
-                }
-                if (item.filter != null && itemConfig) {
-                    itemConfig.filter = item.filter;
                 }
                 if (item.targetPage && itemConfig?.type === 'button' && !itemConfig?.data?.setNavi) {
                     itemConfig.data = itemConfig.data || {};

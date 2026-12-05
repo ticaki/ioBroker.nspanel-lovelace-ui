@@ -69,10 +69,10 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
   let item = void 0;
   const deviceTap = !preItem.useNative && preItem.device ? (0, import_deviceDetails.deviceShortPressOf)(preItem.device) : void 0;
   if (deviceTap === "none" || deviceTap === "devicePage" && !((_a = preItem.device) == null ? void 0 : _a.devicePage)) {
-    return deviceWithoutShortPressItem(preItem, "text");
+    return withHeatCircuit(deviceWithoutShortPressItem(preItem, "text"), preItem);
   }
   if (deviceTap === "devicePage") {
-    return deviceWithoutShortPressItem(preItem, "button");
+    return withHeatCircuit(deviceWithoutShortPressItem(preItem, "button"), preItem);
   }
   if (preItem.useNative) {
     const raw = (0, import_adminShareConfig.isRawItemObject)(preItem.native) ? structuredClone(preItem.native) : void 0;
@@ -134,7 +134,6 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
       item.useValue = preItem.useValue;
       item.inSel_Alias = preItem.inSel_Alias || void 0;
       item.modeList = ((_f = preItem.modeList) == null ? void 0 : _f.length) ? preItem.modeList : void 0;
-      item.filter = typeof preItem.filter === "number" ? preItem.filter : void 0;
       item.useValueConditions = preItem.useValueConditions ? preItem.useValueConditions : void 0;
       item.minValue = typeof preItem.minValue === "number" ? preItem.minValue : void 0;
       item.maxValue = typeof preItem.maxValue === "number" ? preItem.maxValue : void 0;
@@ -147,6 +146,12 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
       item.maxValueColorTemp = preItem.maxValueColorTemp ? preItem.maxValueColorTemp : void 0;
       item.colormode = preItem.colormode === true ? "xy" : void 0;
     }
+  }
+  return withHeatCircuit(item, preItem);
+}
+function withHeatCircuit(item, preItem) {
+  if (typeof preItem.filter === "number") {
+    item.filter = preItem.filter;
   }
   return item;
 }

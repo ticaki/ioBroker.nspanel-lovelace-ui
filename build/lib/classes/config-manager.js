@@ -2243,7 +2243,30 @@ class ConfigManager extends import_library.BaseClass {
       }
     };
   }
+  /**
+   * The runtime item of a script item (page items of the menu pages, cardThermo2, ...).
+   *
+   * cardThermo2: the heat circuit of the item (`filter`) is handed on here for every kind of item - state,
+   * navigation, raw, Alexa timer and empty items alike. A raw item is not changed (it can be shared), it gets a copy.
+   *
+   * @param item the script item
+   * @param page page of the item
+   * @param messages messages so far
+   * @returns the runtime item (undefined if none), the messages and a page generated from the item
+   */
   async getPageItemConfig(item, page, messages = []) {
+    const result = await this.buildPageItemConfig(item, page, messages);
+    const filter = item.filter;
+    if (filter != null && result.itemConfig) {
+      if (this.isNativePageItem(item) && result.itemConfig === item.native) {
+        result.itemConfig = { ...result.itemConfig, filter };
+      } else {
+        result.itemConfig.filter = filter;
+      }
+    }
+    return result;
+  }
+  async buildPageItemConfig(item, page, messages) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E;
     let itemConfig = void 0;
     this.normalizeColorScale(item);
@@ -3740,9 +3763,6 @@ class ConfigManager extends import_library.BaseClass {
             const roleStr = typeof role === "string" ? role : String(role);
             throw new Error(`DP: ${item.id} - Channel role ${roleStr} is not supported!!!`);
           }
-        }
-        if (item.filter != null && itemConfig) {
-          itemConfig.filter = item.filter;
         }
         if (item.targetPage && (itemConfig == null ? void 0 : itemConfig.type) === "button" && !((_B = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _B.setNavi)) {
           itemConfig.data = itemConfig.data || {};

@@ -18,7 +18,8 @@ import { requiredScriptDataPoints } from '../const/config-manager-const';
 import { StatesControler } from '../controller/states-controller';
 import { ConfigManager } from './config-manager';
 import { adminPageItemToScriptItem } from '../configuration/admin-page-item';
-import type { AdminPageItemConfig } from '../types/adminShareConfig';
+import { emptyChannelValueConfig, type AdminPageItemConfig } from '../types/adminShareConfig';
+import { PageThermo2 } from '../pages/pageThermo2';
 
 const SNAPSHOT_FILE = path.join(__dirname, '__snapshots__', 'config-manager-pageitems.snap.json');
 const UPDATE = process.env.UPDATE_SNAPSHOTS === '1' || process.env.UPDATE_SNAPSHOTS === 'true';
@@ -1204,5 +1205,147 @@ describe('lib/classes/config-manager - page items (golden master)', function () 
                 expect(plain.headlinePrefix).to.equal(undefined);
             });
         }
+    });
+
+    describe('cardThermo2: the heat circuit (filter) of every kind of item', () => {
+        const thermo2 = page('cardThermo2');
+
+        /**
+         * The runtime item of an admin item, like the admin configuration builds it.
+         *
+         * @param admin admin item
+         * @returns the runtime item
+         */
+        const runtime = async (admin: AdminPageItemConfig): Promise<Record<string, unknown>> => {
+            const item = adminPageItemToScriptItem(admin);
+            expect(item, 'script item').to.not.equal(undefined);
+            const result = await run('item', { ...item }, thermo2);
+            expect(result.error, 'no error').to.equal(undefined);
+            return result.itemConfig as Record<string, unknown>;
+        };
+
+        it('state item (custom), writeable: keeps the circuit', async () => {
+            const config = await runtime({
+                type: 'custom',
+                channelId: emptyChannelValueConfig('alias.0.custom.writeable'),
+                filter: 1,
+            });
+            expect(config.type).to.equal('button');
+            expect(config.filter).to.equal(1);
+        });
+
+        it('state item (custom), read only: keeps the circuit', async () => {
+            const config = await runtime({
+                type: 'custom',
+                channelId: emptyChannelValueConfig('alias.0.custom.readonly'),
+                filter: 0,
+            });
+            expect(config.type).to.equal('text');
+            expect(config.filter).to.equal(0);
+        });
+
+        it('navigation item: keeps the circuit', async () => {
+            const config = await runtime({
+                channelId: emptyChannelValueConfig(''),
+                isNavigation: true,
+                targetPage: 'naviTarget',
+                filter: 1,
+            });
+            expect(config.type).to.equal('button');
+            expect(config.filter).to.equal(1);
+        });
+
+        it('empty slot of a circuit: keeps the circuit', async () => {
+            const config = await runtime({ channelId: emptyChannelValueConfig('empty'), filter: 2 });
+            expect(config).to.deep.equal({ type: 'empty', data: undefined, filter: 2 });
+        });
+
+        it('hole (empty slot without circuit): stays for every circuit', async () => {
+            const config = await runtime({ channelId: emptyChannelValueConfig('empty') });
+            expect(config).to.deep.equal({ type: 'empty', data: undefined });
+        });
+
+        it('channel item: keeps the circuit, without a circuit it has none', async () => {
+            const id = DEVICES.full('light');
+            expect((await runtime({ channelId: emptyChannelValueConfig(id), filter: 1 })).filter).to.equal(1);
+            expect(await runtime({ channelId: emptyChannelValueConfig(id) })).to.not.have.property('filter');
+            const custom = await runtime({
+                type: 'custom',
+                channelId: emptyChannelValueConfig('alias.0.custom.readonly'),
+            });
+            expect(custom).to.not.have.property('filter');
+        });
+
+        it('raw item (native format): keeps the circuit of the dialog', async () => {
+            const native = { type: 'text', data: { text: { true: { type: 'const', constVal: 'x' } } } };
+            const config = await runtime({
+                channelId: emptyChannelValueConfig(''),
+                useNative: true,
+                nativeFormat: 'native',
+                native,
+                filter: 1,
+            });
+            expect(config.type).to.equal('text');
+            expect(config.filter).to.equal(1);
+            expect(native, 'admin item unchanged').to.not.have.property('filter');
+        });
+
+        it('raw item (native format) without circuit of the dialog: its own filter stays', async () => {
+            const config = await runtime({
+                channelId: emptyChannelValueConfig(''),
+                useNative: true,
+                nativeFormat: 'native',
+                native: { type: 'text', data: {}, filter: 3 },
+            });
+            expect(config.filter).to.equal(3);
+        });
+
+        it('a shared native item is not changed, the result is a copy', async () => {
+            const logs: LogEntry[] = [];
+            const manager = new ConfigManager(fakeAdapter(logs, {}), true);
+            try {
+                const native = { type: 'text', data: {} } as const;
+                const pageType = structuredClone(thermo2) as unknown as ScriptConfig.PageType;
+                const r = await manager.getPageItemConfig({ native, filter: 1 }, pageType, []);
+                expect(r.itemConfig).to.deep.equal({ type: 'text', data: {}, filter: 1 });
+                expect(native).to.not.have.property('filter');
+                const plain = await manager.getPageItemConfig({ native }, pageType, []);
+                expect(plain.itemConfig, 'without a circuit: the native item itself').to.equal(native);
+            } finally {
+                await manager.delete();
+                resetStatesController();
+            }
+        });
+
+        it('page: a state item of circuit 1 is not shown for circuit 0', async () => {
+            const writeable = await runtime({
+                type: 'custom',
+                channelId: emptyChannelValueConfig('alias.0.custom.writeable'),
+                filter: 1,
+            });
+            const gap = await runtime({ channelId: emptyChannelValueConfig('empty'), filter: 1 });
+            const all = await runtime({
+                type: 'custom',
+                channelId: emptyChannelValueConfig('alias.0.custom.readonly'),
+            });
+            // the page items carry the runtime item as dataItems (PageItem.init: { ...config, data })
+            const pageItem = (name: string, config: Record<string, unknown>): Record<string, unknown> => ({
+                dataItems: { ...config, data: {} },
+                isEnabled: async (): Promise<boolean> => Promise.resolve(true),
+                getPageItemPayload: async (): Promise<string> => Promise.resolve(name),
+            });
+            const thermoPage = Object.create(PageThermo2.prototype) as PageThermo2;
+            Object.assign(thermoPage, {
+                config: { card: 'cardThermo2', filterType: 0, scrollPresentation: 'classic', scrollType: 'page' },
+                step: 0,
+                maxItems: 4,
+                pageItems: [pageItem('circuit1', writeable), pageItem('gap1', gap), pageItem('all', all)],
+            });
+            expect(await thermoPage.getOptions([])).to.deep.equal(['all', '~~~~~', '~~~~~', '~~~~~']);
+            Object.assign(thermoPage, {
+                config: { card: 'cardThermo2', filterType: 1, scrollPresentation: 'classic' },
+            });
+            expect(await thermoPage.getOptions([])).to.deep.equal(['circuit1', 'gap1', 'all', '~~~~~']);
+        });
     });
 });
