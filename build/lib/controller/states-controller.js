@@ -1273,44 +1273,16 @@ class StatesControler extends import_library.BaseClass {
   }
   /**
    * All objects and the enums (rooms, functions) of the temporary database, loaded like {@link getFilteredObjects}
-   * (list items of room enums, src/lib/pages/enum-list.ts). The database holds the states only.
+   * (list items of room enums, src/lib/pages/enum-list.ts). The database holds the states only - single other
+   * objects come from {@link getObjectAsync}.
    *
-   * @param withParents also the objects of type device, channel and folder (loaded once per database)
    * @returns the objects and the enums by id, empty when the load failed
    */
-  async getAllObjectsAndEnums(withParents = false) {
-    var _a, _b;
-    const result = await this.getFilteredObjects("");
-    const tempObjectDB = StatesControler.getTempObjectDB(this.adapter);
-    const enums = tempObjectDB.enums;
-    let parents = {};
-    if (withParents) {
-      (_a = tempObjectDB.parents) != null ? _a : tempObjectDB.parents = this.loadParentObjects();
-      parents = await tempObjectDB.parents;
-    }
-    return { data: (_b = result.data) != null ? _b : {}, enums: enums != null ? enums : {}, parents };
-  }
-  /**
-   * The objects of type device, channel and folder (the temporary database holds the states only).
-   *
-   * @returns the objects by id
-   */
-  async loadParentObjects() {
+  async getAllObjectsAndEnums() {
     var _a;
-    const parents = {};
-    for (const type of ["device", "channel", "folder"]) {
-      try {
-        const view = await this.adapter.getObjectViewAsync("system", type, {});
-        for (const row of (_a = view == null ? void 0 : view.rows) != null ? _a : []) {
-          if (row.value) {
-            parents[row.id] = row.value;
-          }
-        }
-      } catch (e) {
-        this.log.warn(`Cannot read the objects of type ${type}: ${String(e)}`);
-      }
-    }
-    return parents;
+    const result = await this.getFilteredObjects("");
+    const enums = StatesControler.getTempObjectDB(this.adapter).enums;
+    return { data: (_a = result.data) != null ? _a : {}, enums: enums != null ? enums : {} };
   }
   /**
    * Retrieves the ID of a state automatically based on the provided options.

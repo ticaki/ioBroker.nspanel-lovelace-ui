@@ -18,7 +18,7 @@
 
 4. **Inhalt** auf **Batterien** lassen. Die Sortierung ist dann fest „Aufsteigend“: der schwächste Akku kommt zuerst.
    Wer nur schwache Akkus sehen will, trägt bei **Max** z. B. `20` ein; „Batterie schwach“ zählt als 5, „in Ordnung“ als 100.
-   **Max. Anzahl** `6` füllt genau eine Grid-Seite.
+   **Max. Anzahl** `6` füllt genau eine Grid-Seite. Mit dem **Pfadfilter** nimmt die Liste nur Datenpunkte, deren ID passt.
 
    ![Die Liste mit Inhalt Batterien](01-liste-batterien.png)
 
@@ -44,8 +44,10 @@ Im Seiteneditor steht eine Liste als „1: (Liste)“:
 
 ![Seiteneditor mit zwei Listen](05-seiteneditor.png)
 
-Gut zu wissen: Neue Geräte erscheinen erst nach einem Neustart des Adapters. Die Reihenfolge wird bei jedem Aufruf der Seite
-neu sortiert, nicht während die Seite offen ist. Ein Tipp auf ein Item tut nichts.
+Gut zu wissen: Jeder passende Datenpunkt wird ein Item mit dem Namen seines Geräts. Neue Geräte erscheinen erst nach einem
+Neustart des Adapters. Welche Items zu sehen sind und in welcher Reihenfolge, wird bei jedem Aufruf der Seite festgelegt,
+nicht während die Seite offen ist. Steht ein Gerät und sein Alias im Raum, hilft der **Pfadfilter** (z. B. `alias.0.*`).
+Ein Tipp auf ein Item tut nichts.
 
 ## Prüftabelle
 
@@ -56,13 +58,14 @@ Aufgenommen mit dem Dev-Server-Profil `enumlist` (Testgeräte unter `0_userdata.
 | --- | --- | --- |
 | `08-neu-standard.png` | freier Platz auf `enumBattery` angeklickt | Reiter **Standard \| Spezial** statt der alten Radioknöpfe, **?** neben den Reitern, Standard-Felder wie bisher |
 | `09-spezial-auswahl.png` | Reiter Spezial, Auswahl **Art des Items** aufgeklappt | nur die Arten der Seite (Gerät mit Details, Alexa-Timer, Liste); Vorauswahl Gerät mit Details |
-| `01-liste-batterien.png` | Liste, Inhalt Batterien, drei Räume | Sortierung gesperrt auf „Aufsteigend“ mit Hinweis, Hinweis unter Min (5/100), keine Symbol-/Farbfelder, kein Farbknopf |
+| `01-liste-batterien.png` | Liste, Inhalt Batterien, drei Räume, Pfadfilter `0_userdata.0.*` | neuer Hinweistext „je passendem Datenpunkt …“, Feld **Pfadfilter** mit Hinweis und **?**, Sortierung gesperrt auf „Aufsteigend“, Hinweis unter Min (5/100), keine Symbol-/Farbfelder, kein Farbknopf |
 | `02-raeume-auswahl.png` | Feld Räume aufgeklappt | Räume mit übersetztem Namen, gewählte als Chips |
 | `03-liste-zahlen.png` | Inhalt Zahlen, Rolle `value.temperature`, absteigend, Symbol `thermometer` | Rollenfeld (Typ Zahl), Symbol/Farbe wahr/unwahr, Knopf Farbeinstellungen |
 | `04-liste-ein-aus.png` | Inhalt Ein/Aus, Rollen `sensor.window` + `sensor.door`, Min 1, eigene Farbe | Rollenfeld (Typ Wahrheitswert), Hinweis „true zählt als 1, false als 0“, Sortierung „Keine“ |
 | `05-seiteneditor.png` | Seite `enumTemp` im Editor | Einträge heißen „1: (Liste)“, „2: (Liste)“ (das Warnzeichen kommt von zwei Panel-Modellen in der Testzuweisung) |
 | `06-panel-batterien.png` | Web-Panel EU, Seite `enumBattery` | Reihenfolge: Türkontakt (lowbat = 5) → Heizung 8 → Thermometer 15 (lowbat des Thermometers weggelassen, nur einmal trotz zwei Räumen) → Rauchmelder 45 → Fenster Bad 82 → Bewegung 100; Fenster Küche (lowbat false = 100) auf Seite 2; Farben rot → grün |
-| `07-panel-temperaturen.png` | Web-Panel EU, Seite `enumTemp` | Temperaturen absteigend mit °C; von Fenster/Tür nur das offene Fenster (Min 1), Türkontakt (zu) ausgefiltert |
+| `07-panel-temperaturen.png` | Web-Panel EU, Seite `enumTemp` | Temperaturen absteigend mit °C; von Fenster/Tür nur das offene Fenster (Min 1) mit **„an“** rechts, Türkontakt (zu) ausgefiltert |
+| `10-spezial-navigation.png` | Seite `schedule` (cardSchedule, nur Alexa-Timer möglich), Item „Feuchte“, **Ist eine Navigation** angehakt, Reiter Spezial | Reiter Spezial ist offen, statt der Auswahl steht der Hinweis; zurück auf Standard ist die Navigation noch angehakt |
 
 Neu aufgenommen wegen der geänderten Art-Auswahl (Reiter statt Radioknöpfe), eingebunden in der Doku:
 `../pageConfigDialoge/dialoge-01-pageitem.png`, `../device-page/admin-device-item.png`,

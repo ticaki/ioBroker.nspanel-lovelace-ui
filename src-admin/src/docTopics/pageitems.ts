@@ -19,6 +19,8 @@ export const pageitemsTopics = {
     'pageitems.deviceDetails': { page: 'deviceDetails' },
     'pageitems.enumList': { page: 'enumList' },
     'pageitems.enumListRooms': { page: 'enumList', de: '2. Räume', en: '2. Rooms' },
+    'pageitems.enumListPath': { page: 'enumList', de: 'Pfadfilter', en: 'Path filter' },
+    'pageitems.enumListLook': { page: 'enumList', de: '7. Symbol und Farbe', en: '7. Icon and colour' },
     'pageitems.enumListContent': { page: 'enumList', de: '3. Inhalt und Rollen', en: '3. Content and roles' },
     'pageitems.enumListSort': { page: 'enumList', de: '4. Sortierung', en: '4. Sorting' },
     'pageitems.enumListFilter': {

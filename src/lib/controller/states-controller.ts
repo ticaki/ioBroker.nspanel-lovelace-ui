@@ -1417,11 +1417,6 @@ export class StatesControler extends BaseClass {
         loading?: Promise<void>;
         /** keys found by a dpInit (type and text of the search), the same search runs very often on a start */
         hits?: Map<string, string[]>;
-        /**
-         * the objects of type device, channel and folder - `data` holds the states only; loaded on demand by the list
-         * items of room enums (names of the devices), see {@link getAllObjectsAndEnums}
-         */
-        parents?: Promise<Record<string, ioBroker.Object>>;
     } = {
         data: undefined,
         keys: [],
@@ -1528,47 +1523,18 @@ export class StatesControler extends BaseClass {
 
     /**
      * All objects and the enums (rooms, functions) of the temporary database, loaded like {@link getFilteredObjects}
-     * (list items of room enums, src/lib/pages/enum-list.ts). The database holds the states only.
+     * (list items of room enums, src/lib/pages/enum-list.ts). The database holds the states only - single other
+     * objects come from {@link getObjectAsync}.
      *
-     * @param withParents also the objects of type device, channel and folder (loaded once per database)
      * @returns the objects and the enums by id, empty when the load failed
      */
-    async getAllObjectsAndEnums(withParents = false): Promise<{
+    async getAllObjectsAndEnums(): Promise<{
         data: Record<string, ioBroker.Object>;
         enums: Record<string, ioBroker.EnumObject>;
-        parents: Record<string, ioBroker.Object>;
     }> {
         const result = await this.getFilteredObjects('');
-        const tempObjectDB = StatesControler.getTempObjectDB(this.adapter);
-        const enums = tempObjectDB.enums;
-        let parents: Record<string, ioBroker.Object> = {};
-        if (withParents) {
-            tempObjectDB.parents ??= this.loadParentObjects();
-            parents = await tempObjectDB.parents;
-        }
-        return { data: result.data ?? {}, enums: enums ?? {}, parents };
-    }
-
-    /**
-     * The objects of type device, channel and folder (the temporary database holds the states only).
-     *
-     * @returns the objects by id
-     */
-    private async loadParentObjects(): Promise<Record<string, ioBroker.Object>> {
-        const parents: Record<string, ioBroker.Object> = {};
-        for (const type of ['device', 'channel', 'folder'] as const) {
-            try {
-                const view = await this.adapter.getObjectViewAsync('system', type, {});
-                for (const row of view?.rows ?? []) {
-                    if (row.value) {
-                        parents[row.id] = row.value;
-                    }
-                }
-            } catch (e) {
-                this.log.warn(`Cannot read the objects of type ${type}: ${String(e)}`);
-            }
-        }
-        return parents;
+        const enums = StatesControler.getTempObjectDB(this.adapter).enums;
+        return { data: result.data ?? {}, enums: enums ?? {} };
     }
 
     /**

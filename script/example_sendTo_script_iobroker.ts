@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.11';
+const version = '0.21.12';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -1420,9 +1420,11 @@ declare namespace ScriptConfig {
             /** list item (with list): ids of the room enums, e.g. ['enum.rooms.kitchen'] - id stays '' */
             enums?: string[];
             /**
-             * list item: one read only item per device of the rooms in enums, created when the adapter starts.
-             * battery = value.battery / indicator.lowbat (low = 5, ok = 100), number / boolean = states with the roles.
-             * Shown while minValue <= value <= maxValue, sorted when the page is opened, at most maxItems.
+             * list item: one read only item per matching state of the rooms in enums, named after its device,
+             * created when the adapter starts. battery = value.battery / indicator.lowbat (low = 5, ok = 100),
+             * number / boolean = states with the roles. Shown while minValue <= value <= maxValue, sorted and
+             * filtered when the page is opened, at most maxItems. pathFilter: only state ids matching it, * = any
+             * characters (e.g. 'alias.0.*').
              */
             list?: {
                 kind: 'battery' | 'number' | 'boolean';
@@ -1431,6 +1433,7 @@ declare namespace ScriptConfig {
                 minValue?: number;
                 maxValue?: number;
                 maxItems?: number;
+                pathFilter?: string;
             };
             monobutton?: boolean;
             inSel_ChoiceState?: boolean; // deprecated

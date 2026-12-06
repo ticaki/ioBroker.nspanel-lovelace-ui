@@ -45,7 +45,7 @@
 - [Media player](cardMedia)  
 - [Page link](pageLink)  
 - [Device with details and device page](deviceDetails)  
-- [List of rooms](enumList)  
+- [List from rooms](enumList)  
 - [Recurring dialogs](PageConfig-Dialoge)  
 
 **Screensaver**  

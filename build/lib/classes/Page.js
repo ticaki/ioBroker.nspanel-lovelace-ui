@@ -132,6 +132,10 @@ class Page extends import_baseClassPage.BaseClassPage {
         if (options === void 0) {
           continue;
         }
+        if ("listGroup" in options && options.listGroup !== void 0) {
+          this.pageItemConfig[a] = structuredClone(options);
+          continue;
+        }
         if (options.type === "text" && this && this.card === "cardThermo") {
           options.type = "button";
           options.role = "indicator";
@@ -148,9 +152,8 @@ class Page extends import_baseClassPage.BaseClassPage {
             options.dpInit = reg;
           }
         }
-        const listItem = "listGroup" in options && options.listGroup !== void 0;
-        const dpInit = (_a = listItem ? options.dpInit : this.dpInit ? this.dpInit : options.dpInit) != null ? _a : "";
-        const enums = listItem ? "" : this.enums ? this.enums : options.enums;
+        const dpInit = (_a = this.dpInit ? this.dpInit : options.dpInit) != null ? _a : "";
+        const enums = this.enums ? this.enums : options.enums;
         if (!dpInit && !enums) {
         }
         options.data = dpInit || enums ? await this.basePanel.statesControler.getDataItemsFromAuto(
@@ -177,8 +180,14 @@ class Page extends import_baseClassPage.BaseClassPage {
     if (!config || !config.some((item) => (0, import_enum_list.enumListOf)(item) !== void 0)) {
       return;
     }
-    const { data, enums, parents } = await this.basePanel.statesControler.getAllObjectsAndEnums(true);
-    const source = { objects: { ...parents, ...data }, enums, language: this.library.getLocalLanguage() };
+    const statesControler = this.basePanel.statesControler;
+    const { data, enums } = await statesControler.getAllObjectsAndEnums();
+    const source = {
+      objects: data,
+      enums,
+      language: this.library.getLocalLanguage(),
+      getObject: (id) => statesControler.getObjectAsync(id)
+    };
     const out = [];
     let group = 0;
     for (const item of config) {
@@ -188,7 +197,7 @@ class Page extends import_baseClassPage.BaseClassPage {
         continue;
       }
       const icon = item.template === void 0 && item.type === "text" && item.data && "icon" in item.data ? item.data.icon : void 0;
-      const hits = (0, import_enum_list.enumListHits)(list.list, list.enums, source);
+      const hits = await (0, import_enum_list.enumListHits)(list.list, list.enums, source);
       if (hits.length === 0) {
         this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(", ") || "no rooms"}`);
       }

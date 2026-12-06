@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { BATTERY_ICON_READ } from '../templates/text';
-import type { EnumListConfig } from '../types/enumList';
+import { enumListPathMatcher, type EnumListConfig } from '../types/enumList';
 import {
     ENUM_LIST_LOWBAT_ICON_READ,
     ENUM_LIST_LOWBAT_READ,
@@ -13,7 +13,6 @@ import {
     enumListRanks,
     enumListShows,
     enumListSortOf,
-    exactIdRegExp,
     placeEnumListGroups,
     type EnumListSource,
 } from './enum-list';
@@ -55,12 +54,36 @@ function room(members: string[]): Obj {
 const BATTERY: EnumListConfig = { kind: 'battery' };
 
 /**
- * @param objects the objects
+ * Like the page: the states for the search, single objects through a getObject that stands in for
+ * StatesControler.getObjectAsync (the ids asked for are recorded).
+ *
+ * @param objects all objects of the test
  * @param enums the enums
- * @returns the source in German
+ * @param language the language
+ * @returns the source and the ids getObject was asked for
  */
-function source(objects: Record<string, Obj>, enums: Record<string, Obj>): EnumListSource {
-    return { objects, enums, language: 'de' };
+function source(
+    objects: Record<string, Obj>,
+    enums: Record<string, Obj> = {},
+    language: ioBroker.Languages = 'de',
+): EnumListSource & { asked: string[] } {
+    const asked: string[] = [];
+    const states: Record<string, Obj> = {};
+    for (const [id, obj] of Object.entries(objects)) {
+        if (obj.type === 'state') {
+            states[id] = obj;
+        }
+    }
+    return {
+        objects: states,
+        enums,
+        language,
+        asked,
+        getObject: async (id: string): Promise<Obj | null> => {
+            asked.push(id);
+            return objects[id] ?? null;
+        },
+    };
 }
 
 describe('lib/pages/enum-list', () => {
@@ -81,7 +104,7 @@ describe('lib/pages/enum-list', () => {
             );
         });
 
-        it('creates one item per state from several rooms, a state in two rooms (also as device and state) once', () => {
+        it('creates one item per state from several rooms, a state in two rooms (also as device and state) once', async () => {
             const objects: Record<string, Obj> = {
                 'zigbee.0.d1': device('Fenster Bad'),
                 'zigbee.0.d1.battery': state('value.battery', 'number'),
@@ -97,7 +120,7 @@ describe('lib/pages/enum-list', () => {
                 // d2 again as device and its state directly
                 'enum.rooms.flur': room(['zigbee.0.d2', 'zigbee.0.d2.battery', 'zigbee.0.d3']),
             };
-            const hits = enumListHits(BATTERY, ['enum.rooms.bad', 'enum.rooms.flur'], source(objects, enums));
+            const hits = await enumListHits(BATTERY, ['enum.rooms.bad', 'enum.rooms.flur'], source(objects, enums));
             expect(hits.map(h => [h.id, h.name, h.lowbat])).to.deep.equal([
                 ['zigbee.0.d1.battery', 'Fenster Bad', false],
                 ['zigbee.0.d2.battery', 'Thermometer', false],
@@ -105,7 +128,25 @@ describe('lib/pages/enum-list', () => {
             ]);
         });
 
-        it('a device with charge level and low battery indicator only gets the charge level', () => {
+        it('two matching states of one device are two items with the name of the device', async () => {
+            const objects: Record<string, Obj> = {
+                'zigbee.0.d1': device('Sensor'),
+                'zigbee.0.d1.temperature': state('value.temperature', 'number'),
+                'zigbee.0.d1.temperature2': state('value.temperature', 'number'),
+            };
+            const enums = { 'enum.rooms.a': room(['zigbee.0.d1']) };
+            const hits = await enumListHits(
+                { kind: 'number', roles: ['value.temperature'] },
+                ['enum.rooms.a'],
+                source(objects, enums),
+            );
+            expect(hits.map(h => [h.id, h.name])).to.deep.equal([
+                ['zigbee.0.d1.temperature', 'Sensor'],
+                ['zigbee.0.d1.temperature2', 'Sensor'],
+            ]);
+        });
+
+        it('a device with charge level and low battery indicator only gets the charge level', async () => {
             const objects: Record<string, Obj> = {
                 'zigbee.0.d1': device('Sensor'),
                 'zigbee.0.d1.battery': state('value.battery', 'number'),
@@ -114,29 +155,49 @@ describe('lib/pages/enum-list', () => {
                 'zigbee.0.d2.lowbat': state('indicator.maintenance.lowbat', 'boolean'),
             };
             const enums = { 'enum.rooms.a': room(['zigbee.0.d1', 'zigbee.0.d2']) };
-            const hits = enumListHits(BATTERY, ['enum.rooms.a'], source(objects, enums));
+            const hits = await enumListHits(BATTERY, ['enum.rooms.a'], source(objects, enums));
             expect(hits.map(h => h.id)).to.deep.equal(['zigbee.0.d1.battery', 'zigbee.0.d2.lowbat']);
         });
 
-        it('takes the exact member id or below it: …Akku does not take …Akku2', () => {
+        it('takes the exact member id or below it: …Akku does not take …Akku2', async () => {
             const objects: Record<string, Obj> = {
                 'alias.0.Garten': other('folder', 'Garten'),
                 'alias.0.Garten.Akku': state('value.battery', 'number', 'Akku'),
                 'alias.0.Garten.Akku2': state('value.battery', 'number', 'Akku2'),
             };
             const enums = { 'enum.rooms.garten': room(['alias.0.Garten.Akku']) };
-            const hits = enumListHits(BATTERY, ['enum.rooms.garten'], source(objects, enums));
+            const hits = await enumListHits(BATTERY, ['enum.rooms.garten'], source(objects, enums));
             expect(hits.map(h => h.id)).to.deep.equal(['alias.0.Garten.Akku']);
-            // the item of the state has the exact id as dpInit
-            const item = enumListItemOf(hits[0], BATTERY, 0, undefined);
-            expect(item.dpInit).to.be.instanceOf(RegExp);
-            const re = exactIdRegExp('alias.0.Garten.Akku');
-            expect(re.test('alias.0.Garten.Akku')).to.equal(true);
-            expect(re.test('alias.0.Garten.Akku2')).to.equal(false);
-            expect(re.test('alias.0.GartenXAkku')).to.equal(false);
+            // the item takes exactly this state, no search by pattern
+            const data = JSON.parse(JSON.stringify(enumListItemOf(hits[0], BATTERY, 0, undefined).data));
+            expect(data.entity1.value.dp).to.equal('alias.0.Garten.Akku');
         });
 
-        it('number / boolean: the chosen roles of the type, a member without such state gets no item', () => {
+        it('path filter: only states whose id matches the pattern, * for any characters', async () => {
+            const objects: Record<string, Obj> = {
+                'zigbee.0.d1': device('Gerät'),
+                'zigbee.0.d1.battery': state('value.battery', 'number'),
+                'alias.0.Bad.Sensor': other('channel', 'Sensor Bad'),
+                'alias.0.Bad.Sensor.BATTERY': state('value.battery', 'number'),
+            };
+            const enums = { 'enum.rooms.bad': room(['zigbee.0.d1', 'alias.0.Bad.Sensor']) };
+            const all = await enumListHits(BATTERY, ['enum.rooms.bad'], source(objects, enums));
+            expect(all.map(h => h.id)).to.deep.equal(['zigbee.0.d1.battery', 'alias.0.Bad.Sensor.BATTERY']);
+            const aliases = await enumListHits(
+                { kind: 'battery', pathFilter: 'alias.0.*' },
+                ['enum.rooms.bad'],
+                source(objects, enums),
+            );
+            expect(aliases.map(h => h.id)).to.deep.equal(['alias.0.Bad.Sensor.BATTERY']);
+            const match = enumListPathMatcher('alias.0.*.BATTERY');
+            expect(match('alias.0.Bad.Sensor.BATTERY')).to.equal(true);
+            expect(match('alias.0.Bad.Sensor.BATTERY2')).to.equal(false);
+            expect(match('xalias.0.a.BATTERY')).to.equal(false);
+            expect(enumListPathMatcher('')('anything')).to.equal(true);
+            expect(enumListPathMatcher(undefined)('anything')).to.equal(true);
+        });
+
+        it('number / boolean: the chosen roles of the type, a member without such state gets no item', async () => {
             const objects: Record<string, Obj> = {
                 'hm-rpc.0.A': device('Heizung'),
                 'hm-rpc.0.A.1.TEMP': state('value.temperature', 'number'),
@@ -148,113 +209,123 @@ describe('lib/pages/enum-list', () => {
             const enums = { 'enum.rooms.a': room(['hm-rpc.0.A', 'hm-rpc.0.B']) };
             const src = source(objects, enums);
             expect(
-                enumListHits({ kind: 'number', roles: ['value.temperature'] }, ['enum.rooms.a'], src).map(h => h.id),
-            ).to.deep.equal(['hm-rpc.0.A.1.TEMP']);
-            expect(
-                enumListHits({ kind: 'boolean', roles: ['sensor.window', 'switch'] }, ['enum.rooms.a'], src).map(
+                (await enumListHits({ kind: 'number', roles: ['value.temperature'] }, ['enum.rooms.a'], src)).map(
                     h => h.id,
                 ),
+            ).to.deep.equal(['hm-rpc.0.A.1.TEMP']);
+            expect(
+                (
+                    await enumListHits({ kind: 'boolean', roles: ['sensor.window', 'switch'] }, ['enum.rooms.a'], src)
+                ).map(h => h.id),
             ).to.deep.equal(['hm-rpc.0.A.1.WINDOW', 'hm-rpc.0.B.1.STATE']);
             // a role of the other type does not count
             expect(
-                enumListHits({ kind: 'boolean', roles: ['value.temperature'] }, ['enum.rooms.a'], src),
+                await enumListHits({ kind: 'boolean', roles: ['value.temperature'] }, ['enum.rooms.a'], src),
             ).to.deep.equal([]);
         });
     });
 
     describe('name of the device', () => {
-        it('adapter with deviceLevel, member below the device: the object of the first deviceLevel parts', () => {
+        it('adapter with deviceLevel, member below the device: the object of the first deviceLevel parts', async () => {
             const objects: Record<string, Obj> = {
                 'shelly.0.shellyht#1#1': device('H&T Bad'),
                 'shelly.0.shellyht#1#1.sensor': other('channel', 'Sensor'),
             };
             // shelly: deviceLevel 3
             expect(
-                enumListDeviceOf('shelly.0.shellyht#1#1.sensor.battery', 'shelly.0.shellyht#1#1.sensor.battery', {
-                    objects,
-                    enums: {},
-                    language: 'de',
-                }),
+                await enumListDeviceOf(
+                    'shelly.0.shellyht#1#1.sensor.battery',
+                    'shelly.0.shellyht#1#1.sensor.battery',
+                    source(objects),
+                ),
             ).to.deep.equal({ id: 'shelly.0.shellyht#1#1', name: 'H&T Bad' });
         });
 
-        it('adapter with deviceLevel, member is the device or lies above it: the member', () => {
+        it('adapter with deviceLevel, member is the device or lies above it: the member', async () => {
             const objects: Record<string, Obj> = {
                 'hmip.0.devices.X': device('Thermostat'),
                 'hmip.0.devices': other('folder', 'Geräte'),
             };
-            const src = { objects, enums: {}, language: 'de' as const };
+            const src = source(objects);
             // hmip: deviceLevel 4
-            expect(enumListDeviceOf('hmip.0.devices.X', 'hmip.0.devices.X.channels.0.lowBat', src)).to.deep.equal({
-                id: 'hmip.0.devices.X',
-                name: 'Thermostat',
-            });
-            expect(enumListDeviceOf('hmip.0.devices', 'hmip.0.devices.X.channels.0.lowBat', src)).to.deep.equal({
+            expect(await enumListDeviceOf('hmip.0.devices.X', 'hmip.0.devices.X.channels.0.lowBat', src)).to.deep.equal(
+                {
+                    id: 'hmip.0.devices.X',
+                    name: 'Thermostat',
+                },
+            );
+            expect(await enumListDeviceOf('hmip.0.devices', 'hmip.0.devices.X.channels.0.lowBat', src)).to.deep.equal({
                 id: 'hmip.0.devices',
                 name: 'Geräte',
             });
         });
 
-        it('a member that is a device: its name, translated', () => {
+        it('a member that is a device: its name, translated', async () => {
             const objects: Record<string, Obj> = {
                 'zigbee.0.abc': device({ en: 'Window', de: 'Fenster' }),
             };
+            expect(await enumListDeviceOf('zigbee.0.abc', 'zigbee.0.abc.battery', source(objects))).to.deep.equal({
+                id: 'zigbee.0.abc',
+                name: 'Fenster',
+            });
             expect(
-                enumListDeviceOf('zigbee.0.abc', 'zigbee.0.abc.battery', { objects, enums: {}, language: 'de' }),
-            ).to.deep.equal({ id: 'zigbee.0.abc', name: 'Fenster' });
-            expect(
-                enumListDeviceOf('zigbee.0.abc', 'zigbee.0.abc.battery', { objects, enums: {}, language: 'fr' }).name,
+                (await enumListDeviceOf('zigbee.0.abc', 'zigbee.0.abc.battery', source(objects, {}, 'fr'))).name,
             ).to.equal('Window');
         });
 
-        it('without deviceLevel: upwards the first device, else the nearest channel / folder', () => {
+        it('without deviceLevel: upwards the first device, else the nearest channel / folder', async () => {
             const objects: Record<string, Obj> = {
                 'zigbee.0.dev': device('Bewegungsmelder'),
                 'zigbee.0.dev.info': other('channel', 'Info'),
                 'alias.0.Flur': other('folder', 'Flur'),
                 'alias.0.Flur.Sensor': other('channel', 'Flursensor'),
             };
-            const src = { objects, enums: {}, language: 'de' as const };
+            const src = source(objects);
             // member is the state itself: upwards over the channel to the device
-            expect(enumListDeviceOf('zigbee.0.dev.info.battery', 'zigbee.0.dev.info.battery', src)).to.deep.equal({
-                id: 'zigbee.0.dev',
-                name: 'Bewegungsmelder',
-            });
+            expect(await enumListDeviceOf('zigbee.0.dev.info.battery', 'zigbee.0.dev.info.battery', src)).to.deep.equal(
+                { id: 'zigbee.0.dev', name: 'Bewegungsmelder' },
+            );
             // no device: the nearest channel
-            expect(enumListDeviceOf('alias.0.Flur.Sensor.BATTERY', 'alias.0.Flur.Sensor.BATTERY', src)).to.deep.equal({
-                id: 'alias.0.Flur.Sensor',
-                name: 'Flursensor',
-            });
+            expect(
+                await enumListDeviceOf('alias.0.Flur.Sensor.BATTERY', 'alias.0.Flur.Sensor.BATTERY', src),
+            ).to.deep.equal({ id: 'alias.0.Flur.Sensor', name: 'Flursensor' });
         });
 
-        it('never the instance and never meta: then the member', () => {
+        it('never the instance and never meta: then the member', async () => {
             const objects: Record<string, Obj> = {
                 'foo.0': other('instance', 'Instanz'),
                 'foo.0.meta': other('meta', 'Meta'),
                 'foo.0.meta.battery': state('value.battery', 'number', 'Akku Foo'),
             };
-            const src = { objects, enums: {}, language: 'de' as const };
-            expect(enumListDeviceOf('foo.0.meta.battery', 'foo.0.meta.battery', src)).to.deep.equal({
+            const src = source(objects);
+            expect(await enumListDeviceOf('foo.0.meta.battery', 'foo.0.meta.battery', src)).to.deep.equal({
                 id: 'foo.0.meta.battery',
                 name: 'Akku Foo',
             });
             // a state right below the instance: the member, not `foo.0`
             objects['foo.0.battery'] = state('value.battery', 'number', 'Akku direkt');
-            expect(enumListDeviceOf('foo.0.battery', 'foo.0.battery', src).id).to.equal('foo.0.battery');
+            expect((await enumListDeviceOf('foo.0.battery', 'foo.0.battery', src)).id).to.equal('foo.0.battery');
+            expect(src.asked).to.not.include('foo.0');
         });
 
-        it('a device below a member that lies above it: the member', () => {
+        it('a device below a member that lies above it: the member', async () => {
             const objects: Record<string, Obj> = {
                 'zigbee.0.group': other('folder', 'Gruppe'),
                 'zigbee.0.group.dev': device('Gerät'),
             };
             expect(
-                enumListDeviceOf('zigbee.0.group', 'zigbee.0.group.dev.battery', {
-                    objects,
-                    enums: {},
-                    language: 'de',
-                }),
+                await enumListDeviceOf('zigbee.0.group', 'zigbee.0.group.dev.battery', source(objects)),
             ).to.deep.equal({ id: 'zigbee.0.group', name: 'Gruppe' });
+        });
+
+        it('takes the objects one by one from the object cache, only the ones on the way up', async () => {
+            const objects: Record<string, Obj> = {
+                'zigbee.0.dev': device('Bewegungsmelder'),
+                'zigbee.0.other': device('Anderes'),
+            };
+            const src = source(objects);
+            await enumListDeviceOf('zigbee.0.dev.battery', 'zigbee.0.dev.battery', src);
+            expect(src.asked).to.deep.equal(['zigbee.0.dev.battery', 'zigbee.0.dev']);
         });
     });
 
@@ -279,8 +350,16 @@ describe('lib/pages/enum-list', () => {
             expect(data.text.true.constVal).to.equal('Bad');
             // no charging state
             expect(data.entity3).to.equal(undefined);
-            // found by the exact id, mode auto with the type of the state
-            expect(data.entity1.value).to.deep.include({ type: 'triggered', mode: 'auto', commonType: 'number' });
+        });
+
+        it('the data items carry the id of the state - no search (no mode auto, no dpInit)', () => {
+            const item = enumListItemOf(hit, BATTERY, 0, undefined);
+            expect(item.dpInit).to.equal('');
+            const data = JSON.parse(JSON.stringify(item.data));
+            for (const v of [data.entity1.value, data.entity2.value, data.icon.true.value, data.icon.false.value]) {
+                expect(v).to.include({ type: 'triggered', dp: 'zigbee.0.d1.battery' });
+                expect(v.mode).to.equal(undefined);
+            }
         });
 
         it('lowbat goes through the same logic as level 5 (true) / 100 (false)', () => {
@@ -296,18 +375,22 @@ describe('lib/pages/enum-list', () => {
             expect(read(ENUM_LIST_LOWBAT_ICON_READ, false)).to.equal('battery');
         });
 
-        it('number / boolean: icon fields of the list item, number with the value (unit of the state)', () => {
+        it('number: icon fields of the list item and the value; boolean: on / off as text', () => {
             const icon = { true: { value: { type: 'const' as const, constVal: 'thermometer' } } };
             const number = enumListItemOf(hit, { kind: 'number', roles: ['value.temperature'] }, 0, icon);
             expect(JSON.parse(JSON.stringify(number.data?.icon))).to.deep.equal(JSON.parse(JSON.stringify(icon)));
-            expect(JSON.parse(JSON.stringify(number.data)).entity2.value.commonType).to.equal('number');
-            const bool = enumListItemOf(
-                { ...hit, type: 'boolean' },
-                { kind: 'boolean', roles: ['sensor.window'] },
-                0,
-                icon,
+            const numberData = JSON.parse(JSON.stringify(number.data));
+            expect(numberData.entity2.value.dp).to.equal(hit.id);
+            expect(numberData.text1).to.equal(undefined);
+            const bool = JSON.parse(
+                JSON.stringify(
+                    enumListItemOf({ ...hit, type: 'boolean' }, { kind: 'boolean', roles: ['sensor.window'] }, 0, icon)
+                        .data,
+                ),
             );
-            expect(JSON.parse(JSON.stringify(bool.data)).entity2).to.equal(undefined);
+            expect(bool.entity2).to.equal(undefined);
+            expect(bool.text1.true.constVal).to.equal('on');
+            expect(bool.text1.false.constVal).to.equal('off');
         });
 
         it('a created item is no list item itself, the list item is one', () => {

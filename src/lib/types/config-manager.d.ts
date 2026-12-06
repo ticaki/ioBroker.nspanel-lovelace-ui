@@ -761,7 +761,7 @@ declare namespace ScriptConfig {
          */
         enums?: string[];
         /**
-         * list item of room enums (`EnumListConfig` of src/lib/types/enumList.ts): one read only item per found state of the members of
+         * list item of room enums (`EnumListConfig` of src/lib/types/enumList.ts): one read only item per matching state, named after its device, of the members of
          * {@link enums}, created at the start of the adapter; `id` stays empty. Icon, colors and colorScale of the
          * item apply to number / boolean lists.
          */
@@ -772,6 +772,8 @@ declare namespace ScriptConfig {
             minValue?: number;
             maxValue?: number;
             maxItems?: number;
+            /** only states whose id matches, `*` = any characters (e.g. `alias.0.*`), empty = all */
+            pathFilter?: string;
         };
         /** id of this item, unique in the instance: the screensaver can use it as the source of its timer (clockTimer.itemId) */
         itemId?: string;

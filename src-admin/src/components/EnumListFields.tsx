@@ -259,6 +259,19 @@ export class EnumListFields extends React.Component<EnumListFieldsProps, EnumLis
                     />
                 </Box>
                 {this.renderRoles()}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <TextField
+                        variant="standard"
+                        label={I18n.t('enumList_pathFilter')}
+                        value={value.pathFilter ?? ''}
+                        placeholder="alias.0.*"
+                        onChange={e => this.change({ pathFilter: e.target.value || undefined })}
+                        helperText={I18n.t('enumList_pathFilterHint')}
+                        sx={{ flex: 1 }}
+                        slotProps={{ inputLabel: { shrink: true } }}
+                    />
+                    <DocHelp topic="pageitems.enumListPath" />
+                </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                     {this.renderNumber(
                         'enumList_minValue',

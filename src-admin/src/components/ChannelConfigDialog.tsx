@@ -354,6 +354,11 @@ interface ChannelConfigDialogState {
     alexaTimer: AlexaTimerConfig | null;
     /** kind "list": rooms and list, null = no list item */
     enumList: EnumListAdminConfig | null;
+    /**
+     * the tab "special" was chosen on a navigation item of a page that only offers the Alexa timer: the tab shows why
+     * nothing can be chosen (a navigation cannot be a timer), the item stays a standard item
+     */
+    specialNavigationNotice: boolean;
     /** internal id of the item: kept as it is, the page editor gives a new item its id */
     itemId: string | undefined;
     /** stored tables: the screensaver of the panel may use this item as its source (circle) */
@@ -491,6 +496,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             useScreensaverTimer: false,
             alexaTimer: null,
             enumList: null,
+            specialNavigationNotice: false,
             itemId: undefined,
             timerSourceTables: { screensavers: [], pages: [] },
             minValueBrightness: undefined,
@@ -613,6 +619,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             useScreensaverTimer: data?.useScreensaverTimer === true,
             alexaTimer:
                 !isNative && isAlexaTimerConfig(data?.alexaTimer) ? copyAlexaTimerConfig(data.alexaTimer) : null,
+            specialNavigationNotice: false,
             enumList:
                 !isNative && isEnumListAdminConfig(data?.enumList)
                     ? { ...data.enumList, enums: [...data.enumList.enums] }
@@ -1935,6 +1942,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         if (value !== 'standard') {
             this.lastSpecialKind = value;
         }
+        if (this.state.specialNavigationNotice) {
+            this.setState({ specialNavigationNotice: false });
+        }
         const { stash, fields } = switchOption(
             this.kindStash,
             from,
@@ -2213,6 +2223,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             this.lastSpecialKind !== null && allowed.includes(this.lastSpecialKind) ? this.lastSpecialKind : allowed[0];
         if (target !== undefined) {
             this.handleKindChange(target);
+        } else {
+            // only the Alexa timer and a navigation item: show the tab with the reason
+            this.setState({ specialNavigationNotice: true });
         }
     }
 
@@ -2230,7 +2243,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             return null;
         }
         const kind = this.currentKind();
-        const special = kind !== 'standard';
+        const notice = kind === 'standard' && this.state.specialNavigationNotice;
+        const special = kind !== 'standard' || notice;
         const helpTopic =
             kind === 'alexaTimer'
                 ? 'pageitems.alexaTimer'
@@ -2244,7 +2258,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         value={special ? 'special' : 'standard'}
                         onChange={(_e, tab) => {
                             if (tab === 'standard') {
-                                this.handleKindChange('standard');
+                                if (notice) {
+                                    this.setState({ specialNavigationNotice: false });
+                                } else {
+                                    this.handleKindChange('standard');
+                                }
                             } else if (!special) {
                                 this.handleSpecialTab();
                             }
@@ -2261,7 +2279,15 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     </Tabs>
                     <DocHelp topic="pageitems.kind" />
                 </Box>
-                {special && (
+                {notice && (
+                    <Alert
+                        severity="info"
+                        data-kind="navigation-notice"
+                    >
+                        {I18n.t('channelConfigDialog_specialNavigationHint')}
+                    </Alert>
+                )}
+                {special && !notice && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <TextField
                             select
@@ -2798,7 +2824,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     sx={{ color: isTrue ? 'success.main' : 'error.main', fontWeight: 'bold' }}
                 >
                     {label}
-                    {isTrue && <DocHelp topic="pageitems.trueFalse" />}
+                    {isTrue && (
+                        <DocHelp
+                            topic={this.state.enumList !== null ? 'pageitems.enumListLook' : 'pageitems.trueFalse'}
+                        />
+                    )}
                 </Typography>
 
                 {/* Icon-Auswahl */}
@@ -3180,6 +3210,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                 {this.renderKindSwitch()}
                                 {this.renderEnumListFields(enumList)}
                             </Box>
+                        ) : this.state.specialNavigationNotice ? (
+                            <Box sx={panelBoxStyle}>{this.renderKindSwitch()}</Box>
                         ) : (
                             <Box sx={panelBoxStyle}>
                                 {this.renderKindSwitch()}

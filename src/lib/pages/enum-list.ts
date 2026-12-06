@@ -13,6 +13,7 @@ import {
     ENUM_LIST_LOWBAT_FALSE_VALUE,
     ENUM_LIST_LOWBAT_ROLES,
     ENUM_LIST_LOWBAT_TRUE_VALUE,
+    enumListPathMatcher,
     isEnumListConfig,
     type EnumListConfig,
     type EnumListSort,
@@ -33,14 +34,19 @@ export interface EnumListHit {
     name: string;
 }
 
-/** the objects of the adapter cache the list is built from */
+/** what the list is built from: the caches of the adapter */
 export interface EnumListSource {
-    /** all objects by id */
+    /** the states by id (the temporary database of the states controller: the search by role below the members) */
     objects: Record<string, ioBroker.Object | undefined>;
     /** the enums by id (at least the rooms) */
     enums: Record<string, ioBroker.Object | undefined>;
     /** language of the system: the names of the objects */
     language: ioBroker.Languages;
+    /**
+     * one object by id (StatesControler.getObjectAsync, cached per id): the members and the objects above a state
+     * (device, channel, folder) for the names - only the few that are needed
+     */
+    getObject: (id: string) => Promise<ioBroker.Object | null | undefined>;
 }
 
 /** an item of a list as the page gets it: the runtime item plus the number of its list on the page */
@@ -85,17 +91,18 @@ export function enumListMembers(enumIds: readonly string[], enums: EnumListSourc
 }
 
 /**
- * @param id id of an object
- * @param source the objects
+ * @param obj an object
+ * @param id its id
+ * @param language language of the system
  * @returns its translated name, else the last part of the id
  */
-function nameOfObject(id: string, source: EnumListSource): string {
-    const name = source.objects[id]?.common?.name;
+function nameOfObject(obj: ioBroker.Object | null | undefined, id: string, language: ioBroker.Languages): string {
+    const name = obj?.common?.name;
     let text = '';
     if (typeof name === 'string') {
         text = name;
     } else if (name && typeof name === 'object') {
-        text = name[source.language] ?? name.en ?? '';
+        text = name[language] ?? name.en ?? '';
     }
     return text || (id.split('.').pop() ?? id);
 }
@@ -114,38 +121,40 @@ function nameOfObject(id: string, source: EnumListSource): string {
  * @param source the objects
  * @returns id and name of the device
  */
-export function enumListDeviceOf(
+export async function enumListDeviceOf(
     memberId: string,
     stateId: string,
     source: EnumListSource,
-): { id: string; name: string } {
-    const member = { id: memberId, name: nameOfObject(memberId, source) };
+): Promise<{ id: string; name: string }> {
+    const memberObj = await source.getObject(memberId);
+    const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
+    const named = async (id: string): Promise<{ id: string; name: string }> => ({
+        id,
+        name: nameOfObject(await source.getObject(id), id, source.language),
+    });
     const deviceLevel = deviceDetailMaskOf(memberId).deviceLevel;
     if (deviceLevel !== undefined) {
         const parts = memberId.split('.');
-        if (parts.length > deviceLevel) {
-            const id = parts.slice(0, deviceLevel).join('.');
-            return { id, name: nameOfObject(id, source) };
-        }
-        return member;
+        return parts.length > deviceLevel ? named(parts.slice(0, deviceLevel).join('.')) : member;
     }
-    if (source.objects[memberId]?.type === 'device') {
+    if (memberObj?.type === 'device') {
         return member;
     }
     const parts = stateId.split('.');
-    let nearest: string | undefined;
+    let nearest: { id: string; name: string } | undefined;
     // at least 3 parts: `adapter.N` is the instance
     for (let n = parts.length - 1; n >= 3; n--) {
         const id = parts.slice(0, n).join('.');
-        const type = source.objects[id]?.type;
+        const obj = id === memberId ? memberObj : await source.getObject(id);
+        const type = obj?.type;
         if (type === 'device') {
-            return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(id, source) };
+            return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(obj, id, source.language) };
         }
         if (nearest === undefined && (type === 'channel' || type === 'folder')) {
-            nearest = id;
+            nearest = { id, name: nameOfObject(obj, id, source.language) };
         }
     }
-    return nearest !== undefined ? { id: nearest, name: nameOfObject(nearest, source) } : member;
+    return nearest ?? member;
 }
 
 /**
@@ -184,18 +193,20 @@ function listStateKind(
  * The states of a list: per member of the room enums the member itself or the states below it (the exact id or
  * `<member>.…` - `…Akku` does not take `…Akku2`) with the roles of the list. A state is taken once (the first member
  * it was found with counts). Battery list: a device with a charge level (`value.battery`) and a low battery
- * indicator only gets the charge level. A member without such a state gets no item.
+ * indicator only gets the charge level. A member without such a state gets no item. Every state is an item of its
+ * own - a device with two matching states gets two items with the same name. With a path filter only states whose id
+ * matches it count ({@link enumListPathMatcher}).
  *
  * @param config the list
  * @param enumIds the room enums
  * @param source the objects
  * @returns the states in the order of the members (and their ids below a member)
  */
-export function enumListHits(
+export async function enumListHits(
     config: EnumListConfig,
     enumIds: readonly string[],
     source: EnumListSource,
-): EnumListHit[] {
+): Promise<EnumListHit[]> {
     const members = enumListMembers(enumIds, source.enums);
     if (members.length === 0) {
         return [];
@@ -205,8 +216,9 @@ export function enumListHits(
     // states of the list, by the first member they lie in - one pass over the objects, a member is found by the
     // prefixes of the id
     const byMember: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[][] = members.map(() => []);
+    const pathMatches = enumListPathMatcher(config.pathFilter);
     for (const id of Object.keys(source.objects).sort()) {
-        const kind = listStateKind(source.objects[id], config);
+        const kind = pathMatches(id) ? listStateKind(source.objects[id], config) : undefined;
         if (!kind) {
             continue;
         }
@@ -223,25 +235,17 @@ export function enumListHits(
         }
     }
     const hits: EnumListHit[] = [];
-    members.forEach((member, index) => {
+    for (let index = 0; index < members.length; index++) {
         for (const state of byMember[index]) {
-            const device = enumListDeviceOf(member, state.id, source);
+            const device = await enumListDeviceOf(members[index], state.id, source);
             hits.push({ ...state, deviceId: device.id, name: device.name });
         }
-    });
+    }
     if (config.kind !== 'battery') {
         return hits;
     }
     const withLevel = new Set(hits.filter(h => !h.lowbat).map(h => h.deviceId));
     return hits.filter(h => !h.lowbat || !withLevel.has(h.deviceId));
-}
-
-/**
- * @param id a state id
- * @returns a regular expression that matches exactly this id
- */
-export function exactIdRegExp(id: string): RegExp {
-    return new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 }
 
 /** read script of the compare value of a low battery indicator: true = 5, false = 100, no value stays none */
@@ -259,9 +263,11 @@ export type EnumListIcon = NonNullable<NSPanel.PageItemTextDataItemsOptions['dat
  * - battery: icon by the charge level (`BATTERY_ICON_READ`, no charging icon), colors red … green over 10 … 50 like the
  *   template `text.battery`, the value with `%`; a low battery indicator is the level 5 (true) / 100 (false),
  * - number: the value with the unit of the state, icon and colors of the list item,
- * - boolean: icon and colors of the list item for true / false.
+ * - boolean: icon and colors of the list item for true / false, on cardEntities the state as text on the right
+ *   (`on` / `off`, translated - like the read only on/off rows of the detail page).
  *
- * The value is found by `getDataItemsFromAuto` with the exact id as `dpInit` (mode auto, type of the state).
+ * The state id is known from the object cache: the data items take it directly, the page does not search for it
+ * again (Page.init skips `getDataItemsFromAuto` for the items of a list).
  *
  * @param hit the state
  * @param config the list
@@ -278,13 +284,11 @@ export function enumListItemOf(
     filter?: NSPanel.PageItemDataItemsOptions['filter'],
 ): NSPanel.PageItemDataItemsOptions & EnumListGroupMark {
     const value = (read?: string): NSPanel.DataItemsOptions =>
-        read
-            ? { type: 'triggered', mode: 'auto', dp: '', commonType: hit.type, read }
-            : { type: 'triggered', mode: 'auto', dp: '', commonType: hit.type };
+        read ? { type: 'triggered', dp: hit.id, read } : { type: 'triggered', dp: hit.id };
     const name: NSPanel.DataItemsOptions = { type: 'const', constVal: hit.name };
     const base = {
         type: 'text' as const,
-        dpInit: exactIdRegExp(hit.id),
+        dpInit: '',
         listGroup: group,
         list: config,
         ...(filter !== undefined ? { filter } : {}),
@@ -313,7 +317,14 @@ export function enumListItemOf(
         data: {
             icon: icon ? structuredClone(icon) : undefined,
             entity1: { value: value() },
-            ...(config.kind === 'number' ? { entity2: { value: value() } } : {}),
+            ...(config.kind === 'number'
+                ? { entity2: { value: value() } }
+                : {
+                      text1: {
+                          true: { type: 'const', constVal: 'on' },
+                          false: { type: 'const', constVal: 'off' },
+                      },
+                  }),
             text: { true: name, false: name },
         },
     };

@@ -29,7 +29,6 @@ __export(enum_list_exports, {
   enumListRanks: () => enumListRanks,
   enumListShows: () => enumListShows,
   enumListSortOf: () => enumListSortOf,
-  exactIdRegExp: () => exactIdRegExp,
   placeEnumListGroups: () => placeEnumListGroups
 });
 module.exports = __toCommonJS(enum_list_exports);
@@ -59,45 +58,46 @@ function enumListMembers(enumIds, enums) {
   }
   return out;
 }
-function nameOfObject(id, source) {
-  var _a, _b, _c, _d, _e;
-  const name = (_b = (_a = source.objects[id]) == null ? void 0 : _a.common) == null ? void 0 : _b.name;
+function nameOfObject(obj, id, language) {
+  var _a, _b, _c, _d;
+  const name = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.name;
   let text = "";
   if (typeof name === "string") {
     text = name;
   } else if (name && typeof name === "object") {
-    text = (_d = (_c = name[source.language]) != null ? _c : name.en) != null ? _d : "";
+    text = (_c = (_b = name[language]) != null ? _b : name.en) != null ? _c : "";
   }
-  return text || ((_e = id.split(".").pop()) != null ? _e : id);
+  return text || ((_d = id.split(".").pop()) != null ? _d : id);
 }
-function enumListDeviceOf(memberId, stateId, source) {
-  var _a, _b;
-  const member = { id: memberId, name: nameOfObject(memberId, source) };
+async function enumListDeviceOf(memberId, stateId, source) {
+  const memberObj = await source.getObject(memberId);
+  const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
+  const named = async (id) => ({
+    id,
+    name: nameOfObject(await source.getObject(id), id, source.language)
+  });
   const deviceLevel = (0, import_deviceDetails.deviceDetailMaskOf)(memberId).deviceLevel;
   if (deviceLevel !== void 0) {
     const parts2 = memberId.split(".");
-    if (parts2.length > deviceLevel) {
-      const id = parts2.slice(0, deviceLevel).join(".");
-      return { id, name: nameOfObject(id, source) };
-    }
-    return member;
+    return parts2.length > deviceLevel ? named(parts2.slice(0, deviceLevel).join(".")) : member;
   }
-  if (((_a = source.objects[memberId]) == null ? void 0 : _a.type) === "device") {
+  if ((memberObj == null ? void 0 : memberObj.type) === "device") {
     return member;
   }
   const parts = stateId.split(".");
   let nearest;
   for (let n = parts.length - 1; n >= 3; n--) {
     const id = parts.slice(0, n).join(".");
-    const type = (_b = source.objects[id]) == null ? void 0 : _b.type;
+    const obj = id === memberId ? memberObj : await source.getObject(id);
+    const type = obj == null ? void 0 : obj.type;
     if (type === "device") {
-      return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(id, source) };
+      return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(obj, id, source.language) };
     }
     if (nearest === void 0 && (type === "channel" || type === "folder")) {
-      nearest = id;
+      nearest = { id, name: nameOfObject(obj, id, source.language) };
     }
   }
-  return nearest !== void 0 ? { id: nearest, name: nameOfObject(nearest, source) } : member;
+  return nearest != null ? nearest : member;
 }
 function listStateKind(obj, config) {
   var _a, _b;
@@ -120,7 +120,7 @@ function listStateKind(obj, config) {
       return type === config.kind && ((_b = config.roles) != null ? _b : []).includes(role) ? { type: config.kind, lowbat: false } : void 0;
   }
 }
-function enumListHits(config, enumIds, source) {
+async function enumListHits(config, enumIds, source) {
   const members = enumListMembers(enumIds, source.enums);
   if (members.length === 0) {
     return [];
@@ -128,8 +128,9 @@ function enumListHits(config, enumIds, source) {
   const memberIndex = /* @__PURE__ */ new Map();
   members.forEach((m, i) => memberIndex.set(m, i));
   const byMember = members.map(() => []);
+  const pathMatches = (0, import_enumList.enumListPathMatcher)(config.pathFilter);
   for (const id of Object.keys(source.objects).sort()) {
-    const kind = listStateKind(source.objects[id], config);
+    const kind = pathMatches(id) ? listStateKind(source.objects[id], config) : void 0;
     if (!kind) {
       continue;
     }
@@ -146,30 +147,27 @@ function enumListHits(config, enumIds, source) {
     }
   }
   const hits = [];
-  members.forEach((member, index) => {
+  for (let index = 0; index < members.length; index++) {
     for (const state of byMember[index]) {
-      const device = enumListDeviceOf(member, state.id, source);
+      const device = await enumListDeviceOf(members[index], state.id, source);
       hits.push({ ...state, deviceId: device.id, name: device.name });
     }
-  });
+  }
   if (config.kind !== "battery") {
     return hits;
   }
   const withLevel = new Set(hits.filter((h) => !h.lowbat).map((h) => h.deviceId));
   return hits.filter((h) => !h.lowbat || !withLevel.has(h.deviceId));
 }
-function exactIdRegExp(id) {
-  return new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
-}
 const ENUM_LIST_LOWBAT_READ = `return val == null ? null : val ? ${import_enumList.ENUM_LIST_LOWBAT_TRUE_VALUE} : ${import_enumList.ENUM_LIST_LOWBAT_FALSE_VALUE};`;
 const ENUM_LIST_LOWBAT_ICON_READ = `val = val == null ? val : val ? ${import_enumList.ENUM_LIST_LOWBAT_TRUE_VALUE} : ${import_enumList.ENUM_LIST_LOWBAT_FALSE_VALUE};
 ${import_text.BATTERY_ICON_READ}`;
 function enumListItemOf(hit, config, group, icon, filter) {
-  const value = (read) => read ? { type: "triggered", mode: "auto", dp: "", commonType: hit.type, read } : { type: "triggered", mode: "auto", dp: "", commonType: hit.type };
+  const value = (read) => read ? { type: "triggered", dp: hit.id, read } : { type: "triggered", dp: hit.id };
   const name = { type: "const", constVal: hit.name };
   const base = {
     type: "text",
-    dpInit: exactIdRegExp(hit.id),
+    dpInit: "",
     listGroup: group,
     list: config,
     ...filter !== void 0 ? { filter } : {}
@@ -198,7 +196,12 @@ function enumListItemOf(hit, config, group, icon, filter) {
     data: {
       icon: icon ? structuredClone(icon) : void 0,
       entity1: { value: value() },
-      ...config.kind === "number" ? { entity2: { value: value() } } : {},
+      ...config.kind === "number" ? { entity2: { value: value() } } : {
+        text1: {
+          true: { type: "const", constVal: "on" },
+          false: { type: "const", constVal: "off" }
+        }
+      },
       text: { true: name, false: name }
     }
   };
@@ -264,7 +267,6 @@ function placeEnumListGroups(items, groupOf, arranged) {
   enumListRanks,
   enumListShows,
   enumListSortOf,
-  exactIdRegExp,
   placeEnumListGroups
 });
 //# sourceMappingURL=enum-list.js.map

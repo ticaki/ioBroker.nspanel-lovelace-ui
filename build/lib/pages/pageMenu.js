@@ -52,10 +52,12 @@ class PageMenu extends import_Page.Page {
   nextArrow = false;
   tempItems;
   /**
-   * Rank of every item of a list of room enums (src/lib/pages/enum-list.ts) in its list: taken when the page is
-   * shown (the first getOptions after onVisibilityChange(true)), not changed by later values - undefined = take it
+   * The shown items of the lists of room enums (src/lib/pages/enum-list.ts) with their place in their list: filtered
+   * by min / max, sorted and limited to maxItems when the page is shown (the first getOptions after
+   * onVisibilityChange(true)) - later values change neither which items are shown nor their order (the values
+   * themselves are updated); undefined = take it
    */
-  enumListRanks;
+  enumListShown;
   /**
    * The page is on the display. Closing a popup wakes the page below it and shows it again without hiding it first
    * (`setVisibility(true)` on a visible page) - the scroll position stays then, only a page that was hidden starts
@@ -308,58 +310,54 @@ class PageMenu extends import_Page.Page {
     return await value.getNumber();
   }
   /**
-   * Lists of room enums: per list only the items within min / max, in the order of the ranks taken when the page
-   * was shown, at most maxItems - on the places of the list, the other items stay (src/lib/pages/enum-list.ts).
+   * Lists of room enums: per list the items within min / max, sorted, at most maxItems - taken when the page is
+   * shown and kept while it is open; on the places of the list, the other items stay (src/lib/pages/enum-list.ts).
    *
    * @param items the items after enabled / filterType
    * @returns the items
    */
   async arrangeEnumLists(items) {
     var _a, _b, _c;
-    const groups = /* @__PURE__ */ new Map();
-    for (const item of items) {
-      const g = PageMenu.enumListGroupOf(item);
-      if (g) {
-        const entry = (_a = groups.get(g.group)) != null ? _a : { list: g.list, items: [] };
-        entry.items.push(item);
-        groups.set(g.group, entry);
-      }
-    }
-    if (groups.size === 0) {
+    if (!items.some((item) => PageMenu.enumListGroupOf(item) !== void 0)) {
       return items;
     }
-    if (!this.enumListRanks) {
-      const ranks2 = /* @__PURE__ */ new Map();
+    if (!this.enumListShown) {
+      const shown2 = /* @__PURE__ */ new Map();
       const all = /* @__PURE__ */ new Map();
-      for (const item of (_b = this.pageItems) != null ? _b : []) {
+      for (const item of (_a = this.pageItems) != null ? _a : []) {
         const g = PageMenu.enumListGroupOf(item);
         if (item && g) {
-          const entry = (_c = all.get(g.group)) != null ? _c : { list: g.list, items: [] };
+          const entry = (_b = all.get(g.group)) != null ? _b : { list: g.list, items: [] };
           entry.items.push(item);
           all.set(g.group, entry);
         }
       }
       for (const { list, items: groupItems } of all.values()) {
         const values = await Promise.all(groupItems.map((i) => PageMenu.enumListValueOf(i, list)));
-        const r = (0, import_enum_list.enumListRanks)(values, (0, import_enum_list.enumListSortOf)(list));
-        groupItems.forEach((i, index) => ranks2.set(i, r[index]));
+        const ranks = (0, import_enum_list.enumListRanks)(values, (0, import_enum_list.enumListSortOf)(list));
+        const arranged2 = (0, import_enum_list.arrangeEnumListGroup)(
+          groupItems.map((item, index) => ({ item, value: values[index], rank: ranks[index] })),
+          list
+        );
+        arranged2.forEach((item, place) => shown2.set(item, place));
       }
-      this.enumListRanks = ranks2;
+      this.enumListShown = shown2;
     }
-    const ranks = this.enumListRanks;
+    const shown = this.enumListShown;
     const arranged = /* @__PURE__ */ new Map();
-    for (const [group, { list, items: groupItems }] of groups) {
-      const entries = await Promise.all(
-        groupItems.map(async (item, index) => {
-          var _a2;
-          return {
-            item,
-            value: await PageMenu.enumListValueOf(item, list),
-            rank: (_a2 = item && ranks.get(item)) != null ? _a2 : Number.MAX_SAFE_INTEGER - groupItems.length + index
-          };
-        })
-      );
-      arranged.set(group, (0, import_enum_list.arrangeEnumListGroup)(entries, list));
+    for (const item of items) {
+      const g = PageMenu.enumListGroupOf(item);
+      if (item && g && shown.has(item)) {
+        const list = (_c = arranged.get(g.group)) != null ? _c : [];
+        list.push(item);
+        arranged.set(g.group, list);
+      }
+    }
+    for (const list of arranged.values()) {
+      list.sort((a, b) => {
+        var _a2, _b2;
+        return (a ? (_a2 = shown.get(a)) != null ? _a2 : 0 : 0) - (b ? (_b2 = shown.get(b)) != null ? _b2 : 0 : 0);
+      });
     }
     return (0, import_enum_list.placeEnumListGroups)(items, (item) => {
       var _a2;
@@ -368,7 +366,7 @@ class PageMenu extends import_Page.Page {
   }
   async onVisibilityChange(val) {
     var _a;
-    this.enumListRanks = void 0;
+    this.enumListShown = void 0;
     if (val) {
       if (this.directParentPage) {
         const dp = this.directParentPage.getdpInitForChild();

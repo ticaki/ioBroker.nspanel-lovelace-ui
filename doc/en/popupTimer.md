@@ -241,7 +241,7 @@ Requirement: the alexa2 adapter is running, and in its instance the option **Aut
 
 ### Creating it in the admin
 
-At the top of the [Pageitem Configuration](PageConfig-Dialoge#kind-of-item-standard-or-special) there are the tabs **Standard** and **Special**; under **Special**, **Kind of item** chooses the **Alexa timer**. The kind exists on all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). If **Is a navigation** is ticked in the tab **Standard**, **Special** does not switch to **Alexa timer** – a navigation cannot be a timer.
+At the top of the [Pageitem Configuration](PageConfig-Dialoge#kind-of-item-standard-or-special) there are the tabs **Standard** and **Special**; under **Special**, **Kind of item** chooses the **Alexa timer**. The kind exists on all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). If **Is a navigation** is ticked in the tab **Standard**, **Special** does not pick the **Alexa timer** by itself – a navigation cannot be a timer. On pages that only offer the Alexa timer (cardSchedule, cardThermo2, cardMedia), **Special** then only shows a hint; untick **Is a navigation** first. See [Kind of item](PageConfig-Dialoge#kind-of-item-standard-or-special).
 
 With **Alexa timer** the dialog shows these fields:
 

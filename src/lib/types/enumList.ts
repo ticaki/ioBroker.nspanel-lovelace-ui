@@ -42,6 +42,11 @@ export interface EnumListConfig {
     maxValue?: number;
     /** at most this many items (after filter and sort), undefined = all */
     maxItems?: number;
+    /**
+     * only states whose id matches this pattern, `*` = any characters (e.g. `alias.0.*`), undefined / '' = all -
+     * {@link enumListPathMatcher}
+     */
+    pathFilter?: string;
 }
 
 /** the list item of the admin (AdminPageItemConfig.enumList): the rooms and the list configuration */
@@ -81,7 +86,8 @@ export function isEnumListConfig(value: unknown): value is EnumListConfig {
         (v.sort === undefined || v.sort === 'asc' || v.sort === 'desc') &&
         isOptionalFiniteNumber(v.minValue) &&
         isOptionalFiniteNumber(v.maxValue) &&
-        isOptionalFiniteNumber(v.maxItems)
+        isOptionalFiniteNumber(v.maxItems) &&
+        (v.pathFilter === undefined || typeof v.pathFilter === 'string')
     );
 }
 
@@ -119,7 +125,32 @@ export function copyEnumListConfig(config: EnumListConfig): EnumListConfig {
     if (config.maxItems !== undefined && Number.isFinite(config.maxItems) && config.maxItems >= 1) {
         out.maxItems = Math.floor(config.maxItems);
     }
+    const pathFilter = config.pathFilter?.trim();
+    if (pathFilter) {
+        out.pathFilter = pathFilter;
+    }
     return out;
+}
+
+/**
+ * The path filter of a list as test of a state id: the whole id has to match the pattern, `*` stands for any
+ * characters (also none and dots), everything else is taken literally.
+ *
+ * @param pattern the pattern, undefined / '' = every id
+ * @returns the test
+ */
+export function enumListPathMatcher(pattern: string | undefined): (id: string) => boolean {
+    const p = pattern?.trim();
+    if (!p) {
+        return (): boolean => true;
+    }
+    const re = new RegExp(
+        `^${p
+            .split('*')
+            .map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+            .join('.*')}$`,
+    );
+    return (id: string): boolean => re.test(id);
 }
 
 /**

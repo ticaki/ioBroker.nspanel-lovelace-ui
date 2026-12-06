@@ -26,6 +26,7 @@ __export(enumList_exports, {
   ENUM_LIST_LOWBAT_TRUE_VALUE: () => ENUM_LIST_LOWBAT_TRUE_VALUE,
   SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND: () => SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND,
   copyEnumListConfig: () => copyEnumListConfig,
+  enumListPathMatcher: () => enumListPathMatcher,
   isEnumListAdminConfig: () => isEnumListAdminConfig,
   isEnumListComplete: () => isEnumListComplete,
   isEnumListConfig: () => isEnumListConfig,
@@ -56,12 +57,13 @@ function isEnumListConfig(value) {
     return false;
   }
   const v = { ...value };
-  return isEnumListKind(v.kind) && (v.roles === void 0 || isStringArray(v.roles)) && (v.sort === void 0 || v.sort === "asc" || v.sort === "desc") && isOptionalFiniteNumber(v.minValue) && isOptionalFiniteNumber(v.maxValue) && isOptionalFiniteNumber(v.maxItems);
+  return isEnumListKind(v.kind) && (v.roles === void 0 || isStringArray(v.roles)) && (v.sort === void 0 || v.sort === "asc" || v.sort === "desc") && isOptionalFiniteNumber(v.minValue) && isOptionalFiniteNumber(v.maxValue) && isOptionalFiniteNumber(v.maxItems) && (v.pathFilter === void 0 || typeof v.pathFilter === "string");
 }
 function isEnumListAdminConfig(value) {
   return isEnumListConfig(value) && "enums" in value && isStringArray(value.enums);
 }
 function copyEnumListConfig(config) {
+  var _a;
   const out = { kind: config.kind };
   if (config.kind !== "battery") {
     if (config.roles && config.roles.length > 0) {
@@ -80,7 +82,21 @@ function copyEnumListConfig(config) {
   if (config.maxItems !== void 0 && Number.isFinite(config.maxItems) && config.maxItems >= 1) {
     out.maxItems = Math.floor(config.maxItems);
   }
+  const pathFilter = (_a = config.pathFilter) == null ? void 0 : _a.trim();
+  if (pathFilter) {
+    out.pathFilter = pathFilter;
+  }
   return out;
+}
+function enumListPathMatcher(pattern) {
+  const p = pattern == null ? void 0 : pattern.trim();
+  if (!p) {
+    return () => true;
+  }
+  const re = new RegExp(
+    `^${p.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`
+  );
+  return (id) => re.test(id);
 }
 function isEnumListComplete(config) {
   return !!config && config.enums.length > 0 && (config.kind === "battery" || config.roles !== void 0 && config.roles.length > 0);
@@ -105,6 +121,7 @@ function isEnumListOptionsInfo(value) {
   ENUM_LIST_LOWBAT_TRUE_VALUE,
   SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND,
   copyEnumListConfig,
+  enumListPathMatcher,
   isEnumListAdminConfig,
   isEnumListComplete,
   isEnumListConfig,

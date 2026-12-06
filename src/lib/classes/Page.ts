@@ -9,7 +9,7 @@ import type { PageInterface, PageItemInterface } from './PageInterface';
 import { Icons } from '../const/icon_mapping';
 import { Color, type RGB } from '../const/Color';
 import type { NSPanel } from '../types/NSPanel';
-import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon } from '../pages/enum-list';
+import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -112,6 +112,12 @@ export class Page extends BaseClassPage {
                 if (options === undefined) {
                     continue;
                 }
+                if ('listGroup' in options && options.listGroup !== undefined) {
+                    // an item of a list: its data items carry the id of its state from the object cache - no search,
+                    // neither dpInit nor enums of the page apply to it
+                    this.pageItemConfig[a] = structuredClone(options);
+                    continue;
+                }
 
                 // switch type text to button as indicator for cardThermo
                 if (options.type === 'text' && this && this.card === 'cardThermo') {
@@ -136,11 +142,9 @@ export class Page extends BaseClassPage {
                         options.dpInit = reg;
                     }
                 }
-                // search states for mode auto - an item of a list has the exact id of its state, neither dpInit nor
-                // enums of the page apply to it
-                const listItem = 'listGroup' in options && options.listGroup !== undefined;
-                const dpInit = (listItem ? options.dpInit : this.dpInit ? this.dpInit : options.dpInit) ?? '';
-                const enums = listItem ? '' : this.enums ? this.enums : options.enums;
+                // search states for mode auto
+                const dpInit = (this.dpInit ? this.dpInit : options.dpInit) ?? '';
+                const enums = this.enums ? this.enums : options.enums;
                 if (!dpInit && !enums) {
                     //this.log.debug(`No dpInit or enums for pageItem ${a} in ${this.name}`);
                 }
@@ -173,9 +177,16 @@ export class Page extends BaseClassPage {
         if (!config || !config.some(item => enumListOf(item) !== undefined)) {
             return;
         }
-        const { data, enums, parents } = await this.basePanel.statesControler.getAllObjectsAndEnums(true);
-        // the states and the objects above them (names of the devices)
-        const source = { objects: { ...parents, ...data }, enums, language: this.library.getLocalLanguage() };
+        const statesControler = this.basePanel.statesControler;
+        // the states from the temporary database, single objects (members, devices above a state) from the object
+        // cache of the states controller
+        const { data, enums } = await statesControler.getAllObjectsAndEnums();
+        const source: EnumListSource = {
+            objects: data,
+            enums,
+            language: this.library.getLocalLanguage(),
+            getObject: (id: string) => statesControler.getObjectAsync(id),
+        };
         const out: (NSPanel.PageItemDataItemsOptions | undefined)[] = [];
         let group = 0;
         for (const item of config) {
@@ -188,7 +199,7 @@ export class Page extends BaseClassPage {
                 item.template === undefined && item.type === 'text' && item.data && 'icon' in item.data
                     ? item.data.icon
                     : undefined;
-            const hits = enumListHits(list.list, list.enums, source);
+            const hits = await enumListHits(list.list, list.enums, source);
             if (hits.length === 0) {
                 this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(', ') || 'no rooms'}`);
             }

@@ -27,13 +27,13 @@ Contents:
 
 This is the dialog behind every single slot of a card. It opens with a **click on the slot** in the editor — on a menu page one of the fields, on the thermostat page one of the slots around the set temperature, on the media player page one of the places in the lower bar. Clicking a free slot creates a new page item, clicking an occupied one opens the existing one.
 
-At the top, next to the title *Pageitem Configuration*, brackets tell you what you are dealing with: the **role** of the selected channel (`dimmer`, `socket` …), plus *(unknown role)* for a role the adapter does not know, otherwise *no channel selected* or *Object not found in ioBroker*.
+At the top, next to the title *Pageitem Configuration*, brackets tell you what you are dealing with: the **role** of the selected channel (`dimmer`, `socket` …), plus *(unknown role)* for a role the adapter does not know, otherwise *no channel selected* or *Object not found in ioBroker*. For the special kinds the brackets name the kind: *(Alexa timer)* or *(List)*.
 
 On the right of the title row sits the small **`{ }`** button — the way to the [raw data of the item](#2-raw-data-of-the-item). To its left are the two buttons for [exporting and importing](#exporting-and-importing-an-item) the item.
 
 ### What a page item should show: the three basic cases
 
-Two checkboxes at the head of the dialog decide which kind of element you get:
+Two checkboxes at the top of the tab **Standard** decide which kind of element you get:
 
 | Checkbox | Result |
 |---|---|
@@ -51,9 +51,11 @@ On pages with page items there are two tabs at the very top: **Standard** and **
 |---|---|---|
 | **Device with details** | cardGrid, cardGrid2, cardGrid3, cardEntities | The item shows any device from the object tree, a long press opens a detail page with its values or a device page of its own. Details under [Device with details and device page](deviceDetails). |
 | **Alexa timer** | all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia) | A timer that shows the timers of an Echo device – instead of the channel field there are **alexa2 instance** and **Echo device**, plus **Show** (**Timer** or **Alarm**, for an alarm also **Which alarm**), name, icons and colours. Details under [timer popup](popupTimer#7-alexa-timer-alexa2). On a media page with alexa2 there is also the toolbar item **Timer** for this, which follows the Echo the page currently controls, see [Media page – Timer (Alexa only)](cardMedia#timer-alexa-only). |
-| **List** | cardGrid, cardGrid2, cardGrid3, cardEntities | The chosen rooms become one read-only item per device found – e.g. a battery overview. Details under [List of rooms](enumList). |
+| **List** | cardGrid, cardGrid2, cardGrid3, cardEntities | The chosen rooms become one read-only item per matching datapoint, labelled with the name of its device – e.g. a battery overview. Details under [List from rooms](enumList). |
 
-The selection only shows the kinds the page knows. If **Is a navigation** is ticked in the tab **Standard**, **Special** does not switch to **Alexa timer** – a navigation cannot be a timer.
+The selection only shows the kinds the page knows. Switching to **Special** shows the special kind chosen last in this dialog, the first time the first one of the selection. If **Is a navigation** is ticked in the tab **Standard**, **Special** never picks the **Alexa timer** by itself – a navigation cannot be a timer. If the page only offers the Alexa timer (cardSchedule, cardThermo2, cardMedia), the tab **Special** then only shows the hint "This page only offers the Alexa timer as a special kind, and a navigation cannot be a timer. Untick "Is a navigation" in the tab Standard first." The item stays as it is.
+
+![The tab Special for a navigation item on a cardSchedule: instead of the selection there is the hint that a navigation cannot be a timer](../Pictures/enum-list/10-spezial-navigation.png)
 
 ![A new page item in the tab Special: the selection Kind of item is open and offers Device with details, Alexa timer and List](../Pictures/enum-list/09-spezial-auswahl.png)
 
