@@ -26,6 +26,7 @@ import {
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { I18n, type AdminConnection, type IobTheme, type ThemeType } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
+import { DocHelp } from './DocHelp';
 import DeviceDetailsFilterDialog from './DeviceDetailsFilterDialog';
 import DevicePageSection from './DevicePageSection';
 import {
@@ -347,6 +348,7 @@ export default class DeviceDetailsSection extends React.Component<
             >
                 <EntitySelector
                     label={I18n.t('deviceDetailsDialog_device')}
+                    labelExtra={<DocHelp topic="pageitems.deviceMasks" />}
                     value={value.deviceId}
                     onChange={this.handleIdChange}
                     onCommit={this.handleIdCommit}

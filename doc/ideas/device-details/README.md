@@ -201,8 +201,9 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
   - Bei unbekannten Adaptern kann er zusätzlich States aussuchen und Einträgen zuordnen. Die Rolle schlägt die
     Zuordnung vor.
   - **Reihenfolge per Drag & Drop**. Sie gilt auch für die Detailseite.
-- **Häkchen pro Item gespeichert, Vorbelegung pro Adapter gelernt**: Ein neues Item bekommt als Vorbelegung, was der
-  Nutzer bei diesem Adapter (Shelly, zigbee2mqtt …) zuletzt angehakt hat.
+- **Häkchen pro Item gespeichert, Vorbelegung pro Adapter bzw. pro Unterbaum-Maske (alexa2) gelernt**: Ein neues
+  Item bekommt als Vorbelegung, was der Nutzer bei diesem Adapter (Shelly, zigbee2mqtt …) bzw. in diesem Unterbaum
+  (`alexa2.Echo-Devices`, `alexa2.Smart-Home-Devices`) zuletzt angehakt hat.
 - Die Objektliste holt der Admin per `sendTo` vom Adapter.
 
 ## HMI-Änderungen
@@ -237,9 +238,10 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
     gespeichert als Standard-Item (`channelId` = Kanal).
   - „Geräteseite öffnen“ (`shortPress: 'devicePage'`): der Kurz-Tipp öffnet, was sonst der Long-Press öffnet – siehe
     Abschnitt Geräteseite, „Kurz-Tipp öffnet die Geräteseite“.
-  - Ohne eigenen Namen zeigen „Keine“ und „Navigation“ den Namen des Geräts.
+  - Ohne eigenen Namen zeigen „Keine“, „Navigation“ und „Geräteseite öffnen“ den Namen des Geräts, ermittelt über
+    `deviceDetailsDeviceName` (Text des `nameState` der Maske, sonst `common.name`).
   - Gespeichert in `AdminPageItemConfig.device` (`deviceId`, `shortPress`, `entries` = angehakte Zeilen in Reihenfolge).
-- **Gerät:** nur `device`/`channel`, nie Instanz, Adapter-Wurzel oder Info-Kanal (`<adapter>.<n>.info`); bekannte
+- **Gerät:** nur `device`/`channel` (ein `folder` nur per `folderDevices` der Maske, matter), nie Instanz, Adapter-Wurzel oder Info-Kanal (`<adapter>.<n>.info`); bekannte
   Adapter legen die Ebene fest (3, auch tuya und wled; hmip, icloud, matter, sonos, alexa2, homepilot20,
   nuki-extended 4). sendTo `getDeviceDetails` liefert die States (Gerät + höchstens ein Unterordner, hmip und wled zwei,
   sonos und tuya keiner). Ohne Antwort (Adapter aus) oder bei gelöschtem Gerät bleibt ein Item speicherbar.
