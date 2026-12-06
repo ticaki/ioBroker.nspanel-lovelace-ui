@@ -12,7 +12,8 @@
 
    ![Die Auswahl Art des Items im Reiter Spezial](09-spezial-auswahl.png)
 
-3. Bei **Räume** einen oder mehrere Räume anklicken.
+3. Bei **Räume** steht schon **-alle-**: die Liste nimmt alle Räume. Wer nur bestimmte Räume will, klickt sie an
+   (das ersetzt **-alle-**). Ein leeres Feld heißt: ohne Raum – jeder Datenpunkt mit passender Rolle.
 
    ![Die Räume zur Auswahl](02-raeume-auswahl.png)
 
@@ -59,13 +60,14 @@ Aufgenommen mit dem Dev-Server-Profil `enumlist` (Testgeräte unter `0_userdata.
 | `08-neu-standard.png` | freier Platz auf `enumBattery` angeklickt | Reiter **Standard \| Spezial** statt der alten Radioknöpfe, **?** neben den Reitern, Standard-Felder wie bisher |
 | `09-spezial-auswahl.png` | Reiter Spezial, Auswahl **Art des Items** aufgeklappt | nur die Arten der Seite (Gerät mit Details, Alexa-Timer, Liste); Vorauswahl Gerät mit Details |
 | `01-liste-batterien.png` | Liste, Inhalt Batterien, drei Räume, Pfadfilter `0_userdata.0.*` | neuer Hinweistext „je passendem Datenpunkt …“, Feld **Pfadfilter** mit Hinweis und **?**, Sortierung gesperrt auf „Aufsteigend“, Hinweis unter Min (5/100), keine Symbol-/Farbfelder, kein Farbknopf |
-| `02-raeume-auswahl.png` | Feld Räume aufgeklappt | Räume mit übersetztem Namen, gewählte als Chips |
+| `02-raeume-auswahl.png` | neues Listen-Item, Feld Räume aufgeklappt | **-alle-** als Chip vorbelegt und als erster Eintrag der Liste, darunter die Räume mit übersetztem Namen |
+| `11-raeume-leer.png` | neues Listen-Item, Chip **-alle-** entfernt | Feld leer ohne Fehler, Hinweis „Leer = keine Raum-Einschränkung …“; **Übernehmen** bleibt aktiv |
 | `03-liste-zahlen.png` | Inhalt Zahlen, Rolle `value.temperature`, absteigend, Symbol `thermometer` | Rollenfeld (Typ Zahl), Symbol/Farbe wahr/unwahr, Knopf Farbeinstellungen |
 | `04-liste-ein-aus.png` | Inhalt Ein/Aus, Rollen `sensor.window` + `sensor.door`, Min 1, eigene Farbe | Rollenfeld (Typ Wahrheitswert), Hinweis „true zählt als 1, false als 0“, Sortierung „Keine“ |
 | `05-seiteneditor.png` | Seite `enumTemp` im Editor | Einträge heißen „1: (Liste)“, „2: (Liste)“ (das Warnzeichen kommt von zwei Panel-Modellen in der Testzuweisung) |
 | `06-panel-batterien.png` | Web-Panel EU, Seite `enumBattery` | Reihenfolge: Türkontakt (lowbat = 5) → Heizung 8 → Thermometer 15 (lowbat des Thermometers weggelassen, nur einmal trotz zwei Räumen) → Rauchmelder 45 → Fenster Bad 82 → Bewegung 100; Fenster Küche (lowbat false = 100) auf Seite 2; Farben rot → grün |
 | `07-panel-temperaturen.png` | Web-Panel EU, Seite `enumTemp` | Temperaturen absteigend mit °C; von Fenster/Tür nur das offene Fenster (Min 1) mit **„an“** rechts, Türkontakt (zu) ausgefiltert |
-| `10-spezial-navigation.png` | cardSchedule (nur Alexa-Timer möglich), vollständiges Navigations-Item mit Zielseite `main`, Reiter Spezial | Reiter Spezial ist offen, statt der Auswahl steht der Hinweis; **Übernehmen** bleibt aktiv (der Hinweis sperrt nichts); zurück auf Standard ist die Navigation unverändert |
+| `10-spezial-navigation.png` | cardThermo2 (nur Alexa-Timer möglich), vollständiges Navigations-Item mit Zielseite `main`, Reiter Spezial | Reiter Spezial ist offen, statt der Auswahl steht der Hinweis; **Übernehmen** bleibt aktiv (der Hinweis sperrt nichts); zurück auf Standard ist die Navigation unverändert |
 
 Neu aufgenommen wegen der geänderten Art-Auswahl (Reiter statt Radioknöpfe), eingebunden in der Doku:
 `../pageConfigDialoge/dialoge-01-pageitem.png`, `../device-page/admin-device-item.png`,

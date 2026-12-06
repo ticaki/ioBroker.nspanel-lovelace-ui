@@ -14,6 +14,7 @@ import {
     ENUM_LIST_LOWBAT_ROLES,
     ENUM_LIST_LOWBAT_TRUE_VALUE,
     enumListPathMatcher,
+    enumListRoomChoiceOf,
     isEnumListConfig,
     type EnumListConfig,
     type EnumListSort,
@@ -213,8 +214,9 @@ function listStateKind(
 }
 
 /**
- * The states of a list: per member of the room enums the member itself or the states below it (the exact id or
- * `<member>.…` - `…Akku` does not take `…Akku2`) with the roles of the list. A state is taken once (the first member
+ * The states of a list: per member of the room enums (`allRooms`: every room enum, else the chosen ones; none chosen =
+ * no room restriction - then every state counts and the name rule starts at the state) the member itself or the
+ * states below it (the exact id or `<member>.…` - `…Akku` does not take `…Akku2`) with the roles of the list. A state is taken once (the first member
  * it was found with counts). Battery list: a device with a charge level (`value.battery`) and a low battery
  * indicator only gets the charge level - the device of the state itself counts ({@link enumListStateDeviceOf}), not
  * the member. A member without such a state gets no item. Every state is an item of its
@@ -231,15 +233,20 @@ export async function enumListHits(
     enumIds: readonly string[],
     source: EnumListSource,
 ): Promise<EnumListHit[]> {
-    const members = enumListMembers(enumIds, source.enums);
-    if (members.length === 0) {
+    const choice = enumListRoomChoiceOf(config, enumIds);
+    // undefined = no room: every state counts, it is its own member (the name rule starts at the state)
+    let members: string[] | undefined;
+    if ('enums' in choice) {
+        members = enumListMembers(choice.enums, source.enums);
+    } else if (choice.rooms === 'all') {
+        const rooms = Object.keys(source.enums)
+            .filter(id => id.startsWith('enum.rooms.'))
+            .sort();
+        members = enumListMembers(rooms, source.enums);
+    }
+    if (members !== undefined && members.length === 0) {
         return [];
     }
-    const memberIndex = new Map<string, number>();
-    members.forEach((m, i) => memberIndex.set(m, i));
-    // states of the list, by the first member they lie in - one pass over the objects, a member is found by the
-    // prefixes of the id
-    const byMember: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[][] = members.map(() => []);
     const pathMatches = enumListPathMatcher(config.pathFilter);
     const found: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[] = [];
     // role and type first (cheap), then the path filter; only the hits are sorted
@@ -250,6 +257,19 @@ export async function enumListHits(
         }
     }
     found.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const hits: EnumListHit[] = [];
+    if (members === undefined) {
+        for (const state of found) {
+            const named = await enumListDeviceOf(state.id, state.id, source);
+            const deviceId = await enumListStateDeviceOf(state.id, source);
+            hits.push({ ...state, deviceId, name: named.name });
+        }
+        return battery(config, hits);
+    }
+    const memberIndex = new Map<string, number>();
+    members.forEach((m, i) => memberIndex.set(m, i));
+    // states of the list, by the first member they lie in - a member is found by the prefixes of the id
+    const byMember: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[][] = members.map(() => []);
     for (const { id, ...kind } of found) {
         let first: number | undefined;
         const parts = id.split('.');
@@ -263,7 +283,6 @@ export async function enumListHits(
             byMember[first].push({ id, ...kind });
         }
     }
-    const hits: EnumListHit[] = [];
     for (let index = 0; index < members.length; index++) {
         for (const state of byMember[index]) {
             const named = await enumListDeviceOf(members[index], state.id, source);
@@ -271,6 +290,17 @@ export async function enumListHits(
             hits.push({ ...state, deviceId, name: named.name });
         }
     }
+    return battery(config, hits);
+}
+
+/**
+ * Battery list: a device with a charge level and a low battery indicator only keeps the charge level.
+ *
+ * @param config the list
+ * @param hits the states
+ * @returns the states of the list
+ */
+function battery(config: EnumListConfig, hits: EnumListHit[]): EnumListHit[] {
     if (config.kind !== 'battery') {
         return hits;
     }

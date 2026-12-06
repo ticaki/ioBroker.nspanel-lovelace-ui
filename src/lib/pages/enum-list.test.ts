@@ -567,4 +567,53 @@ describe('lib/pages/enum-list', () => {
             expect(hits.map(h => [h.name, h.deviceId])).to.deep.equal([['Thermostat Bad', dev]]);
         });
     });
+
+    describe('rooms: all, none, chosen', () => {
+        const objects: Record<string, Obj> = {
+            'zigbee.0.a': device('Fenster Bad'),
+            'zigbee.0.a.battery': state('value.battery', 'number'),
+            'zigbee.0.b': device('Tür Flur'),
+            'zigbee.0.b.battery': state('value.battery', 'number'),
+            'zigbee.0.c': device('Keller'),
+            'zigbee.0.c.battery': state('value.battery', 'number'),
+            'zigbee.0.c.lowbat': state('indicator.lowbat', 'boolean'),
+            'alias.0.Garten.Sensor': other('channel', 'Gartensensor'),
+            'alias.0.Garten.Sensor.BATTERY': state('value.battery', 'number'),
+        };
+        const enums = {
+            'enum.rooms.bad': room(['zigbee.0.a']),
+            'enum.rooms.flur': room(['zigbee.0.b']),
+            // a function is no room
+            'enum.functions.batterie': room(['zigbee.0.c']),
+        };
+
+        it('allRooms: the members of every room enum, not of the functions; chosen rooms do not count then', async () => {
+            const hits = await enumListHits(
+                { kind: 'battery', allRooms: true },
+                ['enum.rooms.bad'],
+                source(objects, enums),
+            );
+            expect(hits.map(h => h.name)).to.deep.equal(['Fenster Bad', 'Tür Flur']);
+        });
+
+        it('no room: every state with a matching role, named from the state, lowbat rule per device', async () => {
+            const hits = await enumListHits(BATTERY, [], source(objects, enums));
+            expect(hits.map(h => [h.id, h.name])).to.deep.equal([
+                ['alias.0.Garten.Sensor.BATTERY', 'Gartensensor'],
+                ['zigbee.0.a.battery', 'Fenster Bad'],
+                ['zigbee.0.b.battery', 'Tür Flur'],
+                ['zigbee.0.c.battery', 'Keller'],
+            ]);
+        });
+
+        it('no room with a path filter: only the matching ids', async () => {
+            const hits = await enumListHits({ kind: 'battery', pathFilter: 'alias.0.*' }, [], source(objects, enums));
+            expect(hits.map(h => h.id)).to.deep.equal(['alias.0.Garten.Sensor.BATTERY']);
+        });
+
+        it('chosen rooms as before', async () => {
+            const hits = await enumListHits(BATTERY, ['enum.rooms.flur'], source(objects, enums));
+            expect(hits.map(h => h.name)).to.deep.equal(['Tür Flur']);
+        });
+    });
 });

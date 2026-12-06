@@ -27,6 +27,7 @@ __export(enumList_exports, {
   SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND: () => SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND,
   copyEnumListConfig: () => copyEnumListConfig,
   enumListPathMatcher: () => enumListPathMatcher,
+  enumListRoomChoiceOf: () => enumListRoomChoiceOf,
   isEnumListAdminConfig: () => isEnumListAdminConfig,
   isEnumListComplete: () => isEnumListComplete,
   isEnumListConfig: () => isEnumListConfig,
@@ -57,7 +58,7 @@ function isEnumListConfig(value) {
     return false;
   }
   const v = { ...value };
-  return isEnumListKind(v.kind) && (v.roles === void 0 || isStringArray(v.roles)) && (v.sort === void 0 || v.sort === "asc" || v.sort === "desc") && isOptionalFiniteNumber(v.minValue) && isOptionalFiniteNumber(v.maxValue) && isOptionalFiniteNumber(v.maxItems) && (v.pathFilter === void 0 || typeof v.pathFilter === "string");
+  return isEnumListKind(v.kind) && (v.roles === void 0 || isStringArray(v.roles)) && (v.sort === void 0 || v.sort === "asc" || v.sort === "desc") && isOptionalFiniteNumber(v.minValue) && isOptionalFiniteNumber(v.maxValue) && isOptionalFiniteNumber(v.maxItems) && (v.pathFilter === void 0 || typeof v.pathFilter === "string") && (v.allRooms === void 0 || typeof v.allRooms === "boolean");
 }
 function isEnumListAdminConfig(value) {
   return isEnumListConfig(value) && "enums" in value && isStringArray(value.enums);
@@ -86,6 +87,9 @@ function copyEnumListConfig(config) {
   if (pathFilter) {
     out.pathFilter = pathFilter;
   }
+  if (config.allRooms === true) {
+    out.allRooms = true;
+  }
   return out;
 }
 function enumListPathMatcher(pattern) {
@@ -99,7 +103,16 @@ function enumListPathMatcher(pattern) {
   return (id) => re.test(id);
 }
 function isEnumListComplete(config) {
-  return !!config && config.enums.length > 0 && (config.kind === "battery" || config.roles !== void 0 && config.roles.length > 0);
+  return !!config && (config.kind === "battery" || config.roles !== void 0 && config.roles.length > 0);
+}
+function enumListRoomChoiceOf(config, enums) {
+  if (config.allRooms === true) {
+    return { rooms: "all" };
+  }
+  if (enums && enums.length > 0) {
+    return { enums: [...enums] };
+  }
+  return { rooms: "none" };
 }
 const SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND = "getEnumListOptions";
 function isEnumListOptionsInfo(value) {
@@ -122,6 +135,7 @@ function isEnumListOptionsInfo(value) {
   SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND,
   copyEnumListConfig,
   enumListPathMatcher,
+  enumListRoomChoiceOf,
   isEnumListAdminConfig,
   isEnumListComplete,
   isEnumListConfig,

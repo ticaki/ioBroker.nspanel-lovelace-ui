@@ -189,7 +189,7 @@ const SECOND_ROW_ROLES: readonly string[] = ['blind'];
 const SCREENSAVER_TIMER_ROLES: readonly string[] = ['level.timer'];
 
 /** pages that offer the kind "list" (list of room enums) */
-const ENUM_LIST_CARDS: readonly string[] = ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities'];
+const ENUM_LIST_CARDS: readonly string[] = ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities', 'cardSchedule'];
 
 /**
  * Page types whose items can be a timer (role level.timer - no page type of the dialog excludes it): only there the

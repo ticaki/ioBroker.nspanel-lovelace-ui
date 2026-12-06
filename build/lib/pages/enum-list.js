@@ -134,13 +134,17 @@ function listStateKind(obj, config) {
   }
 }
 async function enumListHits(config, enumIds, source) {
-  const members = enumListMembers(enumIds, source.enums);
-  if (members.length === 0) {
+  const choice = (0, import_enumList.enumListRoomChoiceOf)(config, enumIds);
+  let members;
+  if ("enums" in choice) {
+    members = enumListMembers(choice.enums, source.enums);
+  } else if (choice.rooms === "all") {
+    const rooms = Object.keys(source.enums).filter((id) => id.startsWith("enum.rooms.")).sort();
+    members = enumListMembers(rooms, source.enums);
+  }
+  if (members !== void 0 && members.length === 0) {
     return [];
   }
-  const memberIndex = /* @__PURE__ */ new Map();
-  members.forEach((m, i) => memberIndex.set(m, i));
-  const byMember = members.map(() => []);
   const pathMatches = (0, import_enumList.enumListPathMatcher)(config.pathFilter);
   const found = [];
   for (const id in source.objects) {
@@ -150,6 +154,18 @@ async function enumListHits(config, enumIds, source) {
     }
   }
   found.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const hits = [];
+  if (members === void 0) {
+    for (const state of found) {
+      const named = await enumListDeviceOf(state.id, state.id, source);
+      const deviceId = await enumListStateDeviceOf(state.id, source);
+      hits.push({ ...state, deviceId, name: named.name });
+    }
+    return battery(config, hits);
+  }
+  const memberIndex = /* @__PURE__ */ new Map();
+  members.forEach((m, i) => memberIndex.set(m, i));
+  const byMember = members.map(() => []);
   for (const { id, ...kind } of found) {
     let first;
     const parts = id.split(".");
@@ -163,7 +179,6 @@ async function enumListHits(config, enumIds, source) {
       byMember[first].push({ id, ...kind });
     }
   }
-  const hits = [];
   for (let index = 0; index < members.length; index++) {
     for (const state of byMember[index]) {
       const named = await enumListDeviceOf(members[index], state.id, source);
@@ -171,6 +186,9 @@ async function enumListHits(config, enumIds, source) {
       hits.push({ ...state, deviceId, name: named.name });
     }
   }
+  return battery(config, hits);
+}
+function battery(config, hits) {
   if (config.kind !== "battery") {
     return hits;
   }

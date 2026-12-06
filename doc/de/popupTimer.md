@@ -241,7 +241,7 @@ Voraussetzung: der Adapter alexa2 läuft, und in seiner Instanz ist die Option *
 
 ### Im Admin anlegen
 
-Oben in der [Pageitem-Konfiguration](PageConfig-Dialoge#art-des-items-standard-oder-spezial) stehen die Reiter **Standard** und **Spezial**; unter **Spezial** wählt **Art des Items** den **Alexa-Timer**. Die Art gibt es auf allen Seiten mit Pageitems (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). Ist im Reiter **Standard** **Ist eine Navigation** gesetzt, wählt **Spezial** den **Alexa-Timer** nicht von sich aus – eine Navigation kann kein Timer sein. Auf Seiten, die nur den Alexa-Timer anbieten (cardSchedule, cardThermo2, cardMedia), zeigt **Spezial** dann nur einen Hinweis; zuerst **Ist eine Navigation** abwählen. Siehe [Art des Items](PageConfig-Dialoge#art-des-items-standard-oder-spezial).
+Oben in der [Pageitem-Konfiguration](PageConfig-Dialoge#art-des-items-standard-oder-spezial) stehen die Reiter **Standard** und **Spezial**; unter **Spezial** wählt **Art des Items** den **Alexa-Timer**. Die Art gibt es auf allen Seiten mit Pageitems (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). Ist im Reiter **Standard** **Ist eine Navigation** gesetzt, wählt **Spezial** den **Alexa-Timer** nicht von sich aus – eine Navigation kann kein Timer sein. Auf Seiten, die nur den Alexa-Timer anbieten (cardThermo2, cardMedia), zeigt **Spezial** dann nur einen Hinweis; zuerst **Ist eine Navigation** abwählen. Siehe [Art des Items](PageConfig-Dialoge#art-des-items-standard-oder-spezial).
 
 Bei **Alexa-Timer** zeigt der Dialog diese Felder:
 

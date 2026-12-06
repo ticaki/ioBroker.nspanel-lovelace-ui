@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Box, CircularProgress, MenuItem, TextField, Typogr
 import { I18n, type AdminConnection } from '@iobroker/gui-components';
 import { ADAPTER_NAME } from '../../../src/lib/types/adminShareConfig';
 import { DocHelp } from './DocHelp';
+import { ALL_ROOMS_OPTION, roomFieldValue, roomsFromField } from '../enumListRooms';
 import {
     ENUM_LIST_KINDS,
     SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND,
@@ -89,13 +90,16 @@ export class EnumListFields extends React.Component<EnumListFieldsProps, EnumLis
         this.props.onChange({ ...this.props.value, ...patch });
     }
 
-    /** the rooms to choose from: the ones of the adapter and chosen ones that are gone (shown by their id) */
+    /**
+     * the rooms to choose from: the fixed entry "-all-" first, the rooms of the adapter and chosen ones that are gone
+     * (shown by their id)
+     */
     private roomOptions(): { id: string; name: string }[] {
         const rooms = this.state.options?.rooms ?? [];
         const missing = this.props.value.enums
             .filter(id => !rooms.some(r => r.id === id))
             .map(id => ({ id, name: id }));
-        return [...rooms, ...missing];
+        return [{ id: ALL_ROOMS_OPTION, name: I18n.t('enumList_roomsAll') }, ...rooms, ...missing];
     }
 
     /** the roles to choose from: of the type of the list, plus chosen ones that no state has right now */
@@ -111,7 +115,8 @@ export class EnumListFields extends React.Component<EnumListFieldsProps, EnumLis
     private renderRooms(): React.JSX.Element {
         const { value } = this.props;
         const options = this.roomOptions();
-        const chosen = options.filter(o => value.enums.includes(o.id));
+        const ids = roomFieldValue(value);
+        const chosen = options.filter(o => ids.includes(o.id));
         return (
             <Autocomplete
                 multiple
@@ -119,14 +124,20 @@ export class EnumListFields extends React.Component<EnumListFieldsProps, EnumLis
                 value={chosen}
                 getOptionLabel={o => o.name}
                 isOptionEqualToValue={(a, b) => a.id === b.id}
-                onChange={(_e, rooms) => this.change({ enums: rooms.map(r => r.id) })}
+                onChange={(_e, rooms) =>
+                    this.change(
+                        roomsFromField(
+                            ids,
+                            rooms.map(r => r.id),
+                        ),
+                    )
+                }
                 renderInput={params => (
                     <TextField
                         {...params}
                         variant="standard"
                         label={I18n.t('enumList_rooms')}
-                        error={value.enums.length === 0}
-                        helperText={value.enums.length === 0 ? I18n.t('enumList_roomsMissing') : undefined}
+                        helperText={ids.length === 0 ? I18n.t('enumList_roomsNoneHint') : undefined}
                     />
                 )}
             />
