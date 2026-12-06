@@ -159,12 +159,11 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) device with details: masks for icloud, matter, sonos, alexa2, homepilot20, nuki-extended, tuya and wled - a matter device is the folder of its node, homepilot20 takes the device name from the state `name`, alexa2 has separate masks for Echo and smart home devices
-- (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
-- (ticaki) cardThermo2: the heat circuit of an item is respected for state, navigation and raw items and for empty slots - before they showed up for every circuit and caused extra pages
-- (ticaki) new page item kind "list": one read-only item per matching state of the chosen rooms, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; filter by min/max, max. count and path, sorted and filtered when the page opens
+- (ticaki) new page item kind "list" for grid pages, cardEntities and cardSchedule: one read-only item per matching state, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; rooms "-all-" (default), chosen rooms or none (no room restriction, narrow it with the path filter); filter by min/max, max. count and path, sorted and filtered when the page opens
 - (ticaki) page item dialog: the kind is chosen with the tabs Standard | Special and a selection (device with details, Alexa timer, list)
-- (ticaki) list item: rooms are no longer required - "-all-" (default) takes every room, an empty room field means no room restriction (every state with a matching role, narrow it with the path filter)
+- (ticaki) device with details: masks for icloud, matter, sonos, alexa2, homepilot20, nuki-extended, tuya and wled - a matter device is the folder of its node, homepilot20 takes the device name from the state `name`, alexa2 has separate masks for Echo and smart home devices
+- (ticaki) cardThermo2: the heating circuit of an item is respected for state, navigation, raw and device items and for empty slots - before they showed up for every circuit and caused extra pages
+- (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
 
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
