@@ -592,6 +592,7 @@
     "deviceDetail_location": "Locatie",
     "deviceDetail_lowBattery": "Batterij laag",
     "deviceDetail_lowPowerMode": "Energiebesparing",
+    "deviceDetail_motion": "Beweging",
     "deviceDetail_power": "Vermogen",
     "deviceDetail_pressure": "Luchtdruk",
     "deviceDetail_reachable": "Bereikbaar",

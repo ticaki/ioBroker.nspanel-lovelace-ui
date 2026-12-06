@@ -592,6 +592,7 @@
     "deviceDetail_location": "Standort",
     "deviceDetail_lowBattery": "Batterie schwach",
     "deviceDetail_lowPowerMode": "Stromsparmodus",
+    "deviceDetail_motion": "Bewegung",
     "deviceDetail_power": "Leistung",
     "deviceDetail_pressure": "Luftdruck",
     "deviceDetail_reachable": "Erreichbar",

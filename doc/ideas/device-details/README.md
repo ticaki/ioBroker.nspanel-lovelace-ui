@@ -229,12 +229,13 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
   - Ohne eigenen Namen zeigen „Keine“ und „Navigation“ den Namen des Geräts.
   - Gespeichert in `AdminPageItemConfig.device` (`deviceId`, `shortPress`, `entries` = angehakte Zeilen in Reihenfolge).
 - **Gerät:** nur `device`/`channel`, nie Instanz, Adapter-Wurzel oder Info-Kanal (`<adapter>.<n>.info`); bekannte
-  Adapter legen die Ebene fest (3; hmip, icloud, matter, sonos 4). sendTo `getDeviceDetails` liefert die States
-  (Gerät + höchstens ein Unterordner, hmip zwei, sonos keiner). Ohne Antwort (Adapter aus) oder bei gelöschtem Gerät
-  bleibt ein Item speicherbar.
+  Adapter legen die Ebene fest (3; hmip, icloud, matter, sonos, alexa2 4). sendTo `getDeviceDetails` liefert die
+  States (Gerät + höchstens ein Unterordner, hmip zwei, sonos keiner). Ohne Antwort (Adapter aus) oder bei gelöschtem
+  Gerät bleibt ein Item speicherbar.
 - **Masken:** `src/lib/types/deviceDetailMasks.ts` (reine Daten) – shelly (Gen1 und Gen2), sonoff, zigbee2mqtt, hm-rpc,
-  hmip, icloud (`findme.<id>`), matter (Knoten-Ordner `controller.<node>`), sonos (`root.<ip>`), dazu die allgemeine
-  Maske nur nach Rolle. Zeilennamen: Übersetzungsschlüssel `deviceDetail_<key>`.
+  hmip, icloud (`findme.<id>`), matter (Knoten-Ordner `controller.<node>`), sonos (`root.<ip>`), alexa2 (eine Maske
+  für beide Bäume: `Echo-Devices.<serial>` und `Smart-Home-Devices.<id>`), dazu die allgemeine Maske nur nach Rolle.
+  Zeilennamen: Übersetzungsschlüssel `deviceDetail_<key>`.
 - **Gelernte Vorbelegung:** eigenes natives Attribut `deviceDetailsLearned` (Adapter → Einträge in Reihenfolge). Es
   ändert sich nur, wenn der Nutzer im Dialog die Filterliste des Geräts übernommen hat und sich beim Speichern des Items
   Häkchen oder Reihenfolge ändern; nur vorbelegte Einträge (gelernt, Maske, Adapter ohne Antwort) lehren nichts. Es

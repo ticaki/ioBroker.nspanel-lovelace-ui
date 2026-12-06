@@ -434,4 +434,62 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
             },
         ],
     },
+    {
+        // two trees on level 4 (productive ioBroker, 2026-12-06):
+        // - Echo-Devices.<serial> (type device, name of the Echo): online directly below, Player.volume and
+        //   Info.softwareVersion in the channels; Alarm/Timer/Reminder.<id>.… lie deeper and stay out
+        // - Smart-Home-Devices.<id> (type channel, name of the device): every state directly below it
+        adapter: 'alexa2',
+        deviceLevel: 4,
+        entries: [
+            // Smart-Home: powerState of plugs/lights, active of scenes
+            {
+                key: 'switch',
+                group: 'info',
+                icon: 'toggle-switch',
+                rules: [
+                    { role: 'switch', dp: '.powerState' },
+                    { role: 'switch', dp: '.active' },
+                ],
+            },
+            // Smart-Home: the measured temperature carries the role level.temperature too (read only)
+            {
+                key: 'temperature',
+                group: 'climate',
+                icon: 'thermometer',
+                rules: [{ role: 'level.temperature', dp: '.temperature' }],
+            },
+            {
+                key: 'setpoint',
+                group: 'climate',
+                icon: 'home-thermometer',
+                rules: [{ role: 'level.temperature', dp: '.targetSetpoint' }],
+            },
+            {
+                key: 'motion',
+                group: 'info',
+                icon: 'motion-sensor',
+                rules: [{ role: 'sensor.motion', dp: '.detectionState' }],
+            },
+            // Echo
+            {
+                key: 'volume',
+                group: 'info',
+                icon: 'volume-high',
+                rules: [{ role: 'level.volume', dp: '.Player.volume' }],
+            },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [
+                    // Echo
+                    { role: 'indicator.reachable', dp: '.online' },
+                    // Smart-Home
+                    { role: 'indicator.connected', dp: '.connectivity' },
+                ],
+            },
+            { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'text', dp: '.Info.softwareVersion' }] },
+        ],
+    },
 ];

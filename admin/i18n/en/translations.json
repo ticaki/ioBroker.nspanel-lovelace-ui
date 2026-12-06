@@ -592,6 +592,7 @@
     "deviceDetail_location": "Location",
     "deviceDetail_lowBattery": "Battery low",
     "deviceDetail_lowPowerMode": "Low power mode",
+    "deviceDetail_motion": "Motion",
     "deviceDetail_power": "Power",
     "deviceDetail_pressure": "Pressure",
     "deviceDetail_reachable": "Reachable",

@@ -39,6 +39,9 @@ const HMIP = 'hmip.0.devices.3014F711A000000000000001';
 const ICLOUD = 'icloud.0.findme.000001';
 const MATTER = 'matter.0.controller.1000000000000000001';
 const SONOS = 'sonos.0.root.192_168_1_50';
+const ECHO = 'alexa2.0.Echo-Devices.G000000000000001';
+const ALEXA_AC = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001';
+const ALEXA_SENSOR = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002';
 
 /**
  * @param deviceId device of the fixture
@@ -205,6 +208,32 @@ describe('lib/types/deviceDetails', () => {
                 reachable: ['alive'],
             });
         });
+        it('alexa2: Echo with volume of the player, online and software version', () => {
+            expect(defaultRows(ECHO)).to.deep.equal({
+                volume: ['Player.volume'],
+                reachable: ['online'],
+                firmware: ['Info.softwareVersion'],
+            });
+        });
+        it('alexa2: the other volumes of an Echo are rows without entry', () => {
+            const rows = buildDeviceDetailRows(ECHO, fixture[ECHO].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${ECHO}.Preferences.notificationVolume`)?.key).to.equal('');
+            expect(rows.find(r => r.id === `${ECHO}.Commands.speak-volume`)?.key).to.equal('');
+        });
+        it('alexa2: Smart-Home air conditioner', () => {
+            expect(defaultRows(ALEXA_AC)).to.deep.equal({
+                switch: ['powerState'],
+                temperature: ['temperature'],
+                setpoint: ['targetSetpoint'],
+                reachable: ['connectivity'],
+            });
+        });
+        it('alexa2: Smart-Home sensor, the switch #includeInAllQuery is no entry', () => {
+            expect(defaultRows(ALEXA_SENSOR)).to.deep.equal({
+                temperature: ['temperature'],
+                motion: ['detectionState'],
+            });
+        });
         it('the general mask knows the role indicator.maintenance.lowbat', () => {
             const state = { id: 'foo.0.dev.lowBat', role: 'indicator.maintenance.lowbat' };
             expect(deviceDetailEntryOfState(generalDeviceDetailMask, state)?.key).to.equal('lowBattery');
@@ -326,6 +355,21 @@ describe('lib/types/deviceDetails', () => {
             expect(deviceSelectionError('sonos.0.root', 'device')).to.equal('level');
             expect(isDeviceDetailState(SONOS, `${SONOS}.volume`)).to.equal(true);
             expect(isDeviceDetailState(SONOS, `${SONOS}.sub.volume`)).to.equal(false);
+        });
+        it('alexa2: Echo and Smart-Home devices lie on level 4, not the folders above or the parts below', () => {
+            expect(fixture[ECHO].type).to.equal('device');
+            expect(fixture[ALEXA_AC].type).to.equal('channel');
+            expect(deviceSelectionError(ECHO, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(ALEXA_AC, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
+            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal('level');
+            expect(deviceSelectionError('alexa2.0.Contacts', 'device')).to.equal('level');
+            expect(deviceSelectionError(`${ECHO}.Player`, 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${ECHO}.Alarm`, 'device')).to.equal('level');
+        });
+        it('alexa2: alarms, timers and reminders of an Echo below their sub folder stay out', () => {
+            expect(isDeviceDetailState(ECHO, `${ECHO}.Player.volume`)).to.equal(true);
+            expect(isDeviceDetailState(ECHO, `${ECHO}.Alarm.alarm1.enabled`)).to.equal(false);
         });
         it('other adapters keep at most 2 parts below the device', () => {
             expect(isDeviceDetailState(HM, `${HM}.1.x.STATE`)).to.equal(false);

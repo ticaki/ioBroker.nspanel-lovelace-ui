@@ -4060,5 +4060,1090 @@
     "max": 100
    }
   ]
+ },
+ "alexa2.0.Echo-Devices.G000000000000001": {
+  "type": "device",
+  "states": [
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Alarm.New",
+    "name": "Add new Alarm",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Alarm.triggered",
+    "name": "Alarm ID that got Triggered",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.announcement",
+    "name": "announcement",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarNext",
+    "name": "calendarNext",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarToday",
+    "name": "calendarToday",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarTomorrow",
+    "name": "calendarTomorrow",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.cleanup",
+    "name": "cleanup",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.curatedtts",
+    "name": "curatedtts",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.deviceStop",
+    "name": "deviceStop",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.doNotDisturb",
+    "name": "doNotDisturb",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.flashbriefing",
+    "name": "flashbriefing",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.funfact",
+    "name": "funfact",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.goodmorning",
+    "name": "goodmorning",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.joke",
+    "name": "joke",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.notification",
+    "name": "notification",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.singasong",
+    "name": "singasong",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.skill",
+    "name": "skill",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.skillYours",
+    "name": "skillYours",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.sound",
+    "name": "sound",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.speak",
+    "name": "speak",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.speak-volume",
+    "name": "Volume to use for speak commands",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.ssml",
+    "name": "ssml",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.tellstory",
+    "name": "tellstory",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.textCommand",
+    "name": "textCommand",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.traffic",
+    "name": "traffic",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.weather",
+    "name": "weather",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.capabilities",
+    "name": "capabilities",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceFamily",
+    "name": "Device Family",
+    "role": "info",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceType",
+    "name": "deviceType",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceTypeString",
+    "name": "deviceType string",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.isMultiroomDevice",
+    "name": "isMultiroomDevice",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.isMultiroomMember",
+    "name": "isMultiroomMember",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.macAddress",
+    "name": "name",
+    "role": "info.mac",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.multiroomParents",
+    "name": "multiroomParents",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.name",
+    "name": "name",
+    "role": "info.name",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.serialNumber",
+    "name": "serialNumber",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.softwareVersion",
+    "name": "softwareVersion",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Amazon-Music",
+    "name": "Phrase to play with Amazon Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Amazon-Music-Playlist",
+    "name": "Playlist to play with Amazon Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Apple-Music",
+    "name": "Phrase to play with Apple Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Apple-Music-Playlist",
+    "name": "Playlist to play with Apple Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Audible",
+    "name": "Audible",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Meine-Bibliothek",
+    "name": "Phrase to play with Meine Bibliothek",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Meine-Bibliothek-Playlist",
+    "name": "Playlist to play with Meine Bibliothek",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.TuneIn",
+    "name": "Phrase to play with TuneIn",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.TuneIn-Playlist",
+    "name": "Playlist to play with TuneIn",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.TuneIn-Station",
+    "name": "TuneIn-Station",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowNext",
+    "name": "allow action Next",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowPlayPause",
+    "name": "allow action Play/Pause",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowPrevious",
+    "name": "allow action Previous",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowRepeat",
+    "name": "allow action Repeat",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowShuffle",
+    "name": "allow action Shuffle",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.contentType",
+    "name": "contentType",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlForward",
+    "name": "controlForward",
+    "role": "button.forward",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlNext",
+    "name": "controlNext",
+    "role": "button.next",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPause",
+    "name": "controlPause",
+    "role": "button.pause",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPlay",
+    "name": "controlPlay",
+    "role": "button.play",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPrevious",
+    "name": "controlPrevious",
+    "role": "button.prev",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlRepeat",
+    "name": "controlRepeat",
+    "role": "media.mode.repeat",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlRewind",
+    "name": "controlRewind",
+    "role": "button.reverse",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlShuffle",
+    "name": "controlShuffle",
+    "role": "media.mode.shuffle",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentAlbum",
+    "name": "current album",
+    "role": "media.album",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentArtist",
+    "name": "current artist",
+    "role": "media.artist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentState",
+    "name": "currentState",
+    "role": "media.state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentTitle",
+    "name": "current title",
+    "role": "media.title",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.imageURL",
+    "name": "Huge image",
+    "role": "media.cover.big",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mainArtUrl",
+    "name": "current main Art",
+    "role": "media.cover",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaId",
+    "name": "current mediaId",
+    "role": "media.playid",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaLength",
+    "name": "active media length",
+    "role": "media.duration",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaLengthStr",
+    "name": "active media length as (HH:)MM:SS",
+    "role": "media.duration.text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgress",
+    "name": "active media progress",
+    "role": "media.elapsed",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgressPercent",
+    "name": "active media progress as percent",
+    "role": "media.elapsed.percent",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgressStr",
+    "name": "active media progress as (HH:)MM:SS",
+    "role": "media.elapsed.text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaRemaining",
+    "name": "active media remaining time",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaRemainingStr",
+    "name": "active media remaining time as (HH:)MM:SS",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.miniArtUrl",
+    "name": "current mini Art",
+    "role": "media.cover.small",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.muted",
+    "name": "muted",
+    "role": "media.mute",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.playingInGroup",
+    "name": "is Playing in Group?",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.playingInGroupId",
+    "name": "Current playing group ID",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.providerId",
+    "name": "providerId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.providerName",
+    "name": "active provider",
+    "role": "media.input",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.quality",
+    "name": "current media quality",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualityCodec",
+    "name": "current media codec",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualityDataRate",
+    "name": "current media bitrate",
+    "role": "media.bitrate",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "kbps"
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualitySampleRate",
+    "name": "current media sample rate",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "Hz"
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.queueId",
+    "name": "current queueId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.radioStationId",
+    "name": "radioStationId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.service",
+    "name": "service",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.volume",
+    "name": "volume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.connectedSpeaker",
+    "name": "Connected Speaker Option",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.defaultAlarmNotificationSound",
+    "name": "defaultAlarmNotificationSound",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.defaultTimerNotificationSound",
+    "name": "defaultTimerNotificationSound",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerBass",
+    "name": "Equalizer Bass",
+    "role": "level.bass",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerMidRange",
+    "name": "Equalizer Midrange",
+    "role": "level.midrange",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerTreble",
+    "name": "Equalizer Treble",
+    "role": "level.treble",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.notificationVolume",
+    "name": "notificationVolume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.ringNotificationsEnabled",
+    "name": "ringNotificationsEnabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Reminder.New",
+    "name": "Add new Reminder",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Reminder.triggered",
+    "name": "Reminder ID that got Triggered",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine1",
+    "name": "Routine 1",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine2",
+    "name": "Routine 2",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine3",
+    "name": "Routine 3",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine4",
+    "name": "Routine 4",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine5",
+    "name": "Routine 5",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine6",
+    "name": "Routine 6",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine7",
+    "name": "Routine 7",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine8",
+    "name": "Routine 8",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.activeTimerList",
+    "name": "Array of the active timers",
+    "role": "array",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.nextTimerDate",
+    "name": "Unix epoch timestamp for next timer",
+    "role": "date",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.nextTimerId",
+    "name": "ID of the next triggered timer",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.stopTimerId",
+    "name": "ID of the timer to be stopped",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.triggered",
+    "name": "A timer got Triggered",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.online",
+    "name": "online",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#delete",
+    "name": "#delete",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#enabled",
+    "name": "#enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#includeInAllQuery",
+    "name": "#includeInAllQuery",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#query",
+    "name": "#query",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.connectivity",
+    "name": "connectivity",
+    "role": "indicator.connected",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.connectivity-reason",
+    "name": "connectivity-reason",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.powerState",
+    "name": "powerState",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.targetSetpoint",
+    "name": "targetSetpoint",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.targetSetpoint-scale",
+    "name": "targetSetpoint-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.temperature",
+    "name": "temperature",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.temperature-scale",
+    "name": "temperature-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.thermostatMode",
+    "name": "thermostatMode",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   }
+  ]
+ },
+ "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#delete",
+    "name": "#delete",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#enabled",
+    "name": "#enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#includeInAllQuery",
+    "name": "#includeInAllQuery",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#query",
+    "name": "#query",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.detectionState",
+    "name": "detectionState",
+    "role": "sensor.motion",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.temperature",
+    "name": "temperature",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.temperature-scale",
+    "name": "temperature-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
  }
 }

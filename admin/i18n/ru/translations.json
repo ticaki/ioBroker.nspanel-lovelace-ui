@@ -592,6 +592,7 @@
     "deviceDetail_location": "Местоположение",
     "deviceDetail_lowBattery": "Батарея разр.",
     "deviceDetail_lowPowerMode": "Энергосбережение",
+    "deviceDetail_motion": "Движение",
     "deviceDetail_power": "Мощность",
     "deviceDetail_pressure": "Давление",
     "deviceDetail_reachable": "Доступно",

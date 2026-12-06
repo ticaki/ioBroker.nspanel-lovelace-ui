@@ -592,6 +592,7 @@
     "deviceDetail_location": "Місцезнаходження",
     "deviceDetail_lowBattery": "Батарея розр.",
     "deviceDetail_lowPowerMode": "Енергозбереження",
+    "deviceDetail_motion": "Рух",
     "deviceDetail_power": "Потужність",
     "deviceDetail_pressure": "Тиск",
     "deviceDetail_reachable": "Доступно",

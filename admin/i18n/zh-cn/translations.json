@@ -592,6 +592,7 @@
     "deviceDetail_location": "位置",
     "deviceDetail_lowBattery": "电量低",
     "deviceDetail_lowPowerMode": "低电量模式",
+    "deviceDetail_motion": "运动",
     "deviceDetail_power": "功率",
     "deviceDetail_pressure": "气压",
     "deviceDetail_reachable": "可连接",

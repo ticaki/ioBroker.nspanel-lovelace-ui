@@ -592,6 +592,7 @@
     "deviceDetail_location": "Lokalizacja",
     "deviceDetail_lowBattery": "Słaba bateria",
     "deviceDetail_lowPowerMode": "Tryb oszczędny",
+    "deviceDetail_motion": "Ruch",
     "deviceDetail_power": "Moc",
     "deviceDetail_pressure": "Ciśnienie",
     "deviceDetail_reachable": "Osiągalny",
