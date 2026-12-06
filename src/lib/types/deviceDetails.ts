@@ -1548,14 +1548,22 @@ export function isDeviceDetailState(deviceId: string, stateId: string): boolean 
 /**
  * @param rule a rule of a mask entry
  * @param state the state
+ * @param deviceLevel number of id parts of the device ({@link DeviceDetailMask.deviceLevel}), needed by `path`
  * @returns true when every condition of the rule matches the state
  */
 export function deviceDetailRuleMatches(
     rule: DeviceDetailRule,
     state: Pick<DeviceStateInfo, 'id' | 'role' | 'unit'>,
+    deviceLevel?: number,
 ): boolean {
-    if (rule.role === undefined && rule.dp === undefined && rule.unit === undefined) {
+    if (rule.role === undefined && rule.dp === undefined && rule.unit === undefined && rule.path === undefined) {
         return false;
+    }
+    if (rule.path !== undefined) {
+        // without a fixed level of the device the part below it is unknown
+        if (deviceLevel === undefined || state.id.split('.').slice(deviceLevel).join('.') !== rule.path) {
+            return false;
+        }
     }
     if (rule.role !== undefined) {
         const roles: readonly string[] = typeof rule.role === 'string' ? [rule.role] : rule.role;
@@ -1583,7 +1591,7 @@ export function deviceDetailEntryOfState(
     mask: DeviceDetailMask,
     state: Pick<DeviceStateInfo, 'id' | 'role' | 'unit'>,
 ): DeviceDetailMaskEntry | undefined {
-    return mask.entries.find(entry => entry.rules.some(rule => deviceDetailRuleMatches(rule, state)));
+    return mask.entries.find(entry => entry.rules.some(rule => deviceDetailRuleMatches(rule, state, mask.deviceLevel)));
 }
 
 /**

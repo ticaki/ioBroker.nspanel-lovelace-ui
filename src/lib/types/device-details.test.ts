@@ -42,6 +42,13 @@ const SONOS = 'sonos.0.root.192_168_1_50';
 const ECHO = 'alexa2.0.Echo-Devices.G000000000000001';
 const ALEXA_AC = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001';
 const ALEXA_SENSOR = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002';
+const HP_ACTUATOR = 'homepilot20.0.Actuator.2-10000001';
+const HP_TRANSMITTER = 'homepilot20.0.Transmitter.1-10000002';
+const NUKI_LOCK = 'nuki-extended.0.smartlocks.front_door';
+const NUKI_BRIDGE = 'nuki-extended.0.bridges.front_door';
+const TUYA_PLUG = 'tuya.0.bf00000000000000plug01';
+const TUYA_THERMO = 'tuya.0.bf00000000000000therm1';
+const WLED = 'wled.0.000000000001';
 
 /**
  * @param deviceId device of the fixture
@@ -234,6 +241,74 @@ describe('lib/types/deviceDetails', () => {
                 motion: ['detectionState'],
             });
         });
+        it('homepilot20: blind actuator, Position_inverted is no entry', () => {
+            expect(defaultRows(HP_ACTUATOR)).to.deep.equal({
+                position: ['Position'],
+                errors: ['hasErrors'],
+            });
+        });
+        it('homepilot20: hand transmitter with batteryLow (role text)', () => {
+            expect(defaultRows(HP_TRANSMITTER)).to.deep.equal({ lowBattery: ['batteryLow'] });
+        });
+        it('nuki-extended: smart lock with the states in state and info', () => {
+            expect(defaultRows(NUKI_LOCK)).to.deep.equal({
+                battery: ['state.batteryChargeState'],
+                charging: ['state.batteryCharging'],
+                lowBattery: ['state.batteryCritical'],
+                locked: ['state.locked'],
+                firmware: ['info.firmwareVersion'],
+            });
+        });
+        it('nuki-extended: bridge, callbacks and scan results lie deeper', () => {
+            expect(defaultRows(NUKI_BRIDGE)).to.deep.equal({
+                reachable: ['_connected'],
+                ip: ['bridgeIp'],
+                firmware: ['versFirmware'],
+                uptime: ['uptime'],
+            });
+            const rows = buildDeviceDetailRows(NUKI_BRIDGE, fixture[NUKI_BRIDGE].states, undefined, undefined);
+            expect(rows.some(r => r.id.includes('.callbacks.0.') || r.id.includes('.scanResults.0.'))).to.equal(false);
+        });
+        it('tuya: plug by DP 1, role value and unit', () => {
+            expect(defaultRows(TUYA_PLUG)).to.deep.equal({
+                switch: ['1'],
+                power: ['19'],
+                voltage: ['20'],
+                current: ['18'],
+                reachable: ['online'],
+                ip: ['ip'],
+            });
+        });
+        it('tuya: thermostat, the other switches and the ℃ levels (setpoint, alarm limits) are no entries', () => {
+            expect(defaultRows(TUYA_THERMO)).to.deep.equal({
+                switch: ['1'],
+                temperature: ['6'],
+                reachable: ['online'],
+                ip: ['ip'],
+            });
+        });
+        it('wled: exact paths, on/bri of nightlight and segments are no entries', () => {
+            expect(defaultRows(WLED)).to.deep.equal({
+                switch: ['on'],
+                brightness: ['bri'],
+                current: ['_info.leds.pwr'],
+                rssi: ['_info.wifi.rssi'],
+                reachable: ['_info._online'],
+                ip: ['_info.ip'],
+                firmware: ['_info.ver'],
+                uptime: ['_info.uptime'],
+            });
+            const rows = buildDeviceDetailRows(WLED, fixture[WLED].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${WLED}.nl.on`)?.key).to.equal('');
+            expect(rows.find(r => r.id === `${WLED}.seg.0.on`)?.key).to.equal('');
+            expect(rows.some(r => r.id.split('.').length > 6)).to.equal(false);
+        });
+        it('a path rule needs the level of the device', () => {
+            const state = { id: 'wled.0.dev.on', role: 'switch.light' };
+            expect(deviceDetailRuleMatches({ path: 'on' }, state, 3)).to.equal(true);
+            expect(deviceDetailRuleMatches({ path: 'on' }, { ...state, id: 'wled.0.dev.nl.on' }, 3)).to.equal(false);
+            expect(deviceDetailRuleMatches({ path: 'on' }, state)).to.equal(false);
+        });
         it('the general mask knows the role indicator.maintenance.lowbat', () => {
             const state = { id: 'foo.0.dev.lowBat', role: 'indicator.maintenance.lowbat' };
             expect(deviceDetailEntryOfState(generalDeviceDetailMask, state)?.key).to.equal('lowBattery');
@@ -370,6 +445,23 @@ describe('lib/types/deviceDetails', () => {
         it('alexa2: alarms, timers and reminders of an Echo below their sub folder stay out', () => {
             expect(isDeviceDetailState(ECHO, `${ECHO}.Player.volume`)).to.equal(true);
             expect(isDeviceDetailState(ECHO, `${ECHO}.Alarm.alarm1.enabled`)).to.equal(false);
+        });
+        it('homepilot20 and nuki-extended: both trees on level 4, the folders above and the station are no devices', () => {
+            expect(deviceSelectionError(HP_ACTUATOR, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError(HP_TRANSMITTER, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('homepilot20.0.station', 'channel')).to.equal('level');
+            expect(deviceSelectionError(NUKI_LOCK, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError(NUKI_BRIDGE, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('nuki-extended.0.smartlocks', 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${NUKI_LOCK}.state`, 'channel')).to.equal('level');
+        });
+        it('tuya and wled: devices on level 3, the segments of wled are no devices', () => {
+            expect(deviceSelectionError(TUYA_PLUG, 'device')).to.equal(undefined);
+            expect(isDeviceDetailState(TUYA_PLUG, `${TUYA_PLUG}.x.1`)).to.equal(false);
+            expect(deviceSelectionError(WLED, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(`${WLED}.seg.0`, 'channel')).to.equal('level');
+            expect(isDeviceDetailState(WLED, `${WLED}._info.wifi.rssi`)).to.equal(true);
+            expect(isDeviceDetailState(WLED, `${WLED}.seg.0.col.0`)).to.equal(false);
         });
         it('other adapters keep at most 2 parts below the device', () => {
             expect(isDeviceDetailState(HM, `${HM}.1.x.STATE`)).to.equal(false);

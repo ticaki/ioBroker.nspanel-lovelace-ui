@@ -11,7 +11,8 @@
  *   otherwise only objects of type device or channel can be chosen,
  * - `entries`: one per row of the filter list - `key` (name = translation `deviceDetail_<key>` in
  *   `admin/i18n/<lang>/translations.json`, all languages, short: it is shown on the panel), `group` (color), `icon`
- *   (name of the icon font, `src/lib/const/icon_mapping.ts`) and `rules` (`role`, end of the id `dp`, `unit`).
+ *   (name of the icon font, `src/lib/const/icon_mapping.ts`) and `rules` (`role`, end of the id `dp`, exact id below
+ *   the device `path`, `unit`).
  * Take roles and ids from real objects of the adapter; an entry of an own mask without state is listed as empty row,
  * so list only what the devices of the adapter have.
  */
@@ -25,6 +26,11 @@ export type DeviceDetailRule = {
     role?: string | readonly string[];
     /** the state id ends with it (e.g. `.rssi`), like `dp` of the templates */
     dp?: string;
+    /**
+     * the id below the device is exactly this (`on`, `_info.wifi.rssi`) - when `dp` would also match the same end in
+     * sub folders (wled: `on`, `nl.on`, `seg.0.on`); only for masks with `deviceLevel`
+     */
+    path?: string;
     /** common.unit of the state */
     unit?: string;
 };
@@ -490,6 +496,144 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
                 ],
             },
             { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'text', dp: '.Info.softwareVersion' }] },
+        ],
+    },
+    {
+        // Rademacher HomePilot: Actuator.<did>-<number> (blinds, …) and Transmitter.<did>-<number> (hand transmitters),
+        // both channels on level 4 with the name "<product>: <name> (Device ID <did>)", the states directly below,
+        // Transmitter also Attribute.<x>; Scene/Sensor/Camera exist only as …-json states (productive ioBroker,
+        // 2026-12-06)
+        adapter: 'homepilot20',
+        deviceLevel: 4,
+        entries: [
+            // Position_inverted (the same as 100 - Position) does not end with .Position
+            {
+                key: 'position',
+                group: 'info',
+                icon: 'window-shutter',
+                rules: [{ role: 'level.blind', dp: '.Position' }],
+            },
+            // boolean with role text
+            { key: 'lowBattery', group: 'energy', icon: 'battery-alert', rules: [{ role: 'text', dp: '.batteryLow' }] },
+            // number of errors
+            { key: 'errors', group: 'info', icon: 'alert-circle', rules: [{ role: 'value', dp: '.hasErrors' }] },
+        ],
+    },
+    {
+        // smartlocks.<name> and bridges.<name>, both channels on level 4 with the name of the lock / bridge; the lock
+        // keeps its states in state and info, the bridge directly below it (callbacks.0.…, scanResults.0.… lie
+        // deeper and stay out) (productive ioBroker, 2026-12-06)
+        adapter: 'nuki-extended',
+        deviceLevel: 4,
+        entries: [
+            // role value, percent without unit
+            {
+                key: 'battery',
+                group: 'energy',
+                icon: 'battery',
+                rules: [{ role: 'value', dp: '.state.batteryChargeState' }],
+            },
+            {
+                key: 'charging',
+                group: 'energy',
+                icon: 'power-plug',
+                rules: [{ role: 'indicator', dp: '.state.batteryCharging' }],
+            },
+            {
+                key: 'lowBattery',
+                group: 'energy',
+                icon: 'battery-alert',
+                rules: [{ role: 'indicator.lowbat', dp: '.state.batteryCritical' }],
+            },
+            { key: 'locked', group: 'info', icon: 'lock', rules: [{ role: 'sensor.lock', dp: '.state.locked' }] },
+            // bridge
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.reachable', dp: '._connected' }],
+            },
+            { key: 'ip', group: 'connection', icon: 'ip-network', rules: [{ role: 'info.ip', dp: '.bridgeIp' }] },
+            {
+                key: 'firmware',
+                group: 'info',
+                icon: 'chip',
+                rules: [
+                    // lock
+                    { role: 'value', dp: '.info.firmwareVersion' },
+                    // bridge
+                    { role: 'text', dp: '.versFirmware' },
+                ],
+            },
+            { key: 'uptime', group: 'info', icon: 'timer-outline', rules: [{ role: 'value', dp: '.uptime' }] },
+        ],
+    },
+    {
+        // tuya.N.<id> (type device, name of the device), every state directly below it, named by its DP number with
+        // generic roles; only what role and unit tell for sure (productive ioBroker, 2026-12-06): DP 1 is the main
+        // switch, measured values come as role value with their unit; setpoints, alarm limits and counters share
+        // role level with the same units and stay out
+        adapter: 'tuya',
+        deviceLevel: 3,
+        stateDepth: 1,
+        entries: [
+            { key: 'switch', group: 'info', icon: 'toggle-switch', rules: [{ role: 'switch', dp: '.1' }] },
+            { key: 'power', group: 'energy', icon: 'lightning-bolt', rules: [{ role: 'value', unit: 'W' }] },
+            { key: 'voltage', group: 'energy', icon: 'flash', rules: [{ role: 'value', unit: 'V' }] },
+            { key: 'current', group: 'energy', icon: 'current-ac', rules: [{ role: 'value', unit: 'mA' }] },
+            { key: 'temperature', group: 'climate', icon: 'thermometer', rules: [{ role: 'value', unit: '℃' }] },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.reachable', dp: '.online' }],
+            },
+            { key: 'ip', group: 'connection', icon: 'ip-network', rules: [{ role: 'info.ip', dp: '.ip' }] },
+        ],
+    },
+    {
+        // wled.N.<mac> (type device, name of the light), states directly below it and in _info, _info.leds,
+        // _info.wifi, nl, udpn, seg.<n> (productive ioBroker, 2026-12-06); on/bri exist in nl and seg.<n> too, so the
+        // rules name the exact path below the device
+        adapter: 'wled',
+        deviceLevel: 3,
+        stateDepth: 3,
+        entries: [
+            { key: 'switch', group: 'info', icon: 'toggle-switch', rules: [{ role: 'switch.light', path: 'on' }] },
+            // 0-255
+            {
+                key: 'brightness',
+                group: 'info',
+                icon: 'brightness-6',
+                rules: [{ role: 'level.brightness', path: 'bri' }],
+            },
+            // role value.power, but milliamps of the LEDs
+            {
+                key: 'current',
+                group: 'energy',
+                icon: 'current-ac',
+                rules: [{ role: 'value.power', unit: 'mA', path: '_info.leds.pwr' }],
+            },
+            {
+                key: 'rssi',
+                group: 'connection',
+                icon: 'wifi',
+                rules: [{ role: 'value.signal', unit: 'dBm', path: '_info.wifi.rssi' }],
+            },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.connected', path: '_info._online' }],
+            },
+            { key: 'ip', group: 'connection', icon: 'ip-network', rules: [{ role: 'info.ip', path: '_info.ip' }] },
+            { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'info.firmware', path: '_info.ver' }] },
+            {
+                key: 'uptime',
+                group: 'info',
+                icon: 'timer-outline',
+                rules: [{ role: 'value.time', path: '_info.uptime' }],
+            },
         ],
     },
 ];
