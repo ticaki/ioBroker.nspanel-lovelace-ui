@@ -36,6 +36,9 @@ const SONOFF = 'sonoff.0.Plug_01';
 const ZIGBEE = 'zigbee2mqtt.0.0x0000000000000001';
 const HM = 'hm-rpc.1.000000000000A1';
 const HMIP = 'hmip.0.devices.3014F711A000000000000001';
+const ICLOUD = 'icloud.0.findme.000001';
+const MATTER = 'matter.0.controller.1000000000000000001';
+const SONOS = 'sonos.0.root.192_168_1_50';
 
 /**
  * @param deviceId device of the fixture
@@ -163,6 +166,45 @@ describe('lib/types/deviceDetails', () => {
                 enabled: false,
             });
         });
+        it('icloud: Find My device, states directly below it', () => {
+            expect(defaultRows(ICLOUD)).to.deep.equal({
+                battery: ['batteryLevel'],
+                charging: ['batteryCharging'],
+                lowPowerMode: ['lowPowerMode'],
+                distance: ['distanceKm'],
+                location: ['locationName'],
+            });
+        });
+        it('icloud: distances and features one folder deeper are rows without entry', () => {
+            const rows = buildDeviceDetailRows(ICLOUD, fixture[ICLOUD].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${ICLOUD}.distances.1`)).to.deep.equal({
+                key: '',
+                id: `${ICLOUD}.distances.1`,
+                enabled: false,
+            });
+            expect(rows.some(r => r.id === `${ICLOUD}.features.ALS`)).to.equal(true);
+        });
+        it('matter: battery of every endpoint, connection and address from info', () => {
+            expect(defaultRows(MATTER)).to.deep.equal({
+                battery: ['PowerSource-1.BATTERY', 'RoboticVacuumCleaner-1.BATTERY'],
+                lowBattery: ['PowerSource-1.LOWBAT', 'RoboticVacuumCleaner-1.LOWBAT'],
+                reachable: ['info.connection'],
+                ip: ['info.connectedAddress'],
+            });
+        });
+        it('matter: the raw data of the endpoints stays out', () => {
+            const rows = buildDeviceDetailRows(MATTER, fixture[MATTER].states, undefined, undefined);
+            expect(rows.some(r => r.id.includes('.data.'))).to.equal(false);
+            expect(rows.find(r => r.id === `${MATTER}.RoboticVacuumCleaner-1.UNREACH`)?.key).to.equal('');
+        });
+        it('sonos: room with battery, volume and connection', () => {
+            expect(defaultRows(SONOS)).to.deep.equal({
+                battery: ['battery_level'],
+                charging: ['battery_charging'],
+                volume: ['volume'],
+                reachable: ['alive'],
+            });
+        });
         it('the general mask knows the role indicator.maintenance.lowbat', () => {
             const state = { id: 'foo.0.dev.lowBat', role: 'indicator.maintenance.lowbat' };
             expect(deviceDetailEntryOfState(generalDeviceDetailMask, state)?.key).to.equal('lowBattery');
@@ -257,6 +299,33 @@ describe('lib/types/deviceDetails', () => {
             };
             const rows = buildDeviceDetailRows(HMIP, [...fixture[HMIP].states, deeper], undefined, undefined);
             expect(rows.some(r => r.id === deeper.id)).to.equal(false);
+        });
+        it('icloud: the device lies on level 4', () => {
+            expect(deviceSelectionError(ICLOUD, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(`${ICLOUD}.features`, 'channel')).to.equal('level');
+            expect(deviceSelectionError('icloud.0.account', 'channel')).to.equal('level');
+        });
+        it('matter: the node folder on level 4 is the device, not its endpoints', () => {
+            expect(fixture[MATTER].type).to.equal('folder');
+            expect(deviceSelectionError(MATTER, 'folder')).to.equal(undefined);
+            expect(deviceSelectionError(`${MATTER}.PowerSource-1`, 'device')).to.equal('level');
+            expect(deviceSelectionError(`${MATTER}.PowerSource-1.data`, 'folder')).to.equal('level');
+            // other adapters keep device or channel only
+            expect(deviceSelectionError(SHELLY, 'folder')).to.equal('type');
+            expect(deviceSelectionError('foo.0.dev', 'folder')).to.equal('type');
+        });
+        it('matter: states up to 2 parts below the node', () => {
+            expect(isDeviceDetailState(MATTER, `${MATTER}.PowerSource-1.BATTERY`)).to.equal(true);
+            expect(isDeviceDetailState(MATTER, `${MATTER}.info.connection`)).to.equal(true);
+            expect(
+                isDeviceDetailState(MATTER, `${MATTER}.PowerSource-1.data.1.0x002f.attributes.batPercentRemaining`),
+            ).to.equal(false);
+        });
+        it('sonos: the room lies on level 4, its states directly below it', () => {
+            expect(deviceSelectionError(SONOS, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('sonos.0.root', 'device')).to.equal('level');
+            expect(isDeviceDetailState(SONOS, `${SONOS}.volume`)).to.equal(true);
+            expect(isDeviceDetailState(SONOS, `${SONOS}.sub.volume`)).to.equal(false);
         });
         it('other adapters keep at most 2 parts below the device', () => {
             expect(isDeviceDetailState(HM, `${HM}.1.x.STATE`)).to.equal(false);

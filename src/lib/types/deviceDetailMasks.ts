@@ -7,6 +7,8 @@
  * - `deviceLevel`: number of id parts of a device (`hmip.0.devices.<id>` = 4), so only the devices can be chosen,
  * - `stateDepth` (optional): number of id parts of a state below the device, 2 when missing
  *   (`channels.1.setPointTemperature` = 3),
+ * - `folderDevices` (optional): true when the devices of the adapter are folders (matter: `controller.<node>`),
+ *   otherwise only objects of type device or channel can be chosen,
  * - `entries`: one per row of the filter list - `key` (name = translation `deviceDetail_<key>` in
  *   `admin/i18n/<lang>/translations.json`, all languages, short: it is shown on the panel), `group` (color), `icon`
  *   (name of the icon font, `src/lib/const/icon_mapping.ts`) and `rules` (`role`, end of the id `dp`, `unit`).
@@ -48,6 +50,11 @@ export type DeviceDetailMask = {
      * undefined = 2
      */
     stateDepth?: number;
+    /**
+     * true: a folder can be the device too (matter: the node `controller.<node>` is a folder carrying the name of the
+     * device), only on `deviceLevel`; undefined = device or channel only
+     */
+    folderDevices?: boolean;
     entries: readonly DeviceDetailMaskEntry[];
 };
 
@@ -333,6 +340,98 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
                 rules: [{ role: 'indicator', dp: '.unreach' }],
             },
             { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'text', dp: '.firmwareVersion' }] },
+        ],
+    },
+    {
+        // Find My: icloud.N.findme.<id> (type device, name of the iPhone/iPad/AirPods), the states lie directly below
+        // it, distances.<place> and features.<flag> one folder deeper (productive ioBroker, 2026-12-06)
+        adapter: 'icloud',
+        deviceLevel: 4,
+        entries: [
+            {
+                key: 'battery',
+                group: 'energy',
+                icon: 'battery',
+                rules: [{ role: 'value.battery', dp: '.batteryLevel' }],
+            },
+            {
+                key: 'charging',
+                group: 'energy',
+                icon: 'power-plug',
+                rules: [{ role: 'indicator', dp: '.batteryCharging' }],
+            },
+            {
+                key: 'lowPowerMode',
+                group: 'energy',
+                icon: 'leaf',
+                rules: [{ role: 'indicator', dp: '.lowPowerMode' }],
+            },
+            // km, without unit
+            {
+                key: 'distance',
+                group: 'info',
+                icon: 'map-marker-distance',
+                rules: [{ role: 'value.distance', dp: '.distanceKm' }],
+            },
+            { key: 'location', group: 'info', icon: 'map-marker', rules: [{ role: 'text', dp: '.locationName' }] },
+        ],
+    },
+    {
+        // Matter controller: matter.N.controller.<node> is a folder with the name of the device, below it the
+        // endpoints (PowerSource-1, RoboticVacuumCleaner-1, …, type device) with BATTERY/LOWBAT/UNREACH and the
+        // channel info; the raw data (<endpoint>.data.…) lies deeper and stays out (productive ioBroker, 2026-12-06)
+        adapter: 'matter',
+        deviceLevel: 4,
+        folderDevices: true,
+        entries: [
+            { key: 'battery', group: 'energy', icon: 'battery', rules: [{ role: 'value.battery', dp: '.BATTERY' }] },
+            {
+                key: 'lowBattery',
+                group: 'energy',
+                icon: 'battery-alert',
+                rules: [{ role: 'indicator.maintenance.lowbat', dp: '.LOWBAT' }],
+            },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.connected', dp: '.info.connection' }],
+            },
+            // [<ipv6>%<interface>]:<port>
+            {
+                key: 'ip',
+                group: 'connection',
+                icon: 'ip-network',
+                rules: [{ role: 'info.ip', dp: '.connectedAddress' }],
+            },
+        ],
+    },
+    {
+        // sonos.N.root.<ip> (channel media.music with the name of the room), every state directly below it
+        // (productive ioBroker, 2026-12-06)
+        adapter: 'sonos',
+        deviceLevel: 4,
+        stateDepth: 1,
+        entries: [
+            {
+                key: 'battery',
+                group: 'energy',
+                icon: 'battery',
+                rules: [{ role: 'value.battery', dp: '.battery_level' }],
+            },
+            {
+                key: 'charging',
+                group: 'energy',
+                icon: 'power-plug',
+                rules: [{ role: 'indicator', dp: '.battery_charging' }],
+            },
+            { key: 'volume', group: 'info', icon: 'volume-high', rules: [{ role: 'level.volume', dp: '.volume' }] },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.reachable', dp: '.alive' }],
+            },
         ],
     },
 ];

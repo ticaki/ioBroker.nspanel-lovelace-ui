@@ -2895,5 +2895,1170 @@
     "write": false
    }
   ]
+ },
+ "icloud.0.findme.000001": {
+  "type": "device",
+  "states": [
+   {
+    "id": "icloud.0.findme.000001.altitude",
+    "name": "Altitude",
+    "role": "value.gps.elevation",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryCharging",
+    "name": "Battery Charging",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryLevel",
+    "name": "Battery Level",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%"
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryStatus",
+    "name": "Battery Status",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.coordinates",
+    "name": "Coordinates",
+    "role": "value.gps",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceClass",
+    "name": "Device Class",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceDisplayName",
+    "name": "Display Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceStatus",
+    "name": "Device Status",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceWithYou",
+    "name": "Device With You",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.distanceKm",
+    "name": "Distance from Home",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.distances.1",
+    "name": "zu Hause",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "m"
+   },
+   {
+    "id": "icloud.0.findme.000001.distances.iobroker",
+    "name": "ioBroker",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "m"
+   },
+   {
+    "id": "icloud.0.findme.000001.features.ALS",
+    "name": "Always-on Location Service",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.BTR",
+    "name": "Battery Reporting",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CLK",
+    "name": "Clock / Precision Finding",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CLT",
+    "name": "Cellular Tracking",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CWP",
+    "name": "Crowd-sourced Wireless Positioning",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.EAL",
+    "name": "Enable Activation Lock",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.KEY",
+    "name": "Precision Finding / Keys",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.KPD",
+    "name": "Keypad",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LAE",
+    "name": "Lock after Erase",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LCK",
+    "name": "Lock Device",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LKL",
+    "name": "Lock (Local)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LKM",
+    "name": "Lock (Managed)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LLC",
+    "name": "Low-power Location Capability",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LME",
+    "name": "Lost Mode Enable",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LMG",
+    "name": "Lost Mode GPS",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LOC",
+    "name": "Location",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LST",
+    "name": "Lost Mode",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LYU",
+    "name": "Location via U1 / Precision Find",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.MCS",
+    "name": "Managed Client Status",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.MSG",
+    "name": "Send Message",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.NWF",
+    "name": "Network Find (Crowd-sourced)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PIN",
+    "name": "PIN / Passcode reset",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PRM",
+    "name": "Premium Features",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PSS",
+    "name": "Passcode Set",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REL",
+    "name": "Remote Erase Lock",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REM",
+    "name": "Remote Actions",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REP",
+    "name": "Repair State",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SCA",
+    "name": "Secure Communication Accessory",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SMC",
+    "name": "SMC",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SND",
+    "name": "Play Sound",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SPN",
+    "name": "Sound while Paired Nearby",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SVP",
+    "name": "Saved Position",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.TEU",
+    "name": "Trusted Execution Unit",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.WIP",
+    "name": "Wipe Device",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.WMG",
+    "name": "Wipe Managed",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.XRM",
+    "name": "Extended Remote Management",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.fmlyShare",
+    "name": "Family Share",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.horizontalAccuracy",
+    "name": "Horizontal Accuracy",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isConsideredAccessory",
+    "name": "Is Accessory",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isInaccurate",
+    "name": "Location is Inaccurate",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isLocating",
+    "name": "Is Locating",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isOld",
+    "name": "Location is Old",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.latitude",
+    "name": "Latitude",
+    "role": "value.gps.latitude",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationEnabled",
+    "name": "Location Enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationName",
+    "name": "Location (Address)",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationTimestamp",
+    "name": "Location Timestamp",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.longitude",
+    "name": "Longitude",
+    "role": "value.gps.longitude",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.lostModeEnabled",
+    "name": "Lost Mode Enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.lowPowerMode",
+    "name": "Low Power Mode",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.modelDisplayName",
+    "name": "Model",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.name",
+    "name": "Device Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ownerAppleId",
+    "name": "Owner Apple ID",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ownerName",
+    "name": "Owner Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ping",
+    "name": "Play Sound (Ping)",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "icloud.0.findme.000001.positionType",
+    "name": "Position Type",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.rawDeviceModel",
+    "name": "Raw Model",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "matter.0.controller.1000000000000000001": {
+  "type": "folder",
+  "states": [
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.BATTERY",
+    "name": "BATTERY",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.LOWBAT",
+    "name": "LOWBAT",
+    "role": "indicator.maintenance.lowbat",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.data.1.0x002f.attributes.batPercentRemaining",
+    "name": "batPercentRemaining",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.BATTERY",
+    "name": "BATTERY",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.LOWBAT",
+    "name": "LOWBAT",
+    "role": "indicator.maintenance.lowbat",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.UNREACH",
+    "name": "UNREACH",
+    "role": "indicator.maintenance.unreach",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.connectedAddress",
+    "name": "Connected Address",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.connection",
+    "name": "Connected",
+    "role": "indicator.connected",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.status",
+    "name": "Connection status",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.updateAvailable",
+    "name": "Update Available",
+    "role": "json",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "sonos.0.root.192_168_1_50": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "sonos.0.root.192_168_1_50.add_to_group",
+    "name": "add_to_group",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.alarm_next",
+    "name": "Next alarm",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.alive",
+    "name": "Connection status",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.autoplay",
+    "name": "Play after setting a favorite",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.bass",
+    "name": "Player bass",
+    "role": "level.bass",
+    "type": "number",
+    "read": false,
+    "write": true,
+    "min": -10,
+    "max": 10
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.battery_charging",
+    "name": "Battery charging",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.battery_level",
+    "name": "Battery level",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.button_lock",
+    "name": "Button lock",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.coordinator",
+    "name": "coordinator",
+    "role": "media.coordinator",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.crossfade",
+    "name": "Crossfade",
+    "role": "media.mode.crossfade",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_album",
+    "name": "Current album",
+    "role": "media.album",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_artist",
+    "name": "Current artist",
+    "role": "media.artist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_cover",
+    "name": "Current cover URL",
+    "role": "media.cover",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_duration",
+    "name": "Current song duration",
+    "role": "media.duration",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "seconds"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_duration_s",
+    "name": "Current duration",
+    "role": "media.duration.text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": "interval"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_elapsed",
+    "name": "Elapsed time in seconds",
+    "role": "media.elapsed",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "seconds"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_elapsed_s",
+    "name": "Elapsed time as text",
+    "role": "media.elapsed.text",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": "interval"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_station",
+    "name": "Current radio station",
+    "role": "media.station",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_title",
+    "name": "Current title",
+    "role": "media.title",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_track_number",
+    "name": "Current track number",
+    "role": "media.trackNo",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_type",
+    "name": "Current stream type",
+    "role": "media.type",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list",
+    "name": "Favorites list",
+    "role": "media.favorites.list",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list_array",
+    "name": "Favorites Array",
+    "role": "media.favorites.array",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list_html",
+    "name": "Favorites list html",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_set",
+    "name": "Favorites set",
+    "role": "media.favorites.set",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.group_muted",
+    "name": "group_muted",
+    "role": "media.mute.group",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.group_volume",
+    "name": "group_volume",
+    "role": "level.volume.group",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.led",
+    "name": "Status LED",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_browse",
+    "name": "Browse media",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_browse_result",
+    "name": "Browse media result",
+    "role": "media",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_play",
+    "name": "Play browsed media",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.members",
+    "name": "members",
+    "role": "indicator.members",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.membersChannels",
+    "name": "membersChannels",
+    "role": "indicator.members",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.muted",
+    "name": "Player mute",
+    "role": "media.mute",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.next",
+    "name": "Next button",
+    "role": "button.next",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.night_mode",
+    "name": "Night sound",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pair_partner",
+    "name": "Stereo pair partner",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pair_role",
+    "name": "Stereo pair role",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pause",
+    "name": "Pause button",
+    "role": "button.pause",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.play",
+    "name": "Play button",
+    "role": "button.play",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.play_uri",
+    "name": "Play URI",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_list",
+    "name": "Playlist list",
+    "role": "media.playlist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_list_array",
+    "name": "Playlist array",
+    "role": "media.playlist",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_set",
+    "name": "Playlist set",
+    "role": "media.playlist.set",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.prev",
+    "name": "Previous button",
+    "role": "button.prev",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue",
+    "name": "Play queue",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue_array",
+    "name": "Play queue array",
+    "role": "media",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue_html",
+    "name": "Play queue html",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.recent_tracks",
+    "name": "Recent tracks",
+    "role": "media",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.remove_from_group",
+    "name": "remove_from_group",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.repeat",
+    "name": "Repeat",
+    "role": "media.mode.repeat",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.seek",
+    "name": "Seek position",
+    "role": "media.seek",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.shuffle",
+    "name": "Shuffle",
+    "role": "media.mode.shuffle",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.sleep_timer",
+    "name": "Sleep timer",
+    "role": "level.timer",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "min",
+    "min": 0,
+    "max": 1439
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.speech_enhancement",
+    "name": "Speech enhancement",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.state",
+    "name": "String state",
+    "role": "media.state",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.state_simple",
+    "name": "Binary play/pause state",
+    "role": "media.state",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.stop",
+    "name": "Stop button",
+    "role": "button.stop",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.treble",
+    "name": "Player treble",
+    "role": "level.treble",
+    "type": "number",
+    "read": false,
+    "write": true,
+    "min": -10,
+    "max": 10
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.tts",
+    "name": "Text to speech",
+    "role": "media.tts",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.unreach",
+    "name": "Not reachable",
+    "role": "indicator.maintenance.unreach",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.volume",
+    "name": "Player volume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   }
+  ]
  }
 }

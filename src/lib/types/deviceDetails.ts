@@ -1493,9 +1493,9 @@ export function hasOwnDeviceDetailMask(deviceId: string): boolean {
 }
 
 /**
- * Whether an object may be the device of the item: only objects of type device or channel, never an instance, the
- * root of an adapter (`shelly.0`) or the info channel of an instance (`shelly.0.info`); a known adapter fixes the level
- * its devices lie on.
+ * Whether an object may be the device of the item: only objects of type device or channel (a folder only when the mask
+ * of its adapter allows it, matter), never an instance, the root of an adapter (`shelly.0`) or the info channel of an
+ * instance (`shelly.0.info`); a known adapter fixes the level its devices lie on.
  *
  * @param id id of the object
  * @param type type of the object, undefined = the object does not exist
@@ -1505,7 +1505,8 @@ export function deviceSelectionError(id: string, type: string | undefined): Devi
     if (type === undefined) {
         return 'notFound';
     }
-    if (type !== 'device' && type !== 'channel') {
+    const mask = deviceDetailMaskOf(id);
+    if (type !== 'device' && type !== 'channel' && !(type === 'folder' && mask.folderDevices === true)) {
         return 'type';
     }
     const parts = id.split('.');
@@ -1517,7 +1518,6 @@ export function deviceSelectionError(id: string, type: string | undefined): Devi
     if (level === 3 && parts[2] === 'info') {
         return 'info';
     }
-    const mask = deviceDetailMaskOf(id);
     if (mask.deviceLevel !== undefined && mask.deviceLevel !== level) {
         return 'level';
     }

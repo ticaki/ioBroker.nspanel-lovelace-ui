@@ -161,6 +161,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 ### **WORK IN PROGRESS**
 - (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
 - (ticaki) cardThermo2: the heat circuit of an item is respected for state, navigation and raw items and for empty slots - before they showed up for every circuit and caused extra pages
+- (ticaki) device with details: masks for icloud, matter and sonos
 
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input

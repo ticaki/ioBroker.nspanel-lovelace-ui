@@ -37,6 +37,7 @@ import {
 import { ADAPTER_NAME, type AdminPageItemConfig } from '../../../src/lib/types/adminShareConfig';
 import {
     buildDeviceDetailRows,
+    deviceSelectionError,
     deviceShortPressOf,
     isDeviceShortPressState,
     SENDTO_GET_DEVICE_DETAILS_COMMAND,
@@ -353,8 +354,12 @@ export default class DeviceDetailsSection extends React.Component<
                     theme={theme}
                     themeType={themeType}
                     dialogName="deviceDetailsDevice"
-                    types={['device', 'channel']}
-                    filterFunc={(obj: ioBroker.Object) => obj.type === 'device' || obj.type === 'channel'}
+                    types={['device', 'channel', 'folder']}
+                    filterFunc={(obj: ioBroker.Object) =>
+                        obj.type === 'device' ||
+                        obj.type === 'channel' ||
+                        (obj.type === 'folder' && deviceSelectionError(obj._id, obj.type) === undefined)
+                    }
                 />
                 {this.renderStatus()}
                 <FormControl>
