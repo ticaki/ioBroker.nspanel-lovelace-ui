@@ -317,17 +317,17 @@ class PageMenu extends import_Page.Page {
    * @returns the items
    */
   async arrangeEnumLists(items) {
-    var _a, _b, _c;
+    var _a, _b;
     if (!items.some((item) => PageMenu.enumListGroupOf(item) !== void 0)) {
       return items;
     }
     if (!this.enumListShown) {
       const shown2 = /* @__PURE__ */ new Map();
       const all = /* @__PURE__ */ new Map();
-      for (const item of (_a = this.pageItems) != null ? _a : []) {
+      for (const item of items) {
         const g = PageMenu.enumListGroupOf(item);
         if (item && g) {
-          const entry = (_b = all.get(g.group)) != null ? _b : { list: g.list, items: [] };
+          const entry = (_a = all.get(g.group)) != null ? _a : { list: g.list, items: [] };
           entry.items.push(item);
           all.set(g.group, entry);
         }
@@ -348,7 +348,7 @@ class PageMenu extends import_Page.Page {
     for (const item of items) {
       const g = PageMenu.enumListGroupOf(item);
       if (item && g && shown.has(item)) {
-        const list = (_c = arranged.get(g.group)) != null ? _c : [];
+        const list = (_b = arranged.get(g.group)) != null ? _b : [];
         list.push(item);
         arranged.set(g.group, list);
       }

@@ -465,4 +465,67 @@ describe('lib/pages/enum-list', () => {
             ]);
         });
     });
+
+    describe('review cases', () => {
+        it('a folder above several devices: the charge level of one device does not hide the lowbat of another', async () => {
+            const objects: Record<string, Obj> = {
+                'alias.0.Flur': other('folder', 'Flur'),
+                'alias.0.Flur.Thermo': other('channel', 'Thermometer'),
+                'alias.0.Flur.Thermo.BATTERY': state('value.battery', 'number'),
+                'alias.0.Flur.Tuer': other('channel', 'Tür'),
+                'alias.0.Flur.Tuer.LOWBAT': state('indicator.lowbat', 'boolean'),
+                // the same device with both: only the charge level
+                'alias.0.Flur.Rauch': other('channel', 'Rauch'),
+                'alias.0.Flur.Rauch.BATTERY': state('value.battery', 'number'),
+                'alias.0.Flur.Rauch.LOWBAT': state('indicator.lowbat', 'boolean'),
+            };
+            const enums = { 'enum.rooms.flur': room(['alias.0.Flur']) };
+            const hits = await enumListHits(BATTERY, ['enum.rooms.flur'], source(objects, enums));
+            expect(hits.map(h => h.id)).to.deep.equal([
+                'alias.0.Flur.Rauch.BATTERY',
+                'alias.0.Flur.Thermo.BATTERY',
+                'alias.0.Flur.Tuer.LOWBAT',
+            ]);
+            // the name still follows the name rule (nearest channel, the member is no device here)
+            expect(hits.map(h => h.name)).to.deep.equal(['Rauch', 'Thermometer', 'Tür']);
+        });
+
+        it('masks: the key is the device of the state on deviceLevel, also below a member above the devices', async () => {
+            const objects: Record<string, Obj> = {
+                'hmip.0.devices': other('folder', 'Geräte'),
+                'hmip.0.devices.A.channels.0.batteryLevel': state('value.battery', 'number'),
+                'hmip.0.devices.B.channels.0.lowBat': state('indicator.lowbat', 'boolean'),
+                'hmip.0.devices.A.channels.0.lowBat': state('indicator.lowbat', 'boolean'),
+            };
+            const enums = { 'enum.rooms.a': room(['hmip.0.devices']) };
+            const hits = await enumListHits(BATTERY, ['enum.rooms.a'], source(objects, enums));
+            expect(hits.map(h => [h.id, h.deviceId])).to.deep.equal([
+                ['hmip.0.devices.A.channels.0.batteryLevel', 'hmip.0.devices.A'],
+                ['hmip.0.devices.B.channels.0.lowBat', 'hmip.0.devices.B'],
+            ]);
+        });
+
+        it('path filter: dots are literal, special characters of ids are matched as they are', () => {
+            const aliases = enumListPathMatcher('alias.0.*');
+            expect(aliases('alias.0.foo')).to.equal(true);
+            expect(aliases('aliasX0.foo')).to.equal(false);
+            expect(aliases('alias.01.foo')).to.equal(false);
+            const special = enumListPathMatcher('shelly.0.SHSW-1#A1(2)+$*');
+            expect(special('shelly.0.SHSW-1#A1(2)+$.Relay0.Switch')).to.equal(true);
+            expect(special('shelly.0.SHSW-1#A12+$.Relay0.Switch')).to.equal(false);
+            expect(enumListPathMatcher('*.battery')('zigbee.0.x.battery')).to.equal(true);
+            expect(enumListPathMatcher('*.battery')('zigbee.0.x.battery_low')).to.equal(false);
+        });
+
+        it('a member that is a state is taken from the states, not asked for again', async () => {
+            const objects: Record<string, Obj> = {
+                'zigbee.0.dev': device('Sensor'),
+                'zigbee.0.dev.battery': state('value.battery', 'number', 'Akku'),
+            };
+            const src = source(objects, { 'enum.rooms.a': room(['zigbee.0.dev.battery']) });
+            const hits = await enumListHits(BATTERY, ['enum.rooms.a'], src);
+            expect(hits.map(h => h.name)).to.deep.equal(['Sensor']);
+            expect(src.asked).to.not.include('zigbee.0.dev.battery');
+        });
+    });
 });

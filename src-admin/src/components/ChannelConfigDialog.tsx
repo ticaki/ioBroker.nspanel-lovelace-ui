@@ -188,13 +188,13 @@ const SECOND_ROW_ROLES: readonly string[] = ['blind'];
 /** Channel roles whose page item reads `useScreensaverTimer` (config-manager.ts, case 'level.timer'). */
 const SCREENSAVER_TIMER_ROLES: readonly string[] = ['level.timer'];
 
+/** pages that offer the kind "list" (list of room enums) */
+const ENUM_LIST_CARDS: readonly string[] = ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities'];
+
 /**
  * Page types whose items can be a timer (role level.timer - no page type of the dialog excludes it): only there the
  * dialog offers the kind "Alexa timer".
  */
-/** pages that offer the kind "list" (list of room enums) */
-const ENUM_LIST_CARDS: readonly string[] = ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities'];
-
 const ALEXA_TIMER_CARDS: readonly string[] = [
     'cardGrid',
     'cardGrid2',

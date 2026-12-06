@@ -370,10 +370,10 @@ export class PageMenu extends Page {
             return items;
         }
         if (!this.enumListShown) {
-            // all items of the lists, also the ones hidden by enabled / filterType right now
+            // the items of the lists after enabled / filterType at the call of the page - maxItems counts these
             const shown = new Map<PageItem, number>();
             const all = new Map<number, { list: EnumListConfig; items: PageItem[] }>();
-            for (const item of this.pageItems ?? []) {
+            for (const item of items) {
                 const g = PageMenu.enumListGroupOf(item);
                 if (item && g) {
                     const entry = all.get(g.group) ?? { list: g.list, items: [] };

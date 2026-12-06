@@ -65,7 +65,7 @@ Aufgenommen mit dem Dev-Server-Profil `enumlist` (Testgeräte unter `0_userdata.
 | `05-seiteneditor.png` | Seite `enumTemp` im Editor | Einträge heißen „1: (Liste)“, „2: (Liste)“ (das Warnzeichen kommt von zwei Panel-Modellen in der Testzuweisung) |
 | `06-panel-batterien.png` | Web-Panel EU, Seite `enumBattery` | Reihenfolge: Türkontakt (lowbat = 5) → Heizung 8 → Thermometer 15 (lowbat des Thermometers weggelassen, nur einmal trotz zwei Räumen) → Rauchmelder 45 → Fenster Bad 82 → Bewegung 100; Fenster Küche (lowbat false = 100) auf Seite 2; Farben rot → grün |
 | `07-panel-temperaturen.png` | Web-Panel EU, Seite `enumTemp` | Temperaturen absteigend mit °C; von Fenster/Tür nur das offene Fenster (Min 1) mit **„an“** rechts, Türkontakt (zu) ausgefiltert |
-| `10-spezial-navigation.png` | Seite `schedule` (cardSchedule, nur Alexa-Timer möglich), Item „Feuchte“, **Ist eine Navigation** angehakt, Reiter Spezial | Reiter Spezial ist offen, statt der Auswahl steht der Hinweis; zurück auf Standard ist die Navigation noch angehakt |
+| `10-spezial-navigation.png` | cardSchedule (nur Alexa-Timer möglich), vollständiges Navigations-Item mit Zielseite `main`, Reiter Spezial | Reiter Spezial ist offen, statt der Auswahl steht der Hinweis; **Übernehmen** bleibt aktiv (der Hinweis sperrt nichts); zurück auf Standard ist die Navigation unverändert |
 
 Neu aufgenommen wegen der geänderten Art-Auswahl (Reiter statt Radioknöpfe), eingebunden in der Doku:
 `../pageConfigDialoge/dialoge-01-pageitem.png`, `../device-page/admin-device-item.png`,

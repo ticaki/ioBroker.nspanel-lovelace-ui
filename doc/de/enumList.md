@@ -2,7 +2,7 @@
 
 Ein Pageitem der Art **Liste** füllt eine Seite selbst: Du wählst einen oder mehrere **Räume** (die Räume aus dem Tab *Kategorien* von ioBroker), und der Adapter legt **je passendem Datenpunkt** in diesen Räumen ein eigenes Item an, **beschriftet mit dem Namen seines Geräts**. So entsteht z. B. mit einem einzigen Eintrag eine **Akku-Übersicht** aller Batteriegeräte im Haus, eine Liste aller Temperaturen oder aller offenen Fenster.
 
-Die Items der Liste sind **nur zum Ansehen**: Ein Tipp darauf tut nichts. Der Adapter baut die Liste **beim Start**; ein Gerät, das du danach anlegst oder einem Raum zuordnest, erscheint erst nach einem Neustart des Adapters. Welche Items zu sehen sind und in welcher Reihenfolge, legt die Seite **bei jedem Aufruf** neu fest.
+Die Items der Liste sind **nur zum Ansehen**: Ein Tipp darauf tut nichts. Der Adapter baut die Liste **beim Start**; ein Gerät, das du danach anlegst oder einem Raum zuordnest, erscheint erst nach einem Neustart des Adapters. Welche Items zu sehen sind und in welcher Reihenfolge, legt die Seite **bei jedem Aufruf** neu fest (auch beim Zurückkehren nach einem Popup oder dem Bildschirmschoner).
 
 Die Art **Liste** gibt es im Admin auf **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**. Im Konfigurationsskript heißt sie `list` (siehe [Abschnitt 9](#9-im-konfigurationsskript)).
 
@@ -67,7 +67,7 @@ Rolle und Typ eines Datenpunkts siehst du im Tab **Objekte** in den Spalten **Ro
 - Datenpunkte mit der Rolle `value.battery` vom Typ **Zahl** (Ladestand in %) und
 - die Warnungen `indicator.lowbat` und `indicator.maintenance.lowbat` vom Typ **Wahrheitswert**.
 
-Hat ein Gerät **beides**, zeigt die Liste nur den Ladestand. Eine Warnung zählt wie ein Ladestand: **Batterie schwach (true) = 5 %**, **in Ordnung (false) = 100 %**. Datenpunkte mit anderer Rolle oder anderem Typ fehlen — wer einen Akku nicht findet, prüft zuerst Rolle und Typ.
+Hat ein Gerät **beides**, zeigt die Liste nur den Ladestand. Gemeint ist das Gerät, zu dem der Datenpunkt gehört — liegt ein ganzer Ordner mit mehreren Geräten im Raum, behält jedes Gerät seine eigene Warnung. Eine Warnung zählt wie ein Ladestand: **Batterie schwach (true) = 5 %**, **in Ordnung (false) = 100 %**. Datenpunkte mit anderer Rolle oder anderem Typ fehlen — wer einen Akku nicht findet, prüft zuerst Rolle und Typ.
 
 **Zahlen** und **Ein/Aus** nehmen jeden Datenpunkt des passenden Typs mit einer der gewählten Rollen, z. B. `value.temperature` für eine Temperaturliste oder `sensor.window` und `sensor.door` für offene Fenster und Türen. Ein Kontakt, der als **Zahl** gespeichert ist (z. B. 0 = zu, 1 = offen), gehört unter **Zahlen**, nicht unter Ein/Aus.
 
@@ -83,7 +83,7 @@ Wähle die Rollen **so genau wie möglich**: Allgemeine Rollen wie `state` oder 
 
 **Keine** heißt: in der Reihenfolge der gewählten Räume und ihrer Mitglieder, innerhalb eines Mitglieds alphabetisch nach der ID des Datenpunkts.
 
-Sortiert wird **beim Aufruf der Seite**, nicht während sie offen ist: Ändert sich ein Wert, springt das Item nicht um, erst wenn die Seite das nächste Mal geöffnet wird. Items **ohne Wert** stehen am Ende. Ein/Aus wird als 1 (ein) und 0 (aus) sortiert.
+Sortiert wird **beim Aufruf der Seite** — auch beim Zurückkehren auf die Seite nach einem Popup oder dem Bildschirmschoner. Dazwischen springt nichts: Ändert sich ein Wert, bleibt das Item an seinem Platz bis zum nächsten Aufruf. Items **ohne Wert** stehen am Ende. Ein/Aus wird als 1 (ein) und 0 (aus) sortiert.
 
 Sortiert werden nur die Items **dieser** Liste, und zwar auf ihren eigenen Plätzen. Andere Items der Seite bleiben stehen; zwei Listen auf einer Seite werden jede für sich sortiert.
 
@@ -101,7 +101,7 @@ Verglichen wird mit dem **Wert** des Datenpunkts:
 - Ein/Aus: **true = 1**, **false = 0** — mit **Min 1** zeigt die Liste nur, was „ein“ ist, z. B. nur offene Fenster. Manche Adapter melden bei Kontakten **true = geschlossen**; dann zeigt **Max 0** die offenen,
 - Batterie-Warnung: **schwach = 5**, **in Ordnung = 100** — mit **Max 20** zeigt eine Akku-Liste alle Akkus unter 20 % und alle Geräte, die „Batterie schwach“ melden.
 
-Ein Item **ohne Wert** wird nie ausgefiltert. Wie die Sortierung gelten auch Min, Max und Max. Anzahl **beim Aufruf der Seite**: Solange die Seite offen ist, kommen keine Items dazu und verschwinden keine — die angezeigten Werte, Symbole und Farben ändern sich aber weiter. Fällt ein Akku unter Max, ist er beim nächsten Öffnen der Seite dabei.
+Ein Item **ohne Wert** wird nie ausgefiltert. Wie die Sortierung werden auch Min, Max und Max. Anzahl **beim Aufruf der Seite** angewendet — auch beim Zurückkehren nach einem Popup oder dem Bildschirmschoner. Dazwischen kommen keine Items dazu und verschwinden keine; die angezeigten Werte, Symbole und Farben ändern sich aber weiter. Fällt ein Akku unter Max, ist er beim nächsten Aufruf der Seite dabei.
 
 ![Eine Ein/Aus-Liste mit den Rollen sensor.window und sensor.door, Min 1 und eigenen Symbolen für offen und geschlossen](../Pictures/enum-list/04-liste-ein-aus.png)
 
@@ -125,7 +125,7 @@ Hat ein Objekt keinen Namen, steht der letzte Teil seiner ID da.
 **Zahlen** und **Ein/Aus** nehmen Symbol und Farbe aus den Feldern **Bedingung ist wahr** und **Bedingung ist unwahr** des Dialogs (siehe [Symbol und Farbe](PageConfig-Dialoge#symbol-und-farbe-für-wahr-und-unwahr)) und aus den [Farboptionen](PageConfig-Dialoge#6-farboptionen). Ohne eigenes Symbol steht `numeric` (Zahlen) bzw. `toggle-switch` (Ein/Aus) da.
 
 - Bei **Zahlen** gilt jeder Wert **ungleich 0** als „wahr“ und **0** als „unwahr“ — eine Temperatur von genau 0 °C bekommt also Symbol und Farbe von „unwahr“. Soll die Farbe dem Wert folgen, in den Farboptionen den **Farbverlauf** einschalten.
-- Auf cardEntities zeigen Zahlen rechts den Wert mit der Einheit des Datenpunkts, Ein/Aus den Zustand als Text (**an** / **aus** in der Sprache des Systems).
+- Auf cardEntities zeigen Zahlen rechts den Wert mit **einer Nachkommastelle** und der Einheit des Datenpunkts, Ein/Aus den Zustand als Text (**an** / **aus** in der Sprache des Systems).
 
 Auf Grid-Seiten zeigt eine Fläche Symbol und Namen, keinen Wert.
 
@@ -165,7 +165,7 @@ Im Skript ist eine Liste ein PageItem mit leerer `id`, den Räumen in `enums` un
 
 - Die Raum-IDs (`enum.rooms.…`) stehen im Tab **Kategorien** bzw. im Tab **Objekte** unter `enum.rooms`.
 - `icon`, `icon2`, `onColor`, `offColor` und `colorScale` gelten wie bei anderen Items, aber nur für `number` und `boolean`.
-- Sortiert und gefiltert wird nur auf **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**.
+- Sortiert und gefiltert wird auf den Menüseiten (im Admin: **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**).
 - Ohne Raum meldet das Log `List item: no room enums!`, bei `number` / `boolean` ohne Rolle `List item: no roles for a number list!` bzw. `… for a boolean list!`.
 
 ## Fallstricke
@@ -184,4 +184,4 @@ Im Skript ist eine Liste ein PageItem mit leerer `id`, den Räumen in `enums` un
 
 **Batterie-Warnungen zählen als 5 und 100.** Eine Akku-Liste mit **Min 10** blendet deshalb alle Geräte mit „Batterie schwach“ aus — für „nur schwache Akkus“ **Max** setzen, nicht Min.
 
-**Die Liste ändert sich nicht, während die Seite offen ist.** Reihenfolge und Auswahl werden beim Öffnen der Seite festgelegt; erst beim nächsten Öffnen kommen neue Items dazu oder fallen weg.
+**Die Liste springt nicht, während du auf die Seite schaust.** Reihenfolge und Auswahl werden bei jedem Aufruf der Seite festgelegt — auch beim Zurückkehren nach einem Popup oder dem Bildschirmschoner. Dazwischen kommen keine Items dazu und fallen keine weg.

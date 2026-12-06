@@ -28,9 +28,12 @@ export interface EnumListHit {
     type: 'number' | 'boolean';
     /** battery list: the state is a low battery indicator (true = low), compared as 5 / 100 */
     lowbat: boolean;
-    /** id of the device the state belongs to (name rule, {@link enumListDeviceOf}) */
+    /**
+     * id of the device the state itself belongs to ({@link enumListStateDeviceOf}) - the key of the rule "charge level
+     * beats low battery indicator of the same device"; can differ from the object the name comes from
+     */
     deviceId: string;
-    /** name of the item: the name of the device */
+    /** name of the item: the name of the device by the name rule ({@link enumListDeviceOf}) */
     name: string;
 }
 
@@ -126,7 +129,8 @@ export async function enumListDeviceOf(
     stateId: string,
     source: EnumListSource,
 ): Promise<{ id: string; name: string }> {
-    const memberObj = await source.getObject(memberId);
+    // a member that is a state itself is in the states already
+    const memberObj = source.objects[memberId] ?? (await source.getObject(memberId));
     const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
     const named = async (id: string): Promise<{ id: string; name: string }> => ({
         id,
@@ -155,6 +159,36 @@ export async function enumListDeviceOf(
         }
     }
     return nearest ?? member;
+}
+
+/**
+ * The device a state itself belongs to, independent of the member it was found with (a member can be a folder above
+ * many devices): an adapter with `deviceLevel` - the first `deviceLevel` parts of the state id; else upwards from the
+ * state the first object of type `device`, else the nearest `channel` / `folder`, else the parent path of the state.
+ *
+ * @param stateId id of the state
+ * @param source the objects
+ * @returns id of the device
+ */
+export async function enumListStateDeviceOf(stateId: string, source: EnumListSource): Promise<string> {
+    const parts = stateId.split('.');
+    const parent = parts.slice(0, -1).join('.');
+    const deviceLevel = deviceDetailMaskOf(stateId).deviceLevel;
+    if (deviceLevel !== undefined) {
+        return parts.length > deviceLevel ? parts.slice(0, deviceLevel).join('.') : parent;
+    }
+    let nearest: string | undefined;
+    for (let n = parts.length - 1; n >= 3; n--) {
+        const id = parts.slice(0, n).join('.');
+        const type = (await source.getObject(id))?.type;
+        if (type === 'device') {
+            return id;
+        }
+        if (nearest === undefined && (type === 'channel' || type === 'folder')) {
+            nearest = id;
+        }
+    }
+    return nearest ?? parent;
 }
 
 /**
@@ -193,7 +227,8 @@ function listStateKind(
  * The states of a list: per member of the room enums the member itself or the states below it (the exact id or
  * `<member>.…` - `…Akku` does not take `…Akku2`) with the roles of the list. A state is taken once (the first member
  * it was found with counts). Battery list: a device with a charge level (`value.battery`) and a low battery
- * indicator only gets the charge level. A member without such a state gets no item. Every state is an item of its
+ * indicator only gets the charge level - the device of the state itself counts ({@link enumListStateDeviceOf}), not
+ * the member. A member without such a state gets no item. Every state is an item of its
  * own - a device with two matching states gets two items with the same name. With a path filter only states whose id
  * matches it count ({@link enumListPathMatcher}).
  *
@@ -217,28 +252,34 @@ export async function enumListHits(
     // prefixes of the id
     const byMember: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[][] = members.map(() => []);
     const pathMatches = enumListPathMatcher(config.pathFilter);
-    for (const id of Object.keys(source.objects).sort()) {
-        const kind = pathMatches(id) ? listStateKind(source.objects[id], config) : undefined;
-        if (!kind) {
-            continue;
+    const found: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[] = [];
+    // role and type first (cheap), then the path filter; only the hits are sorted
+    for (const id in source.objects) {
+        const kind = listStateKind(source.objects[id], config);
+        if (kind && pathMatches(id)) {
+            found.push({ id, ...kind });
         }
-        let found: number | undefined;
+    }
+    found.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const { id, ...kind } of found) {
+        let first: number | undefined;
         const parts = id.split('.');
         for (let n = parts.length; n > 0; n--) {
             const index = memberIndex.get(n === parts.length ? id : parts.slice(0, n).join('.'));
-            if (index !== undefined && (found === undefined || index < found)) {
-                found = index;
+            if (index !== undefined && (first === undefined || index < first)) {
+                first = index;
             }
         }
-        if (found !== undefined) {
-            byMember[found].push({ id, ...kind });
+        if (first !== undefined) {
+            byMember[first].push({ id, ...kind });
         }
     }
     const hits: EnumListHit[] = [];
     for (let index = 0; index < members.length; index++) {
         for (const state of byMember[index]) {
-            const device = await enumListDeviceOf(members[index], state.id, source);
-            hits.push({ ...state, deviceId: device.id, name: device.name });
+            const named = await enumListDeviceOf(members[index], state.id, source);
+            const deviceId = await enumListStateDeviceOf(state.id, source);
+            hits.push({ ...state, deviceId, name: named.name });
         }
     }
     if (config.kind !== 'battery') {
@@ -262,7 +303,7 @@ export type EnumListIcon = NonNullable<NSPanel.PageItemTextDataItemsOptions['dat
  * The item of a state of a list: a read only text item (a tap does nothing) with the name of the device.
  * - battery: icon by the charge level (`BATTERY_ICON_READ`, no charging icon), colors red … green over 10 … 50 like the
  *   template `text.battery`, the value with `%`; a low battery indicator is the level 5 (true) / 100 (false),
- * - number: the value with the unit of the state, icon and colors of the list item,
+ * - number: the value with one decimal place and the unit of the state, icon and colors of the list item,
  * - boolean: icon and colors of the list item for true / false, on cardEntities the state as text on the right
  *   (`on` / `off`, translated - like the read only on/off rows of the detail page).
  *
@@ -318,7 +359,7 @@ export function enumListItemOf(
             icon: icon ? structuredClone(icon) : undefined,
             entity1: { value: value() },
             ...(config.kind === 'number'
-                ? { entity2: { value: value() } }
+                ? { entity2: { value: value(), decimal: { type: 'const', constVal: 1 } } }
                 : {
                       text1: {
                           true: { type: 'const', constVal: 'on' },

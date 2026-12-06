@@ -29,6 +29,7 @@ __export(enum_list_exports, {
   enumListRanks: () => enumListRanks,
   enumListShows: () => enumListShows,
   enumListSortOf: () => enumListSortOf,
+  enumListStateDeviceOf: () => enumListStateDeviceOf,
   placeEnumListGroups: () => placeEnumListGroups
 });
 module.exports = __toCommonJS(enum_list_exports);
@@ -70,7 +71,8 @@ function nameOfObject(obj, id, language) {
   return text || ((_d = id.split(".").pop()) != null ? _d : id);
 }
 async function enumListDeviceOf(memberId, stateId, source) {
-  const memberObj = await source.getObject(memberId);
+  var _a;
+  const memberObj = (_a = source.objects[memberId]) != null ? _a : await source.getObject(memberId);
   const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
   const named = async (id) => ({
     id,
@@ -98,6 +100,27 @@ async function enumListDeviceOf(memberId, stateId, source) {
     }
   }
   return nearest != null ? nearest : member;
+}
+async function enumListStateDeviceOf(stateId, source) {
+  var _a;
+  const parts = stateId.split(".");
+  const parent = parts.slice(0, -1).join(".");
+  const deviceLevel = (0, import_deviceDetails.deviceDetailMaskOf)(stateId).deviceLevel;
+  if (deviceLevel !== void 0) {
+    return parts.length > deviceLevel ? parts.slice(0, deviceLevel).join(".") : parent;
+  }
+  let nearest;
+  for (let n = parts.length - 1; n >= 3; n--) {
+    const id = parts.slice(0, n).join(".");
+    const type = (_a = await source.getObject(id)) == null ? void 0 : _a.type;
+    if (type === "device") {
+      return id;
+    }
+    if (nearest === void 0 && (type === "channel" || type === "folder")) {
+      nearest = id;
+    }
+  }
+  return nearest != null ? nearest : parent;
 }
 function listStateKind(obj, config) {
   var _a, _b;
@@ -129,28 +152,33 @@ async function enumListHits(config, enumIds, source) {
   members.forEach((m, i) => memberIndex.set(m, i));
   const byMember = members.map(() => []);
   const pathMatches = (0, import_enumList.enumListPathMatcher)(config.pathFilter);
-  for (const id of Object.keys(source.objects).sort()) {
-    const kind = pathMatches(id) ? listStateKind(source.objects[id], config) : void 0;
-    if (!kind) {
-      continue;
+  const found = [];
+  for (const id in source.objects) {
+    const kind = listStateKind(source.objects[id], config);
+    if (kind && pathMatches(id)) {
+      found.push({ id, ...kind });
     }
-    let found;
+  }
+  found.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  for (const { id, ...kind } of found) {
+    let first;
     const parts = id.split(".");
     for (let n = parts.length; n > 0; n--) {
       const index = memberIndex.get(n === parts.length ? id : parts.slice(0, n).join("."));
-      if (index !== void 0 && (found === void 0 || index < found)) {
-        found = index;
+      if (index !== void 0 && (first === void 0 || index < first)) {
+        first = index;
       }
     }
-    if (found !== void 0) {
-      byMember[found].push({ id, ...kind });
+    if (first !== void 0) {
+      byMember[first].push({ id, ...kind });
     }
   }
   const hits = [];
   for (let index = 0; index < members.length; index++) {
     for (const state of byMember[index]) {
-      const device = await enumListDeviceOf(members[index], state.id, source);
-      hits.push({ ...state, deviceId: device.id, name: device.name });
+      const named = await enumListDeviceOf(members[index], state.id, source);
+      const deviceId = await enumListStateDeviceOf(state.id, source);
+      hits.push({ ...state, deviceId, name: named.name });
     }
   }
   if (config.kind !== "battery") {
@@ -196,7 +224,7 @@ function enumListItemOf(hit, config, group, icon, filter) {
     data: {
       icon: icon ? structuredClone(icon) : void 0,
       entity1: { value: value() },
-      ...config.kind === "number" ? { entity2: { value: value() } } : {
+      ...config.kind === "number" ? { entity2: { value: value(), decimal: { type: "const", constVal: 1 } } } : {
         text1: {
           true: { type: "const", constVal: "on" },
           false: { type: "const", constVal: "off" }
@@ -267,6 +295,7 @@ function placeEnumListGroups(items, groupOf, arranged) {
   enumListRanks,
   enumListShows,
   enumListSortOf,
+  enumListStateDeviceOf,
   placeEnumListGroups
 });
 //# sourceMappingURL=enum-list.js.map
