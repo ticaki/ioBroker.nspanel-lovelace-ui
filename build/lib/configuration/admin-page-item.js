@@ -24,6 +24,7 @@ module.exports = __toCommonJS(admin_page_item_exports);
 var import_Color = require("../const/Color");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_deviceDetails = require("../types/deviceDetails");
+var import_enumList = require("../types/enumList");
 function hexToScriptColor(color, onInvalidColor) {
   if (!color) {
     return void 0;
@@ -73,6 +74,9 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
   }
   if (deviceTap === "devicePage") {
     return withHeatCircuit(deviceWithoutShortPressItem(preItem, "button"), preItem);
+  }
+  if (!preItem.useNative && (0, import_enumList.isEnumListAdminConfig)(preItem.enumList)) {
+    return withHeatCircuit(enumListScriptItem(preItem, preItem.enumList, onInvalidColor), preItem);
   }
   if (preItem.useNative) {
     const raw = (0, import_adminShareConfig.isRawItemObject)(preItem.native) ? structuredClone(preItem.native) : void 0;
@@ -148,6 +152,27 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
     }
   }
   return withHeatCircuit(item, preItem);
+}
+function enumListScriptItem(preItem, enumList, onInvalidColor) {
+  const item = {
+    type: null,
+    id: "",
+    itemId: preItem.itemId || void 0,
+    enums: [...enumList.enums],
+    list: (0, import_enumList.copyEnumListConfig)(enumList),
+    onColor: hexToScriptColor(preItem.trueColor, onInvalidColor),
+    offColor: hexToScriptColor(preItem.falseColor, onInvalidColor),
+    colorScale: (0, import_adminShareConfig.isIconColorScaleElement)(preItem.scale) ? { ...preItem.scale } : void 0
+  };
+  setItemIcons(item, preItem);
+  return item;
+}
+function setItemIcons(item, preItem) {
+  if ("native" in item) {
+    return;
+  }
+  item.icon = preItem.trueIcon || void 0;
+  item.icon2 = preItem.falseIcon || void 0;
 }
 function withHeatCircuit(item, preItem) {
   if (typeof preItem.filter === "number") {

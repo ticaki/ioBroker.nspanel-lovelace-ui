@@ -15,6 +15,7 @@ import {
 import { Color } from '../../src/lib/const/Color';
 import { isDateFormatOptions } from './dateFormatOptions';
 import { devicePageConfigOf, isDeviceDetailsConfig } from '../../src/lib/types/deviceDetails';
+import { isEnumListAdminConfig } from '../../src/lib/types/enumList';
 
 /**
  * Export / import of ONE item (screensaver item dialog and page item dialog) as JSON file: the envelope, the check of
@@ -121,6 +122,7 @@ const pageItemFields: Record<keyof PageItemTransfer, Check> = {
     secondRow: isString,
     useScreensaverTimer: isBoolean,
     alexaTimer: isAlexaTimerConfig,
+    enumList: isEnumListAdminConfig,
     minValueBrightness: isNumber,
     maxValueBrightness: isNumber,
     minValueColorTemp: isNumber,

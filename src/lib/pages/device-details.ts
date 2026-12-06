@@ -18,6 +18,7 @@ import {
     deviceDetailNameKey,
     deviceDetailRowKind,
     deviceDetailSubNames,
+    deviceDetailsDeviceName,
     hasCommonStatesList,
     type DeviceDetailEntryConfig,
     type DeviceDetailGroup,
@@ -472,6 +473,7 @@ export function deviceDetailPageConfig(
  *
  * @param details the device part of the item
  * @param getObject reads an object (states controller, cached)
+ * @param getStateValue reads the value of a state (name state of the mask, {@link deviceDetailsDeviceName})
  * @param translate translates a key (library.getTranslation)
  * @param language the language of the system
  * @param model model of the panel (width of the name field)
@@ -480,12 +482,13 @@ export function deviceDetailPageConfig(
 export async function deviceDetailRows(
     details: DeviceDetailsRuntime,
     getObject: (id: string) => Promise<ioBroker.Object | null>,
+    getStateValue: (id: string) => Promise<unknown>,
     translate: (key: string) => string,
     language: ioBroker.Languages,
     model: NSpanelModel,
 ): Promise<{ headline: string; rows: NSPanel.PageItemDataItemsOptions[] }> {
     const device = await getObject(details.deviceId);
-    const headline = nameOfCommon(device?.common?.name, language) || details.deviceId.split('.').pop() || '';
+    const headline = await deviceDetailsDeviceName(details.deviceId, device, getStateValue, language);
     const entries: DeviceDetailEntryConfig[] = [];
     const commons: DeviceDetailStateCommon[] = [];
     for (const entry of details.entries) {

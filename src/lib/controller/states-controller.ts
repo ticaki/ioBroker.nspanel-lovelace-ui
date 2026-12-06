@@ -1522,6 +1522,22 @@ export class StatesControler extends BaseClass {
     }
 
     /**
+     * All objects and the enums (rooms, functions) of the temporary database, loaded like {@link getFilteredObjects}
+     * (list items of room enums, src/lib/pages/enum-list.ts). The database holds the states only - single other
+     * objects come from {@link getObjectAsync}.
+     *
+     * @returns the objects and the enums by id, empty when the load failed
+     */
+    async getAllObjectsAndEnums(): Promise<{
+        data: Record<string, ioBroker.Object>;
+        enums: Record<string, ioBroker.EnumObject>;
+    }> {
+        const result = await this.getFilteredObjects('');
+        const enums = StatesControler.getTempObjectDB(this.adapter).enums;
+        return { data: result.data ?? {}, enums: enums ?? {} };
+    }
+
+    /**
      * Retrieves the ID of a state automatically based on the provided options.
      *
      * @param options - Configuration for the automatic state lookup.

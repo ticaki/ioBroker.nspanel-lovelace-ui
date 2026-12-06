@@ -9,6 +9,7 @@ const fields = (over: Partial<PageItemSaveFields>): PageItemSaveFields => ({
     device: null,
     deviceErrorBlocks: false,
     alexaTimerComplete: null,
+    enumListComplete: null,
     isNavigation: false,
     isCustom: false,
     targetPage: '',

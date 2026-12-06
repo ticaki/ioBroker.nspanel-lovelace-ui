@@ -39,6 +39,7 @@ var import_tools = require("../const/tools");
 var import_templateArray = require("../templates/templateArray");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_Color = require("../const/Color");
+var import_enum_list = require("../pages/enum-list");
 class Page extends import_baseClassPage.BaseClassPage {
   /** a page sends at most one update per this time because of running timers (ms), a little less than 2 ticks */
   static timerListInterval = 1900;
@@ -125,9 +126,14 @@ class Page extends import_baseClassPage.BaseClassPage {
   async init() {
     var _a;
     if (this.pageItemConfig) {
+      await this.expandEnumLists();
       for (let a = 0; a < this.pageItemConfig.length; a++) {
         let options = this.pageItemConfig[a];
         if (options === void 0) {
+          continue;
+        }
+        if ("listGroup" in options && options.listGroup !== void 0) {
+          this.pageItemConfig[a] = structuredClone(options);
           continue;
         }
         if (options.type === "text" && this && this.card === "cardThermo") {
@@ -154,7 +160,7 @@ class Page extends import_baseClassPage.BaseClassPage {
           dpInit,
           options.data,
           "appendix" in options ? options.appendix : void 0,
-          this.enums ? this.enums : options.enums
+          enums
         ) : options.data;
         options = structuredClone(options);
         if (options) {
@@ -163,6 +169,45 @@ class Page extends import_baseClassPage.BaseClassPage {
         this.pageItemConfig[a] = await this.initPageItems(options);
       }
     }
+  }
+  /**
+   * List items of room enums (src/lib/pages/enum-list.ts): every list item is replaced on its place by one item per
+   * found state of the members of its room enums - from the object cache, new devices need a restart of the adapter.
+   * The items carry the number of their list (`listGroup`) for sorting and filtering (PageMenu).
+   */
+  async expandEnumLists() {
+    const config = this.pageItemConfig;
+    if (!config || !config.some((item) => (0, import_enum_list.enumListOf)(item) !== void 0)) {
+      return;
+    }
+    const statesControler = this.basePanel.statesControler;
+    const { data, enums } = await statesControler.getAllObjectsAndEnums();
+    const source = {
+      objects: data,
+      enums,
+      language: this.library.getLocalLanguage(),
+      getObject: (id) => statesControler.getObjectAsync(id),
+      getStateValue: (id) => statesControler.getStateVal(id)
+    };
+    const out = [];
+    let group = 0;
+    for (const item of config) {
+      const list = (0, import_enum_list.enumListOf)(item);
+      if (!item || !list) {
+        out.push(item);
+        continue;
+      }
+      const icon = item.template === void 0 && item.type === "text" && item.data && "icon" in item.data ? item.data.icon : void 0;
+      const hits = await (0, import_enum_list.enumListHits)(list.list, list.enums, source);
+      if (hits.length === 0) {
+        this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(", ") || "no rooms"}`);
+      }
+      for (const hit of hits) {
+        out.push((0, import_enum_list.enumListItemOf)(hit, list.list, group, icon, item.filter));
+      }
+      group++;
+    }
+    this.pageItemConfig = out;
   }
   /**
    * Initializes a single PageItem configuration.

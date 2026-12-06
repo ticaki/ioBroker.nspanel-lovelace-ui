@@ -148,10 +148,23 @@ auf dem State mit diesem Skript (`deviceDetailRowIcon`), es wird also bei jeder 
 
 ## Auswahl des Geräts
 
-- Wählbar sind nur Objekte vom Typ `device` oder `channel`, nie Instanz oder Adapter-Wurzel (kein `shelly.0`).
+- Wählbar sind nur Objekte vom Typ `device` oder `channel`, nie Instanz oder Adapter-Wurzel (kein `shelly.0`). Das
+  Feld heißt im Admin „Gerät (Objekt vom Typ Device, Channel oder Ordner)“.
+  Ausnahme per Maske (`folderDevices`): bei matter ist der Knoten `matter.0.controller.<node>` ein `folder` und trägt
+  den Gerätenamen, die Endpunkte darunter (`PowerSource-1`, type `device`) sind nur Teile davon.
 - Eingesammelt wird das Gerät selbst plus **höchstens ein Unterordner** (`Relay0.Power`, `:1.STATE`); eine Maske kann
-  mehr erlauben (`stateDepth`, hmip: 3 Teile, `channels.1.setPointTemperature`).
+  mehr erlauben (`stateDepth`, hmip: 3 Teile, `channels.1.setPointTemperature`) oder weniger (sonos: 1).
 - Für bekannte Adapter legt eine Maske fest, auf welcher Ebene ein Gerät liegt.
+- Eine Maske kann nur für einen Unterbaum gelten (`subtree`, alexa2: `Echo-Devices` und `Smart-Home-Devices`).
+  `deviceDetailMaskOf` nimmt die spezifischste: Adapter + Unterbaum, dann Adapter allein, dann die allgemeine
+  Maske. alexa2 hat zusätzlich eine Maske für den ganzen Adapter ohne Einträge (`deviceLevel: 4`): Sie sperrt
+  `History`/`Contacts` (Ebene 3) als Gerät; die Unterbaum-Masken haben Vorrang. Eine Maske ohne Einträge legt nur
+  Ebene/Tiefe/Name fest, Zeilen, Einträge und Rollen-Vorschläge kommen dann aus der allgemeinen Maske
+  (`deviceDetailEntryMaskOf`, `hasOwnDeviceDetailMask` = false).
+- **Gerätename:** `deviceDetailsDeviceName(deviceId, object, getStateValue, language)` – der Text des States
+  `nameState` der Maske (homepilot20: `<gerät>.name`), wenn er nicht leer ist, sonst `common.name`, ohne den der
+  letzte Teil der ID. Genutzt von der Antwort an den Admin (`getDeviceDetails`), der Überschrift der Detailseite
+  und der Geräteseite und dem Namen eines Items ohne eigenen Namen.
 
 ## Masken (bekannte Adapter)
 
@@ -188,8 +201,9 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
   - Bei unbekannten Adaptern kann er zusätzlich States aussuchen und Einträgen zuordnen. Die Rolle schlägt die
     Zuordnung vor.
   - **Reihenfolge per Drag & Drop**. Sie gilt auch für die Detailseite.
-- **Häkchen pro Item gespeichert, Vorbelegung pro Adapter gelernt**: Ein neues Item bekommt als Vorbelegung, was der
-  Nutzer bei diesem Adapter (Shelly, zigbee2mqtt …) zuletzt angehakt hat.
+- **Häkchen pro Item gespeichert, Vorbelegung pro Adapter bzw. pro Unterbaum-Maske (alexa2) gelernt**: Ein neues
+  Item bekommt als Vorbelegung, was der Nutzer bei diesem Adapter (Shelly, zigbee2mqtt …) bzw. in diesem Unterbaum
+  (`alexa2.Echo-Devices`, `alexa2.Smart-Home-Devices`) zuletzt angehakt hat.
 - Die Objektliste holt der Admin per `sendTo` vom Adapter.
 
 ## HMI-Änderungen
@@ -224,14 +238,23 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
     gespeichert als Standard-Item (`channelId` = Kanal).
   - „Geräteseite öffnen“ (`shortPress: 'devicePage'`): der Kurz-Tipp öffnet, was sonst der Long-Press öffnet – siehe
     Abschnitt Geräteseite, „Kurz-Tipp öffnet die Geräteseite“.
-  - Ohne eigenen Namen zeigen „Keine“ und „Navigation“ den Namen des Geräts.
+  - Ohne eigenen Namen zeigen „Keine“, „Navigation“ und „Geräteseite öffnen“ den Namen des Geräts, ermittelt über
+    `deviceDetailsDeviceName` (Text des `nameState` der Maske, sonst `common.name`).
   - Gespeichert in `AdminPageItemConfig.device` (`deviceId`, `shortPress`, `entries` = angehakte Zeilen in Reihenfolge).
-- **Gerät:** nur `device`/`channel`, nie Instanz, Adapter-Wurzel oder Info-Kanal (`<adapter>.<n>.info`); bekannte
-  Adapter legen die Ebene fest (3, hmip 4). sendTo `getDeviceDetails` liefert die States (Gerät + höchstens ein
-  Unterordner, hmip zwei). Ohne Antwort (Adapter aus) oder bei gelöschtem Gerät bleibt ein Item speicherbar.
+- **Gerät:** nur `device`/`channel` (ein `folder` nur per `folderDevices` der Maske, matter), nie Instanz, Adapter-Wurzel oder Info-Kanal (`<adapter>.<n>.info`); bekannte
+  Adapter legen die Ebene fest (3, auch tuya und wled; hmip, icloud, matter, sonos, alexa2, homepilot20,
+  nuki-extended 4). sendTo `getDeviceDetails` liefert die States (Gerät + höchstens ein Unterordner, hmip und wled zwei,
+  sonos und tuya keiner). Ohne Antwort (Adapter aus) oder bei gelöschtem Gerät bleibt ein Item speicherbar.
 - **Masken:** `src/lib/types/deviceDetailMasks.ts` (reine Daten) – shelly (Gen1 und Gen2), sonoff, zigbee2mqtt, hm-rpc,
-  hmip, dazu die allgemeine Maske nur nach Rolle. Zeilennamen: Übersetzungsschlüssel `deviceDetail_<key>`.
-- **Gelernte Vorbelegung:** eigenes natives Attribut `deviceDetailsLearned` (Adapter → Einträge in Reihenfolge). Es
+  hmip, icloud (`findme.<id>`), matter (Knoten-Ordner `controller.<node>`), sonos (`root.<ip>`), alexa2 (je eine
+  Maske für `Echo-Devices.<serial>` und `Smart-Home-Devices.<id>`), homepilot20 (`Actuator.<id>`,
+  `Transmitter.<id>`, Name aus dem State `name`), nuki-extended (`smartlocks.<name>`, `bridges.<name>`), tuya (nur was Rolle und Einheit sicher
+  sagen, die States heißen nach DP-Nummern), wled (Regeln mit genauem Pfad `path`, weil `on`/`bri` auch in `nl` und
+  `seg.<n>` liegen), dazu die allgemeine Maske nur nach Rolle. Zeilennamen: Übersetzungsschlüssel
+  `deviceDetail_<key>`.
+- **Gelernte Vorbelegung:** eigenes natives Attribut `deviceDetailsLearned` (Adapter → Einträge in Reihenfolge;
+  bei einer Maske eines Unterbaums `<adapter>.<unterbaum>`, z. B. `alexa2.Echo-Devices`,
+  `deviceDetailsLearnedKey`). Es
   ändert sich nur, wenn der Nutzer im Dialog die Filterliste des Geräts übernommen hat und sich beim Speichern des Items
   Häkchen oder Reihenfolge ändern; nur vorbelegte Einträge (gelernt, Maske, Adapter ohne Antwort) lehren nichts. Es
   bleibt beim Löschen von Items erhalten. „Nichts angehakt“ ist eine gültige Vorbelegung.

@@ -8,6 +8,9 @@ import {
     deviceDetailSubNames,
     deviceDetailEntryOfRow,
     deviceDetailEntryOfState,
+    deviceDetailEntryByKey,
+    deviceDetailEntryMaskOf,
+    hasOwnDeviceDetailMask,
     deviceDetailIdentifier,
     deviceDetailMaskOf,
     deviceDetailMasks,
@@ -18,6 +21,8 @@ import {
     generalDeviceDetailMask,
     isDeviceDetailState,
     deviceDetailsLearnedOf,
+    deviceDetailsDeviceName,
+    deviceDetailsLearnedKey,
     deviceShortPressOf,
     isDeviceShortPressState,
     exchangeDeviceDetailRowState,
@@ -36,6 +41,19 @@ const SONOFF = 'sonoff.0.Plug_01';
 const ZIGBEE = 'zigbee2mqtt.0.0x0000000000000001';
 const HM = 'hm-rpc.1.000000000000A1';
 const HMIP = 'hmip.0.devices.3014F711A000000000000001';
+const ICLOUD = 'icloud.0.findme.000001';
+const MATTER = 'matter.0.controller.1000000000000000001';
+const SONOS = 'sonos.0.root.192_168_1_50';
+const ECHO = 'alexa2.0.Echo-Devices.G000000000000001';
+const ALEXA_AC = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001';
+const ALEXA_SENSOR = 'alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002';
+const HP_ACTUATOR = 'homepilot20.0.Actuator.2-10000001';
+const HP_TRANSMITTER = 'homepilot20.0.Transmitter.1-10000002';
+const NUKI_LOCK = 'nuki-extended.0.smartlocks.front_door';
+const NUKI_BRIDGE = 'nuki-extended.0.bridges.front_door';
+const TUYA_PLUG = 'tuya.0.bf00000000000000plug01';
+const TUYA_THERMO = 'tuya.0.bf00000000000000therm1';
+const WLED = 'wled.0.000000000001';
 
 /**
  * @param deviceId device of the fixture
@@ -163,6 +181,139 @@ describe('lib/types/deviceDetails', () => {
                 enabled: false,
             });
         });
+        it('icloud: Find My device, states directly below it', () => {
+            expect(defaultRows(ICLOUD)).to.deep.equal({
+                battery: ['batteryLevel'],
+                charging: ['batteryCharging'],
+                lowPowerMode: ['lowPowerMode'],
+                distance: ['distanceKm'],
+                location: ['locationName'],
+            });
+        });
+        it('icloud: distances and features one folder deeper are rows without entry', () => {
+            const rows = buildDeviceDetailRows(ICLOUD, fixture[ICLOUD].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${ICLOUD}.distances.1`)).to.deep.equal({
+                key: '',
+                id: `${ICLOUD}.distances.1`,
+                enabled: false,
+            });
+            expect(rows.some(r => r.id === `${ICLOUD}.features.ALS`)).to.equal(true);
+        });
+        it('matter: battery of every endpoint, connection and address from info', () => {
+            expect(defaultRows(MATTER)).to.deep.equal({
+                battery: ['PowerSource-1.BATTERY', 'RoboticVacuumCleaner-1.BATTERY'],
+                lowBattery: ['PowerSource-1.LOWBAT', 'RoboticVacuumCleaner-1.LOWBAT'],
+                reachable: ['info.connection'],
+                ip: ['info.connectedAddress'],
+            });
+        });
+        it('matter: the raw data of the endpoints stays out', () => {
+            const rows = buildDeviceDetailRows(MATTER, fixture[MATTER].states, undefined, undefined);
+            expect(rows.some(r => r.id.includes('.data.'))).to.equal(false);
+            expect(rows.find(r => r.id === `${MATTER}.RoboticVacuumCleaner-1.UNREACH`)?.key).to.equal('');
+        });
+        it('sonos: room with battery, volume and connection', () => {
+            expect(defaultRows(SONOS)).to.deep.equal({
+                battery: ['battery_level'],
+                charging: ['battery_charging'],
+                volume: ['volume'],
+                reachable: ['alive'],
+            });
+        });
+        it('alexa2: Echo with volume of the player, online and software version', () => {
+            expect(defaultRows(ECHO)).to.deep.equal({
+                volume: ['Player.volume'],
+                reachable: ['online'],
+                firmware: ['Info.softwareVersion'],
+            });
+        });
+        it('alexa2: the other volumes of an Echo are rows without entry', () => {
+            const rows = buildDeviceDetailRows(ECHO, fixture[ECHO].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${ECHO}.Preferences.notificationVolume`)?.key).to.equal('');
+            expect(rows.find(r => r.id === `${ECHO}.Commands.speak-volume`)?.key).to.equal('');
+        });
+        it('alexa2: Smart-Home air conditioner', () => {
+            expect(defaultRows(ALEXA_AC)).to.deep.equal({
+                switch: ['powerState'],
+                temperature: ['temperature'],
+                setpoint: ['targetSetpoint'],
+                reachable: ['connectivity'],
+            });
+        });
+        it('alexa2: Smart-Home sensor, the switch #includeInAllQuery is no entry', () => {
+            expect(defaultRows(ALEXA_SENSOR)).to.deep.equal({
+                temperature: ['temperature'],
+                motion: ['detectionState'],
+            });
+        });
+        it('homepilot20: blind actuator, Position_inverted is no entry', () => {
+            expect(defaultRows(HP_ACTUATOR)).to.deep.equal({
+                position: ['Position'],
+                errors: ['hasErrors'],
+            });
+        });
+        it('homepilot20: hand transmitter with batteryLow (role text)', () => {
+            expect(defaultRows(HP_TRANSMITTER)).to.deep.equal({ lowBattery: ['batteryLow'] });
+        });
+        it('nuki-extended: smart lock with the states in state and info', () => {
+            expect(defaultRows(NUKI_LOCK)).to.deep.equal({
+                battery: ['state.batteryChargeState'],
+                charging: ['state.batteryCharging'],
+                lowBattery: ['state.batteryCritical'],
+                locked: ['state.locked'],
+                firmware: ['info.firmwareVersion'],
+            });
+        });
+        it('nuki-extended: bridge, callbacks and scan results lie deeper', () => {
+            expect(defaultRows(NUKI_BRIDGE)).to.deep.equal({
+                reachable: ['_connected'],
+                ip: ['bridgeIp'],
+                firmware: ['versFirmware'],
+                uptime: ['uptime'],
+            });
+            const rows = buildDeviceDetailRows(NUKI_BRIDGE, fixture[NUKI_BRIDGE].states, undefined, undefined);
+            expect(rows.some(r => r.id.includes('.callbacks.0.') || r.id.includes('.scanResults.0.'))).to.equal(false);
+        });
+        it('tuya: plug by DP 1, role value and unit', () => {
+            expect(defaultRows(TUYA_PLUG)).to.deep.equal({
+                switch: ['1'],
+                power: ['19'],
+                voltage: ['20'],
+                current: ['18'],
+                reachable: ['online'],
+                ip: ['ip'],
+            });
+        });
+        it('tuya: thermostat, the other switches and the ℃ levels (setpoint, alarm limits) are no entries', () => {
+            expect(defaultRows(TUYA_THERMO)).to.deep.equal({
+                switch: ['1'],
+                temperature: ['6'],
+                reachable: ['online'],
+                ip: ['ip'],
+            });
+        });
+        it('wled: exact paths, on/bri of nightlight and segments are no entries', () => {
+            expect(defaultRows(WLED)).to.deep.equal({
+                switch: ['on'],
+                brightness: ['bri'],
+                current: ['_info.leds.pwr'],
+                rssi: ['_info.wifi.rssi'],
+                reachable: ['_info._online'],
+                ip: ['_info.ip'],
+                firmware: ['_info.ver'],
+                uptime: ['_info.uptime'],
+            });
+            const rows = buildDeviceDetailRows(WLED, fixture[WLED].states, undefined, undefined);
+            expect(rows.find(r => r.id === `${WLED}.nl.on`)?.key).to.equal('');
+            expect(rows.find(r => r.id === `${WLED}.seg.0.on`)?.key).to.equal('');
+            expect(rows.some(r => r.id.split('.').length > 6)).to.equal(false);
+        });
+        it('a path rule needs the level of the device', () => {
+            const state = { id: 'wled.0.dev.on', role: 'switch.light' };
+            expect(deviceDetailRuleMatches({ path: 'on' }, state, 3)).to.equal(true);
+            expect(deviceDetailRuleMatches({ path: 'on' }, { ...state, id: 'wled.0.dev.nl.on' }, 3)).to.equal(false);
+            expect(deviceDetailRuleMatches({ path: 'on' }, state)).to.equal(false);
+        });
         it('the general mask knows the role indicator.maintenance.lowbat', () => {
             const state = { id: 'foo.0.dev.lowBat', role: 'indicator.maintenance.lowbat' };
             expect(deviceDetailEntryOfState(generalDeviceDetailMask, state)?.key).to.equal('lowBattery');
@@ -257,6 +408,149 @@ describe('lib/types/deviceDetails', () => {
             };
             const rows = buildDeviceDetailRows(HMIP, [...fixture[HMIP].states, deeper], undefined, undefined);
             expect(rows.some(r => r.id === deeper.id)).to.equal(false);
+        });
+        it('icloud: the device lies on level 4', () => {
+            expect(deviceSelectionError(ICLOUD, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(`${ICLOUD}.features`, 'channel')).to.equal('level');
+            expect(deviceSelectionError('icloud.0.account', 'channel')).to.equal('level');
+        });
+        it('matter: the node folder on level 4 is the device, not its endpoints', () => {
+            expect(fixture[MATTER].type).to.equal('folder');
+            expect(deviceSelectionError(MATTER, 'folder')).to.equal(undefined);
+            expect(deviceSelectionError(`${MATTER}.PowerSource-1`, 'device')).to.equal('level');
+            expect(deviceSelectionError(`${MATTER}.PowerSource-1.data`, 'folder')).to.equal('level');
+            // other adapters keep device or channel only
+            expect(deviceSelectionError(SHELLY, 'folder')).to.equal('type');
+            expect(deviceSelectionError('foo.0.dev', 'folder')).to.equal('type');
+        });
+        it('matter: states up to 2 parts below the node', () => {
+            expect(isDeviceDetailState(MATTER, `${MATTER}.PowerSource-1.BATTERY`)).to.equal(true);
+            expect(isDeviceDetailState(MATTER, `${MATTER}.info.connection`)).to.equal(true);
+            expect(
+                isDeviceDetailState(MATTER, `${MATTER}.PowerSource-1.data.1.0x002f.attributes.batPercentRemaining`),
+            ).to.equal(false);
+        });
+        it('sonos: the room lies on level 4, its states directly below it', () => {
+            expect(deviceSelectionError(SONOS, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('sonos.0.root', 'device')).to.equal('level');
+            expect(isDeviceDetailState(SONOS, `${SONOS}.volume`)).to.equal(true);
+            expect(isDeviceDetailState(SONOS, `${SONOS}.sub.volume`)).to.equal(false);
+        });
+        it('alexa2: Echo and Smart-Home devices lie on level 4, not the folders above or the parts below', () => {
+            expect(fixture[ECHO].type).to.equal('device');
+            expect(fixture[ALEXA_AC].type).to.equal('channel');
+            expect(deviceSelectionError(ECHO, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(ALEXA_AC, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
+            expect(deviceSelectionError(`${ECHO}.Player`, 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${ALEXA_AC}.powerState`, 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${ECHO}.Alarm`, 'device')).to.equal('level');
+        });
+        it('alexa2: alarms, timers and reminders of an Echo below their sub folder stay out', () => {
+            expect(isDeviceDetailState(ECHO, `${ECHO}.Player.volume`)).to.equal(true);
+            expect(isDeviceDetailState(ECHO, `${ECHO}.Alarm.alarm1.enabled`)).to.equal(false);
+        });
+        it('the most specific mask wins: adapter and subtree, then adapter, then the general mask', () => {
+            const echo = deviceDetailMaskOf(ECHO);
+            const smart = deviceDetailMaskOf(ALEXA_AC);
+            expect(echo.subtree).to.equal('Echo-Devices');
+            expect(smart.subtree).to.equal('Smart-Home-Devices');
+            expect(echo.entries.map(e => e.key)).to.deep.equal(['volume', 'reachable', 'firmware']);
+            expect(smart.entries.map(e => e.key)).to.not.include('volume');
+            // the folder of the subtree itself belongs to its mask (level 3: no device)
+            expect(deviceDetailMaskOf('alexa2.0.Echo-Devices')).to.equal(echo);
+            expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
+            // a subtree is a whole id part: Echo-Devices2 is not Echo-Devices, the mask of the whole adapter holds
+            const whole = deviceDetailMaskOf('alexa2.0.Echo-Devices2.x');
+            expect(whole.adapter).to.equal('alexa2');
+            expect(whole.subtree).to.equal(undefined);
+            // the mask of the whole adapter: other trees on level 4, History and Contacts (level 3) are no devices
+            expect(deviceDetailMaskOf('alexa2.0.Contacts.ABC')).to.equal(whole);
+            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal('level');
+            expect(deviceSelectionError('alexa2.0.Contacts', 'device')).to.equal('level');
+            expect(deviceSelectionError('alexa2.0.Contacts.ABC', 'channel')).to.equal(undefined);
+            // adapters without subtree are unchanged
+            expect(deviceDetailMaskOf(SHELLY).adapter).to.equal('shelly');
+        });
+        it('a mask without entries fixes the level only: rows, entries and suggestions of the general mask', () => {
+            const id = 'alexa2.0.Contacts.ABC';
+            expect(deviceDetailMaskOf(id).entries).to.deep.equal([]);
+            expect(deviceDetailEntryMaskOf(id)).to.equal(generalDeviceDetailMask);
+            expect(hasOwnDeviceDetailMask(id)).to.equal(false);
+            expect(hasOwnDeviceDetailMask(ECHO)).to.equal(true);
+            const states: DeviceStateInfo[] = [
+                { id: `${id}.temp`, name: 'temp', role: 'value.temperature', type: 'number', read: true, write: false },
+                { id: `${id}.note`, name: 'note', role: 'text', type: 'string', read: true, write: false },
+            ];
+            // like an unknown adapter: by role, no empty rows
+            expect(buildDeviceDetailRows(id, states, undefined, undefined)).to.deep.equal([
+                { key: 'temperature', id: `${id}.temp`, enabled: true },
+                { key: '', id: `${id}.note`, enabled: false },
+            ]);
+            expect(deviceDetailEntryByKey(id, 'temperature')?.icon).to.equal('thermometer');
+            expect(deviceDetailsLearnedKey(id)).to.equal('alexa2');
+        });
+        it('an Echo takes no Smart-Home entries and the other way round', () => {
+            expect(defaultRows(ECHO)).to.not.have.property('switch');
+            expect(defaultRows(ALEXA_AC)).to.not.have.property('volume');
+            const rows = buildDeviceDetailRows(ECHO, fixture[ECHO].states, undefined, undefined);
+            expect(rows.some(r => r.key === 'motion')).to.equal(false);
+        });
+        it('learned ticks per mask: adapter, with the subtree of a mask of a part of it', () => {
+            expect(deviceDetailsLearnedKey(SHELLY)).to.equal('shelly');
+            expect(deviceDetailsLearnedKey(ECHO)).to.equal('alexa2.Echo-Devices');
+            expect(deviceDetailsLearnedKey(ALEXA_AC)).to.equal('alexa2.Smart-Home-Devices');
+            expect(deviceDetailsLearnedKey('alexa2.0.Contacts.ABC')).to.equal('alexa2');
+            const learned = updatedDeviceDetailsLearned(
+                {},
+                undefined,
+                { deviceId: ECHO, entries: [{ key: 'volume', id: `${ECHO}.Player.volume` }] },
+                true,
+            );
+            expect(Object.keys(learned ?? {})).to.deep.equal(['alexa2.Echo-Devices']);
+        });
+        it('homepilot20 and nuki-extended: both trees on level 4, the folders above and the station are no devices', () => {
+            expect(deviceSelectionError(HP_ACTUATOR, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError(HP_TRANSMITTER, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('homepilot20.0.station', 'channel')).to.equal('level');
+            expect(deviceSelectionError(NUKI_LOCK, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError(NUKI_BRIDGE, 'channel')).to.equal(undefined);
+            expect(deviceSelectionError('nuki-extended.0.smartlocks', 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${NUKI_LOCK}.state`, 'channel')).to.equal('level');
+        });
+        it('tuya and wled: devices on level 3, the segments of wled are no devices', () => {
+            expect(deviceSelectionError(TUYA_PLUG, 'device')).to.equal(undefined);
+            expect(isDeviceDetailState(TUYA_PLUG, `${TUYA_PLUG}.x.1`)).to.equal(false);
+            expect(deviceSelectionError(WLED, 'device')).to.equal(undefined);
+            expect(deviceSelectionError(`${WLED}.seg.0`, 'channel')).to.equal('level');
+            expect(isDeviceDetailState(WLED, `${WLED}._info.wifi.rssi`)).to.equal(true);
+            expect(isDeviceDetailState(WLED, `${WLED}.seg.0.col.0`)).to.equal(false);
+        });
+        it('name of the device: the name state of the mask when it has text, else common.name', async () => {
+            const device = { common: { name: 'DuoFern-Rohrmotor: Kitchen (Device ID 2)' } };
+            const values: Record<string, unknown> = { [`${HP_ACTUATOR}.name`]: ' Kitchen ' };
+            const read = async (id: string): Promise<unknown> => Promise.resolve(values[id]);
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal('Kitchen');
+            values[`${HP_ACTUATOR}.name`] = '';
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            values[`${HP_ACTUATOR}.name`] = 42;
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            delete values[`${HP_ACTUATOR}.name`];
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            const failing = async (): Promise<unknown> => Promise.reject(new Error('no state'));
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, failing, 'de')).to.equal(device.common.name);
+        });
+        it('name of the device: masks without name state read no state, translated name, id as last resort', async () => {
+            let reads = 0;
+            const read = async (): Promise<unknown> => {
+                reads++;
+                return Promise.resolve('state text');
+            };
+            const translated = { common: { name: { en: 'Plug', de: 'Stecker' } } };
+            expect(await deviceDetailsDeviceName(SHELLY, translated, read, 'de')).to.equal('Stecker');
+            expect(await deviceDetailsDeviceName(SHELLY, translated, read, 'fr')).to.equal('Plug');
+            expect(await deviceDetailsDeviceName(SHELLY, null, read, 'de')).to.equal('shellyplus1pm#000000000001#1');
+            expect(reads).to.equal(0);
         });
         it('other adapters keep at most 2 parts below the device', () => {
             expect(isDeviceDetailState(HM, `${HM}.1.x.STATE`)).to.equal(false);

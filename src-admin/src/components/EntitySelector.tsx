@@ -4,6 +4,8 @@ import { SelectID, type ThemeType } from '@iobroker/gui-components';
 
 interface EntitySelectorProps {
     label: string;
+    /** shown right after the label, e.g. a help link (`DocHelp`) */
+    labelExtra?: React.ReactNode;
     value: string | undefined;
     onChange: (value: string) => void;
     /** Wird beim Verlassen des Textfelds (blur) und bei Enter ausgelöst – auch nach SelectID-Auswahl. */
@@ -53,6 +55,7 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
         const {
             label,
             value,
+            labelExtra,
             onChange,
             onCommit,
             socket,
@@ -74,6 +77,7 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
                     sx={{ mb: 0.5, color: 'text.secondary', fontSize: '0.875rem' }}
                 >
                     {label}
+                    {labelExtra}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                     <TextField

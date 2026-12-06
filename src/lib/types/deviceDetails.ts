@@ -1377,8 +1377,9 @@ export function devicePageConfigOf(value: unknown): DevicePageConfig | undefined
 }
 
 /**
- * The learned ticks per adapter (native `deviceDetailsLearned`): adapter -> identifiers ({@link deviceDetailIdentifier})
- * in their order. An empty list is a valid learned choice (nothing ticked).
+ * The learned ticks per adapter (native `deviceDetailsLearned`): adapter, or adapter.subtree for a mask of a part of
+ * it ({@link deviceDetailsLearnedKey}) -> identifiers ({@link deviceDetailIdentifier}) in their order. An empty list
+ * is a valid learned choice (nothing ticked).
  */
 export type DeviceDetailsLearned = Record<string, string[]>;
 
@@ -1474,28 +1475,123 @@ export function deviceDetailsAdapter(id: string): string {
 }
 
 /**
- * The mask of the adapter of a device, the general mask for an adapter without one.
+ * The mask of a device: the most specific one - adapter and subtree (`alexa2` + `Echo-Devices`), then the adapter
+ * alone, the general mask for an adapter without one.
  *
  * @param deviceId id of the device
  * @returns the mask
  */
 export function deviceDetailMaskOf(deviceId: string): DeviceDetailMask {
     const adapter = deviceDetailsAdapter(deviceId);
-    return deviceDetailMasks.find(m => m.adapter === adapter) ?? generalDeviceDetailMask;
+    // the id below the instance (`Echo-Devices.<serial>` of `alexa2.0.Echo-Devices.<serial>`)
+    const below = deviceId.split('.').slice(2).join('.');
+    let best: DeviceDetailMask | undefined;
+    for (const mask of deviceDetailMasks) {
+        if (mask.adapter !== adapter) {
+            continue;
+        }
+        const subtree = mask.subtree;
+        if (subtree === undefined) {
+            best ??= mask;
+        } else if (
+            (below === subtree || below.startsWith(`${subtree}.`)) &&
+            (best?.subtree === undefined || subtree.length > best.subtree.length)
+        ) {
+            best = mask;
+        }
+    }
+    return best ?? generalDeviceDetailMask;
+}
+
+/**
+ * Key of the learned ticks of a device (native `deviceDetailsLearned`): the adapter, with the subtree of its mask when
+ * the mask holds only for a part of the adapter (`alexa2.Echo-Devices`) - the masks have different entries.
+ *
+ * @param deviceId id of the device
+ * @returns the key
+ */
+export function deviceDetailsLearnedKey(deviceId: string): string {
+    const adapter = deviceDetailsAdapter(deviceId);
+    const subtree = deviceDetailMaskOf(deviceId).subtree;
+    return subtree === undefined ? adapter : `${adapter}.${subtree}`;
+}
+
+/** what {@link deviceDetailsDeviceName} needs of the object of the device */
+export type DeviceDetailsNameSource = { common?: { name?: unknown } } | null | undefined;
+
+/**
+ * @param name common.name of an object
+ * @param language the language of the system
+ * @returns the name as text, '' without one
+ */
+function textOfCommonName(name: unknown, language: string): string {
+    if (typeof name === 'string') {
+        return name;
+    }
+    if (name && typeof name === 'object') {
+        const names = new Map<string, unknown>(Object.entries(name));
+        const text = names.get(language) ?? names.get('en');
+        return typeof text === 'string' ? text : '';
+    }
+    return '';
+}
+
+/**
+ * The name of a device of an item with details: the text of the name state of its mask
+ * ({@link DeviceDetailMask.nameState}, homepilot20: `<device>.name`) when it is not empty, otherwise common.name of the
+ * device, without one the last part of the id. Shared by the answer to the admin, the headline of the detail page and
+ * of the device page and the name of an item without own name.
+ *
+ * @param deviceId id of the device
+ * @param device the object of the device, null/undefined when it does not exist
+ * @param getStateValue reads the value of a state (may answer null/undefined or throw)
+ * @param language the language of the system (translated common.name)
+ * @returns the name, never empty for a non-empty id
+ */
+export async function deviceDetailsDeviceName(
+    deviceId: string,
+    device: DeviceDetailsNameSource,
+    getStateValue: (id: string) => Promise<unknown>,
+    language: string,
+): Promise<string> {
+    const nameState = deviceDetailMaskOf(deviceId).nameState;
+    if (nameState) {
+        try {
+            const value = await getStateValue(`${deviceId}.${nameState}`);
+            if (typeof value === 'string' && value.trim() !== '') {
+                return value.trim();
+            }
+        } catch {
+            // no name state - common.name
+        }
+    }
+    return textOfCommonName(device?.common?.name, language) || (deviceId.split('.').pop() ?? '');
+}
+
+/**
+ * The mask whose entries the rows of a device use: its own mask, the general mask when the own one has no entries
+ * (alexa2 outside Echo-Devices/Smart-Home-Devices: the mask of the whole adapter only fixes the level of a device).
+ *
+ * @param deviceId id of the device
+ * @returns the mask with the entries
+ */
+export function deviceDetailEntryMaskOf(deviceId: string): DeviceDetailMask {
+    const mask = deviceDetailMaskOf(deviceId);
+    return mask.entries.length > 0 ? mask : generalDeviceDetailMask;
 }
 
 /**
  * @param deviceId id of the device
- * @returns true when the adapter of the device has a mask of its own
+ * @returns true when the device has a mask of its own with entries
  */
 export function hasOwnDeviceDetailMask(deviceId: string): boolean {
-    return deviceDetailMaskOf(deviceId) !== generalDeviceDetailMask;
+    return deviceDetailEntryMaskOf(deviceId) !== generalDeviceDetailMask;
 }
 
 /**
- * Whether an object may be the device of the item: only objects of type device or channel, never an instance, the
- * root of an adapter (`shelly.0`) or the info channel of an instance (`shelly.0.info`); a known adapter fixes the level
- * its devices lie on.
+ * Whether an object may be the device of the item: only objects of type device or channel (a folder only when the mask
+ * of its adapter allows it, matter), never an instance, the root of an adapter (`shelly.0`) or the info channel of an
+ * instance (`shelly.0.info`); a known adapter fixes the level its devices lie on.
  *
  * @param id id of the object
  * @param type type of the object, undefined = the object does not exist
@@ -1505,7 +1601,8 @@ export function deviceSelectionError(id: string, type: string | undefined): Devi
     if (type === undefined) {
         return 'notFound';
     }
-    if (type !== 'device' && type !== 'channel') {
+    const mask = deviceDetailMaskOf(id);
+    if (type !== 'device' && type !== 'channel' && !(type === 'folder' && mask.folderDevices === true)) {
         return 'type';
     }
     const parts = id.split('.');
@@ -1517,7 +1614,6 @@ export function deviceSelectionError(id: string, type: string | undefined): Devi
     if (level === 3 && parts[2] === 'info') {
         return 'info';
     }
-    const mask = deviceDetailMaskOf(id);
     if (mask.deviceLevel !== undefined && mask.deviceLevel !== level) {
         return 'level';
     }
@@ -1548,14 +1644,22 @@ export function isDeviceDetailState(deviceId: string, stateId: string): boolean 
 /**
  * @param rule a rule of a mask entry
  * @param state the state
+ * @param deviceLevel number of id parts of the device ({@link DeviceDetailMask.deviceLevel}), needed by `path`
  * @returns true when every condition of the rule matches the state
  */
 export function deviceDetailRuleMatches(
     rule: DeviceDetailRule,
     state: Pick<DeviceStateInfo, 'id' | 'role' | 'unit'>,
+    deviceLevel?: number,
 ): boolean {
-    if (rule.role === undefined && rule.dp === undefined && rule.unit === undefined) {
+    if (rule.role === undefined && rule.dp === undefined && rule.unit === undefined && rule.path === undefined) {
         return false;
+    }
+    if (rule.path !== undefined) {
+        // without a fixed level of the device the part below it is unknown
+        if (deviceLevel === undefined || state.id.split('.').slice(deviceLevel).join('.') !== rule.path) {
+            return false;
+        }
     }
     if (rule.role !== undefined) {
         const roles: readonly string[] = typeof rule.role === 'string' ? [rule.role] : rule.role;
@@ -1583,7 +1687,7 @@ export function deviceDetailEntryOfState(
     mask: DeviceDetailMask,
     state: Pick<DeviceStateInfo, 'id' | 'role' | 'unit'>,
 ): DeviceDetailMaskEntry | undefined {
-    return mask.entries.find(entry => entry.rules.some(rule => deviceDetailRuleMatches(rule, state)));
+    return mask.entries.find(entry => entry.rules.some(rule => deviceDetailRuleMatches(rule, state, mask.deviceLevel)));
 }
 
 /**
@@ -1598,7 +1702,7 @@ export function deviceDetailEntryByKey(deviceId: string, key: string): DeviceDet
         return undefined;
     }
     return (
-        deviceDetailMaskOf(deviceId).entries.find(e => e.key === key) ??
+        deviceDetailEntryMaskOf(deviceId).entries.find(e => e.key === key) ??
         generalDeviceDetailMask.entries.find(e => e.key === key)
     );
 }
@@ -1668,7 +1772,7 @@ export function buildDeviceDetailRows(
     saved: readonly DeviceDetailEntryConfig[] | undefined,
     learned: readonly string[] | undefined,
 ): DeviceDetailRow[] {
-    const mask = deviceDetailMaskOf(deviceId);
+    const mask = deviceDetailEntryMaskOf(deviceId);
     const own = states.filter(s => isDeviceDetailState(deviceId, s.id)).sort((a, b) => a.id.localeCompare(b.id));
     const byEntry = new Map<string, DeviceStateInfo[]>();
     const rest: DeviceStateInfo[] = [];
@@ -1987,11 +2091,11 @@ export function updatedDeviceDetailsLearned(
     if (before && before.deviceId === after.deviceId && JSON.stringify(identifiers(before)) === JSON.stringify(now)) {
         return undefined;
     }
-    const adapter = deviceDetailsAdapter(after.deviceId);
-    if (JSON.stringify(learned[adapter]) === JSON.stringify(now)) {
+    const key = deviceDetailsLearnedKey(after.deviceId);
+    if (JSON.stringify(learned[key]) === JSON.stringify(now)) {
         return undefined;
     }
-    return { ...learned, [adapter]: now };
+    return { ...learned, [key]: now };
 }
 
 /**

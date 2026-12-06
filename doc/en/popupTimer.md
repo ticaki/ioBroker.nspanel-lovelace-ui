@@ -59,7 +59,7 @@ Timers and alarms of an Echo device (alexa2 adapter) need no channel; they have 
    ![The Objects tab with the channel 0_userdata.0.Eieruhr (here with the German name) of the type channel and the role level.timer, without states below it](../Pictures/popupTimer/timer-08-eieruhr-kanal.png)
 
 2. **Create a page item.** In the **Page configuration** tab open a page with page items (e.g. a cardEntities or cardGrid) and click on a free place. – *Result: the Pageitem Configuration is open.*
-3. **Choose the channel.** **Kind of item** stays at **Standard**. In the field **ioBroker Channel** choose the channel `0_userdata.0.EggTimer`. – *Result: next to the title it says `(level.timer)`, below the field "ok (role=level.timer)".*
+3. **Choose the channel.** At the top the tab **Standard** stays chosen. In the field **ioBroker Channel** choose the channel `0_userdata.0.EggTimer`. – *Result: next to the title it says `(level.timer)`, below the field "ok (role=level.timer)".*
 
    That the channel has no states is not an error here: no state of `level.timer` is mandatory, so there is no warning sign at the field and the button at the bottom reads **Apply** (see [check marks](PageConfig-Dialoge#the-iobroker-channel-and-its-check-marks)).
 
@@ -225,7 +225,7 @@ Instead of a channel, a timer item can show the timers of an **Echo device** –
 Requirement: the alexa2 adapter is running, and in its instance the option **Automatically query activity on device interaction** is switched on (why: see [Requirements](#requirements)).
 
 1. In the **Page configuration** tab open a page with page items and click on a free place. – *Result: the Pageitem Configuration is open.*
-2. At the top, at **Kind of item**, choose **Alexa timer**. – *Result: instead of the channel field there are **alexa2 instance** and **Echo device**.*
+2. At the top switch to the tab **Special** and at **Kind of item** choose **Alexa timer**. – *Result: instead of the channel field there are **alexa2 instance** and **Echo device**.*
 3. Choose the **alexa2 instance** and the **Echo device**. Only devices that can do timers are offered. – *Result: without a warning below, everything is ready.*
 4. Enter a **Name** (optional), e.g. *Kitchen*. – *Result: that is the name of the entry; without a name *Timer*.*
 5. **Apply** and **Save** in the tab. – *Result: the page shows the entry.*
@@ -241,7 +241,7 @@ Requirement: the alexa2 adapter is running, and in its instance the option **Aut
 
 ### Creating it in the admin
 
-At the top of the [Pageitem Configuration](PageConfig-Dialoge#1-pageitem-configuration) there is the **Kind of item**: **Standard (channel, custom button, navigation)** or **Alexa timer**. The choice exists on all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). With **Is a navigation** ticked, **Alexa timer** is locked – a navigation cannot be a timer.
+At the top of the [Pageitem Configuration](PageConfig-Dialoge#kind-of-item-standard-or-special) there are the tabs **Standard** and **Special**; under **Special**, **Kind of item** chooses the **Alexa timer**. The kind exists on all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). If **Is a navigation** is ticked in the tab **Standard**, **Special** does not pick the **Alexa timer** by itself – a navigation cannot be a timer. On pages that only offer the Alexa timer (cardSchedule, cardThermo2, cardMedia), **Special** then only shows a hint; untick **Is a navigation** first. See [Kind of item](PageConfig-Dialoge#kind-of-item-standard-or-special).
 
 With **Alexa timer** the dialog shows these fields:
 

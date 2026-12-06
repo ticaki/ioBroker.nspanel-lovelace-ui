@@ -2895,5 +2895,4565 @@
     "write": false
    }
   ]
+ },
+ "icloud.0.findme.000001": {
+  "type": "device",
+  "states": [
+   {
+    "id": "icloud.0.findme.000001.altitude",
+    "name": "Altitude",
+    "role": "value.gps.elevation",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryCharging",
+    "name": "Battery Charging",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryLevel",
+    "name": "Battery Level",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%"
+   },
+   {
+    "id": "icloud.0.findme.000001.batteryStatus",
+    "name": "Battery Status",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.coordinates",
+    "name": "Coordinates",
+    "role": "value.gps",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceClass",
+    "name": "Device Class",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceDisplayName",
+    "name": "Display Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceStatus",
+    "name": "Device Status",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.deviceWithYou",
+    "name": "Device With You",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.distanceKm",
+    "name": "Distance from Home",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.distances.1",
+    "name": "zu Hause",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "m"
+   },
+   {
+    "id": "icloud.0.findme.000001.distances.iobroker",
+    "name": "ioBroker",
+    "role": "value.distance",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "m"
+   },
+   {
+    "id": "icloud.0.findme.000001.features.ALS",
+    "name": "Always-on Location Service",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.BTR",
+    "name": "Battery Reporting",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CLK",
+    "name": "Clock / Precision Finding",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CLT",
+    "name": "Cellular Tracking",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.CWP",
+    "name": "Crowd-sourced Wireless Positioning",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.EAL",
+    "name": "Enable Activation Lock",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.KEY",
+    "name": "Precision Finding / Keys",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.KPD",
+    "name": "Keypad",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LAE",
+    "name": "Lock after Erase",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LCK",
+    "name": "Lock Device",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LKL",
+    "name": "Lock (Local)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LKM",
+    "name": "Lock (Managed)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LLC",
+    "name": "Low-power Location Capability",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LME",
+    "name": "Lost Mode Enable",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LMG",
+    "name": "Lost Mode GPS",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LOC",
+    "name": "Location",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LST",
+    "name": "Lost Mode",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.LYU",
+    "name": "Location via U1 / Precision Find",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.MCS",
+    "name": "Managed Client Status",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.MSG",
+    "name": "Send Message",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.NWF",
+    "name": "Network Find (Crowd-sourced)",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PIN",
+    "name": "PIN / Passcode reset",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PRM",
+    "name": "Premium Features",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.PSS",
+    "name": "Passcode Set",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REL",
+    "name": "Remote Erase Lock",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REM",
+    "name": "Remote Actions",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.REP",
+    "name": "Repair State",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SCA",
+    "name": "Secure Communication Accessory",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SMC",
+    "name": "SMC",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SND",
+    "name": "Play Sound",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SPN",
+    "name": "Sound while Paired Nearby",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.SVP",
+    "name": "Saved Position",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.TEU",
+    "name": "Trusted Execution Unit",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.WIP",
+    "name": "Wipe Device",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.WMG",
+    "name": "Wipe Managed",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.features.XRM",
+    "name": "Extended Remote Management",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.fmlyShare",
+    "name": "Family Share",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.horizontalAccuracy",
+    "name": "Horizontal Accuracy",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isConsideredAccessory",
+    "name": "Is Accessory",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isInaccurate",
+    "name": "Location is Inaccurate",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isLocating",
+    "name": "Is Locating",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.isOld",
+    "name": "Location is Old",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.latitude",
+    "name": "Latitude",
+    "role": "value.gps.latitude",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationEnabled",
+    "name": "Location Enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationName",
+    "name": "Location (Address)",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.locationTimestamp",
+    "name": "Location Timestamp",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.longitude",
+    "name": "Longitude",
+    "role": "value.gps.longitude",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.lostModeEnabled",
+    "name": "Lost Mode Enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.lowPowerMode",
+    "name": "Low Power Mode",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.modelDisplayName",
+    "name": "Model",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.name",
+    "name": "Device Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ownerAppleId",
+    "name": "Owner Apple ID",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ownerName",
+    "name": "Owner Name",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.ping",
+    "name": "Play Sound (Ping)",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "icloud.0.findme.000001.positionType",
+    "name": "Position Type",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "icloud.0.findme.000001.rawDeviceModel",
+    "name": "Raw Model",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "matter.0.controller.1000000000000000001": {
+  "type": "folder",
+  "states": [
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.BATTERY",
+    "name": "BATTERY",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.LOWBAT",
+    "name": "LOWBAT",
+    "role": "indicator.maintenance.lowbat",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.PowerSource-1.data.1.0x002f.attributes.batPercentRemaining",
+    "name": "batPercentRemaining",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.BATTERY",
+    "name": "BATTERY",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.LOWBAT",
+    "name": "LOWBAT",
+    "role": "indicator.maintenance.lowbat",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.RoboticVacuumCleaner-1.UNREACH",
+    "name": "UNREACH",
+    "role": "indicator.maintenance.unreach",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.connectedAddress",
+    "name": "Connected Address",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.connection",
+    "name": "Connected",
+    "role": "indicator.connected",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.status",
+    "name": "Connection status",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "matter.0.controller.1000000000000000001.info.updateAvailable",
+    "name": "Update Available",
+    "role": "json",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "sonos.0.root.192_168_1_50": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "sonos.0.root.192_168_1_50.add_to_group",
+    "name": "add_to_group",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.alarm_next",
+    "name": "Next alarm",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.alive",
+    "name": "Connection status",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.autoplay",
+    "name": "Play after setting a favorite",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.bass",
+    "name": "Player bass",
+    "role": "level.bass",
+    "type": "number",
+    "read": false,
+    "write": true,
+    "min": -10,
+    "max": 10
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.battery_charging",
+    "name": "Battery charging",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.battery_level",
+    "name": "Battery level",
+    "role": "value.battery",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.button_lock",
+    "name": "Button lock",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.coordinator",
+    "name": "coordinator",
+    "role": "media.coordinator",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.crossfade",
+    "name": "Crossfade",
+    "role": "media.mode.crossfade",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_album",
+    "name": "Current album",
+    "role": "media.album",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_artist",
+    "name": "Current artist",
+    "role": "media.artist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_cover",
+    "name": "Current cover URL",
+    "role": "media.cover",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_duration",
+    "name": "Current song duration",
+    "role": "media.duration",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "seconds"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_duration_s",
+    "name": "Current duration",
+    "role": "media.duration.text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": "interval"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_elapsed",
+    "name": "Elapsed time in seconds",
+    "role": "media.elapsed",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "seconds"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_elapsed_s",
+    "name": "Elapsed time as text",
+    "role": "media.elapsed.text",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": "interval"
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_station",
+    "name": "Current radio station",
+    "role": "media.station",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_title",
+    "name": "Current title",
+    "role": "media.title",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_track_number",
+    "name": "Current track number",
+    "role": "media.trackNo",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.current_type",
+    "name": "Current stream type",
+    "role": "media.type",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list",
+    "name": "Favorites list",
+    "role": "media.favorites.list",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list_array",
+    "name": "Favorites Array",
+    "role": "media.favorites.array",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_list_html",
+    "name": "Favorites list html",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.favorites_set",
+    "name": "Favorites set",
+    "role": "media.favorites.set",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.group_muted",
+    "name": "group_muted",
+    "role": "media.mute.group",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.group_volume",
+    "name": "group_volume",
+    "role": "level.volume.group",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.led",
+    "name": "Status LED",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_browse",
+    "name": "Browse media",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_browse_result",
+    "name": "Browse media result",
+    "role": "media",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.media_play",
+    "name": "Play browsed media",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.members",
+    "name": "members",
+    "role": "indicator.members",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.membersChannels",
+    "name": "membersChannels",
+    "role": "indicator.members",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.muted",
+    "name": "Player mute",
+    "role": "media.mute",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.next",
+    "name": "Next button",
+    "role": "button.next",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.night_mode",
+    "name": "Night sound",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pair_partner",
+    "name": "Stereo pair partner",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pair_role",
+    "name": "Stereo pair role",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.pause",
+    "name": "Pause button",
+    "role": "button.pause",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.play",
+    "name": "Play button",
+    "role": "button.play",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.play_uri",
+    "name": "Play URI",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_list",
+    "name": "Playlist list",
+    "role": "media.playlist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_list_array",
+    "name": "Playlist array",
+    "role": "media.playlist",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.playlist_set",
+    "name": "Playlist set",
+    "role": "media.playlist.set",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.prev",
+    "name": "Previous button",
+    "role": "button.prev",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue",
+    "name": "Play queue",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue_array",
+    "name": "Play queue array",
+    "role": "media",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.queue_html",
+    "name": "Play queue html",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.recent_tracks",
+    "name": "Recent tracks",
+    "role": "media",
+    "type": "array",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.remove_from_group",
+    "name": "remove_from_group",
+    "role": "media",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.repeat",
+    "name": "Repeat",
+    "role": "media.mode.repeat",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.seek",
+    "name": "Seek position",
+    "role": "media.seek",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.shuffle",
+    "name": "Shuffle",
+    "role": "media.mode.shuffle",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.sleep_timer",
+    "name": "Sleep timer",
+    "role": "level.timer",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "min",
+    "min": 0,
+    "max": 1439
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.speech_enhancement",
+    "name": "Speech enhancement",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.state",
+    "name": "String state",
+    "role": "media.state",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.state_simple",
+    "name": "Binary play/pause state",
+    "role": "media.state",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.stop",
+    "name": "Stop button",
+    "role": "button.stop",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.treble",
+    "name": "Player treble",
+    "role": "level.treble",
+    "type": "number",
+    "read": false,
+    "write": true,
+    "min": -10,
+    "max": 10
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.tts",
+    "name": "Text to speech",
+    "role": "media.tts",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.unreach",
+    "name": "Not reachable",
+    "role": "indicator.maintenance.unreach",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "sonos.0.root.192_168_1_50.volume",
+    "name": "Player volume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   }
+  ]
+ },
+ "alexa2.0.Echo-Devices.G000000000000001": {
+  "type": "device",
+  "states": [
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Alarm.New",
+    "name": "Add new Alarm",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Alarm.triggered",
+    "name": "Alarm ID that got Triggered",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.announcement",
+    "name": "announcement",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarNext",
+    "name": "calendarNext",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarToday",
+    "name": "calendarToday",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.calendarTomorrow",
+    "name": "calendarTomorrow",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.cleanup",
+    "name": "cleanup",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.curatedtts",
+    "name": "curatedtts",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.deviceStop",
+    "name": "deviceStop",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.doNotDisturb",
+    "name": "doNotDisturb",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.flashbriefing",
+    "name": "flashbriefing",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.funfact",
+    "name": "funfact",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.goodmorning",
+    "name": "goodmorning",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.joke",
+    "name": "joke",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.notification",
+    "name": "notification",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.singasong",
+    "name": "singasong",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.skill",
+    "name": "skill",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.skillYours",
+    "name": "skillYours",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.sound",
+    "name": "sound",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.speak",
+    "name": "speak",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.speak-volume",
+    "name": "Volume to use for speak commands",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.ssml",
+    "name": "ssml",
+    "role": "media.tts",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.tellstory",
+    "name": "tellstory",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.textCommand",
+    "name": "textCommand",
+    "role": "text",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.traffic",
+    "name": "traffic",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Commands.weather",
+    "name": "weather",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.capabilities",
+    "name": "capabilities",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceFamily",
+    "name": "Device Family",
+    "role": "info",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceType",
+    "name": "deviceType",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.deviceTypeString",
+    "name": "deviceType string",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.isMultiroomDevice",
+    "name": "isMultiroomDevice",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.isMultiroomMember",
+    "name": "isMultiroomMember",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.macAddress",
+    "name": "name",
+    "role": "info.mac",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.multiroomParents",
+    "name": "multiroomParents",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.name",
+    "name": "name",
+    "role": "info.name",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.serialNumber",
+    "name": "serialNumber",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Info.softwareVersion",
+    "name": "softwareVersion",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Amazon-Music",
+    "name": "Phrase to play with Amazon Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Amazon-Music-Playlist",
+    "name": "Playlist to play with Amazon Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Apple-Music",
+    "name": "Phrase to play with Apple Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Apple-Music-Playlist",
+    "name": "Playlist to play with Apple Music",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Audible",
+    "name": "Audible",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Meine-Bibliothek",
+    "name": "Phrase to play with Meine Bibliothek",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.Meine-Bibliothek-Playlist",
+    "name": "Playlist to play with Meine Bibliothek",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.TuneIn",
+    "name": "Phrase to play with TuneIn",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Music-Provider.TuneIn-Playlist",
+    "name": "Playlist to play with TuneIn",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.TuneIn-Station",
+    "name": "TuneIn-Station",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowNext",
+    "name": "allow action Next",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowPlayPause",
+    "name": "allow action Play/Pause",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowPrevious",
+    "name": "allow action Previous",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowRepeat",
+    "name": "allow action Repeat",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.allowShuffle",
+    "name": "allow action Shuffle",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.contentType",
+    "name": "contentType",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlForward",
+    "name": "controlForward",
+    "role": "button.forward",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlNext",
+    "name": "controlNext",
+    "role": "button.next",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPause",
+    "name": "controlPause",
+    "role": "button.pause",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPlay",
+    "name": "controlPlay",
+    "role": "button.play",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlPrevious",
+    "name": "controlPrevious",
+    "role": "button.prev",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlRepeat",
+    "name": "controlRepeat",
+    "role": "media.mode.repeat",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlRewind",
+    "name": "controlRewind",
+    "role": "button.reverse",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.controlShuffle",
+    "name": "controlShuffle",
+    "role": "media.mode.shuffle",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentAlbum",
+    "name": "current album",
+    "role": "media.album",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentArtist",
+    "name": "current artist",
+    "role": "media.artist",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentState",
+    "name": "currentState",
+    "role": "media.state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.currentTitle",
+    "name": "current title",
+    "role": "media.title",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.imageURL",
+    "name": "Huge image",
+    "role": "media.cover.big",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mainArtUrl",
+    "name": "current main Art",
+    "role": "media.cover",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaId",
+    "name": "current mediaId",
+    "role": "media.playid",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaLength",
+    "name": "active media length",
+    "role": "media.duration",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaLengthStr",
+    "name": "active media length as (HH:)MM:SS",
+    "role": "media.duration.text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgress",
+    "name": "active media progress",
+    "role": "media.elapsed",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgressPercent",
+    "name": "active media progress as percent",
+    "role": "media.elapsed.percent",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaProgressStr",
+    "name": "active media progress as (HH:)MM:SS",
+    "role": "media.elapsed.text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaRemaining",
+    "name": "active media remaining time",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.mediaRemainingStr",
+    "name": "active media remaining time as (HH:)MM:SS",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.miniArtUrl",
+    "name": "current mini Art",
+    "role": "media.cover.small",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.muted",
+    "name": "muted",
+    "role": "media.mute",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.playingInGroup",
+    "name": "is Playing in Group?",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.playingInGroupId",
+    "name": "Current playing group ID",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.providerId",
+    "name": "providerId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.providerName",
+    "name": "active provider",
+    "role": "media.input",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.quality",
+    "name": "current media quality",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualityCodec",
+    "name": "current media codec",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualityDataRate",
+    "name": "current media bitrate",
+    "role": "media.bitrate",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "kbps"
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.qualitySampleRate",
+    "name": "current media sample rate",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "Hz"
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.queueId",
+    "name": "current queueId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.radioStationId",
+    "name": "radioStationId",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.service",
+    "name": "service",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Player.volume",
+    "name": "volume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.connectedSpeaker",
+    "name": "Connected Speaker Option",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.defaultAlarmNotificationSound",
+    "name": "defaultAlarmNotificationSound",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.defaultTimerNotificationSound",
+    "name": "defaultTimerNotificationSound",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerBass",
+    "name": "Equalizer Bass",
+    "role": "level.bass",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerMidRange",
+    "name": "Equalizer Midrange",
+    "role": "level.midrange",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.equalizerTreble",
+    "name": "Equalizer Treble",
+    "role": "level.treble",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -6,
+    "max": 6
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.notificationVolume",
+    "name": "notificationVolume",
+    "role": "level.volume",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Preferences.ringNotificationsEnabled",
+    "name": "ringNotificationsEnabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Reminder.New",
+    "name": "Add new Reminder",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Reminder.triggered",
+    "name": "Reminder ID that got Triggered",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine1",
+    "name": "Routine 1",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine2",
+    "name": "Routine 2",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine3",
+    "name": "Routine 3",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine4",
+    "name": "Routine 4",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine5",
+    "name": "Routine 5",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine6",
+    "name": "Routine 6",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine7",
+    "name": "Routine 7",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Routines.routine8",
+    "name": "Routine 8",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.activeTimerList",
+    "name": "Array of the active timers",
+    "role": "array",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.nextTimerDate",
+    "name": "Unix epoch timestamp for next timer",
+    "role": "date",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.nextTimerId",
+    "name": "ID of the next triggered timer",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.stopTimerId",
+    "name": "ID of the timer to be stopped",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.Timer.triggered",
+    "name": "A timer got Triggered",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Echo-Devices.G000000000000001.online",
+    "name": "online",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#delete",
+    "name": "#delete",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#enabled",
+    "name": "#enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#includeInAllQuery",
+    "name": "#includeInAllQuery",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.#query",
+    "name": "#query",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.connectivity",
+    "name": "connectivity",
+    "role": "indicator.connected",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.connectivity-reason",
+    "name": "connectivity-reason",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.powerState",
+    "name": "powerState",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.targetSetpoint",
+    "name": "targetSetpoint",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.targetSetpoint-scale",
+    "name": "targetSetpoint-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.temperature",
+    "name": "temperature",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.temperature-scale",
+    "name": "temperature-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000001.thermostatMode",
+    "name": "thermostatMode",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   }
+  ]
+ },
+ "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#delete",
+    "name": "#delete",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#enabled",
+    "name": "#enabled",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#includeInAllQuery",
+    "name": "#includeInAllQuery",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.#query",
+    "name": "#query",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.detectionState",
+    "name": "detectionState",
+    "role": "sensor.motion",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.temperature",
+    "name": "temperature",
+    "role": "level.temperature",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "alexa2.0.Smart-Home-Devices.00000000-0000-0000-0000-000000000002.temperature-scale",
+    "name": "temperature-scale",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "homepilot20.0.Actuator.2-10000001": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.Action",
+    "name": "RAUF/RAUS/REIN/RUNTER/STOPP/SCHRITT_RAUF/SCHRITT_RUNTER",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.Position",
+    "name": "Position Kitchen",
+    "role": "level.blind",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.Position_inverted",
+    "name": "Position_inverted Kitchen",
+    "role": "level.blind",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.description",
+    "name": "description Kitchen",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.deviceGroup",
+    "name": "deviceGroup Kitchen",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.deviceNumber",
+    "name": "deviceNumber Kitchen",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.did",
+    "name": "did Kitchen",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.hasErrors",
+    "name": "number of errors Kitchen",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.messages",
+    "name": "messages Kitchen",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.name",
+    "name": "name Kitchen",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.statusValid",
+    "name": "statusValid Kitchen",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.uid",
+    "name": "uid Kitchen",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Actuator.2-10000001.visible",
+    "name": "visible Kitchen",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "homepilot20.0.Transmitter.1-10000002": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.Attribute.AutomaticRefreshAttributes",
+    "name": "RefreshAttributes",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.batteryLow",
+    "name": "batteryLow Remote",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.description",
+    "name": "description Remote",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.deviceGroup",
+    "name": "deviceGroup Remote",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.deviceNumber",
+    "name": "deviceNumber Remote",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.did",
+    "name": "did Remote",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.name",
+    "name": "name Remote",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.statusValid",
+    "name": "statusValid Remote",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.uid",
+    "name": "uid Remote",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "homepilot20.0.Transmitter.1-10000002.visible",
+    "name": "visible Remote",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "nuki-extended.0.smartlocks.front_door": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION",
+    "name": "Trigger an action",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION.LOCK",
+    "name": "Trigger LOCK action",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION.LOCK_N_GO",
+    "name": "Trigger LOCK_N_GO action",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION.LOCK_N_GO_WITH_UNLATCH",
+    "name": "Trigger LOCK_N_GO_WITH_UNLATCH action",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION.UNLATCH",
+    "name": "Trigger UNLATCH action",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door._ACTION.UNLOCK",
+    "name": "Trigger UNLOCK action",
+    "role": "button",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.bridgeId",
+    "name": "Bridge ID of the Nuki",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.hex",
+    "name": "Hex ID of the Nuki",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.id",
+    "name": "ID of the Nuki",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.info.firmwareVersion",
+    "name": "The firmware version",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.name",
+    "name": "Name of the Bridge / Nuki",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.batteryChargeState",
+    "name": "Indicates battery charge level",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.batteryCharging",
+    "name": "Indicates battery charging",
+    "role": "indicator",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.batteryCritical",
+    "name": "Indicates critical battery level",
+    "role": "indicator.lowbat",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.deviceType",
+    "name": "Type of device",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.doorState",
+    "name": "Current door-state of the Nuki",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.doorStateName",
+    "name": "Current door-state name of the Nuki",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.lastDataUpdate",
+    "name": "Timestamp of last data update / refresh",
+    "role": "date",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.lastStateUpdate",
+    "name": "Timestamp of last state change",
+    "role": "date",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.lockState",
+    "name": "Current lock-state of the Nuki or Opener",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.locked",
+    "name": "Indication if door is locked (boolean of lockState)",
+    "role": "sensor.lock",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.state.mode",
+    "name": "Operation Mode of the Nuki or Opener",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.smartlocks.front_door.type",
+    "name": "Type of device",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "nuki-extended.0.bridges.front_door": {
+  "type": "channel",
+  "states": [
+   {
+    "id": "nuki-extended.0.bridges.front_door._connected",
+    "name": "Flag indicating whether or not the bridge is connected to the Nuki server",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.actions.clearLog",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.actions.firmwareUpdate",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.actions.reboot",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.bridgeId",
+    "name": "ID of the bridge / server",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.bridgeIp",
+    "name": "IP address of the bridge",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.bridgePort",
+    "name": "Port of the bridge",
+    "role": "info.port",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.bridgeType",
+    "name": "Type of bridge",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.0._delete",
+    "name": "Delete the callback",
+    "role": "button",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.0.id",
+    "name": "ID of the callback",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.0.url",
+    "name": "URL of the callback",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.1._delete",
+    "name": "Delete the callback",
+    "role": "button",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.1.id",
+    "name": "ID of the callback",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.1.url",
+    "name": "URL of the callback",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.2._delete",
+    "name": "Delete the callback",
+    "role": "button",
+    "type": "string",
+    "read": false,
+    "write": true
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.2.id",
+    "name": "ID of the callback",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.2.url",
+    "name": "URL of the callback",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.callbacks.list",
+    "name": "List of callbacks",
+    "role": "json",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.hardwareId",
+    "name": "ID of the hardware bridge",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.name",
+    "name": "Name of the Bridge / Nuki",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.refreshed",
+    "name": "Timestamp of last update",
+    "role": "date",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.scanResults.0.deviceType",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.scanResults.0.name",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.scanResults.0.nukiId",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.scanResults.0.paired",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.scanResults.0.rssi",
+    "name": "(no description given)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.uptime",
+    "name": "Uptime of the bridge in seconds",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.versFirmware",
+    "name": "Version of the bridges firmware (hardware bridge only)",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.versWifi",
+    "name": "Version of the WiFi modules firmwarehardware bridge only",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "nuki-extended.0.bridges.front_door.wlanConnected",
+    "name": "Flag indicating whether connected to WLAN",
+    "role": "indicator",
+    "type": "boolean",
+    "read": false,
+    "write": true
+   }
+  ]
+ },
+ "tuya.0.bf00000000000000plug01": {
+  "type": "device",
+  "states": [
+   {
+    "id": "tuya.0.bf00000000000000plug01.1",
+    "name": "switch_1",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.17",
+    "name": "add_ele",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "kwh",
+    "min": 0,
+    "max": 50
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.18",
+    "name": "cur_current",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "mA",
+    "min": 0,
+    "max": 80000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.19",
+    "name": "cur_power",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "W",
+    "min": 0,
+    "max": 20000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.20",
+    "name": "cur_voltage",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "V",
+    "min": 0,
+    "max": 500
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.21",
+    "name": "test_bit",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0,
+    "max": 5
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.22",
+    "name": "voltage_coe",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0,
+    "max": 1000000000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.23",
+    "name": "electric_coe",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0,
+    "max": 1000000000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.24",
+    "name": "power_coe",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0,
+    "max": 1000000000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.25",
+    "name": "electricity_coe",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "min": 0,
+    "max": 1000000000
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.26",
+    "name": "fault",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.26-0",
+    "name": "fault 故障告警 ov_cr",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.38",
+    "name": "relay_status",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.39",
+    "name": "light_mode",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.40",
+    "name": "child_lock",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.41",
+    "name": "cycle_time",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.42",
+    "name": "random_time",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.43",
+    "name": "switch_inching",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.9",
+    "name": "countdown_1",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "s",
+    "min": 0,
+    "max": 86400
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.ip",
+    "name": "Device IP",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.noLocalConnection",
+    "name": "Do not connect locally to this device",
+    "role": "switch.enable",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000plug01.online",
+    "name": "Local connection status",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "tuya.0.bf00000000000000therm1": {
+  "type": "device",
+  "states": [
+   {
+    "id": "tuya.0.bf00000000000000therm1.1",
+    "name": "switch_all",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.101",
+    "name": "week_program_1",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.102",
+    "name": "week_program_2",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.103",
+    "name": "week_program_3",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.104",
+    "name": "week_program_4",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.105",
+    "name": "week_program_5",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.106",
+    "name": "week_program_6",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.107",
+    "name": "week_program_7",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.108",
+    "name": "child_lock",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.109",
+    "name": "cycle_timing",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.11",
+    "name": "lower_temp_switch",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.110",
+    "name": "frost",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.111",
+    "name": "clod_last_time",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "S",
+    "min": 0,
+    "max": 3600
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.112",
+    "name": "diff_temp",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0.1,
+    "max": 50
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.113",
+    "name": "brightness",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.114",
+    "name": "cycle_downs_min",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "min",
+    "min": 0,
+    "max": 65535
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.115",
+    "name": "screen_on_time",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.116",
+    "name": "week_mode",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.117",
+    "name": "reset_dp",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.118",
+    "name": "socket_down_time",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": 0,
+    "max": 60
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.12",
+    "name": "lower_alarm_temp",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "℃",
+    "min": -30,
+    "max": 230
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.120",
+    "name": "switch",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.14",
+    "name": "cold_delay",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "min",
+    "min": 0,
+    "max": 10
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.16",
+    "name": "countdown_1",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "s",
+    "min": 0,
+    "max": 86400
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.17",
+    "name": "temp_set",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "℃",
+    "min": -50,
+    "max": 300
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.18",
+    "name": "temp_correction",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "min": -15,
+    "max": 59
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.19",
+    "name": "fault",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.19-0",
+    "name": "fault 故障上报 fault_1",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.19-1",
+    "name": "fault 故障上报 fault_2",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.19-2",
+    "name": "fault 故障上报 fault_3",
+    "role": "indicator",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.2",
+    "name": "switch_1",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.4",
+    "name": "work_mode",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.5",
+    "name": "temp_unit_convert",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.6",
+    "name": "temp_current",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "℃",
+    "min": -30,
+    "max": 130
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.8",
+    "name": "upper_temp_switch",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.9",
+    "name": "upper_alarm_temp",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "℃",
+    "min": -30,
+    "max": 230
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.ip",
+    "name": "Device IP",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.noLocalConnection",
+    "name": "Do not connect locally to this device",
+    "role": "switch.enable",
+    "type": "boolean",
+    "read": true,
+    "write": true
+   },
+   {
+    "id": "tuya.0.bf00000000000000therm1.online",
+    "name": "Local connection status",
+    "role": "indicator.reachable",
+    "type": "boolean",
+    "read": true,
+    "write": false
+   }
+  ]
+ },
+ "wled.0.000000000001": {
+  "type": "device",
+  "states": [
+   {
+    "id": "wled.0.000000000001.AudioReactive.on",
+    "name": "On / Off",
+    "role": "switch.light",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info._online",
+    "name": "Device connection state",
+    "role": "indicator.connected",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.arch",
+    "name": "Name of the platform.",
+    "role": "info.hardware",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.brand",
+    "name": "The producer/vendor of the light. Always WLED for standard installations.",
+    "role": "info.name",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.clock",
+    "name": "clock",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.cn",
+    "name": "cn",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.core",
+    "name": "Version of the underlying (Arduino core) SDK",
+    "role": "info.firmware",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.cpalcount",
+    "name": "Unknown",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.flash",
+    "name": "flash",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.freeheap",
+    "name": "Bytes of heap memory (RAM) currently available. Problematic if <10k.",
+    "role": "value.memory",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "bytes"
+   },
+   {
+    "id": "wled.0.000000000001._info.fs.pmt",
+    "name": "presetsModifiedTime",
+    "role": "date",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.fs.t",
+    "name": "fsBytesTotal in kB",
+    "role": "value.memory",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "kB"
+   },
+   {
+    "id": "wled.0.000000000001._info.fs.u",
+    "name": "fsBytesUsed in kB",
+    "role": "value.memory",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "kB"
+   },
+   {
+    "id": "wled.0.000000000001._info.fxcount",
+    "name": "Number of effects included",
+    "role": "value",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.ip",
+    "name": "IP Address",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.bootps",
+    "name": "bootps",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.cct",
+    "name": "White spectrum color temperature",
+    "role": "level.color.temperature",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.count",
+    "name": "Total LED count",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.fps",
+    "name": "Frames per Second",
+    "role": "value.interval",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "fps"
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.lc",
+    "name": "Logical AND of all active segment's virtual light capabilities",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.maxpwr",
+    "name": "Maximum power budget in milliamps for the ABL. 0 if ABL is disabled",
+    "role": "value.power",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "mA"
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.maxseg",
+    "name": "Maximum number of segments supported by this version",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.pwr",
+    "name": "Current LED power usage in milliamps as determined by the ABL. 0 if ABL is disabled",
+    "role": "value.power",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "mA"
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.rgbw",
+    "name": "true if LEDs are 4-channel (RGBW)",
+    "role": "value",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.seglc",
+    "name": "Segment supports (24 bit) RGB colors",
+    "role": "value",
+    "type": "object",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.leds.wv",
+    "name": "WiFi version",
+    "role": "info.firmware",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.lip",
+    "name": "Realtime data source IP address",
+    "role": "info.ip",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.live",
+    "name": "If true, the software is currently receiving realtime data via UDP or E1.31",
+    "role": "sensor",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.liveseg",
+    "name": "Unknown",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.lm",
+    "name": "Info about the realtime data source",
+    "role": "info.status",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.lwip",
+    "name": "LwIP info",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.mac",
+    "name": "The hexadecimal hardware MAC address of the light, lowercase and without colons",
+    "role": "info.mac",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.maps.0",
+    "name": "Unknown",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.name",
+    "name": "Friendly name of the light. Intended for display in lists and titles",
+    "role": "info.name",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.ndc",
+    "name": "Number of other WLED devices discovered on the network. -1 if Node discovery disabled. (since 0.12.0)",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.opt",
+    "name": "Used for debugging purposes only",
+    "role": "value",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.palcount",
+    "name": "Number of palettes configured",
+    "role": "value",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.product",
+    "name": "The product name. Always DIY light for standard installations.",
+    "role": "info.name",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.release",
+    "name": "release",
+    "role": "state",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.simplifiedui",
+    "name": "simplifiedui",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.str",
+    "name": "String data",
+    "role": "text",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.time",
+    "name": "Set module time to unix timestamp.",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.u.AGC_Gain",
+    "name": "AGC Gain",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "x"
+   },
+   {
+    "id": "wled.0.000000000001._info.u.AudioReactive",
+    "name": "AudioReactive",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.u.Audio_Source",
+    "name": "Audio Source",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": "- peak 99%"
+   },
+   {
+    "id": "wled.0.000000000001._info.u.GEQ_Input_Level",
+    "name": "GEQ Input Level",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.u.Sound_Processing",
+    "name": "Sound Processing",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.u.UDP_Sound_Sync",
+    "name": "UDP Sound Sync",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.udpport",
+    "name": "The UDP port for realtime packets and WLED broadcast",
+    "role": "info.port",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.uptime",
+    "name": "Time since the last boot/reset in seconds",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "s"
+   },
+   {
+    "id": "wled.0.000000000001._info.ver",
+    "name": "Version name",
+    "role": "info.firmware",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.vid",
+    "name": "Build ID (YYMMDDB, B = daily build index",
+    "role": "info.firmware",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.wifi.ap",
+    "name": "ap",
+    "role": "state",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.wifi.bssid",
+    "name": "The BSSID of the currently connected network",
+    "role": "info.address",
+    "type": "mixed",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.wifi.channel",
+    "name": "The current WiFi channel",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001._info.wifi.rssi",
+    "name": "WiFi signal strength",
+    "role": "value.signal",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "dBm"
+   },
+   {
+    "id": "wled.0.000000000001._info.wifi.signal",
+    "name": "Relative signal quality of the current connection",
+    "role": "value.signal",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "%"
+   },
+   {
+    "id": "wled.0.000000000001._info.ws",
+    "name": "Number of currently connected WebSockets clients. -1 indicates that WS is unsupported in this build.",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.action",
+    "name": "Command Json",
+    "role": "json",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.bri",
+    "name": "Brightness of the light",
+    "role": "level.brightness",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "",
+    "min": 0,
+    "max": 255
+   },
+   {
+    "id": "wled.0.000000000001.bundleCommands",
+    "name": "Bundle commands that follow each other shortly into one command",
+    "role": "switch.enable",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.ledmap",
+    "name": "ledmap",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.light.dimmer",
+    "name": "Brightness in percent",
+    "role": "level.dimmer",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "%",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "id": "wled.0.000000000001.light.on",
+    "name": "Light on / off",
+    "role": "switch.light",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.light.rgb",
+    "name": "Primary colour of the main segment (HEX)",
+    "role": "level.color.rgb",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.lor",
+    "name": "Live data override. 0 is off, 1 is override until live data ends, 2 is override until ESP reboot (available since 0.10.0)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.mainseg",
+    "name": "Main Segment",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.nl.dur",
+    "name": "Duration of nightlight in minutes",
+    "role": "value.interval",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "min"
+   },
+   {
+    "id": "wled.0.000000000001.nl.mode",
+    "name": "Nightlight mode",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.nl.on",
+    "name": "On / Off",
+    "role": "switch.light",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.nl.rem",
+    "name": "Remaining nightlight in seconds",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": "s"
+   },
+   {
+    "id": "wled.0.000000000001.nl.tbri",
+    "name": "Target brightness of nightlight feature",
+    "role": "value.brightness",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.on",
+    "name": "On / Off",
+    "role": "switch.light",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.pl",
+    "name": "ID of currently set playlist",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.ps",
+    "name": "ID of currently set preset",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.psave",
+    "name": "Save current light config to specified preset slot",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.rawCommand",
+    "name": "Raw HTTP API Command",
+    "role": "text",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.rb",
+    "name": "Reboot WLED device",
+    "role": "button",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.bri",
+    "name": "Brightness of the light",
+    "role": "level.brightness",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "",
+    "min": 0,
+    "max": 255
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.c1",
+    "name": "c1",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.c2",
+    "name": "c2",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.c3",
+    "name": "c3",
+    "role": "value",
+    "type": "string",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.cct",
+    "name": "White spectrum color temperature",
+    "role": "level.color.temperature",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.0",
+    "name": "Primary Color RGB",
+    "role": "level.color.rgb",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.0_HEX",
+    "name": "Primary Color HEX",
+    "role": "level.color.hex",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.1",
+    "name": "Secondary Color RGB (background)",
+    "role": "level.color.rgb",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.1_HEX",
+    "name": "Secondary Color HEX (background)",
+    "role": "level.color.hex",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.2",
+    "name": "Tertiary Color RGB",
+    "role": "level.color.rgb",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.col.2_HEX",
+    "name": "Tertiary Color HEX",
+    "role": "level.color.hex",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.frz",
+    "name": "frz",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.fx",
+    "name": "ID of the effect ",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.grp",
+    "name": "Grouping (how many consecutive LEDs of the same segment will be grouped to the same color)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "",
+    "min": 0,
+    "max": 255
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.id",
+    "name": "Zero-indexed ID of the segment",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.ix",
+    "name": "Effect intensity",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.last.col",
+    "name": "Colours used before the last change (WLED format)",
+    "role": "json",
+    "type": "string",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.last.fx",
+    "name": "Effect used before the last change",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.last.pal",
+    "name": "Palette used before the last change",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.last.restore",
+    "name": "Set colours, effect and palette used before the last change again",
+    "role": "button",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.len",
+    "name": "Length of the segment (stop - start). stop has preference",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.m12",
+    "name": "Unknown",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.mi",
+    "name": "Mirrors the segment (available since 0.10.2)",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.o1",
+    "name": "Option1",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.o2",
+    "name": "Option2",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.o3",
+    "name": "Option3",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.of",
+    "name": "Offset (how many LEDs to rotate the virtual start of the segments, available since 0.13.0)",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.on",
+    "name": "On / Off",
+    "role": "switch.light",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.pal",
+    "name": "ID of the color palette",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.rev",
+    "name": "Flips the segment, causing animations to change direction",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.sel",
+    "name": "Selected segments will have their state (color/FX) updated ",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.set",
+    "name": "set",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.si",
+    "name": "SoundSimulation",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.spc",
+    "name": "Spacing (how many LEDs are turned off and skipped between each group)",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": "",
+    "min": 0,
+    "max": 255
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.start",
+    "name": "LED the segment starts at.",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.stop",
+    "name": "LED the segment stops at, not included in range",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.seg.0.sx",
+    "name": "Relative effect speed",
+    "role": "level",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.time",
+    "name": "Set module time to unix timestamp.",
+    "role": "value.time",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.transition",
+    "name": "Duration of the crossfade between different colors/brightness levels.",
+    "role": "value.transition",
+    "type": "number",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.tt",
+    "name": "Similar to transition, but applies to just the current API call.",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.udpn.nn",
+    "name": "Dont send a broadcast packet (applies to just the current API call)",
+    "role": "state",
+    "type": "mixed",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.udpn.recv",
+    "name": "Receive broadcast packets",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.udpn.rgrp",
+    "name": "Receive Group",
+    "role": "value",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.udpn.send",
+    "name": "Send WLED broadcast (UDP sync) packet on state change",
+    "role": "switch",
+    "type": "boolean",
+    "read": true,
+    "write": true,
+    "unit": ""
+   },
+   {
+    "id": "wled.0.000000000001.udpn.sgrp",
+    "name": "sgrp",
+    "role": "state",
+    "type": "number",
+    "read": true,
+    "write": false,
+    "unit": ""
+   }
+  ]
  }
 }

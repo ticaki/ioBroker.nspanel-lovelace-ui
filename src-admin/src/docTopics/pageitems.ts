@@ -11,6 +11,23 @@ export const pageitemsTopics = {
         de: '1. Pageitem-Konfiguration',
         en: '1. Pageitem Configuration',
     },
+    'pageitems.kind': {
+        page: 'PageConfig-Dialoge',
+        de: 'Art des Items: Standard oder Spezial',
+        en: 'Kind of item: Standard or Special',
+    },
+    'pageitems.deviceDetails': { page: 'deviceDetails' },
+    'pageitems.enumList': { page: 'enumList' },
+    'pageitems.enumListRooms': { page: 'enumList', de: '2. Räume', en: '2. Rooms' },
+    'pageitems.enumListPath': { page: 'enumList', de: 'Pfadfilter', en: 'Path filter' },
+    'pageitems.enumListLook': { page: 'enumList', de: '7. Symbol und Farbe', en: '7. Icon and colour' },
+    'pageitems.enumListContent': { page: 'enumList', de: '3. Inhalt und Rollen', en: '3. Content and roles' },
+    'pageitems.enumListSort': { page: 'enumList', de: '4. Sortierung', en: '4. Sorting' },
+    'pageitems.enumListFilter': {
+        page: 'enumList',
+        de: '5. Min, Max und Max. Anzahl',
+        en: '5. Min, max and max. count',
+    },
     'pageitems.basicCases': {
         page: 'PageConfig-Dialoge',
         de: 'Was ein Pageitem anzeigen soll: die drei Grundfälle',
@@ -29,6 +46,11 @@ export const pageitemsTopics = {
         en: 'Further fields, depending on the card type',
     },
     'pageitems.longPress': { page: 'PageConfig-Dialoge', de: 'Langer Druck', en: 'Long press' },
+    'pageitems.deviceMasks': {
+        page: 'deviceDetails',
+        de: 'Adapter mit eigener Maske',
+        en: 'Adapters with their own mask',
+    },
     'pageitems.roleFields': {
         page: 'PageConfig-Dialoge',
         de: 'Felder, die nur bestimmte Rollen auswerten',

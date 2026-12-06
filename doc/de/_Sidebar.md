@@ -45,6 +45,7 @@
 - [Mediaplayer](cardMedia)  
 - [Verknüpfung](pageLink)  
 - [Gerät mit Details und Geräteseite](deviceDetails)  
+- [Liste aus Räumen](enumList)  
 - [Wiederkehrende Dialoge](PageConfig-Dialoge)  
 
 **Screensaver**  

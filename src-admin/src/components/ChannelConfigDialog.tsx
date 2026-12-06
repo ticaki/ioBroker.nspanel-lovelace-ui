@@ -18,9 +18,8 @@ import {
     InputLabel,
     Select,
     MenuItem,
-    FormLabel,
-    Radio,
-    RadioGroup,
+    Tabs,
+    Tab,
 } from '@mui/material';
 import { Color, type ColorThemenInterface, type RGB } from '../../../src/lib/const/Color';
 import { loadAdapterColorTheme, resolveThemeColor } from '../adapterColorTheme';
@@ -59,6 +58,7 @@ import {
     freshKindFields,
     freshShortPressFields,
     isItemKind,
+    SPECIAL_ITEM_KINDS,
     switchOption,
     type ItemKind,
     type ItemKindFields,
@@ -124,6 +124,13 @@ import {
     copyAlexaTimerConfig,
 } from '../../../src/lib/types/adminShareConfig';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
+import { EnumListFields } from './EnumListFields';
+import {
+    ENUM_LIST_DEFAULT_ICON,
+    isEnumListAdminConfig,
+    isEnumListComplete,
+    type EnumListAdminConfig,
+} from '../../../src/lib/types/enumList';
 import { textSizeLabel, textSizeOfOption, textSizeOptions } from '../textSizeOptions';
 import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-page-item';
 import ChannelColorDialog from './ChannelColorDialog';
@@ -180,6 +187,9 @@ const VALUE_RANGE_ROLES: readonly string[] = ['volume'];
 const SECOND_ROW_ROLES: readonly string[] = ['blind'];
 /** Channel roles whose page item reads `useScreensaverTimer` (config-manager.ts, case 'level.timer'). */
 const SCREENSAVER_TIMER_ROLES: readonly string[] = ['level.timer'];
+
+/** pages that offer the kind "list" (list of room enums) */
+const ENUM_LIST_CARDS: readonly string[] = ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities'];
 
 /**
  * Page types whose items can be a timer (role level.timer - no page type of the dialog excludes it): only there the
@@ -342,6 +352,13 @@ interface ChannelConfigDialogState {
     useScreensaverTimer: boolean;
     /** kind "Alexa timer": the Echo device, null = standard item (channel, custom button, navigation) */
     alexaTimer: AlexaTimerConfig | null;
+    /** kind "list": rooms and list, null = no list item */
+    enumList: EnumListAdminConfig | null;
+    /**
+     * the tab "special" was chosen on a navigation item of a page that only offers the Alexa timer: the tab shows why
+     * nothing can be chosen (a navigation cannot be a timer), the item stays a standard item
+     */
+    specialNavigationNotice: boolean;
     /** internal id of the item: kept as it is, the page editor gives a new item its id */
     itemId: string | undefined;
     /** stored tables: the screensaver of the panel may use this item as its source (circle) */
@@ -399,6 +416,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     private deviceBefore: DeviceDetailsConfig | undefined = undefined;
     /** fields of the kinds not chosen right now (itemOptionStash) - kept while the dialog is open */
     private kindStash: OptionStash<ItemKind, ItemKindFields<ChannelValueConfig>> = {};
+    /** the special kind chosen last in this dialog: the tab "special" comes back to it */
+    private lastSpecialKind: Exclude<ItemKind, 'standard'> | null = null;
     /** fields of the short taps of a device item not chosen right now (itemOptionStash) */
     private shortPressStash: OptionStash<DeviceShortPress, ItemTapFields<ChannelValueConfig>> = {};
     /** the device page of a device item while its long press opens the detail page (devicePageConfig) */
@@ -476,6 +495,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             secondRow: '',
             useScreensaverTimer: false,
             alexaTimer: null,
+            enumList: null,
+            specialNavigationNotice: false,
             itemId: undefined,
             timerSourceTables: { screensavers: [], pages: [] },
             minValueBrightness: undefined,
@@ -598,6 +619,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             useScreensaverTimer: data?.useScreensaverTimer === true,
             alexaTimer:
                 !isNative && isAlexaTimerConfig(data?.alexaTimer) ? copyAlexaTimerConfig(data.alexaTimer) : null,
+            specialNavigationNotice: false,
+            enumList:
+                !isNative && isEnumListAdminConfig(data?.enumList)
+                    ? { ...data.enumList, enums: [...data.enumList.enums] }
+                    : null,
             itemId: typeof data?.itemId === 'string' ? data.itemId : undefined,
             minValueBrightness: typeof data?.minValueBrightness === 'number' ? data.minValueBrightness : undefined,
             maxValueBrightness: typeof data?.maxValueBrightness === 'number' ? data.maxValueBrightness : undefined,
@@ -621,6 +647,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         }
         this.deviceBefore = isDeviceDetailsConfig(data?.device) ? structuredClone(data.device) : undefined;
         this.kindStash = {};
+        this.lastSpecialKind = null;
         this.shortPressStash = {};
         this.longPressStash = {};
         this.deviceEntriesEdited = '';
@@ -812,6 +839,31 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     }
 
     /**
+     * The defaults of the icons and colors the dialog shows: of the role, of the Alexa timer or of a number / boolean
+     * list (config-manager getEnumListItemConfig).
+     */
+    private currentRoleDefaults(): PageItemRoleDefaults | null {
+        const { alexaTimer, enumList } = this.state;
+        if (alexaTimer !== null) {
+            return this.getDefaultsForRole(ALEXA_TIMER_ROLE, false);
+        }
+        if (enumList !== null) {
+            if (enumList.kind === 'battery') {
+                return null;
+            }
+            const icon = ENUM_LIST_DEFAULT_ICON[enumList.kind];
+            return {
+                iconOn: icon,
+                iconOff: icon,
+                colorOn: 'activated',
+                colorOff: 'deactivated',
+                type: enumList.kind,
+            };
+        }
+        return this.getDefaultsForRole(this.state.channelRole, this.itemIsNavigation());
+    }
+
+    /**
      * The item is a navigation item (other defaults and fields of the role). The navigation of a slot of the device
      * page is no navigation item: the item of the slot stays the item of its role, the device page handles the tap.
      */
@@ -997,6 +1049,10 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         if (alexaTimer !== null) {
             return this.buildAlexaTimerConfig(alexaTimer);
         }
+        const enumList = this.state.enumList;
+        if (enumList !== null) {
+            return this.buildEnumListConfig(enumList);
+        }
         const {
             channelId,
             name,
@@ -1126,6 +1182,67 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             useValue: this.isAlexaUseValueVisible(alexaTimer) && this.state.useValue ? true : undefined,
             alexaTimer: copyAlexaTimerConfig(alexaTimer),
         };
+    }
+
+    /**
+     * The item of kind "list": rooms and list, for number / boolean lists icons, colors and color scale - the name is
+     * the name of each device, the other fields of the standard kind are not stored with it.
+     *
+     * @param enumList rooms and list
+     */
+    private buildEnumListConfig(enumList: EnumListAdminConfig): AdminPageItemConfig {
+        const { trueIcon, trueColor, falseIcon, falseColor, itemId, filter, scale } = this.state;
+        const own = enumList.kind !== 'battery';
+        return {
+            channelId: emptyChannelValueConfig(''),
+            name: '',
+            trueIcon: own ? trueIcon : '',
+            trueColor: own ? trueColor : '',
+            falseIcon: own ? falseIcon : '',
+            falseColor: own ? falseColor : '',
+            scale: own ? scale : undefined,
+            itemId,
+            filter,
+            enumList: {
+                ...enumList,
+                enums: [...enumList.enums],
+                roles: own && enumList.roles ? [...enumList.roles] : undefined,
+                sort: own ? enumList.sort : undefined,
+            },
+        };
+    }
+
+    /** the dialog offers the kind "list": grid pages and cardEntities, or an item that is one already */
+    private isEnumListAllowed(): boolean {
+        return (
+            this.state.enumList !== null ||
+            this.kindStash.enumList !== undefined ||
+            ENUM_LIST_CARDS.includes(this.props.currentPageCard ?? '')
+        );
+    }
+
+    /**
+     * The page item of kind "list": rooms and list, for number / boolean lists icons and colors of true / false.
+     *
+     * @param enumList rooms and list
+     */
+    private renderEnumListFields(enumList: EnumListAdminConfig): React.JSX.Element {
+        return (
+            <>
+                <EnumListFields
+                    socket={this.props.oContext?.socket ?? this.props.socket}
+                    instance={this.props.oContext?.instance ?? this.props.instance ?? 0}
+                    value={enumList}
+                    onChange={value => this.setState({ enumList: value })}
+                />
+                {enumList.kind !== 'battery' && (
+                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                        {this.renderBranchColumn('true')}
+                        {this.renderBranchColumn('false')}
+                    </Box>
+                )}
+            </>
+        );
     }
 
     /**
@@ -1797,7 +1914,13 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
 
     /** the kind of the item the dialog shows */
     private currentKind(): ItemKind {
-        return this.state.alexaTimer !== null ? 'alexaTimer' : this.state.device !== null ? 'device' : 'standard';
+        return this.state.alexaTimer !== null
+            ? 'alexaTimer'
+            : this.state.enumList !== null
+              ? 'enumList'
+              : this.state.device !== null
+                ? 'device'
+                : 'standard';
     }
 
     /**
@@ -1811,15 +1934,21 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         if (!isItemKind(value)) {
             return;
         }
-        const { device, deviceError, alexaTimer, isNavigation, targetPage, isCustom, channelId } = this.state;
+        const { device, deviceError, alexaTimer, enumList, isNavigation, targetPage, isCustom, channelId } = this.state;
         const from = this.currentKind();
         if (value === from) {
             return;
         }
+        if (value !== 'standard') {
+            this.lastSpecialKind = value;
+        }
+        if (this.state.specialNavigationNotice) {
+            this.setState({ specialNavigationNotice: false });
+        }
         const { stash, fields } = switchOption(
             this.kindStash,
             from,
-            { device, deviceError, alexaTimer, isNavigation, targetPage, isCustom, channelId },
+            { device, deviceError, alexaTimer, enumList, isNavigation, targetPage, isCustom, channelId },
             value,
             kind => freshKindFields(kind, emptyChannelValueConfig('')),
         );
@@ -1905,10 +2034,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                 if (!prev.open) {
                     return null;
                 }
-                const { device, deviceError, alexaTimer, isNavigation, targetPage, isCustom, channelId } = prev;
+                const { device, deviceError, alexaTimer, enumList, isNavigation, targetPage, isCustom, channelId } =
+                    prev;
                 const shown = device !== null;
                 const kind = shown
-                    ? { device, deviceError, alexaTimer, isNavigation, targetPage, isCustom, channelId }
+                    ? { device, deviceError, alexaTimer, enumList, isNavigation, targetPage, isCustom, channelId }
                     : this.kindStash.device;
                 if (!kind) {
                     return null;
@@ -2070,59 +2200,122 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             this.props.currentPageName,
         );
 
+    /** the special kinds the page offers (combobox of the tab "special") */
+    private allowedSpecialKinds(): Exclude<ItemKind, 'standard'>[] {
+        return SPECIAL_ITEM_KINDS.filter(kind =>
+            kind === 'device'
+                ? this.isDeviceAllowed()
+                : kind === 'alexaTimer'
+                  ? this.isAlexaTimerAllowed()
+                  : this.isEnumListAllowed(),
+        );
+    }
+
     /**
-     * the kind of the item at the top of the dialog: standard, device with details (grid pages, cardEntities) or
-     * Alexa timer (pages with timer items; not for navigation items)
+     * The tab "special" was chosen: the special kind chosen last in this dialog, else the first one the page offers -
+     * an Alexa timer not from a navigation item.
+     */
+    private handleSpecialTab(): void {
+        const allowed = this.allowedSpecialKinds().filter(
+            kind => !(kind === 'alexaTimer' && this.currentKind() === 'standard' && this.state.isNavigation),
+        );
+        const target =
+            this.lastSpecialKind !== null && allowed.includes(this.lastSpecialKind) ? this.lastSpecialKind : allowed[0];
+        if (target !== undefined) {
+            this.handleKindChange(target);
+        } else {
+            // only the Alexa timer and a navigation item: show the tab with the reason
+            this.setState({ specialNavigationNotice: true });
+        }
+    }
+
+    /**
+     * the kind of the item at the top of the dialog: the tabs standard | special, under special a combobox with the
+     * kinds the page offers - device with details (grid pages, cardEntities), Alexa timer (pages with timer items;
+     * not for navigation items) and list (grid pages, cardEntities)
      */
     private renderKindSwitch(): React.JSX.Element | null {
         if (this.props.hideChannelSelection) {
             return null;
         }
-        const deviceAllowed = this.isDeviceAllowed();
-        const alexaAllowed = this.isAlexaTimerAllowed();
-        if (!deviceAllowed && !alexaAllowed) {
+        const specialKinds = this.allowedSpecialKinds();
+        if (specialKinds.length === 0) {
             return null;
         }
         const kind = this.currentKind();
-        // the "?" inside a radio label is a link: activating it does not toggle the radio, DocHelp stops the click
+        const notice = kind === 'standard' && this.state.specialNavigationNotice;
+        const special = kind !== 'standard' || notice;
+        const helpTopic =
+            kind === 'alexaTimer'
+                ? 'pageitems.alexaTimer'
+                : kind === 'enumList'
+                  ? 'pageitems.enumList'
+                  : 'pageitems.deviceDetails';
         return (
-            <FormControl>
-                <FormLabel sx={{ fontSize: 12 }}>
-                    {I18n.t('channelConfigDialog_kind')}
-                    <DocHelp topic="pageitems.dialog" />
-                </FormLabel>
-                <RadioGroup
-                    row
-                    value={kind}
-                    onChange={e => this.handleKindChange(e.target.value)}
-                >
-                    <FormControlLabel
-                        value="standard"
-                        control={<Radio size="small" />}
-                        label={I18n.t('channelConfigDialog_kindStandard')}
-                    />
-                    {deviceAllowed && (
-                        <FormControlLabel
-                            value="device"
-                            control={<Radio size="small" />}
-                            label={I18n.t('channelConfigDialog_isDevice')}
-                        />
-                    )}
-                    {alexaAllowed && (
-                        <FormControlLabel
-                            value="alexaTimer"
-                            control={<Radio size="small" />}
-                            disabled={kind === 'standard' && this.state.isNavigation}
-                            label={
-                                <>
-                                    {I18n.t('channelConfigDialog_kindAlexaTimer')}
-                                    <DocHelp topic="pageitems.alexaTimer" />
-                                </>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+                    <Tabs
+                        value={special ? 'special' : 'standard'}
+                        onChange={(_e, tab) => {
+                            if (tab === 'standard') {
+                                if (notice) {
+                                    this.setState({ specialNavigationNotice: false });
+                                } else {
+                                    this.handleKindChange('standard');
+                                }
+                            } else if (!special) {
+                                this.handleSpecialTab();
                             }
+                        }}
+                    >
+                        <Tab
+                            value="standard"
+                            label={I18n.t('channelConfigDialog_tabStandard')}
                         />
-                    )}
-                </RadioGroup>
-            </FormControl>
+                        <Tab
+                            value="special"
+                            label={I18n.t('channelConfigDialog_tabSpecial')}
+                        />
+                    </Tabs>
+                    <DocHelp topic="pageitems.kind" />
+                </Box>
+                {notice && (
+                    <Alert
+                        severity="info"
+                        data-kind="navigation-notice"
+                    >
+                        {I18n.t('channelConfigDialog_specialNavigationHint')}
+                    </Alert>
+                )}
+                {special && !notice && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <TextField
+                            select
+                            variant="standard"
+                            label={I18n.t('channelConfigDialog_kind')}
+                            value={kind}
+                            onChange={e => this.handleKindChange(e.target.value)}
+                            sx={{ minWidth: 260 }}
+                        >
+                            {specialKinds.map(k => (
+                                <MenuItem
+                                    key={k}
+                                    value={k}
+                                >
+                                    {I18n.t(
+                                        k === 'device'
+                                            ? 'channelConfigDialog_isDevice'
+                                            : k === 'alexaTimer'
+                                              ? 'channelConfigDialog_kindAlexaTimer'
+                                              : 'channelConfigDialog_kindEnumList',
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </TextField>
+                        <DocHelp topic={helpTopic} />
+                    </Box>
+                )}
+            </Box>
         );
     }
 
@@ -2591,10 +2784,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const themeName: string = this.props.themeType === 'dark' ? 'dark' : 'light';
 
         // Defaults from role
-        const roleDefaults =
-            this.state.alexaTimer !== null
-                ? this.getDefaultsForRole(ALEXA_TIMER_ROLE, false)
-                : this.getDefaultsForRole(this.state.channelRole, this.itemIsNavigation());
+        const roleDefaults = this.currentRoleDefaults();
         // an Alexa alarm shows the alarm icons of the adapter (config-manager getAlexaTimerItemConfig)
         const defaults =
             roleDefaults && this.state.alexaTimer?.show === 'alarm'
@@ -2634,7 +2824,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     sx={{ color: isTrue ? 'success.main' : 'error.main', fontWeight: 'bold' }}
                 >
                     {label}
-                    {isTrue && <DocHelp topic="pageitems.trueFalse" />}
+                    {isTrue && (
+                        <DocHelp
+                            topic={this.state.enumList !== null ? 'pageitems.enumListLook' : 'pageitems.trueFalse'}
+                        />
+                    )}
                 </Typography>
 
                 {/* Icon-Auswahl */}
@@ -2793,8 +2987,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const channelIdValid = channelId.valueStateId !== '';
         const { device, deviceError } = this.state;
         const alexaTimer = this.state.alexaTimer;
+        const enumList = this.state.enumList;
         /** kind "Alexa timer": no channel, none of its checks apply */
         const alexaMode = !rawMode && alexaTimer !== null;
+        /** kind "list": no channel either */
+        const enumListMode = !rawMode && enumList !== null;
         // a device item is checked by its short tap - the channel checks apply to the popup of an alias channel only;
         // no answer of the adapter (offline) or a device that is gone keeps a stored item savable
         const saveState = pageItemSaveState({
@@ -2802,6 +2999,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             device: device !== null ? { deviceId: device.deviceId, shortPress: deviceShortPressOf(device) } : null,
             deviceErrorBlocks: isBlockingDeviceError(deviceError),
             alexaTimerComplete: alexaTimer !== null ? isAlexaTimerComplete(alexaTimer) : null,
+            enumListComplete: enumList !== null ? isEnumListComplete(enumList) : null,
             isNavigation,
             isCustom,
             targetPage,
@@ -2828,12 +3026,14 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const internColorFieldsDisabled =
             slot?.source === 'state'
                 ? false
-                : slot?.source === 'navigation' ||
-                  !channelIdValid ||
-                  isCustom ||
-                  rawMode ||
-                  colorFieldDisabled ||
-                  device !== null;
+                : enumListMode
+                  ? enumList.kind === 'battery'
+                  : slot?.source === 'navigation' ||
+                    !channelIdValid ||
+                    isCustom ||
+                    rawMode ||
+                    colorFieldDisabled ||
+                    device !== null;
         /**
          * Modusliste nur für die Licht-Rollen, die der Adapter dafür auswertet. Bewusst OHNE `colorFieldDisabled`:
          * diese Rollen haben `type: 'boolean'` in den Page-Item-Defaults, der Farb-Button ist für sie gesperrt.
@@ -2885,13 +3085,15 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             ? `${slot.title}${slot.source === 'channel' && channelRole !== null ? ` – ${channelRole}` : ''}`
             : alexaMode
               ? I18n.t('channelConfigDialog_kindAlexaTimer')
-              : channelId.valueStateId === ''
-                ? I18n.t('channelConfigDialog_noChannelSelected')
-                : channelRole !== null
-                  ? `${channelRole}${roleIsValid === false ? ` (${I18n.t('channelConfigDialog_unknownRole')})` : ''}`
-                  : channelExists === false
-                    ? I18n.t('channelConfigDialog_channelNotFound')
-                    : '…';
+              : enumListMode
+                ? I18n.t('channelConfigDialog_kindEnumList')
+                : channelId.valueStateId === ''
+                  ? I18n.t('channelConfigDialog_noChannelSelected')
+                  : channelRole !== null
+                    ? `${channelRole}${roleIsValid === false ? ` (${I18n.t('channelConfigDialog_unknownRole')})` : ''}`
+                    : channelExists === false
+                      ? I18n.t('channelConfigDialog_channelNotFound')
+                      : '…';
 
         // Optik analog zu den Panel-Boxen in PagePanelOverview (border: 3, p: 2, borderRadius: 1)
         const panelBoxStyle = {
@@ -2955,7 +3157,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                     ({titleSuffix})
                                 </Typography>
                                 {/* type-dependent help: the documentation of exactly this role */}
-                                {!rawMode && !alexaMode && <DocHelpList topics={pageitemsTopicsOfRole(channelRole)} />}
+                                {!rawMode && !alexaMode && !enumListMode && (
+                                    <DocHelpList topics={pageitemsTopicsOfRole(channelRole)} />
+                                )}
                             </Typography>
                             {rawMode && <DocHelp topic="pageitems.rawData" />}
                             {!this.props.hideChannelSelection && (
@@ -3001,6 +3205,13 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                 {this.renderKindSwitch()}
                                 {this.renderAlexaTimerFields(alexaTimer)}
                             </Box>
+                        ) : enumList !== null ? (
+                            <Box sx={panelBoxStyle}>
+                                {this.renderKindSwitch()}
+                                {this.renderEnumListFields(enumList)}
+                            </Box>
+                        ) : this.state.specialNavigationNotice ? (
+                            <Box sx={panelBoxStyle}>{this.renderKindSwitch()}</Box>
                         ) : (
                             <Box sx={panelBoxStyle}>
                                 {this.renderKindSwitch()}
@@ -3790,7 +4001,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     instance={this.props.instance}
                     channelRole={this.state.channelRole}
                     isNavigation={this.itemIsNavigation()}
-                    roleDefaults={this.getDefaultsForRole(this.state.channelRole, this.itemIsNavigation())}
+                    roleDefaults={this.currentRoleDefaults()}
                     trueColor={this.state.trueColor}
                     falseColor={this.state.falseColor}
                     onSave={this.handleColorSave}

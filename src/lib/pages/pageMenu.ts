@@ -8,6 +8,8 @@ import * as globals from '../types/function-and-const';
 import type { IncomingEvent, nsPanelState, nsPanelStateVal } from '../types/types';
 import { handleCardRole } from './data-collection-functions';
 import type { PageItem } from './pageItem';
+import { arrangeEnumListGroup, enumListRanks, enumListSortOf, placeEnumListGroups } from './enum-list';
+import type { EnumListConfig } from '../types/enumList';
 
 export class PageMenu extends Page {
     declare config: pages.PageMenuConfig;
@@ -26,6 +28,14 @@ export class PageMenu extends Page {
     private nextArrow: boolean = false;
 
     private tempItems: (PageItem | undefined)[] | undefined;
+
+    /**
+     * The shown items of the lists of room enums (src/lib/pages/enum-list.ts) with their place in their list: filtered
+     * by min / max, sorted and limited to maxItems when the page is shown (the first getOptions after
+     * onVisibilityChange(true)) - later values change neither which items are shown nor their order (the values
+     * themselves are updated); undefined = take it
+     */
+    private enumListShown: Map<PageItem, number> | undefined;
 
     /**
      * The page is on the display. Closing a popup wakes the page below it and shows it again without hiding it first
@@ -190,6 +200,8 @@ export class PageMenu extends Page {
             this.tempItems = filtered;
         }
 
+        this.tempItems = await this.arrangeEnumLists(this.tempItems);
+
         const items = this.tempItems ?? [];
         const total = items.length;
         const maxItems = Math.max(0, this.maxItems | 0);
@@ -313,7 +325,92 @@ export class PageMenu extends Page {
         return result;
     }
 
+    /**
+     * @param item an item of the page
+     * @returns its list of room enums (number on the page and configuration), undefined for any other item
+     */
+    private static enumListGroupOf(item: PageItem | undefined): { group: number; list: EnumListConfig } | undefined {
+        const d = item?.dataItems;
+        return d && d.listGroup !== undefined && d.list ? { group: d.listGroup, list: d.list } : undefined;
+    }
+
+    /**
+     * Compare value of an item of a list: the number of entity1 (a low battery indicator gives 5 / 100 by its read
+     * script), a boolean list true = 1 / false = 0; null = no value.
+     *
+     * @param item the item
+     * @param list its list
+     * @returns the value
+     */
+    private static async enumListValueOf(item: PageItem | undefined, list: EnumListConfig): Promise<number | null> {
+        const data = item?.dataItems?.data;
+        const value = data && 'entity1' in data ? data.entity1?.value : undefined;
+        if (!value) {
+            return null;
+        }
+        if (list.kind === 'boolean') {
+            const state = await value.getState();
+            if (!state || state.val == null) {
+                return null;
+            }
+            return (await value.getBoolean()) ? 1 : 0;
+        }
+        return await value.getNumber();
+    }
+
+    /**
+     * Lists of room enums: per list the items within min / max, sorted, at most maxItems - taken when the page is
+     * shown and kept while it is open; on the places of the list, the other items stay (src/lib/pages/enum-list.ts).
+     *
+     * @param items the items after enabled / filterType
+     * @returns the items
+     */
+    private async arrangeEnumLists(items: (PageItem | undefined)[]): Promise<(PageItem | undefined)[]> {
+        if (!items.some(item => PageMenu.enumListGroupOf(item) !== undefined)) {
+            return items;
+        }
+        if (!this.enumListShown) {
+            // the items of the lists after enabled / filterType at the call of the page - maxItems counts these
+            const shown = new Map<PageItem, number>();
+            const all = new Map<number, { list: EnumListConfig; items: PageItem[] }>();
+            for (const item of items) {
+                const g = PageMenu.enumListGroupOf(item);
+                if (item && g) {
+                    const entry = all.get(g.group) ?? { list: g.list, items: [] };
+                    entry.items.push(item);
+                    all.set(g.group, entry);
+                }
+            }
+            for (const { list, items: groupItems } of all.values()) {
+                const values = await Promise.all(groupItems.map(i => PageMenu.enumListValueOf(i, list)));
+                const ranks = enumListRanks(values, enumListSortOf(list));
+                const arranged = arrangeEnumListGroup(
+                    groupItems.map((item, index) => ({ item, value: values[index], rank: ranks[index] })),
+                    list,
+                );
+                arranged.forEach((item, place) => shown.set(item, place));
+            }
+            this.enumListShown = shown;
+        }
+        const shown = this.enumListShown;
+        const arranged = new Map<number, (PageItem | undefined)[]>();
+        for (const item of items) {
+            const g = PageMenu.enumListGroupOf(item);
+            if (item && g && shown.has(item)) {
+                const list = arranged.get(g.group) ?? [];
+                list.push(item);
+                arranged.set(g.group, list);
+            }
+        }
+        for (const list of arranged.values()) {
+            list.sort((a, b) => (a ? (shown.get(a) ?? 0) : 0) - (b ? (shown.get(b) ?? 0) : 0));
+        }
+        return placeEnumListGroups(items, item => PageMenu.enumListGroupOf(item)?.group, arranged);
+    }
+
     protected async onVisibilityChange(val: boolean): Promise<void> {
+        // the lists of room enums are filtered and sorted again on every call of the page
+        this.enumListShown = undefined;
         if (val) {
             if (this.directParentPage) {
                 const dp = this.directParentPage.getdpInitForChild();

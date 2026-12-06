@@ -15,6 +15,7 @@ import {
     type AdminPageItemConfig,
 } from '../types/adminShareConfig';
 import { deviceShortPressOf } from '../types/deviceDetails';
+import { copyEnumListConfig, isEnumListAdminConfig, type EnumListAdminConfig } from '../types/enumList';
 
 /**
  * Hex color of the admin as RGB color of the script.
@@ -104,6 +105,9 @@ export function adminPageItemToScriptItem(
     }
     if (deviceTap === 'devicePage') {
         return withHeatCircuit(deviceWithoutShortPressItem(preItem, 'button'), preItem);
+    }
+    if (!preItem.useNative && isEnumListAdminConfig(preItem.enumList)) {
+        return withHeatCircuit(enumListScriptItem(preItem, preItem.enumList, onInvalidColor), preItem);
     }
     if (preItem.useNative) {
         const raw = isRawItemObject(preItem.native) ? structuredClone(preItem.native) : undefined;
@@ -201,6 +205,46 @@ export function adminPageItemToScriptItem(
         }
     }
     return withHeatCircuit(item, preItem);
+}
+
+/**
+ * The script item of kind "list" (src/lib/types/enumList.ts): rooms and list, icons, colors and color scale - the
+ * name is the name of each device, the other fields of the dialog do not apply.
+ *
+ * @param preItem item of the admin
+ * @param enumList its list
+ * @param onInvalidColor called with every color that cannot be read
+ * @returns the script item
+ */
+function enumListScriptItem(
+    preItem: AdminPageItemConfig,
+    enumList: EnumListAdminConfig,
+    onInvalidColor: (color: string) => void,
+): ScriptConfig.PageItem {
+    const item: ScriptConfig.PageItem = {
+        type: null,
+        id: '',
+        itemId: preItem.itemId || undefined,
+        enums: [...enumList.enums],
+        list: copyEnumListConfig(enumList),
+        onColor: hexToScriptColor(preItem.trueColor, onInvalidColor),
+        offColor: hexToScriptColor(preItem.falseColor, onInvalidColor),
+        colorScale: isIconColorScaleElement(preItem.scale) ? { ...preItem.scale } : undefined,
+    };
+    setItemIcons(item, preItem);
+    return item;
+}
+
+/**
+ * @param item a script item
+ * @param preItem item of the admin: its icons for true / false
+ */
+function setItemIcons(item: ScriptConfig.PageItem, preItem: AdminPageItemConfig): void {
+    if ('native' in item) {
+        return;
+    }
+    item.icon = preItem.trueIcon || undefined;
+    item.icon2 = preItem.falseIcon || undefined;
 }
 
 /**

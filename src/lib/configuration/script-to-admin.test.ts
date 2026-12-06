@@ -24,7 +24,7 @@ import * as ShareConfig from '../types/adminShareConfig';
 import type { PageBase } from '../types/pages';
 import { AdminConfiguration } from './admin';
 import { adminPageItemToScriptItem } from './admin-page-item';
-import { deviceDetailsRuntimeOf, deviceShortPressOf } from '../types/deviceDetails';
+import { deviceDetailsDeviceName, deviceDetailsRuntimeOf, deviceShortPressOf } from '../types/deviceDetails';
 import { buildDevicePage, devicePageName } from '../pages/device-page';
 import { isPageItemWithoutTemplate } from '../types/type-pageItem';
 import type { NSPanel } from '../types/NSPanel';
@@ -273,6 +273,7 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         'ConfigManager',
         'adminPageItemToScriptItem',
         'deviceDetailsRuntimeOf',
+        'deviceDetailsDeviceName',
         'deviceShortPressOf',
         'buildDevicePage',
         'devicePageName',
@@ -283,6 +284,7 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         configManager: typeof ConfigManager,
         toScriptItem: typeof adminPageItemToScriptItem,
         runtimeOf: typeof deviceDetailsRuntimeOf,
+        deviceName: typeof deviceDetailsDeviceName,
         shortPressOf: typeof deviceShortPressOf,
         build: typeof buildDevicePage,
         pageName: typeof devicePageName,
@@ -293,6 +295,7 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         ConfigManager,
         adminPageItemToScriptItem,
         deviceDetailsRuntimeOf,
+        deviceDetailsDeviceName,
         deviceShortPressOf,
         buildDevicePage,
         devicePageName,

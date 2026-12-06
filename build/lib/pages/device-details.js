@@ -276,10 +276,9 @@ function deviceDetailPageConfig(uniqueID, headline, alwaysOn, rows) {
     }
   };
 }
-async function deviceDetailRows(details, getObject, translate, language, model) {
-  var _a;
+async function deviceDetailRows(details, getObject, getStateValue, translate, language, model) {
   const device = await getObject(details.deviceId);
-  const headline = nameOfCommon((_a = device == null ? void 0 : device.common) == null ? void 0 : _a.name, language) || details.deviceId.split(".").pop() || "";
+  const headline = await (0, import_deviceDetails.deviceDetailsDeviceName)(details.deviceId, device, getStateValue, language);
   const entries = [];
   const commons = [];
   for (const entry of details.entries) {

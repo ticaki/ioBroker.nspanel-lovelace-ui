@@ -1,6 +1,7 @@
 import { Color, type RGB } from '../const/Color';
 import mediaPlayersJson from '../../../templates/media-players.json';
 import type { DeviceDetailsConfig } from './deviceDetails';
+import type { EnumListAdminConfig } from './enumList';
 
 // Zentrale Definition aller verfügbaren Card-Typen
 export type AdminCardTypes =
@@ -1966,6 +1967,12 @@ export type AdminPageItemConfig = {
      * instead of the states of a channel - {@link channelId} stays empty, {@link role} is `level.timer`.
      */
     alexaTimer?: AlexaTimerConfig;
+    /**
+     * Kind "list": one read only item per found state of the members of the chosen room enums (src/lib/types/enumList.ts,
+     * created at the start of the adapter) - {@link channelId} stays empty; icons, colors and {@link scale} apply to
+     * number / boolean lists.
+     */
+    enumList?: EnumListAdminConfig;
     /** internal, given by the admin ({@link assignMissingItemIds}): the screensaver finds the item by it, on any page */
     itemId?: string;
     /**

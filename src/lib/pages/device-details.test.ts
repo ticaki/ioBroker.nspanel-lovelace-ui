@@ -494,6 +494,7 @@ describe('lib/pages/device-details', () => {
                     ],
                 },
                 async id => Promise.resolve(objects[id] ?? null),
+                async () => Promise.resolve(null),
                 key => key,
                 'en',
                 'eu',

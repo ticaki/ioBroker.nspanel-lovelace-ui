@@ -9,6 +9,7 @@ import type { PageInterface, PageItemInterface } from './PageInterface';
 import { Icons } from '../const/icon_mapping';
 import { Color, type RGB } from '../const/Color';
 import type { NSPanel } from '../types/NSPanel';
+import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -105,9 +106,16 @@ export class Page extends BaseClassPage {
     async init(): Promise<void> {
         // do the work für PageItems only one time - changes in ObjectDB need a adapter restart.
         if (this.pageItemConfig) {
+            await this.expandEnumLists();
             for (let a = 0; a < this.pageItemConfig.length; a++) {
                 let options = this.pageItemConfig[a];
                 if (options === undefined) {
+                    continue;
+                }
+                if ('listGroup' in options && options.listGroup !== undefined) {
+                    // an item of a list: its data items carry the id of its state from the object cache - no search,
+                    // neither dpInit nor enums of the page apply to it
+                    this.pageItemConfig[a] = structuredClone(options);
                     continue;
                 }
 
@@ -147,7 +155,7 @@ export class Page extends BaseClassPage {
                               dpInit,
                               options.data,
                               'appendix' in options ? options.appendix : undefined,
-                              this.enums ? this.enums : options.enums,
+                              enums,
                           )
                         : options.data;
                 options = structuredClone(options);
@@ -157,6 +165,51 @@ export class Page extends BaseClassPage {
                 this.pageItemConfig[a] = await this.initPageItems(options);
             }
         }
+    }
+
+    /**
+     * List items of room enums (src/lib/pages/enum-list.ts): every list item is replaced on its place by one item per
+     * found state of the members of its room enums - from the object cache, new devices need a restart of the adapter.
+     * The items carry the number of their list (`listGroup`) for sorting and filtering (PageMenu).
+     */
+    private async expandEnumLists(): Promise<void> {
+        const config = this.pageItemConfig;
+        if (!config || !config.some(item => enumListOf(item) !== undefined)) {
+            return;
+        }
+        const statesControler = this.basePanel.statesControler;
+        // the states from the temporary database, single objects (members, devices above a state) from the object
+        // cache of the states controller
+        const { data, enums } = await statesControler.getAllObjectsAndEnums();
+        const source: EnumListSource = {
+            objects: data,
+            enums,
+            language: this.library.getLocalLanguage(),
+            getObject: (id: string) => statesControler.getObjectAsync(id),
+            getStateValue: (id: string) => statesControler.getStateVal(id),
+        };
+        const out: (NSPanel.PageItemDataItemsOptions | undefined)[] = [];
+        let group = 0;
+        for (const item of config) {
+            const list = enumListOf(item);
+            if (!item || !list) {
+                out.push(item);
+                continue;
+            }
+            const icon: EnumListIcon | undefined =
+                item.template === undefined && item.type === 'text' && item.data && 'icon' in item.data
+                    ? item.data.icon
+                    : undefined;
+            const hits = await enumListHits(list.list, list.enums, source);
+            if (hits.length === 0) {
+                this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(', ') || 'no rooms'}`);
+            }
+            for (const hit of hits) {
+                out.push(enumListItemOf(hit, list.list, group, icon, item.filter));
+            }
+            group++;
+        }
+        this.pageItemConfig = out;
     }
 
     /**

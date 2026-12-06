@@ -53,6 +53,7 @@ var import_node_path = __toESM(require("node:path"));
 var import_pageThermo2 = require("../pages/pageThermo2");
 var import_pageMedia = require("../pages/pageMedia");
 var import_type_pageItem = require("../types/type-pageItem");
+var import_enumList = require("../types/enumList");
 var import_tools = require("../const/tools");
 var import_navigation_overrides = require("../configuration/navigation-overrides");
 var import_global_config_merge = require("../configuration/global-config-merge");
@@ -2244,6 +2245,48 @@ class ConfigManager extends import_library.BaseClass {
     };
   }
   /**
+   * List item of room enums (src/lib/types/enumList.ts): the page creates one read only item per found state of
+   * the room enums (src/lib/pages/enum-list.ts). Number / boolean lists take icon, colors and color scale of the
+   * item, a battery list has its own.
+   *
+   * @param item the script item with `list` and `enums`
+   * @returns the list item
+   */
+  async getEnumListItemConfig(item) {
+    const list = item.list;
+    if (!(0, import_enumList.isEnumListConfig)(list)) {
+      throw new Error(`List item: invalid list configuration!`);
+    }
+    const enums = Array.isArray(item.enums) ? item.enums.filter((e) => typeof e === "string" && e) : [];
+    if (enums.length === 0) {
+      throw new Error(`List item: no room enums!`);
+    }
+    if (list.kind !== "battery" && !(list.roles && list.roles.length > 0)) {
+      throw new Error(`List item: no roles for a ${list.kind} list!`);
+    }
+    const iconOn = import_enumList.ENUM_LIST_DEFAULT_ICON[list.kind === "number" ? "number" : "boolean"];
+    return {
+      type: "text",
+      role: "",
+      dpInit: "",
+      enums,
+      list: (0, import_enumList.copyEnumListConfig)(list),
+      data: {
+        icon: {
+          true: {
+            value: await this.getFieldAsDataItemConfig(item.icon || iconOn, true),
+            color: await this.getIconColor(item.onColor, import_Color.Color.activated)
+          },
+          false: {
+            value: await this.getFieldAsDataItemConfig(item.icon2 || item.icon || iconOn, true),
+            color: await this.getIconColor(item.offColor, import_Color.Color.deactivated)
+          },
+          scale: globals.isIconColorScaleElement(item.colorScale) ? { type: "const", constVal: item.colorScale } : void 0
+        }
+      }
+    };
+  }
+  /**
    * The runtime item of a script item (page items of the menu pages, cardThermo2, ...).
    *
    * cardThermo2: the heat circuit of the item (`filter`) is handed on here for every kind of item - state,
@@ -2285,6 +2328,9 @@ class ConfigManager extends import_library.BaseClass {
     }
     if ("alexaTimer" in item && item.alexaTimer !== void 0) {
       return { itemConfig: await this.getAlexaTimerItemConfig(item, page), messages };
+    }
+    if ("list" in item && item.list !== void 0) {
+      return { itemConfig: await this.getEnumListItemConfig(item), messages };
     }
     if ("id" in item && item.id) {
       if (["delete", "empty"].includes(item.id)) {

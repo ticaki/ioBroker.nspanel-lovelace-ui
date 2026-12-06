@@ -12,6 +12,7 @@ Inhalt:
 - [Schnellstart: Geräteseite](#schnellstart-geräteseite)
 - [Nachschlagen](#nachschlagen)
   - [1. Das Item anlegen und das Gerät wählen](#1-das-item-anlegen-und-das-gerät-wählen)
+    - [Adapter mit eigener Maske](#adapter-mit-eigener-maske)
   - [2. Kurzer Tipp](#2-kurzer-tipp)
   - [3. Filterliste und Detailseite](#3-filterliste-und-detailseite)
   - [4. Long-Press öffnet: Detailseite oder Geräteseite](#4-long-press-öffnet-detailseite-oder-geräteseite)
@@ -27,8 +28,8 @@ Inhalt:
 
 | Begriff | Bedeutung |
 |---|---|
-| **Gerät mit Details** | Eine **Art des Items** in der [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration). Das Item steht wie jedes andere auf einer Grid-Seite oder einer Entities-Seite. |
-| **Gerät** | Ein Objekt vom Typ *Device* oder *Channel* im Objektbaum von ioBroker, z. B. `shelly.0.SHPLG-S#123456#1` oder `0_userdata.0.Saugroboter`. Alle Datenpunkte darunter sind die „Werte des Geräts“. |
+| **Gerät mit Details** | Eine **Art des Items** im Reiter **Spezial** der [Pageitem-Konfiguration](PageConfig-Dialoge#art-des-items-standard-oder-spezial). Das Item steht wie jedes andere auf einer Grid-Seite oder einer Entities-Seite. |
+| **Gerät** | Ein Objekt vom Typ *Device* oder *Channel* im Objektbaum von ioBroker, z. B. `shelly.0.SHPLG-S#123456#1` oder `0_userdata.0.Saugroboter` (bei matter der Ordner eines Geräts, siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske)). Alle Datenpunkte darunter sind die „Werte des Geräts“. |
 | **Detailseite** | Eine Liste mit den angehakten Werten des Geräts. Der Adapter erzeugt sie selbst, du musst sie nicht anlegen. |
 | **Geräteseite** | Eine Seite mit großem Geräte-Icon und festen Plätzen. Auch sie erzeugt der Adapter; du wählst nur das Layout und was auf welchem Platz steht. |
 | **Slot** | Ein Platz auf der Geräteseite. Jeder Slot hat eine feste Art: Info-Zeile, großer Wert, Fortschrittsbalken, Knopf, Schalter oder Status-Icon. |
@@ -49,7 +50,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 ## Schnellstart: Gerät mit Detailseite
 
 1. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Grid-Seite (cardGrid, cardGrid2, cardGrid3) oder eine Entities-Seite öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
-2. **Art wählen.** Ganz oben bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device oder Channel)**.*
+2. **Art wählen.** Ganz oben auf den Reiter **Spezial** wechseln und bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device, Channel oder Ordner)**.*
 3. **Gerät wählen.** Die ID eintippen oder mit **…** im Objektbaum aussuchen. – *Ergebnis: unter dem Feld steht der Name des Geräts und wie viele Einträge angehakt sind, z. B. „Robbi – 14 Einträge angehakt“.*
 4. **Kurzer Tipp** einstellen: Soll ein Tipp das Gerät schalten, bleibt **Ein State des Geräts (an/aus oder Taster)** stehen; sonst **Keine (nur Details)**.
 5. **Filterliste** öffnen und anhaken, was die Detailseite zeigen soll. Die Reihenfolge änderst du durch Ziehen. **Übernehmen.**
@@ -82,23 +83,68 @@ Die folgenden Abschnitte beschreiben jede Einstellung im Einzelnen.
 
 Die Art **Gerät mit Details** gibt es auf den Seiten, deren Flächen einen langen Druck oder einen Tipp auf die linke Seite melden: **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**. Auf anderen Seiten bietet der Dialog sie nicht an.
 
-Im Feld **Gerät (Objekt vom Typ Device oder Channel)** steht die ID des Geräts. Der Dialog prüft sie und schreibt darunter, was er gefunden hat:
+Im Feld **Gerät (Objekt vom Typ Device, Channel oder Ordner)** steht die ID des Geräts. Der Dialog prüft sie und schreibt darunter, was er gefunden hat:
 
 | Anzeige unter dem Feld | Bedeutung |
 |---|---|
 | *Wähle das Gerät, dessen Details das Item zeigt.* | Das Feld ist noch leer. |
 | *Name – n Einträge angehakt* | Das Gerät ist gefunden; so viele Zeilen hat die Detailseite. |
 | *Das Objekt existiert nicht.* | Tippfehler oder das Gerät wurde gelöscht. |
-| *Wählbar sind nur Objekte vom Typ Device oder Channel.* | Gewählt ist z. B. ein einzelner Datenpunkt oder ein Ordner. |
+| *Wählbar sind nur Objekte vom Typ Device oder Channel (bei matter auch Ordner).* | Gewählt ist z. B. ein einzelner Datenpunkt oder ein Ordner. Ausnahme matter: Dort ist das Gerät ein Ordner, siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske). |
 | *Eine Instanz oder die Wurzel eines Adapters ist nicht wählbar.* | z. B. `shelly.0` – darunter liegen viele Geräte, nicht eines. |
-| *Die Geräte dieses Adapters liegen auf einer anderen Ebene des Objektbaums.* | Bei bekannten Adaptern weiß der Dialog, auf welcher Ebene ein Gerät liegt – wähle das Objekt auf dieser Ebene. |
+| *Die Geräte dieses Adapters liegen auf einer anderen Ebene des Objektbaums.* | Bei bekannten Adaptern weiß der Dialog, auf welcher Ebene ein Gerät liegt – wähle das Objekt auf dieser Ebene, siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske). |
 | *Der Info-Kanal einer Instanz ist kein Gerät.* | `<adapter>.<n>.info` ist nicht wählbar. |
 
-Zum Gerät zählen seine Datenpunkte und die Datenpunkte **eines** Unterordners (z. B. `Relay0.Power`); bei hmip reicht es eine Ebene tiefer. Noch tiefer liegende Datenpunkte erscheinen nicht.
+Ordner sind nur bei matter wählbar. Einen eigenen Ordner, z. B. unter `0_userdata.0`, lehnt der Dialog ab – lege dort stattdessen ein Objekt vom Typ Device oder Channel an.
 
-Für **shelly**, **sonoff**, **zigbee2mqtt**, **hm-rpc** und **hmip** bringt der Adapter eine Maske mit: Er erkennt Temperatur, Spannung, Leistung, Signal, Firmware usw. und gibt ihnen lesbare Namen und passende Icons. Bei allen anderen Adaptern ordnet er die Werte nach ihrer Rolle zu.
+Zum Gerät zählen seine Datenpunkte und die Datenpunkte **eines** Unterordners (z. B. `Relay0.Power`). Bei einigen Adaptern reicht es tiefer oder weniger tief, siehe die Tabelle unten. Noch tiefer liegende Datenpunkte erscheinen nicht.
+
+Für viele verbreitete Adapter bringt der Adapter eine **Maske** mit: Er erkennt Temperatur, Spannung, Leistung, Signal, Batterie, Firmware usw., gibt ihnen lesbare Namen und passende Icons und hakt sie bei einem neuen Item schon an. Welche Adapter das sind, steht unter [Adapter mit eigener Maske](#adapter-mit-eigener-maske). Bei allen anderen Adaptern ordnet er die Werte nach ihrer Rolle zu und hakt die so erkannten Einträge ebenfalls an.
 
 **Name** ganz unten ist die Beschriftung des Items auf seiner Seite. Leer: der Name des gewählten States bzw. Kanals, ohne beides der Name des Geräts.
+
+### Adapter mit eigener Maske
+
+Bei diesen Adaptern weiß der Dialog, welches Objekt das Gerät ist. Wähle genau dieses Objekt – ein anderes wird abgelehnt (meist mit *Die Geräte dieses Adapters liegen auf einer anderen Ebene des Objektbaums.*).
+
+| Adapter | Das Gerät ist … | Werte des Geräts | Was die Maske erkennt |
+|---|---|---|---|
+| **shelly** | `shelly.0.<gerät>` | mit einem Unterordner (`Relay0.Power`) | Schalter, Leistung, Spannung, Strom, Energie, Temperatur, Feuchte, Signal, Erreichbar, IP-Adresse, Firmware, Update, Laufzeit |
+| **sonoff** (Tasmota) | `sonoff.0.<gerät>` | mit einem Unterordner (`INFO`) | Schalter, Leistung, Spannung, Strom, Energie heute, Energie, Temperatur, Feuchte, Helligkeit, Signal, Erreichbar, IP-Adresse, Firmware, Laufzeit |
+| **zigbee2mqtt** | `zigbee2mqtt.0.<gerät>` | mit einem Unterordner | Schalter, Leistung, Spannung, Strom, Energie, Batterie, Batteriespannung, Batterie schwach, Temperatur, Gerätetemp., Feuchte, Helligkeit, Luftdruck, Linkqualität, Erreichbar, Zuletzt gesehen |
+| **hm-rpc** (HomeMatic) | `hm-rpc.0.<seriennummer>` | mit einem Unterordner (Kanal `0`, `1` …) | Schalter, Leistung, Strom, Energie, Spannung, Batterie schwach, Temperatur, Solltemperatur, Feuchte, Signal, Nicht erreichbar, Update |
+| **hmip** (HomematicIP Cloud) | `hmip.0.devices.<id>` | bis zu zwei Unterordner tief (`channels.1.…`) | Batterie schwach, Temperatur, Solltemperatur, Ventilstellung, Signal, Nicht erreichbar, Firmware |
+| **alexa2** – Echo-Geräte | `alexa2.0.Echo-Devices.<seriennummer>` | mit einem Unterordner (`Player`, `Info`) | Lautstärke, Erreichbar, Firmware |
+| **alexa2** – Smart-Home-Geräte | `alexa2.0.Smart-Home-Devices.<id>` | mit einem Unterordner | Schalter (auch Szenen), Temperatur, Solltemperatur, Bewegung, Erreichbar |
+| **homepilot20** (Rademacher) | `homepilot20.0.Actuator.<id>` oder `homepilot20.0.Transmitter.<id>` | mit einem Unterordner | Position (Rollladen), Batterie schwach, Fehler |
+| **icloud** (Wo ist?) | `icloud.0.findme.<id>` | mit einem Unterordner | Batterie, Lädt, Stromsparmodus, Entfernung, Standort |
+| **matter** | der **Ordner** `matter.0.controller.<knoten>` | mit einem Unterordner (die Endpunkte, z. B. `PowerSource-1`, und `info`) | Batterie, Batterie schwach (je Endpunkt), Erreichbar, IP-Adresse |
+| **nuki-extended** | `nuki-extended.0.smartlocks.<name>` (Schloss) oder `nuki-extended.0.bridges.<name>` (Bridge) | mit einem Unterordner (`state`, `info`) | Batterie, Lädt, Batterie schwach, Verriegelt, Erreichbar, IP-Adresse, Firmware, Laufzeit |
+| **sonos** | `sonos.0.root.<ip>` (der Raum) | nur direkt darunter | Batterie, Lädt, Lautstärke, Erreichbar |
+| **tuya** | `tuya.0.<id>` | nur direkt darunter | Schalter (Datenpunkt 1), Leistung, Spannung, Strom, Temperatur, Erreichbar, IP-Adresse |
+| **wled** | `wled.0.<gerät>` | bis zu zwei Unterordner tief (`_info.wifi.rssi`) | Schalter, Helligkeit, Strom (der LEDs), Signal, Erreichbar, IP-Adresse, Firmware, Laufzeit |
+
+Die Namen in der letzten Spalte sind die Einträge, wie sie in der Filterliste und auf der Detailseite stehen. Was die Maske nicht erkennt, steht trotzdem in der Filterliste – ohne Haken und mit dem Namen des Datenpunkts. Du kannst es selbst anhaken.
+
+Manche Werte haben im Objektbaum keine Einheit; dann zeigt auch die Detailseite keine: bei icloud die **Entfernung** (in km), bei nuki-extended die **Batterie** (in %).
+
+**tuya:** Die Datenpunkte heißen bei tuya nur nach ihrer Nummer (`tuya.0.<id>.1`, `.2` …) und haben meist allgemeine Rollen. Die Maske erkennt deshalb nur, was eindeutig ist: den Schalter auf Datenpunkt 1 und Messwerte an ihrer Einheit (W, V, mA, °C). Sollwerte, Grenzwerte und Zähler bleiben ohne Eintrag.
+
+**matter:** Den Namen des Geräts (z. B. „Saugroboter“) trägt der Ordner des Knotens unter `matter.0.controller`. Die Endpunkte darunter (`PowerSource-1`, `RoboticVacuumCleaner-1` …) sind nur Teile davon. Wähle deshalb den Ordner; er ist bei matter im Objektbaum auswählbar, obwohl er kein Device ist. Liefern mehrere Endpunkte denselben Wert (z. B. die Batterie), stehen beide in der Filterliste, unterschieden durch die **2. Zeile**.
+
+![Die Pageitem-Konfiguration mit dem Ordner eines matter-Knotens als Gerät: unter dem Feld „Saugroboter – 6 Einträge angehakt“](../Pictures/device-page/admin-matter-device.png)
+
+![Die Filterliste des matter-Saugroboters: Batterie und Batterie schwach je Endpunkt mit der 2. Zeile PowerSource-1 bzw. RoboticVacuumCleaner-1, dazu Erreichbar und IP-Adresse angehakt, die übrigen Werte ohne Haken darunter](../Pictures/device-page/admin-matter-filterlist.png)
+
+**alexa2:** Echo-Geräte und Smart-Home-Geräte haben je eine eigene Maske. Ein Echo bekommt deshalb keine leeren Zeilen für Schalter oder Temperatur. Ein Smart-Home-Gerät bekommt keine für die Lautstärke, aber leere Zeilen für die Einträge der Smart-Home-Maske, die es nicht hat – eine Steckdose z. B. für Temperatur, Solltemperatur und Bewegung. Auch die Vorbelegung (was du zuletzt angehakt hast) merkt sich der Adapter für beide getrennt. In den übrigen Ordnern von alexa2 ist das Gerät das Objekt direkt unter dem Ordner (z. B. `alexa2.0.Contacts.<id>`); `alexa2.0.History` und `alexa2.0.Contacts` selbst werden abgelehnt. Dort gibt es keine Maske: Die Filterliste sagt das in ihrem Hinweis, und die Werte werden wie bei einem unbekannten Adapter nach ihrer Rolle zugeordnet.
+
+![Die Filterliste einer über Alexa angebundenen Klimaanlage: Schalter, Temperatur, Solltemperatur und Erreichbar angehakt, die Zeile Bewegung ohne State, darunter die übrigen Werte ohne Haken](../Pictures/device-page/admin-alexa-smarthome-filterlist.png)
+
+**homepilot20:** Ein Gerät ist ein Channel und heißt im Objektbaum z. B. „DuoFern-Rohrmotor: Küche (Device ID 2)“. Als Name des Geräts nimmt der Adapter stattdessen den Wert des Datenpunkts `name` darunter, hier „Küche“ – im Dialog unter dem Feld und als Überschrift der Detailseite und der Geräteseite. Ein Item ohne eigenen **Name** trägt ihn als Beschriftung, wenn der kurze Tipp **Keine (nur Details)**, **Navigation zu einer Seite** oder **Geräteseite öffnen** ist; bei den anderen Auswahlen ist es wie immer der Name des gewählten States bzw. Kanals. Ist `name` leer oder fehlt er, gilt der Name aus dem Objektbaum.
+
+Die **Position** zeigt die Detailseite nur an – Zahlen lassen sich dort nicht verstellen (siehe [Grenzen](#10-grenzen)). Zum Fahren des Rollladens wähle beim kurzen Tipp **Popup eines Alias-Kanals (z. B. Licht)** mit einem Alias-Kanal Jalousie (`blind`), oder lege einen solchen Kanal in einen Slot der [Geräteseite](#5-die-geräteseite-einrichten).
+
+![Das Feld Gerät mit einem homepilot20-Rohrmotor: darunter „Küche – 2 Einträge angehakt“ statt des langen Namens aus dem Objektbaum](../Pictures/device-page/admin-homepilot-name.png)
 
 ## 2. Kurzer Tipp
 
@@ -130,7 +176,9 @@ Der Knopf **Filterliste** öffnet die Liste aller Werte des Geräts.
 | **State** | Der Datenpunkt, den der Adapter für den Eintrag gefunden hat. Passt er nicht, wählst du einen anderen. |
 | **2. Zeile** | Erscheint bei angehakten Zeilen mit **gleichem Namen** (z. B. mehrere Temperaturen). Der Adapter hängt dann automatisch an, worin sich die Datenpunkte unterscheiden („Temperatur Relay0“, „Temperatur Ext 100“). Ein eigener Text im Feld ersetzt den automatischen und gilt immer. |
 
-Bei einem neuen Item sind die Einträge vorbelegt, die du bei einem Gerät **desselben Adapters** zuletzt angehakt hast; beim ersten Mal die Vorschläge der Maske.
+**Zeilen ohne State:** Hat der Adapter eine eigene Maske, steht jeder ihrer Einträge in der Liste – auch wenn das Gerät dafür keinen Datenpunkt hat. Eine solche Zeile hat kein Häkchen und erscheint nicht auf der Detailseite; im Feld **State** kannst du ihr selbst einen Datenpunkt zuweisen. Bei Adaptern ohne Maske gibt es solche Zeilen nicht.
+
+Bei einem neuen Item sind die Einträge vorbelegt, die du bei einem Gerät **desselben Adapters** zuletzt angehakt hast (bei alexa2 getrennt für Echo-Geräte und Smart-Home-Geräte); beim ersten Mal die Vorschläge der Maske.
 
 **Die Detailseite** ist eine normale Entities-Seite. Ihre Überschrift ist der Name des Geräts, der Pfeil zurück führt auf die Seite, von der sie geöffnet wurde. Je Seite zeigt sie so viele Zeilen wie jede Entities-Seite des Modells (EU-/US-Querformat und Smartphone quer 4, US-Hochformat 5, Smartphone hochkant 8); mehr Zeilen blättern weiter.
 
@@ -627,4 +675,7 @@ Die technischen Einzelheiten (Protokoll, Maße) stehen für Entwickler in [doc/i
 - **Von der Zielseite führt kein Weg zurück zur Geräteseite.** Siehe den Hinweis unter [Von der Geräteseite auf eine andere Seite springen](#von-der-geräteseite-auf-eine-andere-seite-springen).
 - **Das i-Icon fehlt, obwohl das Häkchen gesetzt ist.** In der Filterliste ist nichts angehakt – dann hätte die Detailseite keine Zeilen.
 - **Die Auswahlen zeigen nur die gespeicherten Werte.** Der Adapter läuft gerade nicht; die Werte des Geräts liefert er dem Dialog. Das Item lässt sich trotzdem unverändert speichern.
+- **Ein matter-Gerät wird mit „andere Ebene“ abgelehnt.** Gewählt ist ein Endpunkt wie `…PowerSource-1`. Wähle den Ordner darüber (`matter.0.controller.<knoten>`), siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske).
+- **Ein homepilot20-Gerät heißt am Panel anders als im Objektbaum.** Das ist Absicht: Der Adapter nimmt den Datenpunkt `name` des Geräts – für die Überschriften und für die Beschriftung eines Items ohne eigenen Namen, wenn der kurze Tipp **Keine (nur Details)**, **Navigation zu einer Seite** oder **Geräteseite öffnen** ist. Ein eigener **Name** am Item hat weiterhin Vorrang.
+- **Bei einem neuen Item fehlen Haken.** Die Vorbelegung lernt der Adapter je Adapter nach Eintrag (Batterie, Verriegelt …). Bei Adaptern mit verschiedenen Geräte-Arten – nuki-extended (Schloss und Bridge), homepilot20 (Aktor und Handsender), tuya – gilt sie auch für die andere Art; was diese nicht hat, bleibt ohne Haken. Setze die fehlenden Haken einmal selbst, danach lernt der Adapter die neue Wahl.
 - **„Übernehmen“ speichert noch nichts.** Wie bei jedem Pageitem wird alles erst mit **Speichern** im Tab Seitenkonfiguration wirksam; der Adapter startet dafür neu.
