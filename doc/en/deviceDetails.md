@@ -12,6 +12,7 @@ Contents:
 - [Quick start: device page](#quick-start-device-page)
 - [Reference](#reference)
   - [1. Creating the item and choosing the device](#1-creating-the-item-and-choosing-the-device)
+    - [Adapters with their own mask](#adapters-with-their-own-mask)
   - [2. Short tap](#2-short-tap)
   - [3. Filter list and detail page](#3-filter-list-and-detail-page)
   - [4. Long press opens: detail page or device page](#4-long-press-opens-detail-page-or-device-page)
@@ -28,7 +29,7 @@ Contents:
 | Term | Meaning |
 |---|---|
 | **Device with details** | A **Kind of item** in the tab **Special** of the [Pageitem Configuration](PageConfig-Dialoge#kind-of-item-standard-or-special). The item sits on a grid page or an entities page like any other. |
-| **Device** | An object of type *device* or *channel* in the object tree of ioBroker, e.g. `shelly.0.SHPLG-S#123456#1` or `0_userdata.0.Vacuum`. All states below it are the "values of the device". |
+| **Device** | An object of type *device* or *channel* in the object tree of ioBroker, e.g. `shelly.0.SHPLG-S#123456#1` or `0_userdata.0.Vacuum` (for matter the folder of a device, see [Adapters with their own mask](#adapters-with-their-own-mask)). All states below it are the "values of the device". |
 | **Detail page** | A list with the ticked values of the device. The adapter generates it itself, you do not have to create it. |
 | **Device page** | A page with a big device icon and fixed places. The adapter generates it as well; you only choose the layout and what stands in which place. |
 | **Slot** | A place on the device page. Every slot has a fixed kind: info line, large value, progress bar, button, switch or status icon. |
@@ -49,7 +50,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 ## Quick start: device with detail page
 
 1. **Create the page item.** In the tab **Page configuration** open a grid page (cardGrid, cardGrid2, cardGrid3) or an entities page and click a free place. – *Result: the Pageitem Configuration is open.*
-2. **Choose the kind.** At the very top switch to the tab **Special** and at **Kind of item** choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device or channel)**.*
+2. **Choose the kind.** At the very top switch to the tab **Special** and at **Kind of item** choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device, channel or folder)**.*
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
 5. Open the **Filter list** and tick what the detail page should show. Change the order by dragging. **Apply.**
@@ -82,23 +83,68 @@ The following sections describe every setting in detail.
 
 The kind **Device with details** exists on the pages whose places report a long press or a tap on the left part: **cardGrid**, **cardGrid2**, **cardGrid3** and **cardEntities**. On other pages the dialog does not offer it.
 
-The field **Device (object of type device or channel)** holds the ID of the device. The dialog checks it and writes below what it found:
+The field **Device (object of type device, channel or folder)** holds the ID of the device. The dialog checks it and writes below what it found:
 
 | Text below the field | Meaning |
 |---|---|
 | *Choose the device whose details the item shows.* | The field is still empty. |
 | *Name - n entries ticked* | The device was found; the detail page has that many rows. |
 | *The object does not exist.* | A typo, or the device was deleted. |
-| *Only objects of type device or channel can be chosen.* | A single state or a folder was chosen, for example. |
+| *Only objects of type device or channel can be chosen (for matter also folders).* | A single state or a folder was chosen, for example. Exception matter: there the device is a folder, see [Adapters with their own mask](#adapters-with-their-own-mask). |
 | *An instance or the root of an adapter cannot be chosen.* | e.g. `shelly.0` – many devices lie below it, not one. |
-| *The devices of this adapter lie on another level of the object tree.* | For known adapters the dialog knows on which level a device lies – choose the object on that level. |
+| *The devices of this adapter lie on another level of the object tree.* | For known adapters the dialog knows on which level a device lies – choose the object on that level, see [Adapters with their own mask](#adapters-with-their-own-mask). |
 | *The info channel of an instance is no device.* | `<adapter>.<n>.info` cannot be chosen. |
 
-The device consists of its states and the states of **one** sub folder (e.g. `Relay0.Power`); for hmip it reaches one level deeper. States lying deeper still do not appear.
+Folders can only be chosen for matter. An own folder, e.g. below `0_userdata.0`, is refused by the dialog – create an object of type device or channel there instead.
 
-For **shelly**, **sonoff**, **zigbee2mqtt**, **hm-rpc** and **hmip** the adapter brings a mask: it recognises temperature, voltage, power, signal, firmware and so on and gives them readable names and fitting icons. For all other adapters it assigns the values by their role.
+The device consists of its states and the states of **one** sub folder (e.g. `Relay0.Power`). For some adapters it reaches deeper or less deep, see the table below. States lying deeper still do not appear.
+
+For many common adapters the adapter brings a **mask**: it recognises temperature, voltage, power, signal, battery, firmware and so on, gives them readable names and fitting icons and ticks them already for a new item. Which adapters these are is listed under [Adapters with their own mask](#adapters-with-their-own-mask). For all other adapters it assigns the values by their role and ticks the entries recognised that way as well.
 
 **Name** at the very bottom is the label of the item on its page. Empty: the name of the chosen state or channel, without one the name of the device.
+
+### Adapters with their own mask
+
+For these adapters the dialog knows which object is the device. Choose exactly this object – any other is refused (mostly with *The devices of this adapter lie on another level of the object tree.*).
+
+| Adapter | The device is … | Values of the device | What the mask recognises |
+|---|---|---|---|
+| **shelly** | `shelly.0.<device>` | with one sub folder (`Relay0.Power`) | Switch, Power, Voltage, Current, Energy, Temperature, Humidity, Signal, Reachable, IP address, Firmware, Update, Uptime |
+| **sonoff** (Tasmota) | `sonoff.0.<device>` | with one sub folder (`INFO`) | Switch, Power, Voltage, Current, Energy today, Energy, Temperature, Humidity, Illuminance, Signal, Reachable, IP address, Firmware, Uptime |
+| **zigbee2mqtt** | `zigbee2mqtt.0.<device>` | with one sub folder | Switch, Power, Voltage, Current, Energy, Battery, Battery voltage, Battery low, Temperature, Device temp., Humidity, Illuminance, Pressure, Link quality, Reachable, Last seen |
+| **hm-rpc** (HomeMatic) | `hm-rpc.0.<serial>` | with one sub folder (channel `0`, `1` …) | Switch, Power, Current, Energy, Voltage, Battery low, Temperature, Setpoint, Humidity, Signal, Unreachable, Update |
+| **hmip** (HomematicIP Cloud) | `hmip.0.devices.<id>` | up to two sub folders deep (`channels.1.…`) | Battery low, Temperature, Setpoint, Valve position, Signal, Unreachable, Firmware |
+| **alexa2** – Echo devices | `alexa2.0.Echo-Devices.<serial>` | with one sub folder (`Player`, `Info`) | Volume, Reachable, Firmware |
+| **alexa2** – smart home devices | `alexa2.0.Smart-Home-Devices.<id>` | with one sub folder | Switch (scenes too), Temperature, Setpoint, Motion, Reachable |
+| **homepilot20** (Rademacher) | `homepilot20.0.Actuator.<id>` or `homepilot20.0.Transmitter.<id>` | with one sub folder | Position (shutter), Battery low, Errors |
+| **icloud** (Find My) | `icloud.0.findme.<id>` | with one sub folder | Battery, Charging, Low power mode, Distance, Location |
+| **matter** | the **folder** `matter.0.controller.<node>` | with one sub folder (the endpoints, e.g. `PowerSource-1`, and `info`) | Battery, Battery low (per endpoint), Reachable, IP address |
+| **nuki-extended** | `nuki-extended.0.smartlocks.<name>` (lock) or `nuki-extended.0.bridges.<name>` (bridge) | with one sub folder (`state`, `info`) | Battery, Charging, Battery low, Locked, Reachable, IP address, Firmware, Uptime |
+| **sonos** | `sonos.0.root.<ip>` (the room) | only directly below | Battery, Charging, Volume, Reachable |
+| **tuya** | `tuya.0.<id>` | only directly below | Switch (data point 1), Power, Voltage, Current, Temperature, Reachable, IP address |
+| **wled** | `wled.0.<device>` | up to two sub folders deep (`_info.wifi.rssi`) | Switch, Brightness, Current (of the LEDs), Signal, Reachable, IP address, Firmware, Uptime |
+
+The names in the last column are the entries as they appear in the filter list and on the detail page. What the mask does not recognise is still in the filter list – without a tick and with the name of the state. You can tick it yourself.
+
+Some values have no unit in the object tree; then the detail page shows none either: for icloud the **Distance** (in km), for nuki-extended the **Battery** (in %).
+
+**tuya:** The states of tuya are only named by their number (`tuya.0.<id>.1`, `.2` …) and mostly have generic roles. So the mask only recognises what is unambiguous: the switch on data point 1 and measured values by their unit (W, V, mA, °C). Setpoints, limits and counters stay without an entry.
+
+**matter:** The name of the device (e.g. "Vacuum") is carried by the folder of the node below `matter.0.controller`. The endpoints below it (`PowerSource-1`, `RoboticVacuumCleaner-1` …) are only parts of it. So choose the folder; for matter it can be chosen in the object tree although it is no device. If several endpoints deliver the same value (e.g. the battery), both are in the filter list, told apart by the **2nd line**.
+
+![The page item configuration with the folder of a matter node as device: below the field "Saugroboter – 6 entries ticked"](../Pictures/device-page/admin-matter-device.png)
+
+![The filter list of the matter vacuum: battery and low battery per endpoint with the 2nd line PowerSource-1 and RoboticVacuumCleaner-1, reachable and IP address ticked as well, the other values below without a tick](../Pictures/device-page/admin-matter-filterlist.png)
+
+**alexa2:** Echo devices and smart home devices have a mask each. So an Echo gets no empty rows for switch or temperature. A smart home device gets none for the volume, but empty rows for the entries of the smart home mask it does not have – a plug, for example, for temperature, setpoint and motion. The adapter also keeps the suggestion (what you ticked last) for both separately. In the other folders of alexa2 the device is the object directly below the folder (e.g. `alexa2.0.Contacts.<id>`); `alexa2.0.History` and `alexa2.0.Contacts` themselves are refused. There is no mask there: the filter list says so in its hint, and the values are assigned by their role like for an unknown adapter.
+
+![The filter list of an air conditioner connected via Alexa: switch, temperature, setpoint and reachable ticked, the row motion without state, below the other values without a tick](../Pictures/device-page/admin-alexa-smarthome-filterlist.png)
+
+**homepilot20:** A device is a channel and is called e.g. "DuoFern-Rohrmotor: Küche (Device ID 2)" in the object tree. As the name of the device the adapter takes the value of the state `name` below it instead, here "Küche" – in the dialog below the field and as headline of the detail page and the device page. An item without own **Name** carries it as label when the short tap is **None (details only)**, **Navigation to a page** or **Open the device page**; with the other choices it is, as always, the name of the chosen state or channel. If `name` is empty or missing, the name from the object tree is used.
+
+The detail page only shows the **Position** – numbers cannot be changed there (see [Limits](#10-limits)). To move the shutter, choose **Popup of an alias channel (e.g. light)** as short tap with an alias channel of type blind (`blind`), or put such a channel into a slot of the [device page](#5-setting-up-the-device-page).
+
+![The field device with a homepilot20 tubular motor: below it "Küche – 2 entries ticked" instead of the long name from the object tree](../Pictures/device-page/admin-homepilot-name.png)
 
 ## 2. Short tap
 
@@ -130,7 +176,9 @@ The button **Filter list** opens the list of all values of the device.
 | **State** | The state the adapter found for the entry. If it does not fit, pick another one. |
 | **2nd line** | Appears for ticked rows with the **same name** (several temperatures, say). The adapter then automatically appends what the states differ in ("Temperature Relay0", "Temperature Ext 100"). An own text in the field replaces the automatic one and always applies. |
 
-A new item starts with the entries you last ticked for a device of **the same adapter**; the first time with the suggestions of the mask.
+**Rows without state:** If the adapter has a mask of its own, every entry of it is in the list – even if the device has no state for it. Such a row has no tick and does not appear on the detail page; in the field **State** you can assign a state to it yourself. For adapters without a mask there are no such rows.
+
+A new item starts with the entries you last ticked for a device of **the same adapter** (for alexa2 separately for Echo devices and smart home devices); the first time with the suggestions of the mask.
 
 **The detail page** is a normal entities page. Its heading is the name of the device, the back arrow leads to the page it was opened from. Per page it shows as many rows as every entities page of the model (EU/US landscape and smartphone landscape 4, US portrait 5, smartphone portrait 8); more rows page on.
 
@@ -629,4 +677,7 @@ The technical details (protocol, dimensions) are available for developers in [do
 - **No way leads back from the target page to the device page.** See the note under [Jumping from the device page to another page](#jumping-from-the-device-page-to-another-page).
 - **The i icon is missing although the tick is set.** Nothing is ticked in the filter list – the detail page would have no rows then.
 - **The selections show only the saved values.** The adapter is not running right now; it delivers the values of the device to the dialog. The item can still be saved unchanged.
+- **A matter device is refused with "another level".** An endpoint like `…PowerSource-1` was chosen. Choose the folder above it (`matter.0.controller.<node>`), see [Adapters with their own mask](#adapters-with-their-own-mask).
+- **A homepilot20 device has another name on the panel than in the object tree.** That is intended: the adapter takes the state `name` of the device – for the headlines and for the label of an item without own name when the short tap is **None (details only)**, **Navigation to a page** or **Open the device page**. An own **Name** of the item still wins.
+- **Ticks are missing for a new item.** The adapter learns the suggestion per adapter by entry (battery, locked …). For adapters with different kinds of devices – nuki-extended (lock and bridge), homepilot20 (actuator and hand transmitter), tuya – it applies to the other kind as well; what that one does not have stays without a tick. Set the missing ticks once yourself; after that the adapter learns the new choice.
 - **"Apply" does not save yet.** As with every page item, everything only takes effect with **Save** in the tab Page configuration; the adapter restarts for it.

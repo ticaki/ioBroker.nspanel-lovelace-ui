@@ -186,6 +186,7 @@ export class Page extends BaseClassPage {
             enums,
             language: this.library.getLocalLanguage(),
             getObject: (id: string) => statesControler.getObjectAsync(id),
+            getStateValue: (id: string) => statesControler.getStateVal(id),
         };
         const out: (NSPanel.PageItemDataItemsOptions | undefined)[] = [];
         let group = 0;

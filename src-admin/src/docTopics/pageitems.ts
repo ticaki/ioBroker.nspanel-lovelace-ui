@@ -46,6 +46,11 @@ export const pageitemsTopics = {
         en: 'Further fields, depending on the card type',
     },
     'pageitems.longPress': { page: 'PageConfig-Dialoge', de: 'Langer Druck', en: 'Long press' },
+    'pageitems.deviceMasks': {
+        page: 'deviceDetails',
+        de: 'Adapter mit eigener Maske',
+        en: 'Adapters with their own mask',
+    },
     'pageitems.roleFields': {
         page: 'PageConfig-Dialoge',
         de: 'Felder, die nur bestimmte Rollen auswerten',

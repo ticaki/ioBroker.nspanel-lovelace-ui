@@ -109,14 +109,14 @@ An item **without a value** is never filtered out. Like the sorting, min, max an
 
 Every item shows the name of its **device**, in the language of the system. The adapter finds the device like this:
 
-1. **Adapters with a known device level** — **shelly**, **sonoff**, **zigbee2mqtt**, **hm-rpc** and **hmip**, the same as for [Device with details](deviceDetails#1-creating-the-item-and-choosing-the-device): if the room member lies below a device, it takes the device on that level, e.g. `shelly.0.<device>` even if only `shelly.0.<device>.sensor` is in the room. If the member is the device itself or lies above it (e.g. a whole folder), the name of the member is shown.
+1. **Adapters with their own mask** — e.g. **shelly**, **zigbee2mqtt**, **hm-rpc**, **hmip**, **matter** or **alexa2**, the same as for [Device with details – Adapters with their own mask](deviceDetails#adapters-with-their-own-mask); the mask knows the level the devices lie on: if the room member lies below a device, it takes the device on that level, e.g. `shelly.0.<device>` even if only `shelly.0.<device>.sensor` is in the room. If the member is the device itself or lies above it (e.g. a whole folder), the name of the member is shown.
 2. **All other adapters:**
    - If the member itself is an object of type **device**, its name is shown.
    - Otherwise it looks from the datapoint upwards for the first object of type **device**. If that device lies **below** the member (the member is e.g. a folder with many devices), the name of the member is shown, otherwise the name of the device.
    - Without a device it takes the nearest **channel** or **folder** above the datapoint.
    - Never the instance (`adapter.0`) and never a `meta` object. If it finds nothing, the name of the member is shown.
 
-If an object has no name, the last part of its ID is shown.
+For some adapters the name is in a datapoint of its own below the device — for **homepilot20** in `name` (e.g. "Kitchen" instead of "DuoFern-Rohrmotor: Kitchen (Device ID 2)"). Then the list takes this text, like the detail page; if it is empty, the name of the object applies. If an object has no name, the last part of its ID is shown.
 
 ## 7. Icon and colour
 

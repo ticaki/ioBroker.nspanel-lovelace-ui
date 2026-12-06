@@ -181,7 +181,7 @@ async function devicePageElements(
         'device-test',
         'none',
         { deviceId: details.deviceId, entries: details.entries, page, main: source },
-        { getObject: getObj, translate, language, pageItemOf },
+        { getObject: getObj, getStateValue: async () => Promise.resolve(null), translate, language, pageItemOf },
     );
     const config: any = built.page.config;
     const skipped: string[] = [];

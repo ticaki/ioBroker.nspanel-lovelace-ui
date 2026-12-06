@@ -2516,6 +2516,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     const { headline, rows } = await (0, import_device_details.deviceDetailRows)(
       details,
       (id2) => panel.statesControler.getObjectAsync(id2),
+      (id2) => panel.statesControler.getStateVal(id2),
       (key) => this.library.getTranslation(key),
       this.library.getLocalLanguage(),
       panel.info.nspanel.model

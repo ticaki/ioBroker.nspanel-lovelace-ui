@@ -673,11 +673,11 @@ async function devicePageChannelSlot(kind, ref, ctx) {
   }
 }
 async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
-  var _a, _b;
+  var _a;
   const { deviceId, page } = source;
   const details = { deviceId, entries: source.entries };
   const device = await ctx.getObject(deviceId);
-  const headline = (0, import_device_details.nameOfCommon)((_a = device == null ? void 0 : device.common) == null ? void 0 : _a.name, ctx.language) || deviceId.split(".").pop() || "";
+  const headline = await (0, import_deviceDetails.deviceDetailsDeviceName)(deviceId, device, ctx.getStateValue, ctx.language);
   const layoutKinds = import_deviceDetails.DEVICE_PAGE_LAYOUTS[page.layout];
   const extraKinds = page.slots.length > layoutKinds.length ? import_deviceDetails.DEVICE_PAGE_EXTRA_SLOTS[page.layout] : [];
   const stage = (0, import_deviceDetails.devicePageStageOf)(page.layout, page.statusStage);
@@ -690,10 +690,10 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
     ...Array.from({ length: statusCount }, () => "status")
   ];
   const refs = kinds.map((_kind, i) => {
-    var _a2, _b2, _c;
+    var _a2, _b, _c;
     if (i >= firstStatus) {
       const place = i - firstStatus;
-      return place < capacity ? (_b2 = (_a2 = page.statusSlots) == null ? void 0 : _a2[place]) != null ? _b2 : null : null;
+      return place < capacity ? (_b = (_a2 = page.statusSlots) == null ? void 0 : _a2[place]) != null ? _b : null : null;
     }
     if (i < layoutKinds.length && (0, import_deviceDetails.devicePageSlotHiddenByStage)(page.layout, stage, i)) {
       return null;
@@ -731,7 +731,7 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
           channelSlots.push(i);
         }
       } else {
-        messages.push(`Device page ${label(i)}: ${(_b = channel.error) != null ? _b : ref.id}`);
+        messages.push(`Device page ${label(i)}: ${(_a = channel.error) != null ? _a : ref.id}`);
       }
       continue;
     }

@@ -5,6 +5,7 @@
 import { getStringFromStringOrTranslated } from '../const/tools';
 import {
     deviceDetailsAdapter,
+    deviceDetailsDeviceName,
     deviceSelectionError,
     isDeviceDetailState,
     type DeviceDetailsInfo,
@@ -46,9 +47,9 @@ export function deviceStateInfoOf(adapter: ioBroker.Adapter, obj: ioBroker.State
 }
 
 /**
- * The device and its states: only an object of type device or channel can be chosen (never an instance or the root of
- * an adapter, a known adapter fixes the level of its devices); its states are the ones directly below it or in sub
- * folders, as deep as the mask of its adapter allows (`isDeviceDetailState`).
+ * The device and its states: only an object of type device or channel (or folder, matter) can be chosen (never an
+ * instance or the root of an adapter, a known adapter fixes the level of its devices); its states are the ones directly
+ * below it or in sub folders, as deep as the mask of its adapter allows (`isDeviceDetailState`).
  *
  * @param adapter adapter instance
  * @param rawId id of the device as sent by the admin
@@ -67,7 +68,12 @@ export async function deviceDetailsInfo(adapter: NspanelLovelaceUi, rawId: unkno
         result.error = error ?? 'notFound';
         return result;
     }
-    result.name = getStringFromStringOrTranslated(adapter, obj.common.name, id.split('.').pop());
+    result.name = await deviceDetailsDeviceName(
+        id,
+        obj,
+        async stateId => (await adapter.getForeignStateAsync(stateId))?.val,
+        adapter.language ?? 'en',
+    );
     const view = await adapter.getObjectViewAsync('system', 'state', { startkey: `${id}.`, endkey: `${id}.香` });
     for (const row of view?.rows ?? []) {
         if (row?.value && row.value.type === 'state' && isDeviceDetailState(id, row.id)) {

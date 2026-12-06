@@ -59,24 +59,14 @@ function enumListMembers(enumIds, enums) {
   }
   return out;
 }
-function nameOfObject(obj, id, language) {
-  var _a, _b, _c, _d;
-  const name = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.name;
-  let text = "";
-  if (typeof name === "string") {
-    text = name;
-  } else if (name && typeof name === "object") {
-    text = (_c = (_b = name[language]) != null ? _b : name.en) != null ? _c : "";
-  }
-  return text || ((_d = id.split(".").pop()) != null ? _d : id);
-}
 async function enumListDeviceOf(memberId, stateId, source) {
   var _a;
+  const nameOf = (id, obj) => (0, import_deviceDetails.deviceDetailsDeviceName)(id, obj, source.getStateValue, source.language);
   const memberObj = (_a = source.objects[memberId]) != null ? _a : await source.getObject(memberId);
-  const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
+  const member = { id: memberId, name: await nameOf(memberId, memberObj) };
   const named = async (id) => ({
     id,
-    name: nameOfObject(await source.getObject(id), id, source.language)
+    name: await nameOf(id, await source.getObject(id))
   });
   const deviceLevel = (0, import_deviceDetails.deviceDetailMaskOf)(memberId).deviceLevel;
   if (deviceLevel !== void 0) {
@@ -93,10 +83,10 @@ async function enumListDeviceOf(memberId, stateId, source) {
     const obj = id === memberId ? memberObj : await source.getObject(id);
     const type = obj == null ? void 0 : obj.type;
     if (type === "device") {
-      return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(obj, id, source.language) };
+      return id.startsWith(`${memberId}.`) ? member : { id, name: await nameOf(id, obj) };
     }
     if (nearest === void 0 && (type === "channel" || type === "folder")) {
-      nearest = { id, name: nameOfObject(obj, id, source.language) };
+      nearest = { id, name: await nameOf(id, obj) };
     }
   }
   return nearest != null ? nearest : member;

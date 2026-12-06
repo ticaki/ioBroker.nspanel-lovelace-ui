@@ -7,7 +7,7 @@
  */
 import { BATTERY_ICON_READ } from '../templates/text';
 import { Color } from '../const/Color';
-import { deviceDetailMaskOf } from '../types/deviceDetails';
+import { deviceDetailMaskOf, deviceDetailsDeviceName } from '../types/deviceDetails';
 import {
     ENUM_LIST_BATTERY_LEVEL_ROLE,
     ENUM_LIST_LOWBAT_FALSE_VALUE,
@@ -50,6 +50,8 @@ export interface EnumListSource {
      * (device, channel, folder) for the names - only the few that are needed
      */
     getObject: (id: string) => Promise<ioBroker.Object | null | undefined>;
+    /** the value of a state (StatesControler.getStateVal): the name state of a mask (homepilot20 `name`) */
+    getStateValue: (id: string) => Promise<unknown>;
 }
 
 /** an item of a list as the page gets it: the runtime item plus the number of its list on the page */
@@ -94,24 +96,8 @@ export function enumListMembers(enumIds: readonly string[], enums: EnumListSourc
 }
 
 /**
- * @param obj an object
- * @param id its id
- * @param language language of the system
- * @returns its translated name, else the last part of the id
- */
-function nameOfObject(obj: ioBroker.Object | null | undefined, id: string, language: ioBroker.Languages): string {
-    const name = obj?.common?.name;
-    let text = '';
-    if (typeof name === 'string') {
-        text = name;
-    } else if (name && typeof name === 'object') {
-        text = name[language] ?? name.en ?? '';
-    }
-    return text || (id.split('.').pop() ?? id);
-}
-
-/**
- * The device of a state of a list and its name:
+ * The device of a state of a list and its name (deviceDetailsDeviceName: the name state of its mask - homepilot20
+ * `name` -, else the translated common.name, else the last part of the id):
  * - an adapter with a mask that knows the level of its devices (`deviceLevel`, src/lib/types/deviceDetailMasks.ts)
  *   and a member below that level: the object of the first `deviceLevel` parts of the member id,
  * - the member is the device or lies above it: the member,
@@ -129,12 +115,15 @@ export async function enumListDeviceOf(
     stateId: string,
     source: EnumListSource,
 ): Promise<{ id: string; name: string }> {
+    // the name of a device like everywhere else (name state of its mask, homepilot20 `name`, else common.name)
+    const nameOf = (id: string, obj: ioBroker.Object | null | undefined): Promise<string> =>
+        deviceDetailsDeviceName(id, obj, source.getStateValue, source.language);
     // a member that is a state itself is in the states already
     const memberObj = source.objects[memberId] ?? (await source.getObject(memberId));
-    const member = { id: memberId, name: nameOfObject(memberObj, memberId, source.language) };
+    const member = { id: memberId, name: await nameOf(memberId, memberObj) };
     const named = async (id: string): Promise<{ id: string; name: string }> => ({
         id,
-        name: nameOfObject(await source.getObject(id), id, source.language),
+        name: await nameOf(id, await source.getObject(id)),
     });
     const deviceLevel = deviceDetailMaskOf(memberId).deviceLevel;
     if (deviceLevel !== undefined) {
@@ -152,10 +141,10 @@ export async function enumListDeviceOf(
         const obj = id === memberId ? memberObj : await source.getObject(id);
         const type = obj?.type;
         if (type === 'device') {
-            return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(obj, id, source.language) };
+            return id.startsWith(`${memberId}.`) ? member : { id, name: await nameOf(id, obj) };
         }
         if (nearest === undefined && (type === 'channel' || type === 'folder')) {
-            nearest = { id, name: nameOfObject(obj, id, source.language) };
+            nearest = { id, name: await nameOf(id, obj) };
         }
     }
     return nearest ?? member;

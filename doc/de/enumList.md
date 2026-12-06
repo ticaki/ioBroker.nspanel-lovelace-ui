@@ -109,14 +109,14 @@ Ein Item **ohne Wert** wird nie ausgefiltert. Wie die Sortierung werden auch Min
 
 Jedes Item zeigt den Namen seines **Geräts**, in der Sprache des Systems. Das Gerät ermittelt der Adapter so:
 
-1. **Adapter mit bekannter Gerätestufe** — **shelly**, **sonoff**, **zigbee2mqtt**, **hm-rpc** und **hmip**, dieselben wie bei [Gerät mit Details](deviceDetails#1-das-item-anlegen-und-das-gerät-wählen): Liegt das Raum-Mitglied unterhalb eines Geräts, nimmt er das Gerät auf dieser Stufe, z. B. `shelly.0.<gerät>` auch dann, wenn nur `shelly.0.<gerät>.sensor` im Raum steht. Ist das Mitglied selbst das Gerät oder liegt es darüber (z. B. ein ganzer Ordner), steht der Name des Mitglieds da.
+1. **Adapter mit eigener Maske** — z. B. **shelly**, **zigbee2mqtt**, **hm-rpc**, **hmip**, **matter** oder **alexa2**, dieselben wie bei [Gerät mit Details – Adapter mit eigener Maske](deviceDetails#adapter-mit-eigener-maske); die Maske kennt die Stufe, auf der die Geräte liegen: Liegt das Raum-Mitglied unterhalb eines Geräts, nimmt er das Gerät auf dieser Stufe, z. B. `shelly.0.<gerät>` auch dann, wenn nur `shelly.0.<gerät>.sensor` im Raum steht. Ist das Mitglied selbst das Gerät oder liegt es darüber (z. B. ein ganzer Ordner), steht der Name des Mitglieds da.
 2. **Alle anderen Adapter:**
    - Ist das Mitglied selbst ein Objekt vom Typ **Gerät**, steht sein Name da.
    - Sonst sucht er vom Datenpunkt aus nach oben das erste Objekt vom Typ **Gerät**. Liegt dieses Gerät **unterhalb** des Mitglieds (das Mitglied ist z. B. ein Ordner mit vielen Geräten), steht der Name des Mitglieds da, sonst der des Geräts.
    - Gibt es kein Gerät, nimmt er den nächsten **Kanal** oder **Ordner** über dem Datenpunkt.
    - Nie die Instanz (`adapter.0`) und nie ein `meta`-Objekt. Findet er nichts, steht der Name des Mitglieds da.
 
-Hat ein Objekt keinen Namen, steht der letzte Teil seiner ID da.
+Bei manchen Adaptern steht der Name in einem eigenen Datenpunkt des Geräts — bei **homepilot20** in `name` (z. B. „Küche“ statt „DuoFern-Rohrmotor: Küche (Device ID 2)“). Dann nimmt die Liste diesen Text, wie die Detailseite auch; ist er leer, gilt der Name des Objekts. Hat ein Objekt keinen Namen, steht der letzte Teil seiner ID da.
 
 ## 7. Symbol und Farbe
 

@@ -51,7 +51,7 @@ function deviceStateInfoOf(adapter, obj) {
   return info;
 }
 async function deviceDetailsInfo(adapter, rawId) {
-  var _a;
+  var _a, _b;
   const id = typeof rawId === "string" ? rawId.trim() : "";
   const result = { ok: false, adapter: (0, import_deviceDetails.deviceDetailsAdapter)(id), name: "", states: [] };
   if (!id) {
@@ -64,9 +64,17 @@ async function deviceDetailsInfo(adapter, rawId) {
     result.error = error != null ? error : "notFound";
     return result;
   }
-  result.name = (0, import_tools.getStringFromStringOrTranslated)(adapter, obj.common.name, id.split(".").pop());
+  result.name = await (0, import_deviceDetails.deviceDetailsDeviceName)(
+    id,
+    obj,
+    async (stateId) => {
+      var _a2;
+      return (_a2 = await adapter.getForeignStateAsync(stateId)) == null ? void 0 : _a2.val;
+    },
+    (_a = adapter.language) != null ? _a : "en"
+  );
   const view = await adapter.getObjectViewAsync("system", "state", { startkey: `${id}.`, endkey: `${id}.\u9999` });
-  for (const row of (_a = view == null ? void 0 : view.rows) != null ? _a : []) {
+  for (const row of (_b = view == null ? void 0 : view.rows) != null ? _b : []) {
     if ((row == null ? void 0 : row.value) && row.value.type === "state" && (0, import_deviceDetails.isDeviceDetailState)(id, row.id)) {
       result.states.push(deviceStateInfoOf(adapter, row.value));
     }

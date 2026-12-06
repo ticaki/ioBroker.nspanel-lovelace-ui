@@ -2919,6 +2919,7 @@ export class PageItem extends BaseTriggeredPage {
         const { headline, rows } = await deviceDetailRows(
             details,
             id => panel.statesControler.getObjectAsync(id),
+            id => panel.statesControler.getStateVal(id),
             key => this.library.getTranslation(key),
             this.library.getLocalLanguage(),
             panel.info.nspanel.model,

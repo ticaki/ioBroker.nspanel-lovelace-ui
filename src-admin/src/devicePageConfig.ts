@@ -11,7 +11,7 @@ import {
     isDevicePageStatusStage,
     type DevicePageStatusStage,
     deviceDetailEntryOfState,
-    deviceDetailMaskOf,
+    deviceDetailEntryMaskOf,
     devicePageConfigOf,
     devicePageConfigSlotKinds,
     devicePageSlotAccepts,
@@ -986,7 +986,7 @@ export function devicePageStateOptions(
     kind: DevicePageSlotKind | null,
     current: DevicePageStateRef | null | undefined,
 ): DevicePageStateOption[] {
-    const mask = deviceDetailMaskOf(deviceId);
+    const mask = deviceDetailEntryMaskOf(deviceId);
     const option = (state: DeviceStateInfo, problem?: DevicePageStateProblem): DevicePageStateOption => {
         const out: DevicePageStateOption = {
             id: state.id,

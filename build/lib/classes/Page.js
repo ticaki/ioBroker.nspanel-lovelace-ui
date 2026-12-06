@@ -186,7 +186,8 @@ class Page extends import_baseClassPage.BaseClassPage {
       objects: data,
       enums,
       language: this.library.getLocalLanguage(),
-      getObject: (id) => statesControler.getObjectAsync(id)
+      getObject: (id) => statesControler.getObjectAsync(id),
+      getStateValue: (id) => statesControler.getStateVal(id)
     };
     const out = [];
     let group = 0;

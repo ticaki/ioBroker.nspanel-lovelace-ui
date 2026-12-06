@@ -26,6 +26,7 @@ import {
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { I18n, type AdminConnection, type IobTheme, type ThemeType } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
+import { DocHelp } from './DocHelp';
 import DeviceDetailsFilterDialog from './DeviceDetailsFilterDialog';
 import DevicePageSection from './DevicePageSection';
 import {
@@ -37,6 +38,7 @@ import {
 import { ADAPTER_NAME, type AdminPageItemConfig } from '../../../src/lib/types/adminShareConfig';
 import {
     buildDeviceDetailRows,
+    deviceSelectionError,
     deviceShortPressOf,
     isDeviceShortPressState,
     SENDTO_GET_DEVICE_DETAILS_COMMAND,
@@ -346,6 +348,7 @@ export default class DeviceDetailsSection extends React.Component<
             >
                 <EntitySelector
                     label={I18n.t('deviceDetailsDialog_device')}
+                    labelExtra={<DocHelp topic="pageitems.deviceMasks" />}
                     value={value.deviceId}
                     onChange={this.handleIdChange}
                     onCommit={this.handleIdCommit}
@@ -353,8 +356,12 @@ export default class DeviceDetailsSection extends React.Component<
                     theme={theme}
                     themeType={themeType}
                     dialogName="deviceDetailsDevice"
-                    types={['device', 'channel']}
-                    filterFunc={(obj: ioBroker.Object) => obj.type === 'device' || obj.type === 'channel'}
+                    types={['device', 'channel', 'folder']}
+                    filterFunc={(obj: ioBroker.Object) =>
+                        obj.type === 'device' ||
+                        obj.type === 'channel' ||
+                        (obj.type === 'folder' && deviceSelectionError(obj._id, obj.type) === undefined)
+                    }
                 />
                 {this.renderStatus()}
                 <FormControl>

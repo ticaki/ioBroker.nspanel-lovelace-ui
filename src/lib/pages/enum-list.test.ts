@@ -60,12 +60,14 @@ const BATTERY: EnumListConfig = { kind: 'battery' };
  * @param objects all objects of the test
  * @param enums the enums
  * @param language the language
+ * @param values values of states (name states of masks)
  * @returns the source and the ids getObject was asked for
  */
 function source(
     objects: Record<string, Obj>,
     enums: Record<string, Obj> = {},
     language: ioBroker.Languages = 'de',
+    values: Record<string, unknown> = {},
 ): EnumListSource & { asked: string[] } {
     const asked: string[] = [];
     const states: Record<string, Obj> = {};
@@ -83,6 +85,7 @@ function source(
             asked.push(id);
             return objects[id] ?? null;
         },
+        getStateValue: async (id: string): Promise<unknown> => values[id],
     };
 }
 
@@ -526,6 +529,42 @@ describe('lib/pages/enum-list', () => {
             const hits = await enumListHits(BATTERY, ['enum.rooms.a'], src);
             expect(hits.map(h => h.name)).to.deep.equal(['Sensor']);
             expect(src.asked).to.not.include('zigbee.0.dev.battery');
+        });
+    });
+
+    describe('names from the masks of the device details', () => {
+        it('homepilot20: the name state of the device, not the long common.name', async () => {
+            const dev = 'homepilot20.0.Actuator.1010002-1';
+            const objects: Record<string, Obj> = {
+                [dev]: other('channel', 'DuoFern-Rohrmotor: Küche (Device ID 2)'),
+                [`${dev}.Position`]: state('level.blind', 'number'),
+                [`${dev}.BATTERY`]: state('value.battery', 'number'),
+            };
+            const enums = { 'enum.rooms.kueche': room([dev]) };
+            const withName = await enumListHits(
+                BATTERY,
+                ['enum.rooms.kueche'],
+                source(objects, enums, 'de', { [`${dev}.name`]: 'Küche' }),
+            );
+            expect(withName.map(h => h.name)).to.deep.equal(['Küche']);
+            // without a text in the name state: common.name
+            const without = await enumListHits(BATTERY, ['enum.rooms.kueche'], source(objects, enums, 'de', {}));
+            expect(without.map(h => h.name)).to.deep.equal(['DuoFern-Rohrmotor: Küche (Device ID 2)']);
+        });
+
+        it('alexa2: the mask of the subtree fixes the device level (Smart-Home-Devices.<id>)', async () => {
+            const dev = 'alexa2.0.Smart-Home-Devices.abc';
+            const objects: Record<string, Obj> = {
+                [dev]: device('Thermostat Bad'),
+                [`${dev}.temperature`]: state('value.temperature', 'number'),
+            };
+            const enums = { 'enum.rooms.bad': room([`${dev}.temperature`]) };
+            const hits = await enumListHits(
+                { kind: 'number', roles: ['value.temperature'] },
+                ['enum.rooms.bad'],
+                source(objects, enums),
+            );
+            expect(hits.map(h => [h.name, h.deviceId])).to.deep.equal([['Thermostat Bad', dev]]);
         });
     });
 });
