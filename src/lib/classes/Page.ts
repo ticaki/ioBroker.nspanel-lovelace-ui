@@ -9,6 +9,7 @@ import type { PageInterface, PageItemInterface } from './PageInterface';
 import { Icons } from '../const/icon_mapping';
 import { Color, type RGB } from '../const/Color';
 import type { NSPanel } from '../types/NSPanel';
+import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon } from '../pages/enum-list';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -105,6 +106,7 @@ export class Page extends BaseClassPage {
     async init(): Promise<void> {
         // do the work für PageItems only one time - changes in ObjectDB need a adapter restart.
         if (this.pageItemConfig) {
+            await this.expandEnumLists();
             for (let a = 0; a < this.pageItemConfig.length; a++) {
                 let options = this.pageItemConfig[a];
                 if (options === undefined) {
@@ -134,9 +136,11 @@ export class Page extends BaseClassPage {
                         options.dpInit = reg;
                     }
                 }
-                // search states for mode auto
-                const dpInit = (this.dpInit ? this.dpInit : options.dpInit) ?? '';
-                const enums = this.enums ? this.enums : options.enums;
+                // search states for mode auto - an item of a list has the exact id of its state, neither dpInit nor
+                // enums of the page apply to it
+                const listItem = 'listGroup' in options && options.listGroup !== undefined;
+                const dpInit = (listItem ? options.dpInit : this.dpInit ? this.dpInit : options.dpInit) ?? '';
+                const enums = listItem ? '' : this.enums ? this.enums : options.enums;
                 if (!dpInit && !enums) {
                     //this.log.debug(`No dpInit or enums for pageItem ${a} in ${this.name}`);
                 }
@@ -147,7 +151,7 @@ export class Page extends BaseClassPage {
                               dpInit,
                               options.data,
                               'appendix' in options ? options.appendix : undefined,
-                              this.enums ? this.enums : options.enums,
+                              enums,
                           )
                         : options.data;
                 options = structuredClone(options);
@@ -157,6 +161,43 @@ export class Page extends BaseClassPage {
                 this.pageItemConfig[a] = await this.initPageItems(options);
             }
         }
+    }
+
+    /**
+     * List items of room enums (src/lib/pages/enum-list.ts): every list item is replaced on its place by one item per
+     * found state of the members of its room enums - from the object cache, new devices need a restart of the adapter.
+     * The items carry the number of their list (`listGroup`) for sorting and filtering (PageMenu).
+     */
+    private async expandEnumLists(): Promise<void> {
+        const config = this.pageItemConfig;
+        if (!config || !config.some(item => enumListOf(item) !== undefined)) {
+            return;
+        }
+        const { data, enums, parents } = await this.basePanel.statesControler.getAllObjectsAndEnums(true);
+        // the states and the objects above them (names of the devices)
+        const source = { objects: { ...parents, ...data }, enums, language: this.library.getLocalLanguage() };
+        const out: (NSPanel.PageItemDataItemsOptions | undefined)[] = [];
+        let group = 0;
+        for (const item of config) {
+            const list = enumListOf(item);
+            if (!item || !list) {
+                out.push(item);
+                continue;
+            }
+            const icon: EnumListIcon | undefined =
+                item.template === undefined && item.type === 'text' && item.data && 'icon' in item.data
+                    ? item.data.icon
+                    : undefined;
+            const hits = enumListHits(list.list, list.enums, source);
+            if (hits.length === 0) {
+                this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(', ') || 'no rooms'}`);
+            }
+            for (const hit of hits) {
+                out.push(enumListItemOf(hit, list.list, group, icon, item.filter));
+            }
+            group++;
+        }
+        this.pageItemConfig = out;
     }
 
     /**

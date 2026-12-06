@@ -43,11 +43,21 @@ Two checkboxes at the head of the dialog decide which kind of element you get:
 
 **The two checkboxes exclude each other.** Ticking one takes the other back — a page item is either a navigation or a custom button. (Up to and including 2.2.0 both could be ticked; the adapter then took the navigation.)
 
-#### Kind of item: Standard or Alexa timer
+#### Kind of item: Standard or Special
 
-On pages with page items the **Kind of item** stands at the very top. **Standard (channel, custom button, navigation)** is everything this section describes. **Alexa timer** turns the item into a timer that shows the timers of an Echo device – instead of the channel field there are **alexa2 instance** and **Echo device**, plus **Show** (**Timer** or **Alarm**, for an alarm also **Which alarm**), name, icons and colours. With **Is a navigation** ticked, **Alexa timer** is locked. Details under [timer popup](popupTimer#7-alexa-timer-alexa2). On a media page with alexa2 there is also the toolbar item **Timer** for this, which follows the Echo the page currently controls, see [Media page – Timer (Alexa only)](cardMedia#timer-alexa-only).
+On pages with page items there are two tabs at the very top: **Standard** and **Special**. **Standard** is everything this section describes: channel, custom button and navigation. Under **Special** the selection **Kind of item** picks one of the special kinds, the fields of that kind follow below:
 
-On grid and entities pages there is a third kind, **Device with details**: the item shows any device from the object tree, a long press opens a detail page with its values or a device page of its own. Details under [Device with details and device page](deviceDetails).
+| Kind | Pages | In short |
+|---|---|---|
+| **Device with details** | cardGrid, cardGrid2, cardGrid3, cardEntities | The item shows any device from the object tree, a long press opens a detail page with its values or a device page of its own. Details under [Device with details and device page](deviceDetails). |
+| **Alexa timer** | all pages with page items (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia) | A timer that shows the timers of an Echo device – instead of the channel field there are **alexa2 instance** and **Echo device**, plus **Show** (**Timer** or **Alarm**, for an alarm also **Which alarm**), name, icons and colours. Details under [timer popup](popupTimer#7-alexa-timer-alexa2). On a media page with alexa2 there is also the toolbar item **Timer** for this, which follows the Echo the page currently controls, see [Media page – Timer (Alexa only)](cardMedia#timer-alexa-only). |
+| **List** | cardGrid, cardGrid2, cardGrid3, cardEntities | The chosen rooms become one read-only item per device found – e.g. a battery overview. Details under [List of rooms](enumList). |
+
+The selection only shows the kinds the page knows. If **Is a navigation** is ticked in the tab **Standard**, **Special** does not switch to **Alexa timer** – a navigation cannot be a timer.
+
+![A new page item in the tab Special: the selection Kind of item is open and offers Device with details, Alexa timer and List](../Pictures/enum-list/09-spezial-auswahl.png)
+
+Switching between the tabs and kinds loses nothing while the dialog is open: switching back finds the fields as they were left. **Apply** only stores the kind chosen at the moment.
 
 #### The target page
 

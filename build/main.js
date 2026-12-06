@@ -54,6 +54,8 @@ var import_pageDump = require("./lib/types/pageDump");
 var import_script_to_admin_runner = require("./lib/configuration/script-to-admin-runner");
 var import_admin_page_item = require("./lib/configuration/admin-page-item");
 var import_admin_device_details = require("./lib/configuration/admin-device-details");
+var import_admin_enum_list = require("./lib/configuration/admin-enum-list");
+var import_enumList = require("./lib/types/enumList");
 var import_device_page = require("./lib/pages/device-page");
 var import_type_pageItem = require("./lib/types/type-pageItem");
 var import_deviceDetails = require("./lib/types/deviceDetails");
@@ -1327,6 +1329,13 @@ class NspanelLovelaceUi extends utils.Adapter {
           const message = obj.message;
           const id = message && typeof message === "object" && "id" in message ? message.id : void 0;
           const result = await (0, import_admin_device_details.deviceDetailsInfo)(this, id);
+          if (obj.callback) {
+            this.sendTo(obj.from, obj.command, result, obj.callback);
+          }
+          break;
+        }
+        case import_enumList.SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND: {
+          const result = await (0, import_admin_enum_list.enumListOptionsInfo)(this);
           if (obj.callback) {
             this.sendTo(obj.from, obj.command, result, obj.callback);
           }

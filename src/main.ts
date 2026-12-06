@@ -83,6 +83,8 @@ import {
 } from './lib/configuration/script-to-admin-runner';
 import { adminPageItemToScriptItem } from './lib/configuration/admin-page-item';
 import { deviceDetailsInfo } from './lib/configuration/admin-device-details';
+import { enumListOptionsInfo } from './lib/configuration/admin-enum-list';
+import { SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND } from './lib/types/enumList';
 import { buildDevicePage, devicePageName } from './lib/pages/device-page';
 import { isPageItemWithoutTemplate } from './lib/types/type-pageItem';
 import {
@@ -1597,6 +1599,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                     const message: unknown = obj.message;
                     const id = message && typeof message === 'object' && 'id' in message ? message.id : undefined;
                     const result = await deviceDetailsInfo(this, id);
+                    if (obj.callback) {
+                        this.sendTo(obj.from, obj.command, result, obj.callback);
+                    }
+                    break;
+                }
+                case SENDTO_GET_ENUM_LIST_OPTIONS_COMMAND: {
+                    // list item of room enums: the rooms and the roles of all states for the admin
+                    const result = await enumListOptionsInfo(this);
                     if (obj.callback) {
                         this.sendTo(obj.from, obj.command, result, obj.callback);
                     }

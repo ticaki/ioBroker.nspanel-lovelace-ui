@@ -3,6 +3,7 @@ import type * as typePageItem from './type-pageItem';
 import type * as pages from './pages';
 import type { PageItemTemplateOption, ScreensaverArea } from './adminShareConfig';
 import type { DeviceDetailsRuntime } from './deviceDetails';
+import type { EnumListConfig } from './enumList';
 
 export namespace NSPanel {
     type TemplateItems = Partial<Record<TemplateIdent, typePageItem.PageItemOptionsTemplate>>;
@@ -1600,6 +1601,13 @@ export namespace NSPanel {
          * getScreensaverConfig, screensaver getData)
          */
         pinnedSlot?: number;
+        /**
+         * list item of room enums (src/lib/types/enumList.ts): with `enums` the page creates one item per found
+         * state (src/lib/pages/enum-list.ts); the created items keep it for sorting and filtering
+         */
+        list?: EnumListConfig;
+        /** an item created from a list item: the number of its list on the page (PageMenu sorts / filters per list) */
+        listGroup?: number;
     };
 
     type ColorEntryType = Record<BooleanUnion, RGB | undefined> & { scale?: IconScaleElement };

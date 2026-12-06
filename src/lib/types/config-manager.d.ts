@@ -756,6 +756,23 @@ declare namespace ScriptConfig {
          * `show: 'alarm'` shows an alarm instead (`alarmId` = uuid of a fixed alarm, without it the next active one)
          */
         alexaTimer?: { instance: string; serial: string; show?: 'timer' | 'alarm'; alarmId?: string };
+        /**
+         * list item (with {@link list}): ids of the room enums (`enum.rooms.*`) whose members the list searches
+         */
+        enums?: string[];
+        /**
+         * list item of room enums (`EnumListConfig` of src/lib/types/enumList.ts): one read only item per found state of the members of
+         * {@link enums}, created at the start of the adapter; `id` stays empty. Icon, colors and colorScale of the
+         * item apply to number / boolean lists.
+         */
+        list?: {
+            kind: 'battery' | 'number' | 'boolean';
+            roles?: string[];
+            sort?: 'asc' | 'desc';
+            minValue?: number;
+            maxValue?: number;
+            maxItems?: number;
+        };
         /** id of this item, unique in the instance: the screensaver can use it as the source of its timer (clockTimer.itemId) */
         itemId?: string;
     };

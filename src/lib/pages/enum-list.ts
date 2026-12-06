@@ -1,0 +1,415 @@
+/**
+ * List item of room enums (src/lib/types/enumList.ts): the items of a list are created once when the page is
+ * initialized (Page.init) - one read only text item per found state of the members of the chosen room enums. The
+ * page sorts them when it is shown and filters them by min / max (PageMenu.getOptions).
+ *
+ * The functions here are pure (objects and enums are passed in), the page hands in the object cache of the adapter.
+ */
+import { BATTERY_ICON_READ } from '../templates/text';
+import { Color } from '../const/Color';
+import { deviceDetailMaskOf } from '../types/deviceDetails';
+import {
+    ENUM_LIST_BATTERY_LEVEL_ROLE,
+    ENUM_LIST_LOWBAT_FALSE_VALUE,
+    ENUM_LIST_LOWBAT_ROLES,
+    ENUM_LIST_LOWBAT_TRUE_VALUE,
+    isEnumListConfig,
+    type EnumListConfig,
+    type EnumListSort,
+} from '../types/enumList';
+import type { NSPanel } from '../types/NSPanel';
+
+/** a state of the list: one item */
+export interface EnumListHit {
+    /** id of the state */
+    id: string;
+    /** common.type of the state */
+    type: 'number' | 'boolean';
+    /** battery list: the state is a low battery indicator (true = low), compared as 5 / 100 */
+    lowbat: boolean;
+    /** id of the device the state belongs to (name rule, {@link enumListDeviceOf}) */
+    deviceId: string;
+    /** name of the item: the name of the device */
+    name: string;
+}
+
+/** the objects of the adapter cache the list is built from */
+export interface EnumListSource {
+    /** all objects by id */
+    objects: Record<string, ioBroker.Object | undefined>;
+    /** the enums by id (at least the rooms) */
+    enums: Record<string, ioBroker.Object | undefined>;
+    /** language of the system: the names of the objects */
+    language: ioBroker.Languages;
+}
+
+/** an item of a list as the page gets it: the runtime item plus the number of its list on the page */
+export type EnumListGroupMark = { listGroup: number; list: EnumListConfig };
+
+/**
+ * @param item a runtime page item
+ * @returns the list configuration and the room enums of a list item, undefined for any other item (also an item that
+ * was created from a list - it has no enums)
+ */
+export function enumListOf(
+    item: NSPanel.PageItemDataItemsOptions | undefined,
+): { list: EnumListConfig; enums: string[] } | undefined {
+    if (!item || !('list' in item) || !isEnumListConfig(item.list) || 'listGroup' in item) {
+        return undefined;
+    }
+    const enums = typeof item.enums === 'string' ? [item.enums] : Array.isArray(item.enums) ? item.enums : [];
+    return { list: item.list, enums };
+}
+
+/**
+ * The members of the chosen room enums, each once (a member of two rooms counts in the first one).
+ *
+ * @param enumIds ids of the room enums, exact
+ * @param enums the enums by id
+ * @returns the member ids in the order of the enums and their members
+ */
+export function enumListMembers(enumIds: readonly string[], enums: EnumListSource['enums']): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const enumId of enumIds) {
+        const obj = enums[enumId];
+        const members = obj && obj.type === 'enum' && Array.isArray(obj.common.members) ? obj.common.members : [];
+        for (const member of members) {
+            if (typeof member === 'string' && member && !seen.has(member)) {
+                seen.add(member);
+                out.push(member);
+            }
+        }
+    }
+    return out;
+}
+
+/**
+ * @param id id of an object
+ * @param source the objects
+ * @returns its translated name, else the last part of the id
+ */
+function nameOfObject(id: string, source: EnumListSource): string {
+    const name = source.objects[id]?.common?.name;
+    let text = '';
+    if (typeof name === 'string') {
+        text = name;
+    } else if (name && typeof name === 'object') {
+        text = name[source.language] ?? name.en ?? '';
+    }
+    return text || (id.split('.').pop() ?? id);
+}
+
+/**
+ * The device of a state of a list and its name:
+ * - an adapter with a mask that knows the level of its devices (`deviceLevel`, src/lib/types/deviceDetailMasks.ts)
+ *   and a member below that level: the object of the first `deviceLevel` parts of the member id,
+ * - the member is the device or lies above it: the member,
+ * - an adapter without `deviceLevel`: upwards from the state the first object of type `device`, else the nearest
+ *   `channel` / `folder` - never the instance (`adapter.N`) and never a `meta` object. A device found below the
+ *   member (the member lies above the device) gives the member. Nothing found: the member.
+ *
+ * @param memberId id of the enum member the state was found with (the member itself or below it)
+ * @param stateId id of the state
+ * @param source the objects
+ * @returns id and name of the device
+ */
+export function enumListDeviceOf(
+    memberId: string,
+    stateId: string,
+    source: EnumListSource,
+): { id: string; name: string } {
+    const member = { id: memberId, name: nameOfObject(memberId, source) };
+    const deviceLevel = deviceDetailMaskOf(memberId).deviceLevel;
+    if (deviceLevel !== undefined) {
+        const parts = memberId.split('.');
+        if (parts.length > deviceLevel) {
+            const id = parts.slice(0, deviceLevel).join('.');
+            return { id, name: nameOfObject(id, source) };
+        }
+        return member;
+    }
+    if (source.objects[memberId]?.type === 'device') {
+        return member;
+    }
+    const parts = stateId.split('.');
+    let nearest: string | undefined;
+    // at least 3 parts: `adapter.N` is the instance
+    for (let n = parts.length - 1; n >= 3; n--) {
+        const id = parts.slice(0, n).join('.');
+        const type = source.objects[id]?.type;
+        if (type === 'device') {
+            return id.startsWith(`${memberId}.`) ? member : { id, name: nameOfObject(id, source) };
+        }
+        if (nearest === undefined && (type === 'channel' || type === 'folder')) {
+            nearest = id;
+        }
+    }
+    return nearest !== undefined ? { id: nearest, name: nameOfObject(nearest, source) } : member;
+}
+
+/**
+ * @param obj an object
+ * @param config the list
+ * @returns how the state counts for the list: its type and whether it is a low battery indicator, undefined = no state
+ * of the list
+ */
+function listStateKind(
+    obj: ioBroker.Object | undefined,
+    config: EnumListConfig,
+): { type: 'number' | 'boolean'; lowbat: boolean } | undefined {
+    if (!obj || obj.type !== 'state' || !obj.common) {
+        return undefined;
+    }
+    const role = obj.common.role ?? '';
+    const type = obj.common.type;
+    switch (config.kind) {
+        case 'battery':
+            if (role === ENUM_LIST_BATTERY_LEVEL_ROLE && type === 'number') {
+                return { type: 'number', lowbat: false };
+            }
+            if (ENUM_LIST_LOWBAT_ROLES.includes(role) && type === 'boolean') {
+                return { type: 'boolean', lowbat: true };
+            }
+            return undefined;
+        case 'number':
+        case 'boolean':
+            return type === config.kind && (config.roles ?? []).includes(role)
+                ? { type: config.kind, lowbat: false }
+                : undefined;
+    }
+}
+
+/**
+ * The states of a list: per member of the room enums the member itself or the states below it (the exact id or
+ * `<member>.…` - `…Akku` does not take `…Akku2`) with the roles of the list. A state is taken once (the first member
+ * it was found with counts). Battery list: a device with a charge level (`value.battery`) and a low battery
+ * indicator only gets the charge level. A member without such a state gets no item.
+ *
+ * @param config the list
+ * @param enumIds the room enums
+ * @param source the objects
+ * @returns the states in the order of the members (and their ids below a member)
+ */
+export function enumListHits(
+    config: EnumListConfig,
+    enumIds: readonly string[],
+    source: EnumListSource,
+): EnumListHit[] {
+    const members = enumListMembers(enumIds, source.enums);
+    if (members.length === 0) {
+        return [];
+    }
+    const memberIndex = new Map<string, number>();
+    members.forEach((m, i) => memberIndex.set(m, i));
+    // states of the list, by the first member they lie in - one pass over the objects, a member is found by the
+    // prefixes of the id
+    const byMember: { id: string; type: 'number' | 'boolean'; lowbat: boolean }[][] = members.map(() => []);
+    for (const id of Object.keys(source.objects).sort()) {
+        const kind = listStateKind(source.objects[id], config);
+        if (!kind) {
+            continue;
+        }
+        let found: number | undefined;
+        const parts = id.split('.');
+        for (let n = parts.length; n > 0; n--) {
+            const index = memberIndex.get(n === parts.length ? id : parts.slice(0, n).join('.'));
+            if (index !== undefined && (found === undefined || index < found)) {
+                found = index;
+            }
+        }
+        if (found !== undefined) {
+            byMember[found].push({ id, ...kind });
+        }
+    }
+    const hits: EnumListHit[] = [];
+    members.forEach((member, index) => {
+        for (const state of byMember[index]) {
+            const device = enumListDeviceOf(member, state.id, source);
+            hits.push({ ...state, deviceId: device.id, name: device.name });
+        }
+    });
+    if (config.kind !== 'battery') {
+        return hits;
+    }
+    const withLevel = new Set(hits.filter(h => !h.lowbat).map(h => h.deviceId));
+    return hits.filter(h => !h.lowbat || !withLevel.has(h.deviceId));
+}
+
+/**
+ * @param id a state id
+ * @returns a regular expression that matches exactly this id
+ */
+export function exactIdRegExp(id: string): RegExp {
+    return new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+}
+
+/** read script of the compare value of a low battery indicator: true = 5, false = 100, no value stays none */
+export const ENUM_LIST_LOWBAT_READ = `return val == null ? null : val ? ${ENUM_LIST_LOWBAT_TRUE_VALUE} : ${ENUM_LIST_LOWBAT_FALSE_VALUE};`;
+
+/** the battery icon of a low battery indicator: like a charge level of 5 / 100 */
+export const ENUM_LIST_LOWBAT_ICON_READ = `val = val == null ? val : val ? ${ENUM_LIST_LOWBAT_TRUE_VALUE} : ${ENUM_LIST_LOWBAT_FALSE_VALUE};
+${BATTERY_ICON_READ}`;
+
+/** the icon fields of a list item for number / boolean lists (true / false, scale) */
+export type EnumListIcon = NonNullable<NSPanel.PageItemTextDataItemsOptions['data']['icon']>;
+
+/**
+ * The item of a state of a list: a read only text item (a tap does nothing) with the name of the device.
+ * - battery: icon by the charge level (`BATTERY_ICON_READ`, no charging icon), colors red … green over 10 … 50 like the
+ *   template `text.battery`, the value with `%`; a low battery indicator is the level 5 (true) / 100 (false),
+ * - number: the value with the unit of the state, icon and colors of the list item,
+ * - boolean: icon and colors of the list item for true / false.
+ *
+ * The value is found by `getDataItemsFromAuto` with the exact id as `dpInit` (mode auto, type of the state).
+ *
+ * @param hit the state
+ * @param config the list
+ * @param group number of the list on its page
+ * @param icon icon fields of the list item (number / boolean)
+ * @param filter heat circuit of the list item (cardThermo2), handed on
+ * @returns the runtime item
+ */
+export function enumListItemOf(
+    hit: EnumListHit,
+    config: EnumListConfig,
+    group: number,
+    icon: EnumListIcon | undefined,
+    filter?: NSPanel.PageItemDataItemsOptions['filter'],
+): NSPanel.PageItemDataItemsOptions & EnumListGroupMark {
+    const value = (read?: string): NSPanel.DataItemsOptions =>
+        read
+            ? { type: 'triggered', mode: 'auto', dp: '', commonType: hit.type, read }
+            : { type: 'triggered', mode: 'auto', dp: '', commonType: hit.type };
+    const name: NSPanel.DataItemsOptions = { type: 'const', constVal: hit.name };
+    const base = {
+        type: 'text' as const,
+        dpInit: exactIdRegExp(hit.id),
+        listGroup: group,
+        list: config,
+        ...(filter !== undefined ? { filter } : {}),
+    };
+    if (config.kind === 'battery') {
+        const iconRead = hit.lowbat ? ENUM_LIST_LOWBAT_ICON_READ : BATTERY_ICON_READ;
+        const level = hit.lowbat ? value(ENUM_LIST_LOWBAT_READ) : value();
+        return {
+            ...base,
+            role: 'battery',
+            data: {
+                icon: {
+                    true: { value: value(iconRead), color: { type: 'const', constVal: Color.Green } },
+                    false: { value: value(iconRead), color: { type: 'const', constVal: Color.Red } },
+                    scale: { type: 'const', constVal: { val_min: 10, val_max: 50, log10: 'max' } },
+                },
+                entity1: { value: level },
+                entity2: { value: level, unit: { type: 'const', constVal: '%' } },
+                text: { true: name, false: name },
+            },
+        };
+    }
+    return {
+        ...base,
+        role: '',
+        data: {
+            icon: icon ? structuredClone(icon) : undefined,
+            entity1: { value: value() },
+            ...(config.kind === 'number' ? { entity2: { value: value() } } : {}),
+            text: { true: name, false: name },
+        },
+    };
+}
+
+/**
+ * @param config the list
+ * @returns the order of the list: a battery list always ascending, number / boolean as configured (undefined = none)
+ */
+export function enumListSortOf(config: EnumListConfig): EnumListSort | undefined {
+    return config.kind === 'battery' ? 'asc' : config.sort;
+}
+
+/**
+ * The places of the items of a list after sorting: stable, items without value at the end.
+ *
+ * @param values the compare values of the items in their order (null = no value)
+ * @param sort the order, undefined = keep the order
+ * @returns the rank of every item (0 = first)
+ */
+export function enumListRanks(values: readonly (number | null)[], sort: EnumListSort | undefined): number[] {
+    const order = values.map((value, index) => ({ value, index }));
+    if (sort) {
+        order.sort((a, b) => {
+            if (a.value === null || b.value === null) {
+                return a.value === null ? (b.value === null ? a.index - b.index : 1) : -1;
+            }
+            const diff = sort === 'asc' ? a.value - b.value : b.value - a.value;
+            return diff !== 0 ? diff : a.index - b.index;
+        });
+    }
+    const ranks: number[] = new Array<number>(values.length);
+    order.forEach((entry, rank) => (ranks[entry.index] = rank));
+    return ranks;
+}
+
+/**
+ * @param value compare value of an item, null = no value
+ * @param config the list
+ * @returns true when the item is shown: minValue ≤ value ≤ maxValue (a missing bound is open), an item without value
+ * is always shown
+ */
+export function enumListShows(value: number | null, config: EnumListConfig): boolean {
+    if (value === null) {
+        return true;
+    }
+    return (
+        (config.minValue === undefined || value >= config.minValue) &&
+        (config.maxValue === undefined || value <= config.maxValue)
+    );
+}
+
+/**
+ * The items of a list that are shown: filtered by min / max, in the order of their ranks, at most `maxItems`.
+ *
+ * @param entries the items of the list with their compare value and rank
+ * @param config the list
+ * @returns the shown items in order
+ */
+export function arrangeEnumListGroup<T>(
+    entries: readonly { item: T; value: number | null; rank: number }[],
+    config: EnumListConfig,
+): T[] {
+    const shown = entries.filter(e => enumListShows(e.value, config)).sort((a, b) => a.rank - b.rank);
+    const max = config.maxItems !== undefined && config.maxItems >= 1 ? Math.floor(config.maxItems) : shown.length;
+    return shown.slice(0, max).map(e => e.item);
+}
+
+/**
+ * Replaces the items of every list by its shown items, on the places of the list: the other items keep their
+ * places, the places a list does not use are dropped (the following items move up).
+ *
+ * @param items the items of the page (after enabled / filterType)
+ * @param groupOf the list of an item, undefined = no list item
+ * @param arranged the shown items of every list in order
+ * @returns the items
+ */
+export function placeEnumListGroups<T>(
+    items: readonly T[],
+    groupOf: (item: T) => number | undefined,
+    arranged: ReadonlyMap<number, readonly T[]>,
+): T[] {
+    const next = new Map<number, number>();
+    const out: T[] = [];
+    for (const item of items) {
+        const group = groupOf(item);
+        if (group === undefined) {
+            out.push(item);
+            continue;
+        }
+        const list = arranged.get(group) ?? [];
+        const index = next.get(group) ?? 0;
+        if (index < list.length) {
+            out.push(list[index]);
+            next.set(group, index + 1);
+        }
+    }
+    return out;
+}

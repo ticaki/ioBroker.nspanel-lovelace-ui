@@ -27,7 +27,7 @@ Contents:
 
 | Term | Meaning |
 |---|---|
-| **Device with details** | A **Kind of item** in the [Pageitem Configuration](PageConfig-Dialoge#1-pageitem-configuration). The item sits on a grid page or an entities page like any other. |
+| **Device with details** | A **Kind of item** in the tab **Special** of the [Pageitem Configuration](PageConfig-Dialoge#kind-of-item-standard-or-special). The item sits on a grid page or an entities page like any other. |
 | **Device** | An object of type *device* or *channel* in the object tree of ioBroker, e.g. `shelly.0.SHPLG-S#123456#1` or `0_userdata.0.Vacuum`. All states below it are the "values of the device". |
 | **Detail page** | A list with the ticked values of the device. The adapter generates it itself, you do not have to create it. |
 | **Device page** | A page with a big device icon and fixed places. The adapter generates it as well; you only choose the layout and what stands in which place. |
@@ -49,7 +49,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 ## Quick start: device with detail page
 
 1. **Create the page item.** In the tab **Page configuration** open a grid page (cardGrid, cardGrid2, cardGrid3) or an entities page and click a free place. – *Result: the Pageitem Configuration is open.*
-2. **Choose the kind.** At the very top, at **Kind of item**, choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device or channel)**.*
+2. **Choose the kind.** At the very top switch to the tab **Special** and at **Kind of item** choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device or channel)**.*
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
 5. Open the **Filter list** and tick what the detail page should show. Change the order by dragging. **Apply.**

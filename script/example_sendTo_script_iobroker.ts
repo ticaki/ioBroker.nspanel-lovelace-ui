@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.10';
+const version = '0.21.11';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -1417,6 +1417,21 @@ declare namespace ScriptConfig {
             useScreensaverTimer?: boolean;
             /** id of this item, unique in the instance: for a timer item that is the source of the screensaver in the admin */
             itemId?: string;
+            /** list item (with list): ids of the room enums, e.g. ['enum.rooms.kitchen'] - id stays '' */
+            enums?: string[];
+            /**
+             * list item: one read only item per device of the rooms in enums, created when the adapter starts.
+             * battery = value.battery / indicator.lowbat (low = 5, ok = 100), number / boolean = states with the roles.
+             * Shown while minValue <= value <= maxValue, sorted when the page is opened, at most maxItems.
+             */
+            list?: {
+                kind: 'battery' | 'number' | 'boolean';
+                roles?: string[];
+                sort?: 'asc' | 'desc';
+                minValue?: number;
+                maxValue?: number;
+                maxItems?: number;
+            };
             monobutton?: boolean;
             inSel_ChoiceState?: boolean; // deprecated
             inSel_Alias?: string;

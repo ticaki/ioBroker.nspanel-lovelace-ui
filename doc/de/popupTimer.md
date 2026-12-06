@@ -59,7 +59,7 @@ Timer und Wecker eines Echo-Geräts (Adapter alexa2) brauchen keinen Kanal; sie 
    ![Der Tab Objekte mit dem Kanal 0_userdata.0.Eieruhr vom Typ channel und der Rolle level.timer, ohne Datenpunkte darunter](../Pictures/popupTimer/timer-08-eieruhr-kanal.png)
 
 2. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Seite mit Pageitems öffnen (z. B. eine cardEntities oder cardGrid) und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
-3. **Kanal wählen.** Bei **Art des Items** bleibt **Standard** stehen. Im Feld **ioBroker-Kanal** den Kanal `0_userdata.0.Eieruhr` wählen. – *Ergebnis: neben dem Titel steht `(level.timer)`, unter dem Feld „ok (role=level.timer)“.*
+3. **Kanal wählen.** Oben bleibt der Reiter **Standard** gewählt. Im Feld **ioBroker-Kanal** den Kanal `0_userdata.0.Eieruhr` wählen. – *Ergebnis: neben dem Titel steht `(level.timer)`, unter dem Feld „ok (role=level.timer)“.*
 
    Dass der Kanal keine Datenpunkte hat, ist hier kein Fehler: Bei `level.timer` ist kein Datenpunkt Pflicht, deshalb steht am Feld kein Warnzeichen und der Knopf am Fuß heißt **Übernehmen** (siehe [Prüfzeichen](PageConfig-Dialoge#der-iobroker-kanal-und-seine-prüfzeichen)).
 
@@ -225,7 +225,7 @@ Ein Timer-Item kann statt eines Kanals die Timer eines **Echo-Geräts** zeigen �
 Voraussetzung: der Adapter alexa2 läuft, und in seiner Instanz ist die Option **Fragen Sie die Aktivität bei Geräteinteraktion automatisch ab** eingeschaltet (warum, steht unter [Voraussetzungen](#voraussetzungen)).
 
 1. Im Tab **Seitenkonfiguration** eine Seite mit Pageitems öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
-2. Oben bei **Art des Items** **Alexa-Timer** wählen. – *Ergebnis: statt des Kanalfelds stehen dort **alexa2-Instanz** und **Echo-Gerät**.*
+2. Oben auf den Reiter **Spezial** wechseln und bei **Art des Items** **Alexa-Timer** wählen. – *Ergebnis: statt des Kanalfelds stehen dort **alexa2-Instanz** und **Echo-Gerät**.*
 3. Die **alexa2-Instanz** und das **Echo-Gerät** wählen. Angeboten werden nur Geräte, die Timer können. – *Ergebnis: Steht keine Warnung darunter, ist alles bereit.*
 4. **Name** eintragen (optional), z. B. *Küche*. – *Ergebnis: so heißt der Eintrag; ohne Namen *Timer*.*
 5. **Übernehmen** und im Tab **Speichern**. – *Ergebnis: die Seite zeigt den Eintrag.*
@@ -241,7 +241,7 @@ Voraussetzung: der Adapter alexa2 läuft, und in seiner Instanz ist die Option *
 
 ### Im Admin anlegen
 
-Oben in der [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration) steht die **Art des Items**: **Standard (Kanal, benutzerdefinierter Knopf, Navigation)** oder **Alexa-Timer**. Die Wahl gibt es auf allen Seiten mit Pageitems (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). Ist **Ist eine Navigation** gesetzt, ist **Alexa-Timer** gesperrt – eine Navigation kann kein Timer sein.
+Oben in der [Pageitem-Konfiguration](PageConfig-Dialoge#art-des-items-standard-oder-spezial) stehen die Reiter **Standard** und **Spezial**; unter **Spezial** wählt **Art des Items** den **Alexa-Timer**. Die Art gibt es auf allen Seiten mit Pageitems (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia). Ist im Reiter **Standard** **Ist eine Navigation** gesetzt, springt **Spezial** nicht auf **Alexa-Timer** – eine Navigation kann kein Timer sein.
 
 Bei **Alexa-Timer** zeigt der Dialog diese Felder:
 

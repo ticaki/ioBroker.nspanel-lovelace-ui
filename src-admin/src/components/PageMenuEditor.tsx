@@ -754,7 +754,12 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
         const isNativeItem = item.useNative === true;
         const isNavigationItem = !isNativeItem && item.isNavigation === true;
         const role = item.role ?? '';
-        const fallbackLabel = role ? `${index + 1}: (${role})` : String(index + 1);
+        // a list item has neither role nor channel: the kind names it
+        const fallbackLabel = item.enumList
+            ? `${index + 1}: (${this.getText('channelConfigDialog_kindEnumList')})`
+            : role
+              ? `${index + 1}: (${role})`
+              : String(index + 1);
         // raw item: the raw data alone count, name and channel of the dialog are not used
         const label = isNativeItem ? rawItemListLabel(item.native) : item.name || channelName || fallbackLabel;
         const isNameFromChannel = !isNativeItem && !item.name && !!channelName;

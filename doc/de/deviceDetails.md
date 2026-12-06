@@ -27,7 +27,7 @@ Inhalt:
 
 | Begriff | Bedeutung |
 |---|---|
-| **Gerät mit Details** | Eine **Art des Items** in der [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration). Das Item steht wie jedes andere auf einer Grid-Seite oder einer Entities-Seite. |
+| **Gerät mit Details** | Eine **Art des Items** im Reiter **Spezial** der [Pageitem-Konfiguration](PageConfig-Dialoge#art-des-items-standard-oder-spezial). Das Item steht wie jedes andere auf einer Grid-Seite oder einer Entities-Seite. |
 | **Gerät** | Ein Objekt vom Typ *Device* oder *Channel* im Objektbaum von ioBroker, z. B. `shelly.0.SHPLG-S#123456#1` oder `0_userdata.0.Saugroboter`. Alle Datenpunkte darunter sind die „Werte des Geräts“. |
 | **Detailseite** | Eine Liste mit den angehakten Werten des Geräts. Der Adapter erzeugt sie selbst, du musst sie nicht anlegen. |
 | **Geräteseite** | Eine Seite mit großem Geräte-Icon und festen Plätzen. Auch sie erzeugt der Adapter; du wählst nur das Layout und was auf welchem Platz steht. |
@@ -49,7 +49,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 ## Schnellstart: Gerät mit Detailseite
 
 1. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Grid-Seite (cardGrid, cardGrid2, cardGrid3) oder eine Entities-Seite öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
-2. **Art wählen.** Ganz oben bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device oder Channel)**.*
+2. **Art wählen.** Ganz oben auf den Reiter **Spezial** wechseln und bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device oder Channel)**.*
 3. **Gerät wählen.** Die ID eintippen oder mit **…** im Objektbaum aussuchen. – *Ergebnis: unter dem Feld steht der Name des Geräts und wie viele Einträge angehakt sind, z. B. „Robbi – 14 Einträge angehakt“.*
 4. **Kurzer Tipp** einstellen: Soll ein Tipp das Gerät schalten, bleibt **Ein State des Geräts (an/aus oder Taster)** stehen; sonst **Keine (nur Details)**.
 5. **Filterliste** öffnen und anhaken, was die Detailseite zeigen soll. Die Reihenfolge änderst du durch Ziehen. **Übernehmen.**

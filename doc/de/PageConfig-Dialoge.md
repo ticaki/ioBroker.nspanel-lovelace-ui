@@ -43,11 +43,21 @@ Zwei Haken am Kopf des Dialogs entscheiden, welche Art von Element entsteht:
 
 **Die beiden Haken schließen sich aus.** Wer den einen setzt, nimmt den anderen zurück — ein Pageitem ist entweder Navigation oder benutzerdefinierter Knopf. (Bis einschließlich 2.2.0 ließen sich beide setzen; der Adapter nahm dann die Navigation.)
 
-#### Art des Items: Standard oder Alexa-Timer
+#### Art des Items: Standard oder Spezial
 
-Auf Seiten mit Pageitems steht ganz oben die **Art des Items**. **Standard (Kanal, benutzerdefinierter Knopf, Navigation)** ist alles, was dieser Abschnitt beschreibt. **Alexa-Timer** macht aus dem Item einen Timer, der die Timer eines Echo-Geräts zeigt – statt des Kanalfelds stehen dann **alexa2-Instanz** und **Echo-Gerät** da, dazu **Anzeigen** (**Timer** oder **Wecker**, beim Wecker noch **Welcher Wecker**), Name, Symbole und Farben. Bei gesetztem **Ist eine Navigation** ist **Alexa-Timer** gesperrt. Einzelheiten unter [Timer-Popup](popupTimer#7-alexa-timer-alexa2). Auf einer Mediaplayer-Seite mit alexa2 gibt es dafür auch das Toolbar-Element **Timer**, das dem gerade gesteuerten Echo folgt, siehe [Mediaplayer – Timer (nur Alexa)](cardMedia#timer-nur-alexa).
+Auf Seiten mit Pageitems stehen ganz oben zwei Reiter: **Standard** und **Spezial**. **Standard** ist alles, was dieser Abschnitt beschreibt: Kanal, benutzerdefinierter Knopf und Navigation. Unter **Spezial** wählt die Auswahl **Art des Items** eine der besonderen Arten, darunter stehen die Felder dieser Art:
 
-Auf Grid- und Entities-Seiten gibt es als dritte Art **Gerät mit Details**: Das Item zeigt ein beliebiges Gerät aus dem Objektbaum, ein langer Druck öffnet eine Detailseite mit seinen Werten oder eine eigene Geräteseite. Einzelheiten unter [Gerät mit Details und Geräteseite](deviceDetails).
+| Art | Seiten | Kurz |
+|---|---|---|
+| **Gerät mit Details** | cardGrid, cardGrid2, cardGrid3, cardEntities | Das Item zeigt ein beliebiges Gerät aus dem Objektbaum, ein langer Druck öffnet eine Detailseite mit seinen Werten oder eine eigene Geräteseite. Einzelheiten unter [Gerät mit Details und Geräteseite](deviceDetails). |
+| **Alexa-Timer** | alle Seiten mit Pageitems (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule, cardThermo2, cardMedia) | Ein Timer, der die Timer eines Echo-Geräts zeigt – statt des Kanalfelds stehen dann **alexa2-Instanz** und **Echo-Gerät** da, dazu **Anzeigen** (**Timer** oder **Wecker**, beim Wecker noch **Welcher Wecker**), Name, Symbole und Farben. Einzelheiten unter [Timer-Popup](popupTimer#7-alexa-timer-alexa2). Auf einer Mediaplayer-Seite mit alexa2 gibt es dafür auch das Toolbar-Element **Timer**, das dem gerade gesteuerten Echo folgt, siehe [Mediaplayer – Timer (nur Alexa)](cardMedia#timer-nur-alexa). |
+| **Liste** | cardGrid, cardGrid2, cardGrid3, cardEntities | Aus den gewählten Räumen wird je gefundenem Gerät ein Item, nur zum Ansehen – z. B. eine Akku-Übersicht. Einzelheiten unter [Liste aus Räumen](enumList). |
+
+Die Auswahl zeigt nur die Arten, die die Seite kennt. Ist im Reiter **Standard** **Ist eine Navigation** gesetzt, springt **Spezial** nicht auf **Alexa-Timer** – eine Navigation kann kein Timer sein.
+
+![Ein neues Pageitem im Reiter Spezial: die Auswahl Art des Items ist aufgeklappt und bietet Gerät mit Details, Alexa-Timer und Liste an](../Pictures/enum-list/09-spezial-auswahl.png)
+
+Beim Wechsel zwischen den Reitern und Arten geht nichts verloren, solange der Dialog offen ist: Wer zurückwechselt, findet die Felder so vor, wie er sie verlassen hat. Gespeichert wird mit **Übernehmen** nur die Art, die gerade gewählt ist.
 
 #### Die Zielseite
 
