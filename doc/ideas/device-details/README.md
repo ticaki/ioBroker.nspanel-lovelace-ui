@@ -148,7 +148,8 @@ auf dem State mit diesem Skript (`deviceDetailRowIcon`), es wird also bei jeder 
 
 ## Auswahl des Geräts
 
-- Wählbar sind nur Objekte vom Typ `device` oder `channel`, nie Instanz oder Adapter-Wurzel (kein `shelly.0`).
+- Wählbar sind nur Objekte vom Typ `device` oder `channel`, nie Instanz oder Adapter-Wurzel (kein `shelly.0`). Das
+  Feld heißt im Admin „Gerät (Objekt vom Typ Device, Channel oder Ordner)“.
   Ausnahme per Maske (`folderDevices`): bei matter ist der Knoten `matter.0.controller.<node>` ein `folder` und trägt
   den Gerätenamen, die Endpunkte darunter (`PowerSource-1`, type `device`) sind nur Teile davon.
 - Eingesammelt wird das Gerät selbst plus **höchstens ein Unterordner** (`Relay0.Power`, `:1.STATE`); eine Maske kann
@@ -156,8 +157,10 @@ auf dem State mit diesem Skript (`deviceDetailRowIcon`), es wird also bei jeder 
 - Für bekannte Adapter legt eine Maske fest, auf welcher Ebene ein Gerät liegt.
 - Eine Maske kann nur für einen Unterbaum gelten (`subtree`, alexa2: `Echo-Devices` und `Smart-Home-Devices`).
   `deviceDetailMaskOf` nimmt die spezifischste: Adapter + Unterbaum, dann Adapter allein, dann die allgemeine
-  Maske. Andere alexa2-Bäume (`History`, `Contacts`) haben keine eigene Maske und verhalten sich wie vor den
-  alexa2-Masken (allgemeine Maske, beliebige Ebene).
+  Maske. alexa2 hat zusätzlich eine Maske für den ganzen Adapter ohne Einträge (`deviceLevel: 4`): Sie sperrt
+  `History`/`Contacts` (Ebene 3) als Gerät; die Unterbaum-Masken haben Vorrang. Eine Maske ohne Einträge legt nur
+  Ebene/Tiefe/Name fest, Zeilen, Einträge und Rollen-Vorschläge kommen dann aus der allgemeinen Maske
+  (`deviceDetailEntryMaskOf`, `hasOwnDeviceDetailMask` = false).
 - **Gerätename:** `deviceDetailsDeviceName(deviceId, object, getStateValue, language)` – der Text des States
   `nameState` der Maske (homepilot20: `<gerät>.name`), wenn er nicht leer ist, sonst `common.name`, ohne den der
   letzte Teil der ID. Genutzt von der Antwort an den Admin (`getDeviceDetails`), der Überschrift der Detailseite

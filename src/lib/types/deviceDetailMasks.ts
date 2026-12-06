@@ -19,7 +19,8 @@
  *   (name of the icon font, `src/lib/const/icon_mapping.ts`) and `rules` (`role`, end of the id `dp`, exact id below
  *   the device `path`, `unit`).
  * Take roles and ids from real objects of the adapter; an entry of an own mask without state is listed as empty row,
- * so list only what the devices of the adapter have.
+ * so list only what the devices of the adapter have. A mask without entries only fixes level/depth/name, the rows
+ * then come from the general mask (`deviceDetailEntryMaskOf`).
  */
 
 /** color group of an entry: values take the theme color of their group, on/off the colors activated/deactivated */
@@ -455,6 +456,13 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
                 rules: [{ role: 'indicator.reachable', dp: '.alive' }],
             },
         ],
+    },
+    {
+        // the whole adapter: no entries, only the level - History and Contacts (level 3) are no devices; the masks of
+        // Echo-Devices and Smart-Home-Devices below win, the rows of other devices come from the general mask
+        adapter: 'alexa2',
+        deviceLevel: 4,
+        entries: [],
     },
     {
         // Echo-Devices.<serial> (type device, name of the Echo) on level 4 (productive ioBroker, 2026-12-06): online

@@ -50,7 +50,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 ## Quick start: device with detail page
 
 1. **Create the page item.** In the tab **Page configuration** open a grid page (cardGrid, cardGrid2, cardGrid3) or an entities page and click a free place. – *Result: the Pageitem Configuration is open.*
-2. **Choose the kind.** At the very top, at **Kind of item**, choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device or channel)**.*
+2. **Choose the kind.** At the very top, at **Kind of item**, choose **Device with details**. – *Result: instead of the channel field there is **Device (object of type device, channel or folder)**.*
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
 5. Open the **Filter list** and tick what the detail page should show. Change the order by dragging. **Apply.**
@@ -83,14 +83,14 @@ The following sections describe every setting in detail.
 
 The kind **Device with details** exists on the pages whose places report a long press or a tap on the left part: **cardGrid**, **cardGrid2**, **cardGrid3** and **cardEntities**. On other pages the dialog does not offer it.
 
-The field **Device (object of type device or channel)** holds the ID of the device. The dialog checks it and writes below what it found:
+The field **Device (object of type device, channel or folder)** holds the ID of the device. The dialog checks it and writes below what it found:
 
 | Text below the field | Meaning |
 |---|---|
 | *Choose the device whose details the item shows.* | The field is still empty. |
 | *Name - n entries ticked* | The device was found; the detail page has that many rows. |
 | *The object does not exist.* | A typo, or the device was deleted. |
-| *Only objects of type device or channel can be chosen.* | A single state or a folder was chosen, for example. Exception matter: there the device is a folder, see [Adapters with their own mask](#adapters-with-their-own-mask). |
+| *Only objects of type device or channel can be chosen (for matter also folders).* | A single state or a folder was chosen, for example. Exception matter: there the device is a folder, see [Adapters with their own mask](#adapters-with-their-own-mask). |
 | *An instance or the root of an adapter cannot be chosen.* | e.g. `shelly.0` – many devices lie below it, not one. |
 | *The devices of this adapter lie on another level of the object tree.* | For known adapters the dialog knows on which level a device lies – choose the object on that level. |
 | *The info channel of an instance is no device.* | `<adapter>.<n>.info` cannot be chosen. |
@@ -130,7 +130,7 @@ What the mask does not recognise is still in the filter list – without a tick 
 
 ![The filter list of the matter vacuum: battery and low battery per endpoint with the 2nd line PowerSource-1 and RoboticVacuumCleaner-1, reachable and IP address ticked as well, the other values below without a tick](../Pictures/device-page/admin-matter-filterlist.png)
 
-**alexa2:** Echo devices and smart home devices have a mask each – an Echo gets no empty rows for switch or temperature, a plug none for the volume. The adapter also keeps the suggestion (what you ticked last) for both separately. Other folders of alexa2 (e.g. `History`, `Contacts`) have no mask; there the same applies as for an unknown adapter.
+**alexa2:** Echo devices and smart home devices have a mask each – an Echo gets no empty rows for switch or temperature, a plug none for the volume. The adapter also keeps the suggestion (what you ticked last) for both separately. For the other folders of alexa2 the adapter only fixes the level: there too a device lies on the fourth level (e.g. a contact below `Contacts`), the folders `History` and `Contacts` themselves cannot be chosen. It assigns the values there by their role, like for an unknown adapter.
 
 ![The filter list of an air conditioner connected via Alexa: switch, temperature, setpoint and reachable ticked, the row motion without state, below the other values without a tick](../Pictures/device-page/admin-alexa-smarthome-filterlist.png)
 

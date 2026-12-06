@@ -1569,11 +1569,23 @@ export async function deviceDetailsDeviceName(
 }
 
 /**
+ * The mask whose entries the rows of a device use: its own mask, the general mask when the own one has no entries
+ * (alexa2 outside Echo-Devices/Smart-Home-Devices: the mask of the whole adapter only fixes the level of a device).
+ *
  * @param deviceId id of the device
- * @returns true when the adapter of the device has a mask of its own
+ * @returns the mask with the entries
+ */
+export function deviceDetailEntryMaskOf(deviceId: string): DeviceDetailMask {
+    const mask = deviceDetailMaskOf(deviceId);
+    return mask.entries.length > 0 ? mask : generalDeviceDetailMask;
+}
+
+/**
+ * @param deviceId id of the device
+ * @returns true when the device has a mask of its own with entries
  */
 export function hasOwnDeviceDetailMask(deviceId: string): boolean {
-    return deviceDetailMaskOf(deviceId) !== generalDeviceDetailMask;
+    return deviceDetailEntryMaskOf(deviceId) !== generalDeviceDetailMask;
 }
 
 /**
@@ -1690,7 +1702,7 @@ export function deviceDetailEntryByKey(deviceId: string, key: string): DeviceDet
         return undefined;
     }
     return (
-        deviceDetailMaskOf(deviceId).entries.find(e => e.key === key) ??
+        deviceDetailEntryMaskOf(deviceId).entries.find(e => e.key === key) ??
         generalDeviceDetailMask.entries.find(e => e.key === key)
     );
 }
@@ -1760,7 +1772,7 @@ export function buildDeviceDetailRows(
     saved: readonly DeviceDetailEntryConfig[] | undefined,
     learned: readonly string[] | undefined,
 ): DeviceDetailRow[] {
-    const mask = deviceDetailMaskOf(deviceId);
+    const mask = deviceDetailEntryMaskOf(deviceId);
     const own = states.filter(s => isDeviceDetailState(deviceId, s.id)).sort((a, b) => a.id.localeCompare(b.id));
     const byEntry = new Map<string, DeviceStateInfo[]>();
     const rest: DeviceStateInfo[] = [];

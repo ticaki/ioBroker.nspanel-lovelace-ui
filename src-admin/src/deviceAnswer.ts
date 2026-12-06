@@ -3,7 +3,7 @@ import {
     buildDeviceDetailRows,
     deviceDetailEntriesOfRows,
     deviceDetailEntryOfState,
-    deviceDetailMaskOf,
+    deviceDetailEntryMaskOf,
     deviceDetailsLearnedKey,
     deviceShortPressOf,
     isDeviceShortPressState,
@@ -89,7 +89,7 @@ export function applyDeviceAnswer(
         const rows = buildDeviceDetailRows(id, answer.states, undefined, learned[deviceDetailsLearnedKey(id)]);
         entries = deviceDetailEntriesOfRows(rows);
     }
-    const mask = deviceDetailMaskOf(id);
+    const mask = deviceDetailEntryMaskOf(id);
     const suggested = answer.states.find(
         s => isDeviceShortPressState(s) && s.read && deviceDetailEntryOfState(mask, s)?.key === 'switch',
     )?.id;

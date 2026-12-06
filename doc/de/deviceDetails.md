@@ -50,7 +50,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 ## Schnellstart: Gerät mit Detailseite
 
 1. **Pageitem anlegen.** Im Tab **Seitenkonfiguration** eine Grid-Seite (cardGrid, cardGrid2, cardGrid3) oder eine Entities-Seite öffnen und auf einen freien Platz klicken. – *Ergebnis: die Pageitem-Konfiguration ist offen.*
-2. **Art wählen.** Ganz oben bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device oder Channel)**.*
+2. **Art wählen.** Ganz oben bei **Art des Items** **Gerät mit Details** wählen. – *Ergebnis: statt des Kanalfelds steht dort **Gerät (Objekt vom Typ Device, Channel oder Ordner)**.*
 3. **Gerät wählen.** Die ID eintippen oder mit **…** im Objektbaum aussuchen. – *Ergebnis: unter dem Feld steht der Name des Geräts und wie viele Einträge angehakt sind, z. B. „Robbi – 14 Einträge angehakt“.*
 4. **Kurzer Tipp** einstellen: Soll ein Tipp das Gerät schalten, bleibt **Ein State des Geräts (an/aus oder Taster)** stehen; sonst **Keine (nur Details)**.
 5. **Filterliste** öffnen und anhaken, was die Detailseite zeigen soll. Die Reihenfolge änderst du durch Ziehen. **Übernehmen.**
@@ -83,14 +83,14 @@ Die folgenden Abschnitte beschreiben jede Einstellung im Einzelnen.
 
 Die Art **Gerät mit Details** gibt es auf den Seiten, deren Flächen einen langen Druck oder einen Tipp auf die linke Seite melden: **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**. Auf anderen Seiten bietet der Dialog sie nicht an.
 
-Im Feld **Gerät (Objekt vom Typ Device oder Channel)** steht die ID des Geräts. Der Dialog prüft sie und schreibt darunter, was er gefunden hat:
+Im Feld **Gerät (Objekt vom Typ Device, Channel oder Ordner)** steht die ID des Geräts. Der Dialog prüft sie und schreibt darunter, was er gefunden hat:
 
 | Anzeige unter dem Feld | Bedeutung |
 |---|---|
 | *Wähle das Gerät, dessen Details das Item zeigt.* | Das Feld ist noch leer. |
 | *Name – n Einträge angehakt* | Das Gerät ist gefunden; so viele Zeilen hat die Detailseite. |
 | *Das Objekt existiert nicht.* | Tippfehler oder das Gerät wurde gelöscht. |
-| *Wählbar sind nur Objekte vom Typ Device oder Channel.* | Gewählt ist z. B. ein einzelner Datenpunkt oder ein Ordner. Ausnahme matter: Dort ist das Gerät ein Ordner, siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske). |
+| *Wählbar sind nur Objekte vom Typ Device oder Channel (bei matter auch Ordner).* | Gewählt ist z. B. ein einzelner Datenpunkt oder ein Ordner. Ausnahme matter: Dort ist das Gerät ein Ordner, siehe [Adapter mit eigener Maske](#adapter-mit-eigener-maske). |
 | *Eine Instanz oder die Wurzel eines Adapters ist nicht wählbar.* | z. B. `shelly.0` – darunter liegen viele Geräte, nicht eines. |
 | *Die Geräte dieses Adapters liegen auf einer anderen Ebene des Objektbaums.* | Bei bekannten Adaptern weiß der Dialog, auf welcher Ebene ein Gerät liegt – wähle das Objekt auf dieser Ebene. |
 | *Der Info-Kanal einer Instanz ist kein Gerät.* | `<adapter>.<n>.info` ist nicht wählbar. |
@@ -130,7 +130,7 @@ Was die Maske nicht erkennt, steht trotzdem in der Filterliste – ohne Haken un
 
 ![Die Filterliste des matter-Saugroboters: Batterie und Batterie schwach je Endpunkt mit der 2. Zeile PowerSource-1 bzw. RoboticVacuumCleaner-1, dazu Erreichbar und IP-Adresse angehakt, die übrigen Werte ohne Haken darunter](../Pictures/device-page/admin-matter-filterlist.png)
 
-**alexa2:** Echo-Geräte und Smart-Home-Geräte haben je eine eigene Maske – ein Echo bekommt keine leeren Zeilen für Schalter oder Temperatur, eine Steckdose keine für die Lautstärke. Auch die Vorbelegung (was du zuletzt angehakt hast) merkt sich der Adapter für beide getrennt. Andere Ordner von alexa2 (z. B. `History`, `Contacts`) haben keine Maske; dort gilt dasselbe wie bei einem unbekannten Adapter.
+**alexa2:** Echo-Geräte und Smart-Home-Geräte haben je eine eigene Maske – ein Echo bekommt keine leeren Zeilen für Schalter oder Temperatur, eine Steckdose keine für die Lautstärke. Auch die Vorbelegung (was du zuletzt angehakt hast) merkt sich der Adapter für beide getrennt. Für die übrigen Ordner von alexa2 legt der Adapter nur die Ebene fest: Auch dort liegt ein Gerät auf der vierten Ebene (z. B. ein Kontakt unter `Contacts`), die Ordner `History` und `Contacts` selbst sind nicht wählbar. Die Werte ordnet er dort wie bei einem unbekannten Adapter nach ihrer Rolle zu.
 
 ![Die Filterliste einer über Alexa angebundenen Klimaanlage: Schalter, Temperatur, Solltemperatur und Erreichbar angehakt, die Zeile Bewegung ohne State, darunter die übrigen Werte ohne Haken](../Pictures/device-page/admin-alexa-smarthome-filterlist.png)
 

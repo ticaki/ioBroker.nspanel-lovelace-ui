@@ -8,6 +8,9 @@ import {
     deviceDetailSubNames,
     deviceDetailEntryOfRow,
     deviceDetailEntryOfState,
+    deviceDetailEntryByKey,
+    deviceDetailEntryMaskOf,
+    hasOwnDeviceDetailMask,
     deviceDetailIdentifier,
     deviceDetailMaskOf,
     deviceDetailMasks,
@@ -457,13 +460,35 @@ describe('lib/types/deviceDetails', () => {
             // the folder of the subtree itself belongs to its mask (level 3: no device)
             expect(deviceDetailMaskOf('alexa2.0.Echo-Devices')).to.equal(echo);
             expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
-            // a subtree is a whole id part: Echo-Devices2 is not Echo-Devices
-            expect(deviceDetailMaskOf('alexa2.0.Echo-Devices2.x')).to.equal(generalDeviceDetailMask);
-            // alexa2 has no mask of the whole adapter: other trees use the general mask like before the masks
-            expect(deviceDetailMaskOf('alexa2.0.Contacts.ABC')).to.equal(generalDeviceDetailMask);
-            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal(undefined);
+            // a subtree is a whole id part: Echo-Devices2 is not Echo-Devices, the mask of the whole adapter holds
+            const whole = deviceDetailMaskOf('alexa2.0.Echo-Devices2.x');
+            expect(whole.adapter).to.equal('alexa2');
+            expect(whole.subtree).to.equal(undefined);
+            // the mask of the whole adapter: other trees on level 4, History and Contacts (level 3) are no devices
+            expect(deviceDetailMaskOf('alexa2.0.Contacts.ABC')).to.equal(whole);
+            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal('level');
+            expect(deviceSelectionError('alexa2.0.Contacts', 'device')).to.equal('level');
+            expect(deviceSelectionError('alexa2.0.Contacts.ABC', 'channel')).to.equal(undefined);
             // adapters without subtree are unchanged
             expect(deviceDetailMaskOf(SHELLY).adapter).to.equal('shelly');
+        });
+        it('a mask without entries fixes the level only: rows, entries and suggestions of the general mask', () => {
+            const id = 'alexa2.0.Contacts.ABC';
+            expect(deviceDetailMaskOf(id).entries).to.deep.equal([]);
+            expect(deviceDetailEntryMaskOf(id)).to.equal(generalDeviceDetailMask);
+            expect(hasOwnDeviceDetailMask(id)).to.equal(false);
+            expect(hasOwnDeviceDetailMask(ECHO)).to.equal(true);
+            const states: DeviceStateInfo[] = [
+                { id: `${id}.temp`, name: 'temp', role: 'value.temperature', type: 'number', read: true, write: false },
+                { id: `${id}.note`, name: 'note', role: 'text', type: 'string', read: true, write: false },
+            ];
+            // like an unknown adapter: by role, no empty rows
+            expect(buildDeviceDetailRows(id, states, undefined, undefined)).to.deep.equal([
+                { key: 'temperature', id: `${id}.temp`, enabled: true },
+                { key: '', id: `${id}.note`, enabled: false },
+            ]);
+            expect(deviceDetailEntryByKey(id, 'temperature')?.icon).to.equal('thermometer');
+            expect(deviceDetailsLearnedKey(id)).to.equal('alexa2');
         });
         it('an Echo takes no Smart-Home entries and the other way round', () => {
             expect(defaultRows(ECHO)).to.not.have.property('switch');
