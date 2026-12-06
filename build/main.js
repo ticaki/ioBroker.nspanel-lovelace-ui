@@ -3315,7 +3315,7 @@ class NspanelLovelaceUi extends utils.Adapter {
     }
   }
   async convertAdminPageItemToPageItemConfig(preItem, prePage, messages, sharedManager) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b;
     let error = void 0;
     const unloggedMessages = [];
     let pageItem = void 0;
@@ -3323,10 +3323,17 @@ class NspanelLovelaceUi extends utils.Adapter {
     if (preItem && prePage) {
       const shortPress = preItem.device && !preItem.useNative ? (0, import_deviceDetails.deviceShortPressOf)(preItem.device) : void 0;
       if (!preItem.name && preItem.device && (shortPress === "none" || shortPress === "navigation" || shortPress === "devicePage")) {
-        const device = await this.getForeignObjectAsync(preItem.device.deviceId);
-        const deviceName = (_a = device == null ? void 0 : device.common) == null ? void 0 : _a.name;
-        const name = typeof deviceName === "string" ? deviceName : deviceName ? (_d = (_c = deviceName[(_b = this.language) != null ? _b : "en"]) != null ? _c : deviceName.en) != null ? _d : "" : "";
-        preItem = { ...preItem, name: name || preItem.device.deviceId.split(".").pop() };
+        const deviceId = preItem.device.deviceId;
+        const name = await (0, import_deviceDetails.deviceDetailsDeviceName)(
+          deviceId,
+          await this.getForeignObjectAsync(deviceId),
+          async (id) => {
+            var _a2;
+            return (_a2 = await this.getForeignStateAsync(id)) == null ? void 0 : _a2.val;
+          },
+          (_a = this.language) != null ? _a : "en"
+        );
+        preItem = { ...preItem, name };
       }
       const item = (0, import_admin_page_item.adminPageItemToScriptItem)(preItem, (color) => this.log.warn(`Invalid color format: ${color}`));
       if (!item) {
@@ -3352,7 +3359,7 @@ class NspanelLovelaceUi extends utils.Adapter {
             const uniqueName = (0, import_device_page.devicePageName)(prePage.uniqueName, deviceDetails.deviceId);
             const built = await (0, import_device_page.buildDevicePage)(
               uniqueName,
-              (_e = prePage.alwaysOn) != null ? _e : "none",
+              (_b = prePage.alwaysOn) != null ? _b : "none",
               {
                 deviceId: deviceDetails.deviceId,
                 entries: deviceDetails.entries,
@@ -3363,6 +3370,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                 getObject: async (id) => {
                   var _a2;
                   return (_a2 = await this.getForeignObjectAsync(id)) != null ? _a2 : null;
+                },
+                getStateValue: async (id) => {
+                  var _a2;
+                  return (_a2 = await this.getForeignStateAsync(id)) == null ? void 0 : _a2.val;
                 },
                 translate: (key) => this.library.getTranslation(key),
                 language: this.library.getLocalLanguage(),

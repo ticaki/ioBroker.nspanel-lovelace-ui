@@ -52,6 +52,7 @@ __export(deviceDetails_exports, {
   defaultDevicePageSlots: () => defaultDevicePageSlots,
   deviceDetailEntriesOfRows: () => deviceDetailEntriesOfRows,
   deviceDetailEntryByKey: () => deviceDetailEntryByKey,
+  deviceDetailEntryMaskOf: () => deviceDetailEntryMaskOf,
   deviceDetailEntryOfRow: () => deviceDetailEntryOfRow,
   deviceDetailEntryOfState: () => deviceDetailEntryOfState,
   deviceDetailGroupColorKey: () => deviceDetailGroupColorKey,
@@ -64,6 +65,8 @@ __export(deviceDetails_exports, {
   deviceDetailSubNameTokens: () => deviceDetailSubNameTokens,
   deviceDetailSubNames: () => deviceDetailSubNames,
   deviceDetailsAdapter: () => deviceDetailsAdapter,
+  deviceDetailsDeviceName: () => deviceDetailsDeviceName,
+  deviceDetailsLearnedKey: () => deviceDetailsLearnedKey,
   deviceDetailsLearnedOf: () => deviceDetailsLearnedOf,
   deviceDetailsRuntimeOf: () => deviceDetailsRuntimeOf,
   devicePageChannelItemFieldsOf: () => devicePageChannelItemFieldsOf,
@@ -714,18 +717,66 @@ function deviceDetailsAdapter(id) {
   return (_a = id.split(".")[0]) != null ? _a : "";
 }
 function deviceDetailMaskOf(deviceId) {
-  var _a;
   const adapter = deviceDetailsAdapter(deviceId);
-  return (_a = import_deviceDetailMasks.deviceDetailMasks.find((m) => m.adapter === adapter)) != null ? _a : import_deviceDetailMasks.generalDeviceDetailMask;
+  const below = deviceId.split(".").slice(2).join(".");
+  let best;
+  for (const mask of import_deviceDetailMasks.deviceDetailMasks) {
+    if (mask.adapter !== adapter) {
+      continue;
+    }
+    const subtree = mask.subtree;
+    if (subtree === void 0) {
+      best != null ? best : best = mask;
+    } else if ((below === subtree || below.startsWith(`${subtree}.`)) && ((best == null ? void 0 : best.subtree) === void 0 || subtree.length > best.subtree.length)) {
+      best = mask;
+    }
+  }
+  return best != null ? best : import_deviceDetailMasks.generalDeviceDetailMask;
+}
+function deviceDetailsLearnedKey(deviceId) {
+  const adapter = deviceDetailsAdapter(deviceId);
+  const subtree = deviceDetailMaskOf(deviceId).subtree;
+  return subtree === void 0 ? adapter : `${adapter}.${subtree}`;
+}
+function textOfCommonName(name, language) {
+  var _a;
+  if (typeof name === "string") {
+    return name;
+  }
+  if (name && typeof name === "object") {
+    const names = new Map(Object.entries(name));
+    const text = (_a = names.get(language)) != null ? _a : names.get("en");
+    return typeof text === "string" ? text : "";
+  }
+  return "";
+}
+async function deviceDetailsDeviceName(deviceId, device, getStateValue, language) {
+  var _a, _b;
+  const nameState = deviceDetailMaskOf(deviceId).nameState;
+  if (nameState) {
+    try {
+      const value = await getStateValue(`${deviceId}.${nameState}`);
+      if (typeof value === "string" && value.trim() !== "") {
+        return value.trim();
+      }
+    } catch {
+    }
+  }
+  return textOfCommonName((_a = device == null ? void 0 : device.common) == null ? void 0 : _a.name, language) || ((_b = deviceId.split(".").pop()) != null ? _b : "");
+}
+function deviceDetailEntryMaskOf(deviceId) {
+  const mask = deviceDetailMaskOf(deviceId);
+  return mask.entries.length > 0 ? mask : import_deviceDetailMasks.generalDeviceDetailMask;
 }
 function hasOwnDeviceDetailMask(deviceId) {
-  return deviceDetailMaskOf(deviceId) !== import_deviceDetailMasks.generalDeviceDetailMask;
+  return deviceDetailEntryMaskOf(deviceId) !== import_deviceDetailMasks.generalDeviceDetailMask;
 }
 function deviceSelectionError(id, type) {
   if (type === void 0) {
     return "notFound";
   }
-  if (type !== "device" && type !== "channel") {
+  const mask = deviceDetailMaskOf(id);
+  if (type !== "device" && type !== "channel" && !(type === "folder" && mask.folderDevices === true)) {
     return "type";
   }
   const parts = id.split(".");
@@ -736,7 +787,6 @@ function deviceSelectionError(id, type) {
   if (level === 3 && parts[2] === "info") {
     return "info";
   }
-  const mask = deviceDetailMaskOf(id);
   if (mask.deviceLevel !== void 0 && mask.deviceLevel !== level) {
     return "level";
   }
@@ -752,9 +802,14 @@ function isDeviceDetailState(deviceId, stateId) {
   const rest = stateId.slice(deviceId.length + 1).split(".");
   return rest.length >= 1 && rest.length <= depth && rest.every((part) => part !== "");
 }
-function deviceDetailRuleMatches(rule, state) {
-  if (rule.role === void 0 && rule.dp === void 0 && rule.unit === void 0) {
+function deviceDetailRuleMatches(rule, state, deviceLevel) {
+  if (rule.role === void 0 && rule.dp === void 0 && rule.unit === void 0 && rule.path === void 0) {
     return false;
+  }
+  if (rule.path !== void 0) {
+    if (deviceLevel === void 0 || state.id.split(".").slice(deviceLevel).join(".") !== rule.path) {
+      return false;
+    }
   }
   if (rule.role !== void 0) {
     const roles = typeof rule.role === "string" ? [rule.role] : rule.role;
@@ -771,14 +826,14 @@ function deviceDetailRuleMatches(rule, state) {
   return true;
 }
 function deviceDetailEntryOfState(mask, state) {
-  return mask.entries.find((entry) => entry.rules.some((rule) => deviceDetailRuleMatches(rule, state)));
+  return mask.entries.find((entry) => entry.rules.some((rule) => deviceDetailRuleMatches(rule, state, mask.deviceLevel)));
 }
 function deviceDetailEntryByKey(deviceId, key) {
   var _a;
   if (!key) {
     return void 0;
   }
-  return (_a = deviceDetailMaskOf(deviceId).entries.find((e) => e.key === key)) != null ? _a : import_deviceDetailMasks.generalDeviceDetailMask.entries.find((e) => e.key === key);
+  return (_a = deviceDetailEntryMaskOf(deviceId).entries.find((e) => e.key === key)) != null ? _a : import_deviceDetailMasks.generalDeviceDetailMask.entries.find((e) => e.key === key);
 }
 function deviceDetailEntryOfRow(deviceId, key, state) {
   var _a;
@@ -795,7 +850,7 @@ function deviceDetailIdentifier(deviceId, row) {
 }
 function buildDeviceDetailRows(deviceId, states, saved, learned) {
   var _a;
-  const mask = deviceDetailMaskOf(deviceId);
+  const mask = deviceDetailEntryMaskOf(deviceId);
   const own = states.filter((s) => isDeviceDetailState(deviceId, s.id)).sort((a, b) => a.id.localeCompare(b.id));
   const byEntry = /* @__PURE__ */ new Map();
   const rest = [];
@@ -993,11 +1048,11 @@ function updatedDeviceDetailsLearned(learned, before, after, edited) {
   if (before && before.deviceId === after.deviceId && JSON.stringify(identifiers(before)) === JSON.stringify(now)) {
     return void 0;
   }
-  const adapter = deviceDetailsAdapter(after.deviceId);
-  if (JSON.stringify(learned[adapter]) === JSON.stringify(now)) {
+  const key = deviceDetailsLearnedKey(after.deviceId);
+  if (JSON.stringify(learned[key]) === JSON.stringify(now)) {
     return void 0;
   }
-  return { ...learned, [adapter]: now };
+  return { ...learned, [key]: now };
 }
 function restOfId(deviceId, id) {
   return id.startsWith(`${deviceId}.`) ? id.slice(deviceId.length + 1) : id;
@@ -1076,6 +1131,7 @@ function deviceDetailSubNames(deviceId, rows) {
   defaultDevicePageSlots,
   deviceDetailEntriesOfRows,
   deviceDetailEntryByKey,
+  deviceDetailEntryMaskOf,
   deviceDetailEntryOfRow,
   deviceDetailEntryOfState,
   deviceDetailGroupColorKey,
@@ -1088,6 +1144,8 @@ function deviceDetailSubNames(deviceId, rows) {
   deviceDetailSubNameTokens,
   deviceDetailSubNames,
   deviceDetailsAdapter,
+  deviceDetailsDeviceName,
+  deviceDetailsLearnedKey,
   deviceDetailsLearnedOf,
   deviceDetailsRuntimeOf,
   devicePageChannelItemFieldsOf,
