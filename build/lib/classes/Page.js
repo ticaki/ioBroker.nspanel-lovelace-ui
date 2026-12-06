@@ -200,7 +200,8 @@ class Page extends import_baseClassPage.BaseClassPage {
       const icon = item.template === void 0 && item.type === "text" && item.data && "icon" in item.data ? item.data.icon : void 0;
       const hits = await (0, import_enum_list.enumListHits)(list.list, list.enums, source);
       if (hits.length === 0) {
-        this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(", ") || "no rooms"}`);
+        const where = list.list.allRooms === true ? "all rooms" : list.enums.length > 0 ? list.enums.join(", ") : "the whole installation";
+        this.log.warn(`List item in ${this.name}: no states found in ${where}`);
       }
       for (const hit of hits) {
         out.push((0, import_enum_list.enumListItemOf)(hit, list.list, group, icon, item.filter));

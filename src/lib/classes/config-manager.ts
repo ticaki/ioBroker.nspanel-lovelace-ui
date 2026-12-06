@@ -2616,10 +2616,8 @@ export class ConfigManager extends BaseClass {
         if (!isEnumListConfig(list)) {
             throw new Error(`List item: invalid list configuration!`);
         }
+        // `list.allRooms`: every room enum; else the room enums given, none = no room restriction
         const enums = Array.isArray(item.enums) ? item.enums.filter(e => typeof e === 'string' && e) : [];
-        if (enums.length === 0) {
-            throw new Error(`List item: no room enums!`);
-        }
         if (list.kind !== 'battery' && !(list.roles && list.roles.length > 0)) {
             throw new Error(`List item: no roles for a ${list.kind} list!`);
         }
@@ -2628,7 +2626,7 @@ export class ConfigManager extends BaseClass {
             type: 'text',
             role: '',
             dpInit: '',
-            enums,
+            enums: enums.length > 0 ? enums : undefined,
             list: copyEnumListConfig(list),
             data: {
                 icon: {

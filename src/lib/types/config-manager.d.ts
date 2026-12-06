@@ -757,7 +757,8 @@ declare namespace ScriptConfig {
          */
         alexaTimer?: { instance: string; serial: string; show?: 'timer' | 'alarm'; alarmId?: string };
         /**
-         * list item (with {@link list}): ids of the room enums (`enum.rooms.*`) whose members the list searches
+         * list item (with {@link list}): ids of the room enums (`enum.rooms.*`) whose members the list searches;
+         * missing / empty = no room restriction (every state with a matching role), all rooms = `list.allRooms`
          */
         enums?: string[];
         /**
@@ -774,6 +775,8 @@ declare namespace ScriptConfig {
             maxItems?: number;
             /** only states whose id matches, `*` = any characters (e.g. `alias.0.*`), empty = all */
             pathFilter?: string;
+            /** true = the members of all room enums (`enums` is ignored then) */
+            allRooms?: boolean;
         };
         /** id of this item, unique in the instance: the screensaver can use it as the source of its timer (clockTimer.itemId) */
         itemId?: string;

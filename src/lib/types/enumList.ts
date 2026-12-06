@@ -47,11 +47,20 @@ export interface EnumListConfig {
      * {@link enumListPathMatcher}
      */
     pathFilter?: string;
+    /**
+     * true = the members of every room enum `enum.rooms.*` (admin entry "-all-", the default of a new list item) -
+     * chosen room enums do not count then. Otherwise the chosen room enums (`enums`); none chosen = no room
+     * restriction: every state of the installation with a matching role (narrow it with {@link pathFilter}).
+     */
+    allRooms?: boolean;
 }
+
+/** where a list searches: all rooms, no room restriction or the chosen room enums */
+export type EnumListRooms = 'all' | 'none';
 
 /** the list item of the admin (AdminPageItemConfig.enumList): the rooms and the list configuration */
 export interface EnumListAdminConfig extends EnumListConfig {
-    /** ids of the chosen room enums (`enum.rooms.*`) */
+    /** ids of the chosen room enums (`enum.rooms.*`), empty = no room restriction (unless {@link EnumListConfig.allRooms}) */
     enums: string[];
 }
 
@@ -87,7 +96,8 @@ export function isEnumListConfig(value: unknown): value is EnumListConfig {
         isOptionalFiniteNumber(v.minValue) &&
         isOptionalFiniteNumber(v.maxValue) &&
         isOptionalFiniteNumber(v.maxItems) &&
-        (v.pathFilter === undefined || typeof v.pathFilter === 'string')
+        (v.pathFilter === undefined || typeof v.pathFilter === 'string') &&
+        (v.allRooms === undefined || typeof v.allRooms === 'boolean')
     );
 }
 
@@ -129,6 +139,9 @@ export function copyEnumListConfig(config: EnumListConfig): EnumListConfig {
     if (pathFilter) {
         out.pathFilter = pathFilter;
     }
+    if (config.allRooms === true) {
+        out.allRooms = true;
+    }
     return out;
 }
 
@@ -155,14 +168,32 @@ export function enumListPathMatcher(pattern: string | undefined): (id: string) =
 
 /**
  * @param config the list item of the admin
- * @returns true when it can be saved: at least one room, and number / boolean with at least one role
+ * @returns true when it can be saved: number / boolean need at least one role (the rooms are no must - without a
+ * room the list has no room restriction, {@link EnumListConfig.allRooms})
  */
 export function isEnumListComplete(config: EnumListAdminConfig | undefined): boolean {
-    return (
-        !!config &&
-        config.enums.length > 0 &&
-        (config.kind === 'battery' || (config.roles !== undefined && config.roles.length > 0))
-    );
+    return !!config && (config.kind === 'battery' || (config.roles !== undefined && config.roles.length > 0));
+}
+
+/** the choice of the rooms in the admin: all rooms, no room or the chosen room enums */
+export type EnumListRoomChoice = { rooms: EnumListRooms } | { enums: string[] };
+
+/**
+ * @param config the list
+ * @param enums the chosen room enums
+ * @returns what the list searches: all rooms (`allRooms`), else the chosen rooms, else no room restriction
+ */
+export function enumListRoomChoiceOf(
+    config: Pick<EnumListConfig, 'allRooms'>,
+    enums: readonly string[] | undefined,
+): EnumListRoomChoice {
+    if (config.allRooms === true) {
+        return { rooms: 'all' };
+    }
+    if (enums && enums.length > 0) {
+        return { enums: [...enums] };
+    }
+    return { rooms: 'none' };
 }
 
 /** sendTo command of the admin: the rooms and the roles of all states for the list item */

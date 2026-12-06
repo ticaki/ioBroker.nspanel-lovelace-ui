@@ -81,7 +81,8 @@ export function freshKindFields<C>(kind: ItemKind, emptyChannel: C): ItemKindFie
         device: toDevice ? { deviceId: '', shortPress: 'state', entries: [] } : null,
         deviceError: undefined,
         alexaTimer: kind === 'alexaTimer' ? { instance: '', serial: '' } : null,
-        enumList: kind === 'enumList' ? { enums: [], kind: 'battery' } : null,
+        // a new list takes all rooms ("-all-")
+        enumList: kind === 'enumList' ? { enums: [], kind: 'battery', allRooms: true } : null,
         isNavigation: false,
         targetPage: '',
         // a new device item switches a state of the device (a custom item)

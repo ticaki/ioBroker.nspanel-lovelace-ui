@@ -64,7 +64,7 @@ function toDataitems(data: unknown): unknown {
 async function payloadOf(
     hit: EnumListHit,
     list: EnumListConfig,
-    card: 'cardEntities' | 'cardGrid',
+    card: 'cardEntities' | 'cardGrid' | 'cardSchedule',
     icon?: Parameters<typeof enumListItemOf>[3],
 ): Promise<string[]> {
     const config = enumListItemOf(hit, list, 0, icon);
@@ -151,6 +151,22 @@ describe('lib/pages/enum-list - in the page', () => {
             const list: EnumListConfig = { kind: 'boolean', roles: ['sensor.window', 'sensor.door'] };
             expect((await payloadOf(hit('a.0.w.open', 'boolean'), list, 'cardEntities'))[5]).to.equal('an');
             expect((await payloadOf(hit('a.0.d.open', 'boolean'), list, 'cardEntities'))[5]).to.equal('aus');
+        });
+
+        it('cardSchedule shows the value on the right like cardEntities', async () => {
+            states['a.0.s.open'] = { val: true, common: { type: 'boolean', role: 'sensor.window' } };
+            states['a.0.s.temperature'] = {
+                val: 19.25,
+                common: { type: 'number', role: 'value.temperature', unit: '°C' },
+            };
+            states['a.0.s.battery'] = { val: 12, common: { type: 'number', role: 'value.battery' } };
+            const onOff: EnumListConfig = { kind: 'boolean', roles: ['sensor.window'] };
+            expect((await payloadOf(hit('a.0.s.open', 'boolean'), onOff, 'cardSchedule'))[5]).to.equal('an');
+            const number: EnumListConfig = { kind: 'number', roles: ['value.temperature'] };
+            expect((await payloadOf(hit('a.0.s.temperature', 'number'), number, 'cardSchedule'))[5]).to.equal('19,3°C');
+            expect((await payloadOf(hit('a.0.s.battery', 'number'), { kind: 'battery' }, 'cardSchedule'))[5]).to.equal(
+                '12%',
+            );
         });
     });
 

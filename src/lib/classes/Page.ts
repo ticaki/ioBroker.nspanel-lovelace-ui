@@ -202,7 +202,13 @@ export class Page extends BaseClassPage {
                     : undefined;
             const hits = await enumListHits(list.list, list.enums, source);
             if (hits.length === 0) {
-                this.log.warn(`List item in ${this.name}: no states found in ${list.enums.join(', ') || 'no rooms'}`);
+                const where =
+                    list.list.allRooms === true
+                        ? 'all rooms'
+                        : list.enums.length > 0
+                          ? list.enums.join(', ')
+                          : 'the whole installation';
+                this.log.warn(`List item in ${this.name}: no states found in ${where}`);
             }
             for (const hit of hits) {
                 out.push(enumListItemOf(hit, list.list, group, icon, item.filter));

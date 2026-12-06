@@ -66,12 +66,9 @@ async function convert(item: Record<string, unknown>): Promise<{ item?: any; err
 }
 
 describe('ConfigManager - list item of room enums', () => {
-    it('errors: invalid list, no room enums, number / boolean without roles', async () => {
+    it('errors: invalid list, number / boolean without roles', async () => {
         expect((await convert({ id: '', enums: ['enum.rooms.a'], list: { kind: 'x' } })).error).to.equal(
             'List item: invalid list configuration!',
-        );
-        expect((await convert({ id: '', enums: [], list: { kind: 'battery' } })).error).to.equal(
-            'List item: no room enums!',
         );
         expect((await convert({ id: '', enums: ['enum.rooms.a'], list: { kind: 'number' } })).error).to.equal(
             'List item: no roles for a number list!',
@@ -79,6 +76,19 @@ describe('ConfigManager - list item of room enums', () => {
         expect(
             (await convert({ id: '', enums: ['enum.rooms.a'], list: { kind: 'boolean', roles: [] } })).error,
         ).to.equal('List item: no roles for a boolean list!');
+    });
+
+    it('rooms are no must: without enums no room restriction, allRooms is handed on, old configs stay', async () => {
+        const none = await convert({ id: '', list: { kind: 'battery' } });
+        expect(none.error).to.equal(undefined);
+        expect(none.item.enums).to.equal(undefined);
+        expect(none.item.list).to.deep.equal({ kind: 'battery' });
+        const empty = await convert({ id: '', enums: [], list: { kind: 'battery' } });
+        expect(empty.error).to.equal(undefined);
+        const all = await convert({ id: '', list: { kind: 'battery', allRooms: true } });
+        expect(all.item.list).to.deep.equal({ kind: 'battery', allRooms: true });
+        const rooms = await convert({ id: '', enums: ['enum.rooms.a'], list: { kind: 'battery' } });
+        expect(rooms.item.enums).to.deep.equal(['enum.rooms.a']);
     });
 
     it('default icons numeric / toggle-switch, the list is copied with the fields of its kind', async () => {

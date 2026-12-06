@@ -1,10 +1,10 @@
 # Liste aus Räumen
 
-Ein Pageitem der Art **Liste** füllt eine Seite selbst: Du wählst einen oder mehrere **Räume** (die Räume aus dem Tab *Kategorien* von ioBroker), und der Adapter legt **je passendem Datenpunkt** in diesen Räumen ein eigenes Item an, **beschriftet mit dem Namen seines Geräts**. So entsteht z. B. mit einem einzigen Eintrag eine **Akku-Übersicht** aller Batteriegeräte im Haus, eine Liste aller Temperaturen oder aller offenen Fenster.
+Ein Pageitem der Art **Liste** füllt eine Seite selbst: Der Adapter legt **je passendem Datenpunkt** ein eigenes Item an, **beschriftet mit dem Namen seines Geräts** — in **allen Räumen** (Standard), in gewählten **Räumen** (die Räume aus dem Tab *Kategorien* von ioBroker) oder ganz ohne Raum-Einschränkung. So entsteht z. B. mit einem einzigen Eintrag eine **Akku-Übersicht** aller Batteriegeräte im Haus, eine Liste aller Temperaturen oder aller offenen Fenster.
 
 Die Items der Liste sind **nur zum Ansehen**: Ein Tipp darauf tut nichts. Der Adapter baut die Liste **beim Start**; ein Gerät, das du danach anlegst oder einem Raum zuordnest, erscheint erst nach einem Neustart des Adapters. Welche Items zu sehen sind und in welcher Reihenfolge, legt die Seite **bei jedem Aufruf** neu fest (auch beim Zurückkehren nach einem Popup oder dem Bildschirmschoner).
 
-Die Art **Liste** gibt es im Admin auf **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**. Im Konfigurationsskript heißt sie `list` (siehe [Abschnitt 9](#9-im-konfigurationsskript)).
+Die Art **Liste** gibt es im Admin auf **cardGrid**, **cardGrid2**, **cardGrid3**, **cardEntities** und **cardSchedule**. Im Konfigurationsskript heißt sie `list` (siehe [Abschnitt 9](#9-im-konfigurationsskript)).
 
 Inhalt:
 - [1. Das Item anlegen](#1-das-item-anlegen)
@@ -21,9 +21,9 @@ Inhalt:
 
 ## 1. Das Item anlegen
 
-1. Im Tab **Seitenkonfiguration** eine Grid- oder Entities-Seite wählen und auf einen freien Platz klicken. Es öffnet sich die [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration).
+1. Im Tab **Seitenkonfiguration** eine Grid-, Entities- oder Schedule-Seite wählen und auf einen freien Platz klicken. Es öffnet sich die [Pageitem-Konfiguration](PageConfig-Dialoge#1-pageitem-konfiguration).
 2. Oben auf den Reiter **Spezial** wechseln und bei **Art des Items** **Liste** wählen (siehe [Art des Items](PageConfig-Dialoge#art-des-items-standard-oder-spezial)).
-3. **Räume** und **Inhalt** wählen, bei Zahlen und Ein/Aus auch die **Rollen**.
+3. **Inhalt** wählen, bei Zahlen und Ein/Aus auch die **Rollen**. Bei **Räume** steht schon **-alle-**; wer nur bestimmte Räume will, wählt sie dort.
 4. **Übernehmen**, dann im Tab Seitenkonfiguration **Speichern**.
 
 ![Die Pageitem-Konfiguration mit dem Reiter Spezial und der Art Liste: drei Räume, Inhalt Batterien, die Sortierung fest aufsteigend, Pfadfilter und die Felder Min, Max und Max. Anzahl](../Pictures/enum-list/01-liste-batterien.png)
@@ -36,13 +36,19 @@ Im Seiteneditor steht so ein Eintrag als **„1: (Liste)“** — er belegt eine
 
 | Feld | Bedeutung |
 |---|---|
-| **Räume** | Ein oder mehrere Räume (`enum.rooms.*`). Die Auswahl zeigt alle Räume, die der laufende Adapter kennt. Ohne Raum lässt sich das Item nicht übernehmen. |
+| **Räume** | **-alle-** (Standard bei einem neuen Item): die Mitglieder aller Räume (`enum.rooms.*`). Ein oder mehrere **einzelne Räume**: nur deren Mitglieder. **Leer**: keine Raum-Einschränkung — jeder Datenpunkt der Installation mit passender Rolle, eingrenzbar mit dem [Pfadfilter](#pfadfilter). Die Auswahl zeigt **-alle-** und alle Räume, die der laufende Adapter kennt. |
 
-![Die Auswahl der Räume ist aufgeklappt und zeigt die Räume der Installation](../Pictures/enum-list/02-raeume-auswahl.png)
+![Die Auswahl der Räume ist aufgeklappt: oben der feste Eintrag -alle-, darunter die Räume der Installation](../Pictures/enum-list/02-raeume-auswahl.png)
+
+**-alle-** und einzelne Räume schließen sich aus: Wer **-alle-** wählt, ersetzt die einzelnen Räume; wer einen Raum wählt, ersetzt **-alle-**. Ein leeres Feld ist erlaubt und heißt „ohne Raum“ — darunter steht dann der Hinweis „Leer = keine Raum-Einschränkung …“. Listen, die schon einzelne Räume haben, bleiben, wie sie sind.
+
+![Das Feld Räume ist leer, darunter der Hinweis, dass die Liste dann jeden Datenpunkt mit passender Rolle nimmt](../Pictures/enum-list/11-raeume-leer.png)
 
 **Räume anlegen und Geräte zuordnen** geschieht in ioBroker selbst, nicht im Adapter: im Tab **Kategorien** unter **Räume** einen Raum anlegen und Geräte, Kanäle oder einzelne Datenpunkte aus dem Objektbaum hineinziehen — oder im Tab **Objekte** in der Spalte **Raum** den Raum eintragen. Alles, was so einem Raum zugeordnet ist, heißt **Mitglied** des Raums.
 
-Gesucht wird in jedem Mitglied: Ist das Mitglied selbst ein passender Datenpunkt, zählt es; ist es ein Gerät, Kanal oder Ordner, zählen die passenden Datenpunkte **darunter**. „Darunter“ heißt wirklich darunter: Ein Mitglied `…Akku` nimmt nicht den Datenpunkt `…Akku2` mit.
+Bei **-alle-** und einzelnen Räumen wird in jedem Mitglied gesucht: Ist das Mitglied selbst ein passender Datenpunkt, zählt es; ist es ein Gerät, Kanal oder Ordner, zählen die passenden Datenpunkte **darunter**. „Darunter“ heißt wirklich darunter: Ein Mitglied `…Akku` nimmt nicht den Datenpunkt `…Akku2` mit.
+
+Ohne Raum zählt jeder Datenpunkt mit passender Rolle, sortiert nach seiner ID; den Namen ermittelt die Liste dann vom Datenpunkt aus ([Abschnitt 6](#6-welcher-name-am-panel-steht)).
 
 Steht ein Datenpunkt über **zwei Räume** (oder einmal als Gerät und einmal als einzelner Datenpunkt) mehrfach in der Auswahl, zählt **jeder Datenpunkt nur einmal**. Hat ein Gerät dagegen **zwei passende Datenpunkte**, entstehen zwei Items mit demselben Namen (siehe [Fallstricke](#fallstricke)).
 
@@ -52,7 +58,7 @@ Steht ein Datenpunkt über **zwei Räume** (oder einmal als Gerät und einmal al
 |---|---|
 | **Pfadfilter** | Nur Datenpunkte, deren ID zu dem Muster passt. `*` steht für beliebige Zeichen, z. B. `alias.0.*` für alle Aliase oder `zigbee.0.*` für alle Geräte einer zigbee-Instanz. Die ganze ID muss passen. Leer = alle Datenpunkte (Standard). |
 
-Der Filter wirkt beim Erzeugen der Liste. Typischer Fall: Im Raum stehen ein Gerät **und** sein Alias — ohne Filter erscheint es zweimal, mit `alias.0.*` nur der Alias.
+Der Filter wirkt beim Erzeugen der Liste. Typischer Fall: Im Raum stehen ein Gerät **und** sein Alias — ohne Filter erscheint es zweimal, mit `alias.0.*` nur der Alias. Ohne Raum ist der Pfadfilter der Weg, die Liste einzugrenzen, z. B. auf `zigbee.0.*`.
 
 ## 3. Inhalt und Rollen
 
@@ -110,6 +116,7 @@ Ein Item **ohne Wert** wird nie ausgefiltert. Wie die Sortierung werden auch Min
 Jedes Item zeigt den Namen seines **Geräts**, in der Sprache des Systems. Das Gerät ermittelt der Adapter so:
 
 1. **Adapter mit eigener Maske** — z. B. **shelly**, **zigbee2mqtt**, **hm-rpc**, **hmip**, **matter** oder **alexa2**, dieselben wie bei [Gerät mit Details – Adapter mit eigener Maske](deviceDetails#adapter-mit-eigener-maske); die Maske kennt die Stufe, auf der die Geräte liegen: Liegt das Raum-Mitglied unterhalb eines Geräts, nimmt er das Gerät auf dieser Stufe, z. B. `shelly.0.<gerät>` auch dann, wenn nur `shelly.0.<gerät>.sensor` im Raum steht. Ist das Mitglied selbst das Gerät oder liegt es darüber (z. B. ein ganzer Ordner), steht der Name des Mitglieds da.
+   Ohne Raum ist der Datenpunkt selbst das Mitglied: Die Liste nimmt das Gerät auf der Stufe der Maske.
 2. **Alle anderen Adapter:**
    - Ist das Mitglied selbst ein Objekt vom Typ **Gerät**, steht sein Name da.
    - Sonst sucht er vom Datenpunkt aus nach oben das erste Objekt vom Typ **Gerät**. Liegt dieses Gerät **unterhalb** des Mitglieds (das Mitglied ist z. B. ein Ordner mit vielen Geräten), steht der Name des Mitglieds da, sonst der des Geräts.
@@ -120,12 +127,12 @@ Bei manchen Adaptern steht der Name in einem eigenen Datenpunkt des Geräts — 
 
 ## 7. Symbol und Farbe
 
-**Batterien** haben ein festes Aussehen: Das Symbol zeigt den Ladestand (leer, 10 % … 90 %, voll), die Farbe geht von **rot (10 % und weniger)** nach **grün (50 % und mehr)**. Auf cardEntities steht rechts der Wert mit `%`. Bei Geräten, die nur „Batterie schwach“ melden, steht dort **5 %** bzw. **100 %** — das ist keine Messung, sondern die Warnung. Eigene Symbole und Farben gibt es für Batterien nicht.
+**Batterien** haben ein festes Aussehen: Das Symbol zeigt den Ladestand (leer, 10 % … 90 %, voll), die Farbe geht von **rot (10 % und weniger)** nach **grün (50 % und mehr)**. Auf cardEntities und cardSchedule steht rechts der Wert mit `%`. Bei Geräten, die nur „Batterie schwach“ melden, steht dort **5 %** bzw. **100 %** — das ist keine Messung, sondern die Warnung. Eigene Symbole und Farben gibt es für Batterien nicht.
 
 **Zahlen** und **Ein/Aus** nehmen Symbol und Farbe aus den Feldern **Bedingung ist wahr** und **Bedingung ist unwahr** des Dialogs (siehe [Symbol und Farbe](PageConfig-Dialoge#symbol-und-farbe-für-wahr-und-unwahr)) und aus den [Farboptionen](PageConfig-Dialoge#6-farboptionen). Ohne eigenes Symbol steht `numeric` (Zahlen) bzw. `toggle-switch` (Ein/Aus) da.
 
 - Bei **Zahlen** gilt jeder Wert **ungleich 0** als „wahr“ und **0** als „unwahr“ — eine Temperatur von genau 0 °C bekommt also Symbol und Farbe von „unwahr“. Soll die Farbe dem Wert folgen, in den Farboptionen den **Farbverlauf** einschalten.
-- Auf cardEntities zeigen Zahlen rechts den Wert mit **einer Nachkommastelle** und der Einheit des Datenpunkts, Ein/Aus den Zustand als Text (**an** / **aus** in der Sprache des Systems).
+- Auf cardEntities und cardSchedule zeigen Zahlen rechts den Wert mit **einer Nachkommastelle** und der Einheit des Datenpunkts, Ein/Aus den Zustand als Text (**an** / **aus** in der Sprache des Systems).
 
 Auf Grid-Seiten zeigt eine Fläche Symbol und Namen, keinen Wert.
 
@@ -146,7 +153,15 @@ Zwei Listen auf einer **cardEntities**: oben die Temperaturen absteigend, darunt
 
 ## 9. Im Konfigurationsskript
 
-Im Skript ist eine Liste ein PageItem mit leerer `id`, den Räumen in `enums` und den Einstellungen in `list`:
+Im Skript ist eine Liste ein PageItem mit leerer `id`, den Räumen in `enums` und den Einstellungen in `list`. Die Räume:
+
+| Skript | Admin | Bedeutung |
+|---|---|---|
+| `list: { …, allRooms: true }` | **-alle-** | Mitglieder aller Räume (`enums` zählt dann nicht) |
+| `enums: ['enum.rooms.…', …]` | einzelne Räume | nur diese Räume |
+| `enums` weglassen oder `[]` | leer | keine Raum-Einschränkung — jeder Datenpunkt mit passender Rolle |
+
+`allRooms` ist ein eigenes Feld statt eines Sonderwerts in `enums`: `enums` bleibt eine reine Liste von Raum-IDs wie bisher, alte Skripte gelten unverändert, und ein leeres `enums` heißt im Skript dasselbe wie das leere Feld im Admin.
 
 ```ts
 {
@@ -165,14 +180,24 @@ Im Skript ist eine Liste ein PageItem mit leerer `id`, den Räumen in `enums` un
 
 - Die Raum-IDs (`enum.rooms.…`) stehen im Tab **Kategorien** bzw. im Tab **Objekte** unter `enum.rooms`.
 - `icon`, `icon2`, `onColor`, `offColor` und `colorScale` gelten wie bei anderen Items, aber nur für `number` und `boolean`.
-- Sortiert und gefiltert wird auf den Menüseiten (im Admin: **cardGrid**, **cardGrid2**, **cardGrid3** und **cardEntities**).
-- Ohne Raum meldet das Log `List item: no room enums!`, bei `number` / `boolean` ohne Rolle `List item: no roles for a number list!` bzw. `… for a boolean list!`.
+- Sortiert und gefiltert wird auf den Menüseiten (im Admin: **cardGrid**, **cardGrid2**, **cardGrid3**, **cardEntities** und **cardSchedule**).
+- Bei `number` / `boolean` ohne Rolle meldet das Log `List item: no roles for a number list!` bzw. `… for a boolean list!`.
+
+Beispiel **Akku-Übersicht ganzes Haus** — alle Räume, die sechs schwächsten Akkus unter 30 %:
+
+```ts
+{ id: '', list: { kind: 'battery', allRooms: true, maxValue: 30, maxItems: 6 } },
+```
+
+Ohne Raum, aber nur zigbee-Geräte: `{ id: '', list: { kind: 'battery', pathFilter: 'zigbee.0.*' } }`.
 
 ## Fallstricke
 
 **Neue Geräte erscheinen erst nach einem Neustart.** Die Liste entsteht beim Start des Adapters. Wer einem Raum ein Gerät hinzufügt, startet den Adapter neu (oder speichert die Seitenkonfiguration).
 
-**Der Raum muss das Gerät enthalten, nicht nur der Name passen.** Gesucht wird ausschließlich in den Mitgliedern der gewählten Räume (Tab *Kategorien*). Ein Gerät ohne Raum fehlt in der Liste.
+**Mit Räumen muss der Raum das Gerät enthalten, nicht nur der Name passen.** Bei **-alle-** und einzelnen Räumen wird nur in den Mitgliedern der Räume gesucht (Tab *Kategorien*); ein Gerät ohne Raum fehlt dann. Wer auch Geräte ohne Raum will, lässt das Feld **Räume** leer.
+
+**Leeres Raum-Feld = ganze Installation.** Ohne Raum und ohne Pfadfilter findet eine Liste mit allgemeinen Rollen sehr viele Datenpunkte. Rollen genau wählen oder den Pfadfilter setzen.
 
 **Zwei passende Datenpunkte → zwei gleichnamige Items.** Jeder passende Datenpunkt wird ein Item mit dem Namen seines Geräts. Hat ein Gerät z. B. zwei Temperaturen, steht es zweimal da. Abhilfe: nur den gewünschten Datenpunkt statt des ganzen Geräts in den Raum legen, oder dem anderen Datenpunkt per Alias eine andere Rolle geben.
 

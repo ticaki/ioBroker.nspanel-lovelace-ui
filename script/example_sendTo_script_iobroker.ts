@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.12';
+const version = '0.21.13';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -1417,7 +1417,10 @@ declare namespace ScriptConfig {
             useScreensaverTimer?: boolean;
             /** id of this item, unique in the instance: for a timer item that is the source of the screensaver in the admin */
             itemId?: string;
-            /** list item (with list): ids of the room enums, e.g. ['enum.rooms.kitchen'] - id stays '' */
+            /**
+             * list item (with list): ids of the room enums, e.g. ['enum.rooms.kitchen'] - id stays ''.
+             * Missing / empty = no room restriction (every state with a matching role), all rooms: list.allRooms
+             */
             enums?: string[];
             /**
              * list item: one read only item per matching state of the rooms in enums, named after its device,
@@ -1434,6 +1437,8 @@ declare namespace ScriptConfig {
                 maxValue?: number;
                 maxItems?: number;
                 pathFilter?: string;
+                /** true = the members of all room enums (enums are ignored then) */
+                allRooms?: boolean;
             };
             monobutton?: boolean;
             inSel_ChoiceState?: boolean; // deprecated

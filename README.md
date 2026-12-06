@@ -164,6 +164,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) cardThermo2: the heat circuit of an item is respected for state, navigation and raw items and for empty slots - before they showed up for every circuit and caused extra pages
 - (ticaki) new page item kind "list": one read-only item per matching state of the chosen rooms, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; filter by min/max, max. count and path, sorted and filtered when the page opens
 - (ticaki) page item dialog: the kind is chosen with the tabs Standard | Special and a selection (device with details, Alexa timer, list)
+- (ticaki) list item: rooms are no longer required - "-all-" (default) takes every room, an empty room field means no room restriction (every state with a matching role, narrow it with the path filter)
 
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
