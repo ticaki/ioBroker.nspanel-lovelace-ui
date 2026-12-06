@@ -258,8 +258,16 @@ ein. `admin-filterlist.png` zeigt ein nachgebautes Shelly 2.5 („Wohnzimmer-Rol
 | `admin-slot-dialog.png` | **vorhanden, neu aufnehmen** (zeigt noch den früheren kleinen Dialog): „…“ eines **Knopf**-Slots = Pageitem-Konfiguration ohne Kanalauswahl, Titel mit „4 Knopf“, Name, Icon `pause`/`play` und Farben für wahr/unwahr, Langer Druck | Doku §5 Einstellungen des Elements; README | ☑ |
 | `admin-slot-dialog-status.png` | „…“ eines **Platzes der Status-Icons** (Titel „8 Status-Icon“): kleiner Dialog „Einstellungen des Elements“ mit Icon/Farbe, „Farbverlauf …“ und „Kurzer Tipp“ | Doku §5 Einstellungen des Elements; README | ☑ |
 | `admin-web-extra.png` | Bereich der Geräteseite mit **gesetztem Häkchen** „Web-Panel-Elemente (web-l / web-p)“: darunter die zusätzlichen Slots (am besten Layout 2: 7 Info-Zeile, 8–9 Knopf) | Doku §5 Zusätzliche Elemente | ☑ |
+| `admin-matter-device.png` | Pageitem-Konfiguration, Art **Gerät mit Details**, Gerät = Ordner eines matter-Knotens (`matter.0.controller.1000000000000000001`, „Saugroboter – 6 Einträge angehakt“) | Doku §1 Adapter mit eigener Maske | ☑ |
+| `admin-matter-filterlist.png` | Filterliste des matter-Knotens: Batterie und Batterie schwach je Endpunkt mit 2. Zeile, Erreichbar, IP-Adresse angehakt, übrige ohne Haken | Doku §1 Adapter mit eigener Maske | ☑ |
+| `admin-alexa-smarthome-filterlist.png` | Filterliste eines alexa2-Smart-Home-Geräts („Klimaanlage“): Schalter, Temperatur, Solltemperatur, Erreichbar angehakt, Bewegung ohne State, keine Echo-Einträge | Doku §1 Adapter mit eigener Maske | ☑ |
+| `admin-homepilot-name.png` | Bereich Gerät mit einem homepilot20-Aktor: unter dem Feld „Küche – 2 Einträge angehakt“ (Name aus dem State `name`) | Doku §1 Adapter mit eigener Maske | ☑ |
 
 Die Kommentare `<!-- BILD FOLGT … -->` / `<!-- BILD NEU AUFNEHMEN … -->` in der Doku sind entfernt.
+
+Die vier Bilder der Masken (2026-12-06) stammen aus einem eigenen Dev-Server-Profil mit nachgebauten, anonymisierten
+Objekten (matter-Knoten mit zwei Endpunkten und `info`, alexa2-Smart-Home-Gerät, homepilot20-Aktor); neues Item auf
+`devicepage_test`, Art **Gerät mit Details**, ID eingetippt, Ausschnitt `.MuiDialog-paper` bzw. `[data-dd="device-section"]`.
 
 ## Hardware-Fotos (Tim)
 
