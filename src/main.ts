@@ -86,6 +86,7 @@ import { deviceDetailsInfo } from './lib/configuration/admin-device-details';
 import { buildDevicePage, devicePageName } from './lib/pages/device-page';
 import { isPageItemWithoutTemplate } from './lib/types/type-pageItem';
 import {
+    deviceDetailsDeviceName,
     deviceDetailsRuntimeOf,
     deviceShortPressOf,
     SENDTO_GET_DEVICE_DETAILS_COMMAND,
@@ -3876,15 +3877,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                 preItem.device &&
                 (shortPress === 'none' || shortPress === 'navigation' || shortPress === 'devicePage')
             ) {
-                const device = await this.getForeignObjectAsync(preItem.device.deviceId);
-                const deviceName = device?.common?.name;
-                const name =
-                    typeof deviceName === 'string'
-                        ? deviceName
-                        : deviceName
-                          ? (deviceName[this.language ?? 'en'] ?? deviceName.en ?? '')
-                          : '';
-                preItem = { ...preItem, name: name || preItem.device.deviceId.split('.').pop() };
+                const deviceId = preItem.device.deviceId;
+                const name = await deviceDetailsDeviceName(
+                    deviceId,
+                    await this.getForeignObjectAsync(deviceId),
+                    async id => (await this.getForeignStateAsync(id))?.val,
+                    this.language ?? 'en',
+                );
+                preItem = { ...preItem, name };
             }
             const item = adminPageItemToScriptItem(preItem, color => this.log.warn(`Invalid color format: ${color}`));
             if (!item) {
@@ -3923,6 +3923,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                             },
                             {
                                 getObject: async id => (await this.getForeignObjectAsync(id)) ?? null,
+                                getStateValue: async id => (await this.getForeignStateAsync(id))?.val,
                                 translate: key => this.library.getTranslation(key),
                                 language: this.library.getLocalLanguage(),
                                 pageItemOf: async slotItem => {

@@ -154,6 +154,14 @@ auf dem State mit diesem Skript (`deviceDetailRowIcon`), es wird also bei jeder 
 - Eingesammelt wird das Gerät selbst plus **höchstens ein Unterordner** (`Relay0.Power`, `:1.STATE`); eine Maske kann
   mehr erlauben (`stateDepth`, hmip: 3 Teile, `channels.1.setPointTemperature`) oder weniger (sonos: 1).
 - Für bekannte Adapter legt eine Maske fest, auf welcher Ebene ein Gerät liegt.
+- Eine Maske kann nur für einen Unterbaum gelten (`subtree`, alexa2: `Echo-Devices` und `Smart-Home-Devices`).
+  `deviceDetailMaskOf` nimmt die spezifischste: Adapter + Unterbaum, dann Adapter allein, dann die allgemeine
+  Maske. Andere alexa2-Bäume (`History`, `Contacts`) haben keine eigene Maske und verhalten sich wie vor den
+  alexa2-Masken (allgemeine Maske, beliebige Ebene).
+- **Gerätename:** `deviceDetailsDeviceName(deviceId, object, getStateValue, language)` – der Text des States
+  `nameState` der Maske (homepilot20: `<gerät>.name`), wenn er nicht leer ist, sonst `common.name`, ohne den der
+  letzte Teil der ID. Genutzt von der Antwort an den Admin (`getDeviceDetails`), der Überschrift der Detailseite
+  und der Geräteseite und dem Namen eines Items ohne eigenen Namen.
 
 ## Masken (bekannte Adapter)
 
@@ -233,13 +241,15 @@ Für unbekannte Adapter gibt es eine allgemeine Maske, die nur nach Rolle zuordn
   nuki-extended 4). sendTo `getDeviceDetails` liefert die States (Gerät + höchstens ein Unterordner, hmip und wled zwei,
   sonos und tuya keiner). Ohne Antwort (Adapter aus) oder bei gelöschtem Gerät bleibt ein Item speicherbar.
 - **Masken:** `src/lib/types/deviceDetailMasks.ts` (reine Daten) – shelly (Gen1 und Gen2), sonoff, zigbee2mqtt, hm-rpc,
-  hmip, icloud (`findme.<id>`), matter (Knoten-Ordner `controller.<node>`), sonos (`root.<ip>`), alexa2 (eine Maske
-  für beide Bäume: `Echo-Devices.<serial>` und `Smart-Home-Devices.<id>`), homepilot20 (`Actuator.<id>`,
-  `Transmitter.<id>`), nuki-extended (`smartlocks.<name>`, `bridges.<name>`), tuya (nur was Rolle und Einheit sicher
+  hmip, icloud (`findme.<id>`), matter (Knoten-Ordner `controller.<node>`), sonos (`root.<ip>`), alexa2 (je eine
+  Maske für `Echo-Devices.<serial>` und `Smart-Home-Devices.<id>`), homepilot20 (`Actuator.<id>`,
+  `Transmitter.<id>`, Name aus dem State `name`), nuki-extended (`smartlocks.<name>`, `bridges.<name>`), tuya (nur was Rolle und Einheit sicher
   sagen, die States heißen nach DP-Nummern), wled (Regeln mit genauem Pfad `path`, weil `on`/`bri` auch in `nl` und
   `seg.<n>` liegen), dazu die allgemeine Maske nur nach Rolle. Zeilennamen: Übersetzungsschlüssel
   `deviceDetail_<key>`.
-- **Gelernte Vorbelegung:** eigenes natives Attribut `deviceDetailsLearned` (Adapter → Einträge in Reihenfolge). Es
+- **Gelernte Vorbelegung:** eigenes natives Attribut `deviceDetailsLearned` (Adapter → Einträge in Reihenfolge;
+  bei einer Maske eines Unterbaums `<adapter>.<unterbaum>`, z. B. `alexa2.Echo-Devices`,
+  `deviceDetailsLearnedKey`). Es
   ändert sich nur, wenn der Nutzer im Dialog die Filterliste des Geräts übernommen hat und sich beim Speichern des Items
   Häkchen oder Reihenfolge ändern; nur vorbelegte Einträge (gelernt, Maske, Adapter ohne Antwort) lehren nichts. Es
   bleibt beim Löschen von Items erhalten. „Nichts angehakt“ ist eine gültige Vorbelegung.

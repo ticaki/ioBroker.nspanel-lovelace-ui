@@ -18,6 +18,8 @@ import {
     generalDeviceDetailMask,
     isDeviceDetailState,
     deviceDetailsLearnedOf,
+    deviceDetailsDeviceName,
+    deviceDetailsLearnedKey,
     deviceShortPressOf,
     isDeviceShortPressState,
     exchangeDeviceDetailRowState,
@@ -437,14 +439,50 @@ describe('lib/types/deviceDetails', () => {
             expect(deviceSelectionError(ECHO, 'device')).to.equal(undefined);
             expect(deviceSelectionError(ALEXA_AC, 'channel')).to.equal(undefined);
             expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
-            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal('level');
-            expect(deviceSelectionError('alexa2.0.Contacts', 'device')).to.equal('level');
             expect(deviceSelectionError(`${ECHO}.Player`, 'channel')).to.equal('level');
+            expect(deviceSelectionError(`${ALEXA_AC}.powerState`, 'channel')).to.equal('level');
             expect(deviceSelectionError(`${ECHO}.Alarm`, 'device')).to.equal('level');
         });
         it('alexa2: alarms, timers and reminders of an Echo below their sub folder stay out', () => {
             expect(isDeviceDetailState(ECHO, `${ECHO}.Player.volume`)).to.equal(true);
             expect(isDeviceDetailState(ECHO, `${ECHO}.Alarm.alarm1.enabled`)).to.equal(false);
+        });
+        it('the most specific mask wins: adapter and subtree, then adapter, then the general mask', () => {
+            const echo = deviceDetailMaskOf(ECHO);
+            const smart = deviceDetailMaskOf(ALEXA_AC);
+            expect(echo.subtree).to.equal('Echo-Devices');
+            expect(smart.subtree).to.equal('Smart-Home-Devices');
+            expect(echo.entries.map(e => e.key)).to.deep.equal(['volume', 'reachable', 'firmware']);
+            expect(smart.entries.map(e => e.key)).to.not.include('volume');
+            // the folder of the subtree itself belongs to its mask (level 3: no device)
+            expect(deviceDetailMaskOf('alexa2.0.Echo-Devices')).to.equal(echo);
+            expect(deviceSelectionError('alexa2.0.Echo-Devices', 'folder')).to.equal('type');
+            // a subtree is a whole id part: Echo-Devices2 is not Echo-Devices
+            expect(deviceDetailMaskOf('alexa2.0.Echo-Devices2.x')).to.equal(generalDeviceDetailMask);
+            // alexa2 has no mask of the whole adapter: other trees use the general mask like before the masks
+            expect(deviceDetailMaskOf('alexa2.0.Contacts.ABC')).to.equal(generalDeviceDetailMask);
+            expect(deviceSelectionError('alexa2.0.History', 'channel')).to.equal(undefined);
+            // adapters without subtree are unchanged
+            expect(deviceDetailMaskOf(SHELLY).adapter).to.equal('shelly');
+        });
+        it('an Echo takes no Smart-Home entries and the other way round', () => {
+            expect(defaultRows(ECHO)).to.not.have.property('switch');
+            expect(defaultRows(ALEXA_AC)).to.not.have.property('volume');
+            const rows = buildDeviceDetailRows(ECHO, fixture[ECHO].states, undefined, undefined);
+            expect(rows.some(r => r.key === 'motion')).to.equal(false);
+        });
+        it('learned ticks per mask: adapter, with the subtree of a mask of a part of it', () => {
+            expect(deviceDetailsLearnedKey(SHELLY)).to.equal('shelly');
+            expect(deviceDetailsLearnedKey(ECHO)).to.equal('alexa2.Echo-Devices');
+            expect(deviceDetailsLearnedKey(ALEXA_AC)).to.equal('alexa2.Smart-Home-Devices');
+            expect(deviceDetailsLearnedKey('alexa2.0.Contacts.ABC')).to.equal('alexa2');
+            const learned = updatedDeviceDetailsLearned(
+                {},
+                undefined,
+                { deviceId: ECHO, entries: [{ key: 'volume', id: `${ECHO}.Player.volume` }] },
+                true,
+            );
+            expect(Object.keys(learned ?? {})).to.deep.equal(['alexa2.Echo-Devices']);
         });
         it('homepilot20 and nuki-extended: both trees on level 4, the folders above and the station are no devices', () => {
             expect(deviceSelectionError(HP_ACTUATOR, 'channel')).to.equal(undefined);
@@ -462,6 +500,32 @@ describe('lib/types/deviceDetails', () => {
             expect(deviceSelectionError(`${WLED}.seg.0`, 'channel')).to.equal('level');
             expect(isDeviceDetailState(WLED, `${WLED}._info.wifi.rssi`)).to.equal(true);
             expect(isDeviceDetailState(WLED, `${WLED}.seg.0.col.0`)).to.equal(false);
+        });
+        it('name of the device: the name state of the mask when it has text, else common.name', async () => {
+            const device = { common: { name: 'DuoFern-Rohrmotor: Kitchen (Device ID 2)' } };
+            const values: Record<string, unknown> = { [`${HP_ACTUATOR}.name`]: ' Kitchen ' };
+            const read = async (id: string): Promise<unknown> => Promise.resolve(values[id]);
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal('Kitchen');
+            values[`${HP_ACTUATOR}.name`] = '';
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            values[`${HP_ACTUATOR}.name`] = 42;
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            delete values[`${HP_ACTUATOR}.name`];
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, read, 'de')).to.equal(device.common.name);
+            const failing = async (): Promise<unknown> => Promise.reject(new Error('no state'));
+            expect(await deviceDetailsDeviceName(HP_ACTUATOR, device, failing, 'de')).to.equal(device.common.name);
+        });
+        it('name of the device: masks without name state read no state, translated name, id as last resort', async () => {
+            let reads = 0;
+            const read = async (): Promise<unknown> => {
+                reads++;
+                return Promise.resolve('state text');
+            };
+            const translated = { common: { name: { en: 'Plug', de: 'Stecker' } } };
+            expect(await deviceDetailsDeviceName(SHELLY, translated, read, 'de')).to.equal('Stecker');
+            expect(await deviceDetailsDeviceName(SHELLY, translated, read, 'fr')).to.equal('Plug');
+            expect(await deviceDetailsDeviceName(SHELLY, null, read, 'de')).to.equal('shellyplus1pm#000000000001#1');
+            expect(reads).to.equal(0);
         });
         it('other adapters keep at most 2 parts below the device', () => {
             expect(isDeviceDetailState(HM, `${HM}.1.x.STATE`)).to.equal(false);

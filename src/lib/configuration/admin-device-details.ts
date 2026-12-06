@@ -5,6 +5,7 @@
 import { getStringFromStringOrTranslated } from '../const/tools';
 import {
     deviceDetailsAdapter,
+    deviceDetailsDeviceName,
     deviceSelectionError,
     isDeviceDetailState,
     type DeviceDetailsInfo,
@@ -67,7 +68,12 @@ export async function deviceDetailsInfo(adapter: NspanelLovelaceUi, rawId: unkno
         result.error = error ?? 'notFound';
         return result;
     }
-    result.name = getStringFromStringOrTranslated(adapter, obj.common.name, id.split('.').pop());
+    result.name = await deviceDetailsDeviceName(
+        id,
+        obj,
+        async stateId => (await adapter.getForeignStateAsync(stateId))?.val,
+        adapter.language ?? 'en',
+    );
     const view = await adapter.getObjectViewAsync('system', 'state', { startkey: `${id}.`, endkey: `${id}.香` });
     for (const row of view?.rows ?? []) {
         if (row?.value && row.value.type === 'state' && isDeviceDetailState(id, row.id)) {

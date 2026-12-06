@@ -51,6 +51,7 @@ import {
     devicePageStageOf,
     devicePageStatusCapacity,
     deviceDetailRowKind,
+    deviceDetailsDeviceName,
     type DeviceDetailEntryConfig,
     type DeviceDetailsRuntime,
     type DevicePageLayout,
@@ -66,7 +67,6 @@ import {
     deviceDetailRowItem,
     deviceDetailRowLook,
     deviceDetailRowNames,
-    nameOfCommon,
     type DeviceDetailStateCommon,
 } from './device-details';
 
@@ -1200,6 +1200,8 @@ export interface DevicePageSource {
 export interface DevicePageBuildContext {
     /** reads an object */
     getObject: (id: string) => Promise<ioBroker.Object | null>;
+    /** reads the value of a state (name state of the mask, {@link deviceDetailsDeviceName}) */
+    getStateValue: (id: string) => Promise<unknown>;
     /** translates a key (library.getTranslation) */
     translate: (key: string) => string;
     /** the language of the system */
@@ -1298,7 +1300,7 @@ export async function buildDevicePage(
     const { deviceId, page } = source;
     const details: DeviceDetailsRuntime = { deviceId, entries: source.entries };
     const device = await ctx.getObject(deviceId);
-    const headline = nameOfCommon(device?.common?.name, ctx.language) || deviceId.split('.').pop() || '';
+    const headline = await deviceDetailsDeviceName(deviceId, device, ctx.getStateValue, ctx.language);
     const layoutKinds = DEVICE_PAGE_LAYOUTS[page.layout];
     const extraKinds = page.slots.length > layoutKinds.length ? DEVICE_PAGE_EXTRA_SLOTS[page.layout] : [];
     const stage = devicePageStageOf(page.layout, page.statusStage);

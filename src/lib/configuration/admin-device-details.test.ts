@@ -13,10 +13,11 @@ function state(id: string, common: Partial<ioBroker.StateCommon>): ioBroker.Stat
     };
 }
 
-function fakeAdapter(objects: Record<string, ioBroker.Object>): any {
+function fakeAdapter(objects: Record<string, ioBroker.Object>, values: Record<string, unknown> = {}): any {
     return {
         language: 'de',
         getForeignObjectAsync: async (id: string) => Promise.resolve(objects[id] ?? null),
+        getForeignStateAsync: async (id: string) => Promise.resolve(id in values ? { val: values[id] } : null),
         getObjectViewAsync: async (_d: string, type: string, opts: { startkey: string; endkey: string }) =>
             Promise.resolve({
                 rows: Object.values(objects)
@@ -70,6 +71,23 @@ describe('configuration/admin-device-details - sendTo getDeviceDetails', () => {
         expect((await deviceDetailsInfo(adapter, 'shelly.0.none')).error).to.equal('notFound');
         expect((await deviceDetailsInfo(adapter, 42)).error).to.equal('notFound');
         expect((await deviceDetailsInfo(adapter, `${DEV}.rssi`)).states).to.deep.equal([]);
+    });
+});
+
+describe('configuration/admin-device-details - name of the device', () => {
+    const HP = 'homepilot20.0.Actuator.2-10000001';
+    const objects: Record<string, ioBroker.Object> = {
+        [HP]: { _id: HP, type: 'channel', common: { name: 'DuoFern-Rohrmotor: Kitchen (Device ID 2)' }, native: {} },
+        [`${HP}.name`]: state(`${HP}.name`, { role: 'text', type: 'string' }),
+    };
+
+    it('homepilot20: the text of the name state, common.name when it is empty', async () => {
+        const named = await deviceDetailsInfo(fakeAdapter(objects, { [`${HP}.name`]: 'Kitchen' }), HP);
+        expect(named.name).to.equal('Kitchen');
+        const empty = await deviceDetailsInfo(fakeAdapter(objects, { [`${HP}.name`]: '' }), HP);
+        expect(empty.name).to.equal('DuoFern-Rohrmotor: Kitchen (Device ID 2)');
+        const missing = await deviceDetailsInfo(fakeAdapter(objects), HP);
+        expect(missing.name).to.equal('DuoFern-Rohrmotor: Kitchen (Device ID 2)');
     });
 });
 

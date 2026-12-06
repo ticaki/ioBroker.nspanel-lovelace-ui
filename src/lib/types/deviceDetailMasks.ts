@@ -4,11 +4,16 @@
  *
  * Adding an adapter: append a mask to {@link deviceDetailMasks} with
  * - `adapter`: first part of the ids (`hmip` of `hmip.0.devices.<id>`),
+ * - `subtree` (optional): part of the id after the instance the mask holds for (`Echo-Devices` of
+ *   `alexa2.0.Echo-Devices.<serial>`) - several masks of one adapter for trees with different devices; the most
+ *   specific mask wins (adapter + subtree, adapter alone, general mask), learned ticks are kept per mask,
  * - `deviceLevel`: number of id parts of a device (`hmip.0.devices.<id>` = 4), so only the devices can be chosen,
  * - `stateDepth` (optional): number of id parts of a state below the device, 2 when missing
  *   (`channels.1.setPointTemperature` = 3),
  * - `folderDevices` (optional): true when the devices of the adapter are folders (matter: `controller.<node>`),
  *   otherwise only objects of type device or channel can be chosen,
+ * - `nameState` (optional): state below the device whose text is the name of the device (homepilot20: `name`),
+ *   `common.name` of the device when it is empty or missing (`deviceDetailsDeviceName` in `./deviceDetails`),
  * - `entries`: one per row of the filter list - `key` (name = translation `deviceDetail_<key>` in
  *   `admin/i18n/<lang>/translations.json`, all languages, short: it is shown on the panel), `group` (color), `icon`
  *   (name of the icon font, `src/lib/const/icon_mapping.ts`) and `rules` (`role`, end of the id `dp`, exact id below
@@ -49,6 +54,12 @@ export type DeviceDetailMaskEntry = {
 export type DeviceDetailMask = {
     /** adapter name (first part of the id), '' = the general mask */
     adapter: string;
+    /**
+     * the mask holds only below this part of the id after the instance (`Echo-Devices` of
+     * `alexa2.0.Echo-Devices.<serial>`); undefined = the whole adapter. The most specific mask wins: adapter and
+     * subtree, then adapter alone, then the general mask.
+     */
+    subtree?: string;
     /** number of parts of the id of a device (`shelly.0.<device>` = 3), undefined = any level */
     deviceLevel?: number;
     /**
@@ -61,6 +72,11 @@ export type DeviceDetailMask = {
      * device), only on `deviceLevel`; undefined = device or channel only
      */
     folderDevices?: boolean;
+    /**
+     * id of a state below the device (`name`) whose text is the name of the device; empty or missing: common.name of
+     * the device as before
+     */
+    nameState?: string;
     entries: readonly DeviceDetailMaskEntry[];
 };
 
@@ -441,14 +457,36 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
         ],
     },
     {
-        // two trees on level 4 (productive ioBroker, 2026-12-06):
-        // - Echo-Devices.<serial> (type device, name of the Echo): online directly below, Player.volume and
-        //   Info.softwareVersion in the channels; Alarm/Timer/Reminder.<id>.… lie deeper and stay out
-        // - Smart-Home-Devices.<id> (type channel, name of the device): every state directly below it
+        // Echo-Devices.<serial> (type device, name of the Echo) on level 4 (productive ioBroker, 2026-12-06): online
+        // directly below, Player.volume and Info.softwareVersion in the channels; Alarm/Timer/Reminder.<id>.… lie
+        // deeper and stay out
         adapter: 'alexa2',
+        subtree: 'Echo-Devices',
         deviceLevel: 4,
         entries: [
-            // Smart-Home: powerState of plugs/lights, active of scenes
+            {
+                key: 'volume',
+                group: 'info',
+                icon: 'volume-high',
+                rules: [{ role: 'level.volume', dp: '.Player.volume' }],
+            },
+            {
+                key: 'reachable',
+                group: 'connection',
+                icon: 'lan-connect',
+                rules: [{ role: 'indicator.reachable', dp: '.online' }],
+            },
+            { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'text', dp: '.Info.softwareVersion' }] },
+        ],
+    },
+    {
+        // Smart-Home-Devices.<id> (type channel, name of the device) on level 4, every state directly below it
+        // (productive ioBroker, 2026-12-06)
+        adapter: 'alexa2',
+        subtree: 'Smart-Home-Devices',
+        deviceLevel: 4,
+        entries: [
+            // powerState of plugs/lights, active of scenes
             {
                 key: 'switch',
                 group: 'info',
@@ -458,7 +496,7 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
                     { role: 'switch', dp: '.active' },
                 ],
             },
-            // Smart-Home: the measured temperature carries the role level.temperature too (read only)
+            // the measured temperature carries the role level.temperature too (read only)
             {
                 key: 'temperature',
                 group: 'climate',
@@ -477,25 +515,12 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
                 icon: 'motion-sensor',
                 rules: [{ role: 'sensor.motion', dp: '.detectionState' }],
             },
-            // Echo
-            {
-                key: 'volume',
-                group: 'info',
-                icon: 'volume-high',
-                rules: [{ role: 'level.volume', dp: '.Player.volume' }],
-            },
             {
                 key: 'reachable',
                 group: 'connection',
                 icon: 'lan-connect',
-                rules: [
-                    // Echo
-                    { role: 'indicator.reachable', dp: '.online' },
-                    // Smart-Home
-                    { role: 'indicator.connected', dp: '.connectivity' },
-                ],
+                rules: [{ role: 'indicator.connected', dp: '.connectivity' }],
             },
-            { key: 'firmware', group: 'info', icon: 'chip', rules: [{ role: 'text', dp: '.Info.softwareVersion' }] },
         ],
     },
     {
@@ -505,6 +530,8 @@ export const deviceDetailMasks: readonly DeviceDetailMask[] = [
         // 2026-12-06)
         adapter: 'homepilot20',
         deviceLevel: 4,
+        // the state name holds the plain name ("Kitchen" instead of "DuoFern-Rohrmotor: Kitchen (Device ID 2)")
+        nameState: 'name',
         entries: [
             // Position_inverted (the same as 100 - Position) does not end with .Position
             {

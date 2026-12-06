@@ -98,7 +98,7 @@ async function build(
         'device-test',
         'none',
         { deviceId: details.deviceId, entries: details.entries, page },
-        { getObject, translate: k => k, language: 'de', pageItemOf },
+        { getObject, getStateValue: async () => Promise.resolve(null), translate: k => k, language: 'de', pageItemOf },
     );
 }
 

@@ -1377,8 +1377,9 @@ export function devicePageConfigOf(value: unknown): DevicePageConfig | undefined
 }
 
 /**
- * The learned ticks per adapter (native `deviceDetailsLearned`): adapter -> identifiers ({@link deviceDetailIdentifier})
- * in their order. An empty list is a valid learned choice (nothing ticked).
+ * The learned ticks per adapter (native `deviceDetailsLearned`): adapter, or adapter.subtree for a mask of a part of
+ * it ({@link deviceDetailsLearnedKey}) -> identifiers ({@link deviceDetailIdentifier}) in their order. An empty list
+ * is a valid learned choice (nothing ticked).
  */
 export type DeviceDetailsLearned = Record<string, string[]>;
 
@@ -1474,14 +1475,97 @@ export function deviceDetailsAdapter(id: string): string {
 }
 
 /**
- * The mask of the adapter of a device, the general mask for an adapter without one.
+ * The mask of a device: the most specific one - adapter and subtree (`alexa2` + `Echo-Devices`), then the adapter
+ * alone, the general mask for an adapter without one.
  *
  * @param deviceId id of the device
  * @returns the mask
  */
 export function deviceDetailMaskOf(deviceId: string): DeviceDetailMask {
     const adapter = deviceDetailsAdapter(deviceId);
-    return deviceDetailMasks.find(m => m.adapter === adapter) ?? generalDeviceDetailMask;
+    // the id below the instance (`Echo-Devices.<serial>` of `alexa2.0.Echo-Devices.<serial>`)
+    const below = deviceId.split('.').slice(2).join('.');
+    let best: DeviceDetailMask | undefined;
+    for (const mask of deviceDetailMasks) {
+        if (mask.adapter !== adapter) {
+            continue;
+        }
+        const subtree = mask.subtree;
+        if (subtree === undefined) {
+            best ??= mask;
+        } else if (
+            (below === subtree || below.startsWith(`${subtree}.`)) &&
+            (best?.subtree === undefined || subtree.length > best.subtree.length)
+        ) {
+            best = mask;
+        }
+    }
+    return best ?? generalDeviceDetailMask;
+}
+
+/**
+ * Key of the learned ticks of a device (native `deviceDetailsLearned`): the adapter, with the subtree of its mask when
+ * the mask holds only for a part of the adapter (`alexa2.Echo-Devices`) - the masks have different entries.
+ *
+ * @param deviceId id of the device
+ * @returns the key
+ */
+export function deviceDetailsLearnedKey(deviceId: string): string {
+    const adapter = deviceDetailsAdapter(deviceId);
+    const subtree = deviceDetailMaskOf(deviceId).subtree;
+    return subtree === undefined ? adapter : `${adapter}.${subtree}`;
+}
+
+/** what {@link deviceDetailsDeviceName} needs of the object of the device */
+export type DeviceDetailsNameSource = { common?: { name?: unknown } } | null | undefined;
+
+/**
+ * @param name common.name of an object
+ * @param language the language of the system
+ * @returns the name as text, '' without one
+ */
+function textOfCommonName(name: unknown, language: string): string {
+    if (typeof name === 'string') {
+        return name;
+    }
+    if (name && typeof name === 'object') {
+        const names = new Map<string, unknown>(Object.entries(name));
+        const text = names.get(language) ?? names.get('en');
+        return typeof text === 'string' ? text : '';
+    }
+    return '';
+}
+
+/**
+ * The name of a device of an item with details: the text of the name state of its mask
+ * ({@link DeviceDetailMask.nameState}, homepilot20: `<device>.name`) when it is not empty, otherwise common.name of the
+ * device, without one the last part of the id. Shared by the answer to the admin, the headline of the detail page and
+ * of the device page and the name of an item without own name.
+ *
+ * @param deviceId id of the device
+ * @param device the object of the device, null/undefined when it does not exist
+ * @param getStateValue reads the value of a state (may answer null/undefined or throw)
+ * @param language the language of the system (translated common.name)
+ * @returns the name, never empty for a non-empty id
+ */
+export async function deviceDetailsDeviceName(
+    deviceId: string,
+    device: DeviceDetailsNameSource,
+    getStateValue: (id: string) => Promise<unknown>,
+    language: string,
+): Promise<string> {
+    const nameState = deviceDetailMaskOf(deviceId).nameState;
+    if (nameState) {
+        try {
+            const value = await getStateValue(`${deviceId}.${nameState}`);
+            if (typeof value === 'string' && value.trim() !== '') {
+                return value.trim();
+            }
+        } catch {
+            // no name state - common.name
+        }
+    }
+    return textOfCommonName(device?.common?.name, language) || (deviceId.split('.').pop() ?? '');
 }
 
 /**
@@ -1995,11 +2079,11 @@ export function updatedDeviceDetailsLearned(
     if (before && before.deviceId === after.deviceId && JSON.stringify(identifiers(before)) === JSON.stringify(now)) {
         return undefined;
     }
-    const adapter = deviceDetailsAdapter(after.deviceId);
-    if (JSON.stringify(learned[adapter]) === JSON.stringify(now)) {
+    const key = deviceDetailsLearnedKey(after.deviceId);
+    if (JSON.stringify(learned[key]) === JSON.stringify(now)) {
         return undefined;
     }
-    return { ...learned, [adapter]: now };
+    return { ...learned, [key]: now };
 }
 
 /**
