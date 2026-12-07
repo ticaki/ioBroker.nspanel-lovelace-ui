@@ -4557,10 +4557,10 @@ class ConfigManager extends import_library.BaseClass {
       result.data.icon.false.color = await this.getIconColor(entity.ScreensaverEntityOffColor || import_Color.Color.off);
     }
     if (entity.ScreensaverEntityIconOn) {
-      result.data.icon.true.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOn);
+      result.data.icon.true.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOn, true);
     }
     if (entity.ScreensaverEntityIconOff) {
-      result.data.icon.false.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff);
+      result.data.icon.false.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff, true);
     }
     if (entity.ScreensaverEntityValue) {
       result.data.icon.false.text = {
@@ -5001,7 +5001,7 @@ class ConfigManager extends import_library.BaseClass {
     const iconOn = entity.ScreensaverEntityIconOn || (blind && !(Array.isArray(entity.ScreensaverEntityIconSelect) && entity.ScreensaverEntityIconSelect.length > 0) ? entity.ScreensaverEntityIconOff ? import_page_item_defaults.pageItemDefaults.blind.iconOn : import_page_item_defaults.SHUTTER_POSITION_ICON : null);
     if (iconOn) {
       result.data.icon = {
-        true: { value: await this.getFieldAsDataItemConfig(iconOn) }
+        true: { value: await this.getFieldAsDataItemConfig(iconOn, true) }
       };
     }
     if ("ScreensaverEntityEnabled" in entity && entity.ScreensaverEntityEnabled != null) {
@@ -5062,7 +5062,7 @@ class ConfigManager extends import_library.BaseClass {
       result.data.icon = {
         ...result.data.icon,
         ...{
-          false: { value: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff) }
+          false: { value: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff, true) }
         }
       };
     }

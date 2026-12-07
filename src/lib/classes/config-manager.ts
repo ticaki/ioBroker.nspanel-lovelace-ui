@@ -5441,10 +5441,10 @@ export class ConfigManager extends BaseClass {
         }
 
         if (entity.ScreensaverEntityIconOn) {
-            result.data!.icon.true!.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOn);
+            result.data!.icon.true!.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOn, true);
         }
         if (entity.ScreensaverEntityIconOff) {
-            result.data!.icon.false!.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff);
+            result.data!.icon.false!.value = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff, true);
         }
         if (entity.ScreensaverEntityValue) {
             result.data!.icon.false!.text = {
@@ -5981,7 +5981,7 @@ export class ConfigManager extends BaseClass {
                 : null);
         if (iconOn) {
             result.data.icon = {
-                true: { value: await this.getFieldAsDataItemConfig(iconOn) },
+                true: { value: await this.getFieldAsDataItemConfig(iconOn, true) },
             };
         }
         if ('ScreensaverEntityEnabled' in entity && entity.ScreensaverEntityEnabled != null) {
@@ -6058,7 +6058,7 @@ export class ConfigManager extends BaseClass {
             result.data.icon = {
                 ...result.data.icon,
                 ...{
-                    false: { value: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff) },
+                    false: { value: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityIconOff, true) },
                 },
             };
         }

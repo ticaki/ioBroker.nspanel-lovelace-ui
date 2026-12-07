@@ -2867,6 +2867,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         }
                     }}
                     theme={theme}
+                    allowStateId
                 />
                 {/* Default-Icon-Vorschau – nur wenn kein Icon gesetzt */}
                 {iconValue === '' && (

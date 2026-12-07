@@ -1,9 +1,33 @@
 import React from 'react';
 import icons from './icons.json';
-import { Autocomplete, TextField, Box, Typography, Grid } from '@mui/material';
+import { Autocomplete, TextField, Box, Typography, Grid, IconButton, InputAdornment, Tooltip } from '@mui/material';
+import DataObjectIcon from '@mui/icons-material/DataObject';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
-import type { IobTheme } from '@iobroker/gui-components';
+import { I18n, SelectID, type IobTheme } from '@iobroker/gui-components';
 import { isDarkTheme } from './themeUtils';
+
+/** an entry of the icon list */
+interface IconOption {
+    name: string;
+    base64: string;
+}
+
+/** name of the list entry "custom datapoint..." - no icon has this name */
+const STATE_ID_OPTION_NAME = '\u0000stateId';
+
+/** the list entry that opens the datapoint selection */
+const STATE_ID_OPTION: IconOption = { name: STATE_ID_OPTION_NAME, base64: '' };
+
+/**
+ * Whether a value looks like a state id: it contains a dot and no white space.
+ *
+ * @param value the value of the field
+ * @returns true for e.g. `alias.0.room.icon`
+ */
+function looksLikeStateId(value: string): boolean {
+    return value.includes('.') && !/\s/.test(value);
+}
 
 interface IconSelectState extends ConfigGenericState {
     test: string;
@@ -11,10 +35,16 @@ interface IconSelectState extends ConfigGenericState {
     icons: { name: string; base64: string }[];
     inputValue: string;
     filteredIcons: { name: string; base64: string }[];
+    /** the datapoint selection is open */
+    showStateIdDialog: boolean;
 }
 
-/** `theme` is injected at runtime by the json-config custom component wrapper */
-type IconSelectProps = ConfigGenericProps & { theme?: IobTheme };
+/**
+ * `theme` is injected at runtime by the json-config custom component wrapper.
+ * `allowStateId`: the list offers "custom datapoint..." - the field then stores the bare state id, whose value
+ * (icon name or text) the adapter shows. Needs `theme` and `oContext.socket`.
+ */
+type IconSelectProps = ConfigGenericProps & { theme?: IobTheme; allowStateId?: boolean };
 
 class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
     constructor(props: IconSelectProps) {
@@ -30,7 +60,78 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
             icons: allIcons,
             inputValue: initialInput,
             filteredIcons: this.filterIcons(allIcons, initialInput),
+            showStateIdDialog: false,
         };
+    }
+
+    /**
+     * Whether the field offers the datapoint selection.
+     *
+     * @returns true with `allowStateId`, a theme and a socket
+     */
+    private stateIdAllowed(): boolean {
+        return !!this.props.allowStateId && !!this.props.theme && !!this.props.oContext?.socket;
+    }
+
+    /**
+     * Whether the current value is a datapoint: no known icon and it looks like a state id.
+     *
+     * @returns true when the field shows the datapoint symbol
+     */
+    private isStateIdValue(): boolean {
+        const value = this.state.iconValue;
+        if (!this.stateIdAllowed() || !value || !looksLikeStateId(value)) {
+            return false;
+        }
+        return !this.state.icons.some(icon => icon.name === value);
+    }
+
+    /**
+     * Takes the selected state id as the value of the field.
+     *
+     * @param id the selected id
+     */
+    private applyStateId(id: string): void {
+        this.setState({
+            showStateIdDialog: false,
+            iconValue: id || null,
+            inputValue: id,
+            filteredIcons: this.filterIcons(this.state.icons, id),
+        });
+        void this.onChange(this.props.attr, id);
+    }
+
+    /**
+     * The datapoint selection (SelectID of the admin).
+     *
+     * @returns the dialog or null while it is closed
+     */
+    private renderStateIdDialog(): React.JSX.Element | null {
+        const theme = this.props.theme;
+        const socket = this.props.oContext?.socket;
+        if (!this.state.showStateIdDialog || !theme || !socket) {
+            return null;
+        }
+        const current = this.isStateIdValue() ? (this.state.iconValue ?? '') : '';
+        return (
+            <SelectID
+                socket={socket}
+                selected={current}
+                onOk={(selected: string | string[] | undefined): void => {
+                    const id = Array.isArray(selected) ? selected[0] : selected;
+                    if (id) {
+                        this.applyStateId(id);
+                    } else {
+                        this.setState({ showStateIdDialog: false });
+                    }
+                }}
+                onClose={() => this.setState({ showStateIdDialog: false })}
+                filterFunc={(obj: ioBroker.Object): boolean => obj?.type === 'state'}
+                dialogName="iconSelectStateId"
+                theme={theme}
+                themeType={this.props.oContext?.themeType ?? (theme.palette?.mode === 'dark' ? 'dark' : 'light')}
+            />
+        );
     }
 
     /**
@@ -80,7 +181,11 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
     renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element {
         const icons = this.state.icons;
         const iconColor = isDarkTheme(this.props) ? '#ffffff' : '#000000';
-        const filteredIcons = this.state.filteredIcons;
+        const stateIdAllowed = this.stateIdAllowed();
+        const isStateId = this.isStateIdValue();
+        const filteredIcons = stateIdAllowed
+            ? [STATE_ID_OPTION, ...this.state.filteredIcons]
+            : this.state.filteredIcons;
 
         return (
             <Grid
@@ -92,7 +197,13 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                         options={filteredIcons}
                         // disable internal filtering: we provide a refreshed list on every input change
                         filterOptions={opts => opts}
-                        getOptionLabel={option => (typeof option === 'string' ? option : option.name)}
+                        getOptionLabel={option =>
+                            typeof option === 'string'
+                                ? option
+                                : option.name === STATE_ID_OPTION_NAME
+                                  ? ''
+                                  : option.name
+                        }
                         value={
                             // For known icons return the object; for free-text strings return the
                             // string itself (freeSolo); for empty return null.
@@ -110,6 +221,15 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                             });
                         }}
                         onChange={(_, newValue) => {
+                            if (typeof newValue !== 'string' && newValue?.name === STATE_ID_OPTION_NAME) {
+                                // "custom datapoint...": keep the value, open the selection
+                                this.setState({
+                                    showStateIdDialog: true,
+                                    inputValue: this.state.iconValue ?? '',
+                                    filteredIcons: this.filterIcons(this.state.icons, this.state.iconValue ?? ''),
+                                });
+                                return;
+                            }
                             const newInput = newValue ? (typeof newValue === 'string' ? newValue : newValue.name) : '';
                             const newFilteredIcons = this.filterIcons(this.state.icons, newInput);
                             this.setState({
@@ -119,28 +239,41 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                             });
                             void this.onChange(this.props.attr, newInput);
                         }}
-                        renderOption={(props, option) => (
-                            <Box
-                                component="li"
-                                {...props}
-                            >
-                                <span
-                                    style={{
-                                        display: 'inline-flex',
-                                        width: 24,
-                                        height: 24,
-                                        marginRight: 8,
-                                        color: iconColor,
-                                    }}
-                                    dangerouslySetInnerHTML={{
-                                        __html: atob(
-                                            option.base64.replace(/^data:image\/svg\+xml;base64,/, ''),
-                                        ).replace(/<svg([^>]*)>/, '<svg$1 fill="currentColor">'),
-                                    }}
-                                />
-                                <Typography>{option.name}</Typography>
-                            </Box>
-                        )}
+                        renderOption={(props, option) =>
+                            option.name === STATE_ID_OPTION_NAME ? (
+                                <Box
+                                    component="li"
+                                    {...props}
+                                    key={STATE_ID_OPTION_NAME}
+                                >
+                                    <DataObjectIcon sx={{ width: 24, height: 24, mr: 1, color: iconColor }} />
+                                    <Typography sx={{ fontStyle: 'italic' }}>
+                                        {I18n.t('iconSelect_customStateId')}
+                                    </Typography>
+                                </Box>
+                            ) : (
+                                <Box
+                                    component="li"
+                                    {...props}
+                                >
+                                    <span
+                                        style={{
+                                            display: 'inline-flex',
+                                            width: 24,
+                                            height: 24,
+                                            marginRight: 8,
+                                            color: iconColor,
+                                        }}
+                                        dangerouslySetInnerHTML={{
+                                            __html: atob(
+                                                option.base64.replace(/^data:image\/svg\+xml;base64,/, ''),
+                                            ).replace(/<svg([^>]*)>/, '<svg$1 fill="currentColor">'),
+                                        }}
+                                    />
+                                    <Typography>{option.name}</Typography>
+                                </Box>
+                            )
+                        }
                         renderInput={params => {
                             const selectedIcon = icons.find(opt => opt.name === this.state.iconValue);
                             return (
@@ -153,7 +286,13 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                                         ...params.slotProps,
                                         input: {
                                             ...params.slotProps.input,
-                                            startAdornment: selectedIcon ? (
+                                            startAdornment: isStateId ? (
+                                                <Tooltip title={I18n.t('iconSelect_stateIdValue')}>
+                                                    <DataObjectIcon
+                                                        sx={{ width: 24, height: 24, mr: 1, color: iconColor }}
+                                                    />
+                                                </Tooltip>
+                                            ) : selectedIcon ? (
                                                 <span
                                                     style={{
                                                         display: 'inline-flex',
@@ -172,6 +311,25 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                                                     }}
                                                 />
                                             ) : null,
+                                            endAdornment: isStateId ? (
+                                                <>
+                                                    <InputAdornment position="end">
+                                                        <Tooltip title={I18n.t('iconSelect_selectStateId')}>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() =>
+                                                                    this.setState({ showStateIdDialog: true })
+                                                                }
+                                                            >
+                                                                <MoreHorizIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                    </InputAdornment>
+                                                    {params.slotProps.input.endAdornment}
+                                                </>
+                                            ) : (
+                                                params.slotProps.input.endAdornment
+                                            ),
                                         },
                                     }}
                                     style={{ width: '100%' }}
@@ -197,6 +355,7 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                         disableClearable={false}
                         style={{ width: '100%' }}
                     />
+                    {this.renderStateIdDialog()}
                 </Grid>
             </Grid>
         );

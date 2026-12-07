@@ -8,6 +8,7 @@ import {
     formatHMS,
     formatInSelText,
     getIconEntryValue,
+    withSizeSuffix,
     getInternalDefaults,
     getPayload,
     getPayloadArray,
@@ -405,6 +406,24 @@ describe('lib/const/tools', () => {
         it('appends no suffix without textSize', async () => {
             const i = { true: { value: constItem('lightbulb') }, false: { value: constItem('lightbulb-outline') } };
             expect(await getIconEntryValue(i, false, '')).to.equal(Icons.GetIcon('lightbulb-outline'));
+        });
+        it('a font id of the value itself wins over textSize (on and off)', async () => {
+            const i = { ...icon(), true: { value: constItem('Hallo¬5') }, false: { value: constItem('Welt¬1') } };
+            expect(await getIconEntryValue(i, true, '')).to.equal('Hallo¬5');
+            expect(await getIconEntryValue(i, false, '')).to.equal('Welt¬1');
+        });
+        it('a font id of the value itself stays without textSize', async () => {
+            const i = { true: { value: constItem('Hallo¬5') } };
+            expect(await getIconEntryValue(i, true, '')).to.equal('Hallo¬5');
+        });
+        it('a value with ¬ but no font id at the end still gets the font id of textSize', async () => {
+            const i = { ...icon(), true: { value: constItem('a¬b') } };
+            expect(await getIconEntryValue(i, true, '')).to.equal('a¬b¬3');
+        });
+        it('withSizeSuffix appends the suffix only without a font id of its own', () => {
+            expect(withSizeSuffix('abc', '¬3')).to.equal('abc¬3');
+            expect(withSizeSuffix('abc¬12', '¬3')).to.equal('abc¬12');
+            expect(withSizeSuffix('abc', '')).to.equal('abc');
         });
     });
 
