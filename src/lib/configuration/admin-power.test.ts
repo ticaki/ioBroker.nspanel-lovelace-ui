@@ -9,7 +9,7 @@ import {
     type PowerEntry,
     type PowerSlotConfig,
 } from '../types/adminShareConfig';
-import { buildPowerPage, buildPowerSlotData } from '../pages/pagePower';
+import { buildPowerPage, buildPowerSlotData, powerValueTileMask } from '../pages/pagePower';
 
 /**
  * The scale object the runtime reads for the icon color of a power slot, if any.
@@ -153,6 +153,18 @@ describe('lib/configuration - buildPowerSlotData', () => {
         expect(data.targetUnit).to.equal(undefined);
         expect(data.value.unit.constVal).to.equal(' kWh');
         expect(data.value.decimal.constVal).to.equal(1);
+    });
+});
+
+describe('pages/pagePower - mask of the value tiles (field 70)', () => {
+    it('sets bit N for tile N in the order of the payload', () => {
+        expect(powerValueTileMask([true, false, false, false, false, true])).to.equal(33);
+        expect(powerValueTileMask([false, true, true, false, false, false])).to.equal(6);
+    });
+
+    it('is 0 without a value tile - the payload then stays the one every TFT knows', () => {
+        expect(powerValueTileMask([false, false, false, false, false, false])).to.equal(0);
+        expect(powerValueTileMask([])).to.equal(0);
     });
 });
 

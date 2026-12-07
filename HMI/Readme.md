@@ -2633,6 +2633,11 @@ Example: `entityUpd~Guest Wifi~button~navigate.prev~<~65535~~~button~navigate.ne
     <td colspan="2">speed</td>
     <td>numbers (between -120 and 120)</td>
   </tr>
+  <tr>
+    <td>70</td>
+    <td colspan="2">valueTiles (optional)</td>
+    <td>bit mask of the tiles that show icon and value only, decimal: bit N = item N (1st item 1, 2nd 2, 3rd 4, 4th 8, 5th 16, 6th 32). Missing or empty = 0, every item as before. Read by the TFT built with HMI/tools/power_value_tiles.py (6.3.0 chain): such an item hides its flow line, dot and name and shows the value on the line of the icon; the adapter appends the field only when a bit is set and only for a TFT that reads it</td>
+  </tr>
 </tbody>
 </table>
 

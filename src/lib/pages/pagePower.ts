@@ -18,6 +18,30 @@ import type { ConfigManager } from '../classes/config-manager';
 import type * as ShareConfig from '../types/adminShareConfig';
 import { isIconColorScaleElement } from '../types/adminShareConfig';
 
+/**
+ * From this TFT on cardPower reads the bit mask of the value tiles, field 70 of entityUpd
+ * (HMI/tools/power_value_tiles.py): such a tile hides its flow line, its dot and its name and shows the value on
+ * the line of the icon. Older TFTs ignore the field, the adapter does not send it to them.
+ */
+export const POWER_VALUE_TILE_MASK_MIN_VERSION = '6.3.0';
+
+/**
+ * Bit mask of the value tiles for field 70 of entityUpd: bit N = tile N in the order of the payload
+ * (leftTop 1, leftMiddle 2, leftBottom 4, rightTop 8, rightMiddle 16, rightBottom 32).
+ *
+ * @param valueOnly per tile: shows icon and value only
+ * @returns the mask, 0 = every tile a flow tile
+ */
+export function powerValueTileMask(valueOnly: readonly boolean[]): number {
+    let mask = 0;
+    for (let i = 0; i < valueOnly.length; i++) {
+        if (valueOnly[i]) {
+            mask += 2 ** i;
+        }
+    }
+    return mask;
+}
+
 const PagePowerMessageDefault: pages.PagePowerMessage = {
     event: 'entityUpd',
     headline: 'Power Grid',
@@ -272,6 +296,7 @@ export class PagePower extends Page {
         }
         await super.update();
         const message: Partial<pages.PagePowerMessage> = {};
+        let valueMask = 0;
         const config = this.adapter.config.pagePowerdata[this.index];
         if (this.items && config != null) {
             const items = this.items;
@@ -294,8 +319,36 @@ export class PagePower extends Page {
             message.rightTop = (await this.getElementUpdate(data.rightTop, 3)) as pages.PagePowerMessageItem;
             message.rightMiddle = (await this.getElementUpdate(data.rightMiddle, 4)) as pages.PagePowerMessageItem;
             message.rightBottom = (await this.getElementUpdate(data.rightBottom, 5)) as pages.PagePowerMessageItem;
+            if (this.sendsValueTileMask()) {
+                const slots = [
+                    data.leftTop,
+                    data.leftMiddle,
+                    data.leftBottom,
+                    data.rightTop,
+                    data.rightMiddle,
+                    data.rightBottom,
+                ];
+                valueMask = powerValueTileMask(await Promise.all(slots.map(slot => this.isValueTile(slot))));
+            }
         }
-        this.sendToPanel(this.getMessage(message), false);
+        this.sendToPanel(this.getMessage(message, valueMask), false);
+    }
+
+    /**
+     * Whether the panel reads the bit mask of the value tiles (field 70): the web panel always, a TFT from
+     * {@link POWER_VALUE_TILE_MASK_MIN_VERSION} on.
+     */
+    private sendsValueTileMask(): boolean {
+        return this.basePanel.isVirtual || this.basePanel.meetsVersion(POWER_VALUE_TILE_MASK_MIN_VERSION);
+    }
+
+    /**
+     * Whether a tile shows icon and value only.
+     *
+     * @param item the data items of the tile
+     */
+    private async isValueTile(item: pages.cardPowerDataItems['data']['leftBottom']): Promise<boolean> {
+        return !!(item?.valueOnly && (await item.valueOnly.getBoolean()));
     }
 
     private async getElementSum(item: pages.cardPowerDataItems['data']['leftBottom'], num: number): Promise<number> {
@@ -324,6 +377,7 @@ export class PagePower extends Page {
         if (value === null) {
             return undefined;
         }
+        const valueOnly = await this.isValueTile(item);
 
         message.icon = (await getIconEntryValue(item.icon, value >= 0, '')) ?? undefined;
         message.iconColor = (await getIconEntryColor(item.icon, value, Color.White)) ?? undefined;
@@ -348,14 +402,32 @@ export class PagePower extends Page {
             // no automatic step: the raw value with its decimals and the unit as it was typed (kWh, %, m³ ...)
             message.value = (await getValueEntryString(item.value)) ?? '';
         }
+        if (valueOnly && this.sendsValueTileMask() && this.portraitValueTile()) {
+            // the value text of a value tile is 80 px wide in portrait: number and unit in two lines (CR LF, the
+            // HMI breaks a text only at CR LF; `isbr` would break inside a word)
+            message.value = message.value.replace(/ (?=[^ ]*$)/, '\r\n');
+        }
 
         return message;
     }
 
-    private getMessage(message: Partial<pages.PagePowerMessage>): string {
+    /** portrait models draw the value of a value tile in the narrow column of the icon (us-p, web-p) */
+    private portraitValueTile(): boolean {
+        const model = this.basePanel.info.nspanel.model;
+        return model === 'us-p' || model === 'web-p';
+    }
+
+    /**
+     * The entityUpd payload; the mask of the value tiles (field 70) is appended only when a bit is set, so the
+     * payload of a page without value tiles stays the one every TFT knows.
+     *
+     * @param message the message
+     * @param valueMask bit mask of the value tiles ({@link powerValueTileMask}), 0 = not appended
+     */
+    private getMessage(message: Partial<pages.PagePowerMessage>, valueMask: number = 0): string {
         let result: pages.PagePowerMessage = PagePowerMessageDefault;
         result = deepAssign(result, message) as pages.PagePowerMessage;
-        return getPayload(
+        const payload = getPayload(
             getPayloadRemoveTilde('entityUpd', this.shortHeadline(result.headline)),
             result.navigation,
             getPayloadRemoveTilde(
@@ -383,6 +455,7 @@ export class PagePower extends Page {
                 this.getMessageItem(result.rightBottom),
             ),
         );
+        return valueMask > 0 ? getPayload(payload, String(valueMask)) : payload;
     }
 
     private getMessageItem(i: pages.PagePowerMessageItem | undefined): string {
