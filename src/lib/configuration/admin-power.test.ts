@@ -82,6 +82,45 @@ describe('lib/configuration - buildPowerSlotData', () => {
         expect(data.icon.scale.constVal.val_max).to.equal(10_000);
         expect(data.icon.scale.constVal.val_best).to.equal(0);
     });
+
+    it('hands the full scale of the color dialog to the runtime and keeps both colors as its ends', () => {
+        // modes mixed / hue / cie interpolate between the color of the negative and the positive value
+        const scale: PowerSlotConfig['scale'] = {
+            val_min: -500,
+            val_max: 5000,
+            val_best: 0,
+            mode: 'mixed',
+            log10: 'max',
+        };
+        const data = buildPowerSlotData({ iconColor: '#00ff00', falseColor: '#ff0000', scale });
+
+        expect(data.icon.scale.constVal).to.deep.equal(scale);
+        expect(data.icon.true.color.constVal).to.equal('#00ff00');
+        expect(data.icon.false.color.constVal).to.equal('#ff0000');
+    });
+
+    it('prefers the full scale over the three bounds of a page saved before', () => {
+        const data = buildPowerSlotData({
+            useColorScale: true,
+            minColorScale: 0,
+            maxColorScale: 10_000,
+            bestColorScale: 0,
+            scale: { val_min: 1, val_max: 2, mode: 'hue' },
+        });
+
+        expect(data.icon.scale.constVal).to.deep.equal({ val_min: 1, val_max: 2, mode: 'hue' });
+    });
+
+    it('shows the second icon while the value is negative', () => {
+        const data = buildPowerSlotData({ icon: 'battery-charging', falseIcon: 'battery-minus' });
+
+        expect(data.icon.true.value.constVal).to.equal('battery-charging');
+        expect(data.icon.false.value.constVal).to.equal('battery-minus');
+    });
+
+    it('builds no entry for the negative value without a second icon or color', () => {
+        expect(buildPowerSlotData({ icon: 'flash', iconColor: '#ffffff' }).icon.false).to.equal(undefined);
+    });
 });
 
 describe('lib/types/adminShareConfig - migration of the table "Page Power"', () => {

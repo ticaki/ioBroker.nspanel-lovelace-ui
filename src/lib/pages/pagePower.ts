@@ -16,6 +16,7 @@ import type * as pages from '../types/pages';
 import type { IncomingEvent, nsPanelState } from '../types/types';
 import type { ConfigManager } from '../classes/config-manager';
 import type * as ShareConfig from '../types/adminShareConfig';
+import { isIconColorScaleElement } from '../types/adminShareConfig';
 
 const PagePowerMessageDefault: pages.PagePowerMessage = {
     event: 'entityUpd',
@@ -441,8 +442,14 @@ function mapPowerTargetUnit(unit: string | undefined): number | undefined {
 export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined): any {
     const s = slot ?? {};
     const stateId = (s.state || '').trim();
-    const useColorScale = !!s.useColorScale;
-    const iconColor = useColorScale ? '' : s.iconColor || '';
+    // the full scale of the color dialog wins; the three bounds are how pages saved before store their scale
+    const fullScale = isIconColorScaleElement(s.scale) ? s.scale : undefined;
+    const useColorScale = fullScale !== undefined || !!s.useColorScale;
+    // the classic scale draws red-yellow-green and ignores the static color; the full scale needs both colors
+    // as its ends (modes mixed / hue / cie), so they are handed through
+    const iconColor = fullScale ? s.iconColor || '' : useColorScale ? '' : s.iconColor || '';
+    const falseIcon = s.falseIcon || '';
+    const falseColor = s.falseColor || '';
     const unitSuffix = s.valueUnit ? ` ${s.valueUnit}` : '';
 
     const icon: any = {
@@ -450,9 +457,18 @@ export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined
             value: { type: 'const', constVal: s.icon || '' },
             color: { type: 'const', constVal: iconColor },
         },
-        false: undefined,
+        // icon / color of a negative value (the runtime asks for value >= 0); missing parts fall back to `true`
+        false:
+            falseIcon || falseColor
+                ? {
+                      value: { type: 'const', constVal: falseIcon },
+                      color: { type: 'const', constVal: falseColor },
+                  }
+                : undefined,
     };
-    if (useColorScale) {
+    if (fullScale) {
+        icon.scale = { type: 'const', constVal: { ...fullScale } };
+    } else if (useColorScale) {
         icon.scale = {
             type: 'const',
             constVal: {
@@ -546,10 +562,12 @@ export function buildPowerPage(
         synth[`power${i}_valueDecimal`] = cur.valueDecimal ?? 0;
         synth[`power${i}_valueUnit`] = cur.valueUnit || 'W';
         synth[`power${i}_entityHeadline`] = cur.entityHeadline || '';
-        synth[`_power${i}_useColorScale`] = !!cur.useColorScale;
-        synth[`power${i}_minColorScale`] = cur.minColorScale ?? 0;
-        synth[`power${i}_maxColorScale`] = cur.maxColorScale ?? 10_000;
-        synth[`power${i}_bestColorScale`] = cur.bestColorScale ?? 0;
+        // the flat record knows only the classic scale: mirror the bounds of the full scale into it
+        const fullScale = isIconColorScaleElement(cur.scale) ? cur.scale : undefined;
+        synth[`_power${i}_useColorScale`] = fullScale !== undefined || !!cur.useColorScale;
+        synth[`power${i}_minColorScale`] = fullScale?.val_min ?? cur.minColorScale ?? 0;
+        synth[`power${i}_maxColorScale`] = fullScale?.val_max ?? cur.maxColorScale ?? 10_000;
+        synth[`power${i}_bestColorScale`] = fullScale?.val_best ?? cur.bestColorScale ?? 0;
         synth[`power${i}_minSpeedScale`] = cur.minSpeedScale ?? 0;
         synth[`power${i}_maxSpeedScale`] = cur.maxSpeedScale ?? 10_000;
         synth[`power${i}_reverse`] = !!cur.reverse;

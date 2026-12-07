@@ -57,11 +57,11 @@ Im Dialog *Leistungs-Slot bearbeiten*:
 |---|---|
 | **Anzeigename** | Die Beschriftung über der Flussanzeige, zum Beispiel der Name des Verbrauchers. Bleibt sie leer, steht am Panel **kein** Text; die Fläche im Editor zeigt dann ersatzweise „Leistung" mit ihrer Nummer. |
 | **Icon** | Das Symbol des Flusses, aus der Symbolliste. Die Suche schlägt Varianten vor. |
+| **Icon bei negativem Wert** | Ein zweites Symbol, das erscheint, sobald der Messwert negativ ist — etwa *Batterie lädt* gegen *Batterie entlädt*. Leer = dasselbe Symbol. |
 | **Datenpunkt für Leistung** | Der Messwert. Die Auswahl zeigt nur Datenpunkte vom Typ Zahl. **Ohne ihn bleibt die Fläche am Panel leer** — gewarnt wird nicht. |
 | **Nachkommastellen** | 0, 1 oder 2. |
 | **Einheit** | Die Einheit, in der der Wert **im Datenpunkt** steht: W, kW oder MW. Der Adapter rechnet selbst auf die passende Stufe hoch oder herunter. |
-| **Iconfarbe** | Eine feste Farbe für das Symbol. Gesperrt, sobald die Farbskala aktiv ist — der Hilfstext sagt das: *Deaktiviert, wenn Farbskala aktiv ist*. |
-| **Farbe vom Wert abhängig** | Schaltet die Farbskala ein, siehe [Abschnitt 4](#4-farbe-nach-wert-die-farbskala). |
+| **Farbeinstellungen** | Öffnet den Farbdialog der Seitenelemente: Farbe für positive und negative Werte und die Farbskala, siehe [Abschnitt 4](#4-farbe-nach-wert-die-farbskala). Darunter steht, was gerade gilt. |
 
 Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
 
@@ -77,35 +77,36 @@ Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
 
 <img alt="Farbskala: die Felder erscheinen erst mit dem Haken" src="../Pictures/pagePower/poweradmin-03-farbskala.png" width="100%"/>
 
-Mit **Farbe vom Wert abhängig** färbt sich das Symbol je nach Leistung ein. Dann erscheint der Abschnitt **Farbskala** mit drei Feldern:
+Der Knopf **Farbeinstellungen** öffnet denselben Farbdialog, den auch die Seitenelemente der anderen Karten benutzen — mit allen Möglichkeiten eines Seitenelements. Darunter zeigt der Slot-Dialog, was gerade gilt: die beiden Farben und, wenn eingeschaltet, die Skala mit Modus und Grenzen.
 
 | Feld | Wirkung |
 |---|---|
-| **minimale Leistung für Farbe** | Der untere Rand der Skala. Vorgabe 0. |
-| **maximale Leistung für Farbe** | Der obere Rand. Vorgabe 10000. |
-| **beste Leistung für Farbe** | Der Wert, der als „gut" gilt. Vorgabe 0. |
+| **Farbe Max** | Die Farbe des Symbols bei **positivem** Messwert — und mit Skala die Farbe am **oberen** Ende. |
+| **Farbe Min** | Die Farbe bei **negativem** Messwert — und mit Skala die Farbe am **unteren** Ende. Leer = wie *Farbe Max*. |
+| **Farbeinstellungen aktivieren** | Schaltet die Farbskala ein. Ohne Skala gelten nur die beiden festen Farben; der Umschaltpunkt ist die Null. |
+| **Min-Wert** / **Max-Wert** | Die Ränder der Skala, im Rohwert des Datenpunkts. |
+| **Bester Wert** | Der Wert, der als „gut" gilt. Leer = kein Bestwert. |
+| **Farbe Best** | Eine eigene Farbe für den besten Wert (nur in den Modi *Gemischt*, *Farbton* und *CIE*). |
+| **Farbmodus** | *Gemischt* (RGB), *Farbton* (HSV) und *CIE* laufen von *Farbe Min* nach *Farbe Max*. *Tri-Gradient* ist der feste Verlauf Rot–Gelb–Grün, *Quad-Gradient* Rot–Gelb–Grün–Blau — beide ignorieren die eigenen Farben; die *verankerten* Varianten legen Gelb bzw. Grün auf den besten Wert. |
+| **Logarithmische Skalierung** | Linear, oder log10 zum Min- bzw. Max-Ende — für Werte mit großer Spanne. |
 
-Gerechnet wird mit einem festen Verlauf **von Rot über Gelb nach Grün**. Die Farben sind nicht einstellbar — die Themenfarben des Panels und die Iconfarbe wirken hier nicht. Die Zuordnung ist:
+Seiten, die vor dieser Version angelegt wurden, zeigen ihre bisherige Skala im Dialog als *Tri-Gradient* mit den drei bekannten Grenzen. Am Panel ändert sich nichts, bis man etwas umstellt.
 
-- **beste Leistung** bekommt **Grün**,
-- **minimale** und **maximale Leistung** bekommen **beide Rot**,
-- dazwischen läuft der Verlauf über Gelb.
+Die drei üblichen Einstellungen im Modus *Tri-Gradient* (Grün auf dem besten Wert, Rot an beiden Rändern):
 
-Daraus ergeben sich die üblichen drei Einstellungen:
+- **Beispiel 1 — 0 W grün, 100 W rot:** Min-Wert `0`, Max-Wert `100`, bester Wert `0`.
+- **Beispiel 2 — 0 W rot, 100 W grün:** Min-Wert `0`, Max-Wert `100`, bester Wert `100`.
+- **Beispiel 3 — −50 W rot, 0 W grün, 100 W rot:** Min-Wert `-50`, Max-Wert `100`, bester Wert `0`.
 
-- **Beispiel 1 — 0 W grün, 100 W rot:** minimale Leistung `0`, maximale Leistung `100`, beste Leistung `0`.
-- **Beispiel 2 — 0 W rot, 100 W grün:** minimale Leistung `0`, maximale Leistung `100`, beste Leistung `100`.
-- **Beispiel 3 — −50 W rot, 0 W grün, 100 W rot:** minimale Leistung `-50`, maximale Leistung `100`, beste Leistung `0`.
-
-> **Die drei Grenzen gelten für den Rohwert des Datenpunkts**, nicht für die angezeigte Stufe. Bei einem Datenpunkt in Watt ist `10000` also 10 kW.
+> **Die Grenzen gelten für den Rohwert des Datenpunkts**, nicht für die angezeigte Stufe. Bei einem Datenpunkt in Watt ist `10000` also 10 kW.
 
 > **Ein Messwert außerhalb der Spanne erweitert sie stillschweigend.** Liegt der Wert unter dem Minimum oder über dem Maximum, rechnet der Adapter mit dem Messwert als neuem Rand — die Farbe läuft also nicht in Rot „an", sondern der Verlauf wird gedehnt.
 
-> Die Felder nehmen **jede** Zahl an. Liegt das Maximum unter dem Minimum, tauscht der Adapter die beiden Grenzen und **dreht den Verlauf um** — dann bekommt die *beste Leistung* Rot. Ein leeres Feld ergibt keinen gültigen Wert.
+> Die Felder nehmen **jede** Zahl an. Liegt der Max-Wert unter dem Min-Wert, tauscht der Adapter die beiden Grenzen und **dreht den Verlauf um** — dann bekommt der *beste Wert* Rot.
 
-> Die zuvor gesetzte **Iconfarbe bleibt gespeichert**, auch wenn die Skala aktiv ist und das Feld gesperrt erscheint. Schaltet man die Skala später ab, ist die alte Farbe wieder da. Ist **keine** Iconfarbe gesetzt und die Skala aus, zeichnet das Panel das Symbol **weiß**.
+> **Die beiden Farben bleiben gespeichert**, auch wenn ein Gradient-Modus sie ignoriert. Schaltet man die Skala später ab oder wechselt den Modus, sind sie wieder da. Ist **keine** *Farbe Max* gesetzt und die Skala aus, zeichnet das Panel das Symbol **weiß**.
 
-> **Nachkontrolle bei Seiten aus der alten Tabelle:** Dort wurde die statische Iconfarbe nur übernommen, wenn der Haken für die Farbskala ausdrücklich auf „aus" stand. Zeilen, deren Haken nie angefasst wurde, kommen **ohne** Iconfarbe an und das Symbol ist weiß. Die Farbskala selbst gilt nur als übernommen, wenn der Haken gesetzt **und** alle drei Grenzen Zahlen waren. Nach einer [Migration](Migration) also die sechs Flächen einmal durchsehen.
+> **Nachkontrolle bei Seiten aus der alten Tabelle:** Dort wurde die feste Farbe nur übernommen, wenn der Haken für die Farbskala ausdrücklich auf „aus" stand. Zeilen, deren Haken nie angefasst wurde, kommen **ohne** Farbe an und das Symbol ist weiß. Die Farbskala selbst gilt nur als übernommen, wenn der Haken gesetzt **und** alle drei Grenzen Zahlen waren. Nach einer [Migration](Migration) also die sechs Flächen einmal durchsehen.
 
 ## 5. Geschwindigkeit und Flussrichtung
 
@@ -171,13 +172,12 @@ Soll eine Seite, die heute noch aus einem Skript kommt, hier verwaltet werden, f
 
 - **Die Einheit beschreibt den Datenpunkt, nicht die Anzeige.** **kW** bei einem Watt-Datenpunkt liefert Werte um den Faktor 1000 zu hoch. Die Stufe der Anzeige wählt der Adapter selbst.
 - **`common.unit` am Datenpunkt wird im Betrieb ignoriert.** Es zählt allein die Auswahl im Dialog; die Einheit des Objekts floss nur einmalig bei der [Migration](Migration) ein.
-- **Der Farbverlauf ist Rot–Gelb–Grün und nicht einstellbar.** Grün sitzt auf der *besten Leistung*, Rot auf **beiden** Rändern. Wer nur einen Anstieg von Rot nach Grün will, setzt die *beste Leistung* auf das Maximum (Beispiel 2).
-- **Beste und maximale Leistung auf demselben Wert sind erlaubt, aber heikel.** Trifft der Messwert diesen Wert genau, rechnet der Adapter mit einer Division durch null und die Farbe ist für diesen Takt unbestimmt. Ein kleiner Abstand zwischen den beiden Feldern vermeidet das.
+- **Tri- und Quad-Gradient ignorieren die eigenen Farben.** Grün sitzt auf dem *besten Wert*, Rot auf **beiden** Rändern. Wer eigene Farben will, nimmt *Gemischt*, *Farbton* oder *CIE*; wer nur einen Anstieg von Rot nach Grün will, setzt den *besten Wert* auf das Maximum (Beispiel 2).
+- **Bester Wert und Max-Wert auf demselben Wert sind erlaubt, aber heikel.** Trifft der Messwert diesen Wert genau, rechnet der Adapter mit einer Division durch null und die Farbe ist für diesen Takt unbestimmt. Ein kleiner Abstand zwischen den beiden Feldern vermeidet das.
 - **Alle Grenzen für Farbe und Geschwindigkeit gelten für den Rohwert** des Datenpunkts, nicht für die Einheit, die das Panel zeigt.
 - **Zwei positive Grenzen sind eine Totzone.** Steht die *minimale Leistung* über 0, steht der Punkt bei jedem Betrag darunter still — gewollt für Flüsse, die nur ab einer Mindestleistung angezeigt werden sollen.
-- **Ohne Iconfarbe und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken *Farbe vom Wert abhängig* dort nie angefasst wurde.
+- **Ohne *Farbe Max* und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken für die Farbskala dort nie angefasst wurde.
 - **Ein Messwert außerhalb der Farbskala dehnt sie**, statt am Rand stehen zu bleiben — die Farben verschieben sich dann für alle anderen Werte mit.
-- **„maximale Leistung" steht zweimal im Dialog** — einmal für die Farbe, einmal für die Geschwindigkeit. Nur die Abschnittsüberschrift unterscheidet sie.
 - **Die Hauswerte kürzen nicht und rechnen nicht um.** Ein zu langer Wert läuft dort über, und eine falsche Einheit fällt nicht auf, weil niemand sie prüft.
 - **Die Einheit der Hauswerte darf kein Leerzeichen enthalten.** Panel und Web-Panel trennen Zahl und Einheit am Leerzeichen — aus `kW h` würde am Panel `kW`. Der Dialog entfernt Leerzeichen deshalb beim Tippen. Auf dem Hochkant-Panel (us-p) ist das Einheitenfeld nur 35 Pixel breit; `kWh` bricht dort auf zwei Zeilen um.
 - **Haken für die interne Summe ohne Auswahl summiert alle sechs Flächen.**

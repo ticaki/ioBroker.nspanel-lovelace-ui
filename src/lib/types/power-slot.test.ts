@@ -22,6 +22,16 @@ describe('lib/types - emptyPowerSlot', () => {
         expect(slot.valueUnit).to.equal('W');
     });
 
+    it('starts with the flow not reversed and without a second icon or color', () => {
+        const slot = emptyPowerSlot();
+
+        expect(slot.reverse).to.equal(false);
+        expect(slot.falseIcon).to.equal('');
+        expect(slot.falseColor).to.equal('');
+        // the full scale of the color dialog is only stored once it was configured
+        expect(slot.scale).to.equal(undefined);
+    });
+
     it('returns a fresh object on every call', () => {
         expect(emptyPowerSlot()).to.not.equal(emptyPowerSlot());
     });

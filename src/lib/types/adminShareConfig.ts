@@ -2183,6 +2183,19 @@ export type PowerSlotConfig = {
     maxSpeedScale?: number;
     /** Reverse the speed/flow direction (negate=true at runtime) */
     reverse?: boolean;
+    /** Icon while the value is negative (flow away from the house); empty = `icon` */
+    falseIcon?: string;
+    /**
+     * Color while the value is negative - and, with a color scale in the modes mixed / hue / cie, the color of its
+     * lower end. `iconColor` is the color of a positive value and of the upper end.
+     */
+    falseColor?: string;
+    /**
+     * Color scale with every option of a page item (mode, log10, best color). Takes precedence over
+     * `useColorScale` / `minColorScale` / `maxColorScale` / `bestColorScale` - those stay for pages saved before
+     * and for the migration of the table "Page Power"; the editor mirrors val_min / val_max / val_best into them.
+     */
+    scale?: IconColorElement;
 };
 
 /** Configuration for the home-top value (the one drawn above the central 'home' icon) */
@@ -2254,6 +2267,9 @@ export function emptyPowerSlot(): PowerSlotConfig {
         bestColorScale: 0,
         minSpeedScale: 0,
         maxSpeedScale: 10_000,
+        reverse: false,
+        falseIcon: '',
+        falseColor: '',
     };
 }
 
