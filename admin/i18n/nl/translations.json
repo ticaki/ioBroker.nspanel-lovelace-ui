@@ -1562,6 +1562,7 @@
     "power_slot_empty": "(leeg - klik om te configureren)",
     "power_speed": "Snelheidsschaal",
     "power_unit": "Eenheid",
+    "power_unit_free_hint": "Vrije tekst, bijv. kWh; zonder spaties, geen omrekening",
     "power_useColorScale": "Kleur afhankelijk van de waarde",
     "press": "drukken",
     "pwdHidden": "verborgen wifi -wachtwoord",

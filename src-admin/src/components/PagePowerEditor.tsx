@@ -154,6 +154,30 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
         ));
     }
 
+    /**
+     * Unit of a house value as free text (e.g. kWh, %): the house values append the unit unchanged, so any
+     * text is allowed. Spaces are removed while typing - the panel and the web panel split number and unit
+     * at the space, a unit with a space would lose its tail.
+     *
+     * @param value stored unit
+     * @param onChange stores the new unit
+     */
+    private renderFreeUnitField(value: string | undefined, onChange: (unit: string) => void): React.JSX.Element {
+        return (
+            <TextField
+                variant="standard"
+                fullWidth
+                type="text"
+                autoComplete="off"
+                label={this.getText('power_unit')}
+                value={value ?? ''}
+                onChange={e => onChange(e.target.value.replace(/\s+/g, ''))}
+                helperText={this.getText('power_unit_free_hint')}
+                slotProps={{ inputLabel: { shrink: true } }}
+            />
+        );
+    }
+
     private updateEntry(patch: Partial<PowerEntry>): void {
         this.props.onEntryChange({ ...this.props.entry, ...patch });
     }
@@ -649,18 +673,7 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                                     <MenuItem value={2}>2</MenuItem>
                                 </Select>
                             </FormControl>
-                            <FormControl
-                                variant="standard"
-                                fullWidth
-                            >
-                                <InputLabel>{this.getText('power_unit')}</InputLabel>
-                                <Select
-                                    value={data.valueUnit ?? 'W'}
-                                    onChange={e => this.updateHomeTop({ valueUnit: e.target.value })}
-                                >
-                                    {this.renderUnitOptions(data.valueUnit)}
-                                </Select>
-                            </FormControl>
+                            {this.renderFreeUnitField(data.valueUnit, valueUnit => this.updateHomeTop({ valueUnit }))}
                         </Box>
                     </Box>
                 </DialogContent>
@@ -757,18 +770,23 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                                 <MenuItem value={2}>2</MenuItem>
                             </Select>
                         </FormControl>
-                        <FormControl
-                            variant="standard"
-                            fullWidth
-                        >
-                            <InputLabel>{this.getText('power_unit')}</InputLabel>
-                            <Select
-                                value={data.valueUnit ?? 'W'}
-                                onChange={e => this.updateHomeBot({ valueUnit: e.target.value })}
+                        {data.selInternalCalculation ? (
+                            // the internal sum adds bare power values - its unit stays W, kW or MW
+                            <FormControl
+                                variant="standard"
+                                fullWidth
                             >
-                                {this.renderUnitOptions(data.valueUnit)}
-                            </Select>
-                        </FormControl>
+                                <InputLabel>{this.getText('power_unit')}</InputLabel>
+                                <Select
+                                    value={data.valueUnit ?? 'W'}
+                                    onChange={e => this.updateHomeBot({ valueUnit: e.target.value })}
+                                >
+                                    {this.renderUnitOptions(data.valueUnit)}
+                                </Select>
+                            </FormControl>
+                        ) : (
+                            this.renderFreeUnitField(data.valueUnit, valueUnit => this.updateHomeBot({ valueUnit }))
+                        )}
                     </Box>
                 </DialogContent>
                 <DialogActions>

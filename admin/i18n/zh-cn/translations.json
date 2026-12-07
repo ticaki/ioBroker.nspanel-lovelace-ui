@@ -1562,6 +1562,7 @@
     "power_slot_empty": "（空位——点击配置）",
     "power_speed": "速度范围",
     "power_unit": "单位",
+    "power_unit_free_hint": "自由文本，例如 kWh；不含空格，不做换算",
     "power_useColorScale": "颜色随数值变化",
     "press": "按",
     "pwdHidden": "隐藏的WiFi密码",

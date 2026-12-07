@@ -1562,6 +1562,7 @@
     "power_slot_empty": "(leer - zum Konfigurieren klicken)",
     "power_speed": "Geschwindigkeitsskala",
     "power_unit": "Einheit",
+    "power_unit_free_hint": "Freitext, z. B. kWh; ohne Leerzeichen, keine Umrechnung",
     "power_useColorScale": "Farbe vom Wert abhängig",
     "press": "drücken",
     "pwdHidden": "WLAN Passwort verstecken",

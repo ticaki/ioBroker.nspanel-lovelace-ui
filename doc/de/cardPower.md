@@ -129,6 +129,8 @@ Dabei ist das Vorzeichen eine **Richtung auf dem Bildschirm**, kein Fluss zum Ha
 
 Über und unter dem Haussymbol steht je ein Wert, eingerichtet über die Flächen **Haus oben** und **Haus unten**. Beide Dialoge kennen nur **Datenpunkt für Leistung Haus oben** bzw. **Haus unten**, **Nachkommastellen** und **Einheit** — kein Symbol, keinen Namen, keine Farbe, keine Animation.
 
+Die **Einheit** ist hier ein freies Textfeld: `W`, `kWh`, `%`, `€` — was im Datenpunkt steht, wird unverändert angehängt. Einzige Ausnahme ist **Haus unten** mit eingeschalteter [interner Summe](#7-die-interne-summe): dort bleibt die Auswahl W, kW oder MW, weil die Summe nackte Leistungswerte addiert.
+
 Üblich: oben der aktuelle Verbrauch des Hauses, unten die Bilanz oder die Einspeisung.
 
 > ⚠️ **Die Hauswerte rechnen nicht um und kürzen nicht.** Anders als die sechs Flächen bekommen sie keine automatische Einheitenstufe und keine Platzprüfung: Der Adapter formatiert den Rohwert mit den eingestellten Nachkommastellen und hängt die gewählte Einheit unverändert an. Die Einheit muss hier also zu dem passen, was im Datenpunkt steht — aus 1234,5 W wird hier **nicht** 1.2 kW, sondern `1234,5 W`.
@@ -177,6 +179,7 @@ Soll eine Seite, die heute noch aus einem Skript kommt, hier verwaltet werden, f
 - **Ein Messwert außerhalb der Farbskala dehnt sie**, statt am Rand stehen zu bleiben — die Farben verschieben sich dann für alle anderen Werte mit.
 - **„maximale Leistung" steht zweimal im Dialog** — einmal für die Farbe, einmal für die Geschwindigkeit. Nur die Abschnittsüberschrift unterscheidet sie.
 - **Die Hauswerte kürzen nicht und rechnen nicht um.** Ein zu langer Wert läuft dort über, und eine falsche Einheit fällt nicht auf, weil niemand sie prüft.
+- **Die Einheit der Hauswerte darf kein Leerzeichen enthalten.** Panel und Web-Panel trennen Zahl und Einheit am Leerzeichen — aus `kW h` würde am Panel `kW`. Der Dialog entfernt Leerzeichen deshalb beim Tippen. Auf dem Hochkant-Panel (us-p) ist das Einheitenfeld nur 35 Pixel breit; `kWh` bricht dort auf zwei Zeilen um.
 - **Haken für die interne Summe ohne Auswahl summiert alle sechs Flächen.**
 - **Die interne Summe addiert nackte Zahlen** — gemischte Einheiten und *Flussrichtung umkehren* bleiben dabei unberücksichtigt.
 - **Ohne Datenpunkt bleibt eine Fläche am Panel leer**, ohne Hinweis im Admin.

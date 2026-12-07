@@ -129,6 +129,8 @@ The sign is a **direction on the screen**, not a flow towards the house: a posit
 
 Above and below the house icon sits one value each, configured through the tiles **Home top** and **Home bottom**. Both dialogs only know **Data point for Power Home top** or **Home bottom**, **Decimal places** and **Unit** — no icon, no name, no colour, no animation.
 
+The **Unit** is a free text field here: `W`, `kWh`, `%`, `€` — whatever the state holds is appended unchanged. The only exception is **Home bottom** with the [internal sum](#7-the-internal-sum) switched on: there the choice stays W, kW or MW, because the sum adds bare power values.
+
 Common practice: at the top the current consumption of the house, at the bottom the balance or the feed-in.
 
 > ⚠️ **The house values neither convert nor shorten.** Unlike the six tiles they get no automatic unit step and no space check: the adapter formats the raw value with the configured decimal places and appends the chosen unit unchanged. So the unit has to match what is in the state here — 1234.5 W does **not** become 1.2 kW here but `1234,5 W`.
@@ -177,6 +179,7 @@ If a page that still comes from a script is to be managed here, the way leads th
 - **A measurement outside the colour scale stretches it** instead of sticking at the end — the colours then shift for all other values too.
 - **"Maximum power" appears twice in the dialog** — once for the colour, once for the speed. Only the section heading tells them apart.
 - **The house values neither shorten nor convert.** A value that is too long overflows there, and a wrong unit goes unnoticed because nobody checks it.
+- **The unit of the house values must not contain a space.** Panel and web panel split number and unit at the space — `kW h` would show as `kW` on the panel. The dialog therefore removes spaces while typing. On the portrait panel (us-p) the unit field is only 35 pixels wide; `kWh` wraps onto two lines there.
 - **The internal sum checkbox without a selection sums all six tiles.**
 - **The internal sum adds bare numbers** — mixed units and *Reverse flow direction* are not taken into account.
 - **Without a state a tile stays empty on the panel**, without a hint in the admin.

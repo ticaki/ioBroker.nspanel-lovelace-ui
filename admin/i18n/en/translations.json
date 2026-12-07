@@ -1562,6 +1562,7 @@
     "power_slot_empty": "(empty - click to configure)",
     "power_speed": "Speed scale",
     "power_unit": "Unit",
+    "power_unit_free_hint": "Free text, e.g. kWh; no spaces, no conversion",
     "power_useColorScale": "Color depends on value",
     "press": "press",
     "pwdHidden": "hidden wifi password",
