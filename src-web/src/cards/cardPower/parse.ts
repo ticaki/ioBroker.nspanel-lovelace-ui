@@ -8,6 +8,12 @@ export const POWER_ITEM_FIELDS = 7;
 export const POWER_SLOTS = 6;
 /** the HMI limits the speed to this range (HMI/Readme.md) */
 export const MAX_SPEED = 120;
+/**
+ * index (in the fields after the navigation) of the optional bit mask of the value tiles - field 70 of the
+ * payload, behind the speed of the sixth item: bit N = item N shows icon and value only (no line, no dot, no name).
+ * Missing = 0, every item a flow item (older adapters, the script NSPanelTs)
+ */
+export const VALUE_MASK_INDEX = 2 * POWER_ITEM_FIELDS + 6 * POWER_ITEM_FIELDS;
 
 /** position of a slot around the house, in the order of the payload */
 export type PowerSlotPosition = 'leftTop' | 'leftMiddle' | 'leftBottom' | 'rightTop' | 'rightMiddle' | 'rightBottom';
@@ -38,6 +44,11 @@ export interface PowerSlot {
     speed: number;
     /** nothing to draw (adapter sends an item without data, readme uses `delete`) */
     empty: boolean;
+    /**
+     * icon and value only (bit of the item in the mask, field 70): no flow line, no dot, no name - the value sits
+     * on the line of the icon, where the flow line is otherwise (a value such as the daily energy)
+     */
+    valueOnly: boolean;
 }
 
 export interface PowerHome {
@@ -59,7 +70,7 @@ export interface CardPowerModel {
 }
 
 export function emptySlot(position: PowerSlotPosition): PowerSlot {
-    return { position, icon: '', iconColor: 65535, name: '', value: '', speed: 0, empty: true };
+    return { position, icon: '', iconColor: 65535, name: '', value: '', speed: 0, empty: true, valueOnly: false };
 }
 
 export function initial(): CardPowerModel {
@@ -77,7 +88,12 @@ export function clampSpeed(raw: string | undefined): number {
     return Math.max(-MAX_SPEED, Math.min(MAX_SPEED, n));
 }
 
-function parseSlot(fields: readonly string[], offset: number, position: PowerSlotPosition): PowerSlot {
+function parseSlot(
+    fields: readonly string[],
+    offset: number,
+    position: PowerSlotPosition,
+    valueOnly: boolean,
+): PowerSlot {
     const type = field(fields, offset);
     const icon = field(fields, offset + 2);
     const name = field(fields, offset + 4);
@@ -88,14 +104,25 @@ function parseSlot(fields: readonly string[], offset: number, position: PowerSlo
         iconColor: toNumber(fields[offset + 3], 65535),
         name,
         value,
-        speed: clampSpeed(fields[offset + 6]),
+        speed: valueOnly ? 0 : clampSpeed(fields[offset + 6]),
         empty: type === 'delete' || (icon === '' && name === '' && value === ''),
+        valueOnly,
     };
 }
 
 /**
- * `entityUpd~title~[nav left]~[nav right]~[home: ~~icon~color~name~valueBottom~]~[~~~~~valueTop~]~[6 items of 7 fields]`
- * (see `getMessage` in `src/lib/pages/pagePower.ts`)
+ * The bit mask of the value tiles: field 70 of the payload, missing or not a number = 0.
+ *
+ * @param rest the fields after the navigation
+ */
+export function parseValueTileMask(rest: readonly string[]): number {
+    const mask = toNumber(rest[VALUE_MASK_INDEX], 0);
+    return Number.isInteger(mask) && mask > 0 ? mask : 0;
+}
+
+/**
+ * `entityUpd~title~[nav left]~[nav right]~[home: ~~icon~color~name~valueBottom~]~[~~~~~valueTop~]~[6 items of 7 fields]~[mask]`
+ * (see `getMessage` in `src/lib/pages/pagePower.ts`); the mask of the value tiles (field 70) is optional
  *
  * @param args fields after `entityUpd`
  */
@@ -108,8 +135,9 @@ export function parseEntityUpd(args: string[], _prev: CardPowerModel, _ctx: Pars
         valueBottom: field(rest, 5),
         valueTop: field(rest, POWER_ITEM_FIELDS + 5),
     };
+    const mask = parseValueTileMask(rest);
     const slots = POWER_SLOT_POSITIONS.map((position, i) =>
-        parseSlot(rest, 2 * POWER_ITEM_FIELDS + i * POWER_ITEM_FIELDS, position),
+        parseSlot(rest, 2 * POWER_ITEM_FIELDS + i * POWER_ITEM_FIELDS, position, (mask & (1 << i)) !== 0),
     );
     return { title, navigation, home, slots };
 }

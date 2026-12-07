@@ -27,6 +27,11 @@ export interface PowerSlotGeometry {
     name: Box | undefined;
     /** text box of the value (single line) */
     value: Box;
+    /**
+     * text box of the value of a value tile (icon and value only): on the line of the icon, where the flow line
+     * is otherwise - landscape the band from the name to the value, portrait the band of the vertical line
+     */
+    valueTile: Box;
 }
 
 /** Geometry of `cardPower` on one model (stage pixels) */
@@ -75,6 +80,13 @@ function slotEu(index: number): PowerSlotGeometry {
         startsAtItem: left,
         name: { left: lineLeft, top: row + NAME_TOP_EU, width, height: TEXT_LINE },
         value: { left: lineLeft, top: row + VALUE_TOP_EU, width, height: TEXT_LINE },
+        // the value of a value tile: a band centred on the line, as high as name, line and value together
+        valueTile: {
+            left: lineLeft,
+            top: row - (VALUE_TOP_EU + TEXT_LINE),
+            width,
+            height: 2 * (VALUE_TOP_EU + TEXT_LINE),
+        },
     };
 }
 
@@ -113,6 +125,12 @@ function slotPortrait(index: number): PowerSlotGeometry {
             top: valueCenter - TEXT_LINE / 2,
             width: VALUE_WIDTH_PORTRAIT,
             height: TEXT_LINE,
+        },
+        valueTile: {
+            left: x - VALUE_WIDTH_PORTRAIT / 2,
+            top: lineTop,
+            width: VALUE_WIDTH_PORTRAIT,
+            height: lineBottom - lineTop,
         },
     };
 }

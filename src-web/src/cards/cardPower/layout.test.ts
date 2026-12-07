@@ -50,6 +50,25 @@ describe('powerLayout', () => {
         }
     });
 
+    it('puts the value of a value tile on the line of the icon', () => {
+        const eu = powerLayout('eu').slots[0];
+        // landscape: the band from the name to the value, centred on the line
+        expect(eu.valueTile.top + eu.valueTile.height / 2).toBe(eu.line.top + eu.line.height / 2);
+        expect(eu.valueTile.left).toBe(eu.line.left);
+        expect(eu.valueTile.width).toBe(eu.line.width);
+        // portrait: the band of the vertical line, as wide as the value below / above the icon
+        const usp = powerLayout('us-p').slots[0];
+        expect(usp.valueTile.top).toBe(usp.line.top);
+        expect(usp.valueTile.height).toBe(usp.line.height);
+        expect(usp.valueTile.left + usp.valueTile.width / 2).toBe(usp.line.left + usp.line.width / 2);
+        const { width, height } = stageSize('us-p');
+        for (const slot of powerLayout('us-p').slots) {
+            expect(slot.valueTile.left).toBeGreaterThanOrEqual(0);
+            expect(slot.valueTile.left + slot.valueTile.width).toBeLessThanOrEqual(width);
+            expect(slot.valueTile.top + slot.valueTile.height).toBeLessThanOrEqual(height);
+        }
+    });
+
     it('fits the portrait layout into the us-p stage without overlap', () => {
         const layout = powerLayout('us-p');
         const { width, height } = stageSize('us-p');

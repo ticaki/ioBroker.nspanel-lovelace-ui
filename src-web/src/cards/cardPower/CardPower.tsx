@@ -46,7 +46,8 @@ export function flowAlongLine(speed: number): boolean {
  * `cardPower`: the house in the middle with two values, up to three items on each side
  * with icon, value and a line to the house on which a dot moves - for a positive speed to the
  * left / upper end of the line, for a negative one to the right / lower end (see
- * {@link flowAlongLine}). The items send no events (the
+ * {@link flowAlongLine}). A value tile (bit of the item in field 70) shows icon and value alone - no
+ * line, no dot, no name. The items send no events (the
  * adapter's `onButtonEvent` of pagePower is empty), only the navigation does. Portrait models get
  * the layout of the us-p HMI: the house as a wide bar, three items above and three below it.
  */
@@ -59,6 +60,64 @@ export class CardPower extends React.Component<CardProps<CardPowerModel>> {
         const { box, line, vertical } = geometry;
         const forward = flowAlongLine(slot.speed);
         const color = color565ToCss(slot.iconColor);
+        const iconBox = (
+            <div
+                data-slot={slot.position}
+                style={{
+                    position: 'absolute',
+                    left: box.left,
+                    top: box.top,
+                    width: box.width,
+                    height: box.height,
+                    boxSizing: 'border-box',
+                    border: `${BORDER}px solid ${BOX_BORDER}`,
+                    borderRadius: 3,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+            >
+                {slot.icon !== '' ? (
+                    <Icon
+                        glyph={slot.icon}
+                        size={SLOT_ICON_SIZE}
+                        color={color}
+                    />
+                ) : null}
+            </div>
+        );
+        if (slot.valueOnly) {
+            // icon and value only: no line, no dot, no name - the value on the line of the icon, centred, the
+            // adapter may send it in two lines (CR LF) on the portrait models
+            const area = geometry.valueTile;
+            return (
+                <React.Fragment key={slot.position}>
+                    {iconBox}
+                    <div
+                        data-slot-value={slot.position}
+                        data-value-tile=""
+                        style={{
+                            position: 'absolute',
+                            left: area.left,
+                            top: area.top,
+                            width: area.width,
+                            height: area.height,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textAlign: 'center',
+                            fontSize: TEXT_FONT,
+                            lineHeight: `${TEXT_LINE}px`,
+                            color: theme.foreground,
+                            whiteSpace: 'pre-line',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {slot.value}
+                    </div>
+                </React.Fragment>
+            );
+        }
         const text = (area: Box): React.CSSProperties => ({
             position: 'absolute',
             left: area.left,
@@ -73,30 +132,7 @@ export class CardPower extends React.Component<CardProps<CardPowerModel>> {
         });
         return (
             <React.Fragment key={slot.position}>
-                <div
-                    data-slot={slot.position}
-                    style={{
-                        position: 'absolute',
-                        left: box.left,
-                        top: box.top,
-                        width: box.width,
-                        height: box.height,
-                        boxSizing: 'border-box',
-                        border: `${BORDER}px solid ${BOX_BORDER}`,
-                        borderRadius: 3,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}
-                >
-                    {slot.icon !== '' ? (
-                        <Icon
-                            glyph={slot.icon}
-                            size={SLOT_ICON_SIZE}
-                            color={color}
-                        />
-                    ) : null}
-                </div>
+                {iconBox}
                 <div
                     data-flow={slot.position}
                     style={{
