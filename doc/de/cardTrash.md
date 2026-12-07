@@ -204,7 +204,7 @@ Diese Einstellung gibt es nur beim Importtyp *Import über .ics-Datei*. Mit **Te
 | `icon` | Icon-Name wie auf der Seite. |
 | `text` | Angezeigter Name der Abfallart. |
 
-Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Wird die Zahl verkleinert, *aus* gewählt, der Importtyp auf den Datenpunkt des iCal-Adapters gestellt oder die Seite gelöscht, entfernt der Adapter die überzähligen Objekte beim nächsten Start. Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#1-abfall-termin-als-infoicon-neben-der-uhr).
+Gibt es weniger Termine, sind die übrigen Kanäle leer (`date` 0). Wird die Zahl verkleinert, *aus* gewählt, der Importtyp auf den Datenpunkt des iCal-Adapters gestellt oder die Seite gelöscht, entfernt der Adapter die überzähligen Objekte beim nächsten Start. Ein Beispiel, das daraus das Infoicon neben der Uhr macht, steht unter [Beispielskripte](exampleScripts#1-abfall-termin-als-infoicon-neben-der-uhr), eines für einen Indikator auf dem Screensaver unter [Dynamischer Indikator](exampleScripts#3-dynamischer-indikator-abfall-termin-auf-dem-screensaver).
 
 ## Termine auf dem Screensaver
 
