@@ -32,6 +32,13 @@ describe('lib/types - emptyPowerSlot', () => {
         expect(slot.scale).to.equal(undefined);
     });
 
+    it('starts as a flow tile with the automatic unit step', () => {
+        const slot = emptyPowerSlot();
+
+        expect(slot.view).to.equal('flow');
+        expect(slot.autoUnit).to.equal(true);
+    });
+
     it('returns a fresh object on every call', () => {
         expect(emptyPowerSlot()).to.not.equal(emptyPowerSlot());
     });

@@ -162,6 +162,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size
 - (tt-tom17) cardPower: the unit of the two house values is a free text (e.g. kWh, %) - before only W, kW and MW could be chosen
 - (tt-tom17) cardPower: every tile gets the full color settings of a page item (color dialog with all modes, logarithmic scaling, best color) plus a second icon and color for a negative value - before the scale was fixed to red-yellow-green
+- (tt-tom17) cardPower: a tile can show icon and value only (daily energy, state of charge) - no flow, no name, never part of the internal sum; the automatic unit step (W/kW/MW) can be switched off per tile, the unit is then a free text (kWh, %) - before an energy tile ran at full speed and every unit other than W/kW/MW was mangled. The flow line disappears with the matching TFT
 
 ### 2.9.0 (2026-12-06)
 - (ticaki) new page item kind "list" for grid pages, cardEntities and cardSchedule: one read-only item per matching state, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; rooms "-all-" (default), chosen rooms or none (no room restriction, narrow it with the path filter); filter by min/max, max. count and path, sorted and filtered when the page opens

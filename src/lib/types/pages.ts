@@ -725,6 +725,10 @@ export type PageGridPowerConfigElement =
           speed?: NSPanel.ScaledNumberType;
           text?: NSPanel.TextEntryType;
           targetUnit?: string;
+          /** the tile shows icon and value alone: no speed, no name, never part of the internal sum */
+          valueOnly?: boolean;
+          /** automatic unit step of the value; false = raw value with the configured decimals and unit */
+          autoUnit?: boolean;
       }
     | undefined;
 

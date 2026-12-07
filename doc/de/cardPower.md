@@ -55,12 +55,14 @@ Im Dialog *Leistungs-Slot bearbeiten*:
 
 | Feld | Wirkung |
 |---|---|
+| **Fluss: Linie mit Animation** / **Nur Icon und Wert** | Die Darstellung der Fläche. *Fluss* ist das bisherige Bild: Symbol, Name, Wert und die Linie mit dem laufenden Punkt. *Nur Icon und Wert* zeigt Symbol und Wert allein — für Zahlen, die keine Leistung sind, etwa die Tagesenergie in kWh oder den Ladestand in %. Ohne Linie, ohne Punkt, ohne Name; der Abschnitt *Geschwindigkeitsskala* entfällt, und die Fläche zählt **nie** in die [interne Summe](#7-die-interne-summe). Beim Umschalten auf *Nur Icon und Wert* geht der Haken *Einheit automatisch anpassen* aus. |
 | **Anzeigename** | Die Beschriftung über der Flussanzeige, zum Beispiel der Name des Verbrauchers. Bleibt sie leer, steht am Panel **kein** Text; die Fläche im Editor zeigt dann ersatzweise „Leistung" mit ihrer Nummer. |
 | **Icon** | Das Symbol des Flusses, aus der Symbolliste. Die Suche schlägt Varianten vor. |
 | **Icon bei negativem Wert** | Ein zweites Symbol, das erscheint, sobald der Messwert negativ ist — etwa *Batterie lädt* gegen *Batterie entlädt*. Leer = dasselbe Symbol. |
 | **Datenpunkt für Leistung** | Der Messwert. Die Auswahl zeigt nur Datenpunkte vom Typ Zahl. **Ohne ihn bleibt die Fläche am Panel leer** — gewarnt wird nicht. |
 | **Nachkommastellen** | 0, 1 oder 2. |
-| **Einheit** | Die Einheit, in der der Wert **im Datenpunkt** steht: W, kW oder MW. Der Adapter rechnet selbst auf die passende Stufe hoch oder herunter. |
+| **Einheit** | Mit *Einheit automatisch anpassen*: die Einheit, in der der Wert **im Datenpunkt** steht — W, kW oder MW, der Adapter rechnet selbst auf die passende Stufe hoch oder herunter. Ohne den Haken: ein freies Textfeld, dessen Inhalt unverändert an den Wert gehängt wird (`kWh`, `%`, `m³`). |
+| **Einheit automatisch anpassen** | Die automatische Stufe W → kW → MW mit höchstens sechs Zeichen (siehe [Abschnitt 8](#8-was-auf-dem-panel-ankommt)). Aus = der Adapter formatiert den Rohwert mit den Nachkommastellen und der eingetippten Einheit, wie bei den Hauswerten. **Für jede Einheit, die keine Leistung ist, muss der Haken aus sein**: Die Automatik liest das erste Zeichen der Einheit als SI-Vorsatz — `kWh` geht zufällig gut, aus `500 Pa` würde `500000 Ta`, aus `90 min` `0 in`. |
 | **Farbeinstellungen** | Öffnet den Farbdialog der Seitenelemente: Farbe für positive und negative Werte und die Farbskala, siehe [Abschnitt 4](#4-farbe-nach-wert-die-farbskala). Darunter steht, was gerade gilt. |
 
 Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
@@ -122,7 +124,7 @@ Der Abschnitt **Geschwindigkeitsskala** steuert die Animation — sie läuft ums
 
 Dabei ist das Vorzeichen eine **Richtung auf dem Bildschirm**, kein Fluss zum Haus: Ein positiver Wert bewegt den Punkt im Querformat nach links und im Hochformat nach oben — bei den drei Flächen links also **vom Haus weg**, bei den dreien rechts **zum Haus hin**.
 
-> Die Beschriftung **maximale Leistung** gibt es faktisch zweimal: hier für die Animation, weiter oben als *maximale Leistung für Farbe* für den Farbverlauf. Auseinanderhalten kann man sie nur über die Abschnittsüberschriften *Farbskala* und *Geschwindigkeitsskala*.
+> Im Modus **Nur Icon und Wert** gibt es diesen Abschnitt nicht: keine Linie, kein Punkt, keine Richtung. Die gespeicherten Grenzen bleiben erhalten und gelten wieder, sobald die Fläche auf *Fluss* zurückgestellt wird.
 
 > **Über der maximalen Leistung rechnet der Adapter weiter**, begrenzt den Wert aber auf die **±120**, die die Anzeige versteht. Unter der minimalen Leistung steht der Punkt still statt rückwärts zu laufen. Beide Grenzen gelten für den **Rohwert** des Datenpunkts.
 
@@ -156,7 +158,7 @@ Die Karte ist fest aufgebaut: Überschrift, Haussymbol mit zwei Werten, sechs Fl
 
 <img alt="Haus mit den beiden Werten" src="../Pictures/pagePower/pagePowerHome.png" width="100%"/>
 
-> **Für den Wert einer Fläche stehen sechs Zeichen zur Verfügung.** Reicht der Platz nicht, rechnet der Adapter selbsttätig auf die nächstgrößere Einheit hoch — oder bei sehr kleinen Werten herunter — und **kürzt notfalls die Nachkommastellen**. Die Einstellung *Nachkommastellen* ist damit ein Wunsch, keine Zusage: Aus `1234.5 W` wird eher `1.2 kW`. Das gilt **nur für die sechs Flächen**, nicht für die Hauswerte (siehe [Abschnitt 6](#6-die-beiden-hauswerte)).
+> **Für den Wert einer Fläche stehen sechs Zeichen zur Verfügung.** Reicht der Platz nicht, rechnet der Adapter selbsttätig auf die nächstgrößere Einheit hoch — oder bei sehr kleinen Werten herunter — und **kürzt notfalls die Nachkommastellen**. Die Einstellung *Nachkommastellen* ist damit ein Wunsch, keine Zusage: Aus `1234.5 W` wird eher `1.2 kW`. Das gilt **nur für die sechs Flächen mit eingeschalteter automatischer Einheit**, nicht für die Hauswerte (siehe [Abschnitt 6](#6-die-beiden-hauswerte)) und nicht für Flächen, bei denen *Einheit automatisch anpassen* aus ist — dort kommt der Wert so an, wie er formatiert wurde, und läuft bei Überlänge über.
 
 > **Auf der Karte ist nichts bedienbar.** Die Energie-Seite hat keine Seitenelemente und keine Popups; anklickbar sind nur die Navigationspfeile des Panels.
 
@@ -178,6 +180,8 @@ Soll eine Seite, die heute noch aus einem Skript kommt, hier verwaltet werden, f
 - **Zwei positive Grenzen sind eine Totzone.** Steht die *minimale Leistung* über 0, steht der Punkt bei jedem Betrag darunter still — gewollt für Flüsse, die nur ab einer Mindestleistung angezeigt werden sollen.
 - **Ohne *Farbe Max* und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken für die Farbskala dort nie angefasst wurde.
 - **Ein Messwert außerhalb der Farbskala dehnt sie**, statt am Rand stehen zu bleiben — die Farben verschieben sich dann für alle anderen Werte mit.
+- **Eine Energie- oder Prozent-Fläche im Modus *Fluss* läuft mit Vollgas.** Die Geschwindigkeitsskala rechnet mit dem Rohwert; 5836 kWh liegen über jeder sinnvollen *maximalen Leistung*, der Punkt läuft also dauerhaft mit 100 %. Solche Flächen gehören auf *Nur Icon und Wert*.
+- **Die automatische Einheit versteht nur Leistung.** Sie liest das erste Zeichen der Einheit als SI-Vorsatz — jede Einheit, die mit f, p, n, µ, m, k, M, G, T oder P beginnt, wird umgerechnet und verstümmelt (`Pa`, `min`, `m³`). Für alles außer W/kW/MW den Haken *Einheit automatisch anpassen* ausschalten.
 - **Die Hauswerte kürzen nicht und rechnen nicht um.** Ein zu langer Wert läuft dort über, und eine falsche Einheit fällt nicht auf, weil niemand sie prüft.
 - **Die Einheit der Hauswerte darf kein Leerzeichen enthalten.** Panel und Web-Panel trennen Zahl und Einheit am Leerzeichen — aus `kW h` würde am Panel `kW`. Der Dialog entfernt Leerzeichen deshalb beim Tippen. Auf dem Hochkant-Panel (us-p) ist das Einheitenfeld nur 35 Pixel breit; `kWh` bricht dort auf zwei Zeilen um.
 - **Haken für die interne Summe ohne Auswahl summiert alle sechs Flächen.**

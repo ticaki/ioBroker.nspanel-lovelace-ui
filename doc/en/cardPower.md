@@ -55,12 +55,14 @@ In the *Edit power slot* dialog:
 
 | Field | Effect |
 |---|---|
+| **Flow: line with animation** / **Icon and value only** | What the tile shows. *Flow* is the picture as before: icon, name, value and the line with the running dot. *Icon and value only* shows icon and value alone — for numbers that are no power, such as the daily energy in kWh or the state of charge in %. No line, no dot, no name; the section *Speed scale* disappears, and the tile **never** counts in the [internal sum](#7-the-internal-sum). Switching to *Icon and value only* clears the checkbox *Adjust the unit automatically*. |
 | **Entity headline** | The label above the flow display, for example the name of the consumer. Left empty, there is **no** text on the panel; the tile in the editor then shows "Power" with its number instead. |
 | **Icon** | The icon of the flow, from the icon list. The search suggests variants. |
 | **Icon for a negative value** | A second icon shown as soon as the measurement is negative — *battery charging* against *battery discharging*, for instance. Empty = the same icon. |
 | **Power data point** | The measurement. The picker only shows states of type number. **Without it the tile stays empty on the panel** — no warning is given. |
 | **Decimal places** | 0, 1 or 2. |
-| **Unit** | The unit the value has **in the state**: W, kW or MW. The adapter scales up or down to the fitting step by itself. |
+| **Unit** | With *Adjust the unit automatically*: the unit the value has **in the state** — W, kW or MW, the adapter scales up or down to the fitting step by itself. Without the checkbox: a free text field whose content is appended to the value unchanged (`kWh`, `%`, `m³`). |
+| **Adjust the unit automatically** | The automatic step W → kW → MW with six characters at most (see [section 8](#8-what-reaches-the-panel)). Off = the adapter formats the raw value with the decimal places and the typed unit, like the house values. **For every unit that is no power the checkbox has to be off**: the automatic step reads the first character of the unit as an SI prefix — `kWh` happens to work, `500 Pa` would become `500000 Ta`, `90 min` would become `0 in`. |
 | **Color Settings** | Opens the colour dialog of the page items: colours for positive and negative values and the colour scale, see [section 4](#4-colour-by-value-the-colour-scale). Below it the dialog shows what applies right now. |
 
 The same state feeds **value, colour and animation** at once.
@@ -122,7 +124,7 @@ The **Speed scale** section controls the animation — it runs faster the greate
 
 The sign is a **direction on the screen**, not a flow towards the house: a positive value moves the dot to the left in landscape and upwards in portrait — away from the house for the three tiles on the left, towards it for the three on the right.
 
-> The label **Maximum power** effectively exists twice: here for the animation, further up as *maximum power for color* for the gradient. They can only be told apart by the section headings *Color scale* and *Speed scale*.
+> In the mode **Icon and value only** this section does not exist: no line, no dot, no direction. The stored limits are kept and apply again as soon as the tile is set back to *Flow*.
 
 > **Above the *Maximum power* the adapter keeps computing**, but limits the value to the **±120** the display understands. Below the minimum power the dot stands still instead of running backwards. Both limits apply to the **raw value** of the state.
 
@@ -156,7 +158,7 @@ The card has a fixed layout: headline, house icon with two values, six flows wit
 
 <img alt="House with the two values" src="../Pictures/pagePower/pagePowerHome.png" width="100%"/>
 
-> **Six characters are available for the value of a tile.** If the space is not enough, the adapter scales up to the next larger unit by itself — or down for very small values — and **cuts the decimal places if need be**. The *Decimal places* setting is therefore a wish, not a promise: `1234.5 W` will rather become `1.2 kW`. This applies **only to the six tiles**, not to the house values (see [section 6](#6-the-two-house-values)).
+> **Six characters are available for the value of a tile.** If the space is not enough, the adapter scales up to the next larger unit by itself — or down for very small values — and **cuts the decimal places if need be**. The *Decimal places* setting is therefore a wish, not a promise: `1234.5 W` will rather become `1.2 kW`. This applies **only to the six tiles with the automatic unit switched on**, not to the house values (see [section 6](#6-the-two-house-values)) and not to tiles whose *Adjust the unit automatically* is off — there the value arrives as it was formatted and overflows when it is too long.
 
 > **Nothing on the card can be operated.** The power page has no page items and no popups; only the navigation arrows of the panel can be tapped.
 
@@ -178,6 +180,8 @@ If a page that still comes from a script is to be managed here, the way leads th
 - **Two positive limits are a dead band.** With a *Minimum power* above 0 the dot stands still for every amount below it — wanted for flows that should only be shown from a minimum power on.
 - **Without *Color Max* and without the colour scale the icon is white.** On pages from the old table that is the normal case when the checkbox for the colour scale was never touched there.
 - **A measurement outside the colour scale stretches it** instead of sticking at the end — the colours then shift for all other values too.
+- **An energy or percentage tile in the mode *Flow* runs at full speed.** The speed scale works with the raw value; 5836 kWh are above any sensible *Maximum power*, so the dot runs at 100 % all the time. Such tiles belong on *Icon and value only*.
+- **The automatic unit understands power only.** It reads the first character of the unit as an SI prefix — every unit starting with f, p, n, µ, m, k, M, G, T or P is converted and mangled (`Pa`, `min`, `m³`). For everything but W/kW/MW switch *Adjust the unit automatically* off.
 - **The house values neither shorten nor convert.** A value that is too long overflows there, and a wrong unit goes unnoticed because nobody checks it.
 - **The unit of the house values must not contain a space.** Panel and web panel split number and unit at the space — `kW h` would show as `kW` on the panel. The dialog therefore removes spaces while typing. On the portrait panel (us-p) the unit field is only 35 pixels wide; `kWh` wraps onto two lines there.
 - **The internal sum checkbox without a selection sums all six tiles.**

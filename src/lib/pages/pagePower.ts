@@ -302,6 +302,10 @@ export class PagePower extends Page {
         if (item === undefined) {
             return num;
         }
+        // a tile that shows a value alone never counts: its number is no power (daily energy, state of charge)
+        if (item.valueOnly && (await item.valueOnly.getBoolean())) {
+            return num;
+        }
         const value = await getValueEntryNumber(item.value);
         return value !== null ? value + num : num;
     }
@@ -321,25 +325,29 @@ export class PagePower extends Page {
             return undefined;
         }
 
-        if (this.autoUnit[index] === undefined) {
-            const unitEntry = await item.targetUnit?.getNumber();
-            if (unitEntry != null) {
-                this.autoUnit[index] = unitEntry;
-            }
-        }
-
         message.icon = (await getIconEntryValue(item.icon, value >= 0, '')) ?? undefined;
         message.iconColor = (await getIconEntryColor(item.icon, value, Color.White)) ?? undefined;
         message.name = (await getEntryTextOnOff(item.text, value >= 0)) ?? undefined;
         message.speed = (await getPowerSpeed(item.speed)) ?? undefined;
-        const {
-            value: newValue,
-            unit,
-            endFactor,
-        } = await getValueAutoUnit(item.value, null, 6, null, this.autoUnit[index]);
-        this.autoUnit[index] = endFactor || 0;
-        message.value = `${newValue}${unit ? ` ${unit}` : ''}`;
-        this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
+        if ((await item.autoUnit?.getBoolean()) ?? true) {
+            if (this.autoUnit[index] === undefined) {
+                const unitEntry = await item.targetUnit?.getNumber();
+                if (unitEntry != null) {
+                    this.autoUnit[index] = unitEntry;
+                }
+            }
+            const {
+                value: newValue,
+                unit,
+                endFactor,
+            } = await getValueAutoUnit(item.value, null, 6, null, this.autoUnit[index]);
+            this.autoUnit[index] = endFactor || 0;
+            message.value = `${newValue}${unit ? ` ${unit}` : ''}`;
+            this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
+        } else {
+            // no automatic step: the raw value with its decimals and the unit as it was typed (kWh, %, m³ ...)
+            message.value = (await getValueEntryString(item.value)) ?? '';
+        }
 
         return message;
     }
@@ -451,6 +459,9 @@ export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined
     const falseIcon = s.falseIcon || '';
     const falseColor = s.falseColor || '';
     const unitSuffix = s.valueUnit ? ` ${s.valueUnit}` : '';
+    // a value tile: icon and value alone - no flow (speed), no name, never part of the internal sum
+    const valueOnly = s.view === 'value';
+    const autoUnit = s.autoUnit !== false;
 
     const icon: any = {
         true: {
@@ -488,23 +499,27 @@ export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined
           }
         : undefined;
 
-    const speed = stateId
-        ? {
-              value: { type: 'triggered', dp: stateId },
-              minScale: { type: 'const', constVal: s.minSpeedScale ?? 0 },
-              maxScale: { type: 'const', constVal: s.maxSpeedScale ?? 10_000 },
-              negate: { type: 'const', constVal: !!s.reverse },
-          }
-        : undefined;
+    const speed =
+        stateId && !valueOnly
+            ? {
+                  value: { type: 'triggered', dp: stateId },
+                  minScale: { type: 'const', constVal: s.minSpeedScale ?? 0 },
+                  maxScale: { type: 'const', constVal: s.maxSpeedScale ?? 10_000 },
+                  negate: { type: 'const', constVal: !!s.reverse },
+              }
+            : undefined;
 
-    const targetUnit = mapPowerTargetUnit(s.valueUnit);
+    // the start step of the automatic unit; without the automatic step the unit is a plain text
+    const targetUnit = autoUnit ? mapPowerTargetUnit(s.valueUnit) : undefined;
 
     return {
         icon,
         value,
         speed,
-        text: { true: { type: 'const', constVal: s.entityHeadline || '' } },
+        text: { true: { type: 'const', constVal: valueOnly ? '' : s.entityHeadline || '' } },
         targetUnit: targetUnit ? { type: 'const', constVal: targetUnit } : undefined,
+        valueOnly: { type: 'const', constVal: valueOnly },
+        autoUnit: { type: 'const', constVal: autoUnit },
     };
 }
 
@@ -571,6 +586,8 @@ export function buildPowerPage(
         synth[`power${i}_minSpeedScale`] = cur.minSpeedScale ?? 0;
         synth[`power${i}_maxSpeedScale`] = cur.maxSpeedScale ?? 10_000;
         synth[`power${i}_reverse`] = !!cur.reverse;
+        synth[`power${i}_view`] = cur.view === 'value' ? 'value' : 'flow';
+        synth[`power${i}_autoUnit`] = cur.autoUnit !== false;
     }
 
     // Replace existing record (jsonConfig or earlier React run) — React takes precedence.

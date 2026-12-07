@@ -121,6 +121,39 @@ describe('lib/configuration - buildPowerSlotData', () => {
     it('builds no entry for the negative value without a second icon or color', () => {
         expect(buildPowerSlotData({ icon: 'flash', iconColor: '#ffffff' }).icon.false).to.equal(undefined);
     });
+
+    it('keeps the flow view and the automatic unit step for a page saved before', () => {
+        const data = buildPowerSlotData({ state: 'alias.0.pv', valueUnit: 'kW', entityHeadline: 'PV' });
+
+        expect(data.valueOnly.constVal).to.equal(false);
+        expect(data.autoUnit.constVal).to.equal(true);
+        expect(data.speed.value.dp).to.equal('alias.0.pv');
+        expect(data.targetUnit.constVal).to.equal(1);
+        expect(data.text.true.constVal).to.equal('PV');
+    });
+
+    it('builds a value tile without speed and without a name', () => {
+        // the value tile shows icon and value alone: no flow, no name, and it never counts in the internal sum
+        const data = buildPowerSlotData({ state: 'alias.0.energy', view: 'value', entityHeadline: 'Energie' });
+
+        expect(data.valueOnly.constVal).to.equal(true);
+        expect(data.speed).to.equal(undefined);
+        expect(data.text.true.constVal).to.equal('');
+    });
+
+    it('prints the raw value with a free unit when the automatic unit step is off', () => {
+        const data = buildPowerSlotData({
+            state: 'alias.0.energy',
+            autoUnit: false,
+            valueUnit: 'kWh',
+            valueDecimal: 1,
+        });
+
+        expect(data.autoUnit.constVal).to.equal(false);
+        expect(data.targetUnit).to.equal(undefined);
+        expect(data.value.unit.constVal).to.equal(' kWh');
+        expect(data.value.decimal.constVal).to.equal(1);
+    });
 });
 
 describe('lib/types/adminShareConfig - migration of the table "Page Power"', () => {
