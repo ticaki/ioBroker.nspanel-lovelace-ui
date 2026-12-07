@@ -204,7 +204,7 @@ This setting only exists with the import type *Import via .ics file*. With **Dat
 | `icon` | Icon name as on the page. |
 | `text` | Shown name of the waste type. |
 
-With fewer dates the remaining channels are empty (`date` 0). If the number is reduced, *off* is chosen, the import type is set to the iCal adapter state or the page is deleted, the adapter removes the surplus objects at the next start. An example that turns them into the info icon next to the clock is in [Example scripts](exampleScripts#1-trash-date-as-info-icon-next-to-the-clock).
+With fewer dates the remaining channels are empty (`date` 0). If the number is reduced, *off* is chosen, the import type is set to the iCal adapter state or the page is deleted, the adapter removes the surplus objects at the next start. An example that turns them into the info icon next to the clock is in [Example scripts](exampleScripts#1-trash-date-as-info-icon-next-to-the-clock), one for an indicator on the screensaver in [Dynamic indicator](exampleScripts#3-dynamic-indicator-trash-date-on-the-screensaver).
 
 ## Dates on the screensaver
 

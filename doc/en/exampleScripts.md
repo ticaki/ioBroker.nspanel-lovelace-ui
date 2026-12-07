@@ -5,6 +5,7 @@ Small scripts for the **javascript adapter** that connect states of the adapter.
 Contents:
 - [Trash date as info icon next to the clock](#1-trash-date-as-info-icon-next-to-the-clock)
 - [Adapter updates as popup](#2-adapter-updates-as-popup)
+- [Dynamic indicator: trash date on the screensaver](#3-dynamic-indicator-trash-date-on-the-screensaver)
 - [Pitfalls](#pitfalls)
 
 ## 1. Trash date as info icon next to the clock
@@ -139,8 +140,214 @@ update(getState('admin.0.info.updatesJson').val);
 - Many lines do not fit on the panel at once; the panel then pages through the text.
 - If the admin or this adapter runs as an instance other than `0`, change `admin.0` or `nspanel-lovelace-ui.0` accordingly.
 
+## 3. Dynamic indicator: trash date on the screensaver
+
+Shows how to build a **dynamic indicator**: icon, color and visibility of an [indicator](screensaver#8-indicators-and-buttons) come from states of your own, and a script writes them. The use case is the next trash date:
+
+- When a date is coming up, an indicator appears on the screensaver and switches every 3 seconds – between the **icon of the waste type** and the **pickup day** as text (`today`, `tmrw` or the date like `10.12.`).
+- A **tap** on the indicator opens a popup with all upcoming dates, a **long press** opens the trash page.
+- Without a date in the next days the indicator disappears; its place stays empty, the other indicators stay where they are.
+
+| Icon | Pickup day | Popup after the tap |
+|---|---|---|
+| ![Screensaver tiles: at the top the fourth indicator with a blue trash can](../Pictures/exampleScripts/dynamic-indicator-icon.png) | ![The same screensaver three seconds later: instead of the trash can a red “morgen” (tomorrow)](../Pictures/exampleScripts/dynamic-indicator-date.png) | ![Popup with a big blue trash can, below it “morgen: Papier” (tomorrow: paper), on the right a green button with a check mark](../Pictures/exampleScripts/dynamic-indicator-popup.png) |
+
+The pictures show the German texts of the script; the English script below writes `tmrw` and `tmrw: Paper`.
+
+Requirements:
+
+- The [trash page](cardTrash#12-dates-as-states) has the import type *Import via .ics file* and **Dates as states** is set to at least 1 there. The popup only knows as many dates as are set there.
+- The screensaver has the version **Tiles** (`screensaver5`). It needs a TFT with this page, see [Requirement: a TFT with the page screensaver5](screensaver#requirement-a-tft-with-the-page-screensaver5). Only Tiles can show the text on the indicator in a smaller font (more below).
+- The big icon in the popup needs the **TFT 6.2.0** (see [Big icon](pagePopup#6-big-icon-from-tft-620)); an older TFT shows the popup the classic way with a small icon.
+
+The script creates its four states below `0_userdata.0.NSPanel.Trash` itself:
+
+| State | Type | Content |
+|---|---|---|
+| `Icon` | string | What the indicator shows: an icon name like `trash-can` or a text like `tmrw¬1`. |
+| `Color` | string | Color of the indicator as `#rrggbb`. |
+| `Visible` | boolean | `true` while a date is coming up. |
+| `Tap` | boolean | The adapter writes `true` here when someone taps the indicator. |
+
+```javascript
+// Dynamic indicator: trash date on the screensaver (version Tiles)
+
+const PAGE = 'Trash'; // folder name below nspanel-lovelace-ui.0.trash
+const DAYS_BEFORE = 3; // the indicator appears this many days before the pickup
+const FOLDER = '0_userdata.0.NSPanel.Trash.'; // the script creates its states here
+const SWAP = 3000; // icon and day switch every 3000 ms
+
+const DATES = 'nspanel-lovelace-ui.0.trash.' + PAGE + '.';
+const RED = '#FF0000';
+
+let dates = []; // the upcoming dates, the next one first
+let showDay = false; // false = icon, true = pickup day
+let timer = null;
+
+// days from today to the date: today = 0, tomorrow = 1 …
+function daysUntil(time) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const day = new Date(time);
+    day.setHours(0, 0, 0, 0);
+    return Math.round((day.getTime() - today.getTime()) / 86400000);
+}
+
+// "today", "tmrw" or the date - "tomorrow" would be too wide for the tile
+function when(time) {
+    const days = daysUntil(time);
+    if (days === 0) {
+        return 'today';
+    }
+    if (days === 1) {
+        return 'tmrw';
+    }
+    return formatDate(time, 'DD.MM.');
+}
+
+// read the dates 0 … 4: skip empty and past ones, only up to DAYS_BEFORE
+function readDates() {
+    dates = [];
+    for (let n = 0; n < 5; n++) {
+        const id = DATES + n + '.';
+        if (!existsState(id + 'date') || !getState(id + 'date').val) {
+            continue;
+        }
+        const date = {
+            date: getState(id + 'date').val,
+            color: getState(id + 'color').val,
+            icon: getState(id + 'icon').val,
+            text: getState(id + 'text').val,
+        };
+        if (daysUntil(date.date) < 0) {
+            continue; // already over
+        }
+        if (daysUntil(date.date) > DAYS_BEFORE) {
+            break; // still too far away, the following ones even more so
+        }
+        dates.push(date);
+    }
+}
+
+// write the next date to the indicator: icon or day
+function show() {
+    const first = dates[0];
+    if (showDay) {
+        // ¬1 = font 1 (32 px): only then the text fits on the tile. The day is always red.
+        setState(FOLDER + 'Icon', when(first.date) + '¬1', true);
+        setState(FOLDER + 'Color', RED, true);
+    } else {
+        // the icon in the color of the waste type when the pickup is today or tomorrow, otherwise red
+        setState(FOLDER + 'Icon', first.icon, true);
+        setState(FOLDER + 'Color', daysUntil(first.date) <= 1 ? first.color : RED, true);
+    }
+}
+
+// switch between icon and day
+function swap() {
+    showDay = !showDay;
+    show();
+}
+
+function update() {
+    readDates();
+    clearInterval(timer);
+    timer = null;
+    showDay = false;
+
+    // no date: hide the indicator, nothing switches
+    if (dates.length === 0) {
+        setState(FOLDER + 'Visible', false, true);
+        return;
+    }
+
+    show();
+    setState(FOLDER + 'Visible', true, true);
+    timer = setInterval(swap, SWAP);
+}
+
+// tap on the indicator: popup with all upcoming dates
+on({ id: FOLDER + 'Tap', val: true, change: 'any' }, async () => {
+    await sleep(100); // wait a moment, as in all examples
+    if (dates.length === 0) {
+        return; // no date, nothing to show
+    }
+    const first = dates[0];
+    sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+        id: 'TrashDates',
+        global: true,
+        headline: 'Trash dates',
+        text: dates.map(d => when(d.date) + ': ' + d.text).join('\n'),
+        icon: first.icon,
+        iconColor: first.color,
+        largeIcon: dates.length === 1, // one date: big icon, several: list
+        textSize: 2,
+        buttonRight: 'OK',
+    });
+});
+
+// on every change of the dates and every night at 00:01 ("tmrw" becomes "today")
+on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + PAGE + '\\.'), change: 'ne' }, async () => {
+    await sleep(100); // wait a moment until all states changed at the same time are there
+    update();
+});
+schedule('1 0 * * *', update);
+
+// when the script starts: create the own states (if they do not exist yet), then get going
+async function start() {
+    await createStateAsync(FOLDER + 'Icon', '', { name: 'Trash indicator: icon or text', type: 'string', role: 'text', read: true, write: true });
+    await createStateAsync(FOLDER + 'Color', '', { name: 'Trash indicator: color', type: 'string', role: 'level.color.rgb', read: true, write: true });
+    await createStateAsync(FOLDER + 'Visible', false, { name: 'Trash indicator: visible', type: 'boolean', role: 'indicator', read: true, write: true });
+    await createStateAsync(FOLDER + 'Tap', false, { name: 'Trash indicator: tap', type: 'boolean', role: 'button', read: true, write: true });
+    update();
+}
+start();
+```
+
+- **PAGE** is the folder of the trash page below `nspanel-lovelace-ui.0.trash` (the unique ID of the page; spaces, umlauts and special characters appear there as `_`).
+- **DAYS_BEFORE** defines how many days before the pickup the indicator appears; `0` shows it on the pickup day only.
+- **FOLDER** is where the four states live. The script creates them on its first start; you need their IDs in the admin in a moment. `createStateAsync` takes the full ID with `0_userdata.0.` – without this prefix the states end up below `javascript.0`.
+- **SWAP** is the time in milliseconds after which icon and day switch. Switching runs as long as a date is coming up and stops as soon as there is none.
+- **The colors:** the icon has the color of the waste type while the pickup is today or tomorrow – that is the bin that has to go out now. If the date is further away, the icon is red; the pickup day is always red.
+- **The popup** goes to **all** panels without `panel`, `global: true` makes it disappear on all of them with **OK**. To show it only on one panel, add `panel: 'Kitchen'` (as in [chapter 2](#2-adapter-updates-as-popup)). With exactly one date it shows the big icon of the waste type and one line like `tmrw: Paper`, with several dates a list with a small icon. As a big icon the panel only knows a fixed list – `trash-can` and `calendar` are part of it, `trash-can-outline` only from TFT 6.3.0 –, any other icon appears there as `information-outline` (see [Big icon](pagePopup#6-big-icon-from-tft-620)).
+- If the adapter runs as an instance other than `0`, change `nspanel-lovelace-ui.0` in the three places.
+
+### The font of the day
+
+The state `Icon` may hold an icon name or any text. A text appears in the font the indicator otherwise draws its icon in – on the tiles that is **font 4 (80 px bold)**. In it even **“today” is too long**: it needs 166 pixels, a tile is about 90 pixels wide.
+
+That is why the script appends `¬1` to the text. If the value ends with `¬` and a font ID, the indicator uses this font – it wins over the setting **Icon font** of the item and over the defaults. The fonts:
+
+| ID | Size | Icons | Characters |
+|---|---|---|---|
+| `0` | 24 px | no | many, also Greek and Cyrillic |
+| `1` | 32 px | **yes** | Latin-1 with umlauts (no `€`) |
+| `2` | 32 px | no | like `0` |
+| `3` | 48 px | **yes** | like `1` |
+| `4` | 80 px bold | **yes** | like `1` |
+| `5` | 128 px bold | no | ASCII only |
+
+For a short text on the indicator **font 1** is the right one: in it “today” is 61 pixels wide, “tmrw” 58 and `10.12.` 64 – that fits. “tomorrow” would need 110 pixels even here and no longer fits, so the script writes `tmrw`. An icon in the fonts 0, 2 or 5 cannot be drawn by the panel; there the adapter drops the suffix and the icon appears in the normal font.
+
+Only the screensaver **Tiles** reads the suffix in its indicators. In the other versions the adapter removes it again and the text appears in the normal font of the indicator.
+
+### Setting it up in the admin
+
+Start the script once first, so it creates the states. Then open the entry with the version **Tiles** in the **Screensaver** tab and click, in the area **Indicators**, on the place where the trash indicator should be – place 4 in the picture. In the item dialog (see [Items: the item dialog](screensaver#4-items-the-item-dialog)):
+
+1. **Source** *State*, **State** `0_userdata.0.NSPanel.Trash.Visible`.
+2. **Icon (on / value):** in the icon selection choose the entry **Custom datapoint…**; the object selection opens, pick `0_userdata.0.NSPanel.Trash.Icon` there. Afterwards the field shows the ID with a datapoint symbol in front of it (hint on hover: *Datapoint: its value (icon name or text) is shown*); the button on the right of the field (**Select datapoint**) opens the selection again. When the value changes, the screensaver redraws. **Icon off (false / 0)** and **Icon font** stay empty.
+3. **color from a state**, **state holding the color** `0_userdata.0.NSPanel.Trash.Color` (see [Color](screensaver#color)).
+4. **Action on press** **button (writes true)**, **State written on press** `0_userdata.0.NSPanel.Trash.Tap`. This triggers the popup.
+5. **Action on long press** **open a page** and choose the trash page (see [Action on long press](screensaver#action-on-long-press)). No script is needed for this.
+6. Under **Visibility** (see [Visibility](screensaver#visibility)): **State that hides the item while false** `0_userdata.0.NSPanel.Trash.Visible` and set the checkbox **Pin to this slot**. Then the indicator always stands on its place; without a date the place stays empty instead of the other indicators moving up.
+7. **Apply** and save the configuration.
+
+Instead of `true`/`false` the visibility state can also hold a number that sets the place – see [A number in the state is a place](screensaver#a-number-in-the-state-is-a-place). For this example `true`/`false` with a pinned place is enough.
+
 ## Pitfalls
 
 - **An info icon of your own is lost.** The script writes `infoIcon`, `infoColor` and `infoText` again on every change of the dates and every night; what was set there by hand or by another script is overwritten.
 - **A timer icon stands there instead of the date.** A timer on the screensaver displaces your own info icon and its color, see [Tapping the info icon](screensaver#18-tapping-the-info-icon).
 - **The update popup does not appear.** If no panel is online when the message is sent, the adapter drops it; the popup then only appears with the next change of the update list or after a restart of the script.
+- **The day does not fit on the indicator.** The suffix `¬1` only works in the screensaver **Tiles**; in the other versions the adapter removes it and the text appears in the normal font of the indicator, which is mostly too big for a word, see [The font of the day](#the-font-of-the-day).

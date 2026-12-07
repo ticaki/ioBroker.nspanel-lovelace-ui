@@ -5,6 +5,7 @@ Kleine Skripte für den **javascript-Adapter**, die Datenpunkte des Adapters ver
 Inhalt:
 - [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
 - [Adapter-Updates als Popup](#2-adapter-updates-als-popup)
+- [Dynamischer Indikator: Abfall-Termin auf dem Screensaver](#3-dynamischer-indikator-abfall-termin-auf-dem-screensaver)
 - [Fallstricke](#fallstricke)
 
 ## 1. Abfall-Termin als Infoicon neben der Uhr
@@ -139,8 +140,212 @@ aktualisieren(getState('admin.0.info.updatesJson').val);
 - Viele Zeilen passen nicht auf einmal aufs Panel; dann blättert das Panel den Text durch.
 - Läuft der Admin oder dieser Adapter als andere Instanz als `0`, `admin.0` bzw. `nspanel-lovelace-ui.0` anpassen.
 
+## 3. Dynamischer Indikator: Abfall-Termin auf dem Screensaver
+
+Zeigt, wie man einen **dynamischen Indikator** baut: Symbol, Farbe und Sichtbarkeit eines [Indikators](screensaver#8-indikatoren-und-tasten) kommen aus eigenen Datenpunkten, und ein Skript schreibt sie. Der Anwendungsfall ist der nächste Abfall-Termin:
+
+- Steht ein Termin an, erscheint auf dem Screensaver ein Indikator, der alle 3 Sekunden wechselt – zwischen dem **Symbol der Abfallart** und dem **Tag der Abholung** als Text (`heute`, `morgen` oder das Datum wie `10.12.`).
+- Ein **Tipp** auf den Indikator öffnet ein Popup mit allen anstehenden Terminen, ein **langer Druck** öffnet die Abfall-Seite.
+- Gibt es keinen Termin in den nächsten Tagen, verschwindet der Indikator; sein Platz bleibt leer, die anderen Indikatoren bleiben, wo sie sind.
+
+| Symbol | Tag der Abholung | Popup nach dem Tipp |
+|---|---|---|
+| ![Screensaver Kacheln: oben der vierte Indikator mit einer blauen Mülltonne](../Pictures/exampleScripts/dynamic-indicator-icon.png) | ![Derselbe Screensaver drei Sekunden später: an Stelle der Mülltonne steht in Rot „morgen“](../Pictures/exampleScripts/dynamic-indicator-date.png) | ![Popup mit großer blauer Mülltonne, darunter „morgen: Papier“, rechts ein grüner Knopf mit Haken](../Pictures/exampleScripts/dynamic-indicator-popup.png) |
+
+Voraussetzung:
+
+- Die [Abfall-Seite](cardTrash#12-termine-als-datenpunkte) hat den Importtyp *Import über .ics-Datei*, und dort ist **Termine als Datenpunkte** auf mindestens 1 gestellt. Das Popup kennt nur so viele Termine, wie dort eingestellt sind.
+- Der Screensaver hat die Version **Kacheln** (`screensaver5`). Sie braucht eine TFT mit dieser Seite, siehe [Voraussetzung: eine TFT mit der Seite screensaver5](screensaver#voraussetzung-eine-tft-mit-der-seite-screensaver5). Nur Kacheln kann den Text auf dem Indikator in einer kleineren Schrift zeigen (mehr dazu unten).
+- Das große Symbol im Popup braucht die **TFT 6.2.0** (siehe [Großes Symbol](pagePopup#6-großes-symbol-ab-tft-620)); eine ältere TFT zeigt das Popup klassisch mit kleinem Symbol.
+
+Das Skript legt seine vier Datenpunkte unter `0_userdata.0.NSPanel.Abfall` selbst an:
+
+| Datenpunkt | Typ | Inhalt |
+|---|---|---|
+| `Icon` | string | Was der Indikator zeigt: ein Icon-Name wie `trash-can` oder ein Text wie `morgen¬1`. |
+| `Farbe` | string | Farbe des Indikators als `#rrggbb`. |
+| `Sichtbar` | boolean | `true`, solange ein Termin ansteht. |
+| `Tipp` | boolean | Der Adapter schreibt hier `true`, wenn jemand auf den Indikator tippt. |
+
+```javascript
+// Dynamischer Indikator: Abfall-Termin auf dem Screensaver (Version Kacheln)
+
+const SEITE = 'Abfall'; // Ordnername unter nspanel-lovelace-ui.0.trash
+const TAGE_VORHER = 3; // so viele Tage vor der Abholung erscheint der Indikator
+const ORDNER = '0_userdata.0.NSPanel.Abfall.'; // hier legt das Skript seine Datenpunkte an
+const WECHSEL = 3000; // Symbol und Tag wechseln alle 3000 ms
+
+const TERMINE = 'nspanel-lovelace-ui.0.trash.' + SEITE + '.';
+const ROT = '#FF0000';
+
+let termine = []; // die anstehenden Termine, der nächste zuerst
+let zeigeTag = false; // false = Symbol, true = Tag der Abholung
+let timer = null;
+
+// Tage von heute bis zum Termin: heute = 0, morgen = 1 …
+function tageBis(zeit) {
+    const heute = new Date();
+    heute.setHours(0, 0, 0, 0);
+    const tag = new Date(zeit);
+    tag.setHours(0, 0, 0, 0);
+    return Math.round((tag.getTime() - heute.getTime()) / 86400000);
+}
+
+// „heute“, „morgen“ oder das Datum – „übermorgen“ wäre zu breit für die Kachel
+function wann(zeit) {
+    const tage = tageBis(zeit);
+    if (tage === 0) {
+        return 'heute';
+    }
+    if (tage === 1) {
+        return 'morgen';
+    }
+    return formatDate(zeit, 'DD.MM.');
+}
+
+// die Termine 0 … 4 lesen: leere und vergangene überspringen, nur bis TAGE_VORHER
+function termineLesen() {
+    termine = [];
+    for (let n = 0; n < 5; n++) {
+        const id = TERMINE + n + '.';
+        if (!existsState(id + 'date') || !getState(id + 'date').val) {
+            continue;
+        }
+        const termin = {
+            date: getState(id + 'date').val,
+            color: getState(id + 'color').val,
+            icon: getState(id + 'icon').val,
+            text: getState(id + 'text').val,
+        };
+        if (tageBis(termin.date) < 0) {
+            continue; // schon vorbei
+        }
+        if (tageBis(termin.date) > TAGE_VORHER) {
+            break; // noch zu weit weg, die folgenden erst recht
+        }
+        termine.push(termin);
+    }
+}
+
+// den nächsten Termin auf den Indikator schreiben: Symbol oder Tag
+function zeigen() {
+    const erster = termine[0];
+    if (zeigeTag) {
+        // ¬1 = Schrift 1 (32 px): nur so passt der Text auf die Kachel. Der Tag steht immer in Rot.
+        setState(ORDNER + 'Icon', wann(erster.date) + '¬1', true);
+        setState(ORDNER + 'Farbe', ROT, true);
+    } else {
+        // das Symbol in der Farbe der Abfallart, wenn heute oder morgen abgeholt wird, sonst in Rot
+        setState(ORDNER + 'Icon', erster.icon, true);
+        setState(ORDNER + 'Farbe', tageBis(erster.date) <= 1 ? erster.color : ROT, true);
+    }
+}
+
+// Symbol und Tag abwechseln
+function wechseln() {
+    zeigeTag = !zeigeTag;
+    zeigen();
+}
+
+function aktualisieren() {
+    termineLesen();
+    clearInterval(timer);
+    timer = null;
+    zeigeTag = false;
+
+    // kein Termin: Indikator ausblenden, nichts wechselt
+    if (termine.length === 0) {
+        setState(ORDNER + 'Sichtbar', false, true);
+        return;
+    }
+
+    zeigen();
+    setState(ORDNER + 'Sichtbar', true, true);
+    timer = setInterval(wechseln, WECHSEL);
+}
+
+// Tipp auf den Indikator: Popup mit allen anstehenden Terminen
+on({ id: ORDNER + 'Tipp', val: true, change: 'any' }, async () => {
+    await sleep(100); // kurz warten, wie in allen Beispielen
+    if (termine.length === 0) {
+        return; // kein Termin, nichts zu zeigen
+    }
+    const erster = termine[0];
+    sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+        id: 'Abfalltermine',
+        global: true,
+        headline: 'Abfalltermine',
+        text: termine.map(t => wann(t.date) + ': ' + t.text).join('\n'),
+        icon: erster.icon,
+        iconColor: erster.color,
+        largeIcon: termine.length === 1, // ein Termin: großes Symbol, mehrere: Liste
+        textSize: 2,
+        buttonRight: 'OK',
+    });
+});
+
+// bei jeder Änderung der Termine und jede Nacht um 00:01 (aus „morgen“ wird „heute“)
+on({ id: new RegExp('^nspanel-lovelace-ui\\.0\\.trash\\.' + SEITE + '\\.'), change: 'ne' }, async () => {
+    await sleep(100); // kurz warten, bis alle gleichzeitig geänderten Datenpunkte da sind
+    aktualisieren();
+});
+schedule('1 0 * * *', aktualisieren);
+
+// beim Skriptstart: eigene Datenpunkte anlegen (falls es sie noch nicht gibt), dann loslegen
+async function start() {
+    await createStateAsync(ORDNER + 'Icon', '', { name: 'Abfall-Indikator: Icon oder Text', type: 'string', role: 'text', read: true, write: true });
+    await createStateAsync(ORDNER + 'Farbe', '', { name: 'Abfall-Indikator: Farbe', type: 'string', role: 'level.color.rgb', read: true, write: true });
+    await createStateAsync(ORDNER + 'Sichtbar', false, { name: 'Abfall-Indikator: sichtbar', type: 'boolean', role: 'indicator', read: true, write: true });
+    await createStateAsync(ORDNER + 'Tipp', false, { name: 'Abfall-Indikator: Tipp', type: 'boolean', role: 'button', read: true, write: true });
+    aktualisieren();
+}
+start();
+```
+
+- **SEITE** ist der Ordner der Abfall-Seite unter `nspanel-lovelace-ui.0.trash` (die Eindeutige ID der Seite; Leerzeichen, Umlaute und Sonderzeichen stehen dort als `_`).
+- **TAGE_VORHER** legt fest, wie viele Tage vor der Abholung der Indikator erscheint; `0` zeigt ihn nur am Abholtag.
+- **ORDNER** ist der Ort der vier Datenpunkte. Das Skript legt sie beim ersten Start an; die IDs braucht man gleich im Admin. `createStateAsync` nimmt die volle ID mit `0_userdata.0.` – ohne diesen Anfang landen die Datenpunkte unter `javascript.0`.
+- **WECHSEL** ist die Zeit in Millisekunden, nach der Symbol und Tag wechseln. Der Wechsel läuft, solange ein Termin ansteht, und hört auf, sobald keiner mehr da ist.
+- **Die Farben:** Das Symbol hat die Farbe der Abfallart, solange heute oder morgen abgeholt wird – dann ist die Tonne gemeint, die jetzt raus muss. Liegt der Termin weiter weg, steht das Symbol in Rot; der Tag der Abholung steht immer in Rot.
+- **Das Popup** geht ohne `panel` an **alle** Panels, `global: true` lässt es mit **OK** auf allen verschwinden. Soll es nur auf dem Panel erscheinen, auf dem getippt wurde, `panel: 'Küche'` aufnehmen (wie in [Kapitel 2](#2-adapter-updates-als-popup)). Bei genau einem Termin zeigt es das große Symbol der Abfallart und eine Zeile wie `morgen: Papier`, bei mehreren eine Liste mit kleinem Symbol. Als großes Symbol kennt das Panel nur eine feste Liste – `trash-can` und `calendar` gehören dazu, `trash-can-outline` erst ab der TFT 6.3.0 –, jedes andere Icon erscheint dort als `information-outline` (siehe [Großes Symbol](pagePopup#6-großes-symbol-ab-tft-620)).
+- Läuft der Adapter als andere Instanz als `0`, an den drei Stellen `nspanel-lovelace-ui.0` anpassen.
+
+### Die Schrift des Tages
+
+Der Datenpunkt `Icon` darf einen Icon-Namen oder beliebigen Text enthalten. Ein Text erscheint in der Schrift, in der der Indikator sonst sein Symbol zeichnet – auf den Kacheln ist das die **Schrift 4 (80 px fett)**. Darin ist schon **„morgen“ zu lang**: Es bräuchte 230 Pixel, eine Kachel ist etwa 90 Pixel breit.
+
+Darum hängt das Skript an den Text `¬1` an. Endet der Wert auf `¬` und eine Schrift-ID, nimmt der Indikator diese Schrift – das gilt vor der Einstellung **Icon-Schrift** des Items und vor den Vorgaben. Die Schriften:
+
+| ID | Größe | Symbole | Zeichen |
+|---|---|---|---|
+| `0` | 24 px | nein | viele, auch Griechisch und Kyrillisch |
+| `1` | 32 px | **ja** | Latin-1 mit Umlauten (kein `€`) |
+| `2` | 32 px | nein | wie `0` |
+| `3` | 48 px | **ja** | wie `1` |
+| `4` | 80 px fett | **ja** | wie `1` |
+| `5` | 128 px fett | nein | nur ASCII |
+
+Für einen kurzen Text auf dem Indikator ist **Schrift 1** die richtige: In ihr ist „heute“ 62 Pixel breit, „morgen“ 87 und `10.12.` 64 – das passt. „übermorgen“ hätte selbst hier 138 Pixel und passt nicht mehr, deshalb zeigt das Skript ab dem dritten Tag das Datum. Ein Symbol in den Schriften 0, 2 oder 5 kann das Panel nicht zeichnen; dort lässt der Adapter den Zusatz weg, und das Symbol steht in der normalen Schrift.
+
+Den Zusatz wertet nur der Screensaver **Kacheln** in seinen Indikatoren aus. In den anderen Versionen entfernt ihn der Adapter wieder, und der Text erscheint in der normalen Schrift des Indikators.
+
+### Einrichten im Admin
+
+Erst das Skript einmal starten, damit es die Datenpunkte anlegt. Dann im Tab **Screensaver** den Eintrag mit der Version **Kacheln** öffnen und im Bereich **Indikatoren** auf den Platz klicken, auf dem der Abfall-Indikator stehen soll – im Bild Platz 4. Im Item-Dialog (siehe [Items: der Item-Dialog](screensaver#4-items-der-item-dialog)):
+
+1. **Quelle** *Datenpunkt*, **Datenpunkt** `0_userdata.0.NSPanel.Abfall.Sichtbar`.
+2. **Symbol (an / Wert):** In der Icon-Auswahl den Eintrag **Benutzerdefinierter Datenpunkt…** wählen; es öffnet sich die Objektauswahl, dort `0_userdata.0.NSPanel.Abfall.Icon` aussuchen. Das Feld zeigt danach die ID mit einem Datenpunkt-Symbol davor (Hinweis beim Darüberfahren: *Datenpunkt: sein Wert (Icon-Name oder Text) wird angezeigt*); der Knopf rechts im Feld (**Datenpunkt auswählen**) öffnet die Auswahl erneut. Ändert sich der Wert, zeichnet der Screensaver neu. **Symbol aus (false / 0)** und **Icon-Schrift** bleiben leer.
+3. **Farbe aus Datenpunkt**, **Datenpunkt mit der Farbe** `0_userdata.0.NSPanel.Abfall.Farbe` (siehe [Farbe](screensaver#farbe)).
+4. **Aktion beim Drücken** **Taste (schreibt true)**, **Datenpunkt, der beim Drücken geschrieben wird** `0_userdata.0.NSPanel.Abfall.Tipp`. Das löst das Popup aus.
+5. **Aktion bei langem Drücken** **Seite öffnen** und die Abfall-Seite wählen (siehe [Aktion bei langem Drücken](screensaver#aktion-bei-langem-drücken)). Dafür braucht es kein Skript.
+6. Unter **Sichtbarkeit** (siehe [Sichtbarkeit](screensaver#sichtbarkeit)): **Datenpunkt, der das Item bei false ausblendet** `0_userdata.0.NSPanel.Abfall.Sichtbar` und das Häkchen **Platz festpinnen** setzen. Damit steht der Indikator immer auf seinem Platz; ohne Termin bleibt der Platz leer, statt dass die übrigen Indikatoren nachrücken.
+7. **Übernehmen** und die Konfiguration speichern.
+
+Statt `true`/`false` kann der Sichtbarkeits-Datenpunkt auch eine Zahl enthalten, die den Platz bestimmt – siehe [Eine Zahl im Datenpunkt ist ein Platz](screensaver#eine-zahl-im-datenpunkt-ist-ein-platz). Für dieses Beispiel reicht `true`/`false` mit festgepinntem Platz.
+
 ## Fallstricke
 
 - **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
 - **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
 - **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.
+- **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**; in den anderen Versionen nimmt der Adapter ihn weg, und der Text erscheint in der normalen Schrift des Indikators, die für ein Wort meist zu groß ist, siehe [Die Schrift des Tages](#die-schrift-des-tages).
