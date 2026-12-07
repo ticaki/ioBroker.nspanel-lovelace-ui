@@ -67,6 +67,8 @@ Im Dialog *Leistungs-Slot bearbeiten*:
 
 Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
 
+<img alt="Energie-Seite mit vier Flusskacheln und zwei Kacheln im Modus Nur Icon und Wert: links unten der Netzbezug in Prozent, rechts unten die Tagesenergie des Hauses in kWh — ohne Linie, Punkt und Name, der Wert auf der Höhe des Symbols (Web-Panel)" src="../Pictures/pagePower/pagePower-wertkacheln.png" width="100%"/>
+
 > ⚠️ **Die Einheit ist eine Angabe über den Datenpunkt, keine Zieleinheit.** Der Adapter liest sie als Einheit des Rohwerts und rechnet in die Basiseinheit um: Bei **kW** multipliziert er den Wert mit 1000, bei **MW** mit einer Million. Für einen Datenpunkt, der Watt liefert, steht hier also **W** — mit **kW** zeigt das Panel Werte um den Faktor 1000 zu hoch.
 
 > **Die im Dialog gewählte Einheit gilt.** Eine Einheit am Datenpunkt (`common.unit`) wird im Betrieb nicht gelesen. Sie kommt genau einmal zum Tragen, nämlich bei der Übernahme aus der alten Tabelle (siehe [Migration](Migration)) — danach steht sie als Wert im Feld. Stammt die Seite von dort und trägt eine andere Einheit als W, kW oder MW (etwa kWh), ergänzt die Auswahlliste diese Einheit als vierten Eintrag. Wird sie einmal abgewählt, ist sie aus der Liste verschwunden.

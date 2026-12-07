@@ -67,6 +67,8 @@ In the *Edit power slot* dialog:
 
 The same state feeds **value, colour and animation** at once.
 
+<img alt="Power page with four flow tiles and two tiles in the mode Icon and value only: bottom left the grid in percent, bottom right the daily energy of the house in kWh — no line, dot or name, the value on the level of the icon (web panel)" src="../Pictures/pagePower/pagePower-wertkacheln.png" width="100%"/>
+
 > ⚠️ **The unit describes the state, it is not a target unit.** The adapter reads it as the unit of the raw value and converts to the base unit: with **kW** it multiplies the value by 1000, with **MW** by a million. So for a state that delivers watts, **W** belongs here — with **kW** the panel shows values a factor of 1000 too high.
 
 > **The unit chosen in the dialog applies.** A unit on the state (`common.unit`) is not read at runtime. It comes into play exactly once, namely when taking the page over from the old table (see [Migration](Migration)) — after that it sits as a value in the field. If the page comes from there and carries a unit other than W, kW or MW (kWh, for instance), the picker adds that unit as a fourth entry. Once it is deselected, it is gone from the list.
