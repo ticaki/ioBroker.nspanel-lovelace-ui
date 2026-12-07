@@ -1566,7 +1566,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     private renderIconField(field: 'iconOn' | 'iconOff', labelKey: string): React.JSX.Element {
-        const { oContext, themeName } = this.props;
+        const { oContext, themeName, theme } = this.props;
         const value = this.state.draftIcon?.[field] ?? '';
         return (
             <Box sx={{ mb: 2, pt: 1 }}>
@@ -1594,6 +1594,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                             cb();
                         }
                     }}
+                    theme={theme}
+                    allowStateId
                 />
             </Box>
         );

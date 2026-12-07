@@ -89,7 +89,8 @@ __export(tools_exports, {
   shortenHeadline: () => shortenHeadline,
   siPrefixes: () => siPrefixes,
   stripIconFontSuffix: () => stripIconFontSuffix,
-  webButtonsVisible: () => webButtonsVisible
+  webButtonsVisible: () => webButtonsVisible,
+  withSizeSuffix: () => withSizeSuffix
 });
 module.exports = __toCommonJS(tools_exports);
 var import_data_item = require("../controller/data-item");
@@ -290,6 +291,9 @@ function dropIconFontWithoutGlyphs(text) {
   }
   return m[1];
 }
+function withSizeSuffix(value, sizeSuffix) {
+  return /¬\d+$/.test(value) ? value : value + sizeSuffix;
+}
 async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
   var _a, _b;
   if (i === void 0) {
@@ -321,21 +325,21 @@ async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
         const scale = i.scale && await i.scale.getObject();
         if (globals.isPartialColorScaleElement(scale)) {
           if (scale.val_min && scale.val_min >= on || scale.val_max && scale.val_max <= on) {
-            return text + sizeSuffix;
+            return withSizeSuffix(text, sizeSuffix);
           }
           textFalse;
         }
       }
       if (!on) {
-        return (textFalse || text) + sizeSuffix;
+        return withSizeSuffix(textFalse || text, sizeSuffix);
       }
-      return text + sizeSuffix;
+      return withSizeSuffix(text, sizeSuffix);
     }
   }
   const icon = i.true && i.true.value && await i.true.value.getString() || null;
   if (icon === import_page_item_defaults.SHUTTER_POSITION_ICON) {
     const name = typeof on === "number" ? (0, import_page_item_defaults.getShutterIconByPosition)(on) : on ? import_page_item_defaults.pageItemDefaults.blind.iconOn : import_page_item_defaults.pageItemDefaults.blind.iconOff;
-    return import_icon_mapping.Icons.GetIcon(name) + sizeSuffix;
+    return withSizeSuffix(import_icon_mapping.Icons.GetIcon(name), sizeSuffix);
   }
   const scaleM = i.scale && await i.scale.getObject();
   if (typeof on === "boolean") {
@@ -347,9 +351,10 @@ async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
       on = !on;
     }
     if (!on) {
-      return import_icon_mapping.Icons.GetIcon(
-        i.false && i.false.value && await i.false.value.getString() || defOff || icon || def
-      ) + sizeSuffix;
+      return withSizeSuffix(
+        import_icon_mapping.Icons.GetIcon(i.false && i.false.value && await i.false.value.getString() || defOff || icon || def),
+        sizeSuffix
+      );
     }
   } else if (typeof on === "number") {
     const scale = globals.isPartialIconSelectScaleElement(scaleM) ? scaleM : { valIcon_min: 0, valIcon_max: 1 };
@@ -357,14 +362,18 @@ async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
     const min = swap ? scale.valIcon_max : scale.valIcon_min;
     const max = swap ? scale.valIcon_min : scale.valIcon_max;
     if (min < on && max > on) {
-      return import_icon_mapping.Icons.GetIcon(i.unstable && i.unstable.value && await i.unstable.value.getString() || icon || def) + sizeSuffix;
+      return withSizeSuffix(
+        import_icon_mapping.Icons.GetIcon(i.unstable && i.unstable.value && await i.unstable.value.getString() || icon || def),
+        sizeSuffix
+      );
     } else if (!swap && max > on || swap && min < on) {
-      return import_icon_mapping.Icons.GetIcon(
-        i.false && i.false.value && await i.false.value.getString() || defOff || icon || def
-      ) + sizeSuffix;
+      return withSizeSuffix(
+        import_icon_mapping.Icons.GetIcon(i.false && i.false.value && await i.false.value.getString() || defOff || icon || def),
+        sizeSuffix
+      );
     }
   }
-  return import_icon_mapping.Icons.GetIcon(icon != null ? icon : def) + sizeSuffix;
+  return withSizeSuffix(import_icon_mapping.Icons.GetIcon(icon != null ? icon : def), sizeSuffix);
 }
 async function getIconEntryColor(i, value, def, defOff = null) {
   var _a, _b, _c;
@@ -1310,6 +1319,7 @@ function shortenHeadline(text, model) {
   shortenHeadline,
   siPrefixes,
   stripIconFontSuffix,
-  webButtonsVisible
+  webButtonsVisible,
+  withSizeSuffix
 });
 //# sourceMappingURL=tools.js.map

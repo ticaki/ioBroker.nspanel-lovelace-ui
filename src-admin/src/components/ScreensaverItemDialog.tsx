@@ -1042,7 +1042,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     }
 
     private renderIconField(field: 'iconOn' | 'iconOff', labelKey: string): React.JSX.Element {
-        const { oContext, themeName } = this.props;
+        const { oContext, themeName, theme } = this.props;
         const value = this.state.draft[field] ?? '';
         return (
             <Box sx={{ flex: 1, minWidth: 220, pt: 1 }}>
@@ -1070,6 +1070,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                             cb();
                         }
                     }}
+                    theme={theme}
+                    allowStateId
                 />
             </Box>
         );

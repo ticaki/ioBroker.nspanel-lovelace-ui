@@ -159,6 +159,38 @@ describe('lib/classes/config-manager - blind as screensaver element', () => {
     });
 });
 
+describe('lib/classes/config-manager - screensaver icon from a datapoint', () => {
+    it('icon on/off of an element: a state is triggered, so a change redraws', async () => {
+        const r = await entityData(
+            {
+                ScreensaverEntity: 'alias.0.wetter.Temperatur',
+                ScreensaverEntityIconOn: 'alias.0.nurLesen',
+                ScreensaverEntityIconOff: 'alias.0.nurLesen',
+            },
+            'bottom',
+        );
+        expect(r.data.icon.true.value).to.deep.equal({ type: 'triggered', dp: 'alias.0.nurLesen' });
+        expect(r.data.icon.false.value).to.deep.equal({ type: 'triggered', dp: 'alias.0.nurLesen' });
+    });
+
+    it('MR icon on/off: a state is triggered, an icon name stays a constant', async () => {
+        StatesControler.TempObjectDB = { data: undefined, keys: [], enums: undefined };
+        StatesControler.tempObjectDBTimeout = undefined;
+        const manager = new ConfigManager(fakeAdapter(false), true);
+        const r: any = await manager.getMrEntityData(
+            {
+                type: 'script',
+                ScreensaverEntity: 'alias.0.wetter.Temperatur',
+                ScreensaverEntityIconOn: 'alias.0.nurLesen',
+                ScreensaverEntityIconOff: 'lightbulb',
+            } as ScriptConfig.ScreenSaverMRElement,
+            'mricon',
+        );
+        expect(r.data.icon.true.value).to.deep.equal({ type: 'triggered', dp: 'alias.0.nurLesen' });
+        expect(r.data.icon.false.value).to.deep.equal({ type: 'const', constVal: 'lightbulb' });
+    });
+});
+
 describe('lib/configuration/admin-screensaver-item - blind', () => {
     it('a blind without icons gets the icon by position', () => {
         const e = screensaverItemToScript({ state: `${CHANNEL}.ACTUAL` }, 'indicator', {

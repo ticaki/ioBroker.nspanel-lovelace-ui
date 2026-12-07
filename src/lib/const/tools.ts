@@ -298,6 +298,18 @@ export function dropIconFontWithoutGlyphs(text: string): string {
     return m[1];
 }
 
+/**
+ * Appends the font id suffix (`¬<font id>`) of the icon entry - unless the value (icon or text, e.g. from a
+ * datapoint) already ends with a suffix of its own: the font id of the user wins over textSize and defaults.
+ *
+ * @param value icon or text
+ * @param sizeSuffix `¬<font id>` or ''
+ * @returns the value with exactly one font id suffix (or none)
+ */
+export function withSizeSuffix(value: string, sizeSuffix: string): string {
+    return /¬\d+$/.test(value) ? value : value + sizeSuffix;
+}
+
 export async function getIconEntryValue(
     i: ChangeTypeOfKeys<NSPanel.IconEntryType, Dataitem | undefined> | undefined,
     on: boolean | number | null,
@@ -335,15 +347,15 @@ export async function getIconEntryValue(
                 const scale = i.scale && (await i.scale.getObject());
                 if (globals.isPartialColorScaleElement(scale)) {
                     if ((scale.val_min && scale.val_min >= on) || (scale.val_max && scale.val_max <= on)) {
-                        return text + sizeSuffix;
+                        return withSizeSuffix(text, sizeSuffix);
                     }
                     textFalse;
                 }
             }
             if (!on) {
-                return (textFalse || text) + sizeSuffix;
+                return withSizeSuffix(textFalse || text, sizeSuffix);
             }
-            return text + sizeSuffix;
+            return withSizeSuffix(text, sizeSuffix);
         }
     }
     const icon = (i.true && i.true.value && (await i.true.value.getString())) || null;
@@ -355,7 +367,7 @@ export async function getIconEntryValue(
                 : on
                   ? pageItemDefaults.blind.iconOn
                   : pageItemDefaults.blind.iconOff;
-        return Icons.GetIcon(name) + sizeSuffix;
+        return withSizeSuffix(Icons.GetIcon(name), sizeSuffix);
     }
     const scaleM = i.scale && (await i.scale.getObject());
 
@@ -369,10 +381,9 @@ export async function getIconEntryValue(
             on = !on;
         }
         if (!on) {
-            return (
-                Icons.GetIcon(
-                    (i.false && i.false.value && (await i.false.value.getString())) || defOff || icon || def,
-                ) + sizeSuffix
+            return withSizeSuffix(
+                Icons.GetIcon((i.false && i.false.value && (await i.false.value.getString())) || defOff || icon || def),
+                sizeSuffix,
             );
         }
     } else if (typeof on === 'number') {
@@ -381,19 +392,18 @@ export async function getIconEntryValue(
         const min = swap ? scale.valIcon_max : scale.valIcon_min;
         const max = swap ? scale.valIcon_min : scale.valIcon_max;
         if (min < on && max > on) {
-            return (
-                Icons.GetIcon((i.unstable && i.unstable.value && (await i.unstable.value.getString())) || icon || def) +
-                sizeSuffix
+            return withSizeSuffix(
+                Icons.GetIcon((i.unstable && i.unstable.value && (await i.unstable.value.getString())) || icon || def),
+                sizeSuffix,
             );
         } else if ((!swap && max > on) || (swap && min < on)) {
-            return (
-                Icons.GetIcon(
-                    (i.false && i.false.value && (await i.false.value.getString())) || defOff || icon || def,
-                ) + sizeSuffix
+            return withSizeSuffix(
+                Icons.GetIcon((i.false && i.false.value && (await i.false.value.getString())) || defOff || icon || def),
+                sizeSuffix,
             );
         }
     }
-    return Icons.GetIcon(icon ?? def) + sizeSuffix;
+    return withSizeSuffix(Icons.GetIcon(icon ?? def), sizeSuffix);
 }
 
 export async function getIconEntryColor(
