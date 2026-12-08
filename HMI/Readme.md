@@ -2777,6 +2777,8 @@ Actions of the adapter: `begin`, `pause`, `clear`, `finish`; the button press ar
 
 `event,screensaverOpen` - Screensaver has opened
 
+`event,standby,<page>,1,<brightness>` - the screensaver reached its standby brightness. From 6.3.0 (`HMI/tools/screensaver_standby_event.py`, pages screensaver, screensaver2, screensaver3 and screensaver5): sent by `tmSleep` when the woken screensaver dims again, at the end of the `load` of the page (a screensaver starts dimmed) and by the `dimmode` command while the screensaver is shown. `<page>` is the real page name, `<brightness>` the standby brightness just applied (0 = display off). There is no wake message - the waking touch sends `event,buttonPress2,screensaver,bExit,<taps>`. The adapter mirrors it in `panels.<panel>.info.standby`
+
 `event,buttonPress2,<id>,button` - Touch on an indicator of screensaver2 or screensaver5. From 6.0.8 on `screensaver5` and `screensaver2` of the files `*-v6.0.8.screensaver5.HMI` send it exactly once, when the indicator is pressed. Up to 6.0.7 `tc0` repeated the text when the finger was lifted
 
 

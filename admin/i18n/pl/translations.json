@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Powiadomienie wygaszacza ekranu",
     "StateObjects.screensaverNotify.id": "ID odrzuconego powiadomienia wygaszacza ekranu",
     "StateObjects.scriptName": "Nazwa skryptu",
+    "StateObjects.standby": "Czuwanie (wygaszacz przyciemniony)",
     "StateObjects.status": "Status Json",
     "StateObjects.tempOffset": "Przesunięcie temperatury",
     "StateObjects.trash.color": "Kolor",

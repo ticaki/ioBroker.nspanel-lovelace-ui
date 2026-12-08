@@ -1412,6 +1412,18 @@ export const genericStateObjects: {
                     },
                     native: {},
                 },
+                standby: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.standby',
+                        type: 'boolean',
+                        role: 'indicator',
+                        read: true,
+                        write: false,
+                    },
+                    native: {},
+                },
                 tasmota: {
                     _channel: {
                         _id: '',
