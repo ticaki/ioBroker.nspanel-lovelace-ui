@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Schermbeveiligingsmelding",
     "StateObjects.screensaverNotify.id": "ID van de weggetikte schermbeveiligingsmelding",
     "StateObjects.scriptName": "Scriptnaam",
+    "StateObjects.standby": "Stand-by (screensaver gedimd)",
     "StateObjects.status": "Status JSON",
     "StateObjects.tempOffset": "Temperatuurcompensatie",
     "StateObjects.trash.color": "Kleur",

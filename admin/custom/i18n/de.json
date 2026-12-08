@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Screensaver-Schlagzeile",
     "StateObjects.screensaverNotify.id": "ID der weggetippten Screensaver-Schlagzeile",
     "StateObjects.scriptName": "Skriptname",
+    "StateObjects.standby": "Standby (Screensaver gedimmt)",
     "StateObjects.status": "Status JSON",
     "StateObjects.tempOffset": "Temperaturoffset",
     "StateObjects.trash.color": "Farbe",

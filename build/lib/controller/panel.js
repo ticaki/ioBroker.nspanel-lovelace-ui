@@ -183,6 +183,8 @@ class Panel extends import_library.BaseClass {
   /** relay states from stat/POWER1/2 - null until Tasmota reported them */
   relay = { power1: null, power2: null };
   persistentPageItems = {};
+  /** mirror of `panels.<name>.info.standby`; undefined until the display reported standby once (an older TFT never does) */
+  _standby;
   info = {
     internal: {
       scriptName: "missing",
@@ -1022,6 +1024,9 @@ class Panel extends import_library.BaseClass {
       }
       targetPage.sleep = targetSleep;
       this._activePage = targetPage;
+      if (targetPage !== this.screenSaver) {
+        await this.setStandby(false);
+      }
       return;
     }
     if (targetPage && targetPage !== this._activePage) {
@@ -1032,6 +1037,9 @@ class Panel extends import_library.BaseClass {
       }
       targetPage.sleep = targetSleep;
       this._activePage = targetPage;
+      if (targetPage !== this.screenSaver) {
+        await this.setStandby(false);
+      }
       return;
     }
     if (targetSleep !== this._activePage.sleep) {
@@ -1200,6 +1208,28 @@ class Panel extends import_library.BaseClass {
       await this.library.cleanUpTree([], [`panels.${this.name}.cmd.buttons`], 4);
     }
   }
+  /**
+   * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.3.0
+   * and the web panel) until the display is woken by a touch, shows another page, restarts or goes offline. An older
+   * TFT never sends the message - the state stays false. A clone shares the hardware panel, info.* belongs to that.
+   *
+   * @param standby true when the screensaver reached its standby brightness
+   */
+  async setStandby(standby) {
+    var _a;
+    if (standby === ((_a = this._standby) != null ? _a : false)) {
+      return;
+    }
+    this._standby = standby;
+    if (this.isClone) {
+      return;
+    }
+    await this.library.writedp(
+      `panels.${this.name}.info.standby`,
+      standby,
+      definition.genericStateObjects.panel.panels.info.standby
+    );
+  }
   get isOnline() {
     return this._isOnline;
   }
@@ -1235,6 +1265,7 @@ class Panel extends import_library.BaseClass {
           this.log.warn("is offline!");
         }
         void this.setStatus("offline");
+        void this.setStandby(false);
         this._isOnline = s;
       }
     }
@@ -2353,6 +2384,7 @@ class Panel extends import_library.BaseClass {
     switch (event.method) {
       case "startup": {
         this.panelSend.displayAck = false;
+        await this.setStandby(false);
         if (!this.initDone) {
           this.pendingStartup = event;
           return;
@@ -2362,6 +2394,10 @@ class Panel extends import_library.BaseClass {
       }
       case "sleepReached": {
         await this.showScreensaverNow();
+        break;
+      }
+      case "standby": {
+        await this.setStandby(event.action === "1");
         break;
       }
       case "pageOpenDetail": {
@@ -2378,6 +2414,7 @@ class Panel extends import_library.BaseClass {
       case "buttonPress3":
       case "buttonPress2": {
         if (event.id == "screensaver") {
+          await this.setStandby(false);
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
           if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {

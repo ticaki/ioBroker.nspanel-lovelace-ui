@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Notificación del salvapantallas",
     "StateObjects.screensaverNotify.id": "ID de la notificación del salvapantallas descartada",
     "StateObjects.scriptName": "Nombre del guión",
+    "StateObjects.standby": "Standby (salvapantallas atenuado)",
     "StateObjects.status": "Estado JSON",
     "StateObjects.tempOffset": "Compensación de temperatura",
     "StateObjects.trash.color": "Color",

@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Notification de l'économiseur d'écran",
     "StateObjects.screensaverNotify.id": "ID de la notification de l'économiseur d'écran fermée",
     "StateObjects.scriptName": "Nom du script",
+    "StateObjects.standby": "Veille (économiseur d'écran atténué)",
     "StateObjects.status": "Statut json",
     "StateObjects.tempOffset": "Décalage de température",
     "StateObjects.trash.color": "Couleur",

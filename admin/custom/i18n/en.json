@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Screensaver notification",
     "StateObjects.screensaverNotify.id": "ID of the dismissed screensaver notification",
     "StateObjects.scriptName": "Script name",
+    "StateObjects.standby": "Standby (screensaver dimmed)",
     "StateObjects.status": "Status json",
     "StateObjects.tempOffset": "Temperature offset",
     "StateObjects.trash.color": "Color",

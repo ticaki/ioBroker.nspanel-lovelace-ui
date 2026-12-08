@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Notificação do protetor de tela",
     "StateObjects.screensaverNotify.id": "ID da notificação do protetor de tela dispensada",
     "StateObjects.scriptName": "Nome do roteiro",
+    "StateObjects.standby": "Standby (proteção de ecrã escurecida)",
     "StateObjects.status": "Status JSON",
     "StateObjects.tempOffset": "Deslocamento de temperatura",
     "StateObjects.trash.color": "Cor",

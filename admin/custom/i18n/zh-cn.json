@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "屏幕保护通知",
     "StateObjects.screensaverNotify.id": "已关闭的屏幕保护通知的 ID",
     "StateObjects.scriptName": "脚本名称",
+    "StateObjects.standby": "待机（屏保已调暗）",
     "StateObjects.status": "状态JSON",
     "StateObjects.tempOffset": "温度偏移",
     "StateObjects.trash.color": "颜色",

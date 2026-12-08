@@ -132,6 +132,7 @@
     "StateObjects.screensaverNotify": "Уведомление заставки",
     "StateObjects.screensaverNotify.id": "ID закрытого уведомления заставки",
     "StateObjects.scriptName": "Имя сценария",
+    "StateObjects.standby": "Режим ожидания (заставка затемнена)",
     "StateObjects.status": "Статус JSON",
     "StateObjects.tempOffset": "Смещение температуры",
     "StateObjects.trash.color": "Цвет",
