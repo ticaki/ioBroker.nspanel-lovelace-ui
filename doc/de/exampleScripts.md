@@ -6,7 +6,6 @@ Inhalt:
 - [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
 - [Adapter-Updates als Popup](#2-adapter-updates-als-popup)
 - [Dynamischer Indikator: Abfall-Termin auf dem Screensaver](#3-dynamischer-indikator-abfall-termin-auf-dem-screensaver)
-- [Fallstricke](#fallstricke)
 
 ## 1. Abfall-Termin als Infoicon neben der Uhr
 
@@ -88,6 +87,11 @@ aktualisieren();
 - **TAGE_VORHER** legt fest, wie viele Tage vor der Abholung das Icon erscheint; `0` zeigt es nur am Abholtag.
 - Läuft der Adapter als andere Instanz als `0`, an den drei Stellen `nspanel-lovelace-ui.0` anpassen.
 
+### Fallstricke
+
+- **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
+- **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
+
 ## 2. Adapter-Updates als Popup
 
 Zeigt die verfügbaren Adapter-Updates als [Popup](pagePopup) auf den Panels, je Adapter eine Zeile mit neuer und installierter Version, z. B. `javascript: 9.1.0 (9.0.6)`. Gibt es keine Updates mehr, nimmt das Skript das Popup wieder weg.
@@ -139,6 +143,10 @@ aktualisieren(getState('admin.0.info.updatesJson').val);
 - **`alwaysOn: false`** lässt das Popup nach dem Screensaver-Timeout des Panels von selbst schließen; damit ist es erledigt. Wer es stehen lassen will, bis jemand OK drückt, lässt die Zeile weg.
 - Viele Zeilen passen nicht auf einmal aufs Panel; dann blättert das Panel den Text durch.
 - Läuft der Admin oder dieser Adapter als andere Instanz als `0`, `admin.0` bzw. `nspanel-lovelace-ui.0` anpassen.
+
+### Fallstricke
+
+- **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.
 
 ## 3. Dynamischer Indikator: Abfall-Termin auf dem Screensaver
 
@@ -343,9 +351,6 @@ Erst das Skript einmal starten, damit es die Datenpunkte anlegt. Dann im Tab **S
 
 Statt `true`/`false` kann der Sichtbarkeits-Datenpunkt auch eine Zahl enthalten, die den Platz bestimmt – siehe [Eine Zahl im Datenpunkt ist ein Platz](screensaver#eine-zahl-im-datenpunkt-ist-ein-platz). Für dieses Beispiel reicht `true`/`false` mit festgepinntem Platz.
 
-## Fallstricke
+### Fallstricke
 
-- **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
-- **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
-- **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.
-- **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**; in den anderen Versionen nimmt der Adapter ihn weg, und der Text erscheint in der normalen Schrift des Indikators, die für ein Wort meist zu groß ist, siehe [Die Schrift des Tages](#die-schrift-des-tages).
+- **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**, siehe [Die Schrift des Tages](#die-schrift-des-tages).

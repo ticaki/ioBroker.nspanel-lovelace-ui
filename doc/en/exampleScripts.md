@@ -6,7 +6,6 @@ Contents:
 - [Trash date as info icon next to the clock](#1-trash-date-as-info-icon-next-to-the-clock)
 - [Adapter updates as popup](#2-adapter-updates-as-popup)
 - [Dynamic indicator: trash date on the screensaver](#3-dynamic-indicator-trash-date-on-the-screensaver)
-- [Pitfalls](#pitfalls)
 
 ## 1. Trash date as info icon next to the clock
 
@@ -88,6 +87,11 @@ update();
 - **DAYS_BEFORE** defines how many days before the pickup the icon appears; `0` shows it on the pickup day only.
 - If the adapter runs as an instance other than `0`, change `nspanel-lovelace-ui.0` in the three places.
 
+### Pitfalls
+
+- **An info icon of your own is lost.** The script writes `infoIcon`, `infoColor` and `infoText` again on every change of the dates and every night; what was set there by hand or by another script is overwritten.
+- **A timer icon stands there instead of the date.** A timer on the screensaver displaces your own info icon and its color, see [Tapping the info icon](screensaver#18-tapping-the-info-icon).
+
 ## 2. Adapter updates as popup
 
 Shows the available adapter updates as [popup](pagePopup) on the panels, one line per adapter with the new and the installed version, e.g. `javascript: 9.1.0 (9.0.6)`. When there are no updates any more, the script removes the popup again.
@@ -139,6 +143,10 @@ update(getState('admin.0.info.updatesJson').val);
 - **`alwaysOn: false`** closes the popup on its own after the screensaver timeout of the panel; it is finished then. To keep it until someone presses OK, leave the line out.
 - Many lines do not fit on the panel at once; the panel then pages through the text.
 - If the admin or this adapter runs as an instance other than `0`, change `admin.0` or `nspanel-lovelace-ui.0` accordingly.
+
+### Pitfalls
+
+- **The update popup does not appear.** If no panel is online when the message is sent, the adapter drops it; the popup then only appears with the next change of the update list or after a restart of the script.
 
 ## 3. Dynamic indicator: trash date on the screensaver
 
@@ -345,9 +353,6 @@ Start the script once first, so it creates the states. Then open the entry with 
 
 Instead of `true`/`false` the visibility state can also hold a number that sets the place – see [A number in the state is a place](screensaver#a-number-in-the-state-is-a-place). For this example `true`/`false` with a pinned place is enough.
 
-## Pitfalls
+### Pitfalls
 
-- **An info icon of your own is lost.** The script writes `infoIcon`, `infoColor` and `infoText` again on every change of the dates and every night; what was set there by hand or by another script is overwritten.
-- **A timer icon stands there instead of the date.** A timer on the screensaver displaces your own info icon and its color, see [Tapping the info icon](screensaver#18-tapping-the-info-icon).
-- **The update popup does not appear.** If no panel is online when the message is sent, the adapter drops it; the popup then only appears with the next change of the update list or after a restart of the script.
-- **The day does not fit on the indicator.** The suffix `¬1` only works in the screensaver **Tiles**; in the other versions the adapter removes it and the text appears in the normal font of the indicator, which is mostly too big for a word, see [The font of the day](#the-font-of-the-day).
+- **The day does not fit on the indicator.** The suffix `¬1` only works in the screensaver **Tiles**, see [The font of the day](#the-font-of-the-day).
