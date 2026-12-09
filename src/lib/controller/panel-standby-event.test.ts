@@ -6,7 +6,7 @@
 import { expect } from 'chai';
 import { Panel } from './panel';
 
-function setup(): { panel: Panel; logs: string[]; written: [string, unknown][] } {
+function setup(stored?: boolean): { panel: Panel; logs: string[]; written: [string, unknown][] } {
     const logs: string[] = [];
     const written: [string, unknown][] = [];
     const noop = (): void => undefined;
@@ -22,6 +22,7 @@ function setup(): { panel: Panel; logs: string[]; written: [string, unknown][] }
             writedp: async (id: string, val: unknown): Promise<void> => {
                 written.push([id, val]);
             },
+            readdb: (): { val: boolean } | null => (stored === undefined ? null : { val: stored }),
         },
         log: {
             silly: noop,
@@ -76,5 +77,20 @@ describe('lib/controller/panel - standby event of TFT 6.4.0', () => {
             ['panels.test.info.standby', false],
         ]);
         expect(f.logs).to.deep.equal([]);
+    });
+
+    it('takes back a true left behind by the last run of the adapter', async () => {
+        const f = setup(true);
+        await f.panel['restoreStandby']();
+        expect(f.written).to.deep.equal([['panels.test.info.standby', false]]);
+    });
+
+    it('writes nothing at the start when the state is false or does not exist yet', async () => {
+        const f = setup(false);
+        await f.panel['restoreStandby']();
+        const g = setup();
+        await g.panel['restoreStandby']();
+        expect(f.written).to.deep.equal([]);
+        expect(g.written).to.deep.equal([]);
     });
 });

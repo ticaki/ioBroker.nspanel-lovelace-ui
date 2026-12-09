@@ -809,6 +809,7 @@ export class Panel extends BaseClass {
             definition.genericStateObjects.panel.panels.cmd.isBuzzerAllowed,
         );
         this.isBuzzerAllowed = !!(this.library.readdb(`panels.${this.name}.cmd.isBuzzerAllowed`)?.val ?? true);
+        await this.restoreStandby();
 
         await this.library.writedp(
             `panels.${this.name}.cmd.screenSaver`,
@@ -1271,6 +1272,9 @@ export class Panel extends BaseClass {
             if (!targetSleep) {
                 this._activePage.sendType(true);
                 await this._activePage.setVisibility(true);
+            } else if (this._activePage === this.screenSaver) {
+                // a popup on top of the screensaver (the popup of an indicator): the display is bright
+                await this.setStandby(false);
             }
 
             return;
@@ -1469,6 +1473,16 @@ export class Panel extends BaseClass {
             standby,
             definition.genericStateObjects.panel.panels.info.standby,
         );
+    }
+
+    /**
+     * At the start of the panel: `info.standby` may still be true from the last run of the adapter. The mirror takes
+     * that value, so the reset writes false - the display reports its standby again with the next load of a screensaver.
+     */
+    private async restoreStandby(): Promise<void> {
+        const state = this.library.readdb(`panels.${this.name}.info.standby`);
+        this._standby = state?.val === true ? true : undefined;
+        await this.setStandby(false);
     }
 
     get isOnline(): boolean {
