@@ -672,12 +672,12 @@ class Panel extends import_library.BaseClass {
     );
     await this.library.writedp(
       `panels.${this.name}.buttons.left`,
-      true,
+      void 0,
       definition.genericStateObjects.panel.panels.buttons.left
     );
     await this.library.writedp(
       `panels.${this.name}.buttons.right`,
-      true,
+      void 0,
       definition.genericStateObjects.panel.panels.buttons.right
     );
     const keys = Object.keys(this.dim);

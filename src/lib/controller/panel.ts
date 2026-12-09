@@ -816,13 +816,13 @@ export class Panel extends BaseClass {
         );
         await this.library.writedp(
             `panels.${this.name}.buttons.left`,
-            true,
+            undefined,
             definition.genericStateObjects.panel.panels.buttons.left,
         );
 
         await this.library.writedp(
             `panels.${this.name}.buttons.right`,
-            true,
+            undefined,
             definition.genericStateObjects.panel.panels.buttons.right,
         );
         const keys = Object.keys(this.dim);

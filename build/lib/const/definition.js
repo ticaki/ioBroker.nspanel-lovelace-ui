@@ -205,7 +205,8 @@ const genericStateObjects = {
             type: "boolean",
             role: "button.press",
             read: true,
-            write: false
+            write: false,
+            def: false
           },
           native: {}
         },
@@ -217,7 +218,8 @@ const genericStateObjects = {
             type: "boolean",
             role: "button.press",
             read: true,
-            write: false
+            write: false,
+            def: false
           },
           native: {}
         },
