@@ -1573,7 +1573,7 @@
     "power_useColorScale": "El color depende del valor",
     "power_view_flow": "Flujo: línea con animación",
     "power_view_value": "Solo icono y valor",
-    "power_view_value_hint": "Sin línea, punto ni nombre. Hasta la versión TFT adecuada la línea permanece en el panel y el punto no se mueve.",
+    "power_view_value_hint": "Sin línea, punto ni nombre – requiere la TFT 6.4.0. En una TFT anterior la línea permanece sin punto y falta el nombre.",
     "press": "prensa",
     "pwdHidden": "contraseña de wifi oculta",
     "qrPass": "Contraseña wifi",

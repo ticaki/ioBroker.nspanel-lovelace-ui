@@ -1573,7 +1573,7 @@
     "power_useColorScale": "颜色随数值变化",
     "power_view_flow": "流动：带动画的线条",
     "power_view_value": "仅图标和数值",
-    "power_view_value_hint": "无线条、圆点和名称。在匹配的 TFT 版本之前，线条仍显示在面板上，圆点静止。",
+    "power_view_value_hint": "无线条、圆点和名称 – 需要 TFT 6.4.0。在较旧的 TFT 上线条保留但无圆点，且不显示名称。",
     "press": "按",
     "pwdHidden": "隐藏的WiFi密码",
     "qrPass": "WiFi密码",

@@ -1573,7 +1573,7 @@
     "power_useColorScale": "Farbe vom Wert abhängig",
     "power_view_flow": "Fluss: Linie mit Animation",
     "power_view_value": "Nur Icon und Wert",
-    "power_view_value_hint": "Ohne Linie, Punkt und Name. Bis zur passenden TFT-Version bleibt die Linie am Panel stehen, der Punkt steht still.",
+    "power_view_value_hint": "Ohne Linie, Punkt und Name – braucht die TFT 6.4.0. Auf einer älteren TFT bleibt die Linie ohne Punkt stehen und der Name fehlt.",
     "press": "drücken",
     "pwdHidden": "WLAN Passwort verstecken",
     "qrPass": "Wlan Passwort",

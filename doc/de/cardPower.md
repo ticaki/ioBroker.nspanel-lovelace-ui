@@ -177,7 +177,7 @@ Soll eine Seite, die heute noch aus einem Skript kommt, hier verwaltet werden, f
 - **Die Einheit beschreibt den Datenpunkt, nicht die Anzeige.** **kW** bei einem Watt-Datenpunkt liefert Werte um den Faktor 1000 zu hoch. Die Stufe der Anzeige wählt der Adapter selbst.
 - **`common.unit` am Datenpunkt wird im Betrieb ignoriert.** Es zählt allein die Auswahl im Dialog; die Einheit des Objekts floss nur einmalig bei der [Migration](Migration) ein.
 - **Tri- und Quad-Gradient ignorieren die eigenen Farben.** Grün sitzt auf dem *besten Wert*, Rot auf **beiden** Rändern. Wer eigene Farben will, nimmt *Gemischt*, *Farbton* oder *CIE*; wer nur einen Anstieg von Rot nach Grün will, setzt den *besten Wert* auf das Maximum (Beispiel 2).
-- **Bester Wert und Max-Wert auf demselben Wert sind erlaubt, aber heikel.** Trifft der Messwert diesen Wert genau, rechnet der Adapter mit einer Division durch null und die Farbe ist für diesen Takt unbestimmt. Ein kleiner Abstand zwischen den beiden Feldern vermeidet das.
+- **Bester Wert und Max-Wert dürfen gleich sein.** Trifft der Messwert genau diesen Wert, nimmt der Adapter die Farbe des Bestpunkts (*Farbe Best*, sonst *Farbe Max*).
 - **Alle Grenzen für Farbe und Geschwindigkeit gelten für den Rohwert** des Datenpunkts, nicht für die Einheit, die das Panel zeigt.
 - **Zwei positive Grenzen sind eine Totzone.** Steht die *minimale Leistung* über 0, steht der Punkt bei jedem Betrag darunter still — gewollt für Flüsse, die nur ab einer Mindestleistung angezeigt werden sollen.
 - **Ohne *Farbe Max* und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken für die Farbskala dort nie angefasst wurde.

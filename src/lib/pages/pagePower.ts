@@ -363,6 +363,19 @@ export class PagePower extends Page {
         return value !== null ? value + num : num;
     }
 
+    /**
+     * What the color of a tile is computed from. With a color scale the number runs along the scale. Without one
+     * the two colors are meant as "positive" and "negative" (docs: switch point 0, color Min empty = color Max) -
+     * a number would make the scale function return color Max for every value but 0, so the sign decides.
+     *
+     * @param value the value of the tile
+     * @param hasScale true when the tile has a color scale
+     * @returns the number for the scale, else the sign as boolean (true = positive or 0)
+     */
+    static colorInput(value: number, hasScale: boolean): number | boolean {
+        return hasScale ? value : value >= 0;
+    }
+
     private async getElementUpdate(
         item: pages.cardPowerDataItems['data']['leftBottom'],
         index: number,
@@ -380,7 +393,9 @@ export class PagePower extends Page {
         const valueOnly = await this.isValueTile(item);
 
         message.icon = (await getIconEntryValue(item.icon, value >= 0, '')) ?? undefined;
-        message.iconColor = (await getIconEntryColor(item.icon, value, Color.White)) ?? undefined;
+        message.iconColor =
+            (await getIconEntryColor(item.icon, PagePower.colorInput(value, !!item.icon?.scale), Color.White)) ??
+            undefined;
         message.name = (await getEntryTextOnOff(item.text, value >= 0)) ?? undefined;
         message.speed = (await getPowerSpeed(item.speed)) ?? undefined;
         if ((await item.autoUnit?.getBoolean()) ?? true) {

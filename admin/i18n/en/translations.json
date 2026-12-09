@@ -1573,7 +1573,7 @@
     "power_useColorScale": "Color depends on value",
     "power_view_flow": "Flow: line with animation",
     "power_view_value": "Icon and value only",
-    "power_view_value_hint": "Without line, dot and name. Until the matching TFT version the line stays on the panel, the dot stands still.",
+    "power_view_value_hint": "Without line, dot and name – needs TFT 6.4.0. On an older TFT the line stays without its dot and the name is missing.",
     "press": "press",
     "pwdHidden": "hidden wifi password",
     "qrPass": "Wifi password",

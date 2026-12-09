@@ -1573,7 +1573,7 @@
     "power_useColorScale": "Kleur afhankelijk van de waarde",
     "power_view_flow": "Stroom: lijn met animatie",
     "power_view_value": "Alleen icoon en waarde",
-    "power_view_value_hint": "Zonder lijn, punt en naam. Tot de passende TFT-versie blijft de lijn op het paneel staan, het punt staat stil.",
+    "power_view_value_hint": "Zonder lijn, punt en naam – vereist TFT 6.4.0. Op een oudere TFT blijft de lijn zonder punt staan en ontbreekt de naam.",
     "press": "drukken",
     "pwdHidden": "verborgen wifi -wachtwoord",
     "qrPass": "Wifi -wachtwoord",

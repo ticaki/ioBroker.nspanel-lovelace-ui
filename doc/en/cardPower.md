@@ -177,7 +177,7 @@ If a page that still comes from a script is to be managed here, the way leads th
 - **The unit describes the state, not the display.** **kW** on a watt state delivers values a factor of 1000 too high. The step of the display is chosen by the adapter itself.
 - **`common.unit` on the state is ignored at runtime.** Only the choice in the dialog counts; the unit of the object was used once, during the [Migration](Migration).
 - **Tri- and quad-gradient ignore the own colours.** Green sits on the *best value*, red on **both** ends. For own colours take *Mixed*, *Hue* or *CIE*; if you only want a rise from red to green, set the *best value* to the maximum (example 2).
-- **Best value and max value on the same value are allowed but delicate.** If the measurement hits that value exactly, the adapter computes a division by zero and the colour is undefined for that cycle. A small gap between the two fields avoids it.
+- **Best value and max value may be the same.** If the measurement hits exactly that value, the adapter takes the colour of the best point (*colour Best*, else *colour Max*).
 - **All limits for colour and speed apply to the raw value** of the state, not to the unit the panel shows.
 - **Two positive limits are a dead band.** With a *Minimum power* above 0 the dot stands still for every amount below it — wanted for flows that should only be shown from a minimum power on.
 - **Without *Color Max* and without the colour scale the icon is white.** On pages from the old table that is the normal case when the checkbox for the colour scale was never touched there.
