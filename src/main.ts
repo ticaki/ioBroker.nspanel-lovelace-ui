@@ -468,11 +468,6 @@ class NspanelLovelaceUi extends utils.Adapter {
                 change = true;
             }
             native.pageConfig = native.pageConfig || [];
-            if (native.pageUnlockConfig && !native.pageConfig) {
-                native.pageConfig = native.pageUnlockConfig;
-                delete native.pageUnlockConfig;
-                change = true;
-            }
             if (native.pageQRdata) {
                 // the old table kept the wifi password as an index into the encrypted fields pageQRpwd1..3,
                 // the new entry has no counterpart for that - the password has to be entered again

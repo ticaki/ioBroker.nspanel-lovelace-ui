@@ -295,7 +295,6 @@ declare global {
             /** device with details: the learned ticks of the filter list per adapter (admin only) */
             deviceDetailsLearned?: DeviceDetailsLearned;
 
-            pageUnlockConfig: any
             pageQRConfig: any[];
 
             pageConfig: ({

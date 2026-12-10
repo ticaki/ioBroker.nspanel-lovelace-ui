@@ -349,11 +349,6 @@ class NspanelLovelaceUi extends utils.Adapter {
         change = true;
       }
       native.pageConfig = native.pageConfig || [];
-      if (native.pageUnlockConfig && !native.pageConfig) {
-        native.pageConfig = native.pageUnlockConfig;
-        delete native.pageUnlockConfig;
-        change = true;
-      }
       if (native.pageQRdata) {
         const pagesWithoutPassword = [];
         native.pageQRdata.forEach((page) => {
