@@ -4,8 +4,20 @@
 #
 # Emulator driver: Tasmota on an ESP32 with the Nextion editor/simulator on the serial port
 # instead of a real NSPanel. GetDriverVersion answers a negative number (= emulator), its absolute
-# value is the driver generation with the same features: -12 = generation 12. The old emulator
+# value is the driver generation with the same features: -13 = generation 13. The old emulator
 # answered -1. There is no flashing.
+#
+# Changes taken over from driver generation 13:
+#  - fast mode: for 5 s after every write to the display (CustomSend, Nextion) the serial port is
+#    read in tasmota.add_fast_loop (at most every 5 ms) instead of every_100ms; outside of the fast
+#    mode every_100ms reads as before (one reader at a time) and turns the fast mode off
+#    (remove_fast_loop) when the 5 s are over. If no other fast_loop closure is left,
+#    tasmota.global.fast_loop_enabled is reset.
+#  - an incomplete frame is kept up to rx_timeout ms (instead of one 100 ms tick) and joined with
+#    the following reads, then dropped
+#  - non-frame data (nextion return codes) is cut at FF FF FF, so 00 00 00 FF FF FF and
+#    88 FF FF FF are recognized also when they arrive in different reads
+#  - expensive log strings are only built if the log level needs them (tasmota.loglevel)
 #
 # Changes taken over from driver generation 12 (TFT 6.1.0, display ack with crc):
 #  - crc16: table-driven CRC-16 Modbus (constant table, ~5x faster than bitwise)
@@ -31,8 +43,14 @@ class Nextion : Driver
 	var flash_current_byte
 	var tftd
 	var progress_percentage_last
-    var rx_rest                # incomplete frame of the last read, nil if none
+    var rx_rest                # incomplete data of the last reads, nil if none
+    var rx_rest_ms             # millis when the start of rx_rest was received
     static rx_max_len = 1024   # longer payloads are garbage, resync at the next 55 BB
+    static rx_timeout = 250    # ms an incomplete frame may wait for its rest (1030 B @115200 = 90 ms)
+    var fast_on                # fast mode: fast_loop registered and reading
+    var fast_until             # millis until the fast mode stays on
+    var _fl_cb                 # the closure registered with tasmota.add_fast_loop
+    static fast_time = 5000    # ms of fast mode after every write to the display
 	static header = bytes('55BB')
 
     # CRC-16 Modbus lookup table (reflected poly 0xA001), precomputed constant
@@ -76,6 +94,19 @@ class Nextion : Driver
         self.ser = serial(3, 1, 115200, serial.SERIAL_8N1)
         self.flash_mode = 0
 		self.flash_skip = false
+		self.rx_rest_ms = 0
+		self.fast_on = false
+		self.fast_until = 0
+		# fast_loop closure, called up to 200 times per second while the fast mode is on. Idle path
+		# (no data, nothing kept) as short as possible: no method call, no try, no import.
+		# One object: remove_fast_loop needs the same closure.
+		var me = self
+		self._fl_cb = def ()
+			var n = me.ser.available()
+			if n > 0 || me.rx_rest != nil
+				me.rx_poll(n)
+			end
+		end
 		tasmota.add_driver(self)
     end
 	
@@ -170,13 +201,16 @@ class Nextion : Driver
 		b += bytes('FFFFFF')
 		return b
 	end
-	
+
 	def sendnx(payload)
 		var payload_bin = self.encodenx(payload)
 		self.ser.write(payload_bin)
-		log("NSP: Nextion command sent = " + str(payload_bin), 3)
+		self.fast_start()
+		if tasmota.loglevel(3)
+			log("NSP: Nextion command sent = " + str(payload_bin), 3)
+		end
 	end
-  
+
     def send(payload)
         self.send_bin(self.encode(payload))
     end
@@ -189,16 +223,21 @@ class Nextion : Driver
     def send_bin(payload_bin)
         if self.flash_mode==1
             log("NSP: skipped command because still flashing", 3)
-        else 
+        else
             self.ser.write(payload_bin)
-            log("NSP: payload sent = " + str(payload_bin), 3)
+            self.fast_start()
+            if tasmota.loglevel(3)
+                log("NSP: payload sent = " + str(payload_bin), 3)
+            end
         end
     end
-		
+
     # receive: a frame is 55 BB [len lo] [len hi] [len bytes payload] [crc lo] [crc hi] = len + 6 bytes.
-    # The length field decides where a frame ends (a 55 BB can also be in payload or crc). An
-    # incomplete frame at the end of a read is kept for exactly one more every_100ms tick and put in
-    # front of the next read; if it is still incomplete then, it is dropped. The crc is not checked.
+    # The length field decides where a frame ends (a 55 BB can also be in payload or crc). Data
+    # outside of frames are nextion return codes, each ending with FF FF FF. Incomplete data at the
+    # end of a read (a frame or a code without FF FF FF) is kept and put in front of the next read;
+    # if it is still incomplete rx_timeout ms after its start, it is dropped (a frame up to the next
+    # frame start). The crc of a received frame is not checked.
 
     # index of the next frame start (55 BB, or a 55 as last byte) from i on, size(b) if none
     def rx_find(b, i)
@@ -212,22 +251,41 @@ class Nextion : Driver
       return n
     end
 
-    # a rest from the last tick and no data in this tick: the frame stays incomplete
-    def rx_drop_rest()
-      if self.rx_rest != nil
-        log("NSP: dropped incomplete message " + str(self.rx_rest), 3)
-        self.rx_rest = nil
+    # nextion return codes in b[p..q-1]: handles every code ending with FF FF FF,
+    # returns the index after the last handled code (p if none)
+    def rx_codes(b, p, q)
+      var s = p
+      var i = p
+      while i + 2 < q
+        if b[i] == 0xFF && b[i+1] == 0xFF && b[i+2] == 0xFF
+          self.rx_other(b[s..i+2])
+          i += 3
+          s = i
+        else
+          i += 1
+        end
       end
+      return s
     end
 
-    # data that is not a 55 BB frame (nextion return codes)
+    # one nextion return code, ends with FF FF FF
     def rx_other(msg)
       import string
-      if msg == bytes('000000FFFFFF88FFFFFF')
+      if msg == bytes('88FFFFFF')
+        # 00 00 00 FF FF FF 88 FF FF FF = display started and ready
         log("NSP: Screen Initialized")
+      elif msg == bytes('000000FFFFFF')
+        log("NSP: display start code received", 4)
       else
         var jm = string.format("{\"nextion\":\"%s\"}",str(msg[0..-4]))
         tasmota.publish_result(jm, "RESULT")
+      end
+    end
+
+    # data without FF FF FF that is not kept for the next read
+    def rx_tail(msg)
+      if tasmota.loglevel(3)
+        log("NSP: dropped unknown data " + str(msg), 3)
       end
     end
 
@@ -241,76 +299,144 @@ class Nextion : Driver
     end
 
     def rx_feed(msg)
-      import string
       var had_rest = false
+      var buf = msg
       if self.rx_rest != nil
         var r = self.rx_rest
         self.rx_rest = nil
-        if size(r) == 1 && msg[0] != 0xBB
-          log("NSP: dropped incomplete message " + str(r), 3)
+        if size(r) == 1 && r[0] == 0x55 && size(msg) > 0 && msg[0] != 0xBB
+          if tasmota.loglevel(3)
+            log("NSP: dropped incomplete message " + str(r), 3)
+          end
         else
-          msg = r + msg
+          buf = r + msg
           had_rest = true
         end
       end
-      var n = size(msg)
+      self.rx_parse(buf, had_rest)
+    end
+
+    # had_rest: buf starts with the kept data of earlier reads (start time rx_rest_ms)
+    def rx_parse(buf, had_rest)
+      import string
+      var now = tasmota.millis()
+      var stale = had_rest && now - self.rx_rest_ms > self.rx_timeout
+      var n = size(buf)
       var p = 0
       while p < n
-        var q = self.rx_find(msg, p)
+        var q = self.rx_find(buf, p)
         if q > p
-          self.rx_other(msg[p..q-1])
-          p = q
-        end
-        if p >= n
-          break
-        end
-        var ok = n - p >= 4
-        var plen = 0
-        if ok
-          plen = msg[p+2] | (msg[p+3] << 8)
-        end
-        if ok && plen > self.rx_max_len
-          q = self.rx_find(msg, p + 2)
-          log(string.format("NSP: dropped message with bad length %d: %s", plen, str(msg[p..q-1])), 3)
-          p = q
-        elif ok && n - p >= plen + 6
-          self.rx_frame(msg[p..p+plen+5])
-          p += plen + 6
-        elif had_rest && p == 0
-          # kept since the last tick and still incomplete: drop it up to the next frame start
-          q = self.rx_find(msg, 2)
-          log("NSP: dropped incomplete message " + str(msg[0..q-1]), 3)
-          p = q
+          # nextion return codes up to the next frame start
+          p = self.rx_codes(buf, p, q)
+          if p < q
+            if q == n && !(stale && p == 0)
+              self.rx_keep(buf, p, had_rest, now)
+              return
+            end
+            self.rx_tail(buf[p..q-1])
+            p = q
+          end
         else
-          self.rx_rest = msg[p..n-1]
-          log("NSP: incomplete message kept for the next read " + str(self.rx_rest), 4)
-          p = n
+          # frame start at p
+          var plen = -1
+          if n - p >= 4
+            plen = buf[p+2] | (buf[p+3] << 8)
+          end
+          if plen > self.rx_max_len
+            q = self.rx_find(buf, p + 2)
+            if tasmota.loglevel(3)
+              log(string.format("NSP: dropped message with bad length %d: %s", plen, str(buf[p..q-1])), 3)
+            end
+            p = q
+          elif plen >= 0 && n - p >= plen + 6
+            self.rx_frame(buf[p..p+plen+5])
+            p += plen + 6
+          elif stale && p == 0
+            # kept too long and still incomplete: drop it up to the next frame start
+            q = self.rx_find(buf, p + 2)
+            if tasmota.loglevel(3)
+              log("NSP: dropped incomplete message " + str(buf[p..q-1]), 3)
+            end
+            p = q
+          else
+            self.rx_keep(buf, p, had_rest, now)
+            return
+          end
         end
       end
     end
 
-    def every_100ms()
-        import string
-        try
-            if self.ser.available() > 0
-                var msg = self.ser.read()
-                if size(msg) > 0
-                    log(string.format("NSP: Received Raw = %s",str(msg)), 4)
-                    if self.flash_mode==1
-                        log("NSP: no flashing in this version")
-                    else
-                        # custom protocol 55 BB [payload length] [payload length] [payload] [crc] [crc]
-                        self.rx_feed(msg)
-                    end
-                else
-                    self.rx_drop_rest()
-                end
-            else
-                self.rx_drop_rest()
-            end
-        except .. as e, m
-            log("NSP: every_100ms EXCEPTION "+str(e)+" "+str(m), 1)
+    # keep buf[p..] for the next read; the start time stays if it is the kept data of earlier reads
+    def rx_keep(buf, p, had_rest, now)
+      self.rx_rest = buf[p..size(buf)-1]
+      if !(had_rest && p == 0)
+        self.rx_rest_ms = now
+      end
+      if tasmota.loglevel(4)
+        log("NSP: incomplete message kept for the next read " + str(self.rx_rest), 4)
+      end
+    end
+
+    # fast mode: for fast_time ms after every write to the display the serial port is read in
+    # tasmota.add_fast_loop (every Tasmota loop, at most every 5 ms while sleeping) instead of
+    # every_100ms, because every message is acknowledged by the display
+    def fast_start()
+      self.fast_until = tasmota.millis() + self.fast_time
+      if !self.fast_on
+        self.fast_on = true
+        tasmota.add_fast_loop(self._fl_cb)
+        if tasmota.loglevel(4)
+          log("NSP: fast read on", 4)
         end
+      end
+    end
+
+    # only called from every_100ms: tasmota.fast_loop() walks its list by index, removing a
+    # closure while it runs could skip another one
+    def fast_stop()
+      self.fast_on = false
+      tasmota.remove_fast_loop(self._fl_cb)
+      # no closure left: Tasmota stops calling tasmota.fast_loop() (add_fast_loop turns it on again)
+      var fl = tasmota._fl
+      if fl == nil || size(fl) == 0
+        tasmota.global.fast_loop_enabled = 0
+      end
+      if tasmota.loglevel(4)
+        log("NSP: fast read off", 4)
+      end
+    end
+
+    # n: bytes available. Tasmota's fast_loop does not catch exceptions, so this does it.
+    def rx_poll(n)
+      try
+        if n > 0
+          var msg = self.ser.read()
+          if size(msg) > 0
+            if tasmota.loglevel(4)
+              log("NSP: Received Raw = " + str(msg), 4)
+            end
+            # custom protocol 55 BB [payload length] [payload length] [payload] [crc] [crc]
+            self.rx_feed(msg)
+          end
+        elif self.rx_rest != nil && tasmota.millis() - self.rx_rest_ms > self.rx_timeout
+          # no more data: drop the kept data
+          self.rx_feed(bytes())
+        end
+      except .. as e, m
+        log("NSP: rx_poll EXCEPTION "+str(e)+" "+str(m), 1)
+        self.rx_rest = nil
+      end
+    end
+
+    # serial reading outside of the fast mode (one reader at a time)
+    def every_100ms()
+      if self.fast_on
+        if tasmota.millis() - self.fast_until <= 0
+          return
+        end
+        self.fast_stop()
+      end
+      self.rx_poll(self.ser.available())
     end
 end
  
@@ -318,7 +444,7 @@ var nextion = Nextion()
 
 def get_current_version(cmd, idx, payload, payload_json)
     import string
-    var version_of_this_script = -12
+    var version_of_this_script = -13
     var jm = string.format("{\"nlui_driver_version\":\"%s\"}", version_of_this_script)
     tasmota.publish_result(jm, "RESULT")
 end
