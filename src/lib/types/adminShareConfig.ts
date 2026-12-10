@@ -354,6 +354,16 @@ export function isPanelModel(value: unknown): value is PanelModel {
 }
 
 /**
+ * Type guard for a panel model a hardware panel (and its TFT firmware) can have.
+ *
+ * @param value value to check
+ * @returns true if the value is eu, us-l or us-p
+ */
+export function isHardwarePanelModel(value: unknown): value is PanelModel {
+    return typeof value === 'string' && (hardwarePanelModels as readonly string[]).includes(value);
+}
+
+/**
  * Tells a smartphone model of the web panel from a hardware model.
  *
  * @param model panel model

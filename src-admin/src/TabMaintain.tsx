@@ -411,7 +411,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                     }
 
                     if (result && typeof result === 'object' && 'error' in result) {
-                        this.setState({ error: String(result.error), processingPanel: null });
+                        this.setState({ error: this.getText(String(result.error)), processingPanel: null });
                     } else {
                         await this.refreshPanels();
                         if (this._isMounted) {
@@ -457,7 +457,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                         return;
                     }
                     if (result && typeof result === 'object' && 'error' in result) {
-                        this.setState({ error: String(result.error), processingPanel: null });
+                        this.setState({ error: this.getText(String(result.error)), processingPanel: null });
                     } else {
                         await this.refreshPanels();
                         if (this._isMounted) {
@@ -560,7 +560,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
             }
 
             if (result && typeof result === 'object' && 'error' in result) {
-                this.setState({ error: String(result.error), processingPanel: null });
+                this.setState({ error: this.getText(String(result.error)), processingPanel: null });
             } else {
                 await this.refreshPanels();
                 if (this._isMounted) {
@@ -604,7 +604,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                     { name: panel._name, topic: panel._topic },
                 );
                 if (result && typeof result === 'object' && 'error' in result) {
-                    failed.push(`${panel._name} (${String(result.error)})`);
+                    failed.push(`${panel._name} (${this.getText(String(result.error))})`);
                 }
             }
             await this.refreshPanels();

@@ -165,6 +165,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (tt-tom17) cardPower / HMI: a value tile hides its flow line, dot and name and shows the value on the line of the icon - bit mask in field 70 of entityUpd, read by TFT 6.4.0 (HMI/tools/power_value_tiles.py, EU, us-l, us-p); the web panel draws it the same way. Portrait panels get the value in two lines
 - (tt-tom17) screensaver / HMI: the display reports when a screensaver reaches its standby brightness (`event,standby,<page>,1,<brightness>` - TFT 6.4.0, HMI/tools/screensaver_standby_event.py, the web panel sends it as well) - new read-only state `panels.<panel>.info.standby`, true until the display is woken by a touch, shows another page, restarts or goes offline; an older TFT never sets it
 - (ticaki) popupNotify: the icon can blink - new option `iconBlinkColor` (sendTo `setPopupNotification`, state `cmd.pagePopup.iconBlinkColor`), the small and the large icon alternate every second between `iconColor` and this color (TFT 6.4.0, web panel); older TFTs ignore it
+- (ticaki) Admin: "Install TFT firmware" button in the Tasmota tools works again (panel model was missing); readable error messages instead of error keys
 
 ### 2.9.1 (2026-12-10)
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size

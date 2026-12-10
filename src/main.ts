@@ -11,6 +11,7 @@ import {
     migrateLegacyCharts,
     migrateLegacyPower,
     legacyPowerStates,
+    isHardwarePanelModel,
 } from './lib/types/adminShareConfig';
 /*
  * Created with @iobroker/create-adapter v2.5.0..
@@ -101,6 +102,7 @@ import type {
     PanelInfo,
     PageConfig,
     AdminPageItemConfig,
+    PanelModel,
 } from './lib/types/adminShareConfig';
 import { isTasmotaStatusNet } from './lib/types/function-and-const';
 import type { oldQRType } from './lib/types/types';
@@ -466,11 +468,6 @@ class NspanelLovelaceUi extends utils.Adapter {
                 change = true;
             }
             native.pageConfig = native.pageConfig || [];
-            if (native.pageUnlockConfig && !native.pageConfig) {
-                native.pageConfig = native.pageUnlockConfig;
-                delete native.pageUnlockConfig;
-                change = true;
-            }
             if (native.pageQRdata) {
                 // the old table kept the wifi password as an index into the encrypted fields pageQRpwd1..3,
                 // the new entry has no counterpart for that - the password has to be entered again
@@ -2078,8 +2075,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                     if (obj.message) {
                         if (obj.message.tasmotaIP /*&& obj.message.internalServerIp*/) {
                             try {
+                                // the model comes from the panel configuration, the admin does not send one
+                                const configPanel =
+                                    this.config.panels.find(p => p && p.ip === obj.message.tasmotaIP) ??
+                                    (obj.message.topic
+                                        ? this.config.panels.find(p => p && p.topic === obj.message.topic)
+                                        : undefined);
                                 const cmnd = await this.getTFTVersionOnline(
-                                    obj.message.model,
+                                    configPanel?.model ?? 'eu',
                                     obj.message.useBetaTFT,
                                     this.config.forceTFTVersion,
                                 );
@@ -3717,11 +3720,13 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
     }
     async getTFTVersionOnline(
-        m: string,
+        model: unknown,
         beta: boolean,
         alpha: string,
         result?: Record<string, string>,
     ): Promise<string | null> {
+        // unknown or missing models (undefined, "undefined", '', web models) get the eu firmware
+        const m: PanelModel = isHardwarePanelModel(model) ? model : 'eu';
         if (!result) {
             result = await this.getVersionsJson();
         }
@@ -3732,7 +3737,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         data['tft-alpha'] = alpha;
 
-        const modelSuffix = m && m !== 'eu' ? `-${m}` : '';
+        const modelSuffix = m !== 'eu' ? `-${m}` : '';
         const alphaKey = alpha ? `tft${modelSuffix}-alpha` : '';
         const betaKey = beta ? `tft${modelSuffix}-beta` : '';
         const defaultKey = `tft${modelSuffix}`;
