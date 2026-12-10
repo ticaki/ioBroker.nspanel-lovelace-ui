@@ -44,7 +44,7 @@ export function sleepReachedEvent(pageType: string): string {
     return `event,sleepReached,${pageType}`;
 }
 
-/** `event,standby,<pageType>,1,<brightness>` - a screensaver reached its standby brightness (like TFT 6.3.0) */
+/** `event,standby,<pageType>,1,<brightness>` - a screensaver reached its standby brightness (like TFT 6.4.0) */
 export function standbyEvent(pageType: string, brightness: number): string {
     return `event,standby,${pageType},1,${brightness}`;
 }

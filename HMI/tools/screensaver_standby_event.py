@@ -1,11 +1,11 @@
-"""HMI 6.3.0 (tRelease stays): the screensavers report when they reach their standby brightness.
+"""HMI 6.4.0 (second step of the 6.4.0 chain, tRelease stays 6.3.0 here): the screensavers report when they reach
+their standby brightness.
 
 Usage (from the repository root):
-  PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/screensaver_standby_event.py HMI/nspanel-v6.3.0.HMI <out.HMI>
-  PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/screensaver_standby_event.py HMI/us-l/nspanel-us-l-v6.3.0.HMI <out.HMI>
-  PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/screensaver_standby_event.py HMI/us-p/nspanel-us-p-v6.3.0.HMI <out.HMI>
-Input: a 6.3.0 project of any model (after power_value_tiles.py; the screensaver pages are the same in every file of
-the chain). The output must not exist. A second run stops at the first page that already sends the event.
+  PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/screensaver_standby_event.py <after power_value_tiles.HMI> <out.HMI>
+Input: the published 6.3.0 project of any model after power_value_tiles.py (the screensaver pages are the same in
+every file of the chain); the chain ends with notify3_icon_blink.py (raises tRelease to 6.4.0). The output must not
+exist. A second run stops at the first page that already sends the event.
 
 Finding: every card page reports its standby transition (event,sleepReached,<page> in tmSleep), popups close
 themselves - only the screensavers dim silently: tmSleep sets dim=dimValue without a word, <page>.load ends with
@@ -27,7 +27,8 @@ event,buttonPress2,screensaver,bExit,<taps> anyway.
 The frame is the one of every other event (55 BB, length, payload, CRC16; SEND of screensaver5.py), tSend is emptied
 afterwards (tc0 'up' of screensaver/screensaver3 sends tSend unconditionally). Longest text
 'event,standby,screensaver5,1,100' = 32 characters, tSend.txt_maxl is 47 / 50.
-No new objects, no new variables: page RAM unchanged (printed anyway). pageStartup.tRelease stays 6.3.0.
+No new objects, no new variables: page RAM unchanged (printed anyway). pageStartup.tRelease stays 6.3.0 (raised by
+notify3_icon_blink.py).
 """
 import os
 import sys

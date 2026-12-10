@@ -23,7 +23,7 @@ import { isIconColorScaleElement } from '../types/adminShareConfig';
  * (HMI/tools/power_value_tiles.py): such a tile hides its flow line, its dot and its name and shows the value on
  * the line of the icon. Older TFTs ignore the field, the adapter does not send it to them.
  */
-export const POWER_VALUE_TILE_MASK_MIN_VERSION = '6.3.0';
+export const POWER_VALUE_TILE_MASK_MIN_VERSION = '6.4.0';
 
 /**
  * Bit mask of the value tiles for field 70 of entityUpd: bit N = tile N in the order of the payload

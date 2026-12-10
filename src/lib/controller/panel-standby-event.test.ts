@@ -1,5 +1,5 @@
 /**
- * TFT 6.3.0 reports when a screensaver reaches its standby brightness: `event,standby,<page>,1,<brightness>`
+ * TFT 6.4.0 reports when a screensaver reaches its standby brightness: `event,standby,<page>,1,<brightness>`
  * (HMI/tools/screensaver_standby_event.py, the web panel sends it as well). The adapter mirrors it in
  * `panels.<name>.info.standby` and writes the state on a change only.
  */
@@ -39,7 +39,7 @@ function setup(): { panel: Panel; logs: string[]; written: [string, unknown][] }
     return { panel, logs, written };
 }
 
-describe('lib/controller/panel - standby event of TFT 6.3.0', () => {
+describe('lib/controller/panel - standby event of TFT 6.4.0', () => {
     it('parses event,standby,<page>,1,<brightness> without an error log', () => {
         const f = setup();
         const event = f.panel['convertToEvent']('{"CustomRecv":"event,standby,screensaver5,1,15"}');

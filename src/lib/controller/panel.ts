@@ -1450,7 +1450,7 @@ export class Panel extends BaseClass {
     }
 
     /**
-     * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.3.0
+     * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.4.0
      * and the web panel) until the display is woken by a touch, shows another page, restarts or goes offline. An older
      * TFT never sends the message - the state stays false. A clone shares the hardware panel, info.* belongs to that.
      *
@@ -2852,7 +2852,7 @@ export class Panel extends BaseClass {
                 break;
             }
             case 'standby': {
-                // a screensaver reached its standby brightness (TFT 6.3.0, web panel): `event,standby,<page>,1,<brightness>`
+                // a screensaver reached its standby brightness (TFT 6.4.0, web panel): `event,standby,<page>,1,<brightness>`
                 await this.setStandby(event.action === '1');
                 break;
             }

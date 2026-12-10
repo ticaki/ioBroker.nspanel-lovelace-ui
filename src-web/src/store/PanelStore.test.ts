@@ -286,7 +286,7 @@ describe('PanelStore', () => {
             expect(store.brightness).toBe(100);
         });
 
-        it('dims again after the timeout and reports the standby brightness like TFT 6.3.0', () => {
+        it('dims again after the timeout and reports the standby brightness like TFT 6.4.0', () => {
             const { store, sent } = sleepingStore(20);
             store.press('screensaver', 'bExit', 1);
             sent.length = 0;

@@ -249,7 +249,7 @@ export class PanelStore {
 
     /**
      * enters or leaves the screensaver state; the screensaver always starts dimmed and reports its standby
-     * brightness like the display does in the load of its page (TFT 6.3.0)
+     * brightness like the display does in the load of its page (TFT 6.4.0)
      */
     private setSleeping(pageType: string): void {
         this.clearDimTimer();
@@ -436,7 +436,7 @@ export class PanelStore {
             if (!this.global.sleeping || !this.global.awake) {
                 return;
             }
-            // the display dims locally and reports the standby brightness it applied (TFT 6.3.0)
+            // the display dims locally and reports the standby brightness it applied (TFT 6.4.0)
             this.global = { ...this.global, awake: false };
             this.commit();
             this.options.recv(standbyEvent(this.page.pageType, this.global.dim.standby));

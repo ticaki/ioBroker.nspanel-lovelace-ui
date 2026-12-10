@@ -1,12 +1,14 @@
-"""HMI 6.3.0 (tRelease stays): cardPower - a tile can show icon and value alone, the "value tile": no flow line, no
-dot, no name; the value sits on the line of the icon, where the flow line was (issue #944).
+"""HMI 6.4.0 (first step of the 6.4.0 chain, tRelease stays 6.3.0 here): cardPower - a tile can show icon and value
+alone, the "value tile": no flow line, no dot, no name; the value sits on the line of the icon, where the flow line
+was (issue #944).
 
 Usage (from the repository root):
   PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/power_value_tiles.py HMI/nspanel-v6.3.0.HMI <out.HMI>
   PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/power_value_tiles.py HMI/us-l/nspanel-us-l-v6.3.0.HMI <out.HMI>
   PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/power_value_tiles.py HMI/us-p/nspanel-us-p-v6.3.0.HMI <out.HMI>
-Input: a 6.3.0 project of any model (the end of the device page chain, card_device.py); the model is taken from the
-page itself (portrait or landscape, measured on the objects), not from the file name. The output must not exist.
+Input: the published 6.3.0 project of any model (the end of the device page chain, card_device.py); the model is
+taken from the page itself (portrait or landscape, measured on the objects), not from the file name. The output must
+not exist.
 A second run stops at the objects it would add (not a no-op).
 
 Protocol: entityUpd of cardPower gets one more field at its end, 70, behind the speed of the sixth tile (69): the bit
@@ -39,8 +41,8 @@ b[0..53] only, so the theme colours of the new texts are set by twelve lines beh
                   only 20 px). None of the rectangles is identical with an existing one (no editor warning), they
                   overlap only h<N>, t<N>o and t<N>u, which are hidden while t<N>v is shown.
 RAM: seven objects (six texts of 25 bytes, one variable of 5), estimate printed before and after; cardPower had
-843 (EU, us-l) / 987 (us-p) bytes to spare. pageStartup.tRelease stays - raise it with the release that ships the
-feature (card_device.py:patch_release is the pattern). HMI/Readme.md documents field 70.
+843 (EU, us-l) / 987 (us-p) bytes to spare. pageStartup.tRelease stays 6.3.0 - the 6.4.0 chain goes on with
+screensaver_standby_event.py and notify3_icon_blink.py, which raises it to 6.4.0. HMI/Readme.md documents field 70.
 """
 import os
 import re
