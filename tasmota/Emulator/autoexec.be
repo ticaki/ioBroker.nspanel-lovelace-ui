@@ -8,10 +8,10 @@
 # answered -1. There is no flashing.
 #
 # Changes taken over from driver generation 13:
-#  - fast mode: for 5 s after every write to the display (CustomSend, Nextion) the serial port is
+#  - fast mode: for 1 s after every write to the display (CustomSend, Nextion) the serial port is
 #    read in tasmota.add_fast_loop (at most every 5 ms) instead of every_100ms; outside of the fast
 #    mode every_100ms reads as before (one reader at a time) and turns the fast mode off
-#    (remove_fast_loop) when the 5 s are over. If no other fast_loop closure is left,
+#    (remove_fast_loop) when the 1 s is over. If no other fast_loop closure is left,
 #    tasmota.global.fast_loop_enabled is reset.
 #  - an incomplete frame is kept up to rx_timeout ms (instead of one 100 ms tick) and joined with
 #    the following reads, then dropped
@@ -50,7 +50,7 @@ class Nextion : Driver
     var fast_on                # fast mode: fast_loop registered and reading
     var fast_until             # millis until the fast mode stays on
     var _fl_cb                 # the closure registered with tasmota.add_fast_loop
-    static fast_time = 5000    # ms of fast mode after every write to the display
+    static fast_time = 1000    # ms of fast mode after every write to the display
 	static header = bytes('55BB')
 
     # CRC-16 Modbus lookup table (reflected poly 0xA001), precomputed constant

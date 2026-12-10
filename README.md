@@ -161,7 +161,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 ### **WORK IN PROGRESS**
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size
 - (ticaki) the states `buttons.left` and `buttons.right` are no longer set to true at every adapter start - a trigger on them only fires on a real button press; new default value false
-- (ticaki) Berry driver 13 (and emulator driver -13): for 5 s after each message the serial port is read every 5 ms instead of every 100 ms (faster display acknowledgements)
+- (ticaki) Berry driver 13 (and emulator driver -13): for 1 s after each message the serial port is read every 5 ms instead of every 100 ms (faster display acknowledgements)
 
 ### 2.9.0 (2026-12-06)
 - (ticaki) new page item kind "list" for grid pages, cardEntities and cardSchedule: one read-only item per matching state, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; rooms "-all-" (default), chosen rooms or none (no room restriction, narrow it with the path filter); filter by min/max, max. count and path, sorted and filtered when the page opens

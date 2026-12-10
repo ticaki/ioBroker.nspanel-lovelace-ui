@@ -8,11 +8,11 @@
 #
 # v13 changes:
 #  - Driver-Version: 12 -> 13
-#  - fast mode: for 5 s after every write to the display (CustomSend, Nextion, ...) the serial
+#  - fast mode: for 1 s after every write to the display (CustomSend, Nextion, ...) the serial
 #    port is read in tasmota.add_fast_loop (at most every 5 ms) instead of every_100ms; every
 #    message is acknowledged by the display, so the acks arrive faster. Outside of the fast mode
 #    and while flashing every_100ms reads as before (one reader at a time); every_100ms turns the
-#    fast mode off (remove_fast_loop) when the 5 s are over. Never while flashing. If no other
+#    fast mode off (remove_fast_loop) when the 1 s is over. Never while flashing. If no other
 #    fast_loop closure is left, tasmota.global.fast_loop_enabled is reset, so the idle cost is
 #    the same as in v12.
 #  - an incomplete frame is kept up to rx_timeout ms (instead of one 100 ms tick) and joined with
@@ -105,7 +105,7 @@ class Nextion : Driver
     var fast_on                # fast mode: fast_loop registered and reading
     var fast_until             # millis until the fast mode stays on
     var _fl_cb                 # the closure registered with tasmota.add_fast_loop
-    static fast_time = 5000    # ms of fast mode after every write to the display
+    static fast_time = 1000    # ms of fast mode after every write to the display
 
     def crc16(data, poly)
       if poly && poly != 0xA001
