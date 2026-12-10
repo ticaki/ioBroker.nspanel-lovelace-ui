@@ -15,6 +15,11 @@
 #    fast mode off (remove_fast_loop) when the 1 s is over. Never while flashing. If no other
 #    fast_loop closure is left, tasmota.global.fast_loop_enabled is reset, so the idle cost is
 #    the same as in v12.
+#  - display watchdog (replaces the adapter's Rule3 "ON CustomSend DO RuleTimer3 140"): every
+#    CustomSend command sets a deadline of wd_time (140 s); when it runs out the driver sends
+#    pageType~pageStartup itself and sets the deadline again. Like the rule it starts with the first
+#    CustomSend after boot and nothing is sent while flashing. The adapter (generation 13+) no
+#    longer sets the watchdog rule.
 #  - an incomplete frame is kept up to rx_timeout ms (instead of one 100 ms tick) and joined with
 #    the following reads, then dropped
 #  - non-frame data (nextion return codes) is cut at FF FF FF, so 00 00 00 FF FF FF and
@@ -106,6 +111,8 @@ class Nextion : Driver
     var fast_until             # millis until the fast mode stays on
     var _fl_cb                 # the closure registered with tasmota.add_fast_loop
     static fast_time = 1000    # ms of fast mode after every write to the display
+    var wd_until               # millis of the watchdog deadline, nil until the first CustomSend
+    static wd_time = 140000    # ms without CustomSend until the driver sends pageType~pageStartup
 
     def crc16(data, poly)
       if poly && poly != 0xA001
@@ -538,8 +545,26 @@ class Nextion : Driver
       end
     end
 
+    # display watchdog: called by the CustomSend command
+    def watchdog_arm()
+      self.wd_until = tasmota.millis() + self.wd_time
+    end
+
+    # display watchdog ran out: pageType~pageStartup like a CustomSend without crc field, then
+    # the next deadline (the rule triggered itself by its own CustomSend). Nothing while flashing.
+    def watchdog_fire()
+      self.watchdog_arm()
+      if self.flash_mode != 1
+        log("NXP: no CustomSend for " + str(self.wd_time / 1000) + " s, sending pageType~pageStartup", 2)
+        self.send_custom("pageType~pageStartup")
+      end
+    end
+
     # serial reading while flashing, or outside of the fast mode (one reader at a time)
     def every_100ms()
+      if self.wd_until != nil && tasmota.millis() - self.wd_until > 0
+        self.watchdog_fire()
+      end
       if self.flash_mode == 1
         if self.fast_on
           self.fast_stop()
@@ -918,6 +943,7 @@ def send_cmd(cmd, idx, payload, payload_json)
 end
 
 def send_cmd2(cmd, idx, payload, payload_json)
+    nextion.watchdog_arm()
     nextion.send_custom(payload)
     tasmota.resp_cmnd_done()
 end

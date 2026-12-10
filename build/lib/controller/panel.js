@@ -180,6 +180,8 @@ class Panel extends import_library.BaseClass {
   };
   screenSaverDoubleClick = true;
   detach = { left: false, right: false };
+  /** watchdog decision of the last Rule3 sent: true = Berry has it, false = in the rule, undefined = not sent */
+  rulesBerryWatchdog = void 0;
   /** relay states from stat/POWER1/2 - null until Tasmota reported them */
   relay = { power1: null, power2: null };
   persistentPageItems = {};
@@ -1325,6 +1327,9 @@ class Panel extends import_library.BaseClass {
           if (this.unload || this.adapter.unload) {
             return;
           }
+          if (this.rulesBerryWatchdog !== void 0 && this.rulesBerryWatchdog !== (0, import_berry_driver.hasBerryWatchdog)(this.info.nspanel.berryDriverVersion)) {
+            this.sendRules();
+          }
           if ((0, import_berry_driver.isEmulatorDriverVersion)(this.info.nspanel.berryDriverVersion)) {
             return;
           }
@@ -1414,11 +1419,10 @@ class Panel extends import_library.BaseClass {
     if (this.isVirtual) {
       return;
     }
-    this.sendToTasmota(
-      `${this.topic}/cmnd/Rule3`,
-      `ON CustomSend DO RuleTimer3 140 ENDON ON Rules#Timer=3 DO CustomSend pageType~pageStartup ENDON${this.detach.left ? ` ON Button1#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button1"} ENDON` : ""}${this.detach.right ? ` ON Button2#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button2"} ENDON` : ""}`
-    );
-    this.sendToTasmota(`${this.topic}/cmnd/Rule3`, "1");
+    this.rulesBerryWatchdog = (0, import_berry_driver.hasBerryWatchdog)(this.info.nspanel.berryDriverVersion);
+    const rule3 = (0, import_berry_driver.buildRule3)(this.topic, this.detach, this.rulesBerryWatchdog);
+    this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.rule);
+    this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
   }
   async onStateChange(id, state) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
