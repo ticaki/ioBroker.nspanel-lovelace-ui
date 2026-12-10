@@ -55,7 +55,7 @@ import { mainPageName } from '../const/default-pages';
 import { isNoScriptPanel } from '../configuration/no-script';
 import type { PanelPageDumpRuntime } from '../configuration/page-dump';
 import type { PageDumpKind } from '../types/pageDump';
-import { isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
+import { buildRule3, hasBerryWatchdog, isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
 import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
@@ -259,6 +259,8 @@ export class Panel extends BaseClass {
     };
     screenSaverDoubleClick: boolean = true;
     detach: { left: boolean; right: boolean } = { left: false, right: false };
+    /** watchdog decision of the last Rule3 sent: true = Berry has it, false = in the rule, undefined = not sent */
+    private rulesBerryWatchdog: boolean | undefined = undefined;
     /** relay states from stat/POWER1/2 - null until Tasmota reported them */
     relay: { power1: boolean | null; power2: boolean | null } = { power1: null, power2: null };
     public persistentPageItems: Record<string, PageItem> = {};
@@ -1556,6 +1558,14 @@ export class Panel extends BaseClass {
                     if (this.unload || this.adapter.unload) {
                         return;
                     }
+                    // the startup sent Rule3 before the driver version was known: send it again if the
+                    // watchdog moves between the rule and the Berry driver (generation 13+), also after a downgrade
+                    if (
+                        this.rulesBerryWatchdog !== undefined &&
+                        this.rulesBerryWatchdog !== hasBerryWatchdog(this.info.nspanel.berryDriverVersion)
+                    ) {
+                        this.sendRules();
+                    }
                     if (isEmulatorDriverVersion(this.info.nspanel.berryDriverVersion)) {
                         return;
                     }
@@ -1680,19 +1690,10 @@ export class Panel extends BaseClass {
         if (this.isVirtual) {
             return;
         }
-        this.sendToTasmota(
-            `${this.topic}/cmnd/Rule3`,
-            `ON CustomSend DO RuleTimer3 140 ENDON ON Rules#Timer=3 DO CustomSend pageType~pageStartup ENDON${
-                this.detach.left
-                    ? ` ON Button1#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button1"} ENDON`
-                    : ''
-            }${
-                this.detach.right
-                    ? ` ON Button2#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button2"} ENDON`
-                    : ''
-            }`,
-        );
-        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, '1');
+        this.rulesBerryWatchdog = hasBerryWatchdog(this.info.nspanel.berryDriverVersion);
+        const rule3 = buildRule3(this.topic, this.detach, this.rulesBerryWatchdog);
+        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.rule);
+        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
     }
 
     async onStateChange(id: string, state: Types.nsPanelState): Promise<void> {

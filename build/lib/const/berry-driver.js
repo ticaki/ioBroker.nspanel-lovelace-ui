@@ -18,7 +18,10 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var berry_driver_exports = {};
 __export(berry_driver_exports, {
+  BERRY_DRIVER_WATCHDOG: () => BERRY_DRIVER_WATCHDOG,
+  buildRule3: () => buildRule3,
   driverGeneration: () => driverGeneration,
+  hasBerryWatchdog: () => hasBerryWatchdog,
   isEmulatorDriverVersion: () => isEmulatorDriverVersion,
   parseDriverVersion: () => parseDriverVersion
 });
@@ -39,9 +42,32 @@ function isEmulatorDriverVersion(v) {
 function driverGeneration(v) {
   return Math.abs(parseDriverVersion(v));
 }
+const BERRY_DRIVER_WATCHDOG = 13;
+function hasBerryWatchdog(v) {
+  return driverGeneration(v) >= BERRY_DRIVER_WATCHDOG;
+}
+function buildRule3(topic, detach, berryWatchdog) {
+  const parts = [];
+  if (!berryWatchdog) {
+    parts.push("ON CustomSend DO RuleTimer3 140 ENDON ON Rules#Timer=3 DO CustomSend pageType~pageStartup ENDON");
+  }
+  if (detach.left) {
+    parts.push(`ON Button1#state do Publish ${topic}/tele/RESULT {"CustomRecv":"event,button1"} ENDON`);
+  }
+  if (detach.right) {
+    parts.push(`ON Button2#state do Publish ${topic}/tele/RESULT {"CustomRecv":"event,button2"} ENDON`);
+  }
+  if (parts.length === 0) {
+    return { rule: '""', enable: "0" };
+  }
+  return { rule: parts.join(" "), enable: "1" };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  BERRY_DRIVER_WATCHDOG,
+  buildRule3,
   driverGeneration,
+  hasBerryWatchdog,
   isEmulatorDriverVersion,
   parseDriverVersion
 });
