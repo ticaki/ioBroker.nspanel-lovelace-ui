@@ -1221,7 +1221,7 @@ class Panel extends import_library.BaseClass {
     }
   }
   /**
-   * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.3.0
+   * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.4.0
    * and the web panel) until the display is woken by a touch, shows another page, restarts or goes offline. An older
    * TFT never sends the message - the state stays false. A clone shares the hardware panel, info.* belongs to that.
    *
@@ -1470,7 +1470,7 @@ class Panel extends import_library.BaseClass {
     this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
   }
   async onStateChange(id, state) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     if (state.ack) {
       return;
     }
@@ -1805,8 +1805,12 @@ class Panel extends import_library.BaseClass {
             iconColor: (0, import_tools.getRGBFromValue)(
               ((_u = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)) == null ? void 0 : _u.val) || "#FFFFFF"
             ),
-            alwaysOn: !!((_w = (_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _v.val) != null ? _w : true),
-            buzzer: !!((_y = (_x = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _x.val) != null ? _y : false)
+            // no default: empty = no blinking
+            iconBlinkColor: (0, import_tools.getRGBFromValue)(
+              (_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)) == null ? void 0 : _v.val
+            ),
+            alwaysOn: !!((_x = (_w = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _w.val) != null ? _x : true),
+            buzzer: !!((_z = (_y = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _y.val) != null ? _z : false)
           };
           let panels = [this];
           if (global) {

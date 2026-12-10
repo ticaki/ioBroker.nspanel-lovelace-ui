@@ -822,6 +822,7 @@ class Controller extends Library.BaseClass {
       buttonRight: typeof temp.buttonRight === "string" ? temp.buttonRight : "",
       icon: typeof temp.icon === "string" ? temp.icon : void 0,
       iconColor: temp.iconColor != null ? (0, import_tools.getRGBFromValue)(temp.iconColor) : void 0,
+      iconBlinkColor: temp.iconBlinkColor != null ? (0, import_tools.getRGBFromValue)(temp.iconBlinkColor) : void 0,
       largeIcon: temp.largeIcon === true,
       buttonLeftIcon: typeof temp.buttonLeftIcon === "string" ? temp.buttonLeftIcon : void 0,
       buttonRightIcon: typeof temp.buttonRightIcon === "string" ? temp.buttonRightIcon : void 0,

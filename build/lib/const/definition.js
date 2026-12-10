@@ -1069,6 +1069,19 @@ const genericStateObjects = {
             },
             native: {}
           },
+          iconBlinkColor: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "iconBlinkColor",
+              type: "string",
+              role: "json",
+              read: true,
+              write: true,
+              def: ""
+            },
+            native: {}
+          },
           largeIcon: {
             _id: "",
             type: "state",

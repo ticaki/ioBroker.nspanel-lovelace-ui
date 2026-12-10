@@ -32,7 +32,7 @@ var import_Page = require("../classes/Page");
 var import_Color = require("../const/Color");
 var import_tools = require("../const/tools");
 var import_adminShareConfig = require("../types/adminShareConfig");
-const POWER_VALUE_TILE_MASK_MIN_VERSION = "6.3.0";
+const POWER_VALUE_TILE_MASK_MIN_VERSION = "6.4.0";
 function powerValueTileMask(valueOnly) {
   let mask = 0;
   for (let i = 0; i < valueOnly.length; i++) {
