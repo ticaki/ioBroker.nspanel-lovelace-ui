@@ -297,8 +297,20 @@ class PagePower extends import_Page.Page {
     const value = await (0, import_tools.getValueEntryNumber)(item.value);
     return value !== null ? value + num : num;
   }
+  /**
+   * What the color of a tile is computed from. With a color scale the number runs along the scale. Without one
+   * the two colors are meant as "positive" and "negative" (docs: switch point 0, color Min empty = color Max) -
+   * a number would make the scale function return color Max for every value but 0, so the sign decides.
+   *
+   * @param value the value of the tile
+   * @param hasScale true when the tile has a color scale
+   * @returns the number for the scale, else the sign as boolean (true = positive or 0)
+   */
+  static colorInput(value, hasScale) {
+    return hasScale ? value : value >= 0;
+  }
   async getElementUpdate(item, index) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     if (item === void 0) {
       return void 0;
     }
@@ -309,12 +321,12 @@ class PagePower extends import_Page.Page {
     }
     const valueOnly = await this.isValueTile(item);
     message.icon = (_a = await (0, import_tools.getIconEntryValue)(item.icon, value >= 0, "")) != null ? _a : void 0;
-    message.iconColor = (_b = await (0, import_tools.getIconEntryColor)(item.icon, value, import_Color.Color.White)) != null ? _b : void 0;
-    message.name = (_c = await (0, import_tools.getEntryTextOnOff)(item.text, value >= 0)) != null ? _c : void 0;
-    message.speed = (_d = await getPowerSpeed(item.speed)) != null ? _d : void 0;
-    if ((_f = await ((_e = item.autoUnit) == null ? void 0 : _e.getBoolean())) != null ? _f : true) {
+    message.iconColor = (_c = await (0, import_tools.getIconEntryColor)(item.icon, PagePower.colorInput(value, !!((_b = item.icon) == null ? void 0 : _b.scale)), import_Color.Color.White)) != null ? _c : void 0;
+    message.name = (_d = await (0, import_tools.getEntryTextOnOff)(item.text, value >= 0)) != null ? _d : void 0;
+    message.speed = (_e = await getPowerSpeed(item.speed)) != null ? _e : void 0;
+    if ((_g = await ((_f = item.autoUnit) == null ? void 0 : _f.getBoolean())) != null ? _g : true) {
       if (this.autoUnit[index] === void 0) {
-        const unitEntry = await ((_g = item.targetUnit) == null ? void 0 : _g.getNumber());
+        const unitEntry = await ((_h = item.targetUnit) == null ? void 0 : _h.getNumber());
         if (unitEntry != null) {
           this.autoUnit[index] = unitEntry;
         }
@@ -328,7 +340,7 @@ class PagePower extends import_Page.Page {
       message.value = `${newValue}${unit ? ` ${unit}` : ""}`;
       this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
     } else {
-      message.value = (_h = await (0, import_tools.getValueEntryString)(item.value)) != null ? _h : "";
+      message.value = (_i = await (0, import_tools.getValueEntryString)(item.value)) != null ? _i : "";
     }
     if (valueOnly && this.sendsValueTileMask() && this.portraitValueTile()) {
       message.value = message.value.replace(/ (?=[^ ]*$)/, "\r\n");
