@@ -6,6 +6,7 @@ Contents:
 - [Trash date as info icon next to the clock](#1-trash-date-as-info-icon-next-to-the-clock)
 - [Adapter updates as popup](#2-adapter-updates-as-popup)
 - [Dynamic indicator: trash date on the screensaver](#3-dynamic-indicator-trash-date-on-the-screensaver)
+- [Entry delay with countdown on the alarm page](#4-entry-delay-with-countdown-on-the-alarm-page)
 
 ## 1. Trash date as info icon next to the clock
 
@@ -356,3 +357,9 @@ Instead of `true`/`false` the visibility state can also hold a number that sets 
 ### Pitfalls
 
 - **The day does not fit on the indicator.** The suffix `¬1` only works in the screensaver **Tiles**, see [The font of the day](#the-font-of-the-day).
+
+## 4. Entry delay with countdown on the alarm page
+
+If the front door opens while the system is armed, the script opens the alarm page – out of the screensaver as well – and puts a popup on top that counts down every second. The button **PIN** in the popup leads to the keypad of the alarm page. If nobody enters the PIN before the time is up, the script sets `.status` to `4` (triggered).
+
+The complete script with instructions is under [Alarm page – entry delay with countdown](cardAlarm#11-entry-delay-with-countdown-script).

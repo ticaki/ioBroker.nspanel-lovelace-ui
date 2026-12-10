@@ -6,6 +6,7 @@ Inhalt:
 - [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
 - [Adapter-Updates als Popup](#2-adapter-updates-als-popup)
 - [Dynamischer Indikator: Abfall-Termin auf dem Screensaver](#3-dynamischer-indikator-abfall-termin-auf-dem-screensaver)
+- [Eingangsverzögerung mit Countdown an der Alarmseite](#4-eingangsverzögerung-mit-countdown-an-der-alarmseite)
 
 ## 1. Abfall-Termin als Infoicon neben der Uhr
 
@@ -354,3 +355,9 @@ Statt `true`/`false` kann der Sichtbarkeits-Datenpunkt auch eine Zahl enthalten,
 ### Fallstricke
 
 - **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**, siehe [Die Schrift des Tages](#die-schrift-des-tages).
+
+## 4. Eingangsverzögerung mit Countdown an der Alarmseite
+
+Geht bei scharfer Anlage die Eingangstür auf, öffnet das Skript die Alarmseite – auch aus dem Bildschirmschoner heraus – und legt ein Popup darüber, das sekündlich herunterzählt. Der Knopf **PIN** im Popup führt zum Ziffernblock der Alarmseite. Wird bis zum Ablauf keine PIN eingegeben, setzt das Skript `.status` auf `4` (ausgelöst).
+
+Das vollständige Skript samt Anleitung steht unter [Alarmseite – Eingangsverzögerung mit Countdown](cardAlarm#11-eingangsverzögerung-mit-countdown-skript).
