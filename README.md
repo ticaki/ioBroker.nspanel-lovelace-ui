@@ -165,8 +165,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) hardware buttons: new mode "show screensaver"
 - (ticaki) climate mode buttons: nothing is written (warning in the log) if the states of the mode datapoint disappear - before the built-in mode list was used and could write a wrong value
 - (ticaki) admin tab Panelinfo: switch to turn off WiFi power saving on Tasmota panels (faster reaction, slightly more power)
-- (ticaki) Berry driver 13 (and emulator driver -13): for 1 s after each message the serial port is read every 5 ms instead of every 100 ms (faster display acknowledgements)
-- (ticaki) Berry driver 13 (and emulator driver -13) has the display watchdog itself (pageStartup after 140 s without CustomSend); the adapter no longer puts it into Rule3 for these drivers, Rule3 then only holds the detach rules of the hardware buttons or is cleared and turned off
+- (ticaki) Berry driver 13 (beta, and emulator driver -13): for 1 s after each message the serial port is read every 5 ms instead of every 100 ms (faster display acknowledgements); the driver has the display watchdog itself (pageStartup after 140 s without CustomSend), so the adapter no longer puts it into Rule3 for these drivers - Rule3 then only holds the detach rules of the hardware buttons or is cleared and turned off
 
 ### 2.9.0 (2026-12-06)
 - (ticaki) new page item kind "list" for grid pages, cardEntities and cardSchedule: one read-only item per matching state, labelled with the name of its device - battery overview (value.battery / lowbat) or states of chosen roles; rooms "-all-" (default), chosen rooms or none (no room restriction, narrow it with the path filter); filter by min/max, max. count and path, sorted and filtered when the page opens
