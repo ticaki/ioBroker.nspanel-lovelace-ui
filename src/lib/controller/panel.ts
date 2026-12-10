@@ -2512,7 +2512,7 @@ export class Panel extends BaseClass {
             this.log.warn('WiFi power saving not switched: the Sleep value of Tasmota is not known yet');
             return;
         }
-        this.log.info(
+        this.log.debug(
             `switching WiFi power saving ${powerSave ? 'on' : 'off'} (Sleep ${this.tasmotaSleep} stays unchanged)`,
         );
         this.sendToTasmota(`${this.topic}/cmnd/Backlog`, getWifiPowerSaveBacklog(powerSave, this.tasmotaSleep));
