@@ -158,7 +158,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.9.1 (2026-12-10)
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size
 - (ticaki) the states `buttons.left` and `buttons.right` are no longer set to true at every adapter start - a trigger on them only fires on a real button press; new default value false
 - (ticaki) hardware button dialog no longer offers deleted pages - the states lists of `cmd.goToNavigationPoint` and `cmd.mainNavigationPoint` are replaced at adapter start instead of growing
@@ -216,14 +216,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) admin: single page items and screensaver items can be exported and imported in their dialogs
 - (ticaki) admin fixes: clearing the state of a screensaver item no longer crashes the tab, item dialogs no longer lose settings when applied (e.g. icon for the value 0, heat circuit of an Alexa timer, long press of a media item), help links readable in light themes
 - (ticaki) dependencies updated - fixed #960
-
-### 2.6.0 (2026-11-22)
-- (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)
-- (tt-tom17) cardPower: the limits of the speed scale count with their amount, so a battery configured as -4000 … 4000 no longer shifts the zero point - zero power always stands still, the sign alone gives the direction and the speed is limited to the ±120 of the HMI
-- (ticaki) alexa media page: choosing another Echo in the speaker popup switches the player again (also the first Echo of the list)
-- (ticaki) Alexa timer: the screensaver can show the timers of an Echo device (alexa2) instead of the clock (new source "Alexa timer (alexa2)" in the time dialog), and page items get the kind "Alexa timer" - shows the running or ringing timer, starts a timer by text command and stops the shown one; needs the alexa2 option "Automatically query activity on device interaction"
-- (ticaki) Alexa timer page item: can show an alarm of the Echo device instead ("Show: Alarm") - the next active alarm or a specific one as HH:MM with On/Off, the time of a specific alarm can be changed while it is off
-- (ticaki) page item dialog: a channel without states whose role needs no data points (e.g. level.timer = internal timer) is no longer marked as faulty - "Apply" instead of "Details..." - and the adapter no longer logs "Dont finds states" warnings for it
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
