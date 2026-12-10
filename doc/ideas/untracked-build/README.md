@@ -39,6 +39,17 @@ ausgeliefert.
   (`src-admin/` mit eigener `package.json`, Vite, Ergebnis nach `admin/custom`), matter nutzt denselben dev-server
   0.8.0.
 
+### TypeScript direkt ausführen – geht derzeit nicht
+
+Statt `build/` auszuliefern, könnte `main` auf `src/main.ts` zeigen: js-controller und dev-server starten `.ts`-Mains
+selbst, ein Build für den Adapter-Code entfiele, und die Installation von GitHub bliebe möglich (nur `admin/custom/`
+und `www/` bräuchten weiter Vite). Erprobt am 2026-12-10 – **scheitert derzeit**:
+
+- Der js-controller (bis einschließlich 8.0.0) transpiliert über `@alcalzone/esbuild-register` 2.5.1-1 mit
+  esbuild 0.11.23 (2021). Das versteht weder `import { type X }` (64 unserer Dateien) noch `satisfies` (1 Stelle).
+- Mit diesen beiden Stellen umgeschrieben läuft der Adapter direkt aus `src/main.ts`.
+- Im Forumsthema zur js-controller-8-Beta angefragt, ob esbuild aktualisiert wird. Bis dahin keine Option.
+
 ## Einschränkungen
 
 ### 1. Keine Installation von GitHub mehr
