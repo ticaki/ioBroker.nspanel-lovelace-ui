@@ -1,5 +1,6 @@
 import type { ParseContext } from '../CardContract';
 import { field, toNumber } from '../../protocol/split';
+import { optionalColor } from '../popupNotify/iconBlink';
 import { normalizeText } from '../popupNotify/parse';
 
 /** One of the two side buttons: hidden when `icon` is empty */
@@ -13,7 +14,7 @@ export interface Notify3Button {
 /**
  * Model of `popupNotify3` (HMI 6.2.0: big icon, one text line, two icon buttons). Filled by
  * `entityUpdateDetail~id~icon~iconColor~text~textColor~font~btnLeftIcon~btnLeftColor~btnRightIcon~btnRightColor~timeout`
- * (`popupNotify3Message` in the adapter, `src/lib/pages/popupNotify3.ts`).
+ * `[~iconBlinkColor]` (`popupNotify3Message` in the adapter, `src/lib/pages/popupNotify3.ts`).
  */
 export interface PopupNotify3Model {
     /** internal name, sent back as id of `notifyAction` */
@@ -22,6 +23,8 @@ export interface PopupNotify3Model {
     icon: string;
     /** RGB565 */
     iconColor: number;
+    /** RGB565, second icon colour (field 12, TFT 6.4.0): the icon blinks, undefined = steady */
+    iconBlinkColor: number | undefined;
     /** text with `\n` line breaks - the adapter fits it into the lines already */
     text: string;
     /** RGB565 */
@@ -43,6 +46,7 @@ export function initial(): PopupNotify3Model {
         entityName: 'popupNotify3',
         icon: '',
         iconColor: 65535,
+        iconBlinkColor: undefined,
         text: '',
         textColor: 65535,
         font: 3,
@@ -72,6 +76,7 @@ export function parseEntityUpdateDetail(
         entityName: field(args, 0) || prev.entityName,
         icon: field(args, 1),
         iconColor: toNumber(args[2], 65535),
+        iconBlinkColor: optionalColor(args[11]),
         text: normalizeText(field(args, 3)),
         textColor: toNumber(args[4], 65535),
         font: font === '' ? 3 : toNumber(font, 3),

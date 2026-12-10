@@ -194,6 +194,9 @@ export class PagePopup extends Page {
         }
         message.icon = Icons.GetIcon(details.icon || '');
         message.iconColor = convertToDec(details.iconColor, Color.White);
+        if (details.iconBlinkColor) {
+            message.iconBlinkColor = String(Color.rgb_dec565(details.iconBlinkColor));
+        }
         this.sendToPanel(this.getMessage(message), false);
     }
     /**
@@ -261,7 +264,7 @@ export class PagePopup extends Page {
     }
 
     private getMessage(message: Partial<pages.PageNotifyMessage>): string {
-        return getPayloadRemoveTilde(
+        const fields = [
             'entityUpdateDetail',
             this.id,
             message.headline ?? '',
@@ -278,7 +281,12 @@ export class PagePopup extends Page {
             message.fontSet ?? '0',
             message.icon ?? '',
             message.iconColor ?? '',
-        );
+        ];
+        // field 16 (TFT 6.4.0): second icon colour, the icon blinks - only when set, older TFTs ignore it
+        if (message.iconBlinkColor) {
+            fields.push(message.iconBlinkColor);
+        }
+        return getPayloadRemoveTilde(...fields);
     }
     private getMessage2(message: Partial<pages.PageNotifyMessage>): string {
         return getPayloadRemoveTilde(

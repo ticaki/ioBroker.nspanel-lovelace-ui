@@ -53,7 +53,7 @@ Nur Schlagzeile:
 | `backgroundBlink` | `"#rrggbb"`: Hintergrund der Meldungszeile wechselt jede Sekunde zwischen Themenfarbe und dieser Farbe. Wirkt erst ab Panel-Firmware (TFT) 6.2.0 und im Web-Panel, ältere ignorieren es. |
 
 Nur Popup (Schlagzeile ignoriert sie): `buttonLeft`, `buttonMid`, `buttonRight`, `colorButtonLeft`, `colorButtonMid`,
-`colorButtonRight`, `buttonLeftIcon`, `buttonRightIcon`, `iconColor`, `largeIcon`, `textSize`, `alwaysOn`.
+`colorButtonRight`, `buttonLeftIcon`, `buttonRightIcon`, `iconColor`, `iconBlinkColor`, `largeIcon`, `textSize`, `alwaysOn`.
 
 ## Verhalten der Schlagzeile mit `id`
 

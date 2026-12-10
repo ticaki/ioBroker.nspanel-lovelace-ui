@@ -2120,6 +2120,10 @@ export class Panel extends BaseClass {
                         iconColor: getRGBFromValue(
                             this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)?.val || '#FFFFFF',
                         ),
+                        // no default: empty = no blinking
+                        iconBlinkColor: getRGBFromValue(
+                            this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)?.val,
+                        ),
                         alwaysOn: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)?.val ?? true),
                         buzzer: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)?.val ?? false),
                     };

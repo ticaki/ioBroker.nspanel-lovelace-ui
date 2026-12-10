@@ -882,6 +882,7 @@ export class Controller extends Library.BaseClass {
             buttonRight: typeof temp.buttonRight === 'string' ? temp.buttonRight : '',
             icon: typeof temp.icon === 'string' ? temp.icon : undefined,
             iconColor: temp.iconColor != null ? getRGBFromValue(temp.iconColor) : undefined,
+            iconBlinkColor: temp.iconBlinkColor != null ? getRGBFromValue(temp.iconBlinkColor) : undefined,
             largeIcon: temp.largeIcon === true,
             buttonLeftIcon: typeof temp.buttonLeftIcon === 'string' ? temp.buttonLeftIcon : undefined,
             buttonRightIcon: typeof temp.buttonRightIcon === 'string' ? temp.buttonRightIcon : undefined,
@@ -918,6 +919,7 @@ export class Controller extends Library.BaseClass {
              textSize?: string;
              icon?: string;
              iconColor?: {r:number,g:number,b:number};
+             iconBlinkColor?: {r:number,g:number,b:number} | string; // icon alternates with iconColor every second (TFT 6.4.0+, web panels)
              largeIcon?: boolean; // true: big icon (popupNotify3, TFT 6.2.0+, web panels)
              buttonLeftIcon?: string; // popupNotify3 (TFT 6.2.0+), MDI name
              buttonRightIcon?: string; // popupNotify3 (TFT 6.2.0+), MDI name

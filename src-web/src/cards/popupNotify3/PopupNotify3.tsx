@@ -4,6 +4,7 @@ import { color565ToCss } from '../../protocol/color';
 import type { PanelModel } from '../../protocol/types';
 import { isPortrait, stageSize, theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
+import { blinkIconColor, type IconBlinkState, IconBlinkTimer } from '../popupNotify/iconBlink';
 import { cssFontSize, lineHeight } from '../popupNotify/parse';
 import type { Notify3Button, PopupNotify3Model } from './parse';
 
@@ -94,13 +95,19 @@ export function notify3Geometry(model: PanelModel): Notify3Geometry {
  * `bExit`, every touch restarts it. After a button the HMI goes back to the screensaver timeout and closes itself
  * when it runs out and the adapter did not answer - the same here with `global.timeout`.
  */
-export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>> {
+export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, IconBlinkState> {
+    state: IconBlinkState = { iconPhase: 0 };
+    /** changes the icon colour while the payload has a second one (iconBlink.ts) */
+    private readonly iconBlink = new IconBlinkTimer(() => {
+        this.setState(prev => ({ iconPhase: prev.iconPhase + 1 }));
+    });
     private timer: ReturnType<typeof setTimeout> | undefined;
     /** a button was pressed: the screensaver timeout runs instead of the one of the payload */
     private afterButton = false;
 
     componentDidMount(): void {
         this.armTimer();
+        this.iconBlink.restart(this.props.model.iconBlinkColor !== undefined);
     }
 
     componentDidUpdate(prevProps: CardProps<PopupNotify3Model>): void {
@@ -108,6 +115,13 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>> 
         if (model.exitRequests !== prevProps.model.exitRequests) {
             this.exit();
             return;
+        }
+        if (model.updates !== prevProps.model.updates) {
+            // every entityUpdateDetail starts the icon anew in its first colour, like tmIconBlink of the HMI
+            this.iconBlink.restart(model.iconBlinkColor !== undefined);
+            if (this.state.iconPhase !== 0) {
+                this.setState({ iconPhase: 0 });
+            }
         }
         if (model.updates !== prevProps.model.updates || model.timeout !== prevProps.model.timeout) {
             this.afterButton = false;
@@ -117,6 +131,7 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>> 
 
     componentWillUnmount(): void {
         this.clearTimer();
+        this.iconBlink.stop();
     }
 
     private clearTimer(): void {
@@ -207,7 +222,9 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>> 
                         <Icon
                             glyph={model.icon}
                             size={g.icon.width}
-                            color={color565ToCss(model.iconColor)}
+                            color={color565ToCss(
+                                blinkIconColor(model.iconColor, model.iconBlinkColor, this.state.iconPhase),
+                            )}
                         />
                     </div>
                 ) : null}
