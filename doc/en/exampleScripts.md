@@ -360,6 +360,136 @@ Instead of `true`/`false` the visibility state can also hold a number that sets 
 
 ## 4. Entry delay with countdown on the alarm page
 
-If the front door opens while the system is armed, the script opens the alarm page – out of the screensaver as well – and puts a popup on top that counts down every second. The button **PIN** in the popup leads to the keypad of the alarm page. If nobody enters the PIN before the time is up, the script sets `.status` to `4` (triggered).
+The [alarm page](cardAlarm) itself has **no entry and no exit delay**: if the front door opens while the system is armed, nothing happens on the panel. This script adds both — with a popup that counts down every second, and the alarm if nobody has entered the PIN by then.
 
-The complete script with instructions is under [Alarm page – entry delay with countdown](cardAlarm#11-entry-delay-with-countdown-script).
+This is how it goes:
+
+1. The system is armed (`.status` = `1`). The exit time starts: while it runs, opening the door does not count. If the door is still open afterwards, the countdown starts.
+2. If the door opens while the system is armed, the script opens the alarm page (`cmd.goToNavigationPoint`) — out of the screensaver as well — and puts a popup on top: "Alarm in 60 s", one less every second.
+3. The button **PIN** in the popup closes it; below it is the alarm page with the keypad. The countdown keeps running in the background.
+4. Type the PIN and press **Disarm**: `.status` becomes `0`, the script stops within a second.
+5. When the time is up and the system is still armed, the script sets `.status` to `4` — the card shows "Trig" with a red bell and flashes.
+
+**Creating the script:** install the javascript adapter (if not done yet), open **Scripts** on the left in the admin and create a new script of the type **JavaScript**. Paste the text below, adjust the values at the top, save and start it with ▶. Errors show up in the log below the editor.
+
+```javascript
+// Entry and exit delay with countdown for an alarm page (cardAlarm)
+
+const PANEL = 'A0_B7_65_12_34_56'; // folder name of the panel below nspanel-lovelace-ui.0.panels
+const ALARM_PAGE = 'alarmsystem'; // unique name of the alarm page
+const STATUS = 'nspanel-lovelace-ui.0.panels.A0_B7_65_12_34_56.alarm.alarmsystem.status'; // copy the full ID from the object view
+const DOOR_CONTACT = '0_userdata.0.FrontDoor'; // state of the door contact
+const DOOR_OPEN = true; // value the door contact reports when the door is open
+const DELAY = 60; // seconds until the alarm (entry delay)
+const EXIT = 30; // seconds after arming during which opening the door does not count
+
+const BUTTON = 'nspanel-lovelace-ui.0.panels.' + PANEL + '.pagePopup.buttonMid'; // gets the popup id when the button "PIN" is pressed
+const POPUP_ID = 'entrydelay';
+
+let running = false;
+let exitTimer = null;
+
+// the countdown until the alarm
+async function countdown() {
+    // only while the system is armed (1) and no countdown is running
+    if (running || getState(STATUS).val !== 1) {
+        return;
+    }
+    running = true;
+    setState(BUTTON, '', true); // true = only resets the display, the adapter does not react to it
+
+    // open the alarm page first - it is then below the popup
+    setState('nspanel-lovelace-ui.0.panels.' + PANEL + '.cmd.goToNavigationPoint', ALARM_PAGE);
+    await sleep(1000); // give the panel time to change the page
+
+    // runs while the system is armed (1) or disarming waits for the approval (3)
+    let rest = DELAY;
+    while (getState(STATUS).val === 1 || getState(STATUS).val === 3) {
+        if (rest === 0 && getState(STATUS).val === 1) {
+            setState(STATUS, 4); // time is up and still armed: alarm - without true, so the alarm page reacts to it
+            break;
+        }
+        // after "PIN" send no more popups, otherwise it covers the keypad again
+        if (rest > 0 && getState(BUTTON).val !== POPUP_ID) {
+            sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+                id: POPUP_ID,
+                panel: PANEL,
+                priority: 1,
+                headline: 'Alarm system',
+                colorHeadline: '#ff0000',
+                text: 'Alarm in ' + rest + ' s\nPlease enter PIN',
+                textSize: 3,
+                buttonMid: 'PIN',
+                colorButtonMid: '#00ff00',
+            });
+        }
+        if (rest > 0) {
+            rest--;
+        }
+        await sleep(1000); // wait one second
+    }
+
+    // priority -1 removes the popup with this id
+    sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: POPUP_ID, panel: PANEL, priority: -1 });
+    setState(BUTTON, '', true);
+    running = false;
+}
+
+// arming starts the exit time, any other change ends it
+on({ id: STATUS, change: 'ne' }, obj => {
+    if (obj.state.val === 3 || obj.oldState.val === 3) {
+        return; // disarming waits for the approval or was rejected: leave the exit time alone
+    }
+    clearTimeout(exitTimer);
+    exitTimer = null;
+    if (obj.state.val !== 1) {
+        return;
+    }
+    exitTimer = setTimeout(() => {
+        exitTimer = null;
+        // door still open after the exit time: start the countdown
+        if (getState(DOOR_CONTACT).val === DOOR_OPEN) {
+            countdown();
+        }
+    }, EXIT * 1000);
+});
+
+// the door opens
+on({ id: DOOR_CONTACT, val: DOOR_OPEN, change: 'ne' }, async () => {
+    await sleep(100); // wait briefly until all states changed at the same time are there
+    if (exitTimer) {
+        return; // exit time still running
+    }
+    await countdown();
+});
+
+// script stopped: remove the popup
+onStop(() => sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: POPUP_ID, panel: PANEL, priority: -1 }));
+```
+
+The settings are at the top of the script:
+
+| Constant | Meaning |
+|---|---|
+| `PANEL` | The folder name of the panel below `nspanel-lovelace-ui.0.panels`. In the object view a hardware panel shows its MAC address with underscores there (e.g. `A0_B7_65_12_34_56`), the panel name from the admin is in the column *Name*. |
+| `ALARM_PAGE` | The unique name of the alarm page (see [creating the page](cardAlarm#1-creating-the-page)) — as it is written in the admin. |
+| `STATUS` | The **full ID** of the state `.status` of this alarm page, copied from the object view. Typing it is not worth it: spaces and umlauts in the page name become `_` in the ID, and with *Shared status for all panels* the state lives under `nspanel-lovelace-ui.0.alarm.<page>` (see [one state for several panels](cardAlarm#7-one-state-for-several-panels)). |
+| `DOOR_CONTACT` | The state of the door contact. |
+| `DOOR_OPEN` | The value the door contact reports when the door is open. Not every contact reports `true`/`false`: open the door, look in the object view which value arrives, and enter exactly that one here. |
+| `DELAY` | The entry delay: seconds from opening the door until the alarm. |
+| `EXIT` | The exit time: seconds after arming during which opening the door does not count. |
+
+Good to know:
+
+- **The exit time exists only in the script.** Right after arming the card shows "armed" as usual; it does not go through `arming` for this. Only the script waits `EXIT` seconds before it watches the door. If the door is still open afterwards, the countdown starts — also when it was already open while arming.
+- **Works with *Approved* as well.** The script never writes `.approve`. The exit time starts when `1` arrives after the approval. If disarming waits for the approval (`3`), the countdown keeps running; when the time is up, the approval decides: `0` ends it, `1` triggers the alarm (see [Approved](cardAlarm#6-approved-confirmation-from-outside)).
+- **"Triggered" is only what the panel shows.** A siren, a light or a message to the phone come from a separate `on({ id: STATUS, val: 4 }, …)`.
+- **Only this one panel.** Popup and page change happen only on the panel in `PANEL`.
+- **The countdown rebuilds nothing.** Every second the script sends the same notification (same `id`) with a new text; the adapter replaces it in place and sends only the new content to the panel. Details on the popup are under [Popups](pagePopup).
+- **Why the middle button:** it closes the popup and always returns to the page below, even if other notifications are waiting. The adapter writes the `id` of the notification to `panels.<panel>.pagePopup.buttonMid` (see [Popups – buttons and feedback](pagePopup#4-the-three-buttons-the-x-and-the-feedback-states)). That is how the script notices that someone wants to enter the PIN, and it stops sending the popup — otherwise it would be back over the keypad a second later.
+- **The X does not help here.** It does close the popup, but it writes no state. The script does not notice, and with the next second the popup is back. To enter the PIN, use the button **PIN**.
+- **Disarming some other way** — from a visualisation, an app or a script through `.status` — ends the countdown as well; a popup still shown disappears and the panel shows the alarm page again.
+- **After the alarm** the card stays in `triggered`. The way back is only a new value in `.status` (see [states](cardAlarm#5-states-and-what-the-card-shows)).
+- **`pending` is no use as the countdown state.** In `pending` the card locks the keypad, so the PIN could not be entered. That is why the script leaves the card in `armed`.
+- **Do not hide the alarm page.** A page set to *Hidden* is not opened by `cmd.goToNavigationPoint` while *Hide pages* is on for the panel — the panel shows "Page locked" instead (see [page details](PageConfig#page-details)).
+- The popup also wakes the display from standby. To keep the alarm page from switching to the screensaver while the PIN is being entered, set *Never activate* under **Screensaver behavior** (see [panel assignment and navigation](cardAlarm#10-panel-assignment-and-navigation)).
