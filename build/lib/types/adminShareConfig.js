@@ -91,6 +91,7 @@ __export(adminShareConfig_exports, {
   isClockTimerComplete: () => isClockTimerComplete,
   isClockTimerSourceItem: () => isClockTimerSourceItem,
   isCountdownChannel: () => isCountdownChannel,
+  isHardwarePanelModel: () => isHardwarePanelModel,
   isHexColor: () => isHexColor,
   isHmiTextSize: () => isHmiTextSize,
   isIconColorScaleElement: () => isIconColorScaleElement,
@@ -234,6 +235,9 @@ const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l"];
 const hardwarePanelModels = ["eu", "us-l", "us-p"];
 function isPanelModel(value) {
   return typeof value === "string" && panelModels.includes(value);
+}
+function isHardwarePanelModel(value) {
+  return typeof value === "string" && hardwarePanelModels.includes(value);
 }
 function isWebPanelModel(model) {
   return model === "web-p" || model === "web-l";
@@ -2460,6 +2464,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   isClockTimerComplete,
   isClockTimerSourceItem,
   isCountdownChannel,
+  isHardwarePanelModel,
   isHexColor,
   isHmiTextSize,
   isIconColorScaleElement,

@@ -1155,7 +1155,7 @@ class NspanelLovelaceUi extends utils.Adapter {
   //  * Using this method requires "common.messagebox" property to be set to true in io-package.json
   //  */
   async onMessage(obj) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q;
     if (typeof obj === "object" && obj.message !== void 0 && obj.command) {
       this.log.debug((0, import_redact.stringifyForLog)(obj));
       if (obj.command === "tftInstallSendToMQTT") {
@@ -1728,8 +1728,9 @@ class NspanelLovelaceUi extends utils.Adapter {
           if (obj.message) {
             if (obj.message.tasmotaIP) {
               try {
+                const configPanel = (_k = this.config.panels.find((p) => p && p.ip === obj.message.tasmotaIP)) != null ? _k : obj.message.topic ? this.config.panels.find((p) => p && p.topic === obj.message.topic) : void 0;
                 const cmnd = await this.getTFTVersionOnline(
-                  obj.message.model,
+                  (_l = configPanel == null ? void 0 : configPanel.model) != null ? _l : "eu",
                   obj.message.useBetaTFT,
                   this.config.forceTFTVersion
                 );
@@ -1748,7 +1749,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 const url = `http://${obj.message.tasmotaIP}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Backlog ${cmnd}`;
                 this.log.debug((0, import_redact.redactSecretsInText)(url));
                 await this.markTftFlashStarting(
-                  (_k = this.config.panels.find((p) => p && p.ip === obj.message.tasmotaIP)) == null ? void 0 : _k.id
+                  (_m = this.config.panels.find((p) => p && p.ip === obj.message.tasmotaIP)) == null ? void 0 : _m.id
                 );
                 await this.fetch(url);
                 if (obj.callback) {
@@ -1789,7 +1790,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                   }
                   break;
                 }
-                if ((_l = this.controller) == null ? void 0 : _l.panels) {
+                if ((_n = this.controller) == null ? void 0 : _n.panels) {
                   const index = this.controller.panels.findIndex((a) => a.topic === obj.message.topic);
                   if (index !== -1) {
                     const panel = this.controller.panels[index];
@@ -1943,14 +1944,14 @@ class NspanelLovelaceUi extends utils.Adapter {
             return 0;
           };
           let berryOnline = 0;
-          if ((_m = this.controller) == null ? void 0 : _m.panels.some((a) => !a.isVirtual)) {
+          if ((_o = this.controller) == null ? void 0 : _o.panels.some((a) => !a.isVirtual)) {
             const versions = await this.getVersionsJson();
-            const useBeta = typeof ((_n = obj.message) == null ? void 0 : _n.useBetaTFT) === "boolean" ? obj.message.useBetaTFT : !!this.config.useBetaTFT;
+            const useBeta = typeof ((_p = obj.message) == null ? void 0 : _p.useBetaTFT) === "boolean" ? obj.message.useBetaTFT : !!this.config.useBetaTFT;
             const entry = versions ? useBeta ? versions["berry-beta"] : versions.berry : void 0;
             const parsed = entry ? parseInt(String(entry).split("_")[0]) : NaN;
             berryOnline = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
           }
-          if ((_o = this.controller) == null ? void 0 : _o.panels) {
+          if ((_q = this.controller) == null ? void 0 : _q.panels) {
             const updateText = this.library.getTranslation("updateAvailable");
             const downgradeText = this.library.getTranslation("downgradeAvailable");
             const checkText = this.library.getTranslation("check!");
@@ -1973,7 +1974,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               const o = await this.getForeignObjectAsync(scriptId);
               const noScript = (0, import_no_script.isNoScriptPanel)(this.config.panels, a.topic);
               if (o && !noScript) {
-                const temp2 = (_q = (_p = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _p[1]) != null ? _q : "";
+                const temp2 = (_s = (_r = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _r[1]) != null ? _s : "";
                 if (temp2 !== version) {
                   check = true;
                   check_script = true;
@@ -1983,13 +1984,13 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
               }
               if (a.info) {
-                if ((_r = a.info.tasmota) == null ? void 0 : _r.firmwareversion) {
+                if ((_t = a.info.tasmota) == null ? void 0 : _t.firmwareversion) {
                   const temp2 = a.info.tasmota.firmwareversion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     tv = `${temp2[1]}`;
                   }
                 }
-                if (((_s = a.info.tasmota) == null ? void 0 : _s.onlineVersion) && tv) {
+                if (((_u = a.info.tasmota) == null ? void 0 : _u.onlineVersion) && tv) {
                   const temp2 = a.info.tasmota.onlineVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     const cmp = compareSemver(temp2[1], tv);
@@ -2004,13 +2005,13 @@ class NspanelLovelaceUi extends utils.Adapter {
                   }
                 }
                 tv = tv ? `v${tv}` : "";
-                if ((_t = a.info.nspanel) == null ? void 0 : _t.displayVersion) {
+                if ((_v = a.info.nspanel) == null ? void 0 : _v.displayVersion) {
                   const temp2 = a.info.nspanel.displayVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     nv = `${temp2[1]}`;
                   }
                 }
-                if (((_u = a.info.nspanel) == null ? void 0 : _u.onlineVersion) && nv) {
+                if (((_w = a.info.nspanel) == null ? void 0 : _w.onlineVersion) && nv) {
                   const temp2 = a.info.nspanel.onlineVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     const cmp = compareSemver(temp2[1], nv);
@@ -2031,7 +2032,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
                 nv = nv ? `v${nv}` : "";
               }
-              const bv = (0, import_berry_driver.parseDriverVersion)((_w = (_v = a.info) == null ? void 0 : _v.nspanel) == null ? void 0 : _w.berryDriverVersion);
+              const bv = (0, import_berry_driver.parseDriverVersion)((_y = (_x = a.info) == null ? void 0 : _x.nspanel) == null ? void 0 : _y.berryDriverVersion);
               const isEmulator = (0, import_berry_driver.isEmulatorDriverVersion)(bv);
               const noBerry = a.isVirtual || isEmulator;
               let check_berry = false;
@@ -2058,11 +2059,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                 _check_berry: check_berry,
                 _Headline: `${a.friendlyName} (${ft ? ft : `${check ? checkText : `${a.isOnline ? "online" : a.flashing ? `flashing` : "offline"}`}`})`,
                 _name: a.friendlyName,
-                _ip: a.isVirtual ? "" : ((_z = (_y = (_x = a.info) == null ? void 0 : _x.tasmota) == null ? void 0 : _y.net) == null ? void 0 : _z.IPAddress) ? a.info.tasmota.net.IPAddress : "offline - waiting",
+                _ip: a.isVirtual ? "" : ((_B = (_A = (_z = a.info) == null ? void 0 : _z.tasmota) == null ? void 0 : _A.net) == null ? void 0 : _B.IPAddress) ? a.info.tasmota.net.IPAddress : "offline - waiting",
                 _online: a.isOnline && a.initDone ? "yes" : "no",
                 _flashing: a.flashing,
                 _topic: a.topic,
-                _id: ((_C = (_B = (_A = a.info) == null ? void 0 : _A.tasmota) == null ? void 0 : _B.net) == null ? void 0 : _C.Mac) ? a.info.tasmota.net.Mac : "",
+                _id: ((_E = (_D = (_C = a.info) == null ? void 0 : _C.tasmota) == null ? void 0 : _D.net) == null ? void 0 : _E.Mac) ? a.info.tasmota.net.Mac : "",
                 _tftVersion: nv ? nv : "???",
                 _tasmotaVersion: tv ? tv : "???",
                 _berryVersion: bvText,
@@ -2070,7 +2071,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 _isEmulator: isEmulator,
                 _ScriptVersion: noScript ? "---" : sv ? `v${sv}` : "???",
                 _noScript: noScript,
-                _nsPanelModel: a.isVirtual ? a.info.nspanel.model : ((_E = (_D = a.info) == null ? void 0 : _D.nspanel) == null ? void 0 : _E.model) ? a.info.nspanel.model == "eu" ? "" : a.info.nspanel.model : ""
+                _nsPanelModel: a.isVirtual ? a.info.nspanel.model : ((_G = (_F = a.info) == null ? void 0 : _F.nspanel) == null ? void 0 : _G.model) ? a.info.nspanel.model == "eu" ? "" : a.info.nspanel.model : ""
               });
             }
             result = result.concat(temp);
@@ -2089,7 +2090,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               );
               const o = await this.getForeignObjectAsync(scriptId);
               if (o) {
-                const temp3 = (_G = (_F = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _F[1]) != null ? _G : "";
+                const temp3 = (_I = (_H = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _H[1]) != null ? _I : "";
                 if (temp3 !== version) {
                   sv = temp3 ? temp3 : version;
                 }
@@ -2126,7 +2127,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           break;
         }
         case "createScript": {
-          if ((0, import_no_script.isNoScriptPanel)(this.config.panels, (_H = obj.message) == null ? void 0 : _H.topic)) {
+          if ((0, import_no_script.isNoScriptPanel)(this.config.panels, (_J = obj.message) == null ? void 0 : _J.topic)) {
             const panel = (0, import_no_script.findPanelEntry)(this.config.panels, obj.message.topic);
             const text = `Panel ${(panel == null ? void 0 : panel.name) || obj.message.topic} uses no script - no panel script is created or updated`;
             this.log.warn(text);
@@ -2198,7 +2199,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           );
           if (tasmotaVersion) {
             const cmnd = `OtaUrl http://ota.tasmota.com/tasmota32/release-${tasmotaVersion}/tasmota32-${language.toUpperCase()}.bin; Upgrade 1`;
-            if ((_I = this.controller) == null ? void 0 : _I.panels) {
+            if ((_K = this.controller) == null ? void 0 : _K.panels) {
               const index = this.controller.panels.findIndex((a) => a.topic === obj.message.topic);
               if (index !== -1) {
                 const panel = this.controller.panels[index];
@@ -2218,7 +2219,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           let error = "sendToAnyError";
           if (chunk) {
             try {
-              (_J = this.tftServer) != null ? _J : this.tftServer = new import_tft_server.TftServer(this);
+              (_L = this.tftServer) != null ? _L : this.tftServer = new import_tft_server.TftServer(this);
               error = await this.tftServer.addChunk(chunk);
             } catch (e) {
               this.log.warn(`Custom TFT: upload failed: ${String(e)}`);
@@ -2269,7 +2270,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverNotify": {
           let notifySent = false;
-          if ((_K = this.controller) == null ? void 0 : _K.panels) {
+          if ((_M = this.controller) == null ? void 0 : _M.panels) {
             notifySent = await this.controller.screensaverNotify(obj.message);
           } else {
             this.log.warn(`screensaverNotify: ${JSON.stringify(obj.message)} - controller not ready!`);
@@ -2279,7 +2280,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverClockBlink": {
           let blinkSent = false;
-          if (((_L = obj.message) == null ? void 0 : _L.panel) && ((_M = this.controller) == null ? void 0 : _M.panels)) {
+          if (((_N = obj.message) == null ? void 0 : _N.panel) && ((_O = this.controller) == null ? void 0 : _O.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel == null ? void 0 : panel.screenSaver) {
               await panel.statesControler.setInternalState(
@@ -2300,7 +2301,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           break;
         }
         case "buzzer": {
-          if (((_N = obj.message) == null ? void 0 : _N.panel) && ((_O = this.controller) == null ? void 0 : _O.panels)) {
+          if (((_P = obj.message) == null ? void 0 : _P.panel) && ((_Q = this.controller) == null ? void 0 : _Q.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel && typeof obj.message.command === "string" && obj.message.command.trim()) {
               await panel.statesControler.setInternalState(
@@ -3207,7 +3208,8 @@ class NspanelLovelaceUi extends utils.Adapter {
       return void 0;
     }
   }
-  async getTFTVersionOnline(m, beta, alpha, result) {
+  async getTFTVersionOnline(model, beta, alpha, result) {
+    const m = (0, import_adminShareConfig.isHardwarePanelModel)(model) ? model : "eu";
     if (!result) {
       result = await this.getVersionsJson();
     }
@@ -3217,7 +3219,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       return null;
     }
     data["tft-alpha"] = alpha;
-    const modelSuffix = m && m !== "eu" ? `-${m}` : "";
+    const modelSuffix = m !== "eu" ? `-${m}` : "";
     const alphaKey = alpha ? `tft${modelSuffix}-alpha` : "";
     const betaKey = beta ? `tft${modelSuffix}-beta` : "";
     const defaultKey = `tft${modelSuffix}`;
