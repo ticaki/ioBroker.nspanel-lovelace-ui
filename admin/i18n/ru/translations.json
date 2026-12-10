@@ -141,6 +141,7 @@
     "StateObjects.trash.text": "Вид отходов",
     "StateObjects.trash.trash": "Даты вывоза мусора",
     "StateObjects.uptime": "Время безотказной работы",
+    "StateObjects.wifiPowerSave": "Энергосбережение Wi-Fi",
     "Success": "Успех",
     "Sun": "Солнце",
     "Temperature": "Температура",

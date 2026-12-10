@@ -23,6 +23,7 @@ Header: the name of the panel, the connection state and — if the adapter has f
 | **Panel model** | `info.nspanel.model` | Hardware model, e.g. EU landscape. |
 | **Number of pages** | `info.internal.pageCount` | How many pages the panel currently knows. |
 | **Signal** | `info.tasmota.sts.Wifi.Signal` | Wi-Fi level in dBm — the closer to 0, the better. |
+| **WiFi power saving** | `cmd.wifiPowerSave` | Power saving mode of the Tasmota Wi-Fi on/off, see [WiFi power saving](#wifi-power-saving). |
 | **Script name** | `info.internal.scriptName` | The configuration script belonging to this panel. |
 
 At the bottom, **open Tasmota console** leads straight into the panel's web interface.
@@ -47,6 +48,26 @@ The **temperature offset** is a correction for the built-in temperature sensor: 
 | **Value from the panel** | If an MQTT message from the panel (`tele/RESULT` or `stat/RESULT`) contains the field `tempOffset`, the adapter writes this value to the state. |
 
 In the quick access the field is a text field: type the value and confirm with **Enter** or leave the field — as described under [Operating, not just watching](#operating-not-just-watching). Web panels have no temperature sensor and therefore no offset (see [WebPanel](WebPanel)); both fields are missing for them.
+
+## WiFi power saving
+
+Tasmota puts the panel's Wi-Fi into a power saving mode now and then. That saves a little power but delays every message a bit. The switch **WiFi power saving** (state `cmd.wifiPowerSave`) shows how the panel currently handles it:
+
+| Switch | Meaning |
+|---|---|
+| **on** (`true`) | Power saving on — the way Tasmota ships. |
+| **off** (`false`) | Power saving off: the panel usually reacts faster, pages often build up about a third faster. In return it uses a little more power (roughly a few tenths of a watt). |
+
+A click takes effect **at once**, without a restart. The adapter reads the value from the panel as soon as it reports — Tasmota keeps the setting itself, it survives a restart of the panel. The adapter never changes it on its own. Until the panel has reported for the first time after the adapter start, the switch is missing.
+
+Web panels have no such state, they have no Tasmota Wi-Fi.
+
+<details>
+<summary>Technical</summary>
+
+The switch sets `SetOption127` (`0` = power saving on, `1` = off) and sends `Sleep` with the unchanged value in the same `Backlog` — only then does Tasmota apply the option without a restart. Afterwards the adapter requests `STATUS0` and writes the state of the device back with `ack`.
+
+</details>
 
 ## Notes
 

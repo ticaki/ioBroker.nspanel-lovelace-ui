@@ -141,6 +141,7 @@
     "StateObjects.trash.text": "垃圾类型",
     "StateObjects.trash.trash": "垃圾收运日期",
     "StateObjects.uptime": "正常运行时间",
+    "StateObjects.wifiPowerSave": "WiFi 省电",
     "Success": "成功",
     "Sun": "太阳",
     "Temperature": "温度",

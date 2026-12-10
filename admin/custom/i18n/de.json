@@ -141,6 +141,7 @@
     "StateObjects.trash.text": "Abfallart",
     "StateObjects.trash.trash": "Abfalltermine",
     "StateObjects.uptime": "Betriebszeit",
+    "StateObjects.wifiPowerSave": "WLAN-Stromsparen",
     "Success": "Erfolg",
     "Sun": "So",
     "Temperature": "Temperatur",
