@@ -9,6 +9,7 @@ import type {
 import { SCREENSAVER_INFO_FONT_DEFAULT } from '../const/screensaver-info-font';
 import { PanelSend } from './panel-message';
 import { LatestValueQueue } from '../tools/latest-value-queue';
+import { getWifiPowerSaveBacklog, parseTasmotaWifiSleep } from '../tools/tasmota-wifi';
 
 import { Screensaver, type ScreensaverExitTap } from '../pages/screensaver';
 import type * as Types from '../types/types';
@@ -55,7 +56,7 @@ import { mainPageName } from '../const/default-pages';
 import { isNoScriptPanel } from '../configuration/no-script';
 import type { PanelPageDumpRuntime } from '../configuration/page-dump';
 import type { PageDumpKind } from '../types/pageDump';
-import { isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
+import { buildRule3, hasBerryWatchdog, isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
 import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
@@ -224,6 +225,8 @@ export class Panel extends BaseClass {
     public isBuzzerAllowed: boolean = true;
     options: panelConfigPartial;
     flashing: boolean = false;
+    /** `Sleep` value of Tasmota from the last `STATUS0`, undefined = unknown - sent unchanged with SetOption127 */
+    private tasmotaSleep: number | undefined = undefined;
     public screenSaver: Screensaver | undefined;
     public lastCard: string = '';
     public notifyIndex: number = -1;
@@ -259,6 +262,8 @@ export class Panel extends BaseClass {
     };
     screenSaverDoubleClick: boolean = true;
     detach: { left: boolean; right: boolean } = { left: false, right: false };
+    /** watchdog decision of the last Rule3 sent: true = Berry has it, false = in the rule, undefined = not sent */
+    private rulesBerryWatchdog: boolean | undefined = undefined;
     /** relay states from stat/POWER1/2 - null until Tasmota reported them */
     relay: { power1: boolean | null; power2: boolean | null } = { power1: null, power2: null };
     public persistentPageItems: Record<string, PageItem> = {};
@@ -818,13 +823,13 @@ export class Panel extends BaseClass {
         );
         await this.library.writedp(
             `panels.${this.name}.buttons.left`,
-            true,
+            undefined,
             definition.genericStateObjects.panel.panels.buttons.left,
         );
 
         await this.library.writedp(
             `panels.${this.name}.buttons.right`,
-            true,
+            undefined,
             definition.genericStateObjects.panel.panels.buttons.right,
         );
         const keys = Object.keys(this.dim);
@@ -1020,14 +1025,25 @@ export class Panel extends BaseClass {
                 this.navigation.setMainPageByName(String(currentPage.val));
             }
 
-            definition.genericStateObjects.panel.panels.cmd.mainNavigationPoint.common.states =
-                this.navigation.buildCommonStates();
-            const page = this.navigation.getCurrentMainPoint();
-            await this.library.writedp(
+            // the navigation points of both states: the stored lists are replaced, not merged - else a page
+            // deleted from the configuration stays offered (admin dialog of the hardware buttons, select in objects)
+            const navigationPoints = this.navigation.buildCommonStates();
+            for (const dp of [
+                `panels.${this.name}.cmd.goToNavigationPoint`,
                 `panels.${this.name}.cmd.mainNavigationPoint`,
-                page,
+            ]) {
+                await this.library.setCommonStates(dp, navigationPoints);
+                // no objectChange for the own namespace: the cached object would keep the old list
+                this.statesControler.forgetObject(`${this.adapter.namespace}.${dp}`);
+            }
+
+            // own copy per panel: the shared definition must not carry the list of one panel
+            const mainNavigationPointObject = structuredClone(
                 definition.genericStateObjects.panel.panels.cmd.mainNavigationPoint,
             );
+            mainNavigationPointObject.common.states = navigationPoints;
+            const page = this.navigation.getCurrentMainPoint();
+            await this.library.writedp(`panels.${this.name}.cmd.mainNavigationPoint`, page, mainNavigationPointObject);
         }
 
         // 1 ms: only gives the event loop some air, no need to wait longer
@@ -1587,7 +1603,19 @@ export class Panel extends BaseClass {
                     if (this.unload || this.adapter.unload) {
                         return;
                     }
+                    // the startup sent Rule3 before the driver version was known: send it again if the
+                    // watchdog moves between the rule and the Berry driver (generation 13+), also after a downgrade
+                    if (
+                        this.rulesBerryWatchdog !== undefined &&
+                        this.rulesBerryWatchdog !== hasBerryWatchdog(this.info.nspanel.berryDriverVersion)
+                    ) {
+                        this.sendRules();
+                    }
                     if (isEmulatorDriverVersion(this.info.nspanel.berryDriverVersion)) {
+                        // the emulator may have answered STATUS0 before - it has no Tasmota WiFi
+                        if (this.library.readdb(`panels.${this.name}.cmd.wifiPowerSave`)) {
+                            await this.library.cleanUpTree([], [`panels.${this.name}.cmd.wifiPowerSave`], 4);
+                        }
                         return;
                     }
                     /*this.adapter.setTimeout(async () => {
@@ -1692,6 +1720,7 @@ export class Panel extends BaseClass {
                         this.info.tasmota.uptime = data.StatusSTS.Uptime;
                         this.info.tasmota.sts = data.StatusSTS;
                         this.info.tasmota.sensors = data.StatusSNS;
+                        await this.writeWifiPowerSave(data);
                         await this.setStatus('connected');
 
                         await this.writeInfo();
@@ -1711,19 +1740,10 @@ export class Panel extends BaseClass {
         if (this.isVirtual) {
             return;
         }
-        this.sendToTasmota(
-            `${this.topic}/cmnd/Rule3`,
-            `ON CustomSend DO RuleTimer3 140 ENDON ON Rules#Timer=3 DO CustomSend pageType~pageStartup ENDON${
-                this.detach.left
-                    ? ` ON Button1#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button1"} ENDON`
-                    : ''
-            }${
-                this.detach.right
-                    ? ` ON Button2#state do Publish ${this.topic}/tele/RESULT {"CustomRecv":"event,button2"} ENDON`
-                    : ''
-            }`,
-        );
-        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, '1');
+        this.rulesBerryWatchdog = hasBerryWatchdog(this.info.nspanel.berryDriverVersion);
+        const rule3 = buildRule3(this.topic, this.detach, this.rulesBerryWatchdog);
+        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.rule);
+        this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
     }
 
     async onStateChange(id: string, state: Types.nsPanelState): Promise<void> {
@@ -2131,6 +2151,10 @@ export class Panel extends BaseClass {
                     }
                     break;
                 }
+                case 'wifiPowerSave': {
+                    this.sendWifiPowerSave(!!state.val);
+                    break;
+                }
                 case 'tempOffset': {
                     if (state && state.val != null && typeof state.val === 'number') {
                         state.val = Math.max(-12.6, Math.min(12.6, state.val));
@@ -2425,6 +2449,60 @@ export class Panel extends BaseClass {
         }
         this.displayDiagnosis = { reported: false, lastQueryTs: 0, timeout: undefined, answers: undefined };
         this.displayOfflineSinceTs = 0;
+    }
+
+    /** @returns true for a panel with a real Tasmota: no web panel, no clone, no emulator */
+    private hasTasmotaWifi(): boolean {
+        return !this.isVirtual && !this.isClone && !isEmulatorDriverVersion(this.info.nspanel.berryDriverVersion);
+    }
+
+    /**
+     * Writes the WiFi power saving of Tasmota (SetOption127 0 = on) from a `STATUS0` answer to
+     * `cmd.wifiPowerSave` (ack) and keeps the `Sleep` value for switching it. The setting lives in Tasmota,
+     * the adapter only mirrors it.
+     *
+     * @param status parsed `STATUS0`
+     */
+    private async writeWifiPowerSave(status: unknown): Promise<void> {
+        if (!this.hasTasmotaWifi()) {
+            return;
+        }
+        const { wifiPowerSave, sleep } = parseTasmotaWifiSleep(status);
+        this.tasmotaSleep = sleep;
+        if (wifiPowerSave === undefined) {
+            return;
+        }
+        await this.library.writedp(
+            `panels.${this.name}.cmd.wifiPowerSave`,
+            wifiPowerSave,
+            definition.genericStateObjects.panel.panels.cmd.wifiPowerSave,
+        );
+    }
+
+    /**
+     * Switches the WiFi power saving of Tasmota on (SetOption127 0) or off (SetOption127 1). Only the `Sleep`
+     * command makes Tasmota apply the option at once, so it follows with the unchanged current value.
+     * Afterwards `STATUS0` is requested, it writes the real state of the device back to the state.
+     *
+     * @param powerSave true = power saving on, false = off
+     */
+    private sendWifiPowerSave(powerSave: boolean): void {
+        if (!this.hasTasmotaWifi()) {
+            return;
+        }
+        if (this.tasmotaSleep === undefined) {
+            this.log.warn('WiFi power saving not switched: the Sleep value of Tasmota is not known yet');
+            return;
+        }
+        this.log.info(
+            `switching WiFi power saving ${powerSave ? 'on' : 'off'} (Sleep ${this.tasmotaSleep} stays unchanged)`,
+        );
+        this.sendToTasmota(`${this.topic}/cmnd/Backlog`, getWifiPowerSaveBacklog(powerSave, this.tasmotaSleep));
+        this.adapter.setTimeout(() => {
+            if (!this.unload && !this.adapter.unload) {
+                this.requestStatusTasmota();
+            }
+        }, 1500);
     }
 
     requestStatusTasmota(): void {
@@ -2924,8 +3002,9 @@ export class Panel extends BaseClass {
      *
      * The state `cmd.buttons.<side>` reaches the hardware panel and its web clone alike (both share the states tree
      * `panels.<name>`). For such a shared press the clone only follows with the modes that act on its own display
-     * (`page`, `navigation`) - the modes writing a foreign state and the state `buttons.<side>` are left to the
-     * hardware panel, else the action would run twice. A press in the browser reaches only the clone and runs in full.
+     * (`page`, `navigation`, `screensaver`) - the modes writing a foreign state and the state `buttons.<side>` are
+     * left to the hardware panel, else the action would run twice. A press in the browser reaches only the clone and
+     * runs in full.
      *
      * @param button which button
      * @param shared the press comes from the state `cmd.buttons.<side>` that every panel of this name gets
@@ -2941,7 +3020,12 @@ export class Panel extends BaseClass {
             await this.library.writedp(`panels.${this.name}.buttons.${button}`, true, null, true, true);
         }
         if (action) {
-            if (ownDisplayOnly && action.mode !== 'page' && action.mode !== 'navigation') {
+            if (
+                ownDisplayOnly &&
+                action.mode !== 'page' &&
+                action.mode !== 'navigation' &&
+                action.mode !== 'screensaver'
+            ) {
                 return;
             }
             switch (action.mode) {
@@ -2961,6 +3045,10 @@ export class Panel extends BaseClass {
                 }
                 case 'navigation': {
                     await this.navigateByButton(action.target);
+                    break;
+                }
+                case 'screensaver': {
+                    await this.showScreensaverByButton();
                     break;
                 }
                 case 'switch': {
@@ -3064,6 +3152,32 @@ export class Panel extends BaseClass {
         } else {
             page.goLeft(short);
         }
+    }
+
+    /**
+     * Hardware button in mode 'screensaver': shows the screensaver like the state `cmd.screenSaver.activate`
+     * ({@link activateScreensaver}). An open popup is closed first like in mode 'navigation' ({@link navigateByButton}):
+     * the detail popup of a card page or the popup of an indicator on the screensaver (like its `bExit`), a notification
+     * like its exit button (reminder started, back to the page it came from). The screensaver shown already (without
+     * a popup on top) stays as it is.
+     */
+    async showScreensaverByButton(): Promise<void> {
+        const page = this._activePage;
+        if (!page || !this.screenSaver) {
+            return;
+        }
+        if (page.sleep) {
+            // the detail popup of a card page or the popup of an indicator - the page sleeps below it
+            await this.setActivePage(true);
+        } else if (page instanceof PagePopup) {
+            const last = page.getLastPage();
+            if (last) {
+                page.startReminder();
+                page.removeLastPage(last);
+                await this.setActivePage(last);
+            }
+        }
+        await this.activateScreensaver();
     }
 
     _sendtempOffsetToPanel(value: number): void {

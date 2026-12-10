@@ -205,7 +205,8 @@ const genericStateObjects = {
             type: "boolean",
             role: "button.press",
             read: true,
-            write: false
+            write: false,
+            def: false
           },
           native: {}
         },
@@ -217,7 +218,8 @@ const genericStateObjects = {
             type: "boolean",
             role: "button.press",
             read: true,
-            write: false
+            write: false,
+            def: false
           },
           native: {}
         },
@@ -309,6 +311,18 @@ const genericStateObjects = {
             def: 0,
             min: -12.6,
             max: 12.6
+          },
+          native: {}
+        },
+        wifiPowerSave: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.wifiPowerSave",
+            type: "boolean",
+            role: "switch",
+            read: true,
+            write: true
           },
           native: {}
         },

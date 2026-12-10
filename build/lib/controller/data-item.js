@@ -38,6 +38,16 @@ var import_library = require("./library");
 var import_function_and_const = require("../types/function-and-const");
 var import_common_states = require("../const/common-states");
 var _compiledReadFn, _compiledWriteFn, _frozenCommon, _liveCommon, _mergedCommon, _tokenWarned;
+const statesMissingWarned = /* @__PURE__ */ new Set();
+function hasStatesValue(states) {
+  if (Array.isArray(states)) {
+    return states.length > 0;
+  }
+  if (typeof states === "string") {
+    return states !== "";
+  }
+  return !!states && typeof states === "object" && Object.keys(states).length > 0;
+}
 const DISPLAY_COMMON_KEYS = ["states", "unit", "min", "max", "step", "name"];
 const PANEL_CMD_FORWARD = ["power1", "power2", "TasmotaRestart"];
 function isPanelCmdForward(v) {
@@ -305,16 +315,33 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
     return this.options.type === "state" || this.options.type === "triggered" ? this.options.commonStates : void 0;
   }
   /**
+   * The list a token of the option commonStates is resolved against: the current common.states of the datapoint.
+   * The default list only stands in for a datapoint that had no list of its own when the page was built - a
+   * foreign datapoint whose list is gone (null, empty) since then gets none: guessing with the default list would
+   * write a wrong value into the foreign device.
+   *
+   * @param option the token option
+   * @param option.defaultStates used when the datapoint has no common.states
+   * @returns the list, or undefined when the list of the datapoint is gone
+   */
+  tokenStates(option) {
+    const live = this.common.states;
+    if (hasStatesValue(live)) {
+      return live;
+    }
+    return hasStatesValue(__privateGet(this, _frozenCommon).states) ? void 0 : option.defaultStates;
+  }
+  /**
    * The value a token of the option commonStates stands for in the current common.states.
    *
    * @param option the token option
    * @param option.token the token, e.g. 'COOL'
-   * @param option.defaultStates used when the datapoint has no common.states
-   * @returns the value or undefined if the token is unknown
+   * @param option.defaultStates used when the datapoint had no common.states from the start
+   * @returns the value or undefined if the token is unknown or the list of the datapoint is gone
    */
   resolveToken(option) {
-    const states = this.common.states || option.defaultStates;
-    return (0, import_common_states.resolveStatesToken)(option.token, states, __privateGet(this, _frozenCommon).type);
+    const states = this.tokenStates(option);
+    return states === void 0 ? void 0 : (0, import_common_states.resolveStatesToken)(option.token, states, __privateGet(this, _frozenCommon).type);
   }
   /**
    * Applies the option commonStates to a raw value (before `read`).
@@ -599,6 +626,16 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
       const commonStates = this.getCommonStatesOption();
       try {
         if ((commonStates == null ? void 0 : commonStates.mode) === "token") {
+          if (this.tokenStates(commonStates) === void 0) {
+            const dp = "dp" in this.options ? this.options.dp : this.name;
+            if (!statesMissingWarned.has(dp)) {
+              statesMissingWarned.add(dp);
+              this.log.warn(
+                `${dp}: the common.states of the datapoint are missing - '${commonStates.token}' is not written`
+              );
+            }
+            return;
+          }
           const resolved = this.resolveToken(commonStates);
           if (resolved === void 0) {
             if (!__privateGet(this, _tokenWarned)) {

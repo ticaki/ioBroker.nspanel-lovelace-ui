@@ -15,6 +15,7 @@ Inhalt:
 - [Die Entsperrseite und ihr Sprungziel](#8-die-entsperrseite-und-ihr-sprungziel)
 - [Die Datenpunkte des Adapters](#9-die-datenpunkte-des-adapters)
 - [Panel-Zuweisung und Navigation](#10-panel-zuweisung-und-navigation)
+- [Eingangsverzögerung mit Countdown (Skript)](#11-eingangsverzögerung-mit-countdown-skript)
 - [Fallstricke](#fallstricke)
 
 ## 1. Seite anlegen
@@ -186,6 +187,10 @@ Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Scr
 - Eine Seite **ohne Panelzuweisung** wird nicht gebaut.
 - **PageItems kennt dieser Kartentyp nicht** — die Karte besteht nur aus den Schaltflächen, die der Zustandsautomat vorgibt.
 - Wirksam werden alle Änderungen erst mit **Speichern**; der Adapter startet dafür neu.
+
+## 11. Eingangsverzögerung mit Countdown (Skript)
+
+Die Karte kennt keine Eingangs- und keine Ausgangsverzögerung. Ein Beispielskript für den javascript-Adapter rüstet beides nach — mit einem Countdown-Popup und dem Alarm, wenn bis dahin niemand die PIN eingegeben hat: [Beispielskripte – Eingangsverzögerung mit Countdown an der Alarmseite](exampleScripts#4-eingangsverzögerung-mit-countdown-an-der-alarmseite).
 
 ## Fallstricke
 

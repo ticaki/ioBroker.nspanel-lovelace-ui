@@ -4796,6 +4796,10 @@ export type AdminButtonFunction =
           mode: 'navigation';
           target: ButtonNavigationTarget;
       }
+    | {
+          /** show the screensaver: an open popup is closed first, on the screensaver nothing happens */
+          mode: 'screensaver';
+      }
     | null;
 
 /**
@@ -4819,6 +4823,7 @@ export function isButtonNavigationTarget(value: unknown): value is ButtonNavigat
 export const ADMIN_BUTTON_MODES = [
     'page',
     'navigation',
+    'screensaver',
     'switch',
     'button',
     'buttonOnDelayOff',

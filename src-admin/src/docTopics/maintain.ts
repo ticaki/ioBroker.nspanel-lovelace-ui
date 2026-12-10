@@ -61,6 +61,7 @@ export const maintainTopics = {
         en: 'Operating, not just watching',
     },
     'maintain.panelinfoTempOffset': { page: 'Panelinfo', de: 'Temperaturoffset', en: 'Temperature offset' },
+    'maintain.panelinfoWifiPowerSave': { page: 'Panelinfo', de: 'WLAN-Stromsparen', en: 'WiFi power saving' },
     // tab Global Settings
     'maintain.globalSettings': { page: 'globelSettings', de: 'Einstellungen', en: 'Settings' },
     'maintain.thermo2Tenths': {

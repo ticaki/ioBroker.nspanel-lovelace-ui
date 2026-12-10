@@ -123,13 +123,14 @@ The decoupling survives adapter restarts (the adapter reads the state back when 
 
 ## 8. The action types
 
-The **Action** field has eight entries besides *not configured here*:
+The **Action** field has nine entries besides *not configured here*:
 
 | Action | What the button does |
 |---|---|
 | **not configured here** | The admin configures nothing; what the configuration script says about this button applies. On saving, the field is removed from the configuration. With *Panel uses no script* this means: no function. |
 | **Go to a navigation point** | The panel jumps to the chosen page. |
 | **Navigation (like an arrow of the page)** | The button acts like a navigation arrow of the page shown, see below. |
+| **Show screensaver** | The panel shows the screensaver at once, as at the end of the timeout (the same as the state `cmd.screenSaver.activate`). An open popup is closed first, as with *Navigation*; if the screensaver is already shown, nothing happens. No further field. |
 | **Flip a datapoint** | Toggles a boolean state. |
 | **Set a datapoint to true** | Sets the state to `true` (push-button behaviour). |
 | **Set true, back to false after the delay** | Sets `true` immediately, `false` after the delay. |

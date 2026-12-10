@@ -145,6 +145,9 @@ function isAdminButton(value: unknown): value is AdminButtonFunction {
     if (value.mode === 'navigation') {
         return isButtonNavigationTarget(value.target);
     }
+    if (value.mode === 'screensaver') {
+        return true;
+    }
     return value.mode === 'page' ? typeof value.page === 'string' : typeof value.state === 'string';
 }
 
@@ -203,6 +206,9 @@ function describeButton(action: AdminButtonFunction): string {
     }
     if (action.mode === 'navigation') {
         return `navigation ${action.target}`;
+    }
+    if (action.mode === 'screensaver') {
+        return 'screensaver';
     }
     return `${action.mode} ${action.state}`;
 }

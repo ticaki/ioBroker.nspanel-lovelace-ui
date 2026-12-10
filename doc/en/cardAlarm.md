@@ -15,6 +15,7 @@ Contents:
 - [The unlock page and its target](#8-the-unlock-page-and-its-target)
 - [The states the adapter creates](#9-the-states-the-adapter-creates)
 - [Panel assignment and navigation](#10-panel-assignment-and-navigation)
+- [Entry delay with countdown (script)](#11-entry-delay-with-countdown-script)
 - [Pitfalls](#pitfalls)
 
 ## 1. Creating the page
@@ -186,6 +187,10 @@ Panel, navigation targets, *Start page (main)*, *Hidden* and *Screensaver behavi
 - A page **without a panel assignment** is not built.
 - **This card type does not know page items** — the card consists only of the buttons the state machine dictates.
 - All changes take effect with **Save** only; the adapter restarts for that.
+
+## 11. Entry delay with countdown (script)
+
+The card has no entry and no exit delay. An example script for the javascript adapter adds both — with a countdown popup and the alarm if nobody has entered the PIN by then: [Example scripts – entry delay with countdown on the alarm page](exampleScripts#4-entry-delay-with-countdown-on-the-alarm-page).
 
 ## Pitfalls
 

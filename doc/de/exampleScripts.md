@@ -6,7 +6,7 @@ Inhalt:
 - [Abfall-Termin als Infoicon neben der Uhr](#1-abfall-termin-als-infoicon-neben-der-uhr)
 - [Adapter-Updates als Popup](#2-adapter-updates-als-popup)
 - [Dynamischer Indikator: Abfall-Termin auf dem Screensaver](#3-dynamischer-indikator-abfall-termin-auf-dem-screensaver)
-- [Fallstricke](#fallstricke)
+- [Eingangsverzögerung mit Countdown an der Alarmseite](#4-eingangsverzögerung-mit-countdown-an-der-alarmseite)
 
 ## 1. Abfall-Termin als Infoicon neben der Uhr
 
@@ -88,6 +88,11 @@ aktualisieren();
 - **TAGE_VORHER** legt fest, wie viele Tage vor der Abholung das Icon erscheint; `0` zeigt es nur am Abholtag.
 - Läuft der Adapter als andere Instanz als `0`, an den drei Stellen `nspanel-lovelace-ui.0` anpassen.
 
+### Fallstricke
+
+- **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
+- **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
+
 ## 2. Adapter-Updates als Popup
 
 Zeigt die verfügbaren Adapter-Updates als [Popup](pagePopup) auf den Panels, je Adapter eine Zeile mit neuer und installierter Version, z. B. `javascript: 9.1.0 (9.0.6)`. Gibt es keine Updates mehr, nimmt das Skript das Popup wieder weg.
@@ -139,6 +144,10 @@ aktualisieren(getState('admin.0.info.updatesJson').val);
 - **`alwaysOn: false`** lässt das Popup nach dem Screensaver-Timeout des Panels von selbst schließen; damit ist es erledigt. Wer es stehen lassen will, bis jemand OK drückt, lässt die Zeile weg.
 - Viele Zeilen passen nicht auf einmal aufs Panel; dann blättert das Panel den Text durch.
 - Läuft der Admin oder dieser Adapter als andere Instanz als `0`, `admin.0` bzw. `nspanel-lovelace-ui.0` anpassen.
+
+### Fallstricke
+
+- **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.
 
 ## 3. Dynamischer Indikator: Abfall-Termin auf dem Screensaver
 
@@ -343,9 +352,142 @@ Erst das Skript einmal starten, damit es die Datenpunkte anlegt. Dann im Tab **S
 
 Statt `true`/`false` kann der Sichtbarkeits-Datenpunkt auch eine Zahl enthalten, die den Platz bestimmt – siehe [Eine Zahl im Datenpunkt ist ein Platz](screensaver#eine-zahl-im-datenpunkt-ist-ein-platz). Für dieses Beispiel reicht `true`/`false` mit festgepinntem Platz.
 
-## Fallstricke
+### Fallstricke
 
-- **Ein eigenes Infoicon geht verloren.** Das Skript schreibt `infoIcon`, `infoColor` und `infoText` bei jeder Änderung der Termine und jede Nacht neu; was dort von Hand oder von einem anderen Skript steht, wird überschrieben.
-- **Statt des Termins steht ein Timer-Symbol da.** Ein Timer auf dem Screensaver verdrängt das eigene Infoicon und seine Farbe, siehe [Tipp auf das Infoicon](screensaver#18-tipp-auf-das-infoicon).
-- **Das Update-Popup kommt nicht.** Ist beim Senden kein Panel online, verwirft der Adapter die Nachricht; das Popup erscheint dann erst bei der nächsten Änderung der Update-Liste oder nach einem Neustart des Skripts.
-- **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**; in den anderen Versionen nimmt der Adapter ihn weg, und der Text erscheint in der normalen Schrift des Indikators, die für ein Wort meist zu groß ist, siehe [Die Schrift des Tages](#die-schrift-des-tages).
+- **Der Tag passt nicht auf den Indikator.** Der Zusatz `¬1` wirkt nur im Screensaver **Kacheln**, siehe [Die Schrift des Tages](#die-schrift-des-tages).
+
+## 4. Eingangsverzögerung mit Countdown an der Alarmseite
+
+Die [Alarmseite](cardAlarm) selbst kennt **keine Eingangs- und keine Ausgangsverzögerung**: Geht bei scharfer Anlage die Eingangstür auf, passiert am Panel nichts. Dieses Skript rüstet beides nach — mit einem Popup, das sekündlich herunterzählt, und dem Alarm, wenn bis dahin niemand die PIN eingegeben hat.
+
+So läuft es ab:
+
+1. Die Anlage wird scharf geschaltet (`.status` = `1`). Die Ausgangszeit beginnt: Solange sie läuft, zählt das Öffnen der Tür nicht. Ist die Tür danach noch offen, startet der Countdown.
+2. Geht bei scharfer Anlage die Tür auf, öffnet das Skript die Alarmseite (`cmd.goToNavigationPoint`) — auch aus dem Bildschirmschoner heraus — und legt ein Popup darüber: „Alarm in 60 s“, jede Sekunde eine Zahl weniger.
+3. Der Knopf **PIN** im Popup schließt es; darunter liegt die Alarmseite mit dem Ziffernblock. Der Countdown läuft unsichtbar weiter.
+4. PIN eintippen und **Deaktivieren** drücken: `.status` wird `0`, das Skript bricht innerhalb einer Sekunde ab.
+5. Ist die Zeit um und die Anlage noch scharf, setzt das Skript `.status` auf `4` — die Karte zeigt „Ausgel.“ mit roter Glocke und blinkt.
+
+**Skript anlegen:** Den javascript-Adapter installieren (falls noch nicht geschehen), im Admin links **Skripte** öffnen und ein neues Skript vom Typ **JavaScript** anlegen. Den Text unten hineinkopieren, die Werte oben anpassen, speichern und mit ▶ starten. Fehler zeigt das Log unter dem Editor.
+
+```javascript
+// Eingangs- und Ausgangsverzögerung mit Countdown für eine Alarmseite (cardAlarm)
+
+const PANEL = 'A0_B7_65_12_34_56'; // Ordnername des Panels unter nspanel-lovelace-ui.0.panels
+const ALARMSEITE = 'alarmanlage'; // eindeutiger Name der Alarmseite
+const STATUS = 'nspanel-lovelace-ui.0.panels.A0_B7_65_12_34_56.alarm.alarmanlage.status'; // vollständige ID aus der Objektansicht kopieren
+const TUERKONTAKT = '0_userdata.0.Eingangstuer'; // Datenpunkt des Türkontakts
+const TUER_OFFEN = true; // Wert, den der Türkontakt bei offener Tür meldet
+const VERZOEGERUNG = 60; // Sekunden bis zum Alarm (Eingangsverzögerung)
+const AUSGANG = 30; // Sekunden nach dem Scharfschalten, in denen das Öffnen der Tür nicht zählt
+
+const KNOPF = 'nspanel-lovelace-ui.0.panels.' + PANEL + '.pagePopup.buttonMid'; // hier landet die Popup-ID, wenn der Knopf „PIN“ gedrückt wird
+const POPUP_ID = 'eingangsverzoegerung';
+
+let laeuft = false;
+let ausgangTimer = null;
+
+// der Countdown bis zum Alarm
+async function countdown() {
+    // nur wenn die Anlage scharf ist (1) und noch kein Countdown läuft
+    if (laeuft || getState(STATUS).val !== 1) {
+        return;
+    }
+    laeuft = true;
+    setState(KNOPF, '', true); // true = nur Anzeige zurücksetzen, der Adapter reagiert nicht darauf
+
+    // erst die Alarmseite öffnen – sie liegt dann unter dem Popup
+    setState('nspanel-lovelace-ui.0.panels.' + PANEL + '.cmd.goToNavigationPoint', ALARMSEITE);
+    await sleep(1000); // dem Panel Zeit für den Seitenwechsel lassen
+
+    // läuft, solange die Anlage scharf ist (1) oder Deaktivieren auf die Genehmigung wartet (3)
+    let rest = VERZOEGERUNG;
+    while (getState(STATUS).val === 1 || getState(STATUS).val === 3) {
+        if (rest === 0 && getState(STATUS).val === 1) {
+            setState(STATUS, 4); // Zeit um und noch scharf: Alarm – ohne true, damit die Alarmseite darauf reagiert
+            break;
+        }
+        // nach „PIN“ kein Popup mehr senden, sonst verdeckt es wieder den Ziffernblock
+        if (rest > 0 && getState(KNOPF).val !== POPUP_ID) {
+            sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+                id: POPUP_ID,
+                panel: PANEL,
+                priority: 1,
+                headline: 'Alarmanlage',
+                colorHeadline: '#ff0000',
+                text: 'Alarm in ' + rest + ' s\nBitte PIN eingeben',
+                textSize: 3,
+                buttonMid: 'PIN',
+                colorButtonMid: '#00ff00',
+            });
+        }
+        if (rest > 0) {
+            rest--;
+        }
+        await sleep(1000); // eine Sekunde warten
+    }
+
+    // priority -1 entfernt das Popup mit dieser ID
+    sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: POPUP_ID, panel: PANEL, priority: -1 });
+    setState(KNOPF, '', true);
+    laeuft = false;
+}
+
+// Scharfschalten startet die Ausgangszeit, jede andere Änderung beendet sie
+on({ id: STATUS, change: 'ne' }, obj => {
+    if (obj.state.val === 3 || obj.oldState.val === 3) {
+        return; // Deaktivieren wartet auf Genehmigung oder wurde abgelehnt: Ausgangszeit nicht anfassen
+    }
+    clearTimeout(ausgangTimer);
+    ausgangTimer = null;
+    if (obj.state.val !== 1) {
+        return;
+    }
+    ausgangTimer = setTimeout(() => {
+        ausgangTimer = null;
+        // Tür nach der Ausgangszeit noch offen: Countdown starten
+        if (getState(TUERKONTAKT).val === TUER_OFFEN) {
+            countdown();
+        }
+    }, AUSGANG * 1000);
+});
+
+// Tür geht auf
+on({ id: TUERKONTAKT, val: TUER_OFFEN, change: 'ne' }, async () => {
+    await sleep(100); // kurz warten, bis alle gleichzeitig geänderten Datenpunkte da sind
+    if (ausgangTimer) {
+        return; // Ausgangszeit läuft noch
+    }
+    await countdown();
+});
+
+// Skript gestoppt: Popup entfernen
+onStop(() => sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: POPUP_ID, panel: PANEL, priority: -1 }));
+```
+
+Oben im Skript stehen die Einstellungen:
+
+| Konstante | Bedeutung |
+|---|---|
+| `PANEL` | Der Ordnername des Panels unter `nspanel-lovelace-ui.0.panels`. In der Objektansicht steht dort bei einem Hardware-Panel die MAC-Adresse mit Unterstrichen (z. B. `A0_B7_65_12_34_56`), der Panelname aus dem Admin in der Spalte *Name*. |
+| `ALARMSEITE` | Der eindeutige Name der Alarmseite (siehe [Seite anlegen](cardAlarm#1-seite-anlegen)) — so, wie er im Admin steht. |
+| `STATUS` | Die **vollständige ID** des Datenpunkts `.status` dieser Alarmseite, aus der Objektansicht kopiert. Abtippen lohnt nicht: Leerzeichen und Umlaute im Seitennamen werden in der ID zu `_`, und mit *Status für alle Panels gemeinsam* liegt der Datenpunkt unter `nspanel-lovelace-ui.0.alarm.<Seite>` (siehe [Ein Zustand für mehrere Panels](cardAlarm#7-ein-zustand-für-mehrere-panels)). |
+| `TUERKONTAKT` | Der Datenpunkt des Türkontakts. |
+| `TUER_OFFEN` | Der Wert, den der Türkontakt bei offener Tür meldet. Nicht jeder Kontakt meldet `true`/`false`: In der Objektansicht die Tür öffnen, nachsehen, welcher Wert kommt, und genau den hier eintragen. |
+| `VERZOEGERUNG` | Die Eingangsverzögerung: Sekunden vom Öffnen der Tür bis zum Alarm. |
+| `AUSGANG` | Die Ausgangszeit: Sekunden nach dem Scharfschalten, in denen das Öffnen der Tür nicht zählt. |
+
+Was man dazu wissen sollte:
+
+- **Die Ausgangszeit gibt es nur im Skript.** Die Karte zeigt nach dem Scharfschalten sofort ganz normal „scharf“; sie geht dafür nicht über `arming`. Nur das Skript wartet `AUSGANG` Sekunden, bevor es auf die Tür achtet. Ist die Tür danach noch offen, startet der Countdown — auch, wenn sie schon beim Scharfschalten offen war.
+- **Funktioniert auch mit *Genehmigt*.** Das Skript schreibt `.approve` nie. Die Ausgangszeit beginnt, wenn nach der Genehmigung `1` kommt. Wartet Deaktivieren auf die Genehmigung (`3`), läuft der Countdown weiter; ist die Zeit dann um, entscheidet die Genehmigung: `0` beendet ihn, `1` löst den Alarm aus (siehe [Genehmigt](cardAlarm#6-genehmigt-bestätigung-von-außen)).
+- **„Ausgelöst“ ist nur die Anzeige am Panel.** Sirene, Licht oder eine Nachricht aufs Handy kommen über ein eigenes `on({ id: STATUS, val: 4 }, …)`.
+- **Nur dieses eine Panel.** Popup und Seitenwechsel kommen nur an dem Panel aus `PANEL`.
+- **Der Countdown baut nichts neu auf.** Das Skript schickt jede Sekunde dieselbe Meldung (gleiche `id`) mit neuem Text; der Adapter ersetzt sie an Ort und Stelle und schickt dem Panel nur den neuen Inhalt. Details zum Popup stehen unter [Popups](pagePopup).
+- **Warum der mittlere Knopf:** Er schließt das Popup und führt immer zurück auf die Seite darunter, auch wenn noch andere Meldungen warten. Dabei schreibt der Adapter die `id` der Meldung nach `panels.<Panel>.pagePopup.buttonMid` (siehe [Popups – Knöpfe und Rückmeldungen](pagePopup#4-die-drei-knöpfe-das-x-und-die-rückmeldungen)). Daran erkennt das Skript, dass jemand die PIN eingeben will, und schickt das Popup nicht mehr — sonst läge es nach einer Sekunde wieder über dem Ziffernblock.
+- **Das X hilft hier nicht.** Es schließt das Popup zwar, schreibt aber keinen Datenpunkt. Das Skript bemerkt es also nicht, und mit der nächsten Sekunde ist das Popup wieder da. Zum Eingeben der PIN ist der Knopf **PIN** da.
+- **Deaktivieren auf anderem Weg** — per Visualisierung, App oder Skript über `.status` — beendet den Countdown ebenso; ein noch sichtbares Popup verschwindet, das Panel zeigt wieder die Alarmseite.
+- **Nach dem Alarm** bleibt die Karte in `triggered`. Zurück geht es nur über einen neuen Wert in `.status` (siehe [Zustände](cardAlarm#5-zustände-und-was-die-karte-zeigt)).
+- **`pending` taugt nicht als Countdown-Zustand.** In `pending` sperrt die Karte die Tastatur, die PIN ließe sich nicht eingeben. Das Skript lässt die Karte deshalb in `armed`.
+- **Die Alarmseite nicht verstecken.** Eine Seite mit *Versteckt* öffnet `cmd.goToNavigationPoint` nicht, solange am Panel *Seiten verbergen* an ist — das Panel meldet dann „Seite gesperrt“ (siehe [Seitendetails](PageConfig#seitendetails)).
+- Das Popup weckt das Display auch aus dem Standby. Damit die Alarmseite während der PIN-Eingabe nicht in den Bildschirmschoner wechselt, hilft *Niemals aktivieren* unter **Verhalten des Screensavers** (siehe [Panel-Zuweisung und Navigation](cardAlarm#10-panel-zuweisung-und-navigation)).

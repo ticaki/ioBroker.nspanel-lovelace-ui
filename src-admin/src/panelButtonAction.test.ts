@@ -39,7 +39,14 @@ describe('src-admin - buildPanelButtonAction', () => {
         });
     });
 
+    it('builds the mode screensaver without any target, other fields do not matter', () => {
+        expect(
+            buildPanelButtonAction(fields({ mode: 'screensaver', page: 'x', stateId: 'a.0.b', delay: '3' })),
+        ).to.deep.equal({ ok: true, action: { mode: 'screensaver' } });
+    });
+
     it('knows the modes of the select', () => {
+        expect(isPanelButtonDialogMode('screensaver')).to.equal(true);
         expect(isPanelButtonDialogMode('navigation')).to.equal(true);
         expect(isPanelButtonDialogMode('none')).to.equal(true);
         expect(isPanelButtonDialogMode('dance')).to.equal(false);

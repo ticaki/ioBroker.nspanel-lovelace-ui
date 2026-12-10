@@ -576,6 +576,14 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                                 )}
                                 {mode === 'page' && this.renderPageField()}
                                 {mode === 'navigation' && this.renderNavigationField()}
+                                {mode === 'screensaver' && (
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ color: 'text.secondary' }}
+                                    >
+                                        {I18n.t('panelButtonDialog_screensaverHint')}
+                                    </Typography>
+                                )}
                                 {ADMIN_BUTTON_STATE_MODES.some(m => m === mode) && this.renderStateFields()}
                             </>
                         )}

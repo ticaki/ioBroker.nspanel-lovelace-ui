@@ -17,6 +17,17 @@ type LibraryStateValJson = {
     init: boolean;
 };
 
+/**
+ * The part of an object for `extendObject` that empties `common.states`: js-controller takes the null over in its
+ * deep merge. No state type allows `states: null` - the partial object without `type` is typed as an object with a
+ * free `common` (`ioBroker.PartialOtherObject`), so no cast is needed.
+ *
+ * @returns the partial object
+ */
+function clearCommonStates(): ioBroker.PartialObject {
+    return { common: { states: null } };
+}
+
 // Generic library module and base classes, do not insert specific adapter code here.
 
 /**
@@ -368,6 +379,10 @@ export class Library extends BaseClass {
                 throw new Error('writedp: trying to create a state without object information.');
             }
 
+            // own copy: the definitions are shared module objects (several panels start in parallel and the
+            // translation below awaits) - writing _id, name or states into them would mix up the panels
+            obj = structuredClone(obj);
+
             // Ensure full _id (adapter namespace)
             obj._id = `${this.adapter.name}.${this.adapter.instance}.${dp}`;
 
@@ -389,6 +404,8 @@ export class Library extends BaseClass {
             node = this.setdb(dp, obj.type, undefined, stateType, true, Date.now(), obj);
         } else if (node.init && obj) {
             // Object already known in DB but marked as init → extend/update once
+            // own copy, see above: the definition must not be changed
+            obj = structuredClone(obj);
             if (typeof obj.common.name === 'string') {
                 obj.common.name = await this.getTranslationObj(obj.common.name);
             }
@@ -431,6 +448,43 @@ export class Library extends BaseClass {
                     ack,
                 });
             }
+        }
+    }
+
+    /**
+     * Replaces `common.states` of an existing state object with a new list, e.g. a list built from the configuration
+     * such as the navigation points of a panel.
+     *
+     * `extendObject` (also inside `writedp`) cannot do this alone: js-controller merges the part into the stored
+     * object with `extend(true, old, new)` of `node.extend` - entries of the old list that are gone from the new one
+     * would stay for ever. `null` however is taken over as it is. So two calls follow each other directly: the first
+     * sets `common.states` to null, the second writes the new list into the now empty field. Everything else of the
+     * object (e.g. `common.custom`) stays untouched. The list is translated before, nothing else runs in between.
+     *
+     * A missing object is left alone (`writedp` creates it with the list), like a path that is not allowed.
+     * The cached object of the library is updated; a cache outside the library (`StatesControler.forgetObject`) is
+     * up to the caller - no `objectChange` arrives for the own namespace.
+     *
+     * @param dp datapoint id (without namespace, normalized like in `writedp`)
+     * @param states the new list, untranslated
+     * @returns Promise<void>
+     */
+    async setCommonStates(dp: string, states: string[] | Record<string, string> | string): Promise<void> {
+        dp = this.cleandp(dp);
+        if (!this.isDirAllowed(dp)) {
+            return;
+        }
+        const translated = await this.getTranslationStatesObj(states);
+        const obj = await this.adapter.getObjectAsync(dp);
+        if (!obj || obj.type !== 'state') {
+            return;
+        }
+        await this.adapter.extendObject(dp, clearCommonStates());
+        await this.adapter.extendObject(dp, { common: { states: translated } });
+        // the cached object must not keep the old, merged list
+        const node = this.readdb(dp);
+        if (node?.obj && node.obj.type === 'state') {
+            node.obj.common.states = translated;
         }
     }
 
