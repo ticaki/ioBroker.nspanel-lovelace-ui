@@ -327,6 +327,13 @@ export type ConfigButtonFunction =
            */
           target: ButtonNavigationTarget;
       }
+    | {
+          /**
+           * Mode for showing the screensaver: an open popup is closed first, on the screensaver nothing happens.
+           *
+           */
+          mode: 'screensaver';
+      }
     | null;
 
 export type TasmotaTeleState = {

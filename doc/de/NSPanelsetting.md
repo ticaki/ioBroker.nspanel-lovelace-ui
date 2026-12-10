@@ -123,13 +123,14 @@ Die Entkopplung bleibt über Adapterneustarts erhalten (der Adapter liest den Da
 
 ## 8. Die Funktionsarten
 
-Das Feld **Aktion** hat neben *hier nicht konfiguriert* acht Einträge:
+Das Feld **Aktion** hat neben *hier nicht konfiguriert* neun Einträge:
 
 | Aktion | Was der Taster tut |
 |---|---|
 | **hier nicht konfiguriert** | Der Admin stellt nichts ein; es gilt, was das Konfigurationsskript über diesen Taster sagt. Beim Speichern wird das Feld aus der Konfiguration entfernt. Bei *Panel benutzt kein Skript* bedeutet das: keine Funktion. |
 | **Zu einem Navigationspunkt wechseln** | Das Panel springt auf die gewählte Seite. |
 | **Navigation (wie ein Pfeil der Seite)** | Der Taster wirkt wie ein Navigationspfeil der gerade angezeigten Seite, siehe unten. |
+| **Screensaver anzeigen** | Das Panel zeigt sofort den Screensaver, wie nach Ablauf des Timeouts (wie der Datenpunkt `cmd.screenSaver.activate`). Ein offenes Popup wird vorher geschlossen, wie bei *Navigation*; steht der Screensaver schon, passiert nichts. Kein weiteres Feld. |
 | **Datenpunkt umschalten** | Kippt einen booleschen Datenpunkt. |
 | **Datenpunkt auf true setzen** | Setzt den Datenpunkt auf `true` (Taster-Verhalten). |
 | **Auf true setzen, nach der Verzögerung zurück auf false** | Setzt sofort `true`, nach der Verzögerung `false`. |

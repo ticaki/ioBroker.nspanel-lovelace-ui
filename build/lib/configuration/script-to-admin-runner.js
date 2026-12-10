@@ -47,6 +47,9 @@ function isAdminButton(value) {
   if (value.mode === "navigation") {
     return (0, import_adminShareConfig.isButtonNavigationTarget)(value.target);
   }
+  if (value.mode === "screensaver") {
+    return true;
+  }
   return value.mode === "page" ? typeof value.page === "string" : typeof value.state === "string";
 }
 function localDate(date) {
@@ -76,6 +79,9 @@ function describeButton(action) {
   }
   if (action.mode === "navigation") {
     return `navigation ${action.target}`;
+  }
+  if (action.mode === "screensaver") {
+    return "screensaver";
   }
   return `${action.mode} ${action.state}`;
 }

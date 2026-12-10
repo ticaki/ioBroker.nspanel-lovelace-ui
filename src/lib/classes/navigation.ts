@@ -118,6 +118,8 @@ export class Navigation extends BaseClass {
                 obj.common.states = this.buildCommonStates();
                 this.navigationPointObject = obj;
             }
+            // a page deleted from the configuration is removed from the stored list by the panel start
+            // (`Library.setCommonStates`) - extendObject in writedp only adds entries
             this.library
                 .writedp(`panels.${this.panel.name}.cmd.goToNavigationPoint`, c.name, this.navigationPointObject)
                 .catch((e: unknown) => {

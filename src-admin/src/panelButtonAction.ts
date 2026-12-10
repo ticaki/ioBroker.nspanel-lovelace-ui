@@ -75,6 +75,9 @@ export function buildPanelButtonAction(fields: PanelButtonFields): PanelButtonAc
     if (mode === 'navigation') {
         return { ok: true, action: { mode: 'navigation', target } };
     }
+    if (mode === 'screensaver') {
+        return { ok: true, action: { mode: 'screensaver' } };
+    }
     const id = stateId.trim();
     if (!id || id.endsWith('.')) {
         return { ok: false };

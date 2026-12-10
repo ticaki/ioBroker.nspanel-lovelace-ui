@@ -237,3 +237,99 @@ describe('lib/controller/panel - hardware button mode navigation', () => {
         ]);
     });
 });
+
+describe('lib/controller/panel - hardware button mode screensaver', () => {
+    /**
+     * @param s the setup
+     * @returns the setup, ready for `activateScreensaver`: online, no pages to reset, position reset recorded
+     */
+    function online(s: Setup): Setup {
+        Object.assign(s.panel, { _isOnline: true, pages: [] });
+        Object.assign(Reflect.get(s.panel, 'navigation'), { resetPosition: (): number => s.calls.push('reset') });
+        return s;
+    }
+
+    it('shows the screensaver from a page like cmd.screenSaver.activate', async () => {
+        const s = online(setup(...full));
+        show(s, s.page('grid'));
+        await s.panel.showScreensaverByButton();
+        expect(s.calls).to.deep.equal(['active:screensaver', 'reset']);
+        expect(Reflect.get(s.panel, '_activePage')).to.equal(s.screensaver);
+    });
+
+    it('does nothing when the screensaver is shown already', async () => {
+        const s = online(setup(...full));
+        show(s, s.screensaver);
+        await s.panel.showScreensaverByButton();
+        expect(s.calls).to.deep.equal([]);
+    });
+
+    it('closes the detail popup of a card page first', async () => {
+        const s = online(setup(...full));
+        show(s, s.page('grid', { sleep: true }));
+        await s.panel.showScreensaverByButton();
+        expect(s.calls).to.deep.equal(['wake', 'active:screensaver', 'reset']);
+    });
+
+    it('closes the popup of an indicator - the screensaver stays', async () => {
+        const s = online(setup(...full));
+        s.screensaver.sleep = true;
+        show(s, s.screensaver);
+        await s.panel.showScreensaverByButton();
+        expect(s.calls).to.deep.equal(['wake']);
+        expect(s.screensaver.sleep).to.equal(false);
+    });
+
+    it('puts a notification away like its exit button, on a page and on the screensaver', async () => {
+        for (const below of ['grid', 'screensaver'] as const) {
+            const s = online(setup(...full));
+            const last = below === 'grid' ? s.page('grid') : s.screensaver;
+            const popup = Object.create(PagePopup.prototype) as PagePopup;
+            Object.assign(popup, {
+                name: 'popupNotify',
+                basePanel: s.panel,
+                sleep: false,
+                startReminder: (): number => s.calls.push('reminder'),
+                getLastPage: (): Page => last,
+                removeLastPage: (p: Page | undefined): number => s.calls.push(`remove:${p?.name}`),
+            });
+            show(s, popup);
+            await s.panel.showScreensaverByButton();
+            const closed = ['reminder', `remove:${below}`, `active:${below}`];
+            expect(s.calls, below).to.deep.equal(
+                below === 'grid' ? [...closed, 'active:screensaver', 'reset'] : closed,
+            );
+            expect(Reflect.get(s.panel, '_activePage')).to.equal(s.screensaver);
+        }
+    });
+
+    it('does nothing while the panel is offline', async () => {
+        const s = online(setup(...full));
+        Object.assign(s.panel, { _isOnline: false });
+        show(s, s.page('grid'));
+        await s.panel.showScreensaverByButton();
+        expect(s.calls).to.deep.equal([]);
+    });
+
+    it('runs from the button event, also for a press shared with the web clone', async () => {
+        const s = online(setup(...full));
+        const buttons: { left: Types.ConfigButtonFunction; right: Types.ConfigButtonFunction } = {
+            left: { mode: 'screensaver' },
+            right: null,
+        };
+        Reflect.set(s.panel, 'buttons', buttons);
+        show(s, s.page('grid'));
+        await s.panel.onDetachButtonEvent('left');
+        expect(s.calls).to.deep.equal(['active:screensaver', 'reset']);
+        expect(s.written).to.deep.equal(['panels.A0.buttons.left']);
+
+        const clone = online(setup(...full));
+        Reflect.set(clone.panel, 'buttons', buttons);
+        Object.defineProperty(clone.panel, 'isClone', { value: true });
+        show(clone, clone.page('grid'));
+        await clone.panel.onDetachButtonEvent('left', true);
+        expect(clone.calls).to.deep.equal(['active:screensaver', 'reset']);
+        // the shared press of a clone leaves buttons.<side> to the hardware panel
+        expect(clone.written).to.deep.equal([]);
+    });
+});

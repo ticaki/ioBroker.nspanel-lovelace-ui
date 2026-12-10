@@ -63,6 +63,8 @@ function isButton(F) {
       return !!F.page;
     case "navigation":
       return (0, import_adminShareConfig.isButtonNavigationTarget)(F.target);
+    case "screensaver":
+      return true;
     case "switch":
     case "button":
     case "buttonOnDelayOff":
