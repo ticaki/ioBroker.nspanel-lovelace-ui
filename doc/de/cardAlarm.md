@@ -15,6 +15,7 @@ Inhalt:
 - [Die Entsperrseite und ihr Sprungziel](#8-die-entsperrseite-und-ihr-sprungziel)
 - [Die Datenpunkte des Adapters](#9-die-datenpunkte-des-adapters)
 - [Panel-Zuweisung und Navigation](#10-panel-zuweisung-und-navigation)
+- [Eingangsverzögerung mit Countdown (Skript)](#11-eingangsverzögerung-mit-countdown-skript)
 - [Fallstricke](#fallstricke)
 
 ## 1. Seite anlegen
@@ -186,6 +187,103 @@ Panel, Navigationsziele, *Startseite (main)*, *Versteckt* und *Verhalten des Scr
 - Eine Seite **ohne Panelzuweisung** wird nicht gebaut.
 - **PageItems kennt dieser Kartentyp nicht** — die Karte besteht nur aus den Schaltflächen, die der Zustandsautomat vorgibt.
 - Wirksam werden alle Änderungen erst mit **Speichern**; der Adapter startet dafür neu.
+
+## 11. Eingangsverzögerung mit Countdown (Skript)
+
+Die Karte selbst kennt **keine Eingangsverzögerung**: Geht bei scharfer Anlage die Eingangstür auf, passiert am Panel nichts. Ein kleines Skript im javascript-Adapter rüstet das nach — mit einem Popup, das sekündlich herunterzählt, und dem Alarm, wenn bis dahin niemand die PIN eingegeben hat.
+
+So läuft es ab:
+
+1. Die Anlage ist scharf (`.status` = `1`), der Türkontakt meldet „offen“.
+2. Das Skript öffnet die Alarmseite (`cmd.goToNavigationPoint`) — auch aus dem Bildschirmschoner heraus — und legt ein Popup darüber: „Alarm in 60 s“, jede Sekunde eine Zahl weniger.
+3. Der Knopf **PIN** im Popup schließt es; darunter liegt die Alarmseite mit dem Ziffernblock. Der Countdown läuft unsichtbar weiter.
+4. PIN eintippen und **Deaktivieren** drücken: `.status` wird `0`, das Skript bricht ab.
+5. Ist die Zeit um und die Anlage noch scharf, setzt das Skript `.status` auf `4` — die Karte zeigt „Ausgel.“ mit roter Glocke und blinkt.
+
+```javascript
+// Eingangsverzögerung mit Countdown für eine Alarmseite (cardAlarm)
+
+const PANEL = 'A0_B7_65_12_34_56'; // Ordnername unter nspanel-lovelace-ui.0.panels
+const PANEL_TOPIC = 'nspanel/flur'; // Topic des Panels
+const ALARMSEITE = 'alarmanlage'; // eindeutiger Name der Alarmseite
+const TUERKONTAKT = '0_userdata.0.Eingangstuer'; // true = Tür offen
+const VERZOEGERUNG = 60; // Sekunden bis zum Alarm
+
+const PFAD = 'nspanel-lovelace-ui.0.panels.' + PANEL + '.';
+const STATUS = PFAD + 'alarm.' + ALARMSEITE + '.status'; // 0 = aus, 1 = scharf, 4 = ausgelöst
+const KNOPF = PFAD + 'pagePopup.buttonMid'; // hier landet die Popup-ID, wenn der Knopf „PIN“ gedrückt wird
+const POPUP_ID = 'eingangsverzoegerung';
+
+let laeuft = false;
+
+on({ id: TUERKONTAKT, val: true }, async () => {
+    await sleep(100);
+    // nur wenn die Anlage scharf ist und noch kein Countdown läuft
+    if (laeuft || getState(STATUS).val !== 1) {
+        return;
+    }
+    laeuft = true;
+    setState(KNOPF, '', true); // Knopf zurücksetzen
+
+    // erst die Alarmseite öffnen – sie liegt dann unter dem Popup
+    setState(PFAD + 'cmd.goToNavigationPoint', ALARMSEITE);
+    await sleep(1000);
+
+    for (let rest = VERZOEGERUNG; rest > 0; rest--) {
+        if (getState(STATUS).val !== 1) {
+            break; // mit PIN deaktiviert
+        }
+        // nach „PIN“ kein Popup mehr senden, sonst verdeckt es wieder den Ziffernblock
+        if (getState(KNOPF).val !== POPUP_ID) {
+            sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+                id: POPUP_ID,
+                panel: PANEL_TOPIC,
+                priority: 1,
+                headline: 'Alarmanlage',
+                colorHeadline: '#ff0000',
+                text: 'Alarm in ' + rest + ' s\nBitte PIN eingeben',
+                textSize: 3,
+                buttonMid: 'PIN',
+                colorButtonMid: '#00ff00',
+            });
+        }
+        await sleep(1000);
+    }
+
+    // Popup entfernen
+    sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', { id: POPUP_ID, panel: PANEL_TOPIC, priority: -1 });
+
+    // immer noch scharf: Alarm auslösen
+    if (getState(STATUS).val === 1) {
+        setState(STATUS, 4);
+    }
+    setState(KNOPF, '', true);
+    laeuft = false;
+});
+```
+
+Oben im Skript stehen die Einstellungen:
+
+| Konstante | Bedeutung |
+|---|---|
+| `PANEL` | Der Ordnername des Panels unter `nspanel-lovelace-ui.0.panels` — in der Objektansicht nachsehen. |
+| `PANEL_TOPIC` | Das Topic desselben Panels, an das das Popup geht. Statt des Topics geht auch der Panelname. |
+| `ALARMSEITE` | Der eindeutige Name der Alarmseite (siehe [Abschnitt 1](#1-seite-anlegen)). |
+| `TUERKONTAKT` | Der Datenpunkt des Türkontakts; `true` heißt „offen“. Meldet der eigene Kontakt andersherum, `val: true` im Trigger auf `val: false` ändern. |
+| `VERZOEGERUNG` | Die Wartezeit in Sekunden. |
+
+Was man dazu wissen sollte:
+
+- **Der Countdown baut nichts neu auf.** Das Skript schickt jede Sekunde dieselbe Meldung (gleiche `id`) mit neuem Text; der Adapter ersetzt sie an Ort und Stelle und schickt dem Panel nur den neuen Inhalt. Details zum Popup stehen unter [Popups](pagePopup).
+- **Warum der mittlere Knopf:** Er schließt das Popup und führt immer zurück auf die Seite darunter, auch wenn noch andere Meldungen warten. Dabei schreibt der Adapter die `id` der Meldung nach `panels.<Panel>.pagePopup.buttonMid` (siehe [Popups – Knöpfe und Rückmeldungen](pagePopup#4-die-drei-knöpfe-das-x-und-die-rückmeldungen)). Daran erkennt das Skript, dass jemand die PIN eingeben will, und schickt das Popup nicht mehr — sonst läge es nach einer Sekunde wieder über dem Ziffernblock. Zu Beginn und am Ende setzt das Skript den Datenpunkt auf leer zurück, damit der nächste Durchlauf sauber startet.
+- **Das X hilft hier nicht.** Es schließt das Popup zwar, schreibt aber keinen Datenpunkt. Das Skript bemerkt es also nicht, und mit der nächsten Sekunde ist das Popup wieder da. Zum Eingeben der PIN ist der Knopf **PIN** da.
+- **Ein zweites Öffnen der Tür** während des Countdowns startet keinen zweiten Countdown.
+- **Deaktivieren auf anderem Weg** — per Visualisierung, App oder Skript über `.status` — beendet den Countdown ebenso; ein noch sichtbares Popup verschwindet, das Panel zeigt wieder die Alarmseite.
+- **Nach dem Alarm** bleibt die Karte in `triggered`. Zurück geht es nur über einen neuen Wert in `.status` (siehe [Abschnitt 5](#5-zustände-und-was-die-karte-zeigt)).
+- **`pending` taugt nicht als Countdown-Zustand.** In `pending` sperrt die Karte die Tastatur, die PIN ließe sich nicht eingeben. Das Skript lässt die Karte deshalb in `armed`.
+- **Status für alle Panels gemeinsam:** Mit diesem Haken liegt `.status` unter `nspanel-lovelace-ui.0.alarm.<Seite>` statt unter `panels.<Panel>.alarm.<Seite>` (siehe [Abschnitt 7](#7-ein-zustand-für-mehrere-panels)); die Konstante `STATUS` muss dann darauf zeigen.
+- **Eine versteckte Alarmseite** öffnet `cmd.goToNavigationPoint` nicht, solange am Panel *Seiten verbergen* an ist — das Panel meldet dann „Seite gesperrt“ (siehe [Seitendetails](PageConfig#seitendetails)). Für dieses Skript die Seite also nicht auf *Versteckt* stellen.
+- Das Popup weckt das Display auch aus dem Standby. Damit die Alarmseite während der PIN-Eingabe nicht in den Bildschirmschoner wechselt, hilft *Niemals aktivieren* unter **Verhalten des Screensavers** ([Abschnitt 10](#10-panel-zuweisung-und-navigation)).
 
 ## Fallstricke
 
