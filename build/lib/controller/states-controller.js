@@ -287,6 +287,16 @@ class StatesControler extends import_library.BaseClass {
     this.lastObjectDatabaseCleanup = Date.now();
   }
   /**
+   * Drops the cached object (and the cached state with its `common`) of one id, so the next read gets the stored
+   * object. For an object of the adapter itself that it changed: no `objectChange` comes for the own namespace.
+   *
+   * @param id full id of the state
+   */
+  forgetObject(id) {
+    delete this.objectDatabase[id];
+    delete this.stateDB[id];
+  }
+  /**
    * Listens to all states of a pattern, also to those that do not exist yet. Pair with {@link unsubscribePattern}.
    *
    * @param pattern state id with `*`, it also matches across dots

@@ -2378,6 +2378,7 @@ function emptyMrIcon(): ScriptConfig.ScreenSaverMRElement {
 const buttonModes: readonly NonNullable<AdminButtonFunction>['mode'][] = [
     'page',
     'navigation',
+    'screensaver',
     'switch',
     'button',
     'buttonOnDelayOff',
@@ -2390,13 +2391,13 @@ const buttonModes: readonly NonNullable<AdminButtonFunction>['mode'][] = [
  * Whether a script button is the empty form of the template (`{ mode: 'switch', state: '' }`): a known
  * mode whose target (`state`, for `page` the `page`, for `navigation` the `target`) is empty, null or missing. The config manager
  * rejects it in `isButton`, logs "Button ... wrong configured!" and sets no action - on the panel it is
- * the same as no button at all.
+ * the same as no button at all. `screensaver` has no target and is never empty.
  *
  * @param value `buttonLeft` / `buttonRight` of the script.
  */
 function isEmptyButton(value: Dict): boolean {
     const mode = value.mode;
-    if (typeof mode !== 'string' || !buttonModes.some(m => m === mode)) {
+    if (typeof mode !== 'string' || !buttonModes.some(m => m === mode) || mode === 'screensaver') {
         return false;
     }
     const target = value[mode === 'page' ? 'page' : mode === 'navigation' ? 'target' : 'state'];
@@ -2428,6 +2429,10 @@ function convertButton(value: unknown): AdminButtonFunction | undefined {
     if (mode === 'navigation') {
         rejectUnknownKeys(value, ['mode', 'target'], [], reason, 'button');
         return { mode, target: value.target };
+    }
+    if (mode === 'screensaver') {
+        rejectUnknownKeys(value, ['mode'], [], reason, 'button');
+        return { mode };
     }
     if (typeof value.state !== 'string') {
         throw new ConvertError(reason, 'state: expected a state id');

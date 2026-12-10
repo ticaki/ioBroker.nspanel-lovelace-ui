@@ -2367,6 +2367,7 @@ function isButtonNavigationTarget(value) {
 const ADMIN_BUTTON_MODES = [
   "page",
   "navigation",
+  "screensaver",
   "switch",
   "button",
   "buttonOnDelayOff",

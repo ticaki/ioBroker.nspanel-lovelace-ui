@@ -63,6 +63,12 @@ describe('lib/configuration - applyAdminButtons', () => {
         }
     });
 
+    it('takes the mode screensaver', () => {
+        const result = applyAdminButtons(scriptButtons(), { buttonRight: { mode: 'screensaver' } });
+        expect(result.buttons?.right).to.deep.equal({ mode: 'screensaver' });
+        expect(result.invalid).to.deep.equal([]);
+    });
+
     it('accepts a configured "no action"', () => {
         const result = applyAdminButtons(scriptButtons(), { buttonLeft: null });
         expect(result.buttons).to.deep.equal({ left: null, right: { mode: 'button', state: 'alias.0.scriptRight' } });

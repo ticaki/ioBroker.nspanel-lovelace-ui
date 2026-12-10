@@ -685,4 +685,38 @@ describe('lib/controller/data-item - option commonStates', () => {
         expect(env.logs.warn.filter(m => m.includes('COOL'))).to.have.length(1);
         expect(await value.getBoolean()).to.equal(false);
     });
+
+    it('token whose foreign list is gone (null): no default list - writes nothing, warns once, not active', async () => {
+        const env = modeEnv({ states: { 0: 'OFF', 2: 'COOL' } }, 2);
+        // the default list has COOL at position 2 as well - it must not stand in for the lost list of the device
+        const option: NSPanel.DataItemCommonStates = {
+            mode: 'token',
+            token: 'COOL',
+            defaultStates: ['OFF', 'AUTO', 'COOL'],
+        };
+        const value = await modeItem(env, option);
+        const set = await modeItem(env, option, 'state');
+        expect(await value.getBoolean()).to.equal(true);
+        env.states.onObjectChange(MODE, changeObject(env, MODE, {}, ['states']));
+        await set.setState(true);
+        await set.setState(true);
+        expect(env.written).to.deep.equal([]);
+        const missing = env.logs.warn.filter(m => m.includes(MODE) && m.includes('common.states'));
+        expect(missing).to.have.length(1);
+        expect(missing[0]).to.contain('missing');
+        expect(await value.getBoolean(), 'rather no mode active than a wrong one').to.equal(false);
+    });
+
+    it('token whose foreign list is empty now: writes nothing either', async () => {
+        const env = modeEnv({ states: { 0: 'OFF', 2: 'COOL' } }, 2);
+        const option: NSPanel.DataItemCommonStates = {
+            mode: 'token',
+            token: 'COOL',
+            defaultStates: ['OFF', 'AUTO', 'COOL'],
+        };
+        const set = await modeItem(env, option, 'state');
+        change(env, { states: {} });
+        await set.setState(true);
+        expect(env.written).to.deep.equal([]);
+    });
 });

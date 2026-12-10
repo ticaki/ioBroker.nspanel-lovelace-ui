@@ -855,13 +855,20 @@ class Panel extends import_library.BaseClass {
       if (currentPage && currentPage.val) {
         this.navigation.setMainPageByName(String(currentPage.val));
       }
-      definition.genericStateObjects.panel.panels.cmd.mainNavigationPoint.common.states = this.navigation.buildCommonStates();
-      const page = this.navigation.getCurrentMainPoint();
-      await this.library.writedp(
-        `panels.${this.name}.cmd.mainNavigationPoint`,
-        page,
+      const navigationPoints = this.navigation.buildCommonStates();
+      for (const dp of [
+        `panels.${this.name}.cmd.goToNavigationPoint`,
+        `panels.${this.name}.cmd.mainNavigationPoint`
+      ]) {
+        await this.library.setCommonStates(dp, navigationPoints);
+        this.statesControler.forgetObject(`${this.adapter.namespace}.${dp}`);
+      }
+      const mainNavigationPointObject = structuredClone(
         definition.genericStateObjects.panel.panels.cmd.mainNavigationPoint
       );
+      mainNavigationPointObject.common.states = navigationPoints;
+      const page = this.navigation.getCurrentMainPoint();
+      await this.library.writedp(`panels.${this.name}.cmd.mainNavigationPoint`, page, mainNavigationPointObject);
     }
     await this.adapter.delay(1);
     const currentScreensaver = this.library.readdb(`panels.${this.name}.cmd.screenSaver.layout`);
@@ -2547,8 +2554,9 @@ class Panel extends import_library.BaseClass {
    *
    * The state `cmd.buttons.<side>` reaches the hardware panel and its web clone alike (both share the states tree
    * `panels.<name>`). For such a shared press the clone only follows with the modes that act on its own display
-   * (`page`, `navigation`) - the modes writing a foreign state and the state `buttons.<side>` are left to the
-   * hardware panel, else the action would run twice. A press in the browser reaches only the clone and runs in full.
+   * (`page`, `navigation`, `screensaver`) - the modes writing a foreign state and the state `buttons.<side>` are
+   * left to the hardware panel, else the action would run twice. A press in the browser reaches only the clone and
+   * runs in full.
    *
    * @param button which button
    * @param shared the press comes from the state `cmd.buttons.<side>` that every panel of this name gets
@@ -2560,7 +2568,7 @@ class Panel extends import_library.BaseClass {
       await this.library.writedp(`panels.${this.name}.buttons.${button}`, true, null, true, true);
     }
     if (action) {
-      if (ownDisplayOnly && action.mode !== "page" && action.mode !== "navigation") {
+      if (ownDisplayOnly && action.mode !== "page" && action.mode !== "navigation" && action.mode !== "screensaver") {
         return;
       }
       switch (action.mode) {
@@ -2580,6 +2588,10 @@ class Panel extends import_library.BaseClass {
         }
         case "navigation": {
           await this.navigateByButton(action.target);
+          break;
+        }
+        case "screensaver": {
+          await this.showScreensaverByButton();
           break;
         }
         case "switch": {
@@ -2678,6 +2690,30 @@ class Panel extends import_library.BaseClass {
     } else {
       page.goLeft(short);
     }
+  }
+  /**
+   * Hardware button in mode 'screensaver': shows the screensaver like the state `cmd.screenSaver.activate`
+   * ({@link activateScreensaver}). An open popup is closed first like in mode 'navigation' ({@link navigateByButton}):
+   * the detail popup of a card page or the popup of an indicator on the screensaver (like its `bExit`), a notification
+   * like its exit button (reminder started, back to the page it came from). The screensaver shown already (without
+   * a popup on top) stays as it is.
+   */
+  async showScreensaverByButton() {
+    const page = this._activePage;
+    if (!page || !this.screenSaver) {
+      return;
+    }
+    if (page.sleep) {
+      await this.setActivePage(true);
+    } else if (page instanceof import_pagePopup.PagePopup) {
+      const last = page.getLastPage();
+      if (last) {
+        page.startReminder();
+        page.removeLastPage(last);
+        await this.setActivePage(last);
+      }
+    }
+    await this.activateScreensaver();
   }
   _sendtempOffsetToPanel(value) {
     var _a;

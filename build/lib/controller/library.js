@@ -43,6 +43,9 @@ var import_node_fs = __toESM(require("node:fs"));
 var import_definition = require("../const/definition");
 var LocalTranslations = __toESM(require("../../../templates/translations.json"));
 var _adapter, _prefix;
+function clearCommonStates() {
+  return { common: { states: null } };
+}
 class BaseClass {
   unload = false;
   log;
@@ -324,6 +327,7 @@ class Library extends BaseClass {
       if (!obj) {
         throw new Error("writedp: trying to create a state without object information.");
       }
+      obj = structuredClone(obj);
       obj._id = `${this.adapter.name}.${this.adapter.instance}.${dp}`;
       if (typeof obj.common.name === "string") {
         obj.common.name = await this.getTranslationObj(obj.common.name);
@@ -337,6 +341,7 @@ class Library extends BaseClass {
       const stateType = obj.type !== "state" ? void 0 : (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.type;
       node = this.setdb(dp, obj.type, void 0, stateType, true, Date.now(), obj);
     } else if (node.init && obj) {
+      obj = structuredClone(obj);
       if (typeof obj.common.name === "string") {
         obj.common.name = await this.getTranslationObj(obj.common.name);
       }
@@ -366,6 +371,41 @@ class Library extends BaseClass {
           ack
         });
       }
+    }
+  }
+  /**
+   * Replaces `common.states` of an existing state object with a new list, e.g. a list built from the configuration
+   * such as the navigation points of a panel.
+   *
+   * `extendObject` (also inside `writedp`) cannot do this alone: js-controller merges the part into the stored
+   * object with `extend(true, old, new)` of `node.extend` - entries of the old list that are gone from the new one
+   * would stay for ever. `null` however is taken over as it is. So two calls follow each other directly: the first
+   * sets `common.states` to null, the second writes the new list into the now empty field. Everything else of the
+   * object (e.g. `common.custom`) stays untouched. The list is translated before, nothing else runs in between.
+   *
+   * A missing object is left alone (`writedp` creates it with the list), like a path that is not allowed.
+   * The cached object of the library is updated; a cache outside the library (`StatesControler.forgetObject`) is
+   * up to the caller - no `objectChange` arrives for the own namespace.
+   *
+   * @param dp datapoint id (without namespace, normalized like in `writedp`)
+   * @param states the new list, untranslated
+   * @returns Promise<void>
+   */
+  async setCommonStates(dp, states) {
+    dp = this.cleandp(dp);
+    if (!this.isDirAllowed(dp)) {
+      return;
+    }
+    const translated = await this.getTranslationStatesObj(states);
+    const obj = await this.adapter.getObjectAsync(dp);
+    if (!obj || obj.type !== "state") {
+      return;
+    }
+    await this.adapter.extendObject(dp, clearCommonStates());
+    await this.adapter.extendObject(dp, { common: { states: translated } });
+    const node = this.readdb(dp);
+    if ((node == null ? void 0 : node.obj) && node.obj.type === "state") {
+      node.obj.common.states = translated;
     }
   }
   setForbiddenDirs(dirs) {

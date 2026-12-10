@@ -37,6 +37,8 @@ export function isButton(F: any): F is ConfigButtonFunction {
             return !!F.page;
         case 'navigation':
             return isButtonNavigationTarget(F.target);
+        case 'screensaver':
+            return true;
         case 'switch':
         case 'button':
         case 'buttonOnDelayOff':

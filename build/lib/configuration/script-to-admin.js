@@ -1696,6 +1696,7 @@ function emptyMrIcon() {
 const buttonModes = [
   "page",
   "navigation",
+  "screensaver",
   "switch",
   "button",
   "buttonOnDelayOff",
@@ -1705,7 +1706,7 @@ const buttonModes = [
 ];
 function isEmptyButton(value) {
   const mode = value.mode;
-  if (typeof mode !== "string" || !buttonModes.some((m) => m === mode)) {
+  if (typeof mode !== "string" || !buttonModes.some((m) => m === mode) || mode === "screensaver") {
     return false;
   }
   const target = value[mode === "page" ? "page" : mode === "navigation" ? "target" : "state"];
@@ -1727,6 +1728,10 @@ function convertButton(value) {
   if (mode === "navigation") {
     rejectUnknownKeys(value, ["mode", "target"], [], reason, "button");
     return { mode, target: value.target };
+  }
+  if (mode === "screensaver") {
+    rejectUnknownKeys(value, ["mode"], [], reason, "button");
+    return { mode };
   }
   if (typeof value.state !== "string") {
     throw new ConvertError(reason, "state: expected a state id");
