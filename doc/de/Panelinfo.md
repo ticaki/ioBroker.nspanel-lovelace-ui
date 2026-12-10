@@ -23,6 +23,7 @@ Kopfzeile: Name des Panels, der Verbindungsstatus und — falls der Adapter eine
 | **Panelmodell** | `info.nspanel.model` | Hardwaremodell, z. B. EU-Querformat. |
 | **Anzahl der Seiten** | `info.internal.pageCount` | Wie viele Seiten das Panel aktuell kennt. |
 | **Signal** | `info.tasmota.sts.Wifi.Signal` | WLAN-Pegel in dBm — je näher an 0, desto besser. |
+| **WLAN-Stromsparen** | `cmd.wifiPowerSave` | Stromsparmodus des Tasmota-WLANs an/aus, siehe [WLAN-Stromsparen](#wlan-stromsparen). |
 | **Skriptname** | `info.internal.scriptName` | Das Konfigurationsskript, das zu diesem Panel gehört. |
 
 Unten führt **Tasmota-Konsole öffnen** direkt in die Weboberfläche des Panels.
@@ -47,6 +48,26 @@ Der **Temperaturoffset** ist ein Korrekturwert für den eingebauten Temperaturse
 | **Wert vom Panel** | Kommt vom Panel eine MQTT-Nachricht (`tele/RESULT` oder `stat/RESULT`) mit dem Feld `tempOffset`, übernimmt der Adapter diesen Wert in den Datenpunkt. |
 
 Im Schnellzugriff ist das Feld ein Textfeld: Wert eintippen, mit **Eingabe** bestätigen oder das Feld verlassen — wie unter [Bedienen statt nur ansehen](#bedienen-statt-nur-ansehen) beschrieben. Web-Panels haben keinen Temperatursensor und damit auch keinen Offset (siehe [WebPanel](WebPanel)); bei ihnen fehlen beide Felder.
+
+## WLAN-Stromsparen
+
+Tasmota schaltet das WLAN des Panels zwischendurch in einen Stromsparmodus. Das spart etwas Strom, verzögert aber jede Nachricht ein wenig. Der Schalter **WLAN-Stromsparen** (Datenpunkt `cmd.wifiPowerSave`) zeigt, wie es das Panel gerade hält:
+
+| Schalter | Bedeutung |
+|---|---|
+| **an** (`true`) | Stromsparen an — so liefert Tasmota aus. |
+| **aus** (`false`) | Stromsparen aus: Das Panel reagiert meist schneller, Seiten bauen sich oft etwa ein Drittel schneller auf. Dafür braucht es etwas mehr Strom (grob einige Zehntel Watt). |
+
+Ein Klick wirkt **sofort**, ohne Neustart. Den Wert liest der Adapter vom Panel, sobald es sich meldet — Tasmota merkt sich die Einstellung selbst, sie bleibt auch nach einem Neustart des Panels. Der Adapter ändert sie nie von sich aus. Bis das Panel sich nach dem Adapterstart zum ersten Mal gemeldet hat, fehlt der Schalter.
+
+Bei Web-Panels gibt es den Datenpunkt nicht, sie haben kein Tasmota-WLAN.
+
+<details>
+<summary>Technisch</summary>
+
+Der Schalter setzt `SetOption127` (`0` = Stromsparen an, `1` = aus) und schickt im selben `Backlog` `Sleep` mit dem unveränderten Wert hinterher — erst damit übernimmt Tasmota die Option ohne Neustart. Danach fragt der Adapter `STATUS0` ab und schreibt den Zustand des Geräts mit `ack` zurück.
+
+</details>
 
 ## Hinweise
 

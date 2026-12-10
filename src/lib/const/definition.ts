@@ -42,6 +42,7 @@ export const genericStateObjects: {
             cmd: customChannelType & {
                 activated: ioBroker.StateObject;
                 tempOffset: ioBroker.StateObject;
+                wifiPowerSave: ioBroker.StateObject;
                 buttons: customChannelType & {
                     left: ioBroker.StateObject;
                     right: ioBroker.StateObject;
@@ -391,6 +392,18 @@ export const genericStateObjects: {
                         def: 0,
                         min: -12.6,
                         max: 12.6,
+                    },
+                    native: {},
+                },
+                wifiPowerSave: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.wifiPowerSave',
+                        type: 'boolean',
+                        role: 'switch',
+                        read: true,
+                        write: true,
                     },
                     native: {},
                 },

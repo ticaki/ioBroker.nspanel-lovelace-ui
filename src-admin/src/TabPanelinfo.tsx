@@ -94,6 +94,7 @@ const displayStates = [
     'info.nspanel.model',
     'info.internal.pageCount',
     'info.tasmota.sts.Wifi.Signal',
+    'cmd.wifiPowerSave', // WLAN-Stromsparen von Tasmota (SetOption127), Wert kommt vom Gerät
     'info.internal.scriptName',
 ];
 
@@ -102,6 +103,7 @@ const tasmotaOnlyStates: ReadonlySet<string> = new Set([
     'cmd.tempOffset',
     'info.tasmota.sensors.ANALOG.Temperature1',
     'info.tasmota.sts.Wifi.Signal',
+    'cmd.wifiPowerSave',
     'info.nspanel.firmwareUpdate',
 ]);
 
@@ -784,6 +786,8 @@ class TabPanelinfo extends ConfigGeneric<ConfigGenericProps & PanelinfoProps, Pa
                 return noScript ? 'maintain.migrationNoScript' : null;
             case 'info.nspanel.firmwareUpdate':
                 return 'maintain.tftUpdate';
+            case 'cmd.wifiPowerSave':
+                return 'maintain.panelinfoWifiPowerSave';
             default:
                 return writable ? 'maintain.panelinfoOperate' : null;
         }

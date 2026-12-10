@@ -314,6 +314,18 @@ const genericStateObjects = {
           },
           native: {}
         },
+        wifiPowerSave: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.wifiPowerSave",
+            type: "boolean",
+            role: "switch",
+            read: true,
+            write: true
+          },
+          native: {}
+        },
         buttons: {
           _channel: {
             _id: "",
