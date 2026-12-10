@@ -55,6 +55,7 @@ export function isEventMethod(F: string): F is EventMethod {
     switch (F as EventMethod) {
         case 'startup':
         case 'sleepReached':
+        case 'standby':
         case 'pageOpenDetail':
         case 'buttonPress2':
         case 'buttonPress3':

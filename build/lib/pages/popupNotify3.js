@@ -186,7 +186,7 @@ function popupNotify3Message(input) {
   const { details, target } = input;
   const font = notify3Font(details.textSize);
   const buttons = popupNotify3Buttons(details, input.queueLength, target);
-  const payload = (0, import_tools.getPayloadRemoveTilde)(
+  const fields = [
     "entityUpdateDetail",
     input.id,
     import_icon_mapping.Icons.GetIcon(notify3Icon(details, target).icon),
@@ -199,7 +199,11 @@ function popupNotify3Message(input) {
     buttons.right ? import_icon_mapping.Icons.GetIcon(buttons.right) : "",
     buttons.right ? dec565(details.colorButtonRight, import_Color.Color.Green) : "",
     String(input.timeout)
-  );
+  ];
+  if (details.iconBlinkColor) {
+    fields.push(dec565(details.iconBlinkColor, import_Color.Color.White));
+  }
+  const payload = (0, import_tools.getPayloadRemoveTilde)(...fields);
   return { payload, warnings: buttons.warnings };
 }
 // Annotate the CommonJS export names for ESM import in node:

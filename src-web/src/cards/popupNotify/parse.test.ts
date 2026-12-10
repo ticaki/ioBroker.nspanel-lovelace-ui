@@ -49,6 +49,18 @@ describe('popupNotify', () => {
         expect(m.timeout).toBe(30);
         expect(m.buttons[0].text).toBe('');
         expect(m.buttons[2].text).toBe('OK');
+        expect(m.iconBlinkColor).toBeUndefined();
+    });
+
+    it('field 16: second icon colour (blinking), empty or missing = steady', () => {
+        const base = PAYLOAD.split('~');
+        expect(parseEntityUpdateDetail(base, initial(), ctx).iconBlinkColor).toBeUndefined();
+        expect(parseEntityUpdateDetail([...base, ''], initial(), ctx).iconBlinkColor).toBeUndefined();
+        const m = parseEntityUpdateDetail([...base, '63488'], initial(), ctx);
+        expect(m.iconBlinkColor).toBe(63488);
+        expect(m.iconColor).toBe(65535);
+        // a payload without the field ends the blinking of the one before
+        expect(parseEntityUpdateDetail(base, m, ctx).iconBlinkColor).toBeUndefined();
     });
 
     it('accepts the literal \\r\\n of example files as line break', () => {

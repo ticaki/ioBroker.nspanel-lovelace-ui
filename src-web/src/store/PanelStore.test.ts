@@ -286,7 +286,7 @@ describe('PanelStore', () => {
             expect(store.brightness).toBe(100);
         });
 
-        it('dims again after the timeout without sending anything', () => {
+        it('dims again after the timeout and reports the standby brightness like TFT 6.4.0', () => {
             const { store, sent } = sleepingStore(20);
             store.press('screensaver', 'bExit', 1);
             sent.length = 0;
@@ -295,7 +295,32 @@ describe('PanelStore', () => {
             vi.advanceTimersByTime(1);
             expect(store.getSnapshot().global.awake).toBe(false);
             expect(store.brightness).toBe(10);
-            expect(sent).toEqual([]);
+            expect(sent).toEqual(['recv:event,standby,screensaver,1,10']);
+        });
+
+        it('reports the standby brightness when a screensaver is entered, like the load of the HMI page', () => {
+            const { store, sent } = makeStore();
+            store.dispatch('dimmode~10~100~6371~65535~1');
+            store.dispatch('pageType~screensaver2');
+            expect(sent).toContain('recv:event,standby,screensaver2,1,10');
+            sent.length = 0;
+            store.dispatch('pageType~cardGrid');
+            expect(sent.filter(s => s.includes('standby'))).toEqual([]);
+        });
+
+        it('a new dimmode while the screensaver is shown dims at once and reports the new brightness', () => {
+            const { store, sent } = sleepingStore(20);
+            store.press('screensaver', 'bExit', 1);
+            sent.length = 0;
+            store.dispatch('dimmode~0~100~6371~65535~1');
+            expect(store.getSnapshot().global.awake).toBe(false);
+            expect(store.brightness).toBe(0);
+            expect(sent).toContain('recv:event,standby,screensaver,1,0');
+            // a card page is not dimmed by it
+            store.dispatch('pageType~cardGrid');
+            sent.length = 0;
+            store.dispatch('dimmode~10~100~6371~65535~1');
+            expect(sent.filter(s => s.includes('standby'))).toEqual([]);
         });
 
         it('restarts the re-dim timer with every interaction', () => {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import glyphMap from '../../icons/glyph-map.json';
-import { clampSpeed, homeLines, handleCommand, initial, parseEntityUpd, parseEntityUpdateDetail } from './parse';
+import {
+    clampSpeed,
+    homeLines,
+    handleCommand,
+    initial,
+    parseEntityUpd,
+    parseEntityUpdateDetail,
+    parseValueTileMask,
+} from './parse';
 
 const glyphByName: Record<string, string> = Object.fromEntries(Object.entries(glyphMap).map(([g, n]) => [n, g]));
 const HOME = glyphByName.home;
@@ -61,6 +69,7 @@ describe('cardPower', () => {
             value: '3.5 kW',
             speed: -80,
             empty: false,
+            valueOnly: false,
         });
         expect(m.slots[1].empty).toBe(true);
         expect(m.slots[2]).toMatchObject({ icon: BATTERY, value: '45 %', speed: 20 });
@@ -75,6 +84,22 @@ describe('cardPower', () => {
         expect(clampSpeed('')).toBe(0);
         expect(clampSpeed('abc')).toBe(0);
         expect(clampSpeed('12.5')).toBe(12.5);
+    });
+
+    it('marks the value tiles of the mask in field 70 and takes their speed as 0', () => {
+        // the adapter appends the mask only when a bit is set: bit 0 = leftTop, bit 5 = rightBottom
+        const m = parseEntityUpd([...args(ADAPTER), '33'], initial(), ctx);
+        expect(m.slots.map(s => s.valueOnly)).toEqual([true, false, false, false, false, true]);
+        expect(m.slots[0]).toMatchObject({ value: '3.5 kW', speed: 0 });
+        expect(m.slots[3]).toMatchObject({ value: '2.1 kW', speed: 60, valueOnly: false });
+    });
+
+    it('treats a payload without the mask as flow tiles only', () => {
+        const m = parseEntityUpd(args(ADAPTER), initial(), ctx);
+        expect(m.slots.every(s => !s.valueOnly)).toBe(true);
+        expect(parseValueTileMask([])).toBe(0);
+        expect(parseValueTileMask([...Array(56).fill(''), 'x'])).toBe(0);
+        expect(parseValueTileMask([...Array(56).fill(''), '5'])).toBe(5);
     });
 
     it('tolerates a short payload', () => {

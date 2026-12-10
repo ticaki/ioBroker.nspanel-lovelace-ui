@@ -12,7 +12,8 @@ const { textWidth } = require('../../../build/lib/const/text-width');
  *
  * - `largeIcon: true` on a panel with TFT 6.2.0+ (the virtual NSPanel reports 6.2.0 for this part, then 6.0.5 again)
  *   or on the web panel: `pageType~popupNotify3` and `entityUpdateDetail~<id>~<icon>~<iconColor>~<text>~<textColor>~
- *   <font>~<btnLeftIcon>~<btnLeftColor>~<btnRightIcon>~<btnRightColor>~<timeout>`.
+ *   <font>~<btnLeftIcon>~<btnLeftColor>~<btnRightIcon>~<btnRightColor>~<timeout>[~<iconBlinkColor>]`.
+ * - `iconBlinkColor` appends the second icon color (popupNotify3 field 12, popupNotify field 16), no TFT check.
  * - `icon` without `largeIcon`, or `largeIcon` on TFT < 6.2.0: the classic `popupNotify` as before.
  *
  * @param {import('../lib/context').E2EContext} ctx shared context
@@ -87,7 +88,35 @@ module.exports = ctx => {
                 expect(f[10]).to.equal('Text');
                 expect(f[14]).to.equal(icon('cancel'));
                 const mark = await press(ctx.nspanel, buttonPress('popupNotify', 'bExit'));
-                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: 'back to the start page' });
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
+            });
+
+            step('iconBlinkColor: classic popupNotify with the second icon color in field 16', async () => {
+                const f = await show(
+                    ctx.nspanel,
+                    {
+                        panel: NSPANEL.id,
+                        id: 'e2e-classic-blink',
+                        headline: 'Blink',
+                        text: 'Text',
+                        icon: 'cancel',
+                        iconColor: '#ff0000',
+                        iconBlinkColor: '#ffffff',
+                    },
+                    'popupNotify',
+                );
+                expect(f).to.have.length(17);
+                expect(f[14]).to.equal(icon('cancel'));
+                expect(f[15]).to.equal(color565('#ff0000'));
+                expect(f[16]).to.equal('65535');
+                const mark = await press(ctx.nspanel, buttonPress('popupNotify', 'bExit'));
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
             });
 
             step('largeIcon on TFT 6.0.5: classic popupNotify', async () => {
@@ -106,7 +135,10 @@ module.exports = ctx => {
                 expect(f).to.have.length(16);
                 expect(f[2]).to.equal('Old TFT');
                 const mark = await press(ctx.nspanel, buttonPress('popupNotify', 'bExit'));
-                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: 'back to the start page' });
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
             });
         });
 
@@ -161,7 +193,10 @@ module.exports = ctx => {
             step('right button (button3): buttonRight state, the popup goes back to the start page', async () => {
                 const mark = await press(ctx.nspanel, buttonPress(popupId, 'notifyAction', 'button3'));
                 await ctx.waitForValue(ctx.panelState(NSPANEL.id, 'pagePopup.buttonRight'), 'e2e-storm');
-                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: 'back to the start page' });
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
             });
 
             step('font 0: two lines with CR LF, no buttons; the X (bExit popupNotify3) closes', async () => {
@@ -188,7 +223,35 @@ module.exports = ctx => {
                 expect(lines[0].startsWith('The toilet is occupied')).to.equal(true);
                 expect(f.slice(7, 11)).to.deep.equal(['', '', '', '']);
                 const mark = await press(ctx.nspanel, buttonPress('popupNotify3', 'bExit'));
-                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: 'back to the start page' });
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
+            });
+
+            step('iconBlinkColor: popupNotify3 with the second icon color in field 12', async () => {
+                const f = await show(
+                    ctx.nspanel,
+                    {
+                        panel: NSPANEL.id,
+                        id: 'e2e-smoke',
+                        text: 'Smoke alarm',
+                        largeIcon: true,
+                        icon: 'smoke-detector-alert',
+                        iconColor: '#ff0000',
+                        iconBlinkColor: '#ffffff',
+                    },
+                    'popupNotify3',
+                );
+                expect(f).to.have.length(13);
+                expect(f[2]).to.equal(icon('smoke-detector-alert'));
+                expect(f[3]).to.equal(color565('#ff0000'));
+                expect(f[12]).to.equal('65535');
+                const mark = await press(ctx.nspanel, buttonPress('popupNotify3', 'bExit'));
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
             });
 
             step('icon the panel does not have: popupNotify3 with information-outline', async () => {
@@ -199,7 +262,10 @@ module.exports = ctx => {
                 );
                 expect(f[2]).to.equal(icon('information-outline'));
                 const mark = await press(ctx.nspanel, buttonPress('popupNotify3', 'bExit'));
-                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: 'back to the start page' });
+                await ctx.nspanel.waitFor(isMenuUpdate(HEADLINES.main), {
+                    since: mark,
+                    what: 'back to the start page',
+                });
             });
         });
 

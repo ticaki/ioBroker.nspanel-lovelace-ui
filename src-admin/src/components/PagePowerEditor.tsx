@@ -15,6 +15,8 @@ import {
     InputLabel,
     MenuItem,
     Paper,
+    Radio,
+    RadioGroup,
     Select,
     TextField,
     Typography,
@@ -22,6 +24,7 @@ import {
 import HomeIcon from '@mui/icons-material/Home';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
+import PaletteIcon from '@mui/icons-material/Palette';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import type { IobTheme, ThemeType, ThemeName } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
@@ -33,13 +36,17 @@ import {
     type PowerSlotConfig,
     type PowerHomeTopConfig,
     type PowerHomeBotConfig,
+    type ChannelColorConfig,
+    type IconColorElement,
     emptyPowerSlot,
+    isIconColorScaleElement,
     isScriptNavigatedPower,
 } from '../../../src/lib/types/adminShareConfig';
 import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import { isDarkTheme } from '../themeUtils';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
+import ChannelColorDialog from './ChannelColorDialog';
 
 const ICONS_LIST: { name: string; base64: string }[] = Array.isArray(iconsJson) ? iconsJson : [];
 
@@ -92,6 +99,128 @@ interface PagePowerEditorState extends ConfigGenericState {
 
 export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowerEditorProps, PagePowerEditorState> {
     private readonly emptyCommon: Record<string, any> = {};
+
+    /** the color dialog of the page items, mounted once and opened for the slot being edited */
+    private readonly colorDialogRef = React.createRef<ChannelColorDialog>();
+
+    /**
+     * Scale of a slot the way the color dialog expects it: the full scale when stored, else the three bounds of a
+     * page saved before as the fixed red-yellow-green gradient they always were.
+     *
+     * @param data slot configuration
+     */
+    private slotScale(data: PowerSlotConfig): IconColorElement | undefined {
+        if (isIconColorScaleElement(data.scale)) {
+            return data.scale;
+        }
+        if (data.useColorScale) {
+            return {
+                val_min: data.minColorScale ?? 0,
+                val_max: data.maxColorScale ?? 10_000,
+                val_best: data.bestColorScale ?? 0,
+                mode: 'triGrad',
+            };
+        }
+        return undefined;
+    }
+
+    /**
+     * Switches a slot between the flow and the value view. A value tile starts without the automatic unit step:
+     * its number is usually no power (kWh, %), and the automatic step would misread such a unit.
+     *
+     * @param slot slot being edited
+     * @param value value of the radio group
+     */
+    private setView(slot: SlotKey, value: string): void {
+        const view = value === 'value' ? 'value' : 'flow';
+        const data = this.props.entry[slot] ?? emptyPowerSlot();
+        this.updateSlot(slot, view === 'value' && data.autoUnit !== false ? { view, autoUnit: false } : { view });
+    }
+
+    /** configuration of the slot whose dialog is open, undefined while no slot dialog is open */
+    private editingSlotData(): PowerSlotConfig | undefined {
+        const editing = this.state.editing;
+        return editing?.kind === 'slot' ? (this.props.entry[editing.slot] ?? emptyPowerSlot()) : undefined;
+    }
+
+    /**
+     * Opens the color dialog with the colors and the scale of a slot.
+     *
+     * @param slot slot being edited
+     */
+    private openColorDialog(slot: SlotKey): void {
+        const data = this.props.entry[slot] ?? emptyPowerSlot();
+        this.colorDialogRef.current?.openWith({
+            trueColor: data.iconColor ?? '',
+            falseColor: data.falseColor ?? '',
+            scale: this.slotScale(data),
+        });
+    }
+
+    /**
+     * Stores the result of the color dialog in the slot being edited.
+     *
+     * @param config colors and scale the dialog applied
+     */
+    private handleColorSave = (config: ChannelColorConfig): void => {
+        const editing = this.state.editing;
+        if (!editing || editing.kind !== 'slot') {
+            return;
+        }
+        const data = this.props.entry[editing.slot] ?? emptyPowerSlot();
+        const scale = isIconColorScaleElement(config.scale) ? config.scale : undefined;
+        this.updateSlot(editing.slot, {
+            iconColor: config.trueColor ?? '',
+            falseColor: config.falseColor ?? '',
+            scale,
+            // mirror of the scale for everything that knows only the classic three bounds
+            useColorScale: scale !== undefined,
+            minColorScale: scale?.val_min ?? data.minColorScale,
+            maxColorScale: scale?.val_max ?? data.maxColorScale,
+            bestColorScale: scale?.val_best ?? data.bestColorScale,
+        });
+    };
+
+    /**
+     * One line below the color button: the two colors as swatches and the scale that applies.
+     *
+     * @param data slot configuration
+     */
+    private renderColorSummary(data: PowerSlotConfig): React.JSX.Element {
+        const scale = this.slotScale(data);
+        const swatch = (color: string | undefined, title: string): React.JSX.Element => (
+            <Box
+                component="span"
+                title={title}
+                sx={{
+                    display: 'inline-block',
+                    width: 14,
+                    height: 14,
+                    mr: 0.5,
+                    borderRadius: '3px',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    backgroundColor: color || 'transparent',
+                    verticalAlign: 'middle',
+                }}
+            />
+        );
+        const best =
+            scale?.val_best !== undefined ? `, ${this.getText('channelConfigColor_valBest')} ${scale.val_best}` : '';
+        const text = scale
+            ? `${this.getText('power_colorScale')}: ${this.getText(`channelConfigColor_colorMode_${scale.mode ?? 'mixed'}`)} ${scale.val_min} … ${scale.val_max}${best}`
+            : this.getText('power_colorScale_off');
+        return (
+            <Typography
+                variant="caption"
+                sx={{ display: 'block', mt: 0.5 }}
+            >
+                {swatch(data.iconColor, this.getText('channelConfigColor_colorMax'))}
+                {swatch(data.falseColor, this.getText('channelConfigColor_colorMin'))}
+                {text}
+            </Typography>
+        );
+    }
     private dragSourceSlot: SlotKey | null = null;
 
     constructor(props: ConfigGenericProps & PagePowerEditorProps) {
@@ -152,6 +281,30 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                 {u}
             </MenuItem>
         ));
+    }
+
+    /**
+     * Unit of a house value as free text (e.g. kWh, %): the house values append the unit unchanged, so any
+     * text is allowed. Spaces are removed while typing - the panel and the web panel split number and unit
+     * at the space, a unit with a space would lose its tail.
+     *
+     * @param value stored unit
+     * @param onChange stores the new unit
+     */
+    private renderFreeUnitField(value: string | undefined, onChange: (unit: string) => void): React.JSX.Element {
+        return (
+            <TextField
+                variant="standard"
+                fullWidth
+                type="text"
+                autoComplete="off"
+                label={this.getText('power_unit')}
+                value={value ?? ''}
+                onChange={e => onChange(e.target.value.replace(/\s+/g, ''))}
+                helperText={this.getText('power_unit_free_hint')}
+                slotProps={{ inputLabel: { shrink: true } }}
+            />
+        );
     }
 
     private updateEntry(patch: Partial<PowerEntry>): void {
@@ -400,6 +553,9 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
 
     private renderSlotDialog(slot: SlotKey): React.JSX.Element {
         const data = this.props.entry[slot] ?? emptyPowerSlot();
+        const colorConfigured = !!data.iconColor || !!data.falseColor || this.slotScale(data) !== undefined;
+        const view = data.view === 'value' ? 'value' : 'flow';
+        const autoUnit = data.autoUnit !== false;
         const { oContext, theme, themeType, themeName } = this.props;
 
         return (
@@ -415,6 +571,32 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                 </DialogTitle>
                 <DialogContent dividers>
                     <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
+                        <Box sx={{ gridColumn: '1 / span 2' }}>
+                            <RadioGroup
+                                row
+                                value={view}
+                                onChange={(_e, value) => this.setView(slot, value)}
+                            >
+                                <FormControlLabel
+                                    value="flow"
+                                    control={<Radio />}
+                                    label={this.getText('power_view_flow')}
+                                />
+                                <FormControlLabel
+                                    value="value"
+                                    control={<Radio />}
+                                    label={this.getText('power_view_value')}
+                                />
+                            </RadioGroup>
+                            {view === 'value' && (
+                                <Typography
+                                    variant="caption"
+                                    sx={{ display: 'block' }}
+                                >
+                                    {this.getText('power_view_value_hint')}
+                                </Typography>
+                            )}
+                        </Box>
                         <TextField
                             fullWidth
                             variant="standard"
@@ -489,113 +671,132 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                                 <MenuItem value={2}>2</MenuItem>
                             </Select>
                         </FormControl>
-                        <FormControl
-                            variant="standard"
-                            fullWidth
-                        >
-                            <InputLabel>{this.getText('power_unit')}</InputLabel>
-                            <Select
-                                value={data.valueUnit ?? 'W'}
-                                onChange={e => this.updateSlot(slot, { valueUnit: e.target.value })}
+                        {autoUnit ? (
+                            <FormControl
+                                variant="standard"
+                                fullWidth
                             >
-                                {this.renderUnitOptions(data.valueUnit)}
-                            </Select>
-                        </FormControl>
-                        <TextField
-                            fullWidth
-                            variant="standard"
-                            type="color"
-                            label={this.getText('power_iconColor')}
-                            value={data.iconColor || '#ffffff'}
-                            disabled={!!data.useColorScale}
-                            onChange={e => this.updateSlot(slot, { iconColor: e.target.value })}
-                            helperText={this.getText('power_iconColor_hint')}
-                            slotProps={{ inputLabel: { shrink: true } }}
-                        />
+                                <InputLabel>{this.getText('power_unit')}</InputLabel>
+                                <Select
+                                    value={data.valueUnit ?? 'W'}
+                                    onChange={e => this.updateSlot(slot, { valueUnit: e.target.value })}
+                                >
+                                    {this.renderUnitOptions(data.valueUnit)}
+                                </Select>
+                            </FormControl>
+                        ) : (
+                            this.renderFreeUnitField(data.valueUnit, valueUnit => this.updateSlot(slot, { valueUnit }))
+                        )}
                         <FormControlLabel
+                            sx={{ gridColumn: '1 / span 2' }}
                             control={
                                 <Checkbox
-                                    checked={!!data.useColorScale}
-                                    onChange={(_e, checked) => this.updateSlot(slot, { useColorScale: checked })}
+                                    checked={autoUnit}
+                                    onChange={(_e, checked) => this.updateSlot(slot, { autoUnit: checked })}
                                 />
                             }
-                            label={
-                                <span>
-                                    {this.getText('power_useColorScale')}
-                                    <DocHelp topic="pages2.powerColorScale" />
-                                </span>
-                            }
+                            label={this.getText('power_autoUnit')}
                         />
+                        <IconSelect
+                            oContext={oContext}
+                            alive={this.state.alive}
+                            changed={false}
+                            themeName={themeName}
+                            common={this.emptyCommon}
+                            attr="falseIcon"
+                            data={{ falseIcon: data.falseIcon ?? '' }}
+                            originalData={{ falseIcon: data.falseIcon ?? '' }}
+                            onError={(): void => {}}
+                            schema={{
+                                type: 'custom',
+                                name: 'IconSelect',
+                                url: '',
+                                label: 'power_falseIcon',
+                                i18n: true,
+                            }}
+                            custom
+                            onChange={(
+                                attrOrData: string | Record<string, any> | undefined,
+                                val?: unknown,
+                                cb?: () => void,
+                            ): void => {
+                                const newIcon =
+                                    typeof attrOrData === 'object' && attrOrData !== null
+                                        ? typeof attrOrData.falseIcon === 'string'
+                                            ? attrOrData.falseIcon
+                                            : ''
+                                        : typeof val === 'string'
+                                          ? val
+                                          : '';
+                                this.updateSlot(slot, { falseIcon: newIcon });
+                                if (cb) {
+                                    cb();
+                                }
+                            }}
+                            theme={theme}
+                        />
+                        <Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color={colorConfigured ? 'success' : 'primary'}
+                                    onClick={() => this.openColorDialog(slot)}
+                                    startIcon={<PaletteIcon />}
+                                    fullWidth
+                                >
+                                    {this.getText('channelConfigDialog_colorSettings')}
+                                </Button>
+                                <DocHelp topic="pages2.powerColorScale" />
+                            </Box>
+                            {this.renderColorSummary(data)}
+                        </Box>
                     </Box>
 
-                    {data.useColorScale && (
+                    {view === 'flow' && (
                         <>
                             <Divider sx={{ my: 2 }} />
                             <Typography
                                 variant="subtitle2"
                                 sx={{ mb: 1 }}
                             >
-                                {this.getText('power_colorScale')}
+                                {this.getText('power_speed')}
+                                <DocHelp topic="pages2.powerSpeed" />
                             </Typography>
-                            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '1fr 1fr 1fr',
+                                    gap: 2,
+                                    alignItems: 'center',
+                                }}
+                            >
                                 <TextField
                                     variant="standard"
                                     type="number"
-                                    label={this.getText('powerMinValueForColor')}
-                                    value={data.minColorScale ?? 0}
-                                    onChange={e => this.updateSlot(slot, { minColorScale: Number(e.target.value) })}
+                                    label={this.getText('powerMinValueForSpeed')}
+                                    value={data.minSpeedScale ?? 0}
+                                    onChange={e => this.updateSlot(slot, { minSpeedScale: Number(e.target.value) })}
                                 />
                                 <TextField
                                     variant="standard"
                                     type="number"
-                                    label={this.getText('powerMaxValueForColor')}
-                                    value={data.maxColorScale ?? 10000}
-                                    onChange={e => this.updateSlot(slot, { maxColorScale: Number(e.target.value) })}
+                                    label={this.getText('powerMaxValueForSpeed')}
+                                    value={data.maxSpeedScale ?? 10000}
+                                    onChange={e => this.updateSlot(slot, { maxSpeedScale: Number(e.target.value) })}
                                 />
-                                <TextField
-                                    variant="standard"
-                                    type="number"
-                                    label={this.getText('powerBestValueForColor')}
-                                    value={data.bestColorScale ?? 0}
-                                    onChange={e => this.updateSlot(slot, { bestColorScale: Number(e.target.value) })}
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={!!data.reverse}
+                                            onChange={(_e, checked) => this.updateSlot(slot, { reverse: checked })}
+                                        />
+                                    }
+                                    label={this.getText('powerDirectionReverse')}
                                 />
                             </Box>
                         </>
                     )}
-
-                    <Divider sx={{ my: 2 }} />
-                    <Typography
-                        variant="subtitle2"
-                        sx={{ mb: 1 }}
-                    >
-                        {this.getText('power_speed')}
-                        <DocHelp topic="pages2.powerSpeed" />
-                    </Typography>
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2, alignItems: 'center' }}>
-                        <TextField
-                            variant="standard"
-                            type="number"
-                            label={this.getText('powerMinValueForSpeed')}
-                            value={data.minSpeedScale ?? 0}
-                            onChange={e => this.updateSlot(slot, { minSpeedScale: Number(e.target.value) })}
-                        />
-                        <TextField
-                            variant="standard"
-                            type="number"
-                            label={this.getText('powerMaxValueForSpeed')}
-                            value={data.maxSpeedScale ?? 10000}
-                            onChange={e => this.updateSlot(slot, { maxSpeedScale: Number(e.target.value) })}
-                        />
-                        <FormControlLabel
-                            control={
-                                <Checkbox
-                                    checked={!!data.reverse}
-                                    onChange={(_e, checked) => this.updateSlot(slot, { reverse: checked })}
-                                />
-                            }
-                            label={this.getText('powerDirectionReverse')}
-                        />
-                    </Box>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => this.setState({ editing: null })}>{this.getText('close')}</Button>
@@ -649,18 +850,7 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                                     <MenuItem value={2}>2</MenuItem>
                                 </Select>
                             </FormControl>
-                            <FormControl
-                                variant="standard"
-                                fullWidth
-                            >
-                                <InputLabel>{this.getText('power_unit')}</InputLabel>
-                                <Select
-                                    value={data.valueUnit ?? 'W'}
-                                    onChange={e => this.updateHomeTop({ valueUnit: e.target.value })}
-                                >
-                                    {this.renderUnitOptions(data.valueUnit)}
-                                </Select>
-                            </FormControl>
+                            {this.renderFreeUnitField(data.valueUnit, valueUnit => this.updateHomeTop({ valueUnit }))}
                         </Box>
                     </Box>
                 </DialogContent>
@@ -757,18 +947,23 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                                 <MenuItem value={2}>2</MenuItem>
                             </Select>
                         </FormControl>
-                        <FormControl
-                            variant="standard"
-                            fullWidth
-                        >
-                            <InputLabel>{this.getText('power_unit')}</InputLabel>
-                            <Select
-                                value={data.valueUnit ?? 'W'}
-                                onChange={e => this.updateHomeBot({ valueUnit: e.target.value })}
+                        {data.selInternalCalculation ? (
+                            // the internal sum adds bare power values - its unit stays W, kW or MW
+                            <FormControl
+                                variant="standard"
+                                fullWidth
                             >
-                                {this.renderUnitOptions(data.valueUnit)}
-                            </Select>
-                        </FormControl>
+                                <InputLabel>{this.getText('power_unit')}</InputLabel>
+                                <Select
+                                    value={data.valueUnit ?? 'W'}
+                                    onChange={e => this.updateHomeBot({ valueUnit: e.target.value })}
+                                >
+                                    {this.renderUnitOptions(data.valueUnit)}
+                                </Select>
+                            </FormControl>
+                        ) : (
+                            this.renderFreeUnitField(data.valueUnit, valueUnit => this.updateHomeBot({ valueUnit }))
+                        )}
                     </Box>
                 </DialogContent>
                 <DialogActions>
@@ -884,6 +1079,18 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                 {editing?.kind === 'slot' && this.renderSlotDialog(editing.slot)}
                 {editing?.kind === 'homeTop' && this.renderHomeTopDialog()}
                 {editing?.kind === 'homeBot' && this.renderHomeBotDialog()}
+                <ChannelColorDialog
+                    ref={this.colorDialogRef}
+                    socket={this.props.oContext.socket}
+                    adapterName={this.props.oContext.adapterName}
+                    instance={this.props.oContext.instance}
+                    channelRole={null}
+                    isNavigation={false}
+                    roleDefaults={null}
+                    trueColor={this.editingSlotData()?.iconColor ?? ''}
+                    falseColor={this.editingSlotData()?.falseColor ?? ''}
+                    onSave={this.handleColorSave}
+                />
             </Box>
         );
     }

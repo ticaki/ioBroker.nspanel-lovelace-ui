@@ -6,7 +6,7 @@
  * is used as before.
  *
  * Message: `entityUpdateDetail~<id>~<icon>~<iconColor>~<text>~<textColor>~<font>~<btnLeftIcon>~<btnLeftColor>
- * ~<btnRightIcon>~<btnRightColor>~<timeout>` - icons as glyphs, colors RGB565 decimal, empty button icon = button
+ * ~<btnRightIcon>~<btnRightColor>~<timeout>[~<iconBlinkColor>]` - icons as glyphs, colors RGB565 decimal, empty button icon = button
  * hidden, text <= 199 bytes. Events like popupNotify: left `notifyAction,button1`, right `notifyAction,button3`,
  * cross/timeout `buttonPress2,popupNotify3,bExit`.
  *
@@ -351,7 +351,7 @@ export function popupNotify3Message(input: Notify3MessageInput): { payload: stri
     const { details, target } = input;
     const font = notify3Font(details.textSize);
     const buttons = popupNotify3Buttons(details, input.queueLength, target);
-    const payload = getPayloadRemoveTilde(
+    const fields = [
         'entityUpdateDetail',
         input.id,
         Icons.GetIcon(notify3Icon(details, target).icon),
@@ -364,6 +364,11 @@ export function popupNotify3Message(input: Notify3MessageInput): { payload: stri
         buttons.right ? Icons.GetIcon(buttons.right) : '',
         buttons.right ? dec565(details.colorButtonRight, Color.Green) : '',
         String(input.timeout),
-    );
+    ];
+    // field 12 (TFT 6.4.0): second icon colour, the icon blinks - only when set, older TFTs ignore it
+    if (details.iconBlinkColor) {
+        fields.push(dec565(details.iconBlinkColor, Color.White));
+    }
+    const payload = getPayloadRemoveTilde(...fields);
     return { payload, warnings: buttons.warnings };
 }

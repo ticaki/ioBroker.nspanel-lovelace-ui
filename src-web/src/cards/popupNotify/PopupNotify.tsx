@@ -6,6 +6,7 @@ import { theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
 import { popupFrame } from '../popupSlider/layout';
 import { CloseButton, POPUP_FONT_SIZE } from '../popupSlider/PopupHeader';
+import { blinkIconColor, type IconBlinkState, IconBlinkTimer } from './iconBlink';
 import { cssFontSize, lineHeight, maxLines, type NotifyButton, type PopupNotifyModel } from './parse';
 
 /** geometry of the notification popup in stage pixels */
@@ -88,11 +89,17 @@ export function notifyGeometry(model: PanelModel): NotifyGeometry {
  * payload closes the popup with the same `bExit` (the HMI clicks its own X), every touch
  * restarts it.
  */
-export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>> {
+export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, IconBlinkState> {
+    state: IconBlinkState = { iconPhase: 0 };
+    /** changes the icon colour while the payload has a second one (iconBlink.ts) */
+    private readonly iconBlink = new IconBlinkTimer(() => {
+        this.setState(prev => ({ iconPhase: prev.iconPhase + 1 }));
+    });
     private timer: ReturnType<typeof setTimeout> | undefined;
 
     componentDidMount(): void {
         this.armTimer();
+        this.iconBlink.restart(this.props.model.iconBlinkColor !== undefined);
     }
 
     componentDidUpdate(prevProps: CardProps<PopupNotifyModel>): void {
@@ -101,6 +108,13 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>> {
             this.exit();
             return;
         }
+        if (model.updates !== prevProps.model.updates) {
+            // every entityUpdateDetail starts the icon anew in its first colour, like tmIconBlink of the HMI
+            this.iconBlink.restart(model.iconBlinkColor !== undefined);
+            if (this.state.iconPhase !== 0) {
+                this.setState({ iconPhase: 0 });
+            }
+        }
         if (model.updates !== prevProps.model.updates || model.timeout !== prevProps.model.timeout) {
             this.armTimer();
         }
@@ -108,6 +122,7 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>> {
 
     componentWillUnmount(): void {
         this.clearTimer();
+        this.iconBlink.stop();
     }
 
     private clearTimer(): void {
@@ -231,7 +246,9 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>> {
                         <Icon
                             glyph={model.icon}
                             size={iconBox.size}
-                            color={color565ToCss(model.iconColor)}
+                            color={color565ToCss(
+                                blinkIconColor(model.iconColor, model.iconBlinkColor, this.state.iconPhase),
+                            )}
                         />
                     </div>
                 ) : null}

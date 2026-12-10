@@ -55,15 +55,19 @@ In the *Edit power slot* dialog:
 
 | Field | Effect |
 |---|---|
+| **Flow: line with animation** / **Icon and value only** | What the tile shows. *Flow* is the picture as before: icon, name, value and the line with the running dot. *Icon and value only* shows icon and value alone — for numbers that are no power, such as the daily energy in kWh or the state of charge in %. No line, no dot, no name; the section *Speed scale* disappears, and the tile **never** counts in the [internal sum](#7-the-internal-sum). Switching to *Icon and value only* clears the checkbox *Adjust the unit automatically*. |
 | **Entity headline** | The label above the flow display, for example the name of the consumer. Left empty, there is **no** text on the panel; the tile in the editor then shows "Power" with its number instead. |
 | **Icon** | The icon of the flow, from the icon list. The search suggests variants. |
+| **Icon for a negative value** | A second icon shown as soon as the measurement is negative — *battery charging* against *battery discharging*, for instance. Empty = the same icon. |
 | **Power data point** | The measurement. The picker only shows states of type number. **Without it the tile stays empty on the panel** — no warning is given. |
 | **Decimal places** | 0, 1 or 2. |
-| **Unit** | The unit the value has **in the state**: W, kW or MW. The adapter scales up or down to the fitting step by itself. |
-| **Icon color** | A fixed colour for the icon. Disabled as soon as the colour scale is active — the help text says so: *Disabled when color scale is active*. |
-| **Color depends on value** | Switches the colour scale on, see [section 4](#4-colour-by-value-the-colour-scale). |
+| **Unit** | With *Adjust the unit automatically*: the unit the value has **in the state** — W, kW or MW, the adapter scales up or down to the fitting step by itself. Without the checkbox: a free text field whose content is appended to the value unchanged (`kWh`, `%`, `m³`). |
+| **Adjust the unit automatically** | The automatic step W → kW → MW with six characters at most (see [section 8](#8-what-reaches-the-panel)). Off = the adapter formats the raw value with the decimal places and the typed unit, like the house values. **For every unit that is no power the checkbox has to be off**: the automatic step reads the first character of the unit as an SI prefix — `kWh` happens to work, `500 Pa` would become `500000 Ta`, `90 min` would become `0 in`. |
+| **Color Settings** | Opens the colour dialog of the page items: colours for positive and negative values and the colour scale, see [section 4](#4-colour-by-value-the-colour-scale). Below it the dialog shows what applies right now. |
 
 The same state feeds **value, colour and animation** at once.
+
+<img alt="Power page with four flow tiles and two tiles in the mode Icon and value only: bottom left the grid in percent, bottom right the daily energy of the house in kWh — no line, dot or name, the value on the level of the icon (web panel)" src="../Pictures/pagePower/pagePower-wertkacheln.png" width="100%"/>
 
 > ⚠️ **The unit describes the state, it is not a target unit.** The adapter reads it as the unit of the raw value and converts to the base unit: with **kW** it multiplies the value by 1000, with **MW** by a million. So for a state that delivers watts, **W** belongs here — with **kW** the panel shows values a factor of 1000 too high.
 
@@ -77,35 +81,36 @@ The same state feeds **value, colour and animation** at once.
 
 <img alt="Colour scale: the fields appear only with the checkbox" src="../Pictures/pagePower/poweradmin-03-farbskala.png" width="100%"/>
 
-With **Color depends on value** the icon is tinted according to the power. The section **Color scale** with three fields then appears:
+The button **Color Settings** opens the same colour dialog the page items of the other cards use — with every option of a page item. Below it the slot dialog shows what applies right now: the two colours and, when switched on, the scale with its mode and limits.
 
 | Field | Effect |
 |---|---|
-| **minimum power for color** | The lower end of the scale. Default 0. |
-| **maximum power for color** | The upper end. Default 10000. |
-| **best value for color** | The value that counts as "good". Default 0. |
+| **Color Max** | The colour of the icon for a **positive** measurement — and with a scale the colour of its **upper** end. |
+| **Color Min** | The colour for a **negative** measurement — and with a scale the colour of its **lower** end. Empty = like *Color Max*. |
+| **Enable Color Settings** | Switches the colour scale on. Without a scale only the two fixed colours apply; the switch point is zero. |
+| **Min Value** / **Max Value** | The ends of the scale, in the raw value of the state. |
+| **Best Value** | The value that counts as "good". Empty = no best value. |
+| **Color Best** | An own colour for the best value (only in the modes *Mixed*, *Hue* and *CIE*). |
+| **Color Mode** | *Mixed* (RGB), *Hue* (HSV) and *CIE* run from *Color Min* to *Color Max*. *Tri-Gradient* is the fixed gradient red–yellow–green, *Quad-Gradient* red–yellow–green–blue — both ignore the own colours; the *anchored* variants put yellow or green on the best value. |
+| **Logarithmic Scaling** | Linear, or log10 towards the min or max end — for values with a wide span. |
 
-The computation uses a fixed gradient **from red through yellow to green**. The colours cannot be configured — the theme colours of the panel and the icon colour have no effect here. The assignment is:
+Pages created before this version show their previous scale in the dialog as *Tri-Gradient* with the three known limits. Nothing changes on the panel until something is changed.
 
-- **best value** gets **green**,
-- **minimum** and **maximum power** both get **red**,
-- in between the gradient runs through yellow.
+The three usual settings in the mode *Tri-Gradient* (green on the best value, red at both ends):
 
-That gives the three usual settings:
+- **Example 1 — 0 W green, 100 W red:** min value `0`, max value `100`, best value `0`.
+- **Example 2 — 0 W red, 100 W green:** min value `0`, max value `100`, best value `100`.
+- **Example 3 — −50 W red, 0 W green, 100 W red:** min value `-50`, max value `100`, best value `0`.
 
-- **Example 1 — 0 W green, 100 W red:** minimum power `0`, maximum power `100`, best value `0`.
-- **Example 2 — 0 W red, 100 W green:** minimum power `0`, maximum power `100`, best value `100`.
-- **Example 3 — −50 W red, 0 W green, 100 W red:** minimum power `-50`, maximum power `100`, best value `0`.
-
-> **The three limits apply to the raw value of the state**, not to the step shown. For a state in watts, `10000` is therefore 10 kW.
+> **The limits apply to the raw value of the state**, not to the step shown. For a state in watts, `10000` is therefore 10 kW.
 
 > **A measurement outside the span silently widens it.** If the value is below the minimum or above the maximum, the adapter computes with the measurement as the new end — so the colour does not "stick" at red, the gradient is stretched instead.
 
-> The fields accept **any** number. If the maximum is below the minimum, the adapter swaps the two limits and **reverses the gradient** — then the *best value* gets red. An empty field does not yield a valid value.
+> The fields accept **any** number. If the max value is below the min value, the adapter swaps the two limits and **reverses the gradient** — then the *best value* gets red.
 
-> The **icon colour set earlier stays stored**, even while the scale is active and the field appears disabled. Switch the scale off later and the old colour is back. With **no** icon colour set and the scale off, the panel draws the icon **white**.
+> **The two colours stay stored**, even while a gradient mode ignores them. Switch the scale off later or change the mode and they are back. With **no** *Color Max* set and the scale off, the panel draws the icon **white**.
 
-> **Check pages coming from the old table:** there the static icon colour was only taken over when the checkbox for the colour scale was explicitly off. Rows whose checkbox was never touched arrive **without** an icon colour and the icon is white. The colour scale itself only counts as taken over when the checkbox was set **and** all three limits were numbers. So after a [Migration](Migration), go through the six tiles once.
+> **Check pages coming from the old table:** there the fixed colour was only taken over when the checkbox for the colour scale was explicitly off. Rows whose checkbox was never touched arrive **without** a colour and the icon is white. The colour scale itself only counts as taken over when the checkbox was set **and** all three limits were numbers. So after a [Migration](Migration), go through the six tiles once.
 
 ## 5. Speed and flow direction
 
@@ -121,13 +126,15 @@ The **Speed scale** section controls the animation — it runs faster the greate
 
 The sign is a **direction on the screen**, not a flow towards the house: a positive value moves the dot to the left in landscape and upwards in portrait — away from the house for the three tiles on the left, towards it for the three on the right.
 
-> The label **Maximum power** effectively exists twice: here for the animation, further up as *maximum power for color* for the gradient. They can only be told apart by the section headings *Color scale* and *Speed scale*.
+> In the mode **Icon and value only** this section does not exist: no line, no dot, no direction. The stored limits are kept and apply again as soon as the tile is set back to *Flow*.
 
 > **Above the *Maximum power* the adapter keeps computing**, but limits the value to the **±120** the display understands. Below the minimum power the dot stands still instead of running backwards. Both limits apply to the **raw value** of the state.
 
 ## 6. The two house values
 
 Above and below the house icon sits one value each, configured through the tiles **Home top** and **Home bottom**. Both dialogs only know **Data point for Power Home top** or **Home bottom**, **Decimal places** and **Unit** — no icon, no name, no colour, no animation.
+
+The **Unit** is a free text field here: `W`, `kWh`, `%`, `€` — whatever the state holds is appended unchanged. The only exception is **Home bottom** with the [internal sum](#7-the-internal-sum) switched on: there the choice stays W, kW or MW, because the sum adds bare power values.
 
 Common practice: at the top the current consumption of the house, at the bottom the balance or the feed-in.
 
@@ -153,7 +160,7 @@ The card has a fixed layout: headline, house icon with two values, six flows wit
 
 <img alt="House with the two values" src="../Pictures/pagePower/pagePowerHome.png" width="100%"/>
 
-> **Six characters are available for the value of a tile.** If the space is not enough, the adapter scales up to the next larger unit by itself — or down for very small values — and **cuts the decimal places if need be**. The *Decimal places* setting is therefore a wish, not a promise: `1234.5 W` will rather become `1.2 kW`. This applies **only to the six tiles**, not to the house values (see [section 6](#6-the-two-house-values)).
+> **Six characters are available for the value of a tile.** If the space is not enough, the adapter scales up to the next larger unit by itself — or down for very small values — and **cuts the decimal places if need be**. The *Decimal places* setting is therefore a wish, not a promise: `1234.5 W` will rather become `1.2 kW`. This applies **only to the six tiles with the automatic unit switched on**, not to the house values (see [section 6](#6-the-two-house-values)) and not to tiles whose *Adjust the unit automatically* is off — there the value arrives as it was formatted and overflows when it is too long.
 
 > **Nothing on the card can be operated.** The power page has no page items and no popups; only the navigation arrows of the panel can be tapped.
 
@@ -169,14 +176,16 @@ If a page that still comes from a script is to be managed here, the way leads th
 
 - **The unit describes the state, not the display.** **kW** on a watt state delivers values a factor of 1000 too high. The step of the display is chosen by the adapter itself.
 - **`common.unit` on the state is ignored at runtime.** Only the choice in the dialog counts; the unit of the object was used once, during the [Migration](Migration).
-- **The gradient is red–yellow–green and cannot be configured.** Green sits on the *best value*, red on **both** ends. If you only want a rise from red to green, set the *best value* to the maximum (example 2).
-- **Best value and maximum power on the same value are allowed but delicate.** If the measurement hits that value exactly, the adapter computes a division by zero and the colour is undefined for that cycle. A small gap between the two fields avoids it.
+- **Tri- and quad-gradient ignore the own colours.** Green sits on the *best value*, red on **both** ends. For own colours take *Mixed*, *Hue* or *CIE*; if you only want a rise from red to green, set the *best value* to the maximum (example 2).
+- **Best value and max value may be the same.** If the measurement hits exactly that value, the adapter takes the colour of the best point (*colour Best*, else *colour Max*).
 - **All limits for colour and speed apply to the raw value** of the state, not to the unit the panel shows.
 - **Two positive limits are a dead band.** With a *Minimum power* above 0 the dot stands still for every amount below it — wanted for flows that should only be shown from a minimum power on.
-- **Without an icon colour and without the colour scale the icon is white.** On pages from the old table that is the normal case when the checkbox *Color depends on value* was never touched there.
+- **Without *Color Max* and without the colour scale the icon is white.** On pages from the old table that is the normal case when the checkbox for the colour scale was never touched there.
 - **A measurement outside the colour scale stretches it** instead of sticking at the end — the colours then shift for all other values too.
-- **"Maximum power" appears twice in the dialog** — once for the colour, once for the speed. Only the section heading tells them apart.
+- **An energy or percentage tile in the mode *Flow* runs at full speed.** The speed scale works with the raw value; 5836 kWh are above any sensible *Maximum power*, so the dot runs at 100 % all the time. Such tiles belong on *Icon and value only*.
+- **The automatic unit understands power only.** It reads the first character of the unit as an SI prefix — every unit starting with f, p, n, µ, m, k, M, G, T or P is converted and mangled (`Pa`, `min`, `m³`). For everything but W/kW/MW switch *Adjust the unit automatically* off.
 - **The house values neither shorten nor convert.** A value that is too long overflows there, and a wrong unit goes unnoticed because nobody checks it.
+- **The unit of the house values must not contain a space.** Panel and web panel split number and unit at the space — `kW h` would show as `kW` on the panel. The dialog therefore removes spaces while typing. On the portrait panel (us-p) the unit field is only 35 pixels wide; `kWh` wraps onto two lines there.
 - **The internal sum checkbox without a selection sums all six tiles.**
 - **The internal sum adds bare numbers** — mixed units and *Reverse flow direction* are not taken into account.
 - **Without a state a tile stays empty on the panel**, without a hint in the admin.

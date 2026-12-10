@@ -140,6 +140,7 @@ export type nsPanelStateVal = ioBroker.State['val'] | Record<string | number, an
 export type EventMethod =
     | 'startup'
     | 'sleepReached'
+    | 'standby'
     | 'pageOpenDetail'
     | 'buttonPress2'
     | 'buttonPress3'
@@ -533,6 +534,8 @@ export type STATUS0 = {
 
 export type PanelInfo = {
     isOnline?: boolean;
+    /** true while a screensaver shows its standby brightness - reported by TFT 6.4.0 and the web panel */
+    standby?: boolean;
     nspanel: {
         displayVersion: string;
         model: NSpanelModel;

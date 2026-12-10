@@ -99,6 +99,7 @@ function isEventMethod(F) {
   switch (F) {
     case "startup":
     case "sleepReached":
+    case "standby":
     case "pageOpenDetail":
     case "buttonPress2":
     case "buttonPress3":

@@ -8,6 +8,7 @@ import {
     parseCommand,
     renderCurrentPageEvent,
     sleepReachedEvent,
+    standbyEvent,
     startupEvent,
 } from '../protocol/commands';
 import { toNumber } from '../protocol/split';
@@ -208,7 +209,7 @@ export class PanelStore {
         }
         this.page = this.cardPage;
         this.cardPage = undefined;
-        this.setSleeping(isScreensaverPage(this.page.pageType));
+        this.setSleeping(this.page.pageType);
         this.restartSleepTimer();
         this.commit();
     }
@@ -246,10 +247,17 @@ export class PanelStore {
         this.restartDimTimer();
     }
 
-    /** enters or leaves the screensaver state; the screensaver always starts dimmed */
-    private setSleeping(sleeping: boolean): void {
+    /**
+     * enters or leaves the screensaver state; the screensaver always starts dimmed and reports its standby
+     * brightness like the display does in the load of its page (TFT 6.4.0)
+     */
+    private setSleeping(pageType: string): void {
         this.clearDimTimer();
+        const sleeping = isScreensaverPage(pageType);
         this.global = { ...this.global, sleeping, awake: false };
+        if (sleeping) {
+            this.options.recv(standbyEvent(pageType, this.global.dim.standby));
+        }
     }
 
     private ctx(): ParseContext {
@@ -263,7 +271,7 @@ export class PanelStore {
             // a page sent by the adapter replaces whatever a local popup would return to
             this.cardPage = undefined;
         }
-        this.setSleeping(isScreensaverPage(pageType));
+        this.setSleeping(pageType);
         this.restartSleepTimer();
     }
 
@@ -330,6 +338,12 @@ export class PanelStore {
                         text: toNumber(args[3], this.global.dim.text),
                     },
                 };
+                if (this.global.sleeping) {
+                    // the display applies the new standby brightness to a shown screensaver at once and reports it
+                    this.clearDimTimer();
+                    this.global = { ...this.global, awake: false };
+                    this.options.recv(standbyEvent(this.page.pageType, this.global.dim.standby));
+                }
                 break;
             case 'entityUpd':
                 this.applyToPage(module => module.parseEntityUpd(args, this.page.model, this.ctx()), cmd);
@@ -422,9 +436,10 @@ export class PanelStore {
             if (!this.global.sleeping || !this.global.awake) {
                 return;
             }
-            // the display dims locally, nothing is sent
+            // the display dims locally and reports the standby brightness it applied (TFT 6.4.0)
             this.global = { ...this.global, awake: false };
             this.commit();
+            this.options.recv(standbyEvent(this.page.pageType, this.global.dim.standby));
         }, this.global.timeout * 1000);
     }
 

@@ -55,15 +55,19 @@ Im Dialog *Leistungs-Slot bearbeiten*:
 
 | Feld | Wirkung |
 |---|---|
+| **Fluss: Linie mit Animation** / **Nur Icon und Wert** | Die Darstellung der Fläche. *Fluss* ist das bisherige Bild: Symbol, Name, Wert und die Linie mit dem laufenden Punkt. *Nur Icon und Wert* zeigt Symbol und Wert allein — für Zahlen, die keine Leistung sind, etwa die Tagesenergie in kWh oder den Ladestand in %. Ohne Linie, ohne Punkt, ohne Name; der Abschnitt *Geschwindigkeitsskala* entfällt, und die Fläche zählt **nie** in die [interne Summe](#7-die-interne-summe). Beim Umschalten auf *Nur Icon und Wert* geht der Haken *Einheit automatisch anpassen* aus. |
 | **Anzeigename** | Die Beschriftung über der Flussanzeige, zum Beispiel der Name des Verbrauchers. Bleibt sie leer, steht am Panel **kein** Text; die Fläche im Editor zeigt dann ersatzweise „Leistung" mit ihrer Nummer. |
 | **Icon** | Das Symbol des Flusses, aus der Symbolliste. Die Suche schlägt Varianten vor. |
+| **Icon bei negativem Wert** | Ein zweites Symbol, das erscheint, sobald der Messwert negativ ist — etwa *Batterie lädt* gegen *Batterie entlädt*. Leer = dasselbe Symbol. |
 | **Datenpunkt für Leistung** | Der Messwert. Die Auswahl zeigt nur Datenpunkte vom Typ Zahl. **Ohne ihn bleibt die Fläche am Panel leer** — gewarnt wird nicht. |
 | **Nachkommastellen** | 0, 1 oder 2. |
-| **Einheit** | Die Einheit, in der der Wert **im Datenpunkt** steht: W, kW oder MW. Der Adapter rechnet selbst auf die passende Stufe hoch oder herunter. |
-| **Iconfarbe** | Eine feste Farbe für das Symbol. Gesperrt, sobald die Farbskala aktiv ist — der Hilfstext sagt das: *Deaktiviert, wenn Farbskala aktiv ist*. |
-| **Farbe vom Wert abhängig** | Schaltet die Farbskala ein, siehe [Abschnitt 4](#4-farbe-nach-wert-die-farbskala). |
+| **Einheit** | Mit *Einheit automatisch anpassen*: die Einheit, in der der Wert **im Datenpunkt** steht — W, kW oder MW, der Adapter rechnet selbst auf die passende Stufe hoch oder herunter. Ohne den Haken: ein freies Textfeld, dessen Inhalt unverändert an den Wert gehängt wird (`kWh`, `%`, `m³`). |
+| **Einheit automatisch anpassen** | Die automatische Stufe W → kW → MW mit höchstens sechs Zeichen (siehe [Abschnitt 8](#8-was-auf-dem-panel-ankommt)). Aus = der Adapter formatiert den Rohwert mit den Nachkommastellen und der eingetippten Einheit, wie bei den Hauswerten. **Für jede Einheit, die keine Leistung ist, muss der Haken aus sein**: Die Automatik liest das erste Zeichen der Einheit als SI-Vorsatz — `kWh` geht zufällig gut, aus `500 Pa` würde `500000 Ta`, aus `90 min` `0 in`. |
+| **Farbeinstellungen** | Öffnet den Farbdialog der Seitenelemente: Farbe für positive und negative Werte und die Farbskala, siehe [Abschnitt 4](#4-farbe-nach-wert-die-farbskala). Darunter steht, was gerade gilt. |
 
 Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
+
+<img alt="Energie-Seite mit vier Flusskacheln und zwei Kacheln im Modus Nur Icon und Wert: links unten der Netzbezug in Prozent, rechts unten die Tagesenergie des Hauses in kWh — ohne Linie, Punkt und Name, der Wert auf der Höhe des Symbols (Web-Panel)" src="../Pictures/pagePower/pagePower-wertkacheln.png" width="100%"/>
 
 > ⚠️ **Die Einheit ist eine Angabe über den Datenpunkt, keine Zieleinheit.** Der Adapter liest sie als Einheit des Rohwerts und rechnet in die Basiseinheit um: Bei **kW** multipliziert er den Wert mit 1000, bei **MW** mit einer Million. Für einen Datenpunkt, der Watt liefert, steht hier also **W** — mit **kW** zeigt das Panel Werte um den Faktor 1000 zu hoch.
 
@@ -77,35 +81,36 @@ Derselbe Datenpunkt versorgt **Wert, Farbe und Animation** zugleich.
 
 <img alt="Farbskala: die Felder erscheinen erst mit dem Haken" src="../Pictures/pagePower/poweradmin-03-farbskala.png" width="100%"/>
 
-Mit **Farbe vom Wert abhängig** färbt sich das Symbol je nach Leistung ein. Dann erscheint der Abschnitt **Farbskala** mit drei Feldern:
+Der Knopf **Farbeinstellungen** öffnet denselben Farbdialog, den auch die Seitenelemente der anderen Karten benutzen — mit allen Möglichkeiten eines Seitenelements. Darunter zeigt der Slot-Dialog, was gerade gilt: die beiden Farben und, wenn eingeschaltet, die Skala mit Modus und Grenzen.
 
 | Feld | Wirkung |
 |---|---|
-| **minimale Leistung für Farbe** | Der untere Rand der Skala. Vorgabe 0. |
-| **maximale Leistung für Farbe** | Der obere Rand. Vorgabe 10000. |
-| **beste Leistung für Farbe** | Der Wert, der als „gut" gilt. Vorgabe 0. |
+| **Farbe Max** | Die Farbe des Symbols bei **positivem** Messwert — und mit Skala die Farbe am **oberen** Ende. |
+| **Farbe Min** | Die Farbe bei **negativem** Messwert — und mit Skala die Farbe am **unteren** Ende. Leer = wie *Farbe Max*. |
+| **Farbeinstellungen aktivieren** | Schaltet die Farbskala ein. Ohne Skala gelten nur die beiden festen Farben; der Umschaltpunkt ist die Null. |
+| **Min-Wert** / **Max-Wert** | Die Ränder der Skala, im Rohwert des Datenpunkts. |
+| **Bester Wert** | Der Wert, der als „gut" gilt. Leer = kein Bestwert. |
+| **Farbe Best** | Eine eigene Farbe für den besten Wert (nur in den Modi *Gemischt*, *Farbton* und *CIE*). |
+| **Farbmodus** | *Gemischt* (RGB), *Farbton* (HSV) und *CIE* laufen von *Farbe Min* nach *Farbe Max*. *Tri-Gradient* ist der feste Verlauf Rot–Gelb–Grün, *Quad-Gradient* Rot–Gelb–Grün–Blau — beide ignorieren die eigenen Farben; die *verankerten* Varianten legen Gelb bzw. Grün auf den besten Wert. |
+| **Logarithmische Skalierung** | Linear, oder log10 zum Min- bzw. Max-Ende — für Werte mit großer Spanne. |
 
-Gerechnet wird mit einem festen Verlauf **von Rot über Gelb nach Grün**. Die Farben sind nicht einstellbar — die Themenfarben des Panels und die Iconfarbe wirken hier nicht. Die Zuordnung ist:
+Seiten, die vor dieser Version angelegt wurden, zeigen ihre bisherige Skala im Dialog als *Tri-Gradient* mit den drei bekannten Grenzen. Am Panel ändert sich nichts, bis man etwas umstellt.
 
-- **beste Leistung** bekommt **Grün**,
-- **minimale** und **maximale Leistung** bekommen **beide Rot**,
-- dazwischen läuft der Verlauf über Gelb.
+Die drei üblichen Einstellungen im Modus *Tri-Gradient* (Grün auf dem besten Wert, Rot an beiden Rändern):
 
-Daraus ergeben sich die üblichen drei Einstellungen:
+- **Beispiel 1 — 0 W grün, 100 W rot:** Min-Wert `0`, Max-Wert `100`, bester Wert `0`.
+- **Beispiel 2 — 0 W rot, 100 W grün:** Min-Wert `0`, Max-Wert `100`, bester Wert `100`.
+- **Beispiel 3 — −50 W rot, 0 W grün, 100 W rot:** Min-Wert `-50`, Max-Wert `100`, bester Wert `0`.
 
-- **Beispiel 1 — 0 W grün, 100 W rot:** minimale Leistung `0`, maximale Leistung `100`, beste Leistung `0`.
-- **Beispiel 2 — 0 W rot, 100 W grün:** minimale Leistung `0`, maximale Leistung `100`, beste Leistung `100`.
-- **Beispiel 3 — −50 W rot, 0 W grün, 100 W rot:** minimale Leistung `-50`, maximale Leistung `100`, beste Leistung `0`.
-
-> **Die drei Grenzen gelten für den Rohwert des Datenpunkts**, nicht für die angezeigte Stufe. Bei einem Datenpunkt in Watt ist `10000` also 10 kW.
+> **Die Grenzen gelten für den Rohwert des Datenpunkts**, nicht für die angezeigte Stufe. Bei einem Datenpunkt in Watt ist `10000` also 10 kW.
 
 > **Ein Messwert außerhalb der Spanne erweitert sie stillschweigend.** Liegt der Wert unter dem Minimum oder über dem Maximum, rechnet der Adapter mit dem Messwert als neuem Rand — die Farbe läuft also nicht in Rot „an", sondern der Verlauf wird gedehnt.
 
-> Die Felder nehmen **jede** Zahl an. Liegt das Maximum unter dem Minimum, tauscht der Adapter die beiden Grenzen und **dreht den Verlauf um** — dann bekommt die *beste Leistung* Rot. Ein leeres Feld ergibt keinen gültigen Wert.
+> Die Felder nehmen **jede** Zahl an. Liegt der Max-Wert unter dem Min-Wert, tauscht der Adapter die beiden Grenzen und **dreht den Verlauf um** — dann bekommt der *beste Wert* Rot.
 
-> Die zuvor gesetzte **Iconfarbe bleibt gespeichert**, auch wenn die Skala aktiv ist und das Feld gesperrt erscheint. Schaltet man die Skala später ab, ist die alte Farbe wieder da. Ist **keine** Iconfarbe gesetzt und die Skala aus, zeichnet das Panel das Symbol **weiß**.
+> **Die beiden Farben bleiben gespeichert**, auch wenn ein Gradient-Modus sie ignoriert. Schaltet man die Skala später ab oder wechselt den Modus, sind sie wieder da. Ist **keine** *Farbe Max* gesetzt und die Skala aus, zeichnet das Panel das Symbol **weiß**.
 
-> **Nachkontrolle bei Seiten aus der alten Tabelle:** Dort wurde die statische Iconfarbe nur übernommen, wenn der Haken für die Farbskala ausdrücklich auf „aus" stand. Zeilen, deren Haken nie angefasst wurde, kommen **ohne** Iconfarbe an und das Symbol ist weiß. Die Farbskala selbst gilt nur als übernommen, wenn der Haken gesetzt **und** alle drei Grenzen Zahlen waren. Nach einer [Migration](Migration) also die sechs Flächen einmal durchsehen.
+> **Nachkontrolle bei Seiten aus der alten Tabelle:** Dort wurde die feste Farbe nur übernommen, wenn der Haken für die Farbskala ausdrücklich auf „aus" stand. Zeilen, deren Haken nie angefasst wurde, kommen **ohne** Farbe an und das Symbol ist weiß. Die Farbskala selbst gilt nur als übernommen, wenn der Haken gesetzt **und** alle drei Grenzen Zahlen waren. Nach einer [Migration](Migration) also die sechs Flächen einmal durchsehen.
 
 ## 5. Geschwindigkeit und Flussrichtung
 
@@ -121,13 +126,15 @@ Der Abschnitt **Geschwindigkeitsskala** steuert die Animation — sie läuft ums
 
 Dabei ist das Vorzeichen eine **Richtung auf dem Bildschirm**, kein Fluss zum Haus: Ein positiver Wert bewegt den Punkt im Querformat nach links und im Hochformat nach oben — bei den drei Flächen links also **vom Haus weg**, bei den dreien rechts **zum Haus hin**.
 
-> Die Beschriftung **maximale Leistung** gibt es faktisch zweimal: hier für die Animation, weiter oben als *maximale Leistung für Farbe* für den Farbverlauf. Auseinanderhalten kann man sie nur über die Abschnittsüberschriften *Farbskala* und *Geschwindigkeitsskala*.
+> Im Modus **Nur Icon und Wert** gibt es diesen Abschnitt nicht: keine Linie, kein Punkt, keine Richtung. Die gespeicherten Grenzen bleiben erhalten und gelten wieder, sobald die Fläche auf *Fluss* zurückgestellt wird.
 
 > **Über der maximalen Leistung rechnet der Adapter weiter**, begrenzt den Wert aber auf die **±120**, die die Anzeige versteht. Unter der minimalen Leistung steht der Punkt still statt rückwärts zu laufen. Beide Grenzen gelten für den **Rohwert** des Datenpunkts.
 
 ## 6. Die beiden Hauswerte
 
 Über und unter dem Haussymbol steht je ein Wert, eingerichtet über die Flächen **Haus oben** und **Haus unten**. Beide Dialoge kennen nur **Datenpunkt für Leistung Haus oben** bzw. **Haus unten**, **Nachkommastellen** und **Einheit** — kein Symbol, keinen Namen, keine Farbe, keine Animation.
+
+Die **Einheit** ist hier ein freies Textfeld: `W`, `kWh`, `%`, `€` — was im Datenpunkt steht, wird unverändert angehängt. Einzige Ausnahme ist **Haus unten** mit eingeschalteter [interner Summe](#7-die-interne-summe): dort bleibt die Auswahl W, kW oder MW, weil die Summe nackte Leistungswerte addiert.
 
 Üblich: oben der aktuelle Verbrauch des Hauses, unten die Bilanz oder die Einspeisung.
 
@@ -153,7 +160,7 @@ Die Karte ist fest aufgebaut: Überschrift, Haussymbol mit zwei Werten, sechs Fl
 
 <img alt="Haus mit den beiden Werten" src="../Pictures/pagePower/pagePowerHome.png" width="100%"/>
 
-> **Für den Wert einer Fläche stehen sechs Zeichen zur Verfügung.** Reicht der Platz nicht, rechnet der Adapter selbsttätig auf die nächstgrößere Einheit hoch — oder bei sehr kleinen Werten herunter — und **kürzt notfalls die Nachkommastellen**. Die Einstellung *Nachkommastellen* ist damit ein Wunsch, keine Zusage: Aus `1234.5 W` wird eher `1.2 kW`. Das gilt **nur für die sechs Flächen**, nicht für die Hauswerte (siehe [Abschnitt 6](#6-die-beiden-hauswerte)).
+> **Für den Wert einer Fläche stehen sechs Zeichen zur Verfügung.** Reicht der Platz nicht, rechnet der Adapter selbsttätig auf die nächstgrößere Einheit hoch — oder bei sehr kleinen Werten herunter — und **kürzt notfalls die Nachkommastellen**. Die Einstellung *Nachkommastellen* ist damit ein Wunsch, keine Zusage: Aus `1234.5 W` wird eher `1.2 kW`. Das gilt **nur für die sechs Flächen mit eingeschalteter automatischer Einheit**, nicht für die Hauswerte (siehe [Abschnitt 6](#6-die-beiden-hauswerte)) und nicht für Flächen, bei denen *Einheit automatisch anpassen* aus ist — dort kommt der Wert so an, wie er formatiert wurde, und läuft bei Überlänge über.
 
 > **Auf der Karte ist nichts bedienbar.** Die Energie-Seite hat keine Seitenelemente und keine Popups; anklickbar sind nur die Navigationspfeile des Panels.
 
@@ -169,14 +176,16 @@ Soll eine Seite, die heute noch aus einem Skript kommt, hier verwaltet werden, f
 
 - **Die Einheit beschreibt den Datenpunkt, nicht die Anzeige.** **kW** bei einem Watt-Datenpunkt liefert Werte um den Faktor 1000 zu hoch. Die Stufe der Anzeige wählt der Adapter selbst.
 - **`common.unit` am Datenpunkt wird im Betrieb ignoriert.** Es zählt allein die Auswahl im Dialog; die Einheit des Objekts floss nur einmalig bei der [Migration](Migration) ein.
-- **Der Farbverlauf ist Rot–Gelb–Grün und nicht einstellbar.** Grün sitzt auf der *besten Leistung*, Rot auf **beiden** Rändern. Wer nur einen Anstieg von Rot nach Grün will, setzt die *beste Leistung* auf das Maximum (Beispiel 2).
-- **Beste und maximale Leistung auf demselben Wert sind erlaubt, aber heikel.** Trifft der Messwert diesen Wert genau, rechnet der Adapter mit einer Division durch null und die Farbe ist für diesen Takt unbestimmt. Ein kleiner Abstand zwischen den beiden Feldern vermeidet das.
+- **Tri- und Quad-Gradient ignorieren die eigenen Farben.** Grün sitzt auf dem *besten Wert*, Rot auf **beiden** Rändern. Wer eigene Farben will, nimmt *Gemischt*, *Farbton* oder *CIE*; wer nur einen Anstieg von Rot nach Grün will, setzt den *besten Wert* auf das Maximum (Beispiel 2).
+- **Bester Wert und Max-Wert dürfen gleich sein.** Trifft der Messwert genau diesen Wert, nimmt der Adapter die Farbe des Bestpunkts (*Farbe Best*, sonst *Farbe Max*).
 - **Alle Grenzen für Farbe und Geschwindigkeit gelten für den Rohwert** des Datenpunkts, nicht für die Einheit, die das Panel zeigt.
 - **Zwei positive Grenzen sind eine Totzone.** Steht die *minimale Leistung* über 0, steht der Punkt bei jedem Betrag darunter still — gewollt für Flüsse, die nur ab einer Mindestleistung angezeigt werden sollen.
-- **Ohne Iconfarbe und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken *Farbe vom Wert abhängig* dort nie angefasst wurde.
+- **Ohne *Farbe Max* und ohne Farbskala ist das Symbol weiß.** Bei Seiten aus der alten Tabelle ist das der Normalfall, wenn der Haken für die Farbskala dort nie angefasst wurde.
 - **Ein Messwert außerhalb der Farbskala dehnt sie**, statt am Rand stehen zu bleiben — die Farben verschieben sich dann für alle anderen Werte mit.
-- **„maximale Leistung" steht zweimal im Dialog** — einmal für die Farbe, einmal für die Geschwindigkeit. Nur die Abschnittsüberschrift unterscheidet sie.
+- **Eine Energie- oder Prozent-Fläche im Modus *Fluss* läuft mit Vollgas.** Die Geschwindigkeitsskala rechnet mit dem Rohwert; 5836 kWh liegen über jeder sinnvollen *maximalen Leistung*, der Punkt läuft also dauerhaft mit 100 %. Solche Flächen gehören auf *Nur Icon und Wert*.
+- **Die automatische Einheit versteht nur Leistung.** Sie liest das erste Zeichen der Einheit als SI-Vorsatz — jede Einheit, die mit f, p, n, µ, m, k, M, G, T oder P beginnt, wird umgerechnet und verstümmelt (`Pa`, `min`, `m³`). Für alles außer W/kW/MW den Haken *Einheit automatisch anpassen* ausschalten.
 - **Die Hauswerte kürzen nicht und rechnen nicht um.** Ein zu langer Wert läuft dort über, und eine falsche Einheit fällt nicht auf, weil niemand sie prüft.
+- **Die Einheit der Hauswerte darf kein Leerzeichen enthalten.** Panel und Web-Panel trennen Zahl und Einheit am Leerzeichen — aus `kW h` würde am Panel `kW`. Der Dialog entfernt Leerzeichen deshalb beim Tippen. Auf dem Hochkant-Panel (us-p) ist das Einheitenfeld nur 35 Pixel breit; `kWh` bricht dort auf zwei Zeilen um.
 - **Haken für die interne Summe ohne Auswahl summiert alle sechs Flächen.**
 - **Die interne Summe addiert nackte Zahlen** — gemischte Einheiten und *Flussrichtung umkehren* bleiben dabei unberücksichtigt.
 - **Ohne Datenpunkt bleibt eine Fläche am Panel leer**, ohne Hinweis im Admin.

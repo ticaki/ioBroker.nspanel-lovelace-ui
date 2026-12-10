@@ -40,6 +40,7 @@ Each panel carries a set of fields under
 | `text` / `colorText` | string / json | empty / white | Message text and its colour. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | empty / white | Label and colour of the three buttons. |
 | `icon` / `iconColor` | string / json | empty | Icon to the left of the text; with `largeIcon` the big icon. |
+| `iconBlinkColor` | json | empty | Second icon colour: the icon alternates between `iconColor` and this colour every second. Empty = no blinking. From TFT 6.4.0 and on the web panel, older TFTs ignore it. |
 | `largeIcon` | boolean | false | Show the message with a big icon, see [Big icon](#6-big-icon-from-tft-620). |
 | `buttonLeftIcon` / `buttonRightIcon` | string | empty | Only with `largeIcon`: icon on the left/right button. Left is "No / Next", right is "Yes / OK" – so the tick goes on the right. |
 | `textSize` | number 0–5, 8 | 3 | Font, and with it how many lines fit, see [Fonts (textSize)](#7-fonts-textsize). `6`/`7` count as `3`. |
@@ -93,6 +94,7 @@ type PagePopupDataDetails = {
     textSize?: string | number;  // 0–5, 8; missing → small font (24 px), not 3
     icon?: string;
     iconColor?: { r: number; g: number; b: number } | string;
+    iconBlinkColor?: { r: number; g: number; b: number } | string; // the icon blinks (from TFT 6.4.0)
     largeIcon?: boolean;         // true → big icon (from TFT 6.2.0)
     buttonLeftIcon?: string;     // only with largeIcon: name of the icon
     buttonRightIcon?: string;    // only with largeIcon: name of the icon
@@ -229,6 +231,7 @@ classic way.
 |---|---|
 | **`largeIcon`** | `true` switches on the look with the big icon. |
 | **`icon`** / **`iconColor`** | The big icon and its colour (default white). The panel only has the icons of the list below; so does a web panel, any other icon only with the instance option **Web panel: allow extensions over the hardware panel** (see [web panel](WebPanel#1-switching-on-and-address)); the option stays greyed out as long as **Enable web panels** is off, and it also applies to the **browser clone** of a hardware panel – that one then shows every icon although the panel itself only has the list below. Without a valid icon the info icon `information-outline` appears. |
+| **`iconBlinkColor`** | Second colour: the icon alternates between `iconColor` and this colour every second (from TFT 6.4.0, web panel). Without it the icon stays steady. |
 | **`text`** / **`colorText`** | The text line. Text that is too long is cut with `...`, it does not page. After the line break a limit of **199 bytes** applies on top – UTF-8 bytes are counted, not characters, so an umlaut counts twice. Anything beyond that the adapter cuts off silently (no log entry). `headline` is not shown here. The classic popup of section 4 does **not** have this limit. |
 | **`textSize`** | `3` (default) = 48 px and `2` (also `1`) = 32 px, **one** line each; `0` = 24 px in **two** lines. `4`, `5` and `8` count as `3`. The upright us-p shows more lines. |
 | **`buttonLeftIcon`** / **`colorButtonLeft`** | Left button: icon and background colour. Acts like the left button of section 4 – **"No / Next"**: feedback in `.buttonLeft`, an `acknowledge` message is **not** acknowledged. Fitting: `close-thick` or `alarm-snooze`. |
@@ -260,6 +263,20 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
     colorButtonLeft: '#304850',
     buttonRightIcon: 'check-bold',      // right: acknowledge
     colorButtonRight: '#208020',
+    type: 'acknowledge',
+});
+```
+
+Blinking icon – red and white, changing every second:
+
+```javascript
+sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+    id: 'smoke',
+    text: 'Smoke alarm kitchen',
+    largeIcon: true,
+    icon: 'smoke-detector-alert',
+    iconColor: '#ff0000',
+    iconBlinkColor: '#ffffff',
     type: 'acknowledge',
 });
 ```

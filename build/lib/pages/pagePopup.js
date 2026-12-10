@@ -188,6 +188,9 @@ ${message.text}`;
     }
     message.icon = import_icon_mapping.Icons.GetIcon(details.icon || "");
     message.iconColor = convertToDec(details.iconColor, import_Color.Color.White);
+    if (details.iconBlinkColor) {
+      message.iconBlinkColor = String(import_Color.Color.rgb_dec565(details.iconBlinkColor));
+    }
     this.sendToPanel(this.getMessage(message), false);
   }
   /**
@@ -251,7 +254,7 @@ ${message.text}`;
   }
   getMessage(message) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
-    return (0, import_tools.getPayloadRemoveTilde)(
+    const fields = [
       "entityUpdateDetail",
       this.id,
       (_a = message.headline) != null ? _a : "",
@@ -268,7 +271,11 @@ ${message.text}`;
       (_l = message.fontSet) != null ? _l : "0",
       (_m = message.icon) != null ? _m : "",
       (_n = message.iconColor) != null ? _n : ""
-    );
+    ];
+    if (message.iconBlinkColor) {
+      fields.push(message.iconBlinkColor);
+    }
+    return (0, import_tools.getPayloadRemoveTilde)(...fields);
   }
   getMessage2(message) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;

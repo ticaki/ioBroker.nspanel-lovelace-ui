@@ -41,6 +41,7 @@ Meldung ab.
 | `text` / `colorText` | string / json | leer / weiß | Meldungstext und seine Farbe. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | leer / weiß | Beschriftung und Farbe der drei Knöpfe. |
 | `icon` / `iconColor` | string / json | leer | Symbol links neben dem Text; mit `largeIcon` das große Symbol. |
+| `iconBlinkColor` | json | leer | Zweite Symbolfarbe: Das Symbol wechselt jede Sekunde zwischen `iconColor` und dieser Farbe. Leer = kein Blinken. Ab TFT 6.4.0 und im Web-Panel, ältere TFT ignorieren es. |
 | `largeIcon` | boolean | false | Meldung mit großem Symbol zeigen, siehe [Großes Symbol](#6-großes-symbol-ab-tft-620). |
 | `buttonLeftIcon` / `buttonRightIcon` | string | leer | Nur mit `largeIcon`: Symbol auf dem linken/rechten Knopf. Links ist „Nein / Weiter“, rechts „Ja / OK“ – den Haken also rechts. |
 | `textSize` | number 0–5, 8 | 3 | Schrift und damit, wie viele Zeilen passen, siehe [Schriften (textSize)](#7-schriften-textsize). `6`/`7` gelten als `3`. |
@@ -94,6 +95,7 @@ type PagePopupDataDetails = {
     textSize?: string | number;  // 0–5, 8; fehlt → kleine Schrift (24 px), nicht 3
     icon?: string;
     iconColor?: { r: number; g: number; b: number } | string;
+    iconBlinkColor?: { r: number; g: number; b: number } | string; // Symbol blinkt (ab TFT 6.4.0)
     largeIcon?: boolean;         // true → großes Symbol (ab TFT 6.2.0)
     buttonLeftIcon?: string;     // nur mit largeIcon: Name des Symbols
     buttonRightIcon?: string;    // nur mit largeIcon: Name des Symbols
@@ -231,6 +233,7 @@ dieselbe Meldung klassisch.
 |---|---|
 | **`largeIcon`** | `true` schaltet die Darstellung mit großem Symbol ein. |
 | **`icon`** / **`iconColor`** | Das große Symbol und seine Farbe (Vorgabe weiß). Das Panel hat nur die Symbole der Liste unten; ein Web-Panel ebenso, jedes andere Symbol nur mit der Instanz-Option **Web-Panel: Erweiterungen gegenüber dem Hardware-Panel erlauben** (siehe [Web-Panel](WebPanel#1-einschalten-und-adresse)); die Option bleibt ausgegraut, solange **Web-Panels aktivieren** aus ist, und sie gilt auch für den **Browser-Klon** eines Hardware-Panels – der zeigt dann jedes Symbol, obwohl das Panel selbst nur die Liste unten kann. Ohne gültiges Symbol erscheint das Info-Symbol `information-outline`. |
+| **`iconBlinkColor`** | Zweite Farbe: Das Symbol wechselt jede Sekunde zwischen `iconColor` und dieser Farbe (ab TFT 6.4.0, Web-Panel). Ohne bleibt es fest. |
 | **`text`** / **`colorText`** | Die Textzeile. Zu langer Text wird mit `...` gekürzt, er blättert nicht. Nach dem Umbruch gilt zusätzlich eine Grenze von **199 Byte** – gezählt werden UTF-8-Bytes, nicht Zeichen, ein Umlaut zählt also doppelt. Was darüber steht, schneidet der Adapter stillschweigend ab (kein Hinweis im Log). `headline` erscheint hier nicht. Das klassische Popup aus Abschnitt 4 hat diese Grenze **nicht**. |
 | **`textSize`** | `3` (Vorgabe) = 48 px und `2` (auch `1`) = 32 px, je **eine** Zeile; `0` = 24 px in **zwei** Zeilen. `4`, `5` und `8` gelten als `3`. Das hochkant gebaute us-p zeigt mehr Zeilen. |
 | **`buttonLeftIcon`** / **`colorButtonLeft`** | Linker Knopf: Symbol und Hintergrundfarbe. Wirkt wie der linke Knopf aus Abschnitt 4 – **„Nein / Weiter“**: Rückmeldung in `.buttonLeft`, eine `acknowledge`-Meldung wird **nicht** quittiert. Passend: `close-thick` oder `alarm-snooze`. |
@@ -262,6 +265,20 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
     colorButtonLeft: '#304850',
     buttonRightIcon: 'check-bold',      // rechts: quittieren
     colorButtonRight: '#208020',
+    type: 'acknowledge',
+});
+```
+
+Blinkendes Symbol – rot und weiß im Sekundenwechsel:
+
+```javascript
+sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+    id: 'rauchmelder',
+    text: 'Rauchalarm Küche',
+    largeIcon: true,
+    icon: 'smoke-detector-alert',
+    iconColor: '#ff0000',
+    iconBlinkColor: '#ffffff',
     type: 'acknowledge',
 });
 ```

@@ -238,7 +238,7 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'waschmaschine', prio
 | `type` | Nur mit `id`. `acknowledge`: Antippen entfernt die Meldung aus der Warteschlange und nimmt den Tipp wie eine quittierbare Meldung der Liste. `information` (Standard): Antippen wirkt wie bei einer Meldung ohne Quittieren. |
 | `global` | Nur mit `id` und `acknowledge`: Quittieren auf einem Panel entfernt die Meldung auf allen Panels. Standard: ja, wenn die Meldung an mehrere Panels ging. |
 
-Felder nur für das Popup (Tasten, `largeIcon`, `iconColor`, `textSize`, `alwaysOn`) werden ohne Fehler übergangen.
+Felder nur für das Popup (Tasten, `largeIcon`, `iconColor`, `iconBlinkColor`, `textSize`, `alwaysOn`) werden ohne Fehler übergangen.
 
 **Mit `id` – die Warteschlange:**
 

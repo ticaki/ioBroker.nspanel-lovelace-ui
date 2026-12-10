@@ -354,6 +354,8 @@ export type PagePopupDataDetails = {
     /** MDI name: small icon in front of the headline, with largeIcon the big icon of popupNotify3 */
     icon?: AllIcons;
     iconColor?: RGB;
+    /** second icon colour: the icon alternates between iconColor and this colour every second (TFT 6.4.0+, web panels) */
+    iconBlinkColor?: RGB;
     /** true: show the entry with the big icon (popupNotify3, TFT 6.2.0+ and web panels), otherwise classic */
     largeIcon?: boolean;
     /** popupNotify3: MDI name of the icon on the left button (button1), empty = button hidden */
@@ -725,6 +727,10 @@ export type PageGridPowerConfigElement =
           speed?: NSPanel.ScaledNumberType;
           text?: NSPanel.TextEntryType;
           targetUnit?: string;
+          /** the tile shows icon and value alone: no speed, no name, never part of the internal sum */
+          valueOnly?: boolean;
+          /** automatic unit step of the value; false = raw value with the configured decimals and unit */
+          autoUnit?: boolean;
       }
     | undefined;
 
@@ -936,6 +942,8 @@ export type PageNotifyMessage = {
     fontSet: string;
     icon: string;
     iconColor: string;
+    /** second icon colour (field 16), only sent when set */
+    iconBlinkColor: string;
     placeholder: string;
 };
 /*+ getState(popupNotifyInternalName).val + '~'

@@ -188,6 +188,8 @@ class Panel extends import_library.BaseClass {
   /** relay states from stat/POWER1/2 - null until Tasmota reported them */
   relay = { power1: null, power2: null };
   persistentPageItems = {};
+  /** mirror of `panels.<name>.info.standby`; undefined until the display reported standby once (an older TFT never does) */
+  _standby;
   info = {
     internal: {
       scriptName: "missing",
@@ -665,6 +667,7 @@ class Panel extends import_library.BaseClass {
       definition.genericStateObjects.panel.panels.cmd.isBuzzerAllowed
     );
     this.isBuzzerAllowed = !!((_b = (_a = this.library.readdb(`panels.${this.name}.cmd.isBuzzerAllowed`)) == null ? void 0 : _a.val) != null ? _b : true);
+    await this.restoreStandby();
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver`,
       void 0,
@@ -1034,6 +1037,9 @@ class Panel extends import_library.BaseClass {
       }
       targetPage.sleep = targetSleep;
       this._activePage = targetPage;
+      if (targetPage !== this.screenSaver) {
+        await this.setStandby(false);
+      }
       return;
     }
     if (targetPage && targetPage !== this._activePage) {
@@ -1044,6 +1050,9 @@ class Panel extends import_library.BaseClass {
       }
       targetPage.sleep = targetSleep;
       this._activePage = targetPage;
+      if (targetPage !== this.screenSaver) {
+        await this.setStandby(false);
+      }
       return;
     }
     if (targetSleep !== this._activePage.sleep) {
@@ -1051,6 +1060,8 @@ class Panel extends import_library.BaseClass {
       if (!targetSleep) {
         this._activePage.sendType(true);
         await this._activePage.setVisibility(true);
+      } else if (this._activePage === this.screenSaver) {
+        await this.setStandby(false);
       }
       return;
     }
@@ -1212,6 +1223,37 @@ class Panel extends import_library.BaseClass {
       await this.library.cleanUpTree([], [`panels.${this.name}.cmd.buttons`], 4);
     }
   }
+  /**
+   * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.4.0
+   * and the web panel) until the display is woken by a touch, shows another page, restarts or goes offline. An older
+   * TFT never sends the message - the state stays false. A clone shares the hardware panel, info.* belongs to that.
+   *
+   * @param standby true when the screensaver reached its standby brightness
+   */
+  async setStandby(standby) {
+    var _a;
+    if (standby === ((_a = this._standby) != null ? _a : false)) {
+      return;
+    }
+    this._standby = standby;
+    if (this.isClone) {
+      return;
+    }
+    await this.library.writedp(
+      `panels.${this.name}.info.standby`,
+      standby,
+      definition.genericStateObjects.panel.panels.info.standby
+    );
+  }
+  /**
+   * At the start of the panel: `info.standby` may still be true from the last run of the adapter. The mirror takes
+   * that value, so the reset writes false - the display reports its standby again with the next load of a screensaver.
+   */
+  async restoreStandby() {
+    const state = this.library.readdb(`panels.${this.name}.info.standby`);
+    this._standby = (state == null ? void 0 : state.val) === true ? true : void 0;
+    await this.setStandby(false);
+  }
   get isOnline() {
     return this._isOnline;
   }
@@ -1247,6 +1289,7 @@ class Panel extends import_library.BaseClass {
           this.log.warn("is offline!");
         }
         void this.setStatus("offline");
+        void this.setStandby(false);
         this._isOnline = s;
       }
     }
@@ -1439,7 +1482,7 @@ class Panel extends import_library.BaseClass {
     this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
   }
   async onStateChange(id, state) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     if (state.ack) {
       return;
     }
@@ -1774,8 +1817,12 @@ class Panel extends import_library.BaseClass {
             iconColor: (0, import_tools.getRGBFromValue)(
               ((_u = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)) == null ? void 0 : _u.val) || "#FFFFFF"
             ),
-            alwaysOn: !!((_w = (_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _v.val) != null ? _w : true),
-            buzzer: !!((_y = (_x = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _x.val) != null ? _y : false)
+            // no default: empty = no blinking
+            iconBlinkColor: (0, import_tools.getRGBFromValue)(
+              (_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)) == null ? void 0 : _v.val
+            ),
+            alwaysOn: !!((_x = (_w = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _w.val) != null ? _x : true),
+            buzzer: !!((_z = (_y = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _y.val) != null ? _z : false)
           };
           let panels = [this];
           if (global) {
@@ -2426,6 +2473,7 @@ class Panel extends import_library.BaseClass {
     switch (event.method) {
       case "startup": {
         this.panelSend.displayAck = false;
+        await this.setStandby(false);
         if (!this.initDone) {
           this.pendingStartup = event;
           return;
@@ -2435,6 +2483,10 @@ class Panel extends import_library.BaseClass {
       }
       case "sleepReached": {
         await this.showScreensaverNow();
+        break;
+      }
+      case "standby": {
+        await this.setStandby(event.action === "1");
         break;
       }
       case "pageOpenDetail": {
@@ -2451,6 +2503,7 @@ class Panel extends import_library.BaseClass {
       case "buttonPress3":
       case "buttonPress2": {
         if (event.id == "screensaver") {
+          await this.setStandby(false);
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
           if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {

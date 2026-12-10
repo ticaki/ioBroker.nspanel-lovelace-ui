@@ -182,6 +182,7 @@ export namespace NSPanel {
     type EventMethod =
         | 'startup'
         | 'sleepReached'
+        | 'standby'
         | 'pageOpenDetail'
         | 'buttonPress2'
         | 'renderCurrentPage'

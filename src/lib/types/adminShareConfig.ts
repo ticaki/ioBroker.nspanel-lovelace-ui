@@ -2193,6 +2193,31 @@ export type PowerSlotConfig = {
     maxSpeedScale?: number;
     /** Reverse the speed/flow direction (negate=true at runtime) */
     reverse?: boolean;
+    /** Icon while the value is negative (flow away from the house); empty = `icon` */
+    falseIcon?: string;
+    /**
+     * Color while the value is negative - and, with a color scale in the modes mixed / hue / cie, the color of its
+     * lower end. `iconColor` is the color of a positive value and of the upper end.
+     */
+    falseColor?: string;
+    /**
+     * Color scale with every option of a page item (mode, log10, best color). Takes precedence over
+     * `useColorScale` / `minColorScale` / `maxColorScale` / `bestColorScale` - those stay for pages saved before
+     * and for the migration of the table "Page Power"; the editor mirrors val_min / val_max / val_best into them.
+     */
+    scale?: IconColorElement;
+    /**
+     * What the tile shows. `flow` (missing = flow, so pages saved before keep their look): icon, name, value and
+     * the flow line with its animated dot. `value`: icon and value alone - no line, no dot, no name - for a number
+     * that is no power, e.g. the daily energy or the state of charge of a battery.
+     */
+    view?: 'flow' | 'value';
+    /**
+     * Automatic unit step of the value (W -> kW -> MW, six characters at most). Missing = true. `false` prints the
+     * raw value with `valueDecimal` decimals and `valueUnit` as a free text - needed for every unit that is no power:
+     * the automatic step reads the first character of the unit as an SI prefix (kWh works, Pa / min / m³ do not).
+     */
+    autoUnit?: boolean;
 };
 
 /** Configuration for the home-top value (the one drawn above the central 'home' icon) */
@@ -2264,6 +2289,11 @@ export function emptyPowerSlot(): PowerSlotConfig {
         bestColorScale: 0,
         minSpeedScale: 0,
         maxSpeedScale: 10_000,
+        reverse: false,
+        falseIcon: '',
+        falseColor: '',
+        view: 'flow',
+        autoUnit: true,
     };
 }
 

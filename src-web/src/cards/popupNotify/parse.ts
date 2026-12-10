@@ -1,6 +1,7 @@
 import type { ParseContext } from '../CardContract';
 import { field, toNumber } from '../../protocol/split';
 import type { PanelModel } from '../../protocol/types';
+import { optionalColor } from './iconBlink';
 
 /** One of the three buttons at the bottom of the popup: hidden when `text` is empty */
 export interface NotifyButton {
@@ -12,7 +13,7 @@ export interface NotifyButton {
 /**
  * Model of `popupNotify` / `popupNotify2`. Filled by
  * `entityUpdateDetail~id~heading~hColor~b1~b1Color~b2~b2Color~b3~b3Color~text~textColor~timeout~font~icon~iconColor`
- * (`PagePopup.getMessage` in the adapter).
+ * `[~iconBlinkColor]` (`PagePopup.getMessage` in the adapter).
  */
 export interface PopupNotifyModel {
     /** internal name, sent back as id of `notifyAction` */
@@ -34,6 +35,8 @@ export interface PopupNotifyModel {
     icon: string;
     /** RGB565 */
     iconColor: number;
+    /** RGB565, second icon colour (field 16, TFT 6.4.0): the icon blinks, undefined = steady */
+    iconBlinkColor: number | undefined;
     /** counts `entityUpdateDetail` payloads - a new one restarts the timeout */
     updates: number;
     /** counts `exitPopup` commands - the component answers with `bExit` */
@@ -99,6 +102,7 @@ export function initial(): PopupNotifyModel {
         font: 0,
         icon: '',
         iconColor: 65535,
+        iconBlinkColor: undefined,
         updates: 0,
         exitRequests: 0,
     };
@@ -131,6 +135,7 @@ export function parseEntityUpdateDetail(args: string[], prev: PopupNotifyModel, 
         font: toNumber(args[12], 0),
         icon: field(args, 13),
         iconColor: toNumber(args[14], 65535),
+        iconBlinkColor: optionalColor(args[15]),
         updates: prev.updates + 1,
         exitRequests: prev.exitRequests,
     };

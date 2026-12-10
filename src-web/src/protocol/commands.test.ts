@@ -8,6 +8,7 @@ import {
     parseCommand,
     renderCurrentPageEvent,
     sleepReachedEvent,
+    standbyEvent,
     startupEvent,
 } from './commands';
 
@@ -31,6 +32,7 @@ describe('event builders', () => {
         expect(startupEvent(55, 'eu', '5.1.1')).toBe('event,startup,55,eu,5.1.1');
         expect(renderCurrentPageEvent('cardGrid')).toBe('event,renderCurrentPage,cardGrid');
         expect(sleepReachedEvent('cardGrid')).toBe('event,sleepReached,cardGrid');
+        expect(standbyEvent('screensaver5', 15)).toBe('event,standby,screensaver5,1,15');
         expect(pageOpenDetailEvent('popupLight', 'light.x')).toBe('event,pageOpenDetail,popupLight,light.x');
         expect(hardwareButtonEvent(2)).toBe('event,button2');
     });

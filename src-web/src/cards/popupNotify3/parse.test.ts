@@ -21,6 +21,16 @@ describe('popupNotify3 parse', () => {
         ]);
         expect(m.timeout).toBe(20);
         expect(m.updates).toBe(1);
+        expect(m.iconBlinkColor).toBeUndefined();
+    });
+
+    it('field 12: second icon colour (blinking), empty = steady', () => {
+        const args = PAYLOAD.split('~').slice(1);
+        const m = parseEntityUpdateDetail([...args, '65535'], initial(), ctx);
+        expect(m.iconBlinkColor).toBe(65535);
+        expect(m.iconColor).toBe(64512);
+        expect(parseEntityUpdateDetail([...args, ''], m, ctx).iconBlinkColor).toBeUndefined();
+        expect(parseEntityUpdateDetail(args, m, ctx).iconBlinkColor).toBeUndefined();
     });
 
     it('empty font = 3, empty button icons, CR LF lines', () => {

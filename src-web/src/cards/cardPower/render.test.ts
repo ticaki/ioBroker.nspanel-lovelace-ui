@@ -66,6 +66,37 @@ describe('cardPower flow direction like the HMI', () => {
         });
     }
 
+    it('draws a value tile without line, dot and name, the value on the line of the icon', () => {
+        // tile 1 (leftMiddle) is a value tile: mask 2
+        const navigation = Array.from({ length: 12 }, () => '');
+        const home = ['text', 'home', 'B', '65535', '', '1 kW', '', 'text', 'home', '', '', '', '', ''];
+        const items = Array.from({ length: 6 }, (_, i) => [
+            'text',
+            `item${i}`,
+            'A',
+            '65535',
+            `Name${i}`,
+            `${i} kWh`,
+            '50',
+        ]);
+        const m = parseEntityUpd(['Power', ...navigation, ...home, ...items.flat(), '2'], initial(), ctx);
+        for (const panel of ['eu', 'us-p'] as const) {
+            const html = render(m, panel);
+            expect(html).not.toContain('data-flow="leftMiddle"');
+            expect(html).not.toContain('data-slot-name="leftMiddle"');
+            expect(html).toContain('data-slot-value="leftMiddle" data-value-tile=""');
+            expect(html).toContain('data-flow="leftTop"');
+            if (panel === 'eu') {
+                // the portrait layout shows no names at all (us-p HMI)
+                expect(html).toContain('data-slot-name="leftTop"');
+            }
+            const area = powerLayout(panel).slots[1].valueTile;
+            expect(html).toContain(
+                `left:${area.left}px;top:${area.top}px;width:${area.width}px;height:${area.height}px`,
+            );
+        }
+    });
+
     it('draws no dot for speed 0', () => {
         const html = render(model(0), 'eu');
         expect(html).toContain('data-flow="leftTop"');

@@ -268,6 +268,8 @@ export class Panel extends BaseClass {
     relay: { power1: boolean | null; power2: boolean | null } = { power1: null, power2: null };
     public persistentPageItems: Record<string, PageItem> = {};
 
+    /** mirror of `panels.<name>.info.standby`; undefined until the display reported standby once (an older TFT never does) */
+    private _standby?: boolean;
     info: Types.PanelInfo = {
         internal: {
             scriptName: 'missing',
@@ -807,6 +809,7 @@ export class Panel extends BaseClass {
             definition.genericStateObjects.panel.panels.cmd.isBuzzerAllowed,
         );
         this.isBuzzerAllowed = !!(this.library.readdb(`panels.${this.name}.cmd.isBuzzerAllowed`)?.val ?? true);
+        await this.restoreStandby();
 
         await this.library.writedp(
             `panels.${this.name}.cmd.screenSaver`,
@@ -1244,6 +1247,9 @@ export class Panel extends BaseClass {
             }
             targetPage.sleep = targetSleep;
             this._activePage = targetPage;
+            if (targetPage !== this.screenSaver) {
+                await this.setStandby(false);
+            }
             return;
         }
 
@@ -1255,6 +1261,9 @@ export class Panel extends BaseClass {
             }
             targetPage.sleep = targetSleep;
             this._activePage = targetPage;
+            if (targetPage !== this.screenSaver) {
+                await this.setStandby(false);
+            }
             return;
         }
 
@@ -1263,6 +1272,9 @@ export class Panel extends BaseClass {
             if (!targetSleep) {
                 this._activePage.sendType(true);
                 await this._activePage.setVisibility(true);
+            } else if (this._activePage === this.screenSaver) {
+                // a popup on top of the screensaver (the popup of an indicator): the display is bright
+                await this.setStandby(false);
             }
 
             return;
@@ -1441,6 +1453,38 @@ export class Panel extends BaseClass {
         }
     }
 
+    /**
+     * `info.standby`: true from the standby message of a screensaver (`event,standby,<page>,1,<brightness>`, TFT 6.4.0
+     * and the web panel) until the display is woken by a touch, shows another page, restarts or goes offline. An older
+     * TFT never sends the message - the state stays false. A clone shares the hardware panel, info.* belongs to that.
+     *
+     * @param standby true when the screensaver reached its standby brightness
+     */
+    private async setStandby(standby: boolean): Promise<void> {
+        if (standby === (this._standby ?? false)) {
+            return;
+        }
+        this._standby = standby;
+        if (this.isClone) {
+            return;
+        }
+        await this.library.writedp(
+            `panels.${this.name}.info.standby`,
+            standby,
+            definition.genericStateObjects.panel.panels.info.standby,
+        );
+    }
+
+    /**
+     * At the start of the panel: `info.standby` may still be true from the last run of the adapter. The mirror takes
+     * that value, so the reset writes false - the display reports its standby again with the next load of a screensaver.
+     */
+    private async restoreStandby(): Promise<void> {
+        const state = this.library.readdb(`panels.${this.name}.info.standby`);
+        this._standby = state?.val === true ? true : undefined;
+        await this.setStandby(false);
+    }
+
     get isOnline(): boolean {
         return this._isOnline;
     }
@@ -1478,6 +1522,7 @@ export class Panel extends BaseClass {
                     this.log.warn('is offline!');
                 }
                 void this.setStatus('offline');
+                void this.setStandby(false);
                 this._isOnline = s;
             }
         }
@@ -2088,6 +2133,10 @@ export class Panel extends BaseClass {
                             undefined,
                         iconColor: getRGBFromValue(
                             this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)?.val || '#FFFFFF',
+                        ),
+                        // no default: empty = no blinking
+                        iconBlinkColor: getRGBFromValue(
+                            this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)?.val,
                         ),
                         alwaysOn: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)?.val ?? true),
                         buzzer: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)?.val ?? false),
@@ -2807,6 +2856,7 @@ export class Panel extends BaseClass {
             case 'startup': {
                 // a restarted display may run another TFT - it shows the ack mode again with its first renderCurrentPage
                 this.panelSend.displayAck = false;
+                await this.setStandby(false);
                 if (!this.initDone) {
                     // the panel is still being created: remember only the latest, markInitDone handles it
                     this.pendingStartup = event;
@@ -2817,6 +2867,11 @@ export class Panel extends BaseClass {
             }
             case 'sleepReached': {
                 await this.showScreensaverNow();
+                break;
+            }
+            case 'standby': {
+                // a screensaver reached its standby brightness (TFT 6.4.0, web panel): `event,standby,<page>,1,<brightness>`
+                await this.setStandby(event.action === '1');
                 break;
             }
             case 'pageOpenDetail': {
@@ -2833,6 +2888,8 @@ export class Panel extends BaseClass {
             case 'buttonPress3':
             case 'buttonPress2': {
                 if (event.id == 'screensaver') {
+                    // every touch of the screensaver wakes the display
+                    await this.setStandby(false);
                     await this.onScreensaverTouch(event);
                 } else if (event.action === 'bExit') {
                     if (event.id !== 'popupNotify' && event.id !== POPUP_NOTIFY3) {

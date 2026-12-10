@@ -16,6 +16,31 @@ import type * as pages from '../types/pages';
 import type { IncomingEvent, nsPanelState } from '../types/types';
 import type { ConfigManager } from '../classes/config-manager';
 import type * as ShareConfig from '../types/adminShareConfig';
+import { isIconColorScaleElement } from '../types/adminShareConfig';
+
+/**
+ * From this TFT on cardPower reads the bit mask of the value tiles, field 70 of entityUpd
+ * (HMI/tools/power_value_tiles.py): such a tile hides its flow line, its dot and its name and shows the value on
+ * the line of the icon. Older TFTs ignore the field, the adapter does not send it to them.
+ */
+export const POWER_VALUE_TILE_MASK_MIN_VERSION = '6.4.0';
+
+/**
+ * Bit mask of the value tiles for field 70 of entityUpd: bit N = tile N in the order of the payload
+ * (leftTop 1, leftMiddle 2, leftBottom 4, rightTop 8, rightMiddle 16, rightBottom 32).
+ *
+ * @param valueOnly per tile: shows icon and value only
+ * @returns the mask, 0 = every tile a flow tile
+ */
+export function powerValueTileMask(valueOnly: readonly boolean[]): number {
+    let mask = 0;
+    for (let i = 0; i < valueOnly.length; i++) {
+        if (valueOnly[i]) {
+            mask += 2 ** i;
+        }
+    }
+    return mask;
+}
 
 const PagePowerMessageDefault: pages.PagePowerMessage = {
     event: 'entityUpd',
@@ -271,6 +296,7 @@ export class PagePower extends Page {
         }
         await super.update();
         const message: Partial<pages.PagePowerMessage> = {};
+        let valueMask = 0;
         const config = this.adapter.config.pagePowerdata[this.index];
         if (this.items && config != null) {
             const items = this.items;
@@ -293,16 +319,61 @@ export class PagePower extends Page {
             message.rightTop = (await this.getElementUpdate(data.rightTop, 3)) as pages.PagePowerMessageItem;
             message.rightMiddle = (await this.getElementUpdate(data.rightMiddle, 4)) as pages.PagePowerMessageItem;
             message.rightBottom = (await this.getElementUpdate(data.rightBottom, 5)) as pages.PagePowerMessageItem;
+            if (this.sendsValueTileMask()) {
+                const slots = [
+                    data.leftTop,
+                    data.leftMiddle,
+                    data.leftBottom,
+                    data.rightTop,
+                    data.rightMiddle,
+                    data.rightBottom,
+                ];
+                valueMask = powerValueTileMask(await Promise.all(slots.map(slot => this.isValueTile(slot))));
+            }
         }
-        this.sendToPanel(this.getMessage(message), false);
+        this.sendToPanel(this.getMessage(message, valueMask), false);
+    }
+
+    /**
+     * Whether the panel reads the bit mask of the value tiles (field 70): the web panel always, a TFT from
+     * {@link POWER_VALUE_TILE_MASK_MIN_VERSION} on.
+     */
+    private sendsValueTileMask(): boolean {
+        return this.basePanel.isVirtual || this.basePanel.meetsVersion(POWER_VALUE_TILE_MASK_MIN_VERSION);
+    }
+
+    /**
+     * Whether a tile shows icon and value only.
+     *
+     * @param item the data items of the tile
+     */
+    private async isValueTile(item: pages.cardPowerDataItems['data']['leftBottom']): Promise<boolean> {
+        return !!(item?.valueOnly && (await item.valueOnly.getBoolean()));
     }
 
     private async getElementSum(item: pages.cardPowerDataItems['data']['leftBottom'], num: number): Promise<number> {
         if (item === undefined) {
             return num;
         }
+        // a tile that shows a value alone never counts: its number is no power (daily energy, state of charge)
+        if (item.valueOnly && (await item.valueOnly.getBoolean())) {
+            return num;
+        }
         const value = await getValueEntryNumber(item.value);
         return value !== null ? value + num : num;
+    }
+
+    /**
+     * What the color of a tile is computed from. With a color scale the number runs along the scale. Without one
+     * the two colors are meant as "positive" and "negative" (docs: switch point 0, color Min empty = color Max) -
+     * a number would make the scale function return color Max for every value but 0, so the sign decides.
+     *
+     * @param value the value of the tile
+     * @param hasScale true when the tile has a color scale
+     * @returns the number for the scale, else the sign as boolean (true = positive or 0)
+     */
+    static colorInput(value: number, hasScale: boolean): number | boolean {
+        return hasScale ? value : value >= 0;
     }
 
     private async getElementUpdate(
@@ -319,34 +390,59 @@ export class PagePower extends Page {
         if (value === null) {
             return undefined;
         }
-
-        if (this.autoUnit[index] === undefined) {
-            const unitEntry = await item.targetUnit?.getNumber();
-            if (unitEntry != null) {
-                this.autoUnit[index] = unitEntry;
-            }
-        }
+        const valueOnly = await this.isValueTile(item);
 
         message.icon = (await getIconEntryValue(item.icon, value >= 0, '')) ?? undefined;
-        message.iconColor = (await getIconEntryColor(item.icon, value, Color.White)) ?? undefined;
+        message.iconColor =
+            (await getIconEntryColor(item.icon, PagePower.colorInput(value, !!item.icon?.scale), Color.White)) ??
+            undefined;
         message.name = (await getEntryTextOnOff(item.text, value >= 0)) ?? undefined;
         message.speed = (await getPowerSpeed(item.speed)) ?? undefined;
-        const {
-            value: newValue,
-            unit,
-            endFactor,
-        } = await getValueAutoUnit(item.value, null, 6, null, this.autoUnit[index]);
-        this.autoUnit[index] = endFactor || 0;
-        message.value = `${newValue}${unit ? ` ${unit}` : ''}`;
-        this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
+        if ((await item.autoUnit?.getBoolean()) ?? true) {
+            if (this.autoUnit[index] === undefined) {
+                const unitEntry = await item.targetUnit?.getNumber();
+                if (unitEntry != null) {
+                    this.autoUnit[index] = unitEntry;
+                }
+            }
+            const {
+                value: newValue,
+                unit,
+                endFactor,
+            } = await getValueAutoUnit(item.value, null, 6, null, this.autoUnit[index]);
+            this.autoUnit[index] = endFactor || 0;
+            message.value = `${newValue}${unit ? ` ${unit}` : ''}`;
+            this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
+        } else {
+            // no automatic step: the raw value with its decimals and the unit as it was typed (kWh, %, m³ ...)
+            message.value = (await getValueEntryString(item.value)) ?? '';
+        }
+        if (valueOnly && this.sendsValueTileMask() && this.portraitValueTile()) {
+            // the value text of a value tile is 80 px wide in portrait: number and unit in two lines (CR LF, the
+            // HMI breaks a text only at CR LF; `isbr` would break inside a word)
+            message.value = message.value.replace(/ (?=[^ ]*$)/, '\r\n');
+        }
 
         return message;
     }
 
-    private getMessage(message: Partial<pages.PagePowerMessage>): string {
+    /** portrait models draw the value of a value tile in the narrow column of the icon (us-p, web-p) */
+    private portraitValueTile(): boolean {
+        const model = this.basePanel.info.nspanel.model;
+        return model === 'us-p' || model === 'web-p';
+    }
+
+    /**
+     * The entityUpd payload; the mask of the value tiles (field 70) is appended only when a bit is set, so the
+     * payload of a page without value tiles stays the one every TFT knows.
+     *
+     * @param message the message
+     * @param valueMask bit mask of the value tiles ({@link powerValueTileMask}), 0 = not appended
+     */
+    private getMessage(message: Partial<pages.PagePowerMessage>, valueMask: number = 0): string {
         let result: pages.PagePowerMessage = PagePowerMessageDefault;
         result = deepAssign(result, message) as pages.PagePowerMessage;
-        return getPayload(
+        const payload = getPayload(
             getPayloadRemoveTilde('entityUpd', this.shortHeadline(result.headline)),
             result.navigation,
             getPayloadRemoveTilde(
@@ -374,6 +470,7 @@ export class PagePower extends Page {
                 this.getMessageItem(result.rightBottom),
             ),
         );
+        return valueMask > 0 ? getPayload(payload, String(valueMask)) : payload;
     }
 
     private getMessageItem(i: pages.PagePowerMessageItem | undefined): string {
@@ -441,18 +538,36 @@ function mapPowerTargetUnit(unit: string | undefined): number | undefined {
 export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined): any {
     const s = slot ?? {};
     const stateId = (s.state || '').trim();
-    const useColorScale = !!s.useColorScale;
-    const iconColor = useColorScale ? '' : s.iconColor || '';
+    // the full scale of the color dialog wins; the three bounds are how pages saved before store their scale
+    const fullScale = isIconColorScaleElement(s.scale) ? s.scale : undefined;
+    const useColorScale = fullScale !== undefined || !!s.useColorScale;
+    // the classic scale draws red-yellow-green and ignores the static color; the full scale needs both colors
+    // as its ends (modes mixed / hue / cie), so they are handed through
+    const iconColor = fullScale ? s.iconColor || '' : useColorScale ? '' : s.iconColor || '';
+    const falseIcon = s.falseIcon || '';
+    const falseColor = s.falseColor || '';
     const unitSuffix = s.valueUnit ? ` ${s.valueUnit}` : '';
+    // a value tile: icon and value alone - no flow (speed), no name, never part of the internal sum
+    const valueOnly = s.view === 'value';
+    const autoUnit = s.autoUnit !== false;
 
     const icon: any = {
         true: {
             value: { type: 'const', constVal: s.icon || '' },
             color: { type: 'const', constVal: iconColor },
         },
-        false: undefined,
+        // icon / color of a negative value (the runtime asks for value >= 0); missing parts fall back to `true`
+        false:
+            falseIcon || falseColor
+                ? {
+                      value: { type: 'const', constVal: falseIcon },
+                      color: { type: 'const', constVal: falseColor },
+                  }
+                : undefined,
     };
-    if (useColorScale) {
+    if (fullScale) {
+        icon.scale = { type: 'const', constVal: { ...fullScale } };
+    } else if (useColorScale) {
         icon.scale = {
             type: 'const',
             constVal: {
@@ -472,23 +587,27 @@ export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined
           }
         : undefined;
 
-    const speed = stateId
-        ? {
-              value: { type: 'triggered', dp: stateId },
-              minScale: { type: 'const', constVal: s.minSpeedScale ?? 0 },
-              maxScale: { type: 'const', constVal: s.maxSpeedScale ?? 10_000 },
-              negate: { type: 'const', constVal: !!s.reverse },
-          }
-        : undefined;
+    const speed =
+        stateId && !valueOnly
+            ? {
+                  value: { type: 'triggered', dp: stateId },
+                  minScale: { type: 'const', constVal: s.minSpeedScale ?? 0 },
+                  maxScale: { type: 'const', constVal: s.maxSpeedScale ?? 10_000 },
+                  negate: { type: 'const', constVal: !!s.reverse },
+              }
+            : undefined;
 
-    const targetUnit = mapPowerTargetUnit(s.valueUnit);
+    // the start step of the automatic unit; without the automatic step the unit is a plain text
+    const targetUnit = autoUnit ? mapPowerTargetUnit(s.valueUnit) : undefined;
 
     return {
         icon,
         value,
         speed,
-        text: { true: { type: 'const', constVal: s.entityHeadline || '' } },
+        text: { true: { type: 'const', constVal: valueOnly ? '' : s.entityHeadline || '' } },
         targetUnit: targetUnit ? { type: 'const', constVal: targetUnit } : undefined,
+        valueOnly: { type: 'const', constVal: valueOnly },
+        autoUnit: { type: 'const', constVal: autoUnit },
     };
 }
 
@@ -546,13 +665,17 @@ export function buildPowerPage(
         synth[`power${i}_valueDecimal`] = cur.valueDecimal ?? 0;
         synth[`power${i}_valueUnit`] = cur.valueUnit || 'W';
         synth[`power${i}_entityHeadline`] = cur.entityHeadline || '';
-        synth[`_power${i}_useColorScale`] = !!cur.useColorScale;
-        synth[`power${i}_minColorScale`] = cur.minColorScale ?? 0;
-        synth[`power${i}_maxColorScale`] = cur.maxColorScale ?? 10_000;
-        synth[`power${i}_bestColorScale`] = cur.bestColorScale ?? 0;
+        // the flat record knows only the classic scale: mirror the bounds of the full scale into it
+        const fullScale = isIconColorScaleElement(cur.scale) ? cur.scale : undefined;
+        synth[`_power${i}_useColorScale`] = fullScale !== undefined || !!cur.useColorScale;
+        synth[`power${i}_minColorScale`] = fullScale?.val_min ?? cur.minColorScale ?? 0;
+        synth[`power${i}_maxColorScale`] = fullScale?.val_max ?? cur.maxColorScale ?? 10_000;
+        synth[`power${i}_bestColorScale`] = fullScale?.val_best ?? cur.bestColorScale ?? 0;
         synth[`power${i}_minSpeedScale`] = cur.minSpeedScale ?? 0;
         synth[`power${i}_maxSpeedScale`] = cur.maxSpeedScale ?? 10_000;
         synth[`power${i}_reverse`] = !!cur.reverse;
+        synth[`power${i}_view`] = cur.view === 'value' ? 'value' : 'flow';
+        synth[`power${i}_autoUnit`] = cur.autoUnit !== false;
     }
 
     // Replace existing record (jsonConfig or earlier React run) — React takes precedence.

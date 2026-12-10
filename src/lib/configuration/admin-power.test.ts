@@ -9,7 +9,7 @@ import {
     type PowerEntry,
     type PowerSlotConfig,
 } from '../types/adminShareConfig';
-import { buildPowerPage, buildPowerSlotData } from '../pages/pagePower';
+import { buildPowerPage, buildPowerSlotData, powerValueTileMask } from '../pages/pagePower';
 
 /**
  * The scale object the runtime reads for the icon color of a power slot, if any.
@@ -81,6 +81,90 @@ describe('lib/configuration - buildPowerSlotData', () => {
         expect(data.icon.scale.constVal.val_min).to.equal(0);
         expect(data.icon.scale.constVal.val_max).to.equal(10_000);
         expect(data.icon.scale.constVal.val_best).to.equal(0);
+    });
+
+    it('hands the full scale of the color dialog to the runtime and keeps both colors as its ends', () => {
+        // modes mixed / hue / cie interpolate between the color of the negative and the positive value
+        const scale: PowerSlotConfig['scale'] = {
+            val_min: -500,
+            val_max: 5000,
+            val_best: 0,
+            mode: 'mixed',
+            log10: 'max',
+        };
+        const data = buildPowerSlotData({ iconColor: '#00ff00', falseColor: '#ff0000', scale });
+
+        expect(data.icon.scale.constVal).to.deep.equal(scale);
+        expect(data.icon.true.color.constVal).to.equal('#00ff00');
+        expect(data.icon.false.color.constVal).to.equal('#ff0000');
+    });
+
+    it('prefers the full scale over the three bounds of a page saved before', () => {
+        const data = buildPowerSlotData({
+            useColorScale: true,
+            minColorScale: 0,
+            maxColorScale: 10_000,
+            bestColorScale: 0,
+            scale: { val_min: 1, val_max: 2, mode: 'hue' },
+        });
+
+        expect(data.icon.scale.constVal).to.deep.equal({ val_min: 1, val_max: 2, mode: 'hue' });
+    });
+
+    it('shows the second icon while the value is negative', () => {
+        const data = buildPowerSlotData({ icon: 'battery-charging', falseIcon: 'battery-minus' });
+
+        expect(data.icon.true.value.constVal).to.equal('battery-charging');
+        expect(data.icon.false.value.constVal).to.equal('battery-minus');
+    });
+
+    it('builds no entry for the negative value without a second icon or color', () => {
+        expect(buildPowerSlotData({ icon: 'flash', iconColor: '#ffffff' }).icon.false).to.equal(undefined);
+    });
+
+    it('keeps the flow view and the automatic unit step for a page saved before', () => {
+        const data = buildPowerSlotData({ state: 'alias.0.pv', valueUnit: 'kW', entityHeadline: 'PV' });
+
+        expect(data.valueOnly.constVal).to.equal(false);
+        expect(data.autoUnit.constVal).to.equal(true);
+        expect(data.speed.value.dp).to.equal('alias.0.pv');
+        expect(data.targetUnit.constVal).to.equal(1);
+        expect(data.text.true.constVal).to.equal('PV');
+    });
+
+    it('builds a value tile without speed and without a name', () => {
+        // the value tile shows icon and value alone: no flow, no name, and it never counts in the internal sum
+        const data = buildPowerSlotData({ state: 'alias.0.energy', view: 'value', entityHeadline: 'Energie' });
+
+        expect(data.valueOnly.constVal).to.equal(true);
+        expect(data.speed).to.equal(undefined);
+        expect(data.text.true.constVal).to.equal('');
+    });
+
+    it('prints the raw value with a free unit when the automatic unit step is off', () => {
+        const data = buildPowerSlotData({
+            state: 'alias.0.energy',
+            autoUnit: false,
+            valueUnit: 'kWh',
+            valueDecimal: 1,
+        });
+
+        expect(data.autoUnit.constVal).to.equal(false);
+        expect(data.targetUnit).to.equal(undefined);
+        expect(data.value.unit.constVal).to.equal(' kWh');
+        expect(data.value.decimal.constVal).to.equal(1);
+    });
+});
+
+describe('pages/pagePower - mask of the value tiles (field 70)', () => {
+    it('sets bit N for tile N in the order of the payload', () => {
+        expect(powerValueTileMask([true, false, false, false, false, true])).to.equal(33);
+        expect(powerValueTileMask([false, true, true, false, false, false])).to.equal(6);
+    });
+
+    it('is 0 without a value tile - the payload then stays the one every TFT knows', () => {
+        expect(powerValueTileMask([false, false, false, false, false, false])).to.equal(0);
+        expect(powerValueTileMask([])).to.equal(0);
     });
 });
 

@@ -339,6 +339,29 @@ describe('lib/pages/popupNotify3', () => {
             expect(f[11]).to.equal('0');
             expect(Buffer.byteLength(payload)).to.be.at.most(511);
         });
+
+        it('iconBlinkColor: field 12 only when set (TFT 6.4.0)', () => {
+            const base = { largeIcon: true, icon: 'cancel', iconColor: { r: 255, g: 0, b: 0 } } as const;
+            const steady = popupNotify3Message({
+                id: 'pop',
+                details: entry(base),
+                queueLength: 1,
+                timeout: 0,
+                target: EU,
+            }).payload.split('~');
+            expect(steady).to.have.length(12);
+            const blink = popupNotify3Message({
+                id: 'pop',
+                details: entry({ ...base, iconBlinkColor: { r: 255, g: 255, b: 255 } }),
+                queueLength: 1,
+                timeout: 0,
+                target: EU,
+            }).payload.split('~');
+            expect(blink).to.have.length(13);
+            expect(blink.slice(0, 12)).to.deep.equal(steady);
+            expect(blink[3]).to.equal(String(Color.rgb_dec565({ r: 255, g: 0, b: 0 })));
+            expect(blink[12]).to.equal('65535');
+        });
     });
 });
 
@@ -425,6 +448,22 @@ describe('lib/pages/pagePopup - popupNotify3', () => {
             expect(calls.sent[1].split('~')).to.have.length(16);
             expect(basePanel.lastCard).to.equal('popupNotify');
         }
+    });
+
+    it('classic popupNotify: iconBlinkColor appends field 16 behind the icon color, without it 16 fields', async () => {
+        const red = { r: 255, g: 0, b: 0 };
+        const blue = { r: 0, g: 0, b: 255 };
+        const { page, calls } = popup([entry({ icon: 'cancel', iconColor: red, iconBlinkColor: blue })]);
+        page.sendType();
+        await page.update();
+        const f = calls.sent[1].split('~');
+        expect(f).to.have.length(17);
+        expect(f[15]).to.equal(String(Color.rgb_dec565(red)));
+        expect(f[16]).to.equal(String(Color.rgb_dec565(blue)));
+        const steady = popup([entry({ icon: 'cancel', iconColor: red })]);
+        steady.page.sendType();
+        await steady.page.update();
+        expect(steady.calls.sent[1].split('~')).to.deep.equal(f.slice(0, 16));
     });
 
     it('switches the HMI page between entries and warns only once', async () => {

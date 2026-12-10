@@ -930,7 +930,12 @@ function emptyPowerSlot() {
     maxColorScale: 1e4,
     bestColorScale: 0,
     minSpeedScale: 0,
-    maxSpeedScale: 1e4
+    maxSpeedScale: 1e4,
+    reverse: false,
+    falseIcon: "",
+    falseColor: "",
+    view: "flow",
+    autoUnit: true
   };
 }
 const chartDefaults = {

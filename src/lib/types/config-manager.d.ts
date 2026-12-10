@@ -60,6 +60,7 @@ declare namespace ScriptConfig {
     export type EventMethod =
         | 'startup'
         | 'sleepReached'
+        | 'standby'
         | 'pageOpenDetail'
         | 'buttonPress2'
         | 'buttonPress3'

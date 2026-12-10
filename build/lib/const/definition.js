@@ -1069,6 +1069,19 @@ const genericStateObjects = {
             },
             native: {}
           },
+          iconBlinkColor: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "iconBlinkColor",
+              type: "string",
+              role: "json",
+              read: true,
+              write: true,
+              def: ""
+            },
+            native: {}
+          },
           largeIcon: {
             _id: "",
             type: "state",
@@ -1338,6 +1351,18 @@ const genericStateObjects = {
             name: "StateObjects.isOnline",
             type: "boolean",
             role: "indicator.reachable",
+            read: true,
+            write: false
+          },
+          native: {}
+        },
+        standby: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.standby",
+            type: "boolean",
+            role: "indicator",
             read: true,
             write: false
           },
