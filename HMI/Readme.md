@@ -2636,7 +2636,7 @@ Example: `entityUpd~Guest Wifi~button~navigate.prev~<~65535~~~button~navigate.ne
   <tr>
     <td>70</td>
     <td colspan="2">valueTiles (optional)</td>
-    <td>bit mask of the tiles that show icon and value only, decimal: bit N = item N (1st item 1, 2nd 2, 3rd 4, 4th 8, 5th 16, 6th 32). Missing or empty = 0, every item as before. Read by the TFT built with HMI/tools/power_value_tiles.py (6.3.0 chain): such an item hides its flow line, dot and name and shows the value on the line of the icon; the adapter appends the field only when a bit is set and only for a TFT that reads it</td>
+    <td>bit mask of the tiles that show icon and value only, decimal: bit N = item N (1st item 1, 2nd 2, 3rd 4, 4th 8, 5th 16, 6th 32). Missing or empty = 0, every item as before. Read by the TFT built with HMI/tools/power_value_tiles.py (TFT 6.4.0): such an item hides its flow line, dot and name and shows the value on the line of the icon; the adapter appends the field only when a bit is set and only for a TFT that reads it</td>
   </tr>
 </tbody>
 </table>
@@ -2678,6 +2678,10 @@ The 6.3.0 files are built from the 6.2.0 projects (eu: `nspanel-v6.2.0.entities5
 sections of that document): `swipe_release_fix.py`, `grid_cell_id_fix.py` (us-p cardGrid3), `grid_long_press_feedback.py`,
 `entities_left_tap.py` (us-l/us-p), `schedule_shutter2_fix.py` (us-p cardSchedule: a tap on a `shutter2` row opens
 popupShutter2 like on eu and us-l), `popup_notify3_font.py`, `card_device.py` (device pages, `tRelease` 6.3.0).
+
+The 6.4.0 files are the published 6.3.0 files after `power_value_tiles.py` (cardPower value tiles),
+`screensaver_standby_event.py` (standby message of the screensavers) and `notify3_icon_blink.py` (blinking icon of
+popupNotify and popupNotify3, `tRelease` 6.4.0).
 
 `entityUpd~heading~navigation~main~[slot]*~info`
 
@@ -2726,7 +2730,23 @@ release), `event,buttonPress2,internalName,OnOff,0|1` (switch of a switch slot);
 
 ### popupNotify Page
 
-`entityUpdateDetail~*internalName*~*tHeading*~*tHeadingColor*~*b1*~*tB1Color*~*b2*~*tB2Color*~*tText*~*tTextColor*~*sleepTimeout*~*font*~*alt_icon*~*altIconColor*`
+`entityUpdateDetail~*internalName*~*tHeading*~*tHeadingColor*~*b1*~*tB1Color*~*b2*~*tB2Color*~*b3*~*tB3Color*~*tText*~*tTextColor*~*sleepTimeout*~*font*~*alt_icon*~*altIconColor*~*iconBlinkColor*`
+
+`exitPopup`
+
+From 6.4.0: optional field 16 behind the icon colour (field 15) = second icon colour, decimal 565 like field 15. Not
+empty: the icon (`tIcon`) alternates every 1000 ms between field 15 and field 16 (timer `tmIconBlink`,
+`HMI/tools/notify3_icon_blink.py`). Empty or missing: no blinking, the icon in the colour of field 15 as before. Every
+`entityUpdateDetail` stops the blinking first; the timeout (field 12) is not affected. An older TFT ignores the field.
+
+### popupNotify3 Page
+
+`entityUpdateDetail~*internalName*~*icon*~*iconColor*~*text*~*textColor*~*font*~*btnLeftIcon*~*btnLeftColor*~*btnRightIcon*~*btnRightColor*~*timeout*~*iconBlinkColor*`
+
+Details in `HMI/tools/popup_notify3.py`. From 6.4.0: optional field 12 = second icon colour, decimal 565 like field 3.
+Not empty: the large icon alternates every 1000 ms between field 3 and field 12 (timer `tmIconBlink`,
+`HMI/tools/notify3_icon_blink.py`). Empty or missing: no blinking, the icon in the colour of field 3 as before. Every
+`entityUpdateDetail` stops the blinking first; the timeout (field 11) is not affected. An older TFT ignores the field.
 
 `exitPopup`
 
@@ -2777,7 +2797,7 @@ Actions of the adapter: `begin`, `pause`, `clear`, `finish`; the button press ar
 
 `event,screensaverOpen` - Screensaver has opened
 
-`event,standby,<page>,1,<brightness>` - the screensaver reached its standby brightness. From 6.3.0 (`HMI/tools/screensaver_standby_event.py`, pages screensaver, screensaver2, screensaver3 and screensaver5): sent by `tmSleep` when the woken screensaver dims again, at the end of the `load` of the page (a screensaver starts dimmed) and by the `dimmode` command while the screensaver is shown. `<page>` is the real page name, `<brightness>` the standby brightness just applied (0 = display off). There is no wake message - the waking touch sends `event,buttonPress2,screensaver,bExit,<taps>`. The adapter mirrors it in `panels.<panel>.info.standby`
+`event,standby,<page>,1,<brightness>` - the screensaver reached its standby brightness. From 6.4.0 (`HMI/tools/screensaver_standby_event.py`, pages screensaver, screensaver2, screensaver3 and screensaver5): sent by `tmSleep` when the woken screensaver dims again, at the end of the `load` of the page (a screensaver starts dimmed) and by the `dimmode` command while the screensaver is shown. `<page>` is the real page name, `<brightness>` the standby brightness just applied (0 = display off). There is no wake message - the waking touch sends `event,buttonPress2,screensaver,bExit,<taps>`. The adapter mirrors it in `panels.<panel>.info.standby`
 
 `event,buttonPress2,<id>,button` - Touch on an indicator of screensaver2 or screensaver5. From 6.0.8 on `screensaver5` and `screensaver2` of the files `*-v6.0.8.screensaver5.HMI` send it exactly once, when the indicator is pressed. Up to 6.0.7 `tc0` repeated the text when the finger was lifted
 
