@@ -32,6 +32,7 @@ import { DocHelp } from './DocHelp';
 import type { DocTopicKey } from '../docTopics';
 import { ScreensaverItemDialog, iconSrc } from './ScreensaverItemDialog';
 import IconSelect from '../IconSelect';
+import { withIconFont } from '../iconFontFamily';
 import {
     type ScreensaverNotifyConfig,
     formatEntryNumber,
@@ -334,7 +335,20 @@ export default class ScreensaverNotifyDialog extends React.Component<
         return oContext?.themeType ?? (theme?.palette?.mode || 'light');
     }
 
-    private renderTextField(field: NotifyTextField, labelKey: string, disabled: boolean = false): React.JSX.Element {
+    /**
+     * Text or state field of the notification.
+     *
+     * @param field config field
+     * @param labelKey translation key of the label
+     * @param disabled field disabled
+     * @param panelText `${icon:<name>}` replacement and icon font (headline fields, tNotifyHead has icon fonts)
+     */
+    private renderTextField(
+        field: NotifyTextField,
+        labelKey: string,
+        disabled: boolean = false,
+        panelText: boolean = false,
+    ): React.JSX.Element {
         const { oContext, theme } = this.props;
         return (
             <Box sx={{ flex: 1, minWidth: 220 }}>
@@ -348,6 +362,7 @@ export default class ScreensaverNotifyDialog extends React.Component<
                     dialogName={`selectScreensaverNotify_${field}`}
                     filterFunc={isState}
                     disabled={disabled}
+                    panelText={panelText}
                 />
             </Box>
         );
@@ -438,7 +453,7 @@ export default class ScreensaverNotifyDialog extends React.Component<
                 >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 18, fontWeight: 500 }}>
                         {src && ScreensaverItemDialog.coloredIcon(src, 22, '#fff')}
-                        <span>{lines.heading}</span>
+                        <span style={{ fontFamily: withIconFont('Roboto, sans-serif') }}>{lines.heading}</span>
                     </Box>
                     <Box sx={{ fontSize: 15, mt: 0.5, whiteSpace: 'pre-wrap', color: '#ddd' }}>{lines.text}</Box>
                 </Box>
@@ -459,9 +474,9 @@ export default class ScreensaverNotifyDialog extends React.Component<
                     {this.getText('screensaver_notify_contentHint')}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                    {this.renderTextField('headlinePrefix', 'screensaver_notify_headlinePrefix')}
-                    {this.renderTextField('headline', 'screensaver_notify_headline')}
-                    {this.renderTextField('headlineUnit', 'screensaver_notify_headlineUnit')}
+                    {this.renderTextField('headlinePrefix', 'screensaver_notify_headlinePrefix', false, true)}
+                    {this.renderTextField('headline', 'screensaver_notify_headline', false, true)}
+                    {this.renderTextField('headlineUnit', 'screensaver_notify_headlineUnit', false, true)}
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                     {this.renderTextField('textPrefix', 'screensaver_notify_textPrefix', !this.hasText())}

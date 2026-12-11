@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography, TextField, Button } from '@mui/material';
 import { SelectID, type ThemeType } from '@iobroker/gui-components';
+import { convertPanelText, IconCursorKeeper, PANEL_TEXT_SX } from '../panelTextInput';
 
 interface EntitySelectorProps {
     label: string;
@@ -37,6 +38,11 @@ interface EntitySelectorProps {
     placeholder?: string;
     /** shown below the text field */
     helperText?: React.ReactNode;
+    /**
+     * The text is shown on the panel: `${icon:<name>}` is replaced by the icon character while typing, icon
+     * characters are shown with the icon font (like PanelTextField).
+     */
+    panelText?: boolean;
 }
 
 interface EntitySelectorState {
@@ -54,6 +60,29 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
             showSelectDialog: false,
         };
     }
+
+    private input: HTMLInputElement | HTMLTextAreaElement | null = null;
+    private cursor = new IconCursorKeeper();
+
+    componentDidUpdate(): void {
+        if (this.props.panelText) {
+            this.cursor.apply(this.input);
+        }
+    }
+
+    private setInput = (el: HTMLInputElement | HTMLTextAreaElement | null): void => {
+        this.input = el;
+    };
+
+    private handleTextChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
+        if (!this.props.panelText) {
+            this.props.onChange(event.target.value);
+            return;
+        }
+        const { text, cursor } = convertPanelText(event.target.value, event.target.selectionStart);
+        this.cursor.set(text, cursor);
+        this.props.onChange(text);
+    };
 
     render(): React.ReactNode {
         const {
@@ -73,6 +102,7 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
             disabled,
             placeholder,
             helperText,
+            panelText,
         } = this.props;
         const { showSelectDialog } = this.state;
 
@@ -91,7 +121,9 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
                         fullWidth
                         variant="standard"
                         value={value || ''}
-                        onChange={e => onChange(e.target.value)}
+                        onChange={this.handleTextChange}
+                        inputRef={this.setInput}
+                        sx={panelText ? PANEL_TEXT_SX : undefined}
                         onBlur={() => onCommit?.(value || '')}
                         onKeyDown={e => {
                             if (e.key === 'Enter') {

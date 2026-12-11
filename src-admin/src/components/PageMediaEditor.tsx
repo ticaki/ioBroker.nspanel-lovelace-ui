@@ -42,6 +42,8 @@ import ChannelConfigDialog from './ChannelConfigDialog';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { MediaPlayerSelectDialog } from './MediaPlayerSelectDialog';
 import { DocHelp } from './DocHelp';
+import { PanelTextField } from './PanelTextField';
+import { withIconFont } from '../iconFontFamily';
 import type { DocTopicKey } from '../docTopics';
 import { MEDIA_LOGOS, objectName } from './mediaPlayerShared';
 import icons from '../icons.json';
@@ -626,14 +628,14 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                     )}
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 1 }}>
-                    <TextField
+                    <PanelTextField
                         fullWidth
                         variant="standard"
                         autoComplete="off"
                         label={this.getText('media_name')}
                         value={draft.name ?? ''}
                         placeholder={this.getText('media_namePlaceholder')}
-                        onChange={e => this.setDraft({ name: e.target.value })}
+                        onChange={v => this.setDraft({ name: v })}
                         slotProps={{ inputLabel: { shrink: true } }}
                     />
                     <DocHelp
@@ -1488,7 +1490,14 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                         { top: '2%', left: '14%', width: '72%', height: '14%', color: '#fff', fontSize: 22 },
                         'media_clickPlayer',
                         'player',
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span
+                            style={{
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                fontFamily: withIconFont('Roboto, sans-serif'),
+                            }}
+                        >
                             {headline}
                         </span>,
                     )}

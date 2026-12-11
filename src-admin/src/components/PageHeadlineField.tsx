@@ -1,6 +1,7 @@
 /**
  * Headline field of a page editor: fixed text or the ID of a state, in the same field. The adapter reads an
  * existing state when the page is drawn (like the heading of a script page), anything else is shown as text.
+ * `${icon:<name>}` in the text is replaced by the icon character of the panel.
  */
 import React from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
@@ -76,6 +77,7 @@ export class PageHeadlineField extends React.Component<PageHeadlineFieldProps> {
                         </>
                     }
                     disabled={disabled}
+                    panelText
                 />
             </Box>
         );
