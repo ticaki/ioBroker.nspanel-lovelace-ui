@@ -79,7 +79,8 @@ function screensaverItemToScript(item, area, info = {}) {
   const element = {
     type: "script",
     ScreensaverEntity: item.state,
-    ScreensaverEntityText: item.headline || info.name || "",
+    // the text below the icon of an indicator (showText): empty = the value, never the name of the state
+    ScreensaverEntityText: area === "indicator" && item.showText === true ? item.headline || "" : item.headline || info.name || "",
     ScreensaverEntityIconOn: iconOn,
     ScreensaverEntityIconOff: iconOff,
     ScreensaverEntityOnText: (_f = item.textOn) != null ? _f : null,

@@ -385,7 +385,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     return ((_a = this.config) == null ? void 0 : _a.modeScr) === "indicator" && this.config.screensaverShowText === true && this.parent.card === "screensaver5";
   }
   async getPageItemPayload(skipEnabledCheck = false) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca;
     await this.controller.statesControler.activateTrigger(this);
     this.lastPopupType = void 0;
     if (this.dataItems && this.config) {
@@ -750,12 +750,18 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 this.confirmClick = "lock";
               }
             }
+            if (valueAsText) {
+              const own = (_S = await tools.getEntryTextOnOff(item.text, true)) != null ? _S : "";
+              if (own !== "") {
+                message.optionalValue = own;
+              }
+            }
             return tools.getPayloadRemoveTilde(
               entry.type,
               message.intNameEntity + additionalId,
               message.icon,
               message.iconColor,
-              showsName ? (_S = message.displayName) != null ? _S : "" : "",
+              showsName ? (_T = message.displayName) != null ? _T : "" : "",
               !showsValue ? "" : valueAsText ? (0, import_headline_font.cutToUtf8Bytes)(message.optionalValue, SCREENSAVER_INDICATOR_TEXT_MAX_BYTES) : message.optionalValue
             );
           }
@@ -764,19 +770,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         case "input_sel": {
           const item = entry.data;
           message.type = "input_sel";
-          let value = (_T = await tools.getValueEntryNumber(item.entityInSel)) != null ? _T : await tools.getValueEntryBoolean(item.entityInSel);
+          let value = (_U = await tools.getValueEntryNumber(item.entityInSel)) != null ? _U : await tools.getValueEntryBoolean(item.entityInSel);
           if (entry.role === "alexa-speaker") {
             value = this.parent.currentItem === this.parent.items[0];
           }
           message.icon = await tools.getIconEntryValue(item.icon, !!(value != null ? value : true), "gesture-tap-button");
-          message.iconColor = (_U = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _U : import_Color.Color.HMIOn;
+          message.iconColor = (_V = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _V : import_Color.Color.HMIOn;
           message.displayName = await tools.getHeadlineText(
             item,
-            (_V = message.displayName) != null ? _V : "",
+            (_W = message.displayName) != null ? _W : "",
             (text) => this.library.getTranslation(text)
           );
           message.optionalValue = this.library.getTranslation(
-            (_W = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _W : "PRESS"
+            (_X = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _X : "PRESS"
           );
           return tools.getItemMesssage(message);
           break;
@@ -786,14 +792,14 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (entry.type === "fan") {
               const item = entry.data;
               message.type = "fan";
-              const value = (_X = await tools.getValueEntryBoolean(item.entity1)) != null ? _X : null;
+              const value = (_Y = await tools.getValueEntryBoolean(item.entity1)) != null ? _Y : null;
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_Y = message.displayName) != null ? _Y : "",
+                (_Z = message.displayName) != null ? _Z : "",
                 (text) => this.library.getTranslation(text)
               );
-              message.icon = (_Z = await tools.getIconEntryValue(item.icon, value, "")) != null ? _Z : "";
-              message.iconColor = (__ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? __ : "";
+              message.icon = (__ = await tools.getIconEntryValue(item.icon, value, "")) != null ? __ : "";
+              message.iconColor = (_$ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? _$ : "";
               return tools.getPayloadRemoveTilde(
                 message.type,
                 message.intNameEntity,
@@ -816,7 +822,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const item = entry.data;
             message.type = "timer";
             const { opt, on } = await this.getTimerListValue(item);
-            const s = ((_$ = this.tempData) == null ? void 0 : _$.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
+            const s = ((_aa = this.tempData) == null ? void 0 : _aa.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
             const v = typeof s === "number" ? s > 1 : on;
             {
               message.iconColor = await tools.getIconEntryColor(item.icon, v, import_Color.Color.White);
@@ -828,11 +834,11 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
               }
               message.optionalValue = this.library.getTranslation(
-                (_aa = await tools.getEntryTextOnOff(item.text, on)) != null ? _aa : opt
+                (_ba = await tools.getEntryTextOnOff(item.text, on)) != null ? _ba : opt
               );
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_ba = message.displayName) != null ? _ba : "",
+                (_ca = message.displayName) != null ? _ca : "",
                 (text) => this.library.getTranslation(text)
               );
               return tools.getPayloadRemoveTilde(

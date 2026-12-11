@@ -1189,10 +1189,13 @@ function convertScreensaverItem(element, area, where, defaults) {
     state: (_b = str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`)) != null ? _b : ""
   };
   const headline = str(element.ScreensaverEntityText, reason, `${where}.ScreensaverEntityText`);
-  if (!headline) {
+  const indicatorText = area === "indicator" && element.ScreensaverEntityShowText === true;
+  if (!headline && !indicatorText) {
     throw new ConvertError(reason, `${where}.ScreensaverEntityText: empty - the admin shows the name of the state`);
   }
-  item.headline = headline;
+  if (headline) {
+    item.headline = headline;
+  }
   const iconOn = str(element.ScreensaverEntityIconOn, reason, `${where}.ScreensaverEntityIconOn`);
   const iconOff = str(element.ScreensaverEntityIconOff, reason, `${where}.ScreensaverEntityIconOff`);
   const iconSelect = element.ScreensaverEntityIconSelect;
