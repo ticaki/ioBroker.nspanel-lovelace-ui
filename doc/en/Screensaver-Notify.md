@@ -228,7 +228,7 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'washer', priority: 0
 | `panel` | Target: name, friendly name or MQTT topic of the panel, a string or an array. **Without it the message goes to all panels.** |
 | `id` | Id of the message. **With `id`** the message goes into a queue of the panel (see below), **without `id`** the old way applies. |
 | `priority` | Only with `id`. Lower = more important, default **50**. `<= 0` removes the message with this `id`, `<= -100` all messages whose `id` starts with it. |
-| `headline` | Headline; `heading` is accepted as well (`heading` wins on the old way, `headline` on the new one). |
+| `headline` | Headline; `heading` is accepted as well (`heading` wins on the old way, `headline` on the new one). `${icon:name}` in it is replaced by the icon when it is set (with and without `id`, also in the state `cmd.screenSaver.headingNotification`); the font of the notification headline shows icons on every model. In `text` `${icon:…}` is not replaced. |
 | `text` | Second line. |
 | `enabled` | Old way: `true` shows the message, missing or `false` switches it off. With `id`: `false` removes the message. |
 | `icon` | Only with `id`. MDI name, in front of the headline like the icon of the list. |

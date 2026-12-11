@@ -21,6 +21,7 @@ Contents:
 - [How it looks on the panel](#5-how-it-looks-on-the-panel), [How long it stays](#how-long-it-stays)
 - [Big icon (from TFT 6.2.0)](#6-big-icon-from-tft-620)
 - [Fonts (textSize)](#7-fonts-textsize)
+- [Icons in the texts (`${icon:name}`)](#8-icons-in-the-texts-iconname)
 - [Pitfalls](#pitfalls)
 
 ## 1. Way 1: the states
@@ -37,6 +38,7 @@ Each panel carries a set of fields under
 | `priority` | number | 50 | Smaller = further to the front. **≤ 0 deletes** the popup with this `id`, **≤ −100** every popup whose `id` starts with it. |
 | `type` | string | `information` | `information` or `acknowledge`. |
 | `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. |
+| `headlineFont` | number | empty | Font of the headline: empty/`0` standard, `1` icons, `2` all characters – TFT 6.4.0 or newer, see [Icons in the texts](#8-icons-in-the-texts-iconname). |
 | `text` / `colorText` | string / json | empty / white | Message text and its colour. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | empty / white | Label and colour of the three buttons. |
 | `icon` / `iconColor` | string / json | empty | Icon to the left of the text; with `largeIcon` the big icon. |
@@ -80,6 +82,7 @@ type PagePopupDataDetails = {
     priority?: number;           // missing → 50
     type?: 'information' | 'acknowledge';   // missing → 'information'
     headline: string;            // missing → 'Missing Headline'
+    headlineFont?: 1 | 2;        // font of the headline: 1 icons, 2 all characters (TFT 6.4.0+); missing → standard
     text: string;                // missing → 'Missing Text'
     panel?: string | string[];   // missing → to every panel
     global?: boolean;            // only false switches global off
@@ -326,6 +329,33 @@ HMI and, like any invalid value, count as `3`. The lines apply to the classic po
 - **Missing characters do not appear.** If the font does not have a character, the panel silently leaves it out –
   without a gap. Example: `Größe` with `5` becomes `Gre`.
 - **Icons in the text** (characters from the icon range) are shown only by `1`, `3` and `4`.
+
+## 8. Icons in the texts (`${icon:name}`)
+
+**Headline**, **text** and the **button texts** (`buttonLeft`, `buttonMid`, `buttonRight`) may contain `${icon:name}` – on both ways (states and `sendTo`). The adapter replaces the expression **once, when the notification is set**, by the icon, e.g. `headline: 'Front door ${icon:doorbell}'`. The names are listed in the [icon overview](symbolOverview). An unknown name stays as text. The field `icon` takes only the name as before (without `${…}`).
+
+Whether an icon shows depends on the **font of the field** – only the fonts `1`, `3` and `4` draw icons:
+
+| Field | Font |
+|---|---|
+| Headline | EU, us-p: without icons; us-l: with icons. Free choice with `headlineFont` (see below). |
+| Buttons | EU, us-p: without icons; us-l: with icons. |
+| Text | by `textSize`, see [Fonts](#7-fonts-textsize). **Without `textSize`** (only possible by `sendTo`) it is the small font `0` – **without icons**. The state `textSize` is `3` by default (with icons). |
+| Big icon | Text by `textSize`, none = `3` (with icons). This page shows no headline. |
+
+The web panels follow EU (landscape) or us-p (portrait).
+
+**Font without icons → the icon is removed.** The expression then disappears from the field without replacement, and the log gets a **warning** with panel, notification, field and icon name. An icon character inserted directly (without `${…}`) is left unchanged.
+
+**Font of the headline (`headlineFont`):** state `cmd.pagePopup.headlineFont` or field `headlineFont` of `sendTo`:
+
+| Value | Effect |
+|---|---|
+| empty / `0` | Standard – the headline has the font of the model (see table), nothing extra is sent. |
+| `1` | **Icons** – Latin-1 only: umlauts yes, but no `€`, no Cyrillic, no Polish letters. |
+| `2` | **All characters** – without icons. |
+
+This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 40 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
 
 ## Pitfalls
 

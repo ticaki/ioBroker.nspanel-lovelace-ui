@@ -22,6 +22,7 @@ Inhalt:
 - [Darstellung am Panel](#5-darstellung-am-panel), [Wie lange es stehen bleibt](#wie-lange-es-stehen-bleibt)
 - [Großes Symbol (ab TFT 6.2.0)](#6-großes-symbol-ab-tft-620)
 - [Schriften (textSize)](#7-schriften-textsize)
+- [Icons in den Texten (`${icon:name}`)](#8-icons-in-den-texten-iconname)
 - [Fallstricke](#fallstricke)
 
 ## 1. Weg 1: die Datenpunkte
@@ -38,6 +39,7 @@ Meldung ab.
 | `priority` | number | 50 | Kleiner = weiter vorn. **≤ 0 löscht** das Popup mit dieser `id`, **≤ −100** alle, deren `id` damit beginnt. |
 | `type` | string | `information` | `information` oder `acknowledge`. |
 | `headline` / `colorHeadline` | string / json | leer / weiß | Überschrift und ihre Farbe. |
+| `headlineFont` | number | leer | Schrift der Überschrift: leer/`0` Standard, `1` Icons, `2` alle Zeichen – ab TFT 6.4.0, siehe [Icons in den Texten](#8-icons-in-den-texten-iconname). |
 | `text` / `colorText` | string / json | leer / weiß | Meldungstext und seine Farbe. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | leer / weiß | Beschriftung und Farbe der drei Knöpfe. |
 | `icon` / `iconColor` | string / json | leer | Symbol links neben dem Text; mit `largeIcon` das große Symbol. |
@@ -81,6 +83,7 @@ type PagePopupDataDetails = {
     priority?: number;           // fehlt → 50
     type?: 'information' | 'acknowledge';   // fehlt → 'information'
     headline: string;            // fehlt → 'Missing Headline'
+    headlineFont?: 1 | 2;        // Schrift der Überschrift: 1 Icons, 2 alle Zeichen (ab TFT 6.4.0); fehlt → Standard
     text: string;                // fehlt → 'Missing Text'
     panel?: string | string[];   // fehlt → an alle Panels
     global?: boolean;            // nur false schaltet global ab
@@ -328,6 +331,33 @@ der HMI und gelten wie jeder ungültige Wert als `3`. Die Zeilen gelten für das
 - **Fehlende Zeichen erscheinen nicht.** Hat die Schrift ein Zeichen nicht, lässt das Panel es kommentarlos weg –
   ohne Lücke. Beispiel: `Größe` mit `5` wird zu `Gre`.
 - **Symbole im Text** (Zeichen aus dem Symbolbereich) zeigen nur `1`, `3` und `4`.
+
+## 8. Icons in den Texten (`${icon:name}`)
+
+In **Überschrift**, **Text** und den **Knopftexten** (`buttonLeft`, `buttonMid`, `buttonRight`) darf `${icon:name}` stehen – auf beiden Wegen (Datenpunkte und `sendTo`). Der Adapter ersetzt den Ausdruck **einmal beim Setzen** der Meldung durch das Icon, z. B. `headline: 'Haustür ${icon:doorbell}'`. Die Namen stehen in der [Symbolübersicht](symbolOverview). Ein unbekannter Name bleibt als Text stehen. Das Feld `icon` nimmt wie bisher nur den Namen (ohne `${…}`).
+
+Ob ein Icon erscheint, hängt an der **Schrift des Feldes** – nur die Schriften `1`, `3` und `4` zeichnen Icons:
+
+| Feld | Schrift |
+|---|---|
+| Überschrift | EU, us-p: ohne Icons; us-l: mit Icons. Mit `headlineFont` frei wählbar (siehe unten). |
+| Knöpfe | EU, us-p: ohne Icons; us-l: mit Icons. |
+| Text | nach `textSize`, siehe [Schriften](#7-schriften-textsize). **Ohne `textSize`** (nur per `sendTo` möglich) ist es die kleine Schrift `0` – **ohne Icons**. Der Datenpunkt `textSize` steht von sich aus auf `3` (mit Icons). |
+| Großes Symbol | Text nach `textSize`, ohne Angabe `3` (mit Icons). Die Überschrift zeigt diese Seite nicht. |
+
+Die Web-Panels richten sich nach EU (quer) bzw. us-p (hochkant).
+
+**Schrift ohne Icons → das Icon wird entfernt.** Der Ausdruck verschwindet dann ersatzlos aus dem Feld, und im Log steht eine **Warnung** mit Panel, Meldung, Feld und Icon-Name. Ein direkt eingefügtes Icon-Zeichen (ohne `${…}`) lässt der Adapter unverändert.
+
+**Schrift der Überschrift (`headlineFont`):** Datenpunkt `cmd.pagePopup.headlineFont` bzw. Feld `headlineFont` bei `sendTo`:
+
+| Wert | Wirkung |
+|---|---|
+| leer / `0` | Standard – die Überschrift hat die Schrift des Modells (siehe Tabelle), es wird nichts zusätzlich gesendet. |
+| `1` | **Icons** – nur Latin-1: Umlaute ja, aber kein `€`, kein Kyrillisch, keine polnischen Buchstaben. |
+| `2` | **Alle Zeichen** – ohne Icons. |
+
+Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Überschrift (und kürzt sie dafür auf höchstens 40 Byte); eine ältere TFT zeigt diese Zeichen sichtbar an. Dieselbe Auswahl gibt es für die Seitenüberschriften im Admin, siehe [Überschrift: Icons und Schrift](PageConfig#überschrift-icons-und-schrift).
 
 ## Fallstricke
 

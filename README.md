@@ -168,6 +168,10 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) popupNotify: the icon can blink - new option `iconBlinkColor` (sendTo `setPopupNotification`, state `cmd.pagePopup.iconBlinkColor`), the small and the large icon alternate every second between `iconColor` and this color (TFT 6.4.0, web panel); older TFTs ignore it
 - (ticaki) Admin: "Install TFT firmware" button in the Tasmota tools works again (panel model was missing); readable error messages instead of error keys
 - (ticaki) admin: the headline of a page can be a state - pick it with the "..." button next to the field, the panel shows its value like the heading of a script page; script pages with a state as heading can now be taken over into the admin
+- (ticaki) admin: `${icon:name}` typed or pasted into a headline field (page headline, heat circuit name, player name, headlines of screensaver notifications) becomes the icon of the panel
+- (ticaki) admin: font of the page headline - a small select next to every headline: standard, icons (Latin-1 only: no €, Cyrillic, Polish) or all characters (no icons); needs TFT 6.4.0 (HMI/tools/heading_font_suffix.py), an older TFT shows `¬1`/`¬2` at the end of the headline
+- (ticaki) popup notifications (state `cmd.pagePopup.*`, sendTo `setPopupNotification`) and the heading of the screensaver notification (state `cmd.screenSaver.headingNotification`, sendTo `screensaverNotify`): `${icon:name}` becomes the icon; in a popup field whose font has no icons it is removed with a warning in the log; new optional font of the popup headline `headlineFont` (state and sendTo, 1 = icons, 2 = all characters, TFT 6.4.0)
+- (ticaki) `${icon:name}` in fixed texts of the configuration (admin and script) is replaced by the icon once at start
 
 ### 2.9.1 (2026-12-10)
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size

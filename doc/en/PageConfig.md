@@ -216,7 +216,7 @@ The setting travels with [export and import](panelConfigTransfer) (part *Other*)
 
 ## Headline: icons and font
 
-**Typing icons:** In the headline fields of the admin – the page headline of every page type, the name of a heat circuit (Thermo2), the name of the player (media player) and the headlines in the dialog of the [screensaver notifications](Screensaver-Notify) – `${icon:name}` is replaced by the icon of the panel while typing or pasting, e.g. `Pool ${icon:water}`. The names are listed in the [icon overview](symbolOverview); upper/lower case and blanks around the name do not matter. An unknown name stays as text.
+**Typing icons:** In the headline fields of the admin – the page headline of every page type, the name of a heat circuit (Thermo2), the name of the player (media player) and the headlines in the dialog of the [screensaver notifications](Screensaver-Notify) – `${icon:name}` is replaced by the icon of the panel while typing or pasting, e.g. `Pool ${icon:water}`. The names are listed in the [icon overview](symbolOverview); upper/lower case and blanks around the name do not matter. An unknown name stays as text. In fixed texts of a configuration script (e.g. the headline `heading`) the adapter replaces `${icon:name}` as well – once at start; texts from a state stay as they are. Whether the icon shows depends on the font of the field.
 
 **Choosing the font:** Next to every headline there is a small select **Font** (Thermo2: next to the heat circuit tabs, media player: in the player dialog next to the name – one choice per page):
 

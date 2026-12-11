@@ -228,7 +228,7 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'waschmaschine', prio
 | `panel` | Ziel: Name, Anzeigename oder MQTT-Topic des Panels, ein String oder ein Array. **Fehlt es, gilt die Meldung für alle Panels.** |
 | `id` | Kennung der Meldung. **Mit `id`** kommt die Meldung in eine Warteschlange des Panels (siehe unten), **ohne `id`** gilt der alte Weg. |
 | `priority` | Nur mit `id`. Kleiner = wichtiger, Standard **50**. `<= 0` entfernt die Meldung mit dieser `id`, `<= -100` alle Meldungen, deren `id` damit beginnt. |
-| `headline` | Überschrift; `heading` wird ebenso angenommen (`heading` hat beim alten Weg Vorrang, `headline` beim neuen). |
+| `headline` | Überschrift; `heading` wird ebenso angenommen (`heading` hat beim alten Weg Vorrang, `headline` beim neuen). `${icon:name}` darin wird beim Setzen durch das Icon ersetzt (mit und ohne `id`, ebenso im Datenpunkt `cmd.screenSaver.headingNotification`); die Schrift der Schlagzeile zeigt Icons auf allen Modellen. Im `text` wird `${icon:…}` nicht ersetzt. |
 | `text` | Zweite Zeile. |
 | `enabled` | Alter Weg: `true` zeigt die Meldung, fehlt oder `false` schaltet sie aus. Mit `id`: `false` entfernt die Meldung. |
 | `icon` | Nur mit `id`. MDI-Name, steht wie das Symbol der Liste vor der Überschrift. |

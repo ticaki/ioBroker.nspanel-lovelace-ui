@@ -216,7 +216,7 @@ Die Einstellung wandert mit [Export und Import](panelConfigTransfer) (Teil *Sons
 
 ## Überschrift: Icons und Schrift
 
-**Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Den Namen gibt es in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen.
+**Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Den Namen gibt es in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen. Auch in festen Texten eines Konfigurationsskripts (z. B. die Überschrift `heading`) ersetzt der Adapter `${icon:name}` – einmal beim Start; Texte aus einem Datenpunkt bleiben, wie sie sind. Ob das Icon zu sehen ist, entscheidet die Schrift des jeweiligen Feldes.
 
 **Schrift wählen:** Neben jeder Überschrift steht eine kleine Auswahl **Schrift** (bei Thermo2 neben den Heizkreis-Reitern, beim Mediaplayer im Player-Dialog neben dem Namen – eine Wahl je Seite):
 
