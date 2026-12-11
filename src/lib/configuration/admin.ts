@@ -1723,7 +1723,13 @@ export function qrUsesPassword(entry: ShareConfig.QREntry): boolean {
     return (entry.selType ?? 0) === 1 && (entry.wlantype ?? 'WPA') !== 'nopass';
 }
 
-function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
+/**
+ * The page of a trash card: one item per configured date, each reading its date from `///pageTrash_<page>`.
+ *
+ * @param entry the trash page of the configuration
+ * @returns the page
+ */
+export function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
     let newPage: PageBase;
 
     // clamp first - the number of page items below depends on it (an old configuration may carry undefined or 10)
@@ -1731,42 +1737,36 @@ function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
         entry.countItems = 6;
     }
     const pageItems = Array.from({ length: entry.countItems }, (_, i) => {
+        // Null safe like the trash templates of the screensaver: the source can hold fewer dates than the page has
+        // items - a calendar running out of dates, a waste type without a further pickup. Without the guards the
+        // read threw on every run (one error per item and run in the log) and left the whole array as the value of
+        // the item. Missing date: the item hides itself.
+        const trashRead = (result: string): { type: 'internal'; dp: string; read: string } => ({
+            type: 'internal' as const,
+            dp: `///pageTrash_${entry.uniqueName}`,
+            read: `const entry = Array.isArray(val) ? val[${i}] : undefined; return ${result};`,
+        });
         return {
             id: `pageItem${i}`,
             role: 'text.list' as const,
             type: 'text' as const,
             data: {
+                enabled: trashRead('!!entry'),
                 icon: {
                     true: {
-                        value: {
-                            type: 'internal' as const,
-                            dp: `///pageTrash_${entry.uniqueName}`,
-                            read: `return val[${i}].icon;`,
-                        },
-                        color: {
-                            type: 'internal' as const,
-                            dp: `///pageTrash_${entry.uniqueName}`,
-                            read: `return val[${i}].color;`,
-                        },
+                        value: trashRead('entry?.icon ?? null'),
+                        color: trashRead('entry?.color ?? null'),
                     },
                 },
                 entity1: {
                     value: { type: 'const' as const, constVal: true },
                 },
                 text: {
-                    true: {
-                        type: 'internal' as const,
-                        dp: `///pageTrash_${entry.uniqueName}`,
-                        read: `return val[${i}].text;`,
-                    },
+                    true: trashRead('entry?.text ?? null'),
                     false: undefined,
                 },
                 text1: {
-                    true: {
-                        type: 'internal' as const,
-                        dp: `///pageTrash_${entry.uniqueName}`,
-                        read: `return val[${i}].text1;`,
-                    },
+                    true: trashRead('entry?.text1 ?? null'),
                     false: undefined,
                 },
             },
