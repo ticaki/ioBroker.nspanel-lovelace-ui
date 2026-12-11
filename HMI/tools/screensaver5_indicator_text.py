@@ -47,8 +47,8 @@ Geometry of the new objects (text objects, copies of f1Icon without code, sta 1 
   = 94 of 107. us-l always follows EU (maintainer, 2026-12-11).
   us-p (first layout, ss5text1, stays): icon box 80 + 32 px text (font 2, centred) = 112 of 128, 4 px from the top of
   the tile, 12 px to the clock (f1..f4) or to the bottom items / notification (f5..f8).
-  txt_maxl (text objects: buffer ceil((txt_maxl + 2) / 4) * 4, so 4k-2 wastes nothing): f<n>Top 10 (f<n>Icon has 11 =
-  16 bytes; 10 = 12 bytes - an icon is 3 bytes, a font 4 text in 90 px shows at most ~3 characters), f<n>Txt 14
+  txt_maxl (text objects: buffer ceil((txt_maxl + 2) / 4) * 4, so 4k-2 wastes nothing): f<n>Top 14 (16 bytes like
+  f<n>Icon with 11 - the icon field must not hold less in the text layout than f<n>Icon, and 16 bytes take 14), f<n>Txt 14
   (16 bytes; the adapter cuts the text to 14 UTF-8 bytes at a character border, a 90 px tile shows ~7 characters of
   font 0 anyway). isbr 0. Font 0/2 = 24/32 px text (us-p: its own variant, the adapter measures with the width table of
   the model).
@@ -78,8 +78,8 @@ Code (screensaver5 only):
   pageType~ (popups, long press targets) leaves the page; coming back runs load (hidden, vaTxtMode 0) and the next
   weatherUpdate draws the layout again. No 'ref' of f<n>Icon anywhere on the page.
 
-RAM: per indicator two text objects (9 + 12 and 9 + 16 bytes) = 46, plus vaTxtMode 5 - EU/us-l about +235, us-p
-about +373. The script prints the estimate before and after (ram() below: base cost per object type as
+RAM: per indicator two text objects (9 + 16 and 9 + 16 bytes) = 50, plus vaTxtMode 5 - EU/us-l about +255, us-p
+about +405. The script prints the estimate before and after (ram() below: base cost per object type as
 indicator_long_press_release.py, text buffers with the formula of text objects / variables) and stops above 3584.
 
 To check (maintainer):
@@ -108,7 +108,7 @@ MODE = 'vaTxtMode'
 MASK = 'vaLPMask'
 TEMPLATE = 'vaTap'
 MASK_FIELD = 73
-TOP_MAXL, TXT_MAXL = 10, 14  # text objects: 4k-2
+TOP_MAXL, TXT_MAXL = 14, 14  # text objects: 4k-2, f<n>Top not less than f<n>Icon (11)
 ICON_FONT = 4
 WEATHER_IF = 'if(tInstruction.txt=="weatherUpdate"&&tNotifyHead.txt==""&&tNotifyText.txt=="")'
 COLOR_IF = 'if(tInstruction.txt=="color"&&tNotifyHead.txt==""&&tNotifyText.txt=="")'
