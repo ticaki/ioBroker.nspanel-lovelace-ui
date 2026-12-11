@@ -108,3 +108,51 @@ describe('screensaver info icon next to the clock', () => {
         expect(standard('')).not.toContain('data-role="infoIcon"');
     });
 });
+
+describe('screensaver text with icons', () => {
+    const glyphOf = (name: string): string => Object.entries(glyphMap).find(([, n]) => n === name)?.[0] ?? '';
+    /** MDI 7 glyph at U+FB09 (CJK compatibility range of Unicode) */
+    const BADGE = glyphOf('account-badge');
+    /** an own icon from U+FD40 */
+    const OWN = Object.keys(glyphMap).find(g => (g.codePointAt(0) ?? 0) >= 0xfd40 && [...g].length === 1) ?? '';
+    setIconPaths({ lightbulb: 'M0 0h24v24H0z', 'account-badge': 'M1 1h22v22H1z' });
+
+    function renderModel(model: Partial<ScreensaverModel>): string {
+        return renderToStaticMarkup(
+            React.createElement(Screensaver, {
+                model: { ...initial(), ...model },
+                ctx: { pageType: 'screensaver', pageArgs: [] },
+                global: initialGlobalState('eu'),
+                send: () => undefined,
+                press: () => undefined,
+                openPopup: () => undefined,
+            }),
+        );
+    }
+
+    it('draws the icons of the notification heading, also from U+F900-U+FD3F and U+FD40', () => {
+        const html = part(
+            renderModel({ notify: { heading: `${BULB} ${BADGE} ${OWN} Wäsche`, text: 'fertig' } }),
+            'notify',
+        );
+        expect(html).toContain('aria-label="lightbulb"');
+        expect(html).toContain('aria-label="account-badge"');
+        // the own icon is an icon (its path is not loaded in the test: placeholder), not text
+        expect(html).not.toContain(OWN);
+        expect(html).toContain('Wäsche');
+    });
+
+    it('draws an MR icon with a value as icon and text', () => {
+        const html = part(
+            renderModel({
+                status: [
+                    { icon: `${BADGE} 19.0°`, color: 65535, big: false },
+                    { icon: '', color: 65535, big: false },
+                ],
+            }),
+            'mrIcon1',
+        );
+        expect(html).toContain('aria-label="account-badge"');
+        expect(html).toContain(' 19.0°');
+    });
+});

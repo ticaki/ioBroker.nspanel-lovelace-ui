@@ -66,3 +66,73 @@ describe('popupNotify text box', () => {
         expect(html).toContain('Auf dem Display läuft\neine\nEntwickler-Firmware.');
     });
 });
+
+/** the markup of the element with `data-<attr>` up to its closing tag (the elements hold no further div) */
+function part(html: string, attr: string): string {
+    const start = html.indexOf(`data-${attr}`);
+    return html.slice(start, html.indexOf('</div>', start));
+}
+
+describe('popupNotify text with icons', () => {
+    const icon = glyph('cog-refresh-outline');
+
+    it('heading: font 2 without suffix leaves the icons out, ¬1 draws them, the suffix is never shown', () => {
+        const plain = part(render({ heading: `${icon} Update` }), 'heading');
+        expect(plain).not.toContain('<svg');
+        expect(plain).toContain('> Update');
+        expect(plain).toContain('font-size:24px');
+        const font1 = part(render({ heading: `${icon} Update¬1` }), 'heading');
+        expect(font1).toContain('aria-label="cog-refresh-outline"');
+        expect(font1).not.toContain('¬');
+        expect(font1).toContain('font-size:25px');
+        const font2 = part(render({ heading: `${icon} Update¬2` }), 'heading');
+        expect(font2).not.toContain('<svg');
+        expect(font2).not.toContain('¬');
+    });
+
+    it('text: icons in the fonts 1, 3, 4 of field 13, left out in 0 and 2', () => {
+        for (const font of [1, 3, 4]) {
+            expect(part(render({ text: `a${icon}b`, font }), 'text'), `font ${font}`).toContain('<svg');
+        }
+        for (const font of [0, 2]) {
+            const html = part(render({ text: `a${icon}b`, font }), 'text');
+            expect(html, `font ${font}`).not.toContain('<svg');
+            expect(html, `font ${font}`).toContain('>ab');
+        }
+    });
+
+    it('buttons: font 2 leaves the icons out', () => {
+        const html = part(
+            render({
+                buttons: [
+                    { text: `${icon} OK`, color: 65535 },
+                    { text: '', color: 65535 },
+                    { text: '', color: 65535 },
+                ],
+            }),
+            'button="button1"',
+        );
+        expect(html).not.toContain('<svg');
+        expect(html).toContain('> OK');
+    });
+});
+
+describe('popupNotify on us-l', () => {
+    const icon = glyph('cog-refresh-outline');
+
+    it('heading and buttons in font 1 draw their icons', () => {
+        const html = render(
+            {
+                heading: `${icon} Update`,
+                buttons: [
+                    { text: `${icon} OK`, color: 65535 },
+                    { text: '', color: 65535 },
+                    { text: '', color: 65535 },
+                ],
+            },
+            'us-l',
+        );
+        expect(part(html, 'heading')).toContain('aria-label="cog-refresh-outline"');
+        expect(part(html, 'button="button1"')).toContain('aria-label="cog-refresh-outline"');
+    });
+});

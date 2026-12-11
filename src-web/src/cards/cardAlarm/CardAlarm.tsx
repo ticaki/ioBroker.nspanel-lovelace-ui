@@ -1,7 +1,10 @@
 import React from 'react';
 import { Icon } from '../../components/Icon';
+import { IconText } from '../../components/IconText';
 import { TitleBar } from '../../components/TitleBar';
 import { color565ToCss } from '../../protocol/color';
+import { defaultHeadingFont, splitHeading } from '../../protocol/heading';
+import { inlineIconSize } from '../../protocol/textRuns';
 import { theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
 import { alarmLayout, type AlarmLayout } from './layout';
@@ -154,8 +157,21 @@ export class CardAlarm extends React.Component<CardProps<CardAlarmModel>, CardAl
         const iconColor = color565ToCss(model.iconColor);
         const layout = this.layout;
         const { pinBox, statusIcon, corner } = layout;
-        const pinText =
-            this.state.pin === '' ? (layout.titleInBar ? '' : model.title) : '*'.repeat(this.state.pin.length);
+        // eu: the PIN field shows the title (with its `¬<n>` font) while no digit is entered
+        const heading =
+            this.state.pin === '' && !layout.titleInBar
+                ? splitHeading(model.title, defaultHeadingFont(ctx.pageType, global.model))
+                : undefined;
+        const pinText = heading ? (
+            <IconText
+                text={heading.body}
+                font={heading.font}
+                iconSize={inlineIconSize(theme.titleFontSize, heading.font)}
+                color={theme.foreground}
+            />
+        ) : (
+            '*'.repeat(this.state.pin.length)
+        );
         return (
             <div
                 data-page={ctx.pageType}
@@ -164,6 +180,7 @@ export class CardAlarm extends React.Component<CardProps<CardAlarmModel>, CardAl
                 <style>{`@keyframes alarmFlash { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }`}</style>
                 <TitleBar
                     title={layout.titleInBar ? model.title : ''}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

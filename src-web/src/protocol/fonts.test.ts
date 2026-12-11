@@ -62,6 +62,20 @@ describe('Nextion fonts', () => {
         expect(isIconChar('ä')).toBe(false);
     });
 
+    it('takes the MDI 7 glyphs at U+F900-U+FD3F from the icon table', () => {
+        const badge = glyphOf('account-badge');
+        expect(badge.codePointAt(0)).toBe(0xfb09);
+        expect(isIconChar(badge)).toBe(true);
+        // a code point of that range without an icon is no icon (CJK compatibility / Arabic forms)
+        const free = [...Array(0xfd40 - 0xf900).keys()]
+            .map(i => String.fromCodePoint(0xf900 + i))
+            .find(ch => !(ch in glyphMap));
+        expect(free).toBeDefined();
+        expect(isIconChar(free ?? '')).toBe(false);
+        expect(drawableText(`a${badge}b`, 2)).toBe('ab');
+        expect(drawableText(`a${badge}b`, 1)).toBe(`a${badge}b`);
+    });
+
     it('drops icons in the fonts without icons (0, 2, 5)', () => {
         expect(drawableText(BULB, 0)).toBe('');
         expect(drawableText(BULB, 1)).toBe(BULB);

@@ -1,6 +1,10 @@
 import React from 'react';
 import { Icon } from '../../components/Icon';
+import { IconText } from '../../components/IconText';
 import { color565ToCss } from '../../protocol/color';
+import { nextionFont, splitFontSuffix } from '../../protocol/fonts';
+import { notify3ButtonFont } from '../../protocol/heading';
+import { inlineIconSize } from '../../protocol/textRuns';
 import type { PanelModel } from '../../protocol/types';
 import { isPortrait, stageSize, theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
@@ -168,6 +172,47 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, 
         this.props.press(this.props.model.entityName, 'notifyAction', button);
     }
 
+    /**
+     * The content of a button: one glyph as the icon of the button, a text with icons in the font of the button
+     * (eu 4, us-p 3; icons drawn, a text font from `¬<n>` leaves them out).
+     *
+     * @param field the button field
+     * @param g the geometry
+     */
+    private renderButtonContent(field: string, g: Notify3Geometry): React.JSX.Element {
+        const { body, font } = splitFontSuffix(field);
+        if ([...body].length <= 1) {
+            return (
+                <Icon
+                    glyph={field}
+                    size={g.buttonIconSize}
+                    color={theme.foreground}
+                />
+            );
+        }
+        const fontId = font ?? notify3ButtonFont(this.props.global.model);
+        const nf = nextionFont(fontId, fontId);
+        return (
+            <span
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: theme.foreground,
+                    fontSize: nf.fontSize,
+                    fontWeight: nf.fontWeight,
+                    whiteSpace: 'nowrap',
+                }}
+            >
+                <IconText
+                    text={body}
+                    font={fontId}
+                    iconSize={g.buttonIconSize}
+                    color={theme.foreground}
+                />
+            </span>
+        );
+    }
+
     private renderButton(button: Notify3Button, index: 0 | 1, g: Notify3Geometry): React.JSX.Element | null {
         if (button.icon === '') {
             return null;
@@ -187,13 +232,10 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, 
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
+                    overflow: 'hidden',
                 }}
             >
-                <Icon
-                    glyph={button.icon}
-                    size={g.buttonIconSize}
-                    color={theme.foreground}
-                />
+                {this.renderButtonContent(button.icon, g)}
             </div>
         );
     }
@@ -202,6 +244,8 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, 
         const { model, ctx, global } = this.props;
         const g = notify3Geometry(global.model);
         const line = lineHeight(model.font);
+        const textSize = cssFontSize(model.font);
+        const textColor = color565ToCss(model.textColor);
         return (
             <div
                 data-page={ctx.pageType}
@@ -255,8 +299,8 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, 
                         left: g.text.left,
                         width: g.text.right - g.text.left,
                         top: g.text.top,
-                        color: color565ToCss(model.textColor),
-                        fontSize: cssFontSize(model.font),
+                        color: textColor,
+                        fontSize: textSize,
                         lineHeight: `${line}px`,
                         textAlign: 'center',
                         whiteSpace: 'pre',
@@ -264,7 +308,12 @@ export class PopupNotify3 extends React.Component<CardProps<PopupNotify3Model>, 
                         textOverflow: 'clip',
                     }}
                 >
-                    {model.text}
+                    <IconText
+                        text={model.text}
+                        font={model.font}
+                        iconSize={inlineIconSize(textSize, model.font)}
+                        color={textColor}
+                    />
                 </div>
             </div>
         );

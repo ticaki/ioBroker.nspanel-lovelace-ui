@@ -17,7 +17,6 @@ import {
     parseStatusUpdate,
     parseWeatherUpdate,
     splitAreas,
-    splitRuns,
     splitTime,
 } from './parse';
 
@@ -331,15 +330,6 @@ describe('screensaver parse', () => {
         expect(splitTime('11:05')).toEqual({ time: '11:05', ampm: '' });
         expect(splitTime('11:05 PM')).toEqual({ time: '11:05', ampm: 'PM' });
         expect(splitTime('')).toEqual({ time: '', ampm: '' });
-    });
-
-    it('splits an MR icon field into glyphs and text', () => {
-        expect(splitRuns(' 19.0°')).toEqual([
-            { kind: 'icon', glyph: '' },
-            { kind: 'text', text: ' 19.0°' },
-        ]);
-        expect(splitRuns('\u{F045E}')).toEqual([{ kind: 'icon', glyph: '\u{F045E}' }]);
-        expect(splitRuns('')).toEqual([]);
     });
 });
 
