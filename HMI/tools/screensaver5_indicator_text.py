@@ -28,13 +28,21 @@ Protocol
     < 256) -> the layout as before. Old TFTs ignore the bit (they only test bits 0..7).
   text layout: the icon field of the slot (with the font suffix '¬<font id>' like f<n>Icon, default font 4) and
     its colour go into f<n>Top, the value field of the slot into f<n>Txt (empty text is normal, the icon stays on
-    top). f<n>Icon stays empty and remains the touch area of the tile (its down code, the id entn<n>, the long press
-    are unchanged).
+    top). f<n>Icon stays empty below them; its down/up code, the id entn<n> and the long press are unchanged.
+  touch: a visible object with tsw 0 does NOT pass a touch on to f<n>Icon below it (Nextion simulator, compiled EU TFT:
+    a tap or long press on f1Top/f1Txt sent nothing, only the free strip of the tile below the text reacted). So
+    f<n>Top and f<n>Txt forward their events to f<n>Icon of the same tile: down 'click f<n>Icon,1', up
+    'click f<n>Icon,0' - the way card_device.py and the swipe strips (swipe_release_fix.py) forward a touch. The
+    forwarded down runs exactly the code of f<n>Icon (tLPId=entn<n>, long press bit of vaLPMask, vaWake, tmLP); that
+    code only names the tile through entn<n> and its mask bit, never the touched object, so it is right for every
+    object of the tile. The release (tap/long press with the tap count, the clock blink of tmLP/vaLPOn) is done by
+    tc0 up for every touch on the page, as before. f<n>Icon up is empty today; forwarding it keeps a later up code
+    working. Copying the code instead would have to be kept in step with every later generator of f<n>Icon.
   The colour of f<n>Txt is the one of the values of the bottom items (color~ 10..13, f<n>Txt.pco=e<m>Val.pco after
     e<m>Val got its colour: EU/us-l f1..f5 -> e1..e5Val (e5 uses 13 like before), us-p f1..f4 and f5..f8 -> e1..e4Val
     of the same column) - one line per indicator, no RAM.
 
-Geometry of the new objects (text objects, copies of f1Icon without code, sta 1 like f<n>Icon):
+Geometry of the new objects (text objects, copies of f1Icon with the forwarding code above, sta 1 like f<n>Icon):
                  f<n>Top (icon)                               f<n>Txt (text)
   EU   f1..f5    x = 90k, y 0, 90 x 68, font 4, xcen 1, ycen 0  x = 90k, y 68, 90 x 26, font 0, xcen 1, ycen 0
   us-l f1..f5    the EU values, x = 15 + 90k (x of f<n>Icon)
@@ -57,12 +65,14 @@ Geometry of the new objects (text objects, copies of f1Icon without code, sta 1 
 
 Code (screensaver5 only):
   load          hides the new fields (vis 0, before the first draw: the page looks as before until a weatherUpdate
-                with bit 8 arrives) and switches their touch off (tsw 0); after f<n>Icon.bco the new fields get the
+                with bit 8 arrives) and switches their touch off (tsw 0 - hidden they must not take a touch from
+                f<n>Icon; besides vis 0 the tsw makes sure of it); after f<n>Icon.bco the new fields get the
                 background of the pageType colours too.
   tmSerial      weatherUpdate: the mask is read at the start of the indicator part instead of at its end (the bit
                 must be known before the first indicator; same value, same field). Then: layout changed
                 (bit 8 != vaTxtMode)? to text: f<n>Icon.txt="" (it repaints its whole tile with its background), then
-                vis f<n>Top/f<n>Txt 1. Back: vis 0, their texts emptied while hidden (no redraw), f<n>Icon gets its
+                vis f<n>Top/f<n>Txt 1 and tsw 1 (they take the touch of their area and forward it). Back: vis 0 and
+                tsw 0, their texts emptied while hidden (no redraw), f<n>Icon gets its
                 icon again in its own block (every assignment redraws the whole tile). Per affected indicator, after the
                 font suffix is parsed (sys1, tFIcon): text layout -> font (only when it differs), colour, icon into
                 f<n>Top, value into f<n>Txt; else exactly the code as before (f<n>Icon). f<n>Icon therefore always
@@ -84,10 +94,12 @@ indicator_long_press_release.py, text buffers with the formula of text objects /
 
 To check (maintainer):
   - compile in the editor (no 'Component overlap' expected: the new rectangles differ from f<n>Icon), page RAM.
-  - touch: does a press on the visible f<n>Top/f<n>Txt (tsw 0) reach f<n>Icon below (down code: buttonPress2/3, long
-    press)? Not verified - nothing in the project shows how Nextion treats a touch on an object with tsw 0 above
-    another one (cardEntities2 uses tsw 0 on bText, but nothing touchable lies below it). If not: give f<n>Top/f<n>Txt
-    the down code of f<n>Icon instead of tsw 0.
+  - touch in the text layout (mask 256 + long press bits): a tap on f<n>Top, on f<n>Txt and on the free strip below
+    the text sends event,buttonPress2,<entn<n>>,button,<taps>; a long press (its bit set) blinks the clock and sends
+    buttonPress3 on release; without its bit no blink, the release is a tap. Same for f1..f5 (us-p f1..f8).
+  - without bit 8 (hidden fields): every tap and long press on the tiles as before, nothing taken by the hidden fields;
+    also after switching text -> back.
+  - a swipe starting on f<n>Top/f<n>Txt sends only the swipe; the first touch of a dark display only wakes it.
   - icon box 68 px (EU, us-l), 80 px (us-p): no icon cut at the bottom.
   - colours: icon = colour of the slot, text = colour of the bottom values (color~ 10..13).
   - switching both ways (bit 8 on/off) leaves no remains of the other layout.
@@ -181,14 +193,16 @@ def mode_lines(ind, numbers):
         f'{i}    // the tile repaints itself empty first, then the fields on top of it are shown',
     ]
     for n in numbers:
-        out += [f'{i}    f{n}Icon.txt=""', f'{i}    vis {top(n)},1', f'{i}    vis {txt(n)},1']
+        out += [f'{i}    f{n}Icon.txt=""', f'{i}    vis {top(n)},1', f'{i}    vis {txt(n)},1',
+                f'{i}    tsw {top(n)},1', f'{i}    tsw {txt(n)},1']
     out += [
         f'{i}  }}else',
         f'{i}  {{',
-        f'{i}    // hidden fields do not redraw: f<n>Icon below paints its whole tile again',
+        f'{i}    // hidden fields do not redraw: f<n>Icon below paints its whole tile again; no touch while hidden',
     ]
     for n in numbers:
-        out += [f'{i}    vis {top(n)},0', f'{i}    vis {txt(n)},0', f'{i}    {top(n)}.txt=""', f'{i}    {txt(n)}.txt=""']
+        out += [f'{i}    vis {top(n)},0', f'{i}    vis {txt(n)},0', f'{i}    tsw {top(n)},0', f'{i}    tsw {txt(n)},0',
+                f'{i}    {top(n)}.txt=""', f'{i}    {txt(n)}.txt=""']
     out += [f'{i}  }}', f'{i}}}']
     return out
 
@@ -199,7 +213,7 @@ def text_branch(ind, n, color_field, value_field):
     return [
         f'{i}if({MODE}.val==1)',
         f'{i}{{',
-        f'{i}  // text layout: icon in {top(n)}, the value of the slot in {txt(n)}; f{n}Icon stays empty (touch area)',
+        f'{i}  // text layout: icon in {top(n)}, the value of the slot in {txt(n)}; f{n}Icon stays empty below them',
         f'{i}  if({top(n)}.font!=sys1)',
         f'{i}  {{',
         f'{i}    {top(n)}.font=sys1',
@@ -266,7 +280,7 @@ def patch_load(page, numbers):
     i = indent(load[last])
     load[last + 1:last + 1] = [f'{i}{name}.bco=tTime.bco' for n in numbers for name in (top(n), txt(n))]
     k = find(load, 'vis tNotifyText,0')
-    add = ['// indicator text layout (bit 8 of the mask): hidden until a weatherUpdate asks for it, no touch of its own']
+    add = ['// indicator text layout (bit 8 of the mask): hidden and without touch until a weatherUpdate asks for it']
     for n in numbers:
         add += [f'vis {top(n)},0', f'vis {txt(n)},0', f'tsw {top(n)},0', f'tsw {txt(n)},0']
     load[k + 1:k + 1] = add
@@ -305,10 +319,13 @@ def patch_page(page):
         x, y, w = cell.get('x'), cell.get('y'), cell.get('w')
         t = text_obj(template, top(n), x, y + top_dy, w, top_h, ICON_FONT, TOP_MAXL, xcen=1, ycen=top_ycen)
         v = text_obj(template, txt(n), x, y + txt_dy, w, txt_h, txt_font, TXT_MAXL, xcen=1, ycen=txt_ycen)
+        if not cell.code('down'):
+            raise SystemExit(f'f{n}Icon has no down code to forward to')
         for o in (t, v):
             o.set('isbr', 0)
-            if o.items and any(item[0] == 'code' and item[2] for item in o.items):
-                raise SystemExit(f'{o.name}: copy has code')
+            # a visible object with tsw 0 does not pass the touch to f<n>Icon below: forward it (see docstring)
+            o.set_code('down', [f'click f{n}Icon,1'])
+            o.set_code('up', [f'click f{n}Icon,0'])
         added += [t, v]
     page.objs += added
     page.objs.append(var_obj(page.obj(TEMPLATE), MODE))
