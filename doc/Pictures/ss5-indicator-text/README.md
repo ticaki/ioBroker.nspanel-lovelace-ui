@@ -20,10 +20,12 @@ dabei seine Größe.
    (Nur bei Datenpunkten, nicht bei Templates.)
 5. **Übernehmen** und **Speichern**.
 
-![Item-Dialog eines Indikators mit dem Häkchen „Text unter dem Icon anzeigen“ und den Feldern für den Wert](admin-indikator-text-option.png)
+![Item-Dialog eines Indikators mit dem Häkchen „Text unter dem Icon anzeigen“, dem leeren Feld „Text (leer = Wert des Datenpunkts)“ und den Feldern für den Wert](admin-indikator-text-option.png)
 
-Das Bild stammt von vor dem Feld **Text (leer = Wert des Datenpunkts)** – es steht heute direkt unter dem Hinweis zum
-Häkchen.
+Steht im Feld **Text** die ID eines Zahlen-Datenpunkts, zeigt das Panel dessen Wert. Der Abschnitt **Wert** bleibt
+sichtbar und gilt für diesen Datenpunkt; bei leerer Einheit nimmt er die Einheit dieses Datenpunkts (hier `%`):
+
+![Item-Dialog: Temperatur-Indikator, im Feld Text die ID des Feuchte-Datenpunkts, Einheit leer (Platzhalter %), 0 Nachkommastellen, Vorschau „23 %“](admin-indikator-text-zahl-datenpunkt.png)
 
 Gut zu wissen:
 
@@ -42,6 +44,11 @@ So sieht es im Web-Panel aus:
 |---|---|
 | ![Web-Panel quer: obere Reihe mit Symbolen oben und Text darunter, das Blitz-Symbol ohne Text, die Symbole neben der Uhr groß](web-quer-mit-text.png) | ![Web-Panel quer: alle Symbole groß, kein Text](web-quer-ohne-text.png) |
 
+Mit eigenen Texten (von links): eigener Wert, Fenster zu ohne „Text bei falsch“ (Zeile leer), fester Text „Außen“,
+Inhalt eines Text-Datenpunkts (auf 14 Byte gekürzt), Wert eines anderen Zahlen-Datenpunkts:
+
+![Web-Panel quer: 21,5°C, Fenster ohne Text, Außen, Waschmas…, 49%](web-quer-eigener-text.png)
+
 ![Web-Panel Smartphone quer: die obere Reihe mit Text](web-l-mit-text.png)
 
 ![Web-Panel hochkant: alle 8 Indikatoren mit Text](web-hoch-mit-text.png)
@@ -56,7 +63,9 @@ So sieht es am Panel aus (Mock-up):
 
 | Bild | Szenario | Was Tim prüfen soll |
 |---|---|---|
-| `admin-indikator-text-option.png` | Screensaver `ss5_tx` (Kacheln), Indikator 1 (Temperatur) | Häkchen mit Hinweis und Hilfe-?, Wertfelder (Einheit, Faktor, Nachkommastellen) sichtbar; das neue Feld „Text (leer = Wert des Datenpunkts)“ fehlt im Bild noch |
+| `admin-indikator-text-option.png` | Screensaver `ansicht_kacheln` (Kacheln), Indikator 1 (Temperatur), Feld Text leer | Häkchen mit Hinweis und Hilfe-?, darunter das Feld „Text (leer = Wert des Datenpunkts)“ mit „...“-Knopf; Wertfelder (Einheit, Faktor, Nachkommastellen) sichtbar; Vorschau `23.5 °C` |
+| `admin-indikator-text-zahl-datenpunkt.png` | Indikator 5: Datenpunkt `…ansicht.temp`, Feld Text = `0_userdata.0.ansicht.hum`, Einheit leer, 0 Nachkommastellen | Abschnitt Wert sichtbar, Einheit-Platzhalter `%` (aus dem Feuchte-Datenpunkt), Vorschau `23 %` |
+| `web-quer-eigener-text.png` | Web-Panel eu (`ansicht_quer`): 1 eigener Wert, 2 Fenster `false` ohne „Text bei falsch“, 3 fester Text „Außen“, 4 ID des Text-Datenpunkts, 5 ID des Feuchte-Datenpunkts (48,6 → `49%`) | Text 2 leer (kein `false`), 3 `Außen`, 4 `Waschmaschine ` auf 14 Byte gekürzt und am Rand abgeschnitten, 5 `49%` |
 | `web-quer-mit-text.png` | Web-Panel eu, 7 Indikatoren, alle außer 3 mit Häkchen | f1–f5 Symbol oben, Text darunter; f3 (Blitz) oben ohne Text; f6/f7 neben der Uhr groß; „Wäschetrockner läuft“ auf 14 Byte gekürzt, am Rand abgeschnitten |
 | `web-quer-ohne-text.png` | Web-Panel eu, gleiche Indikatoren ohne Häkchen | Ansicht wie bisher (Maske 0) |
 | `web-l-mit-text.png` | Web-Panel web-l (Bit 2048) | obere Reihe mit Text, Indikator 8 groß |
