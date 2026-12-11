@@ -37,6 +37,15 @@ function apply(messages: Record<string, unknown>[]): ScreensaverNotifyQueueEntry
     return queue;
 }
 
+describe('lib/pages/screensaver-notify-queue - ${icon:name} in the heading', () => {
+    it('resolves the heading once when the entry is set, the text stays as it is', () => {
+        const water = Icons.iconMap.get('water');
+        const [entry] = apply([{ id: 'a', headline: 'Pool ${icon:water} ${icon:nope}', text: 'T ${icon:water}' }]);
+        expect(entry.heading).to.equal(`Pool ${water} \${icon:nope}`);
+        expect(entry.text).to.equal('T ${icon:water}');
+    });
+});
+
 describe('lib/pages/screensaver-notify-queue - fields', () => {
     it('reads the fields of setPopupNotification and ignores the ones of the popup', () => {
         const d = details({
@@ -383,6 +392,21 @@ describe('lib/controller/controller - sendTo screensaverNotify', () => {
             'hall/cmd/popupNotificationCustom',
         ]);
         expect(f.writes.map(w => JSON.parse(String(w.val)).global)).to.deep.equal([false, true, true]);
+    });
+
+    it('setPopupNotification: headlineFont 1 / 2 (number or string) is passed on, anything else is standard', async () => {
+        const f = setup();
+        for (const headlineFont of [1, '2', 0, 3, '', undefined]) {
+            await f.controller.setPopupNotification({ id: 'a', headline: 'H', panel: 'hall', headlineFont });
+        }
+        expect(f.writes.map(w => JSON.parse(String(w.val)).headlineFont)).to.deep.equal([
+            1,
+            2,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+        ]);
     });
 
     it('answers with an error when no panel is found', async () => {

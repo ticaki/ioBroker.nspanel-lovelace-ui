@@ -340,6 +340,8 @@ export type PagePopupDataDetails = {
     id?: string;
     global?: boolean;
     headline: string;
+    /** font of the headline of popupNotify (TFT 6.4.0, suffix `¬<font>`): 1 icons, 2 all characters, missing = standard */
+    headlineFont?: HeadlineFont;
     colorHeadline?: RGB;
     buttonLeft?: string;
     colorButtonLeft?: RGB;

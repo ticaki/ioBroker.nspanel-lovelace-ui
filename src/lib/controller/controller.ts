@@ -876,6 +876,7 @@ export class Controller extends Library.BaseClass {
             type: typeof temp.type === 'string' ? temp.type : 'information',
             global: temp.global !== false,
             headline: typeof temp.headline === 'string' ? temp.headline : 'Missing Headline',
+            headlineFont: adminShareConfig.headlineFontOf(temp.headlineFont),
             text: typeof temp.text === 'string' ? temp.text : 'Missing Text',
             buttonLeft: typeof temp.buttonLeft === 'string' ? temp.buttonLeft : '',
             buttonMid: typeof temp.buttonMid === 'string' ? temp.buttonMid : '',
@@ -902,6 +903,7 @@ export class Controller extends Library.BaseClass {
         /**
          type PagePopupDataDetails = {
              headline: string;
+             headlineFont?: 1 | 2; // font of the headline (TFT 6.4.0): 1 icons (Latin-1 only), 2 all characters, missing = standard
              text: string;
              panel?: string | string[];
              global?: boolean; // without panel default is true

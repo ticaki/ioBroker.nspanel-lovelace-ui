@@ -20,6 +20,7 @@ import { BaseClass, type AdapterClassDefinition } from './library';
 import type { callbackMessageType } from '../classes/mqtt';
 import type { PanelChannel } from '../classes/panel-channel';
 import * as definition from '../const/definition';
+import { resolvePanelIcons } from '../const/panel-icon-text';
 import * as adminShareConfig from '../types/adminShareConfig';
 import { type Page, type PageConfigAll } from '../classes/Page';
 import { type PageInterface } from '../classes/PageInterface';
@@ -937,7 +938,8 @@ export class Panel extends BaseClass {
         let val: any = undefined;
         state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.headingNotification`);
         if (state && typeof state.val === 'string' && this.screenSaver) {
-            this.screenSaver.headingNotification = state.val;
+            // `${icon:<name>}` in the heading: resolved once when it is set (the state keeps the text as written)
+            this.screenSaver.headingNotification = resolvePanelIcons(state.val);
             val = state.val;
         }
         await this.library.writedp(
@@ -2098,6 +2100,9 @@ export class Panel extends BaseClass {
                             'information',
                         headline:
                             (this.library.readdb(`panels.${this.name}.cmd.pagePopup.headline`)?.val as string) || '',
+                        headlineFont: adminShareConfig.headlineFontOf(
+                            this.library.readdb(`panels.${this.name}.cmd.pagePopup.headlineFont`)?.val,
+                        ),
                         text: (this.library.readdb(`panels.${this.name}.cmd.pagePopup.text`)?.val as string) || '',
                         buttonLeft:
                             (this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeft`)?.val as string) || '',
@@ -3574,7 +3579,8 @@ export class Panel extends BaseClass {
                 }
                 case 'cmd/screensaverHeadingNotification': {
                     if (this.screenSaver && typeof state.val === 'string') {
-                        this.screenSaver.headingNotification = state.val;
+                        // `${icon:<name>}`: resolved once here (state and sendTo screensaverNotify), font 3 draws icons
+                        this.screenSaver.headingNotification = resolvePanelIcons(state.val);
                         const s = this.library.readdb(`panels.${this.name}.cmd.screenSaver.activateNotification`);
                         if (s && s.val) {
                             this.screenSaver.sendNotify(true);
