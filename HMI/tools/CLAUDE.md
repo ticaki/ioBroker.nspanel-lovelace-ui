@@ -28,6 +28,7 @@ at the top of every script in this folder are the detailed reference.
 | `zilib.py` | fonts `.zi` (version 6, 3-bit alpha): decode/encode byte-identical to the editor |
 | `build_hmi.py`, `render.mjs`, `params.json` | rebuild the icon fonts from `script/icons.json` (Chrome canvas via puppeteer, `PUPPETEER_PATH=$(npm root -g)/`) |
 | `font_widths.py` | width tables of fonts 0..5 per model → `src/lib/const/font-widths.ts` (the adapter measures text with it) |
+| `heading_font_suffix.py` | 6.4.0, all models: heading `tHeading` reads `¬<font id>` like the icon fields (reset to the page font in front, `txt_maxl` 43); idempotent – rerun it on an HMI that got new pages |
 | all other `*.py` | one generator per change (e.g. `display_ack.py` 6.1.0, `card_device.py` cardDevice1–3, `shrink_id_buffers.py`, `screensaver5*.py`) – the best examples for how a change is done; copy their structure |
 
 Typical skeleton (see `notify_blink.py`):
@@ -104,6 +105,10 @@ anything that matters only evaluate live records (`Hmi.files`).
   `event,renderCurrentPage,<crc>` (details `display_ack.py`). New pages must keep this (copy `tmSerial` from an
   existing page, as `card_device.py` copies cardGrid).
 - Cell/item fields: `type~intName~icon~iconColor~displayName~optionalValue`; icon text may end with `¬<font id>`.
+- The page heading (`tHeading`, `entityUpd` field 1 / popupNotify `entityUpdateDetail` field 2) reads the same
+  `¬<font id>` suffix since 6.4.0; without it the page default font (the `tHeading.font` attribute) is set back. A page
+  with a new `tHeading` (or a new place that sets `tHeading.txt` from a message) needs the block of
+  `heading_font_suffix.py` – simply run the script again, it is idempotent.
 - `pageType~` always reloads the page (values, colors and a notification are gone). While a notification is shown the
   screensaver drops `weatherUpdate` and `color~`.
 
