@@ -181,6 +181,7 @@ export class CardChart extends React.Component<CardProps<ChartModel>, CardChartS
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

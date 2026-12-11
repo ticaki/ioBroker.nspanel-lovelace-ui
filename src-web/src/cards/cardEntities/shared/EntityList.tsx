@@ -118,6 +118,7 @@ export class EntityList extends React.Component<EntityListProps> {
             >
                 <TitleBar
                     title={model.title}
+                    pageType={pageType}
                     navigation={model.navigation}
                     model={global.model}
                     press={press}

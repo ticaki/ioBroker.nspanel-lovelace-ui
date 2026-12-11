@@ -440,6 +440,7 @@ export class CardMedia extends React.Component<CardProps<CardMediaModel>> {
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

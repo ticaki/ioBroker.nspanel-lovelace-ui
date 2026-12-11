@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../../components/Icon';
 import { TitleBar } from '../../components/TitleBar';
 import { color565ToCss } from '../../protocol/color';
+import { splitFontSuffix } from '../../protocol/fonts';
 import { theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
 import { thermoLayout, type TargetGeometry, type TextBox, type ThermoLayout } from './layout';
@@ -96,7 +97,8 @@ export class CardThermo extends React.Component<CardProps<CardThermoModel>, Card
     };
 
     private readonly onDetail = (): void => {
-        this.props.openPopup('popupThermo', this.props.model.id, this.props.model.title);
+        // the popup gets the title without the `¬<n>` font of the heading
+        this.props.openPopup('popupThermo', this.props.model.id, splitFontSuffix(this.props.model.title).body);
     };
 
     /** one line of the left column, centred like the text boxes of the HMI */
@@ -278,6 +280,7 @@ export class CardThermo extends React.Component<CardProps<CardThermoModel>, Card
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

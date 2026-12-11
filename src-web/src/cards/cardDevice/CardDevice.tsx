@@ -431,6 +431,7 @@ export class CardDevice extends React.Component<CardProps<CardDeviceModel>> {
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     model={global.model}
                     press={press}

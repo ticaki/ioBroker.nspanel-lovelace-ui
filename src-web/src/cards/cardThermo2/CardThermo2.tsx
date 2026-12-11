@@ -635,6 +635,7 @@ export class CardThermo2 extends React.Component<CardProps<CardThermo2Model>, Ca
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

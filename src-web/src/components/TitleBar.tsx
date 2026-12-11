@@ -1,10 +1,14 @@
 import React from 'react';
 import { color565ToCss } from '../protocol/color';
+import { NEXTION_FONTS } from '../protocol/fonts';
+import { defaultHeadingFont, splitHeading } from '../protocol/heading';
+import { inlineIconSize } from '../protocol/textRuns';
 import { isEmptyEntity } from '../protocol/split';
 import type { Entity6, Navigation, PanelModel } from '../protocol/types';
 import { contentWidth, theme } from '../style/theme';
 import { LONG_PRESS_BLINK_MS, longPressBlinkColor } from '../cards/screensaver/interaction';
 import { Icon } from './Icon';
+import { IconText } from './IconText';
 import { NAV_LONG_PRESS_MS, navColor, navLongPressEvent } from './navLongPress';
 import { PressTracker } from './pressTracker';
 
@@ -19,8 +23,13 @@ export interface TitleBarProps {
     model?: PanelModel;
     /** css colour of the title, white by default */
     titleColor?: string;
-    /** font size of the title in stage pixels, the 32 px Nextion font (24) by default */
+    /** font size of the title in stage pixels, by default the css size of its Nextion font (font 2: 24) */
     titleSize?: number;
+    /**
+     * the page (`ctx.pageType`): decides the font of a title without `¬<n>` ({@link defaultHeadingFont}),
+     * font 2 when missing
+     */
+    pageType?: string;
 }
 
 interface TitleBarState {
@@ -166,16 +175,14 @@ export class TitleBar extends React.Component<TitleBarProps, TitleBarState> {
     }
 
     render(): React.JSX.Element {
-        const {
-            title,
-            navigation,
-            model = 'eu',
-            titleColor = theme.foreground,
-            titleSize = theme.titleFontSize,
-        } = this.props;
+        const { title, navigation, model = 'eu', titleColor = theme.foreground, pageType } = this.props;
+        // a trailing `¬<n>` sets the font of tHeading (1: icons, 2: all characters without icons) and is not shown
+        const heading = splitHeading(title, pageType === undefined ? 2 : defaultHeadingFont(pageType, model));
+        const titleSize = this.props.titleSize ?? NEXTION_FONTS[heading.font]?.fontSize ?? theme.titleFontSize;
+        const { blinkPhase } = this.state;
+        const color = blinkPhase === undefined ? titleColor : color565ToCss(longPressBlinkColor(blinkPhase));
         const width = contentWidth(model);
         const box = 2 * theme.navIconCenter;
-        const { blinkPhase } = this.state;
         const line = 2 * (theme.titleBarHeight - theme.titleBarCenter) + 20;
         return (
             <div
@@ -200,7 +207,7 @@ export class TitleBar extends React.Component<TitleBarProps, TitleBarState> {
                         height: line,
                         lineHeight: `${line}px`,
                         textAlign: 'center',
-                        color: blinkPhase === undefined ? titleColor : color565ToCss(longPressBlinkColor(blinkPhase)),
+                        color,
                         fontSize: titleSize,
                         fontWeight: 400,
                         whiteSpace: 'nowrap',
@@ -209,7 +216,12 @@ export class TitleBar extends React.Component<TitleBarProps, TitleBarState> {
                         textOverflow: 'clip',
                     }}
                 >
-                    {title}
+                    <IconText
+                        text={heading.body}
+                        font={heading.font}
+                        iconSize={inlineIconSize(titleSize, heading.font)}
+                        color={color}
+                    />
                 </div>
                 {this.renderNav(navigation.right, 'right', width)}
             </div>

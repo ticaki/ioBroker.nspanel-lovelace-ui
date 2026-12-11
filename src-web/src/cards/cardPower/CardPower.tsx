@@ -345,6 +345,7 @@ export class CardPower extends React.Component<CardProps<CardPowerModel>> {
                 </style>
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

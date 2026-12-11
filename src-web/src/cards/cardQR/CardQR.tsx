@@ -157,6 +157,7 @@ export class CardQR extends React.Component<CardProps<CardQRModel>> {
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     press={press}
                     send={this.props.send}

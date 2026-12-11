@@ -1,6 +1,10 @@
 import React from 'react';
 import { Icon } from '../../components/Icon';
+import { IconText } from '../../components/IconText';
 import { color565ToCss } from '../../protocol/color';
+import { NEXTION_FONTS } from '../../protocol/fonts';
+import { NOTIFY_BUTTON_FONT, NOTIFY_HEADING_FONT, splitHeading } from '../../protocol/heading';
+import { inlineIconSize } from '../../protocol/textRuns';
 import type { PanelModel } from '../../protocol/types';
 import { theme } from '../../style/theme';
 import type { CardProps } from '../CardContract';
@@ -187,7 +191,12 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
                         : undefined
                 }
             >
-                {button.text}
+                <IconText
+                    text={button.text}
+                    font={NOTIFY_BUTTON_FONT}
+                    iconSize={inlineIconSize(g.fontSize, NOTIFY_BUTTON_FONT)}
+                    color={color565ToCss(button.color)}
+                />
             </div>
         );
     }
@@ -201,6 +210,14 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
         const textLeft = hasIcon && !iconBox.inHeading ? textBox.leftWithIcon : textBox.left;
         const size = cssFontSize(model.font);
         const line = lineHeight(model.font);
+        // a trailing `¬<n>` sets the font of the heading (1: icons, 2: all characters without icons) and is not shown
+        const heading = splitHeading(model.heading, NOTIFY_HEADING_FONT);
+        const headingSize =
+            heading.font === NOTIFY_HEADING_FONT
+                ? headingBox.fontSize
+                : (NEXTION_FONTS[heading.font]?.fontSize ?? headingBox.fontSize);
+        const headingColor = color565ToCss(model.headingColor);
+        const textColor = color565ToCss(model.textColor);
         return (
             <div
                 data-page={ctx.pageType}
@@ -216,14 +233,19 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
                         right: headingBox.right,
                         height: 32,
                         lineHeight: '32px',
-                        color: color565ToCss(model.headingColor),
-                        fontSize: headingBox.fontSize,
+                        color: headingColor,
+                        fontSize: headingSize,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'clip',
                     }}
                 >
-                    {model.heading}
+                    <IconText
+                        text={heading.body}
+                        font={heading.font}
+                        iconSize={inlineIconSize(headingSize, heading.font)}
+                        color={headingColor}
+                    />
                 </div>
                 <CloseButton
                     onClose={this.exit}
@@ -260,7 +282,7 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
                         width: textBox.right - textLeft,
                         top: textBox.top,
                         height: line * maxLines(model.font, global.model),
-                        color: color565ToCss(model.textColor),
+                        color: textColor,
                         fontSize: size,
                         lineHeight: `${line}px`,
                         whiteSpace: 'pre-wrap',
@@ -268,7 +290,12 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
                         overflow: 'hidden',
                     }}
                 >
-                    {model.text}
+                    <IconText
+                        text={model.text}
+                        font={model.font}
+                        iconSize={inlineIconSize(size, model.font)}
+                        color={textColor}
+                    />
                 </div>
                 <div data-buttons="">{model.buttons.map((b, i) => this.renderButton(b, i, g))}</div>
             </div>

@@ -70,3 +70,77 @@ describe('popupNotify3 layout', () => {
         expect(html).not.toContain('unknown icon');
     });
 });
+
+/** the markup of the element with `data-<attr>` up to its closing tag */
+function part(html: string, attr: string, end = '</div>'): string {
+    const start = html.indexOf(`data-${attr}`);
+    return html.slice(start, html.indexOf(end, start));
+}
+
+describe('popupNotify3 text with icons', () => {
+    const check = glyph('check-bold');
+
+    it('text: icons in font 3, left out in the text fonts 0 and 2', () => {
+        expect(part(render({ text: `${check} fertig`, font: 3 }), 'text')).toContain('aria-label="check-bold"');
+        for (const font of [0, 2]) {
+            const html = part(render({ text: `${check} fertig`, font }), 'text');
+            expect(html, `font ${font}`).not.toContain('<svg');
+            expect(html, `font ${font}`).toContain('> fertig');
+        }
+    });
+
+    it('buttons: a single glyph stays the button icon, a text draws its icons in the button font', () => {
+        const single = part(
+            render({
+                buttons: [
+                    { icon: check, color: 0 },
+                    { icon: '', color: 0 },
+                ],
+            }),
+            'button="button1"',
+        );
+        expect(single).toContain('aria-label="check-bold"');
+        expect(single).toContain('width="66"');
+        const eu = part(
+            render({
+                buttons: [
+                    { icon: `${check} Ja`, color: 0 },
+                    { icon: '', color: 0 },
+                ],
+            }),
+            'button="button1"',
+            '</span></div>',
+        );
+        expect(eu).toContain('aria-label="check-bold"');
+        expect(eu).toContain('font-size:60px');
+        expect(eu).toContain('> Ja');
+        const usp = part(
+            render(
+                {
+                    buttons: [
+                        { icon: `${check} Ja`, color: 0 },
+                        { icon: '', color: 0 },
+                    ],
+                },
+                'us-p',
+            ),
+            'button="button1"',
+            '</span></div>',
+        );
+        expect(usp).toContain('aria-label="check-bold"');
+        expect(usp).toContain('font-size:36px');
+        // a text font from the suffix leaves the icons out
+        const font2 = part(
+            render({
+                buttons: [
+                    { icon: `${check} Ja¬2`, color: 0 },
+                    { icon: '', color: 0 },
+                ],
+            }),
+            'button="button1"',
+            '</span></div>',
+        );
+        expect(font2).not.toContain('<svg');
+        expect(font2).not.toContain('¬');
+    });
+});
