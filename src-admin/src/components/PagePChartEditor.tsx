@@ -286,6 +286,8 @@ export class PagePChartEditor extends ConfigGeneric<ConfigGenericProps & PagePCh
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 2 }}>
                 <PageHeadlineField
                     value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.handleFieldChange('headlineFont', v)}
                     onChange={v => this.handleFieldChange('headline', v)}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

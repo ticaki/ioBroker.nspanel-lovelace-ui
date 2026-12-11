@@ -320,6 +320,8 @@ export class PageChartEditor extends ConfigGeneric<ConfigGenericProps & PageChar
                 {/* Headline */}
                 <PageHeadlineField
                     value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.handleFieldChange('headlineFont', v)}
                     onChange={v => this.handleFieldChange('headline', v)}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

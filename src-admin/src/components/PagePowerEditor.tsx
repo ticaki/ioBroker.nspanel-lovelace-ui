@@ -1009,6 +1009,8 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                 </Box>
                 <PageHeadlineField
                     value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.updateEntry({ headlineFont: v })}
                     onChange={v => this.updateEntry({ headline: v })}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

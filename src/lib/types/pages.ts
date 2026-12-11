@@ -1,7 +1,7 @@
 import type { RGB } from '../const/Color';
 import type * as dataItem from '../controller/data-item';
 import { type PageItem } from '../pages/pageItem';
-import type { AdminCardTypes, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
+import type { AdminCardTypes, HeadlineFont, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
 import type { NSPanel } from './NSPanel';
 
 export type CardRole = 'AdapterConnection' | 'AdapterStopped' | 'AdapterUpdates' | 'SonosSpeaker' | 'SqueezeboxSpeaker';
@@ -292,6 +292,8 @@ export type PageBase = (
       }
     | PageBaseTemplate
 ) & {
+    /** font of the headline chosen in the admin (1 icons, 2 all characters), missing = the font of the page */
+    headlineFont?: HeadlineFont;
     items?:
         | undefined
         | cardEntitiesDataItems

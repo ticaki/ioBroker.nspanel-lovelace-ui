@@ -1095,6 +1095,8 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                 {/* Überschrift */}
                 <PageHeadlineField
                     value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.props.onEntryChange({ ...entry, headlineFont: v })}
                     onChange={v => this.props.onEntryChange({ ...entry, headline: v })}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

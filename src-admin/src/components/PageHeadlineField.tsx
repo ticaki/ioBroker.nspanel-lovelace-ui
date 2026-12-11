@@ -1,13 +1,16 @@
 /**
  * Headline field of a page editor: fixed text or the ID of a state, in the same field. The adapter reads an
  * existing state when the page is drawn (like the heading of a script page), anything else is shown as text.
- * `${icon:<name>}` in the text is replaced by the icon character of the panel.
+ * `${icon:<name>}` in the text is replaced by the icon character of the panel. Next to the field the font of the
+ * headline can be chosen (HeadlineFontSelect).
  */
 import React from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
 import type { IobTheme, ThemeType } from '@iobroker/gui-components';
 import type { ConfigGenericProps } from '@iobroker/json-config';
+import type { HeadlineFont } from '../../../src/lib/types/adminShareConfig';
 import { EntitySelector } from './EntitySelector';
+import { HeadlineFontSelect } from './HeadlineFontSelect';
 
 export interface PageHeadlineFieldProps {
     /** stored headline of the page */
@@ -25,6 +28,10 @@ export interface PageHeadlineFieldProps {
     /** shown right after the label, e.g. a help link (`DocHelp`) */
     labelExtra?: React.ReactNode;
     disabled?: boolean;
+    /** stored font of the headline, undefined = standard */
+    font: HeadlineFont | undefined;
+    /** receives the chosen font, undefined = standard */
+    onFontChange: (font: HeadlineFont | undefined) => void;
     /** layout of the surrounding box */
     sx?: SxProps<Theme>;
 }
@@ -55,30 +62,51 @@ export class PageHeadlineField extends React.Component<PageHeadlineFieldProps> {
     }
 
     render(): React.ReactNode {
-        const { value, getText, oContext, theme, helperText, placeholder, labelExtra, disabled, sx } = this.props;
+        const {
+            value,
+            getText,
+            oContext,
+            theme,
+            helperText,
+            placeholder,
+            labelExtra,
+            disabled,
+            sx,
+            font,
+            onFontChange,
+        } = this.props;
         return (
             <Box sx={sx ?? { mb: 2, maxWidth: 600 }}>
-                <EntitySelector
-                    label={getText('headline')}
-                    labelExtra={labelExtra}
-                    value={value ?? ''}
-                    onChange={this.handleChange}
-                    socket={oContext?.socket}
-                    theme={theme}
-                    themeType={this.themeType()}
-                    dialogName="selectPageHeadline"
-                    filterFunc={isState}
-                    placeholder={placeholder}
-                    helperText={
-                        <>
-                            {helperText}
-                            {helperText ? <br /> : null}
-                            {getText('page_headline_stateHint')}
-                        </>
-                    }
-                    disabled={disabled}
-                    panelText
-                />
+                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+                    <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                        <EntitySelector
+                            label={getText('headline')}
+                            labelExtra={labelExtra}
+                            value={value ?? ''}
+                            onChange={this.handleChange}
+                            socket={oContext?.socket}
+                            theme={theme}
+                            themeType={this.themeType()}
+                            dialogName="selectPageHeadline"
+                            filterFunc={isState}
+                            placeholder={placeholder}
+                            helperText={
+                                <>
+                                    {helperText}
+                                    {helperText ? <br /> : null}
+                                    {getText('page_headline_stateHint')}
+                                </>
+                            }
+                            disabled={disabled}
+                            panelText
+                        />
+                    </Box>
+                    <HeadlineFontSelect
+                        value={font}
+                        onChange={onFontChange}
+                        disabled={disabled}
+                    />
+                </Box>
             </Box>
         );
     }

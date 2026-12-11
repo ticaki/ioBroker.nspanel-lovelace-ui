@@ -47,6 +47,7 @@ import { I18n } from '@iobroker/gui-components';
 import { rawItemListLabel } from './RawItemConfigDialog';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { EntitySelector } from './EntitySelector';
+import { HeadlineFontSelect } from './HeadlineFontSelect';
 import { DocHelp } from './DocHelp';
 import { PanelTextField } from './PanelTextField';
 import { withIconFont } from '../iconFontFamily';
@@ -2068,6 +2069,11 @@ export class PageThermo2Editor extends ConfigGeneric<
                             />
                         ))}
                     </Tabs>
+                    <HeadlineFontSelect
+                        value={entry.headlineFont}
+                        onChange={v => this.props.onEntryChange({ ...entry, headlineFont: v })}
+                        disabled={!alive}
+                    />
                     <Tooltip
                         title={
                             thermoItems.length >= thermo2MaxCircuits

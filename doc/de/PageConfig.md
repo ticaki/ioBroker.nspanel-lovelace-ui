@@ -15,6 +15,7 @@ Inhalt:
 - [Panelzuweisung und Navigation](#panelzuweisung-und-navigation)
 - [Seitendetails](#seitendetails)
   - [Seiten verbergen](#seiten-verbergen)
+- [Überschrift: Icons und Schrift](#überschrift-icons-und-schrift)
 - [Der Knopf *Dokumentation*](#der-knopf-dokumentation)
 - [Speichern](#speichern)
 - [Unterseiten je Kartentyp](#unterseiten-je-kartentyp)
@@ -212,6 +213,22 @@ Ist *Seiten verbergen* eingeschaltet, gilt für jede Seite mit dem Haken *Verste
 Ist *Seiten verbergen* ausgeschaltet, verhalten sich versteckte Seiten wie alle anderen. Typischer Einsatz: Wartungs- oder Expertenseiten, die nur zeitweise erreichbar sein sollen — der Datenpunkt lässt sich dafür z. B. per Skript an eine Anwesenheit oder Uhrzeit koppeln.
 
 Die Einstellung wandert mit [Export und Import](panelConfigTransfer) (Teil *Sonstiges*).
+
+## Überschrift: Icons und Schrift
+
+**Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Den Namen gibt es in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen.
+
+**Schrift wählen:** Neben jeder Überschrift steht eine kleine Auswahl **Schrift** (bei Thermo2 neben den Heizkreis-Reitern, beim Mediaplayer im Player-Dialog neben dem Namen – eine Wahl je Seite):
+
+| Eintrag | Wirkung |
+|---|---|
+| **Standard** | Die Schrift, die die Seite immer hat. Es wird nichts zusätzlich gesendet – wie bisher. |
+| **Icons** | Schrift mit Icons. Sie kennt nur **Latin-1**: Umlaute und `°` gehen, aber **kein `€`, kein Kyrillisch, keine polnischen Buchstaben** (`ł`, `ś` …) – solche Zeichen fehlen dann. |
+| **Alle Zeichen** | Schrift mit allen Buchstaben (auch `€`, Kyrillisch, Polnisch), aber **ohne Icons** – ein Icon erscheint nicht. |
+
+Welche Schrift *Standard* ist, hängt von Seite und Modell ab; auf den meisten Seiten zeigt sie keine Icons. Wer ein Icon in der Überschrift sehen will, wählt also **Icons**.
+
+Die Wahl braucht eine **TFT ab 6.4.0**. Der Adapter hängt dafür `¬1` (Icons) bzw. `¬2` (Alle Zeichen) an die Überschrift an; eine ältere TFT zeigt diese zwei Zeichen sichtbar am Ende der Überschrift an – dann *Standard* wählen oder die TFT aktualisieren. Mit Schriftwahl kürzt der Adapter eine sehr lange Überschrift auf 40 Byte. Eine [Seitenverknüpfung](pageLink) hat ihre eigene Wahl; steht sie auf *Standard*, gilt die der Zielseite.
 
 ## Der Knopf *Dokumentation*
 

@@ -126,3 +126,43 @@ describe('lib/configuration - headline of an admin page: text or state', () => {
         expect(headlineOf(pages, 'ownText')).to.deep.equal({ type: 'const', constVal: 'Eigener Text' });
     });
 });
+
+describe('lib/configuration - font of the headline of an admin page', () => {
+    /**
+     * @param pages Built pages.
+     * @param id Id of the page.
+     * @returns The headline font of the page.
+     */
+    const fontOf = (pages: PageBase[], id: string): unknown => pages.find(p => p.uniqueID === id)?.headlineFont;
+
+    for (const { card, extra } of cards) {
+        const label = `${card}${typeof extra.countItems === 'number' ? ` (${extra.countItems} items)` : ''}`;
+        it(`${label}: the chosen font goes to the page, none or an invalid value stays unset`, async () => {
+            const pages = await build([
+                { card, uniqueName: 'icons', headline: 'A', headlineFont: 1, ...extra },
+                { card, uniqueName: 'all', headline: 'A', headlineFont: 2, ...extra },
+                { card, uniqueName: 'standard', headline: 'A', ...extra },
+                { card, uniqueName: 'invalid', headline: 'A', headlineFont: 3, ...extra },
+            ]);
+            expect(fontOf(pages, 'icons')).to.equal(1);
+            expect(fontOf(pages, 'all')).to.equal(2);
+            expect(fontOf(pages, 'standard')).to.equal(undefined);
+            expect(fontOf(pages, 'invalid')).to.equal(undefined);
+        });
+    }
+
+    it('page link: an own font, else the font of the target', async () => {
+        const pages = await build([
+            { card: 'cardGrid', uniqueName: 'target', headline: 'T', headlineFont: 1, pageItems: [] },
+            { card: 'pageLink', uniqueName: 'inherits', headline: '', target: 'target' },
+            { card: 'pageLink', uniqueName: 'own', headline: '', target: 'target', headlineFont: 2 },
+            { card: 'cardGrid', uniqueName: 'plain', headline: 'P', pageItems: [] },
+            { card: 'pageLink', uniqueName: 'plainLink', headline: '', target: 'plain' },
+        ]);
+        expect(fontOf(pages, 'target')).to.equal(1);
+        expect(fontOf(pages, 'inherits')).to.equal(1);
+        expect(fontOf(pages, 'own')).to.equal(2);
+        expect(fontOf(pages, 'plain')).to.equal(undefined);
+        expect(fontOf(pages, 'plainLink')).to.equal(undefined);
+    });
+});

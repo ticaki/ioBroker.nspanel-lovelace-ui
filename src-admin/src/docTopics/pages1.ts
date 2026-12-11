@@ -15,6 +15,11 @@ export const pages1Topics = {
     },
     'pages1.nameFixed': { page: 'PageConfig', de: 'Der Name ist fest', en: 'The name is fixed' },
     'pages1.delete': { page: 'PageConfig', de: 'Löschen', en: 'Deleting' },
+    'pages1.headlineFont': {
+        page: 'PageConfig',
+        de: 'Überschrift: Icons und Schrift',
+        en: 'Headline: icons and font',
+    },
 
     // whole card pages, one per entry of the page type select (see pageTypeDocTopic)
     'pages1.type.pageMenu': { page: 'pageMenu' },

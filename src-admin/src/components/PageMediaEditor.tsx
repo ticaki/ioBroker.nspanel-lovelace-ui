@@ -42,6 +42,7 @@ import ChannelConfigDialog from './ChannelConfigDialog';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { MediaPlayerSelectDialog } from './MediaPlayerSelectDialog';
 import { DocHelp } from './DocHelp';
+import { HeadlineFontSelect } from './HeadlineFontSelect';
 import { PanelTextField } from './PanelTextField';
 import { withIconFont } from '../iconFontFamily';
 import type { DocTopicKey } from '../docTopics';
@@ -627,20 +628,26 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                         />
                     )}
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 1 }}>
-                    <PanelTextField
-                        fullWidth
-                        variant="standard"
-                        autoComplete="off"
-                        label={this.getText('media_name')}
-                        value={draft.name ?? ''}
-                        placeholder={this.getText('media_namePlaceholder')}
-                        onChange={v => this.setDraft({ name: v })}
-                        slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <DocHelp
-                        topic="pages2.mediaHeadline"
-                        sx={{ mt: 2.5 }}
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', flex: '1 1 auto', minWidth: 0 }}>
+                        <PanelTextField
+                            fullWidth
+                            variant="standard"
+                            autoComplete="off"
+                            label={this.getText('media_name')}
+                            value={draft.name ?? ''}
+                            placeholder={this.getText('media_namePlaceholder')}
+                            onChange={v => this.setDraft({ name: v })}
+                            slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                        <DocHelp
+                            topic="pages2.mediaHeadline"
+                            sx={{ mt: 2.5 }}
+                        />
+                    </Box>
+                    <HeadlineFontSelect
+                        value={draft.headlineFont}
+                        onChange={v => this.setDraft({ headlineFont: v })}
                     />
                 </Box>
                 <TextField

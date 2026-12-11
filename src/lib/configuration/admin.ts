@@ -867,6 +867,11 @@ export class AdminConfiguration extends BaseClass {
                 }
             }
 
+            // font of the headline (all cards, cardThermo2 and cardMedia included): unset = font of the page
+            if (ShareConfig.isHeadlineFont(entry.headlineFont)) {
+                newPage.headlineFont = entry.headlineFont;
+            }
+
             if (ShareConfig.isMainPageEntry(entry)) {
                 // Publish the page as the start page of this panel.
                 newPage.uniqueID = mainPageName;

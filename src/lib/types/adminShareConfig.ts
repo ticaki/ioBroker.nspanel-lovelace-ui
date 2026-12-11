@@ -290,6 +290,39 @@ export interface PageConfigBaseFields {
      * page may carry this flag per panel.
      */
     isMainPage?: boolean;
+    /**
+     * Font of the page headline (TFT 6.4.0: suffix `¬<font>` behind the headline): 1 = icons (Latin-1 only),
+     * 2 = all characters (no icons); missing = the font of the page, nothing is sent.
+     */
+    headlineFont?: HeadlineFont;
+}
+
+/** font of a headline the user can choose: 1 = icons (Latin-1 only), 2 = all characters without icons */
+export type HeadlineFont = 1 | 2;
+
+/** the choosable headline fonts */
+export const headlineFonts: readonly HeadlineFont[] = [1, 2];
+
+/**
+ * Type guard for a headline font.
+ *
+ * @param value candidate
+ * @returns true for 1 or 2
+ */
+export function isHeadlineFont(value: unknown): value is HeadlineFont {
+    return value === 1 || value === 2;
+}
+
+/**
+ * Headline font from a state or sendTo value: 1 / 2 as number or string, anything else (empty, 0, other numbers)
+ * means the standard font of the page.
+ *
+ * @param value value of the state or the sendTo field
+ * @returns 1, 2 or undefined
+ */
+export function headlineFontOf(value: unknown): HeadlineFont | undefined {
+    const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return isHeadlineFont(n) ? n : undefined;
 }
 
 export type UnlockEntry = {
@@ -3843,6 +3876,10 @@ export function resolvePageLinks(entries: readonly PageConfigEntry[]): {
             ? structuredClone(entry.navigationAssignment)
             : undefined;
         copy.isMainPage = !!entry.isMainPage;
+        // own font of the link, otherwise the one of the target (already in the copy)
+        if (isHeadlineFont(entry.headlineFont)) {
+            copy.headlineFont = entry.headlineFont;
+        }
         if (copy.card === 'cardThermo2' && entry.defaultCircuit !== undefined) {
             copy.defaultCircuit = entry.defaultCircuit;
         }

@@ -10,6 +10,8 @@ import { Icons } from '../const/icon_mapping';
 import { Color, type RGB } from '../const/Color';
 import type { NSPanel } from '../types/NSPanel';
 import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
+import { withHeadlineFont } from '../const/headline-font';
+import { isHeadlineFont, type HeadlineFont } from '../types/adminShareConfig';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -26,6 +28,8 @@ export class Page extends BaseClassPage {
     //protected overridePageItemsDpInit: string | RegExp = '';
     public readonly isScreensaver: boolean;
     public hidden: boolean = false;
+    /** font of the headline chosen in the admin (suffix `¬<font>`), undefined = the font of the page */
+    readonly headlineFont: HeadlineFont | undefined;
 
     /**
      * Direct reference to the parent page,
@@ -63,13 +67,14 @@ export class Page extends BaseClassPage {
      * @param isScreensaver - Whether this page is a screensaver (default: false)
      */
     /**
-     * The headline of the title line, shortened with … to the width of the panel model.
+     * The headline of the title line, shortened with … to the width of the panel model, with the font suffix
+     * when a font is chosen for the headline (see withHeadlineFont).
      * All cards use it when they build their entityUpd message; popups have their own widths.
      *
      * @param text headline
      */
     protected shortHeadline(text: string | undefined): string {
-        return shortenHeadline(text, this.basePanel.info.nspanel.model);
+        return withHeadlineFont(shortenHeadline(text, this.basePanel.info.nspanel.model), this.headlineFont);
     }
 
     constructor(card: PageInterface, pageItemsConfig: pages.PageBase | undefined, isScreensaver: boolean = false) {
@@ -78,6 +83,7 @@ export class Page extends BaseClassPage {
         this.card = card.card;
         this.id = card.id;
         this.hidden = pageItemsConfig && 'hidden' in pageItemsConfig ? !!pageItemsConfig.hidden : false;
+        this.headlineFont = isHeadlineFont(pageItemsConfig?.headlineFont) ? pageItemsConfig.headlineFont : undefined;
         this.enums =
             pageItemsConfig && 'enums' in pageItemsConfig && pageItemsConfig.enums ? pageItemsConfig.enums : '';
         this.device =
