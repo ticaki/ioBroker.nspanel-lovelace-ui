@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon';
 import { IconText } from '../../components/IconText';
 import { color565ToCss } from '../../protocol/color';
 import { NEXTION_FONTS } from '../../protocol/fonts';
-import { NOTIFY_BUTTON_FONT, NOTIFY_HEADING_FONT, splitHeading } from '../../protocol/heading';
+import { notifyButtonFont, notifyHeadingFont, splitHeading } from '../../protocol/heading';
 import { inlineIconSize } from '../../protocol/textRuns';
 import type { PanelModel } from '../../protocol/types';
 import { theme } from '../../style/theme';
@@ -160,6 +160,7 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
     private renderButton(button: NotifyButton, index: number, geometry: NotifyGeometry): React.JSX.Element {
         const visible = button.text !== '';
         const g = geometry.button;
+        const buttonFont = notifyButtonFont(this.props.global.model);
         return (
             <div
                 key={index}
@@ -193,8 +194,8 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
             >
                 <IconText
                     text={button.text}
-                    font={NOTIFY_BUTTON_FONT}
-                    iconSize={inlineIconSize(g.fontSize, NOTIFY_BUTTON_FONT)}
+                    font={buttonFont}
+                    iconSize={inlineIconSize(g.fontSize, buttonFont)}
                     color={color565ToCss(button.color)}
                 />
             </div>
@@ -211,9 +212,10 @@ export class PopupNotify extends React.Component<CardProps<PopupNotifyModel>, Ic
         const size = cssFontSize(model.font);
         const line = lineHeight(model.font);
         // a trailing `¬<n>` sets the font of the heading (1: icons, 2: all characters without icons) and is not shown
-        const heading = splitHeading(model.heading, NOTIFY_HEADING_FONT);
+        const headingDefault = notifyHeadingFont(global.model);
+        const heading = splitHeading(model.heading, headingDefault);
         const headingSize =
-            heading.font === NOTIFY_HEADING_FONT
+            heading.font === headingDefault
                 ? headingBox.fontSize
                 : (NEXTION_FONTS[heading.font]?.fontSize ?? headingBox.fontSize);
         const headingColor = color565ToCss(model.headingColor);

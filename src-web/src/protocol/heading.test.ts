@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    NOTIFY_BUTTON_FONT,
-    NOTIFY_HEADING_FONT,
-    defaultHeadingFont,
-    notify3ButtonFont,
-    splitHeading,
-} from './heading';
+import { defaultHeadingFont, notify3ButtonFont, notifyButtonFont, notifyHeadingFont, splitHeading } from './heading';
 
 describe('heading font', () => {
     it('eu and web-l: font 2, only cardGrid2 font 1', () => {
@@ -28,14 +22,34 @@ describe('heading font', () => {
         }
     });
 
-    it('us-l follows eu', () => {
-        expect(defaultHeadingFont('cardGrid2', 'us-l')).toBe(1);
-        expect(defaultHeadingFont('cardMedia', 'us-l')).toBe(2);
+    it('us-l: font 1 for cardGrid2, cardSchedule, cardMedia, cardPower and the charts, cardThermo2', () => {
+        const font1 = [
+            'cardGrid2',
+            'cardSchedule',
+            'cardMedia',
+            'cardPower',
+            'cardChart',
+            'cardLChart',
+            'cardPChart',
+            'cardThermo2',
+        ];
+        for (const page of font1) {
+            expect(defaultHeadingFont(page, 'us-l'), page).toBe(1);
+        }
+        const font2 = ['cardGrid', 'cardGrid3', 'cardEntities', 'cardThermo', 'cardAlarm', 'cardQR', 'cardDevice1'];
+        for (const page of [...font2, 'cardDevice2', 'cardDevice3']) {
+            expect(defaultHeadingFont(page, 'us-l'), page).toBe(2);
+        }
     });
 
-    it('popupNotify heading and buttons font 2, popupNotify3 buttons eu 4 / us-p 3', () => {
-        expect(NOTIFY_HEADING_FONT).toBe(2);
-        expect(NOTIFY_BUTTON_FONT).toBe(2);
+    it('popupNotify heading and buttons: us-l font 1, else font 2; popupNotify3 buttons eu/us-l 4, us-p 3', () => {
+        for (const model of ['eu', 'web-l', 'us-p', 'web-p'] as const) {
+            expect(notifyHeadingFont(model), model).toBe(2);
+            expect(notifyButtonFont(model), model).toBe(2);
+        }
+        expect(notifyHeadingFont('us-l')).toBe(1);
+        expect(notifyButtonFont('us-l')).toBe(1);
+        expect(notify3ButtonFont('us-l')).toBe(4);
         expect(notify3ButtonFont('eu')).toBe(4);
         expect(notify3ButtonFont('web-l')).toBe(4);
         expect(notify3ButtonFont('us-p')).toBe(3);

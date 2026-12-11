@@ -116,3 +116,23 @@ describe('popupNotify text with icons', () => {
         expect(html).toContain('> OK');
     });
 });
+
+describe('popupNotify on us-l', () => {
+    const icon = glyph('cog-refresh-outline');
+
+    it('heading and buttons in font 1 draw their icons', () => {
+        const html = render(
+            {
+                heading: `${icon} Update`,
+                buttons: [
+                    { text: `${icon} OK`, color: 65535 },
+                    { text: '', color: 65535 },
+                    { text: '', color: 65535 },
+                ],
+            },
+            'us-l',
+        );
+        expect(part(html, 'heading')).toContain('aria-label="cog-refresh-outline"');
+        expect(part(html, 'button="button1"')).toContain('aria-label="cog-refresh-outline"');
+    });
+});
