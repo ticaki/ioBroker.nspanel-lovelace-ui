@@ -1,6 +1,6 @@
 /**
  * Font of the page headline chosen in the admin (`headlineFont`): the adapter appends `¬1` / `¬2` to the headline
- * of every card (Page.shortHeadline, used by all entityUpd messages), cut to 40 UTF-8 bytes before; without a
+ * of every card (Page.shortHeadline, used by all entityUpd messages), cut to 39 UTF-8 bytes before; without a
  * choice the headline is sent as before.
  */
 import { expect } from 'chai';
@@ -80,17 +80,17 @@ describe('lib/const/headline-font', () => {
         expect(withHeadlineFont('', 1)).to.equal('');
     });
 
-    it('cuts the text to 40 bytes at a character border, the whole result never exceeds 43 bytes', () => {
-        const a40 = 'a'.repeat(40);
-        expect(withHeadlineFont(a40, 1)).to.equal(`${a40}¬1`);
-        expect(withHeadlineFont(`${a40}b`, 1)).to.equal(`${a40}¬1`);
-        // umlaut: 2 bytes - 20 fit
-        expect(withHeadlineFont('ä'.repeat(21), 2)).to.equal(`${'ä'.repeat(20)}¬2`);
+    it('cuts the text to 39 bytes at a character border, the whole result never exceeds 42 bytes', () => {
+        const a39 = 'a'.repeat(39);
+        expect(withHeadlineFont(a39, 1)).to.equal(`${a39}¬1`);
+        expect(withHeadlineFont(`${a39}b`, 1)).to.equal(`${a39}¬1`);
+        // umlaut: 2 bytes - 19 fit (38 bytes), the 20th would need 40
+        expect(withHeadlineFont('ä'.repeat(20), 2)).to.equal(`${'ä'.repeat(19)}¬2`);
         // icon: 3 bytes - 13 fit (39 bytes), the 14th would need 42
         const icons = withHeadlineFont(ICON.repeat(14), 1);
         expect(icons).to.equal(`${ICON.repeat(13)}¬1`);
         for (const text of [icons, withHeadlineFont(`x${ICON.repeat(20)}`, 2), withHeadlineFont('€'.repeat(30), 2)]) {
-            expect(Buffer.byteLength(text, 'utf8')).to.be.at.most(43);
+            expect(Buffer.byteLength(text, 'utf8')).to.be.at.most(42);
             expect(text.endsWith('¬1') || text.endsWith('¬2')).to.equal(true);
         }
     });

@@ -355,7 +355,7 @@ The web panels follow EU (landscape) or us-p (portrait).
 | `1` | **Icons** – Latin-1 only: umlauts yes, but no `€`, no Cyrillic, no Polish letters. |
 | `2` | **All characters** – without icons. |
 
-This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 40 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
+This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 39 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
 
 ## Pitfalls
 

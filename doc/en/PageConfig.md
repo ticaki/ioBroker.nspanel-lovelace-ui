@@ -228,7 +228,7 @@ The setting travels with [export and import](panelConfigTransfer) (part *Other*)
 
 Which font *Standard* is depends on the page and the model; on most pages it shows no icons. To see an icon in the headline, choose **Icons**.
 
-The choice needs a **TFT 6.4.0 or newer**. The adapter appends `¬1` (icons) or `¬2` (all characters) to the headline; an older TFT shows these two characters visibly at the end of the headline – choose *Standard* then or update the TFT. With a chosen font the adapter cuts a very long headline to 40 bytes. A [page link](pageLink) has its own choice; on *Standard* the one of the target page applies.
+The choice needs a **TFT 6.4.0 or newer**. The adapter appends `¬1` (icons) or `¬2` (all characters) to the headline; an older TFT shows these two characters visibly at the end of the headline – choose *Standard* then or update the TFT. With a chosen font the adapter cuts a very long headline to 39 bytes. A [page link](pageLink) has its own choice; on *Standard* the one of the target page applies.
 
 ## The *Documentation* button
 

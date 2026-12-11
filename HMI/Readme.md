@@ -147,7 +147,7 @@ pages with a heading: `entityUpd` field 1; popupNotify: `entityUpdateDetail` fie
 digit as the last character, e.g. `entityUpd~Wohnzimmer ¬1~…` shows `Wohnzimmer ` in font 1 (icons exist only in fonts
 1, 3 and 4). Without the suffix the heading has the page's own font (EU mostly font 2) - the font is set back with
 every heading, so a suffix applies only to the heading that carries it. An older TFT shows the suffix as text.
-The heading may be 40 bytes plus the suffix (`tHeading.txt_maxl` 43). `HMI/tools/heading_font_suffix.py`.
+The heading may be 39 bytes plus the suffix (`tHeading.txt_maxl` 42; 40 before, the buffer of a text object costs `ceil((txt_maxl+2)/4)*4` = 44 bytes either way). `HMI/tools/heading_font_suffix.py`.
 
 ### screensaver page (Standard & Alternative)
 

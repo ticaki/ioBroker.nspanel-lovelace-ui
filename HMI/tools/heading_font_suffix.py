@@ -7,7 +7,7 @@ Usage (from the repository root):
   PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/heading_font_suffix.py HMI/us-p/nspanel-us-p-v6.4.0.HMI <out.HMI>
 Input: the 6.4.0 project of any model (the pages are found by their objects, not by the file name or a page list).
 The output must not exist. Idempotent: run on its own output it changes nothing (the block behind the heading is
-recognised by its first line and must be exactly the expected one, txt_maxl 43 is kept); the output is then
+recognised by its first line and must be exactly the expected one, txt_maxl 42 is kept); the output is then
 byte-identical to the input, because hmi.build gets no changes.
 
 Why: the heading of a card page has one fixed font per page and model (EU mostly font 2 = 32 px text without icons;
@@ -44,8 +44,11 @@ guard sys0>=2, so an empty or one-character heading never reaches substr with a 
 Helpers: sys0/sys1 (global) and tTmp (exists on every such page). The script checks per page that behind the inserted
 block, up to the end of the tmSerial 'timer' code, tTmp, sys0 and sys1 are written before they are read again (in
 6.4.0 the next line reading them is always a spstr/covx/strlen/assignment into them) - otherwise it stops.
-tHeading.txt_maxl 40 -> 43: the suffix '¬1' is 3 bytes on top of the former 40. RAM ceil((maxl+1)/4)*4 = 44 bytes
-before and after, so the page RAM does not change (estimate printed per page, stop above 3584 with global).
+tHeading.txt_maxl 40 -> 42 (also 43 -> 42, the first version of this script used 43): 39 bytes of text plus 3 bytes
+suffix ('¬1'). The buffer of a text object costs ceil((txt_maxl+2)/4)*4 (text/button 4k-2, measured in editor 1.68.2:
+40 and 42 = 44 bytes, 43 = 48), so the page RAM does not change. power_value_tiles.ram (used for the printed page
+estimate) counts every buffer with the variable formula ceil((txt_maxl+1)/4)*4; the script therefore checks the buffer
+of tHeading itself with the text formula: it must be the one of txt_maxl 40 (44 bytes), otherwise it stops.
 Other writers of tHeading.txt are checked: cardAlarm sets tHeading.txt="" (no suffix possible, font already reset);
 any other non-comment write, also from another page (<page>.tHeading.txt=...), stops the script.
 
@@ -65,7 +68,8 @@ from power_value_tiles import RAM_GLOBAL, RAM_LIMIT, ram  # noqa: E402
 HEADING = 'tHeading'
 TMP = 'tTmp'
 OLD_MAXL = 40
-NEW_MAXL = 43
+NEW_MAXL = 42
+FIRST_MAXL = 43  # first version of this script, cost 4 bytes more
 MARK = '// heading font: text ending in ¬<font id> switches tHeading to that font, otherwise the page font ' \
        '(heading_font_suffix.py)'
 SET_FROM_MESSAGE = re.compile(r'spstr strCommand\.txt,tHeading\.txt,"~",(\d+)')
@@ -73,6 +77,11 @@ OTHER_WRITE = re.compile(r'(\btHeading\.txt\s*=(?!=))|(,\s*tHeading\.txt\s*,)')
 FOREIGN_WRITE = re.compile(r'\w+\.tHeading\.txt\s*=(?!=)')
 ALLOWED_OTHER = ('tHeading.txt=""',)
 HELPERS = ('tTmp', 'sys0', 'sys1')
+
+
+def text_buffer(maxl):
+    """RAM of the buffer of a text/button object (4k-2), not of a string variable (4k-1)"""
+    return -(-(maxl + 2) // 4) * 4
 
 
 def block_lines(font, ind):
@@ -139,8 +148,8 @@ def patch_page(page, section):
         raise SystemExit(f'{name}.{TMP}: txt_maxl {page.obj(TMP).get("txt_maxl")} < 2')
     font = head.get('font')
     maxl = head.get('txt_maxl')
-    if maxl not in (OLD_MAXL, NEW_MAXL):
-        raise SystemExit(f'{name}.{HEADING}: txt_maxl {maxl}, expected {OLD_MAXL} or {NEW_MAXL}')
+    if maxl not in (OLD_MAXL, FIRST_MAXL, NEW_MAXL):
+        raise SystemExit(f'{name}.{HEADING}: txt_maxl {maxl}, expected {OLD_MAXL}, {FIRST_MAXL} or {NEW_MAXL}')
     head.set('txt_maxl', NEW_MAXL)
 
     # every write of tHeading.txt in the page must be known
@@ -223,6 +232,11 @@ def main(source, target):
               f'{state}; RAM (estimate) page {before} -> {after}, with global {RAM_GLOBAL + after} of {RAM_LIMIT}')
         if after != before:
             raise SystemExit(f'{name}: RAM estimate changed {before} -> {after}')
+        buf_before, buf_after = text_buffer(maxl), text_buffer(NEW_MAXL)
+        print(f'{"":6} {name:13} {HEADING} buffer (text formula) {buf_before} -> {buf_after}, '
+              f'original txt_maxl {OLD_MAXL} = {text_buffer(OLD_MAXL)}')
+        if buf_after != text_buffer(OLD_MAXL):
+            raise SystemExit(f'{name}: {HEADING} buffer {buf_after} != {text_buffer(OLD_MAXL)} of txt_maxl {OLD_MAXL}')
         if RAM_GLOBAL + after > RAM_LIMIT:
             raise SystemExit(f'{name}: RAM {RAM_GLOBAL + after} > {RAM_LIMIT}')
         if out != before_bytes:

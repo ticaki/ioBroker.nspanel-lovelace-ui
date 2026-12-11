@@ -357,7 +357,7 @@ Die Web-Panels richten sich nach EU (quer) bzw. us-p (hochkant).
 | `1` | **Icons** – nur Latin-1: Umlaute ja, aber kein `€`, kein Kyrillisch, keine polnischen Buchstaben. |
 | `2` | **Alle Zeichen** – ohne Icons. |
 
-Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Überschrift (und kürzt sie dafür auf höchstens 40 Byte); eine ältere TFT zeigt diese Zeichen sichtbar an. Dieselbe Auswahl gibt es für die Seitenüberschriften im Admin, siehe [Überschrift: Icons und Schrift](PageConfig#überschrift-icons-und-schrift).
+Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Überschrift (und kürzt sie dafür auf höchstens 39 Byte); eine ältere TFT zeigt diese Zeichen sichtbar an. Dieselbe Auswahl gibt es für die Seitenüberschriften im Admin, siehe [Überschrift: Icons und Schrift](PageConfig#überschrift-icons-und-schrift).
 
 ## Fallstricke
 

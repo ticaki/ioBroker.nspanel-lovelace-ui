@@ -228,7 +228,7 @@ Die Einstellung wandert mit [Export und Import](panelConfigTransfer) (Teil *Sons
 
 Welche Schrift *Standard* ist, hängt von Seite und Modell ab; auf den meisten Seiten zeigt sie keine Icons. Wer ein Icon in der Überschrift sehen will, wählt also **Icons**.
 
-Die Wahl braucht eine **TFT ab 6.4.0**. Der Adapter hängt dafür `¬1` (Icons) bzw. `¬2` (Alle Zeichen) an die Überschrift an; eine ältere TFT zeigt diese zwei Zeichen sichtbar am Ende der Überschrift an – dann *Standard* wählen oder die TFT aktualisieren. Mit Schriftwahl kürzt der Adapter eine sehr lange Überschrift auf 40 Byte. Eine [Seitenverknüpfung](pageLink) hat ihre eigene Wahl; steht sie auf *Standard*, gilt die der Zielseite.
+Die Wahl braucht eine **TFT ab 6.4.0**. Der Adapter hängt dafür `¬1` (Icons) bzw. `¬2` (Alle Zeichen) an die Überschrift an; eine ältere TFT zeigt diese zwei Zeichen sichtbar am Ende der Überschrift an – dann *Standard* wählen oder die TFT aktualisieren. Mit Schriftwahl kürzt der Adapter eine sehr lange Überschrift auf 39 Byte. Eine [Seitenverknüpfung](pageLink) hat ihre eigene Wahl; steht sie auf *Standard*, gilt die der Zielseite.
 
 ## Der Knopf *Dokumentation*
 

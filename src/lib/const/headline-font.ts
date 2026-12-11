@@ -5,8 +5,8 @@
  */
 import type { HeadlineFont } from '../types/adminShareConfig';
 
-/** the field `tHeading` holds 43 bytes; the suffix takes 3 (`¬` = 2 bytes in UTF-8, 1 digit) */
-export const HEADLINE_FONT_TEXT_MAX_BYTES = 40;
+/** the field `tHeading` holds 42 bytes (txt_maxl 42); the suffix takes 3 (`¬` = 2 bytes in UTF-8, 1 digit) */
+export const HEADLINE_FONT_TEXT_MAX_BYTES = 39;
 
 /** marker of the font suffix */
 export const FONT_SUFFIX_MARK = '¬';
