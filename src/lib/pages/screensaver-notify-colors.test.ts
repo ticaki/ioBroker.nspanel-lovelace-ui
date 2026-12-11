@@ -43,6 +43,12 @@ describe('screensaver notification colors', () => {
         it('replaces a ~ in headline and text', () => {
             expect(screensaverNotifyPayload('a~b', 'c~d', colors, false)).to.match(/^notify~a-b~c-d~/);
         });
+        it('line breaks of the text become CR LF (\\n, \\r\\n, /r/n), the headline stays as it is', () => {
+            const none = { head: undefined, text: 'x', background: 'default.color.from.start.bgNotify' };
+            expect(screensaverNotifyPayload('H', 'a\nb', none, true)).to.equal('notify~H~a\r\nb');
+            expect(screensaverNotifyPayload('H', 'a\r\nb/r/nc', none, true)).to.equal('notify~H~a\r\nb\r\nc');
+            expect(screensaverNotifyPayload('H/r/n', 'x', none, true)).to.equal('notify~H/r/n~x');
+        });
     });
 
     describe('theme defaults', () => {

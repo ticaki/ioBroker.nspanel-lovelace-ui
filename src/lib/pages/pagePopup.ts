@@ -3,7 +3,13 @@ import { type PageInterface } from '../classes/PageInterface';
 import type { RGB } from '../const/Color';
 import { Color } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
-import { getPayloadRemoveTilde, notifyLines, popupTextSize, setTriggeredToState } from '../const/tools';
+import {
+    getPayloadRemoveTilde,
+    notifyLines,
+    popupTextSize,
+    setTriggeredToState,
+    toPanelLineBreaks,
+} from '../const/tools';
 import type * as pages from '../types/pages';
 import type { IncomingEvent } from '../types/types';
 import type { PageItem } from './pageItem';
@@ -155,7 +161,7 @@ export class PagePopup extends Page {
         message.timeout = details.alwaysOn ? 0 : this.basePanel.timeout;
 
         if (message.text) {
-            message.text = message.text.replaceAll('\n', '\r\n').replaceAll('/r/n', '\r\n');
+            message.text = toPanelLineBreaks(message.text);
         }
         // visible lines per textSize and model (web-p shows more lines, see notifyLines)
         // 6/7 and other invalid values -> 3, missing -> undefined (HMI default)

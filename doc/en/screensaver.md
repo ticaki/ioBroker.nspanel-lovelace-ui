@@ -728,7 +728,7 @@ The info icon next to the clock can be tapped with the **TFT 6.2.0** – also in
 
 ![The popup of your own info icon on the panel: the blue bell on the left, the text from infoText next to it, the cross at the top right; at the bottom left the button Next, because another message is waiting](../Pictures/screensaverAdmin/admin-31-infoicon-popup.png)
 - The icon in the popup has the color the info icon has on the screensaver at that moment (orange or red with the timer).
-- The text uses font 2 (32 px) – one size above the 24 px font the panel takes without a setting – and is wrapped at word borders, not inside a word. If it does not fit completely, the lines change every few seconds as in every popup.
+- The text uses font 2 (32 px) – one size above the 24 px font the panel takes without a setting – and is wrapped at word borders, not inside a word. If it does not fit completely, the lines change every few seconds as in every popup. Your own line breaks: `/r/n` in the state, `\n` from a script.
 
 | Datapoint | Meaning |
 |---|---|

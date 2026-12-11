@@ -61,6 +61,8 @@ At the very top of the dialog stands the **Description**, below it the preview, 
 | **Text prefix**, **Text**, **Text suffix** | The second line. |
 | **Description** | For the overview in the list only – it is **not** shown on the panel. |
 
+> **Length and line breaks.** The headline is a single line of at most 35 bytes (umlauts count twice, icons three times); what does not fit is cut off. The text holds at most about 120 bytes. Set your own line breaks in the text with `\n` from a script, with `/r/n` in the object browser; without them the panel wraps by character. Depending on the screensaver and the model usually only two lines of text are visible – the rest is missing, nothing scrolls.
+
 **Every one of these fields takes either a fixed text or the id of a state** – in the latter case the panel shows its current value. Numbers are formatted the way the panel does it; if the headline has no unit of its own, the adapter appends the unit (`common.unit`) of the state – with string states too. This holds for the headline only: the text line has no unit field and never gets a unit appended.
 
 > **Prefix and suffix of the text** stay disabled while **Text** is empty – on their own they do not make a line. Anything left in a disabled field is dropped when applying.
@@ -172,7 +174,7 @@ On the panel this becomes a headline line (icon + prefix + value/text + unit) an
 - **Dismissing affects more than expected:** Notifications with the same **Group ID** are hidden together, on other panels as well.
 - **A value on the panel lags behind:** New content of the same message reaches the panel at most every 30 seconds, see [When the message changes on the panel](#when-the-message-changes-on-the-panel). A message that was tapped away only appears again after the next dimming.
 - **The buzzer stays silent:** Night mode, `cmd.isBuzzerAllowed` off – or the displayed message did not change at all.
-- **The headline breaks in the wrong place:** The sequence `<sp!it>` must not appear in the text, the adapter splits the lines at it internally. A `~` in the text is replaced by `-`.
+- **Headline or priority are wrong:** The sequence `<sp!it>` must not appear in the headline, the adapter uses it internally to separate headline, priority and further settings. A `~` in the text is replaced by `-`.
 - **A change shows up on another screensaver:** The list is shared – see "Also used by" in the row. **Duplicate** first if a different version is needed.
 - **The background does not blink:** Only TFT 6.2.0 (and the web panel) can do that, and only for a notification with the tick **Background blinks** – see [Background blinks](#background-blinks).
 

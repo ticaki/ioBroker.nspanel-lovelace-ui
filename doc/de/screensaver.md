@@ -728,7 +728,7 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 
 ![Das Popup zum eigenen Infoicon am Panel: links die blaue Glocke, daneben der Text aus infoText, oben rechts das Kreuz; unten links der Knopf Next, weil noch eine weitere Meldung ansteht](../Pictures/screensaverAdmin/admin-31-infoicon-popup.png)
 - Das Symbol im Popup hat die Farbe, die das Infoicon gerade auf dem Bildschirmschoner hat (beim Timer orange bzw. rot).
-- Der Text steht in Schrift 2 (32 px) – eine Stufe über der 24-px-Schrift, die das Panel ohne Angabe nimmt – und wird an Wortgrenzen umbrochen, nicht mitten im Wort. Passt er nicht ganz hinein, wechseln die Zeilen alle paar Sekunden wie bei jedem Popup.
+- Der Text steht in Schrift 2 (32 px) – eine Stufe über der 24-px-Schrift, die das Panel ohne Angabe nimmt – und wird an Wortgrenzen umbrochen, nicht mitten im Wort. Passt er nicht ganz hinein, wechseln die Zeilen alle paar Sekunden wie bei jedem Popup. Eigene Zeilenumbrüche: im Datenpunkt `/r/n`, aus einem Skript `\n`.
 
 | Datenpunkt | Bedeutung |
 |---|---|

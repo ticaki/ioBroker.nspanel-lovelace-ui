@@ -152,7 +152,8 @@ export interface ScreensaverNotifyColors {
 /**
  * `notify~<headline>~<text>~<headline color>~<text color>~<background>~<second background>` - the colors as RGB565. A
  * color that is no RGB stays empty (the HMI keeps its color, the background then is the one of the screensaver); empty
- * fields at the end are left out. The second background (blinking) only goes with a background.
+ * fields at the end are left out. The second background (blinking) only goes with a background. Line breaks of the
+ * text (`\n`, `\r\n`, `/r/n`) become CR LF ({@link tools.toPanelLineBreaks}).
  *
  * @param heading headline
  * @param text text
@@ -175,7 +176,8 @@ export function screensaverNotifyPayload(
     while (fields.length > 0 && fields[fields.length - 1] === '') {
         fields.pop();
     }
-    return tools.getPayload(tools.getPayloadRemoveTilde('notify', heading, text), ...fields);
+    // the text may have several lines (CR LF for the display), the headline is one line and stays as it is
+    return tools.getPayload(tools.getPayloadRemoveTilde('notify', heading, tools.toPanelLineBreaks(text)), ...fields);
 }
 
 /**

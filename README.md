@@ -171,6 +171,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) admin: `${icon:name}` typed or pasted into a headline field (page headline, heat circuit name, player name, headlines of screensaver notifications) becomes the icon of the panel
 - (ticaki) admin: font of the page headline - a small select next to every headline: standard, icons (Latin-1 only: no €, Cyrillic, Polish) or all characters (no icons); needs TFT 6.4.0 (HMI/tools/heading_font_suffix.py), an older TFT shows `¬1`/`¬2` at the end of the headline
 - (ticaki) popup notifications (state `cmd.pagePopup.*`, sendTo `setPopupNotification`) and the heading of the screensaver notification (state `cmd.screenSaver.headingNotification`, sendTo `screensaverNotify`): `${icon:name}` becomes the icon; in a popup field whose font has no icons it is removed with a warning in the log; new optional font of the popup headline `headlineFont` (state and sendTo, 1 = icons, 2 = all characters, TFT 6.4.0)
+- (ticaki) screensaver notification: line breaks in the text (`\n` from a script, `/r/n` in the object browser) work like in the popup - the display only breaks at CR LF; a `\r\n` in a popup text no longer adds an empty line
 - (ticaki) `${icon:name}` in fixed texts of the configuration (admin and script) is replaced by the icon once at start
 
 ### 2.9.1 (2026-12-10)

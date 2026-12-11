@@ -61,6 +61,8 @@ Ganz oben im Dialog steht die **Beschreibung**, darunter die Vorschau, dann der 
 | **Text-Präfix**, **Text**, **Text-Suffix** | Die zweite Zeile. |
 | **Beschreibung** | Nur für die Übersicht in der Liste – sie wird **nicht** auf dem Panel angezeigt. |
 
+> **Länge und Zeilenumbruch.** Die Überschrift ist einzeilig und fasst höchstens 35 Byte (Umlaute zählen doppelt, Icons dreifach); was nicht passt, wird abgeschnitten. Der Text fasst höchstens etwa 120 Byte. Eigene Umbrüche im Text setzt du aus einem Skript mit `\n`, im Objektbrowser mit `/r/n`; ohne eigene Umbrüche bricht das Panel zeichenweise um. Je nach Bildschirmschoner und Modell sind meist nur zwei Zeilen Text zu sehen – der Rest fehlt, nichts blättert.
+
 **Jedes dieser Felder nimmt entweder einen festen Text oder die ID eines Datenpunkts** – im zweiten Fall zeigt das Panel dessen aktuellen Wert. Zahlen werden dabei wie am Panel formatiert; hat die Überschrift keine eigene Einheit, hängt der Adapter die Einheit (`common.unit`) des Datenpunkts an – auch bei Text-Datenpunkten. Das gilt nur für die Überschrift: die Textzeile hat kein Einheitenfeld und bekommt nie eine Einheit angehängt.
 
 > **Präfix und Suffix des Textes** bleiben gesperrt, solange **Text** leer ist – allein ergeben sie keine Zeile. Was bei gesperrtem Feld schon dort stand, wird beim Übernehmen verworfen.
@@ -172,7 +174,7 @@ Auf dem Panel entsteht daraus eine Überschriftzeile (Symbol + Präfix + Wert/Te
 - **Quittieren wirkt auf mehr als gedacht:** Benachrichtigungen mit derselben **Gruppen-ID** werden gemeinsam ausgeblendet, auch auf anderen Panels.
 - **Ein Wert auf dem Panel hinkt hinterher:** Neuer Inhalt derselben Meldung kommt höchstens alle 30 Sekunden ans Panel, siehe [Wann sich die Meldung am Panel ändert](#wann-sich-die-meldung-am-panel-ändert). Wurde die Meldung weggetippt, erscheint sie erst nach dem nächsten Abdunkeln wieder.
 - **Der Summer bleibt still:** Nachtmodus, `cmd.isBuzzerAllowed` aus – oder die angezeigte Meldung hat gar nicht gewechselt.
-- **Die Überschrift wird falsch umbrochen:** Die Zeichenfolge `<sp!it>` darf im Text nicht vorkommen, der Adapter trennt daran intern die Zeilen. Ein `~` im Text wird durch `-` ersetzt.
+- **Überschrift oder Priorität stimmen nicht:** Die Zeichenfolge `<sp!it>` darf in der Überschrift nicht vorkommen, der Adapter trennt daran intern Überschrift, Priorität und weitere Angaben. Ein `~` im Text wird durch `-` ersetzt.
 - **Eine Änderung taucht auf einem anderen Bildschirmschoner auf:** Die Liste ist gemeinsam – siehe „Auch verwendet von“ in der Zeile. Vor einer abweichenden Fassung erst **Duplizieren**.
 - **Der Hintergrund blinkt nicht:** Das kann erst TFT 6.2.0 (und das Web-Panel), und nur bei einer Benachrichtigung mit Haken **Hintergrund blinkt** – siehe [Hintergrund blinkt](#hintergrund-blinkt).
 

@@ -199,14 +199,14 @@ gewählt ist“.
 
 Die Geräteseite eines Items [Gerät mit Details](deviceDetails) kann auf *Smartphone quer* und *Smartphone hochkant* zusätzliche Elemente zeigen (mehr Knöpfe, Info-Zeilen und Schalter). Sie werden im Dialog des Items eingeschaltet; welche es je Layout sind und wie die Seite je Modell aussieht, steht unter [Zusätzliche Elemente für Smartphone-Web-Panels](deviceDetails#zusätzliche-elemente-für-smartphone-web-panels) und [Aussehen je Panel-Modell](deviceDetails#8-aussehen-je-panel-modell).
 
-### Zeilen einer Benachrichtigung
+### Zeilen des Meldungs-Popups
 
-Wie viele Zeilen eine [Benachrichtigung](Screensaver-Notify) zeigt, hängt von der Textgröße ab:
+Wie viele Zeilen das [Meldungs-Popup](pagePopup) zeigt, hängt von der Textgröße ab:
 
-| Textgröße | 0 | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|---|
-| Panel-Formate und *Smartphone quer* | 7 | 5 | 5 | 4 | 2 | 1 |
-| *Smartphone hochkant* | 20 | 15 | 15 | 10 | 6 | 3 |
+| Textgröße | 0 | 1 | 2 | 3 | 4 | 5 | 8 |
+|---|---|---|---|---|---|---|---|
+| Panel-Formate und *Smartphone quer* | 7 | 5 | 5 | 4 | 2 | 1 | 1 |
+| *Smartphone hochkant* | 20 | 15 | 15 | 10 | 6 | 3 | 3 |
 
 Der Browser bricht den Text selbst um; eine feste Zeichenzahl pro Zeile gibt es nicht.
 

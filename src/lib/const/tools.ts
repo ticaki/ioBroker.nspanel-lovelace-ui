@@ -1159,6 +1159,18 @@ export function getItemMesssage(msg: Partial<NSPanel.MessageItem> | undefined): 
 export function getPayloadArrayRemoveTilde(s: any[]): string {
     return s.map(i => String(i).replaceAll('~', '-')).join('~');
 }
+/**
+ * Line breaks of a notification text as the display needs them: the Nextion only breaks at CR LF, a single LF shows
+ * as a space. `\r\n`, a single `\n` and the literal `/r/n` (typed in the object browser, where `\n` would be two
+ * characters) each become exactly one CR LF.
+ *
+ * @param text the text
+ * @returns the text with CR LF as the only line break
+ */
+export function toPanelLineBreaks(text: string): string {
+    return text.replace(/\r?\n|\/r\/n/g, '\r\n');
+}
+
 export function getPayloadRemoveTilde(...s: string[]): string {
     return s.map(i => i.replaceAll('~', '-')).join('~');
 }

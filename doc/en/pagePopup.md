@@ -37,7 +37,7 @@ Each panel carries a set of fields under
 | `activate` | button | — | Triggers the send. |
 | `priority` | number | 50 | Smaller = further to the front. **≤ 0 deletes** the popup with this `id`, **≤ −100** every popup whose `id` starts with it. |
 | `type` | string | `information` | `information` or `acknowledge`. |
-| `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. |
+| `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. The headline is a single line; what does not fit is cut off. |
 | `headlineFont` | number | empty | Font of the headline: empty/`0` standard, `1` icons, `2` all characters – TFT 6.4.0 or newer, see [Icons in the texts](#8-icons-in-the-texts-iconname). |
 | `text` / `colorText` | string / json | empty / white | Message text and its colour. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | empty / white | Label and colour of the three buttons. |
@@ -193,13 +193,16 @@ What was pressed ends up in states – **not** below `cmd`:
 
 ## 5. How it looks on the panel
 
-- **Long text rotates.** If the text does not fit into the lines `textSize` allows, the panel pages through
-  it (about 3 seconds per block, shorter when it wraps back to the start).
+- **Line breaks.** From a script (`sendTo`, `setState`) you write `\n` into the text. Typed in the object browser,
+  `\n` is stored as two characters – write `/r/n` there. Without your own line breaks the panel wraps by character,
+  also within a word ([picture](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)); the web panel wraps at
+  word borders.
+- **Long text scrolls.** If the text has more lines than `textSize` shows, the panel moves it on line by line (after
+  3 seconds, then one line every 1.5 seconds) and then starts again from the top. Only lines separated by `\n`
+  count: a single long line is cut off at the bottom – so split long texts with `\n`.
 - **Only an empty icon field stays empty.** An unknown name is passed on to the panel unchanged; the log only gets a *debug* entry.
 - **A tilde becomes a hyphen.** `~` separates the fields in the message to the panel, so the adapter replaces it
   with `-` in **every** field – in the headline, the text and the button labels alike.
-- **The classic popup wraps by character**, also within a word ([picture](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)). Set your own
-  line breaks with `\n`.
 - **The popup wakes the display** from the screensaver, even at standby brightness 0, and is lit with the active
   brightness. If the active brightness itself is 0, it stays dark. (A [headline](Screensaver-Notify), by contrast,
   does not wake the display.)
@@ -218,7 +221,7 @@ Leaving the screensaver by touch shows the front message still waiting.
 ## 6. Big icon (from TFT 6.2.0)
 
 For messages you want to recognise from across the room – toilet occupied, severe weather, washing machine done:
-with **`largeIcon: true`** the panel shows the message as a big icon with **one line of text** below it, plus the X
+with **`largeIcon: true`** the panel shows the message as a big icon with one line of text below it (two with `textSize 0`, more on US portrait), plus the X
 and up to two buttons as vertical columns on the left and right; on US portrait they sit side by side along the bottom edge. There is no new interface – it is the fields of
 way 1 and way 2 plus `largeIcon`. **Without `largeIcon` everything stays as before**: `icon` is then the small icon
 to the left of the text.
@@ -235,7 +238,7 @@ classic way.
 | **`largeIcon`** | `true` switches on the look with the big icon. |
 | **`icon`** / **`iconColor`** | The big icon and its colour (default white). The panel only has the icons of the list below; so does a web panel, any other icon only with the instance option **Web panel: allow extensions over the hardware panel** (see [web panel](WebPanel#1-switching-on-and-address)); the option stays greyed out as long as **Enable web panels** is off, and it also applies to the **browser clone** of a hardware panel – that one then shows every icon although the panel itself only has the list below. Without a valid icon the info icon `information-outline` appears. |
 | **`iconBlinkColor`** | Second colour: the icon alternates between `iconColor` and this colour every second (from TFT 6.4.0, web panel). Without it the icon stays steady. |
-| **`text`** / **`colorText`** | The text line. Text that is too long is cut with `...`, it does not page. After the line break a limit of **199 bytes** applies on top – UTF-8 bytes are counted, not characters, so an umlaut counts twice. Anything beyond that the adapter cuts off silently (no log entry). `headline` is not shown here. The classic popup of section 4 does **not** have this limit. |
+| **`text`** / **`colorText`** | The text. The adapter wraps it at word borders; text that is too long is cut with `...`, it does not page. `\n` or `/r/n` only works where there is room for more than one line, otherwise it becomes a space. After the line break a limit of **199 bytes** applies on top – UTF-8 bytes are counted, not characters, so an umlaut counts twice. Anything beyond that the adapter cuts off silently (no log entry). `headline` is not shown here. The classic popup of section 4 takes up to **500 bytes**. |
 | **`textSize`** | `3` (default) = 48 px and `2` (also `1`) = 32 px, **one** line each; `0` = 24 px in **two** lines. `4`, `5` and `8` count as `3`. The upright us-p shows more lines. |
 | **`buttonLeftIcon`** / **`colorButtonLeft`** | Left button: icon and background colour. Acts like the left button of section 4 – **"No / Next"**: feedback in `.buttonLeft`, an `acknowledge` message is **not** acknowledged. Fitting: `close-thick` or `alarm-snooze`. |
 | **`buttonRightIcon`** / **`colorButtonRight`** | Right button: icon and background colour. Acts like the right button of section 4 – **"Yes / OK"**: feedback in `.buttonRight`, the message is acknowledged. Fitting: `check-bold`. |

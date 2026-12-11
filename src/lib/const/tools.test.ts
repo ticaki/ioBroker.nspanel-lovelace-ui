@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { Icons } from './icon_mapping';
 import type { Dataitem } from '../controller/data-item';
 import {
+    toPanelLineBreaks,
     alignText,
     buildScrollingText,
     deepAssign,
@@ -592,6 +593,24 @@ describe('lib/const/tools', () => {
             expect(dropIconFontWithoutGlyphs(battery)).to.equal(battery);
             expect(dropIconFontWithoutGlyphs('¬2')).to.equal('¬2');
             expect(dropIconFontWithoutGlyphs('')).to.equal('');
+        });
+    });
+
+    describe('toPanelLineBreaks', () => {
+        it('makes one CR LF of \\n, \\r\\n and the literal /r/n', () => {
+            expect(toPanelLineBreaks('a\nb')).to.equal('a\r\nb');
+            expect(toPanelLineBreaks('a\r\nb')).to.equal('a\r\nb');
+            expect(toPanelLineBreaks('a/r/nb')).to.equal('a\r\nb');
+        });
+        it('mixed: every break exactly one CR LF, never CR CR LF', () => {
+            const out = toPanelLineBreaks('1\n2\r\n3/r/n4\n\n5');
+            expect(out).to.equal('1\r\n2\r\n3\r\n4\r\n\r\n5');
+            expect(out).to.not.include('\r\r');
+            expect(toPanelLineBreaks(out)).to.equal(out);
+        });
+        it('a text without breaks stays as it is', () => {
+            expect(toPanelLineBreaks('')).to.equal('');
+            expect(toPanelLineBreaks('ohne Umbruch / r n')).to.equal('ohne Umbruch / r n');
         });
     });
 });
