@@ -370,31 +370,3 @@ export function splitTime(time: string): { time: string; ampm: string } {
     }
     return { time: time.slice(0, idx), ampm: time.slice(idx + 1).trim() };
 }
-
-/** Private use glyphs of the HMI font (icons) - everything else is plain text */
-const GLYPH = /[-\u{F0000}-\u{FFFFF}]/u;
-
-export type TextRun = { kind: 'icon'; glyph: string } | { kind: 'text'; text: string };
-
-/**
- * Splits a field that mixes icon glyphs and text (the MR icons may carry a value next
- * to the icon) into runs.
- *
- * @param value the raw field
- */
-export function splitRuns(value: string): TextRun[] {
-    const runs: TextRun[] = [];
-    for (const ch of value) {
-        if (GLYPH.test(ch)) {
-            runs.push({ kind: 'icon', glyph: ch });
-        } else {
-            const last = runs[runs.length - 1];
-            if (last && last.kind === 'text') {
-                last.text += ch;
-            } else {
-                runs.push({ kind: 'text', text: ch });
-            }
-        }
-    }
-    return runs;
-}

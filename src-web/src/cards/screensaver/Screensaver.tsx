@@ -1,6 +1,7 @@
 import React from 'react';
 import { FitText } from '../../components/FitText';
 import { Icon } from '../../components/Icon';
+import { IconText } from '../../components/IconText';
 import { color565ToCss } from '../../protocol/color';
 import type { Entity6, GlobalState } from '../../protocol/types';
 import { isPortrait, stageSize, theme } from '../../style/theme';
@@ -44,7 +45,6 @@ import {
 import {
     isBlankEntity,
     splitAreas,
-    splitRuns,
     splitTime,
     tilesIconSize,
     type ScreensaverAreas,
@@ -649,30 +649,6 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
         );
     }
 
-    /**
-     * A text that may contain icon glyphs (e.g. the heading of a notification `<glyph> Washing machine`): the glyphs
-     * as icons in the size of the text, the rest as text.
-     *
-     * @param text the text
-     * @param size font size of the text
-     * @param color css colour of text and icons
-     */
-    private renderRuns(text: string, size: number, color: string): React.ReactNode[] {
-        return splitRuns(text).map((run, i) =>
-            run.kind === 'icon' ? (
-                <Icon
-                    key={i}
-                    glyph={run.glyph}
-                    size={size}
-                    color={color}
-                    style={{ display: 'inline-block', verticalAlign: 'top' }}
-                />
-            ) : (
-                <span key={i}>{run.text}</span>
-            ),
-        );
-    }
-
     /** One MR icon of `statusUpdate` - a glyph, possibly followed by text */
     private renderStatusIcon(status: StatusIcon, box: React.CSSProperties, key: string): React.JSX.Element | null {
         if (status.icon === '') {
@@ -695,18 +671,11 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                     ...box,
                 }}
             >
-                {splitRuns(status.icon).map((run, i) =>
-                    run.kind === 'icon' ? (
-                        <Icon
-                            key={i}
-                            glyph={run.glyph}
-                            size={size}
-                            color={color}
-                        />
-                    ) : (
-                        <span key={i}>{run.text}</span>
-                    ),
-                )}
+                <IconText
+                    text={status.icon}
+                    iconSize={size}
+                    color={color}
+                />
             </div>
         );
     }
@@ -867,7 +836,13 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                         textOverflow: 'clip',
                     }}
                 >
-                    {this.renderRuns(notify.heading, style.headingSize, headColor)}
+                    {/* the heading font 3 of the HMI draws icons: a heading `<glyph> Washing machine` */}
+                    <IconText
+                        text={notify.heading}
+                        iconSize={style.headingSize}
+                        color={headColor}
+                        iconStyle={{ display: 'inline-block', verticalAlign: 'top' }}
+                    />
                 </div>
                 <div
                     style={{
