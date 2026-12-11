@@ -2064,7 +2064,12 @@ export class PageThermo2Editor extends ConfigGeneric<
                             <Tab
                                 key={i}
                                 label={`${i + 1}: ${e.label}`}
-                                sx={{ minHeight: 36, textTransform: 'none' }}
+                                sx={theme => ({
+                                    minHeight: 36,
+                                    textTransform: 'none',
+                                    // the name may hold an icon character (`${icon:name}`)
+                                    fontFamily: withIconFont(theme.typography.fontFamily),
+                                })}
                                 disabled={!alive}
                             />
                         ))}
