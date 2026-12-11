@@ -40,7 +40,7 @@ Dokumentation.
 |---|---|
 | **Standard** | Die Schrift, die die Seite schon immer hatte. Auf den meisten Seiten zeigt sie **keine** Icons. |
 | **Icons** | Icons werden angezeigt. Dafür kennt diese Schrift nur „Latin-1“: deutsche Umlaute, `ß` und `°` gehen, aber **kein `€`, kein Kyrillisch und keine polnischen Sonderbuchstaben** – solche Zeichen fehlen dann einfach. |
-| **Alle Zeichen** | Alle Buchstaben gehen (auch `€`, Kyrillisch, Polnisch), dafür **keine** Icons. |
+| **Alle Zeichen** | Alle Buchstaben gehen (auch Kyrillisch, Polnisch; `€` außer auf us-p), dafür **keine** Icons. |
 
 Willst du ein Icon in der Überschrift sehen, wähle also **Icons**.
 

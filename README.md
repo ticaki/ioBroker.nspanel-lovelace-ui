@@ -173,6 +173,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) popup notifications (state `cmd.pagePopup.*`, sendTo `setPopupNotification`) and the heading of the screensaver notification (state `cmd.screenSaver.headingNotification`, sendTo `screensaverNotify`): `${icon:name}` becomes the icon; in a popup field whose font has no icons it is removed with a warning in the log; new optional font of the popup headline `headlineFont` (state and sendTo, 1 = icons, 2 = all characters, TFT 6.4.0)
 - (ticaki) screensaver notification: line breaks in the text (`\n` from a script, `/r/n` in the object browser) work like in the popup - the display only breaks at CR LF; a `\r\n` in a popup text no longer adds an empty line
 - (ticaki) `${icon:name}` in fixed texts of the configuration (admin and script) is replaced by the icon once at start
+- (ticaki) screensaver tiles: an indicator can show its icon at the top and its value or text below it (admin option "Show text below the icon", script `ScreensaverEntityShowText`) - eu/us-l the top row, us-p all indicators, the whole view switches at once; needs TFT 6.4.0 (older TFTs keep the big icon), web panel supported
 
 ### 2.9.1 (2026-12-10)
 - (ticaki) icon fields of page items and screensaver items (incl. MR icons) can use a datapoint - its value (icon name or text) is shown and a change redraws; a font suffix `¬<id>` at the end of the value overrides the font size
@@ -189,7 +190,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) device with details: masks for icloud, matter, sonos, alexa2, homepilot20, nuki-extended, tuya and wled - a matter device is the folder of its node, homepilot20 takes the device name from the state `name`, alexa2 has separate masks for Echo and smart home devices
 - (ticaki) cardThermo2: the heating circuit of an item is respected for state, navigation, raw and device items and for empty slots - before they showed up for every circuit and caused extra pages
 - (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
-- (ticaki) screensaver tiles: an indicator can show a smaller icon with its value or text below it (admin option "Show text below the icon", script `ScreensaverEntityShowText`) - eu/us-l the top row, us-p all indicators, the whole view switches at once; needs TFT 6.4.0 (older TFTs keep the big icon), web panel supported
 
 ### 2.8.0 (2026-12-04)
 - (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input

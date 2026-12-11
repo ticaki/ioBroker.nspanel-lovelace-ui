@@ -61,7 +61,7 @@ Ganz oben im Dialog steht die **Beschreibung**, darunter die Vorschau, dann der 
 | **Text-Präfix**, **Text**, **Text-Suffix** | Die zweite Zeile. |
 | **Beschreibung** | Nur für die Übersicht in der Liste – sie wird **nicht** auf dem Panel angezeigt. |
 
-> **Länge und Zeilenumbruch.** Die Überschrift ist einzeilig und fasst höchstens 35 Byte (Umlaute zählen doppelt, Icons dreifach); was nicht passt, wird abgeschnitten. Der Text fasst höchstens etwa 120 Byte. Eigene Umbrüche im Text setzt du aus einem Skript mit `\n`, im Objektbrowser mit `/r/n`; ohne eigene Umbrüche bricht das Panel zeichenweise um. Je nach Bildschirmschoner und Modell sind meist nur zwei Zeilen Text zu sehen – der Rest fehlt, nichts blättert.
+> **Länge und Zeilenumbruch.** Die Überschrift ist einzeilig und fasst höchstens 35 Byte (Umlaute zählen doppelt, Icons dreifach); was nicht passt, wird abgeschnitten. Der Text fasst höchstens etwa 120 Byte. Eigene Umbrüche im Text setzt du aus einem Skript mit `\n`, im Objektbrowser und im Textfeld dieses Dialogs mit `/r/n`; ohne eigene Umbrüche bricht das Panel zeichenweise um. Je nach Bildschirmschoner und Modell sind meist nur zwei Zeilen Text zu sehen – der Rest fehlt, nichts blättert.
 
 **Jedes dieser Felder nimmt entweder einen festen Text oder die ID eines Datenpunkts** – im zweiten Fall zeigt das Panel dessen aktuellen Wert. Zahlen werden dabei wie am Panel formatiert; hat die Überschrift keine eigene Einheit, hängt der Adapter die Einheit (`common.unit`) des Datenpunkts an – auch bei Text-Datenpunkten. Das gilt nur für die Überschrift: die Textzeile hat kein Einheitenfeld und bekommt nie eine Einheit angehängt.
 

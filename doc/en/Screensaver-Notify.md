@@ -61,7 +61,7 @@ At the very top of the dialog stands the **Description**, below it the preview, 
 | **Text prefix**, **Text**, **Text suffix** | The second line. |
 | **Description** | For the overview in the list only – it is **not** shown on the panel. |
 
-> **Length and line breaks.** The headline is a single line of at most 35 bytes (umlauts count twice, icons three times); what does not fit is cut off. The text holds at most about 120 bytes. Set your own line breaks in the text with `\n` from a script, with `/r/n` in the object browser; without them the panel wraps by character. Depending on the screensaver and the model usually only two lines of text are visible – the rest is missing, nothing scrolls.
+> **Length and line breaks.** The headline is a single line of at most 35 bytes (umlauts count twice, icons three times); what does not fit is cut off. The text holds at most about 120 bytes. Set your own line breaks in the text with `\n` from a script, with `/r/n` in the object browser and in the text field of this dialog; without them the panel wraps by character. Depending on the screensaver and the model usually only two lines of text are visible – the rest is missing, nothing scrolls.
 
 **Every one of these fields takes either a fixed text or the id of a state** – in the latter case the panel shows its current value. Numbers are formatted the way the panel does it; if the headline has no unit of its own, the adapter appends the unit (`common.unit`) of the state – with string states too. This holds for the headline only: the text line has no unit field and never gets a unit appended.
 

@@ -346,7 +346,7 @@ Ob ein Icon erscheint, hängt an der **Schrift des Feldes** – nur die Schrifte
 | Überschrift | EU, us-p: ohne Icons; us-l: mit Icons. Mit `headlineFont` frei wählbar (siehe unten). |
 | Knöpfe | EU, us-p: ohne Icons; us-l: mit Icons. |
 | Text | nach `textSize`, siehe [Schriften](#7-schriften-textsize). **Ohne `textSize`** (nur per `sendTo` möglich) ist es die kleine Schrift `0` – **ohne Icons**. Der Datenpunkt `textSize` steht von sich aus auf `3` (mit Icons). |
-| Großes Symbol | Text nach `textSize`, ohne Angabe `3` (mit Icons). Die Überschrift zeigt diese Seite nicht. |
+| Großes Symbol | Icons im Text nur ohne `textSize` oder mit `textSize` ab `3`; `0`, `1` und `2` zeigen keine Icons. Die Überschrift zeigt diese Seite nicht. |
 
 Die Web-Panels richten sich nach EU (quer) bzw. us-p (hochkant).
 
@@ -358,7 +358,7 @@ Die Web-Panels richten sich nach EU (quer) bzw. us-p (hochkant).
 |---|---|
 | leer / `0` | Standard – die Überschrift hat die Schrift des Modells (siehe Tabelle), es wird nichts zusätzlich gesendet. |
 | `1` | **Icons** – nur Latin-1: Umlaute ja, aber kein `€`, kein Kyrillisch, keine polnischen Buchstaben. |
-| `2` | **Alle Zeichen** – ohne Icons. |
+| `2` | **Alle Zeichen** – auch Kyrillisch und Polnisch, `€` außer auf us-p; ohne Icons. |
 
 Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Überschrift (und kürzt sie dafür auf höchstens 39 Byte); eine ältere TFT zeigt diese Zeichen sichtbar an. Dieselbe Auswahl gibt es für die Seitenüberschriften im Admin, siehe [Überschrift: Icons und Schrift](PageConfig#überschrift-icons-und-schrift).
 

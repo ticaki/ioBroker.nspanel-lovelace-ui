@@ -344,7 +344,7 @@ Whether an icon shows depends on the **font of the field** – only the fonts `1
 | Headline | EU, us-p: without icons; us-l: with icons. Free choice with `headlineFont` (see below). |
 | Buttons | EU, us-p: without icons; us-l: with icons. |
 | Text | by `textSize`, see [Fonts](#7-fonts-textsize). **Without `textSize`** (only possible by `sendTo`) it is the small font `0` – **without icons**. The state `textSize` is `3` by default (with icons). |
-| Big icon | Text by `textSize`, none = `3` (with icons). This page shows no headline. |
+| Big icon | Icons in the text only without `textSize` or with `textSize` `3` or higher; `0`, `1` and `2` show no icons. This page shows no headline. |
 
 The web panels follow EU (landscape) or us-p (portrait).
 
@@ -356,7 +356,7 @@ The web panels follow EU (landscape) or us-p (portrait).
 |---|---|
 | empty / `0` | Standard – the headline has the font of the model (see table), nothing extra is sent. |
 | `1` | **Icons** – Latin-1 only: umlauts yes, but no `€`, no Cyrillic, no Polish letters. |
-| `2` | **All characters** – without icons. |
+| `2` | **All characters** – also Cyrillic and Polish, `€` except on us-p; without icons. |
 
 This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 39 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
 

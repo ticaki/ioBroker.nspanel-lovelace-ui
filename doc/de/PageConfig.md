@@ -216,15 +216,15 @@ Die Einstellung wandert mit [Export und Import](panelConfigTransfer) (Teil *Sons
 
 ## Überschrift: Icons und Schrift
 
-**Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Den Namen gibt es in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen. Auch in festen Texten eines Konfigurationsskripts (z. B. die Überschrift `heading`) ersetzt der Adapter `${icon:name}` – einmal beim Start; Texte aus einem Datenpunkt bleiben, wie sie sind. Ob das Icon zu sehen ist, entscheidet die Schrift des jeweiligen Feldes.
+**Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Die Namen stehen in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen. Auch in festen Texten eines Konfigurationsskripts (z. B. die Überschrift `heading`) ersetzt der Adapter `${icon:name}` – einmal beim Start; Texte aus einem Datenpunkt bleiben, wie sie sind. Ob das Icon zu sehen ist, entscheidet die Schrift des jeweiligen Feldes.
 
 **Schrift wählen:** Neben jeder Überschrift steht eine kleine Auswahl **Schrift** (bei Thermo2 neben den Heizkreis-Reitern, beim Mediaplayer im Player-Dialog neben dem Namen – eine Wahl je Seite):
 
 | Eintrag | Wirkung |
 |---|---|
-| **Standard** | Die Schrift, die die Seite immer hat. Es wird nichts zusätzlich gesendet – wie bisher. |
+| **Standard** | Die Schrift, die die Seite immer hat. Es wird nichts zusätzlich gesendet – wie bisher. Auf einigen Seiten zeigt die Standardschrift schon Icons und hat dann kein `€` und keine kyrillischen oder polnischen Buchstaben: auf `eu` Grid2, auf `us-l` Grid2, Schedule, Mediaplayer, Leistung, Diagramm, Kreisdiagramm und Thermo2, auf `us-p` Mediaplayer, Schedule und Thermo2 (die Web-Panels wie `eu` bzw. `us-p`). Wer diese Zeichen dort braucht, wählt **Alle Zeichen**. |
 | **Icons** | Schrift mit Icons. Sie kennt nur **Latin-1**: Umlaute und `°` gehen, aber **kein `€`, kein Kyrillisch, keine polnischen Buchstaben** (`ł`, `ś` …) – solche Zeichen fehlen dann. |
-| **Alle Zeichen** | Schrift mit allen Buchstaben (auch `€`, Kyrillisch, Polnisch), aber **ohne Icons** – ein Icon erscheint nicht. |
+| **Alle Zeichen** | Schrift mit allen Buchstaben (auch Kyrillisch, Polnisch; `€` außer auf `us-p`), aber **ohne Icons** – ein Icon erscheint nicht. |
 
 Welche Schrift *Standard* ist, hängt von Seite und Modell ab; auf den meisten Seiten zeigt sie keine Icons. Wer ein Icon in der Überschrift sehen will, wählt also **Icons**.
 

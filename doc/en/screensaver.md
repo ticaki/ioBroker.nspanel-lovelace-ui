@@ -678,14 +678,14 @@ The order of the items in the area **Indicators** decides the place. On `eu` and
 
 ![The screensaver in the version Tiles](../Pictures/screensaver/screensaverTiles.png)
 
-**Indicators:** An indicator shows its icon only, without a headline and without a value; the whole tile is the touch area. Everything from [indicators and buttons](#8-indicators-and-buttons) holds unchanged – the **Action on press**, the **Action on long press** and the states `panels.<panel>.buttons.indicator-<n>` and `indicatorLong-<n>`.
+**Indicators:** An indicator shows its icon only, without a headline and without a value (except with [text below the icon](#text-below-the-icon)); the whole tile is the touch area. Everything from [indicators and buttons](#8-indicators-and-buttons) holds unchanged – the **Action on press**, the **Action on long press** and the states `panels.<panel>.buttons.indicator-<n>` and `indicatorLong-<n>`.
 
 #### Text below the icon
 
-Instead of the big icon, an indicator can show a smaller icon **at the top** and its **value as text** below it – for example `21.5 °C` below the thermometer.
+An indicator can move its icon **to the top** and show its **value as text** below it – for example `21.5 °C` below the thermometer. The icon keeps its size.
 
 - **Switching it on:** the checkbox **Show text below the icon** in the item dialog of the indicator. It is only offered in the version **Tiles** and only in the area **Indicators**, for states and templates. While it is on, the dialog also shows the fields of the value (unit, factor, decimal places or **Text while true** / **Text while false**). In the configuration script it is `ScreensaverEntityShowText: true`.
-- **Which text:** the value as for an item **at the bottom** – with unit and decimal places, for on/off states the **Text while true** or **Text while false** (instead of `1`/`0`), for a template its value. The text is one line, centred, in the colour of the bottom values; what does not fit into the tile is cut off by the panel (at most 14 bytes, about 14 characters without accents). An empty value leaves the line empty.
+- **Which text:** the value as for an item **at the bottom** – with unit and decimal places, for on/off states the **Text while true** or **Text while false** (instead of `1`/`0`), for a template its value. The text is one line, centred, in the colour of the bottom value of the same column. About 8–9 characters are visible on `eu`/`us-l`, about 5–6 on `us-p` (`21.5 °C` fits, `geschlossen` not completely); the panel cuts off the rest at the edge of the tile. The adapter sends at most 14 bytes. An empty value leaves the line empty.
 - **Which indicators:** on `eu` and `us-l` only the top row, indicators 1 to 5 – places 6 and 7 next to the clock always show the big icon. On `us-p` all 8. In the [web panel](WebPanel) likewise: `web-l` the top row, `web-p` all.
 - **The whole view switches:** as soon as one indicator of these places has the checkbox, **all** icons of these places move up – indicators without the checkbox then show their icon at the top without a text below it. This way the icons of a row are always at the same height. With more indicators than places this applies per window: a window without an indicator with the checkbox shows the big icons (see [windows and paging](#7-more-items-than-places-windows-and-paging)).
 - **Look:** on `eu` and `us-l` icon at the top and the text in the small font (24 px) close below it; on `us-p` the text in the larger font (32 px).

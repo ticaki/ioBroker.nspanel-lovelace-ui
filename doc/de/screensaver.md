@@ -678,14 +678,14 @@ Die Reihenfolge der Items im Bereich **Indikatoren** bestimmt den Platz. Auf `eu
 
 ![Der Bildschirmschoner in der Version Kacheln](../Pictures/screensaver/screensaverTiles.png)
 
-**Indikatoren:** Ein Indikator zeigt nur sein Symbol, ohne Überschrift und ohne Wert; die ganze Kachel ist die Tippfläche. Alles aus [Indikatoren und Tasten](#8-indikatoren-und-tasten) gilt unverändert – die **Aktion beim Drücken**, die **Aktion bei langem Drücken** und die States `panels.<Panel>.buttons.indicator-<n>` und `indicatorLong-<n>`.
+**Indikatoren:** Ein Indikator zeigt nur sein Symbol, ohne Überschrift und ohne Wert (außer mit [Text unter dem Icon](#text-unter-dem-icon)); die ganze Kachel ist die Tippfläche. Alles aus [Indikatoren und Tasten](#8-indikatoren-und-tasten) gilt unverändert – die **Aktion beim Drücken**, die **Aktion bei langem Drücken** und die States `panels.<Panel>.buttons.indicator-<n>` und `indicatorLong-<n>`.
 
 #### Text unter dem Icon
 
-Ein Indikator kann statt des großen Symbols ein kleineres Symbol **oben** und darunter seinen **Wert als Text** zeigen – etwa `21,5 °C` unter dem Thermometer.
+Ein Indikator kann sein Symbol nach **oben** rücken und darunter seinen **Wert als Text** zeigen – etwa `21,5 °C` unter dem Thermometer. Das Symbol behält dabei seine Größe.
 
 - **Einschalten:** im Item-Dialog des Indikators das Häkchen **Text unter dem Icon anzeigen**. Es steht nur in der Version **Kacheln** und nur im Bereich **Indikatoren**, für Datenpunkte und Templates. Ist es an, zeigt der Dialog auch die Felder für den Wert (Einheit, Faktor, Nachkommastellen bzw. **Text bei wahr** / **Text bei falsch**). Im Konfigurationsskript heißt es `ScreensaverEntityShowText: true`.
-- **Welcher Text:** der Wert wie bei einem Item **unten** – mit Einheit und Nachkommastellen, bei Ein/Aus-Datenpunkten der **Text bei wahr** bzw. **Text bei falsch** (statt `1`/`0`), bei einem Template dessen Wert. Der Text steht einzeilig und mittig in der Farbe der Werte unten; was nicht in die Kachel passt, schneidet das Panel ab (höchstens 14 Byte, also etwa 14 Zeichen ohne Umlaute). Ein leerer Wert lässt die Zeile leer.
+- **Welcher Text:** der Wert wie bei einem Item **unten** – mit Einheit und Nachkommastellen, bei Ein/Aus-Datenpunkten der **Text bei wahr** bzw. **Text bei falsch** (statt `1`/`0`), bei einem Template dessen Wert. Der Text steht einzeilig und mittig in der Farbe des Werts unten in derselben Spalte. Sichtbar sind auf `eu`/`us-l` etwa 8–9, auf `us-p` etwa 5–6 Zeichen (`21,5 °C` passt, `geschlossen` nicht ganz); den Rest schneidet das Panel am Kachelrand ab. Der Adapter sendet höchstens 14 Byte. Ein leerer Wert lässt die Zeile leer.
 - **Welche Indikatoren:** auf `eu` und `us-l` nur die obere Reihe, Indikator 1 bis 5 – die Plätze 6 und 7 neben der Uhr zeigen immer das große Symbol. Auf `us-p` alle 8. Im [Web-Panel](WebPanel) entsprechend: `web-l` die obere Reihe, `web-p` alle.
 - **Die ganze Ansicht schaltet um:** Sobald ein Indikator dieser Plätze das Häkchen hat, rücken **alle** Symbole dieser Plätze nach oben – Indikatoren ohne Häkchen zeigen dann ihr Symbol oben ohne Text darunter. So stehen die Symbole einer Reihe immer auf einer Höhe. Bei mehr Indikatoren als Plätzen gilt das je Fenster: Ein Fenster ohne Indikator mit Häkchen zeigt die großen Symbole (siehe [Fenster und Blättern](#7-mehr-items-als-plätze-fenster-und-blättern)).
 - **Aussehen:** auf `eu` und `us-l` Symbol oben und Text in der kleinen Schrift (24 px) dicht darunter; auf `us-p` Text in der größeren Schrift (32 px).

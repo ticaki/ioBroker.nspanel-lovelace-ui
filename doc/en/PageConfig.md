@@ -222,9 +222,9 @@ The setting travels with [export and import](panelConfigTransfer) (part *Other*)
 
 | Entry | Effect |
 |---|---|
-| **Standard** | The font the page always has. Nothing extra is sent – as before. |
+| **Standard** | The font the page always has. Nothing extra is sent – as before. On some pages the standard font already shows icons and then has no `€` and no Cyrillic or Polish letters: on `eu` Grid2, on `us-l` Grid2, Schedule, media player, power, chart, pie chart and Thermo2, on `us-p` media player, Schedule and Thermo2 (the web panels like `eu` or `us-p`). If you need these characters there, choose **All characters**. |
 | **Icons** | Font with icons. It only knows **Latin-1**: umlauts and `°` work, but **no `€`, no Cyrillic, no Polish letters** (`ł`, `ś` …) – such characters are missing then. |
-| **All characters** | Font with all letters (also `€`, Cyrillic, Polish), but **without icons** – an icon does not show. |
+| **All characters** | Font with all letters (also Cyrillic, Polish; `€` except on `us-p`), but **without icons** – an icon does not show. |
 
 Which font *Standard* is depends on the page and the model; on most pages it shows no icons. To see an icon in the headline, choose **Icons**.
 
