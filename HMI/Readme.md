@@ -139,6 +139,16 @@ change the page type:
 
 `pageType~screensaver` or `pageType~screensaver2` or `pageType~screensaver3`
 
+font suffix `¬<font id>` (icon fields and page heading):
+
+An icon field of an item (`type~intName~icon~…`) may end with `¬<font id>`: the icon is shown in that font, the
+suffix is removed. From 6.4.0 the same works for the page heading `tHeading` on every page that has one (all card
+pages with a heading: `entityUpd` field 1; popupNotify: `entityUpdateDetail` field 2). `¬` is U+00AC, followed by one
+digit as the last character, e.g. `entityUpd~Wohnzimmer ¬1~…` shows `Wohnzimmer ` in font 1 (icons exist only in fonts
+1, 3 and 4). Without the suffix the heading has the page's own font (EU mostly font 2) - the font is set back with
+every heading, so a suffix applies only to the heading that carries it. An older TFT shows the suffix as text.
+The heading may be 40 bytes plus the suffix (`tHeading.txt_maxl` 43). `HMI/tools/heading_font_suffix.py`.
+
 ### screensaver page (Standard & Alternative)
 
 <table>
