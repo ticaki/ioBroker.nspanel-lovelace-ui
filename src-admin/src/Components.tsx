@@ -13,9 +13,11 @@ import CustomTftUpload from './CustomTftUpload';
 import PageDump from './PageDump';
 import { ChannelConfigDialogJsonConfig } from './components/ChannelConfigDialog';
 import { installLabelHover } from './labelHover';
+import { installIconFont } from './iconFont';
 import { withDocLanguage } from './components/DocHelp';
 
 installLabelHover();
+installIconFont();
 
 // withDocLanguage: hands the ioBroker system language to the documentation links (DocHelp/DocButton)
 export default {
