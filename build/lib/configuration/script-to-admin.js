@@ -117,12 +117,6 @@ function colorScaleToAdmin(value, reason, where) {
   const b = parseInt(hex.substring(5, 7), 16);
   return { ...scale, color_best: { r, g, b } };
 }
-function looksLikeStateId(text) {
-  if (text === "///timeString") {
-    return false;
-  }
-  return text.startsWith("///") || /^[a-zA-Z0-9_-]+\.\d+\./.test(text);
-}
 const itemMappedKeys = [
   "navigate",
   "targetPage",
@@ -543,9 +537,6 @@ function pageCommon(page, isSub) {
       throw new ConvertError(reason, "heading: empty - the admin shows the uniqueName instead");
     }
     heading = "thermostat";
-  }
-  if (looksLikeStateId(heading)) {
-    throw new ConvertError(reason, "heading: looks like a state id - the admin shows the text itself");
   }
   const hidden = (_b = bool(page.hiddenByTrigger, reason, "hiddenByTrigger")) != null ? _b : false;
   let alwaysOn = "none";

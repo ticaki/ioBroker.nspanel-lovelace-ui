@@ -84,6 +84,8 @@ __export(adminShareConfig_exports, {
   findPowerEntryForScript: () => findPowerEntryForScript,
   formatEntryNumber: () => formatEntryNumber,
   hardwarePanelModels: () => hardwarePanelModels,
+  headlineFontOf: () => headlineFontOf,
+  headlineFonts: () => headlineFonts,
   isAlexaTimerComplete: () => isAlexaTimerComplete,
   isAlexaTimerConfig: () => isAlexaTimerConfig,
   isAsciiOnlyTextSize: () => isAsciiOnlyTextSize,
@@ -92,6 +94,7 @@ __export(adminShareConfig_exports, {
   isClockTimerSourceItem: () => isClockTimerSourceItem,
   isCountdownChannel: () => isCountdownChannel,
   isHardwarePanelModel: () => isHardwarePanelModel,
+  isHeadlineFont: () => isHeadlineFont,
   isHexColor: () => isHexColor,
   isHmiTextSize: () => isHmiTextSize,
   isIconColorScaleElement: () => isIconColorScaleElement,
@@ -229,6 +232,14 @@ const serviceNodeName = "///service";
 const servicePageName = "///unlock";
 const screensaverTargetPage = "///screensaver";
 const navigationErrorPageName = "///navigationError";
+const headlineFonts = [1, 2];
+function isHeadlineFont(value) {
+  return value === 1 || value === 2;
+}
+function headlineFontOf(value) {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return isHeadlineFont(n) ? n : void 0;
+}
 const screensaverModes = ["standard", "alternate", "advanced", "easyview", "tiles"];
 const screensaverAreas = ["favorit", "alternate", "left", "bottom", "indicator"];
 const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l"];
@@ -1590,6 +1601,9 @@ function resolvePageLinks(entries) {
     copy.alwaysOn = entry.alwaysOn;
     copy.navigationAssignment = entry.navigationAssignment ? structuredClone(entry.navigationAssignment) : void 0;
     copy.isMainPage = !!entry.isMainPage;
+    if (isHeadlineFont(entry.headlineFont)) {
+      copy.headlineFont = entry.headlineFont;
+    }
     if (copy.card === "cardThermo2" && entry.defaultCircuit !== void 0) {
       copy.defaultCircuit = entry.defaultCircuit;
     }
@@ -2462,6 +2476,8 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   findPowerEntryForScript,
   formatEntryNumber,
   hardwarePanelModels,
+  headlineFontOf,
+  headlineFonts,
   isAlexaTimerComplete,
   isAlexaTimerConfig,
   isAsciiOnlyTextSize,
@@ -2470,6 +2486,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   isClockTimerSourceItem,
   isCountdownChannel,
   isHardwarePanelModel,
+  isHeadlineFont,
   isHexColor,
   isHmiTextSize,
   isIconColorScaleElement,

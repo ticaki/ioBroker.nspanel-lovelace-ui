@@ -136,6 +136,32 @@ class AdminConfiguration extends import_library.BaseClass {
     return this.manager;
   }
   /**
+   * The headline of an admin page as a state: like the heading of a script page, the id of an existing
+   * state is read from the state when the page is drawn.
+   *
+   * @param headline Headline of the admin entry (text or state id).
+   * @returns The state data item, undefined if the headline is no id of an existing state.
+   */
+  async stateHeadline(headline) {
+    if (!headline) {
+      return void 0;
+    }
+    const item = await this.getManager().getFieldAsDataItemConfig(headline);
+    return item.type === "state" ? item : void 0;
+  }
+  /**
+   * The headline data item of an admin page: an existing state is read (see {@link stateHeadline}),
+   * anything else is fixed text, an empty headline takes the fallback of the card.
+   *
+   * @param headline Headline of the admin entry (text or state id).
+   * @param fallback Text without a headline.
+   * @returns The data item of the headline.
+   */
+  async headlineDataItem(headline, fallback) {
+    var _a;
+    return (_a = await this.stateHeadline(headline)) != null ? _a : { type: "const", constVal: headline || fallback };
+  }
+  /**
    * Logs the messages of the conversion of a page item that nobody logged yet (e.g. a slot of a device page that
    * was left out) as warnings with page and item - once, also when the page is assigned to several panels.
    *
@@ -349,7 +375,7 @@ Stack: ${stack}`
       dpInit: "",
       config: {
         card: "cardThermo",
-        data: { headline: { type: "const", constVal: entry.headline || entry.uniqueName } }
+        data: { headline: await this.headlineDataItem(entry.headline, entry.uniqueName) }
       },
       pageItems: []
     };
@@ -475,7 +501,7 @@ Stack: ${stack}`
               card: "cardAlarm",
               data: {
                 alarmType: { type: "const", constVal: entry.alarmType || "unlock" },
-                headline: { type: "const", constVal: entry.headline || "Unlock" },
+                headline: await this.headlineDataItem(entry.headline, "Unlock"),
                 ...alarmButtonData(entry, {
                   arm: this.translateWithFallback("unlock_button_default_arm", "Arm"),
                   disarm: this.translateWithFallback("unlock_button_default_disarm", "Disarm")
@@ -508,7 +534,7 @@ Stack: ${stack}`
             config: {
               card: "cardQR",
               data: {
-                headline: { type: "const", constVal: entry.headline || "Page QR" },
+                headline: await this.headlineDataItem(entry.headline, "Page QR"),
                 selType: { type: "const", constVal: entry.selType || 0 },
                 ssidUrlTel: { type: "const", constVal: entry.ssidUrlTel || "" },
                 wlantype: { type: "const", constVal: entry.wlantype || "WPA2" },
@@ -526,7 +552,7 @@ Stack: ${stack}`
           if (!isAlwaysOnMode(entry.alwaysOn)) {
             entry.alwaysOn = "none";
           }
-          newPage = dataForcardTrash(entry);
+          newPage = dataForcardTrash(entry, await this.stateHeadline(entry.headline));
           this.log.debug(`Generated trash 1page for '${entry.uniqueName}'`);
           break;
         }
@@ -539,7 +565,7 @@ Stack: ${stack}`
             hidden: !!entry.hidden,
             alwaysOn: entry.alwaysOn,
             dpInit: "",
-            config: (0, import_pageChart.buildChartPageConfig)(entry),
+            config: (0, import_pageChart.buildChartPageConfig)(entry, await this.stateHeadline(entry.headline)),
             pageItems: []
           };
           break;
@@ -553,7 +579,7 @@ Stack: ${stack}`
             hidden: !!entry.hidden,
             alwaysOn: entry.alwaysOn,
             dpInit: "",
-            config: (0, import_pageChartPie.buildPChartPageConfig)(entry),
+            config: (0, import_pageChartPie.buildPChartPageConfig)(entry, await this.stateHeadline(entry.headline)),
             pageItems: []
           };
           break;
@@ -562,7 +588,12 @@ Stack: ${stack}`
           if (!isAlwaysOnMode(entry.alwaysOn)) {
             entry.alwaysOn = "none";
           }
-          newPage = (0, import_pagePower.buildPowerPage)(entry, this.adapter);
+          newPage = (0, import_pagePower.buildPowerPage)(
+            entry,
+            this.adapter,
+            entry.uniqueName,
+            await this.stateHeadline(entry.headline)
+          );
           this.log.debug(`Generated cardPower page for '${entry.uniqueName}'`);
           break;
         }
@@ -601,7 +632,7 @@ Stack: ${stack}`
             config: {
               card: entry.card,
               data: {
-                headline: { type: "const", constVal: entry.headline || entry.uniqueName }
+                headline: await this.headlineDataItem(entry.headline, entry.uniqueName)
               }
             },
             pageItems: []
@@ -655,7 +686,7 @@ Stack: ${stack}`
             config: {
               card: entry.card,
               data: {
-                headline: { type: "const", constVal: entry.headline || entry.uniqueName }
+                headline: await this.headlineDataItem(entry.headline, entry.uniqueName)
               }
             },
             pageItems: []
@@ -703,6 +734,9 @@ Stack: ${stack}`
           );
           continue;
         }
+      }
+      if (ShareConfig.isHeadlineFont(entry.headlineFont)) {
+        newPage.headlineFont = entry.headlineFont;
       }
       if (ShareConfig.isMainPageEntry(entry)) {
         newPage.uniqueID = import_default_pages.mainPageName;
@@ -1324,7 +1358,7 @@ function qrUsesPassword(entry) {
   var _a, _b;
   return ((_a = entry.selType) != null ? _a : 0) === 1 && ((_b = entry.wlantype) != null ? _b : "WPA") !== "nopass";
 }
-function dataForcardTrash(entry) {
+function dataForcardTrash(entry, stateHeadline) {
   let newPage;
   if (!(entry.countItems >= 1 && entry.countItems <= 6)) {
     entry.countItems = 6;
@@ -1371,7 +1405,7 @@ function dataForcardTrash(entry) {
       config: {
         card: "cardEntities",
         data: {
-          headline: { type: "const", constVal: entry.headline || "Trash" }
+          headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Trash" }
         }
       },
       pageItems
@@ -1386,7 +1420,7 @@ function dataForcardTrash(entry) {
       config: {
         card: "cardSchedule",
         data: {
-          headline: { type: "const", constVal: entry.headline || "Trash" }
+          headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Trash" }
         }
       },
       pageItems

@@ -33,6 +33,7 @@ module.exports = __toCommonJS(screensaver_notify_queue_exports);
 var import_Color = require("../const/Color");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_tools = require("../const/tools");
+var import_panel_icon_text = require("../const/panel-icon-text");
 var import_adminShareConfig = require("../types/adminShareConfig");
 const SCREENSAVER_NOTIFY_QUEUE_MAX = 10;
 const SCREENSAVER_NOTIFY_DEFAULT_PRIORITY = 50;
@@ -79,7 +80,8 @@ function applyScreensaverNotify(queue, details, seq) {
 function screensaverNotifyQueueEntry(details, seq) {
   const { heading, text } = (0, import_adminShareConfig.screensaverNotifyLines)({
     icon: details.icon ? import_icon_mapping.Icons.GetIcon(details.icon) : "",
-    headline: details.headline,
+    // `${icon:<name>}` in the heading (not in the text): resolved once when the entry is set
+    headline: (0, import_panel_icon_text.resolvePanelIcons)(details.headline),
     text: details.text
   });
   return {

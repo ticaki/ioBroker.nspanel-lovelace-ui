@@ -30,7 +30,7 @@ var import_pageChart = require("./pageChart");
 var import_pie_scale = require("./pie-scale");
 const PCHART_OTHER_KEY = "pchart_other";
 const PIE_DB_REFRESH_INTERVAL = 5 * 6e4;
-function buildPChartPageConfig(entry) {
+function buildPChartPageConfig(entry, stateHeadline) {
   var _a, _b, _c;
   const d = import_adminShareConfig.pchartDefaults;
   const scriptSource = entry.selInstanceDataSource === import_adminShareConfig.PCHART_SOURCE_SCRIPT;
@@ -60,7 +60,7 @@ function buildPChartPageConfig(entry) {
   return {
     card: "cardPChart",
     data: {
-      headline: { type: "const", constVal: entry.headline || "Page PChart" },
+      headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Page PChart" },
       legendMode: { type: "const", constVal: (0, import_pie_scale.pieLegendMode)((_b = entry.legendMode) != null ? _b : d.legendMode) },
       decimals: { type: "const", constVal: (_c = entry.decimals) != null ? _c : d.decimals },
       value: scriptSource ? { type: "triggered", dp: entry.setStateForValues || "" } : void 0,
