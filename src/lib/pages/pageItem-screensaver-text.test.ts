@@ -161,6 +161,21 @@ describe('lib/pages/pageItem - screensaver items without unused texts', () => {
             expect(plain[5]).to.equal('');
         });
 
+        it('screensaver5: a long text is cut to the 14 bytes of the HMI field at a character border', async () => {
+            const o: Options = {
+                card: 'screensaver5',
+                place: 'indicator',
+                type: 'text',
+                entity1: true,
+                entity2: 'Wohnzimmer-Küche',
+            };
+            // 'Wohnzimmer-K' = 12 bytes, 'ü' = 2 bytes -> 14
+            expect((await fields({ ...o, showText: true }))[5]).to.equal('Wohnzimmer-Kü');
+            expect((await fields({ ...o, showText: true, entity2: '12345678901234°' }))[5]).to.equal('12345678901234');
+            // a bottom item keeps its text
+            expect((await fields({ ...o, place: 'bottom' }))[5]).to.equal('Wohnzimmer-Küche');
+        });
+
         it('screensaver5: on / off text of a boolean instead of 1/0 of the button', async () => {
             const o: Options = { card: 'screensaver5', place: 'indicator', type: 'button', entity1: false };
             expect((await fields({ ...o, showText: true, text1: 'open' }))[5]).to.equal('not open');

@@ -68,8 +68,11 @@ const TILES_ICON = 66;
 /** font of the indicator fields f1Icon..f7Icon of screensaver5 */
 const TILES_INDICATOR_FONT = 4;
 
-/** indicator with text (tiles, text bit of the long press mask): height of the icon box (f1Icon.. of the HMI, eu / us-l) */
-const TILES_TEXT_ICON_BOX = 75;
+/**
+ * indicator with text (tiles, text bit of the long press mask) on the landscape models (eu, us-l, web-l): height of
+ * the icon box f<n>Top of the HMI - the text box f<n>Txt starts right below it
+ */
+const TILES_TEXT_ICON_BOX = 68;
 
 /** indicator with text: height of the icon box on the portrait models (us-p, web-p) */
 const TILES_TEXT_ICON_BOX_PORTRAIT = 80;
@@ -80,8 +83,14 @@ const TILES_TEXT_ICON_BOX_PORTRAIT = 80;
  */
 const TILES_TEXT_ICON_TOP = 1;
 
-/** indicator with text: font of the text below the icon (32 px text font) */
-const TILES_TEXT_FONT = 2;
+/**
+ * indicator with text: font of the text below the icon - landscape font 0 (24 px, its line top aligned in the 26 px
+ * box), portrait font 2 (32 px, the line fills the 32 px box)
+ */
+const TILES_TEXT_FONT = 0;
+
+/** indicator with text: font of the text below the icon on the portrait models */
+const TILES_TEXT_FONT_PORTRAIT = 2;
 
 /** web-p: the bottom rows of the standard and alternate layout (107 px each, like tiles) */
 const PORTRAIT_STANDARD_ROWS: readonly number[] = [420, 527];
@@ -1706,10 +1715,11 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                     left,
                 });
             }
-            // icon box y 0 (eu 75 / portrait 80 high), the font 4 line top aligned: what reaches below is cut off
-            // like on the Nextion; text box below it, 32 high in font 2, centred and cut at the edge of the field
+            // icon box y 0 (landscape 68 / portrait 80 high), the font 4 line top aligned: what reaches below is cut off
+            // like on the Nextion; the line of the text starts right below it (landscape font 0, portrait font 2),
+            // centred and cut at the edge of the field
             const iconBox = portrait ? TILES_TEXT_ICON_BOX_PORTRAIT : TILES_TEXT_ICON_BOX;
-            const font = NEXTION_FONTS[TILES_TEXT_FONT];
+            const font = NEXTION_FONTS[portrait ? TILES_TEXT_FONT_PORTRAIT : TILES_TEXT_FONT];
             return (
                 <>
                     <div

@@ -5,6 +5,7 @@ import * as typePageItem from '../types/type-pageItem';
 import * as tools from '../const/tools';
 import type { nsPanelState, PopupType } from '../types/types';
 import { Icons } from '../const/icon_mapping';
+import { cutToUtf8Bytes } from '../const/headline-font';
 import { SHUTTER_POSITION_ICON } from '../const/page-item-defaults';
 import { cycleValueToState, nextCycleIndex } from '../const/screensaver-cycle';
 import { isDataItem, type Dataitem } from '../controller/data-item';
@@ -94,6 +95,12 @@ function getMediaDeviceIdent(parent: unknown): string | undefined {
 
 /** font of the remaining time in the toolbar item of an alexa2 media page - that of the clock (text.clock) */
 const MEDIA_TIMER_TEXT_SIZE = 1;
+
+/**
+ * Bytes of the text below the icon of an indicator (screensaver5 f<n>Txt, txt_maxl 14 in HMI 6.4.0): longer texts are
+ * cut at a character border - the HMI would cut in the middle of a character, the tile shows ~7 characters anyway.
+ */
+export const SCREENSAVER_INDICATOR_TEXT_MAX_BYTES = 14;
 /** shown remaining time (minutes) from which a tile takes the font of the clock: `100.0` has 5 characters */
 const TILE_SMALL_FROM_MINUTES = 100;
 /** key in {@link PageItem.timeouts}: next change of the remaining time a timer item shows instead of its icon */
@@ -974,7 +981,11 @@ export class PageItem extends BaseTriggeredPage {
                             message.icon,
                             message.iconColor,
                             showsName ? (message.displayName ?? '') : '',
-                            showsValue ? message.optionalValue : '',
+                            !showsValue
+                                ? ''
+                                : valueAsText
+                                  ? cutToUtf8Bytes(message.optionalValue, SCREENSAVER_INDICATOR_TEXT_MAX_BYTES)
+                                  : message.optionalValue,
                         );
                     }
 

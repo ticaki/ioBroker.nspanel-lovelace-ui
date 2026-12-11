@@ -290,7 +290,7 @@ describe('lib/pages/screensaver - text bit of the indicators (icon on top, text 
         expect(fields[91]).to.equal('0');
     });
 
-    it('a change of the bit changes the payload: the normal filter sends it complete', async () => {
+    it('a change of the bit changes the payload, so the weatherUpdate is sent again', async () => {
         const on = [textItem(0)];
         const off = [item('indicator', 0)];
         off[0].getPageItemPayload = on[0].getPageItemPayload;
