@@ -1413,7 +1413,7 @@
     "pageName": "Paginanaam",
     "pageQRdata": "Gegevens voor PageQR",
     "pageQRselType": "Selectie van QR -type",
-    "page_headline_stateHint": "Vaste tekst of de ID van een state - de waarde wordt dan als kop getoond",
+    "page_headline_stateHint": "Vaste tekst of de ID van een state – de waarde wordt dan als kop getoond",
     "page_hidden_locked": "Vergrendeld (verborgen): alleen bereikbaar op het paneel als „Verberg pagina's” uit staat",
     "page_link_circuit": "Verwarmingscircuit",
     "page_link_circuitHint": "Circuit dat wordt getoond bij het openen van deze koppeling",
