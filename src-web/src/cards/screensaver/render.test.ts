@@ -6,7 +6,7 @@ import { setIconPaths } from '../../icons/iconData';
 import { parseCommand } from '../../protocol/commands';
 import { initialGlobalState } from '../../store/PanelStore';
 import { Screensaver } from './Screensaver';
-import { initial, parseWeatherUpdate, tilesIconSize, type ScreensaverModel } from './parse';
+import { initial, parseColor, parseWeatherUpdate, tilesIconSize, type ScreensaverModel } from './parse';
 
 // the MDI paths are loaded at runtime, the test only needs the icon of the items
 setIconPaths({ lightbulb: 'M0 0h24v24H0z' });
@@ -26,6 +26,7 @@ function e(icon: string, name = '', value = '', id = ''): string {
  * @param values value fields of the indicators
  * @param longPressMask long press mask of the weatherUpdate
  * @param panel model of the panel
+ * @param color fields of a `color~` message, empty = no colours received
  */
 function render(
     bottom: string[],
@@ -33,6 +34,7 @@ function render(
     values: string[] = [],
     longPressMask = 0,
     panel: Parameters<typeof initialGlobalState>[0] = 'eu',
+    color: string[] = [],
 ): string {
     const entities = [
         ...bottom.map((icon, i) => e(icon, `b${i + 1}`, `${i + 1}`)),
@@ -42,6 +44,7 @@ function render(
         ...initial(),
         entities: parseWeatherUpdate(parseCommand(['weatherUpdate', ...entities].join('~')).args),
         longPressMask,
+        colors: color.length ? parseColor(color) : undefined,
     };
     return renderToStaticMarkup(
         React.createElement(Screensaver, {
@@ -134,6 +137,27 @@ describe('screensaver tiles: indicators with text below the icon (text bit 256)'
         const text = html.slice(html.indexOf('data-role="indicator-text"'));
         expect(text).toContain('font-size:24px');
         expect(text).toContain('top:84px');
+    });
+
+    it('the text takes the colour of the bottom value of its column (color~ 10..13), like the HMI', () => {
+        // color~: 9 fields before the four value colours - 31 (blue), 2016 (green), 63488 (red), 65504 (yellow)
+        const color = ['0', '0', '0', '0', '0', '0', '0', '0', '0', '31', '2016', '63488', '65504'];
+        const texts = (html: string): string[] =>
+            html
+                .split('data-role="indicator-text"')
+                .slice(1)
+                .map(t => /color:([^;"]+)/.exec(t)?.[1] ?? '');
+        const all = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'];
+        const eu = texts(render(['', '', '', '', ''], icons, all, 256, 'eu', color));
+        expect(eu).toHaveLength(5);
+        // f1..f4 -> e1..e4Val, f5 -> e5Val = colour 13 like e4Val
+        expect(new Set(eu).size).toBe(4);
+        expect(eu[4]).toBe(eu[3]);
+        const usp = texts(render(['', '', '', ''], [...icons, BULB], all, 256, 'us-p', color));
+        expect(usp).toHaveLength(8);
+        // f5..f8 take the colours of f1..f4 (same column)
+        expect(usp.slice(4)).toEqual(usp.slice(0, 4));
+        expect(new Set(usp.slice(0, 4)).size).toBe(4);
     });
 });
 

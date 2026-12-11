@@ -205,6 +205,20 @@ export function indicatorTextLayout(mask: number, indicators: number): boolean {
 }
 
 /**
+ * Which colour of the bottom values (`color~` 10..13, {@link ScreensaverColors.forecastVal}) the text below an
+ * indicator takes, like the HMI (`f<n>Txt.pco = e<m>Val.pco`, HMI/tools/screensaver5_indicator_text.py): landscape
+ * f1..f5 -> e1..e5Val, e5Val shares colour 13 with e4Val (web-l: the further top row indicators as well); portrait
+ * f1..f4 and f5..f8 -> e1..e4Val of the same column.
+ *
+ * @param index 0-based index of the indicator
+ * @param portrait portrait model (us-p, web-p, 4 columns)
+ * @returns index into `forecastVal` (0..3)
+ */
+export function indicatorTextColorIndex(index: number, portrait: boolean): number {
+    return portrait ? index % 4 : Math.min(index, 3);
+}
+
+/**
  * A colour field of `color~…`: number or `undefined` when missing or not numeric.
  *
  * @param fields the args of `color`

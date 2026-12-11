@@ -44,6 +44,7 @@ import {
 } from './layout';
 import { NEXTION_FONTS } from '../../protocol/fonts';
 import {
+    indicatorTextColorIndex,
     indicatorTextLayout,
     isBlankEntity,
     splitAreas,
@@ -1704,7 +1705,7 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
         const withText = indicatorTextLayout(this.props.model.longPressMask, areas.indicator.length);
         const textSlot = (cell: Box): boolean => withText && (portrait || cell.top === 0);
         // an icon in another font (`¬<n>`) keeps the centre of the icon in font 4 in the middle of its cell
-        const iconOf = (entity: Entity6, cell: Box): React.JSX.Element | null => {
+        const iconOf = (entity: Entity6, cell: Box, index: number): React.JSX.Element | null => {
             const size = tilesIconSize(entity.icon, TILES_ICON, TILES_INDICATOR_FONT);
             const shift = Math.round((TILES_ICON - size) / 2);
             const left = Math.floor((cell.width - TILES_ICON) / 2) + shift;
@@ -1749,7 +1750,11 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                             textOverflow: 'clip',
                             fontSize: font.fontSize,
                             fontWeight: font.fontWeight,
-                            color: this.color(this.props.model.colors?.forecastVal[0]),
+                            // the colour of the bottom value of the same column, like the HMI
+                            color: this.color(
+                                this.props.model.colors?.forecastVal[indicatorTextColorIndex(index, portrait)] ??
+                                    this.props.model.colors?.forecastVal[0],
+                            ),
                         },
                         undefined,
                         'indicator-text',
@@ -1770,7 +1775,7 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                 })}
                 {areas.indicator.map((entity, i) => {
                     const cell: Box | undefined = geo.indicators[i];
-                    return cell ? this.renderIndicator(entity, i, cell, iconOf(entity, cell)) : null;
+                    return cell ? this.renderIndicator(entity, i, cell, iconOf(entity, cell, i)) : null;
                 })}
                 {this.shownNotify()
                     ? this.renderNotify({

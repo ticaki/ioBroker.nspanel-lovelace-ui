@@ -7,6 +7,7 @@ import {
     bottomCount,
     handleCommand,
     indicatorTextBit,
+    indicatorTextColorIndex,
     indicatorTextLayout,
     initial,
     isBlankEntity,
@@ -371,6 +372,13 @@ describe('screensaver long press mask (weatherUpdate of screensaver2/screensaver
         // web-l: 256 is the long press of indicator 9, not the text
         expect(indicatorTextLayout(256, 11)).toBe(false);
         expect(indicatorTextLayout(2048 + 256, 11)).toBe(true);
+    });
+
+    it('colour of the indicator text: the bottom value of the same column like the HMI', () => {
+        // landscape f1..f5 -> e1..e5Val, e5Val uses colour 13 like e4Val
+        expect([0, 1, 2, 3, 4].map(i => indicatorTextColorIndex(i, false))).toEqual([0, 1, 2, 3, 3]);
+        // portrait f1..f4 and f5..f8 -> e1..e4Val of the same column
+        expect([0, 1, 2, 3, 4, 5, 6, 7].map(i => indicatorTextColorIndex(i, true))).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
     });
 
     it('handleCommand: the text bit comes with the long press mask', () => {
