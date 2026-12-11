@@ -1243,7 +1243,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                             onChange={e => this.set('showText', e.target.checked || undefined)}
                         />
                     }
-                    label={this.getText('screensaver_item_showText')}
+                    label={
+                        <span>
+                            {this.getText('screensaver_item_showText')}
+                            <DocHelp topic="screensaver.itemShowText" />
+                        </span>
+                    }
                 />
                 <Typography
                     variant="caption"

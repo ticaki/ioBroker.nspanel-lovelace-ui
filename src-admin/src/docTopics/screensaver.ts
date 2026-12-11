@@ -11,6 +11,7 @@ export const screensaverTopics = {
     'screensaver.itemIconSelect': { page: 'screensaver', de: 'Icon je Wertebereich', en: 'Icon per value range' },
     'screensaver.itemBlind': { page: 'screensaver', de: 'Rollladen (Position)', en: 'Blind (position)' },
     'screensaver.itemText': { page: 'screensaver', de: 'Text statt Wert', en: 'Text instead of the value' },
+    'screensaver.itemShowText': { page: 'screensaver', de: 'Text unter dem Icon', en: 'Text below the icon' },
     'screensaver.itemVisibility': { page: 'screensaver', de: 'Sichtbarkeit', en: 'Visibility' },
     'screensaver.itemFillIfBelowMin': { page: 'screensaver', de: 'Freie Plätze auffüllen', en: 'Filling free slots' },
     'screensaver.itemTransfer': {
