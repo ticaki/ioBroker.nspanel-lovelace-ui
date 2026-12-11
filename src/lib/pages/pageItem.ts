@@ -974,6 +974,14 @@ export class PageItem extends BaseTriggeredPage {
                                 this.confirmClick = 'lock';
                             }
                         }
+                        if (valueAsText) {
+                            // own fixed text of the indicator (ScreensaverEntityText that is no state, config manager
+                            // data.text) instead of the value; a state as text is the value itself (entity2)
+                            const own = (await tools.getEntryTextOnOff(item.text, true)) ?? '';
+                            if (own !== '') {
+                                message.optionalValue = own;
+                            }
+                        }
                         // the optionalValue above still runs: 2values/4values change value, icon and color follow it
                         return tools.getPayloadRemoveTilde(
                             entry.type,

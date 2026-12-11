@@ -1752,10 +1752,14 @@ function convertScreensaverItem(
         state: str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`) ?? '',
     };
     const headline = str(element.ScreensaverEntityText, reason, `${where}.ScreensaverEntityText`);
-    if (!headline) {
+    // an indicator with the text below the icon keeps an empty text: there it means "the value of the state"
+    const indicatorText = area === 'indicator' && element.ScreensaverEntityShowText === true;
+    if (!headline && !indicatorText) {
         throw new ConvertError(reason, `${where}.ScreensaverEntityText: empty - the admin shows the name of the state`);
     }
-    item.headline = headline;
+    if (headline) {
+        item.headline = headline;
+    }
     const iconOn = str(element.ScreensaverEntityIconOn, reason, `${where}.ScreensaverEntityIconOn`);
     const iconOff = str(element.ScreensaverEntityIconOff, reason, `${where}.ScreensaverEntityIconOff`);
     const iconSelect = element.ScreensaverEntityIconSelect;

@@ -13,11 +13,26 @@ interface Options {
     /** icon with value text (role combined) */
     iconText?: string;
     entity1?: string | number | boolean;
-    entity2?: string | number;
+    entity2?: string | number | boolean;
     /** indicator option ScreensaverEntityShowText */
     showText?: boolean;
     /** on / off text of a boolean (text1, the value of the item when entity2 is missing) */
     text1?: string;
+    /** text1 while false, default `not <text1>` */
+    text1False?: string;
+    /**
+     * headline / own text of an indicator (data.text, ScreensaverEntityText), null = none; default `label`, with
+     * showText none (the admin sends an empty text there)
+     */
+    headline?: string | number | null;
+    /**
+     * entity2 as the config manager builds it for a state as own text (or the value of the indicator): unit, factor,
+     * decimal places, and a boolean state (Dataitem type)
+     */
+    entity2Unit?: string;
+    entity2Factor?: number;
+    entity2Decimal?: number;
+    entity2Boolean?: boolean;
 }
 
 /**
@@ -34,6 +49,14 @@ async function fields(o: Options): Promise<string[]> {
     const adapter: unknown = { log, controller };
     const c = (v: string | number | boolean): Dataitem =>
         new Dataitem(adapter, { type: 'const', constVal: v }, {} as never, {} as never);
+    const headline = o.headline !== undefined ? o.headline : o.showText ? null : 'label';
+    const value2 = (v: string | number | boolean): Dataitem => {
+        const d = c(v);
+        if (o.entity2Boolean) {
+            d.type = 'boolean';
+        }
+        return d;
+    };
     const item = Object.create(PageItem.prototype) as PageItem;
     Object.assign(item, {
         id: 'test',
@@ -56,9 +79,20 @@ async function fields(o: Options): Promise<string[]> {
                     false: { value: c('close'), color: c('#0000ff') },
                 },
                 entity1: o.entity1 !== undefined ? { value: c(o.entity1) } : undefined,
-                entity2: o.entity2 !== undefined ? { value: c(o.entity2) } : undefined,
-                text: { true: c('label'), false: c('label') },
-                text1: o.text1 !== undefined ? { true: c(o.text1), false: c(`not ${o.text1}`) } : undefined,
+                entity2:
+                    o.entity2 !== undefined
+                        ? {
+                              value: value2(o.entity2),
+                              unit: o.entity2Unit !== undefined ? c(o.entity2Unit) : undefined,
+                              factor: o.entity2Factor !== undefined ? c(o.entity2Factor) : undefined,
+                              decimal: o.entity2Decimal !== undefined ? c(o.entity2Decimal) : undefined,
+                          }
+                        : undefined,
+                text: headline === null ? undefined : { true: c(headline), false: c(headline) },
+                text1:
+                    o.text1 !== undefined
+                        ? { true: c(o.text1), false: c(o.text1False ?? `not ${o.text1}`) }
+                        : undefined,
             },
         },
     });
@@ -206,6 +240,59 @@ describe('lib/pages/pageItem - screensaver items without unused texts', () => {
             expect(plain[2].startsWith(ind[2])).to.equal(true);
             expect(ind[5]).to.equal('21.5°');
             expect(ind[4]).to.equal('');
+        });
+
+        it('screensaver5: an own text (headline) instead of the value, empty keeps the value', async () => {
+            const o: Options = { card: 'screensaver5', place: 'indicator', type: 'text', entity1: true, entity2: '21' };
+            expect((await fields({ ...o, showText: true, headline: 'Außen' }))[5]).to.equal('Außen');
+            expect((await fields({ ...o, showText: true, headline: '' }))[5]).to.equal('21');
+            expect((await fields({ ...o, showText: true, headline: null }))[5]).to.equal('21');
+            // boolean with on / off text: the own text wins as well
+            const b: Options = {
+                card: 'screensaver5',
+                place: 'indicator',
+                type: 'button',
+                entity1: false,
+                text1: 'open',
+            };
+            expect((await fields({ ...b, showText: true, headline: 'Tür' }))[5]).to.equal('Tür');
+            // without the option the headline is not used
+            expect((await fields({ ...o, headline: 'Außen' }))[5]).to.equal('');
+            expect((await fields({ ...o, headline: 'Außen' }))[4]).to.equal('');
+        });
+
+        it('screensaver5: a state as own text is the shown value (entity2): factor, decimals, unit, 14 bytes', async () => {
+            // the config manager puts the state into entity2, unit of the dialog or of the state
+            const o: Options = { card: 'screensaver5', place: 'indicator', type: 'button', entity1: true };
+            // number with unit, no decimal places set: up to three
+            expect((await fields({ ...o, showText: true, entity2: 21.456_789, entity2Unit: '°C' }))[5]).to.equal(
+                '21,457°C',
+            );
+            // factor and decimal places of the dialog
+            expect(
+                (await fields({ ...o, showText: true, entity2: 1234, entity2Factor: 0.001, entity2Decimal: 1 }))[5],
+            ).to.equal('1,2');
+            // number without unit
+            expect((await fields({ ...o, showText: true, entity2: 1013.25 }))[5]).to.equal('1013,25');
+            // string state unchanged
+            expect((await fields({ ...o, showText: true, entity2: 'offen' }))[5]).to.equal('offen');
+            // value and unit together are cut to 14 bytes
+            expect((await fields({ ...o, showText: true, entity2: 1_234_567.891, entity2Unit: ' kWh' }))[5]).to.equal(
+                '1234567,891 kW',
+            );
+        });
+
+        it('screensaver5: boolean - only a set on / off text, never true / false', async () => {
+            // the config manager drops entity2 and sets text1 with an empty text where none is set
+            const o: Options = { card: 'screensaver5', place: 'indicator', type: 'button', showText: true };
+            expect((await fields({ ...o, entity1: true, text1: 'offen', text1False: '' }))[5]).to.equal('offen');
+            expect((await fields({ ...o, entity1: false, text1: 'offen', text1False: '' }))[5]).to.equal('');
+            // a boolean state as text, or no on / off text: no entity2, no text1 - an empty line, the icon stays
+            const empty = await fields({ ...o, entity1: true });
+            expect(empty[5]).to.equal('');
+            expect(empty[2]).to.equal((await fields({ ...o, entity1: true, showText: false }))[2]);
+            // a fixed text whatever the state holds
+            expect((await fields({ ...o, entity1: false, headline: 'Licht' }))[5]).to.equal('Licht');
         });
 
         it('screensaver2 has no text layout: the option changes nothing', async () => {

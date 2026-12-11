@@ -10,10 +10,20 @@ dabei seine Größe.
 2. Oben auf einen Indikator klicken. Im Dialog das Häkchen **Text unter dem Icon anzeigen** setzen. Das Fragezeichen
    daneben führt zur Erklärung in der Dokumentation.
 3. Jetzt erscheinen auch die Felder für den Wert: Einheit, Faktor und Nachkommastellen, bei Ein/Aus-Datenpunkten
-   **Text bei wahr** und **Text bei falsch** (zum Beispiel „offen“ und „zu“).
-4. **Übernehmen** und **Speichern**.
+   **Text bei wahr** und **Text bei falsch** (zum Beispiel „offen“ und „zu“). Ist für den aktuellen Zustand kein
+   Text gesetzt, bleibt die Zeile leer – `true`/`false` erscheint nie.
+4. Wer statt des Werts etwas anderes zeigen will, trägt es unter dem Häkchen in **Text (leer = Wert des
+   Datenpunkts)** ein: einen festen Text wie „Außen“ oder über **...** einen Datenpunkt – dann steht dessen Inhalt
+   da. Bei einem Zahlen-Datenpunkt gelten Einheit, Faktor und Nachkommastellen des Dialogs (leere Einheit = die des
+   Datenpunkts), bei allem anderen blendet der Dialog diese Felder aus; ein Ein/Aus-Datenpunkt zeigt nichts. Leer
+   lassen zeigt den eigenen Wert.
+   (Nur bei Datenpunkten, nicht bei Templates.)
+5. **Übernehmen** und **Speichern**.
 
 ![Item-Dialog eines Indikators mit dem Häkchen „Text unter dem Icon anzeigen“ und den Feldern für den Wert](admin-indikator-text-option.png)
+
+Das Bild stammt von vor dem Feld **Text (leer = Wert des Datenpunkts)** – es steht heute direkt unter dem Hinweis zum
+Häkchen.
 
 Gut zu wissen:
 
@@ -46,7 +56,7 @@ So sieht es am Panel aus (Mock-up):
 
 | Bild | Szenario | Was Tim prüfen soll |
 |---|---|---|
-| `admin-indikator-text-option.png` | Screensaver `ss5_tx` (Kacheln), Indikator 1 (Temperatur) | Häkchen mit Hinweis und Hilfe-?, Wertfelder (Einheit, Faktor, Nachkommastellen) sichtbar |
+| `admin-indikator-text-option.png` | Screensaver `ss5_tx` (Kacheln), Indikator 1 (Temperatur) | Häkchen mit Hinweis und Hilfe-?, Wertfelder (Einheit, Faktor, Nachkommastellen) sichtbar; das neue Feld „Text (leer = Wert des Datenpunkts)“ fehlt im Bild noch |
 | `web-quer-mit-text.png` | Web-Panel eu, 7 Indikatoren, alle außer 3 mit Häkchen | f1–f5 Symbol oben, Text darunter; f3 (Blitz) oben ohne Text; f6/f7 neben der Uhr groß; „Wäschetrockner läuft“ auf 14 Byte gekürzt, am Rand abgeschnitten |
 | `web-quer-ohne-text.png` | Web-Panel eu, gleiche Indikatoren ohne Häkchen | Ansicht wie bisher (Maske 0) |
 | `web-l-mit-text.png` | Web-Panel web-l (Bit 2048) | obere Reihe mit Text, Indikator 8 groß |

@@ -111,7 +111,7 @@ A click on a free place opens the item dialog, a click on an occupied item edits
 
 The item dialog needs no **expert mode**, all fields are open without it. With *Custom (JSON)* the field below the date format reports invalid input, the last valid format then stays in effect.
 
-Depending on the place, fields are added or dropped: **Bottom** has the **Headline (empty = name of the state)**, **Indicators** show the icon only and have the **Action on press** instead (see [Indicators](#8-indicators-and-buttons)); value and text fields are dropped there – except for an indicator of the version Tiles with **Show text below the icon** (see [Tiles](#text-below-the-icon)).
+Depending on the place, fields are added or dropped: **Bottom** has the **Headline (empty = name of the state)**, **Indicators** show the icon only and have the **Action on press** instead (see [Indicators](#8-indicators-and-buttons)); value and text fields are dropped there – except for an indicator of the version Tiles with **Show text below the icon**, which also gets the field **Text (empty = value of the state)** (see [Tiles](#text-below-the-icon)).
 
 **Remove item** at the bottom left deletes the item from the place.
 
@@ -685,7 +685,18 @@ The order of the items in the area **Indicators** decides the place. On `eu` and
 An indicator can move its icon **to the top** and show its **value as text** below it – for example `21.5 °C` below the thermometer. The icon keeps its size.
 
 - **Switching it on:** the checkbox **Show text below the icon** in the item dialog of the indicator. It is only offered in the version **Tiles** and only in the area **Indicators**, for states and templates. While it is on, the dialog also shows the fields of the value (unit, factor, decimal places or **Text while true** / **Text while false**). In the configuration script it is `ScreensaverEntityShowText: true`.
-- **Which text:** the value as for an item **at the bottom** – with unit and decimal places, for on/off states the **Text while true** or **Text while false** (instead of `1`/`0`), for a template its value. The text is one line, centred, in the colour of the bottom value of the same column. About 8–9 characters are visible on `eu`/`us-l`, about 5–6 on `us-p` (`21.5 °C` fits, `geschlossen` not completely); the panel cuts off the rest at the edge of the tile. The adapter sends at most 14 bytes. An empty value leaves the line empty.
+- **Which text:** the value as for an item **at the bottom** – with unit and decimal places, for on/off states the **Text while true** or **Text while false** – only if it is set, otherwise the line stays empty (never `true`/`false` or `1`/`0`) –, for a template its value. Instead of the value an **own text** can be shown, see below. The text is one line, centred, in the colour of the bottom value of the same column. About 8–9 characters are visible on `eu`/`us-l`, about 5–6 on `us-p` (`21.5 °C` fits, `geschlossen` not completely); the panel cuts off the rest at the edge of the tile. The adapter sends at most 14 bytes. An empty value leaves the line empty.
+- **Own text:** for a state item the field **Text (empty = value of the state)** appears below the checkbox. It takes a fixed text (e.g. `Outside`) or the id of a state – typed in or chosen with **...**. What is shown below the icon and which value fields the dialog shows:
+
+  | field **Text** | below the icon | value fields in the dialog |
+  |---|---|---|
+  | empty | the value of the indicator itself; for true/false only a **Text while true/false** that is set, otherwise nothing | as before by its type (unit, factor, decimal places or **Text while true/false**) |
+  | id of a state of type number | its value, e.g. `21,5°C` | section **Value**; it applies to this state, an empty **Unit** = the unit of its object (`common.unit`) |
+  | fixed text | the text, whatever type the state of the indicator has | none – stored values are kept but do not apply |
+  | id of a state with text or a date | its content in the standard format (with its unit) | none (as above) |
+  | id of a true/false state | nothing – the line stays empty | none (as above) |
+
+  Numbers look like the bottom values: decimal comma, without **decimal places** at most three (`21.456789` with `°C` becomes `21,457°C`). Icon, colour, colour scale and **Icon per value…** always follow the state of the indicator. A change of the text state updates the screensaver; while it has no value the line stays empty. An empty line does not change the layout: the icon stays at the top. Here too at most 14 bytes go to the panel, value and unit together. A template does not have this field. In the configuration script it is `ScreensaverEntityText`: for an indicator with `ScreensaverEntityShowText: true` a non-empty `ScreensaverEntityText` is shown below the icon instead of the value, by the same rules.
 - **Which indicators:** on `eu` and `us-l` only the top row, indicators 1 to 5 – places 6 and 7 next to the clock always show the big icon. On `us-p` all 8. In the [web panel](WebPanel) likewise: `web-l` the top row, `web-p` all.
 - **The whole view switches:** as soon as one indicator of these places has the checkbox, **all** icons of these places move up – indicators without the checkbox then show their icon at the top without a text below it. This way the icons of a row are always at the same height. With more indicators than places this applies per window: a window without an indicator with the checkbox shows the big icons (see [windows and paging](#7-more-items-than-places-windows-and-paging)).
 - **Look:** on `eu` and `us-l` icon at the top and the text in the small font (24 px) close below it; on `us-p` the text in the larger font (32 px).

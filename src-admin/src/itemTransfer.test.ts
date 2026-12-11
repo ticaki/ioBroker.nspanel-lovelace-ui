@@ -156,8 +156,12 @@ describe('itemTransfer', () => {
         });
         it('an indicator with text below the icon keeps the value fields, other areas drop showText', () => {
             const text = { ...all, showText: true };
+            // the headline stays as the own text below the icon
             expect(keysFor(text, 'bottom', 'indicator')).to.deep.equal(
-                [...base, ...value, ...indicator, 'showText'].sort(),
+                [...base, ...value, ...indicator, 'headline', 'showText'].sort(),
+            );
+            expect(keysFor(text, 'indicator', 'indicator')).to.deep.equal(
+                [...base, ...value, ...indicator, 'headline', 'showText'].sort(),
             );
             expect(keysFor(text, 'indicator', 'left')).to.deep.equal([...base, ...value].sort());
         });

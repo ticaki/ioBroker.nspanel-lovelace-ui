@@ -3176,6 +3176,26 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         }
     });
 
+    it('an indicator with ScreensaverEntityShowText keeps its own text, an empty one stays empty (the value)', () => {
+        const item = templateConfig().leftScreensaverEntity[0] as Extract<
+            ScriptConfig.ScreenSaverElement,
+            { type: 'script' }
+        >;
+        const stored = (element: typeof item): ShareConfig.ScreensaverItemConfig | undefined => {
+            const result = plan(baseConfig({ indicatorScreensaverEntity: [element] }));
+            expect(result.plan.screensaver?.rawItems ?? [], 'no raw item').to.deep.equal([]);
+            return result.screensaverEntry?.indicator[0] ?? undefined;
+        };
+        const own = { ...item, ScreensaverEntityShowText: true, ScreensaverEntityText: 'Außen' };
+        expect(stored(own)?.headline).to.equal('Außen');
+        const text = (element: ScriptConfig.ScreenSaverElement): unknown =>
+            'ScreensaverEntityText' in element ? element.ScreensaverEntityText : undefined;
+        expect(text(screensaverItemToScript(stored(own)!, 'indicator'))).to.equal('Außen');
+        const empty = { ...item, ScreensaverEntityShowText: true, ScreensaverEntityText: '' };
+        expect(stored(empty)).to.not.have.property('headline');
+        expect(text(screensaverItemToScript(stored(empty)!, 'indicator', { name: 'Name' }))).to.equal('');
+    });
+
     it('takes ScreensaverEntityFillIfBelowMin true over, false and a missing field keep the admin default (hidden)', () => {
         const item = templateConfig().leftScreensaverEntity[0] as Extract<
             ScriptConfig.ScreenSaverElement,

@@ -299,6 +299,78 @@ describe('lib/classes/config-manager - indicator text below the icon (admin `sho
         expect(indicators[2]).to.not.have.property('ScreensaverEntityShowText');
     });
 
+    it('own text (headline): a state is the shown value, a text a constant, empty no text - never the name', async () => {
+        const entry = {
+            ...emptyScreensaverEntry('Text', 'tiles'),
+            panels: ['NSPanel_1'],
+            indicator: [
+                { state: `${INFO}.ACTUAL`, showText: true },
+                { state: `${INFO}.ACTUAL`, showText: true, headline: 'Außen' },
+                { state: `${INFO}.ACTUAL`, showText: true, headline: `${BLIND}.ACTUAL` },
+                { state: `${INFO}.ACTUAL`, showText: true, headline: `${BLIND}.ACTUAL`, unit: ' Pa', decimals: 1 },
+                { state: `${LIGHT}.SET`, showText: true, headline: `${LIGHT}.ON_ACTUAL`, textOn: 'an', textOff: 'aus' },
+                { state: `${INFO}.ACTUAL`, headline: 'Außen' },
+                { state: `${BLIND}.ACTUAL`, showText: true, headline: `${INFO}.ACTUAL`, unit: ' Pa', decimals: 1 },
+                { state: `${LIGHT}.SET`, showText: true, textOn: 'an' },
+                { state: `${LIGHT}.SET`, showText: true },
+                { state: `${LIGHT}.SET`, showText: true, headline: 'Licht' },
+            ],
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        const elements = config.indicatorScreensaverEntity as ScriptConfig.ScreenSaverElement[];
+        expect(elements.map(e => ('ScreensaverEntityText' in e ? e.ScreensaverEntityText : undefined))).to.deep.equal([
+            '',
+            'Außen',
+            `${BLIND}.ACTUAL`,
+            `${BLIND}.ACTUAL`,
+            `${LIGHT}.ON_ACTUAL`,
+            'Außen',
+            `${INFO}.ACTUAL`,
+            '',
+            '',
+            'Licht',
+        ]);
+        const { configArray } = await manager().getScreensaverConfig(config);
+        type Shown = {
+            text?: { true?: unknown };
+            entity2?: { value?: unknown; unit?: unknown; decimal?: unknown };
+            text1?: unknown;
+        };
+        const data = (configArray.pageItems ?? []).filter(i => i.modeScr === 'indicator').map(i => i.data as Shown);
+        // empty: the indicator's own value, no text
+        expect(data[0].text).to.equal(undefined);
+        expect(data[0].entity2?.value).to.deep.equal({ type: 'state', dp: `${INFO}.ACTUAL` });
+        // fixed text: a constant, the value stays
+        expect(data[1].text?.true).to.deep.equal({ type: 'const', constVal: 'Außen' });
+        // state: the source of the shown value (triggers), unit of that state, no headline
+        expect(data[2].text).to.equal(undefined);
+        expect(data[2].entity2?.value).to.deep.equal({ type: 'triggered', dp: `${BLIND}.ACTUAL` });
+        expect(data[2].entity2?.unit).to.deep.equal({ type: 'const', constVal: '%' });
+        // the unit and decimal places of the item win over those of the state
+        expect(data[3].entity2?.unit).to.deep.equal({ type: 'const', constVal: ' Pa' });
+        expect(data[3].entity2?.decimal).to.deep.equal({ type: 'const', constVal: 1 });
+        // boolean state as text: never true / false - no value, no on / off text: an empty line
+        expect(data[4].entity2?.value).to.equal(undefined);
+        expect(data[4].text1).to.equal(undefined);
+        expect(data[4].text).to.equal(undefined);
+        // string state as text: unit and decimal places of the item do not apply, its own unit (none)
+        expect(data[6].entity2?.value).to.deep.equal({ type: 'triggered', dp: `${INFO}.ACTUAL` });
+        expect(data[6].entity2).to.not.have.any.keys('unit', 'decimal', 'factor', 'minScale', 'maxScale');
+        // boolean indicator, empty text field: only the on / off text that is set, the other one empty
+        expect(data[7].entity2?.value).to.equal(undefined);
+        expect(data[7].text1).to.deep.equal({
+            true: { type: 'const', constVal: 'an' },
+            false: { type: 'const', constVal: '' },
+        });
+        // without any on / off text: nothing, not true / false
+        expect(data[8].entity2?.value).to.equal(undefined);
+        expect(data[8].text1).to.equal(undefined);
+        // a fixed text whatever the state holds
+        expect(data[9].text?.true).to.deep.equal({ type: 'const', constVal: 'Licht' });
+        // without showText the headline stays the (unused) headline
+        expect(data[5].text?.true).to.deep.equal({ type: 'const', constVal: 'Außen' });
+    });
+
     it('an element of the bottom list never gets it', async () => {
         const { configArray } = await manager().getScreensaverConfig({
             bottomScreensaverEntity: [script({ ScreensaverEntity: `${INFO}.ACTUAL`, ScreensaverEntityShowText: true })],

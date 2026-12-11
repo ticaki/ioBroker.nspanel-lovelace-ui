@@ -148,6 +148,18 @@ describe('screensaverItemBuild', () => {
         expect(buildScreensaverItem(opened({ state: ' ' }, 'unknown', { loaded: null }))).to.equal(null);
     });
 
+    it('an indicator with a state as text keeps the value fields of that state, the icon fields follow its own', () => {
+        // the indicator is a boolean, the state of its text a number
+        const item = buildScreensaverItem(opened(full, 'boolean', { loaded: null, valueKind: 'number' }));
+        expect(item).to.include({ unit: '', factor: 0, decimals: 0, iconOff: 'door' });
+        expect(item).to.not.have.any.keys('textOn', 'textOff', 'dateFormat', 'colorScale', 'iconSelect');
+        // a boolean as text keeps the on / off texts, a number indicator its scale and icon list
+        const bool = buildScreensaverItem(opened(full, 'number', { loaded: null, valueKind: 'boolean' }));
+        expect(bool).to.include({ textOn: 'on', textOff: 'off' });
+        expect(bool).to.have.any.keys('colorScale', 'iconSelect');
+        expect(bool).to.not.have.any.keys('unit', 'factor', 'decimals');
+    });
+
     it('a changed color mode or source drops the fields of the old one', () => {
         const loaded = opened(full, 'number').loaded;
         const fixed = buildScreensaverItem(opened(full, 'number', { colorMode: 'fixed', loaded }));

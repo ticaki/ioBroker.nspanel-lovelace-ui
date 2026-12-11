@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.15';
+const version = '0.21.16';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -1666,7 +1666,8 @@ declare namespace ScriptConfig {
         /**
          * Only for indicatorScreensaverEntity and the screensaver 'tiles' (screensaver5): icon on top and the value
          * as text below it, formatted like a bottom item (unit, decimal places, on/off text).
-         * eu / us-l: indicators 1-5, us-p: all.
+         * eu / us-l: indicators 1-5, us-p: all. A non-empty ScreensaverEntityText is shown instead of the value:
+         * a text, or the id of a state whose value is shown with the unit of its object.
          */
         ScreensaverEntityShowText?: boolean;
     } & (

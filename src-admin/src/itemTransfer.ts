@@ -312,7 +312,8 @@ export type ScreensaverItemTransfer = { item: ScreensaverItemConfig; from: Scree
 function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): ScreensaverItemConfig {
     const out = { ...item };
     const fields = screensaverItemFields(area, item.showText === true);
-    if (!fields.headline) {
+    // an indicator with the text below the icon keeps its own text (stored in headline; a template ignores it)
+    if (!fields.headline && !(area === 'indicator' && item.showText === true)) {
         delete out.headline;
     }
     if (!fields.value) {
