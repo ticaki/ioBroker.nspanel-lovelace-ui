@@ -35,6 +35,7 @@ __export(admin_exports, {
   buildMediaScriptPage: () => buildMediaScriptPage,
   buildThermo2ScriptPage: () => buildThermo2ScriptPage,
   buildThermoScriptPage: () => buildThermoScriptPage,
+  dataForcardTrash: () => dataForcardTrash,
   isNewItemMessage: () => isNewItemMessage,
   navigationTargetProblem: () => navigationTargetProblem,
   panelLabel: () => panelLabel,
@@ -1329,42 +1330,32 @@ function dataForcardTrash(entry) {
     entry.countItems = 6;
   }
   const pageItems = Array.from({ length: entry.countItems }, (_, i) => {
+    const trashRead = (result) => ({
+      type: "internal",
+      dp: `///pageTrash_${entry.uniqueName}`,
+      read: `const entry = Array.isArray(val) ? val[${i}] : undefined; return ${result};`
+    });
     return {
       id: `pageItem${i}`,
       role: "text.list",
       type: "text",
       data: {
+        enabled: trashRead("!!entry"),
         icon: {
           true: {
-            value: {
-              type: "internal",
-              dp: `///pageTrash_${entry.uniqueName}`,
-              read: `return val[${i}].icon;`
-            },
-            color: {
-              type: "internal",
-              dp: `///pageTrash_${entry.uniqueName}`,
-              read: `return val[${i}].color;`
-            }
+            value: trashRead("entry?.icon ?? null"),
+            color: trashRead("entry?.color ?? null")
           }
         },
         entity1: {
           value: { type: "const", constVal: true }
         },
         text: {
-          true: {
-            type: "internal",
-            dp: `///pageTrash_${entry.uniqueName}`,
-            read: `return val[${i}].text;`
-          },
+          true: trashRead("entry?.text ?? null"),
           false: void 0
         },
         text1: {
-          true: {
-            type: "internal",
-            dp: `///pageTrash_${entry.uniqueName}`,
-            read: `return val[${i}].text1;`
-          },
+          true: trashRead("entry?.text1 ?? null"),
           false: void 0
         }
       }
@@ -1412,6 +1403,7 @@ function dataForcardTrash(entry) {
   buildMediaScriptPage,
   buildThermo2ScriptPage,
   buildThermoScriptPage,
+  dataForcardTrash,
   isNewItemMessage,
   navigationTargetProblem,
   panelLabel,
