@@ -32,7 +32,7 @@
 
 ## E2E-Test vor dem Push (Pflicht bei Codeänderungen)
 
-Bevor eine Änderung gepusht wird, die **Adapter- oder Web-Panel-Code berührt** (`src/`, `src-web/`,
+Bevor eine Codeänderung gepusht wird, die **Adapter- oder Web-Panel-Code berührt** (`src/`, `src-web/`,
 `package.json`/Abhängigkeiten, Tests), muss der lokale End-to-End-Test grün sein:
 ```
 npm run build
