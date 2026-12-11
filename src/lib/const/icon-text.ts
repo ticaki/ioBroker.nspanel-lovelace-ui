@@ -1,9 +1,14 @@
 /**
- * `${icon:<name>}` in admin text fields: the expression is replaced by the icon character of the panel
- * (U+E000..U+FDFF, the glyph of the icon in the panel fonts 1, 3 and 4) and stored like that.
+ * `${icon:<name>}` in texts: the expression is replaced by the icon character of the panel (U+E000..U+FDFF, the
+ * glyph of the icon in the panel fonts 1, 3 and 4).
  *
- * Pure functions without the icon list - the lookup is passed in (see iconGlyphs.ts), so they can be tested alone.
+ * Pure functions without the icon list - the lookup is passed in, so they can be tested alone and the admin can use
+ * them with its own list (src-admin iconGlyphs.ts, typing in a field) while the adapter takes Icons.iconMap
+ * (panel-icon-text.ts: constants of the configuration, notifications).
  */
+
+/** marker of an expression - a text without it needs no work */
+export const ICON_EXPRESSION_START = '${icon:';
 
 /** a complete expression; the name must not contain `$`, `{` or `}` - so `${icon:a${icon:b}` still finds `${icon:b}` */
 const ICON_EXPRESSION = /\$\{icon:([^${}]*)\}/g;
@@ -31,7 +36,7 @@ export function replaceIconExpressions(
     lookup: (name: string) => string | undefined,
     cursor?: number,
 ): IconTextResult {
-    if (!text.includes('${icon:')) {
+    if (!text.includes(ICON_EXPRESSION_START)) {
         return { text, cursor };
     }
     let out = '';

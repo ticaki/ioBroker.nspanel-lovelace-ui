@@ -3,7 +3,7 @@
  * typing or pasting, cursor kept behind the inserted icon, icon font as fallback of the input font.
  */
 import type { SxProps, Theme } from '@mui/material';
-import { replaceIconExpressions } from './iconText';
+import { replaceIconExpressions } from '../../src/lib/const/icon-text';
 import { iconGlyph } from './iconGlyphs';
 import { withIconFont } from './iconFontFamily';
 
