@@ -43,7 +43,7 @@ Wie bei allen Seitentypen gilt: Die Felder sind nur bedienbar, solange die **Ins
 | Feld | Wirkung |
 |---|---|
 | **Eindeutige ID** | Der Name der Verknüpfung und damit der Name, unter dem diese Seite auf dem Panel liegt. Nur lesbar — wie bei jeder Seite ist der Name nach dem Anlegen fest. |
-| **Überschrift** | Die Kopfzeile am Panel. **Leer** übernimmt die Überschrift der verknüpften Seite — der Hilfetext lautet *Leer = Überschrift der verknüpften Seite, ist die auch leer, deren eindeutiger Name*. Das Feld zeigt die geerbte Überschrift als blassen Platzhalter, solange nichts eingetragen ist. |
+| **Überschrift** | Die Kopfzeile am Panel. **Leer** übernimmt die Überschrift der verknüpften Seite — der Hilfetext lautet *Leer = Überschrift der verknüpften Seite, ist die auch leer, deren eindeutiger Name*. Das Feld zeigt die geerbte Überschrift als blassen Platzhalter, solange nichts eingetragen ist. Eigene wie geerbte Überschrift können auch die ID eines Datenpunkts sein, dessen Wert dann angezeigt wird. |
 | **Verknüpfte Seite** | Das Ziel: die Seite, deren Inhalt gezeigt wird. Die Liste enthält alle Seiten der Konfiguration **außer anderen Verknüpfungen** und außer der Verknüpfung selbst, alphabetisch nach ID sortiert; die Startseite trägt den Zusatz `(main)`. |
 | **Verknüpfte Seite öffnen** | Knopf neben dem Auswahlfeld: springt in der Liste auf die verknüpfte Seite, um deren Inhalt zu bearbeiten. Er erscheint erst, wenn ein gültiges Ziel gesetzt ist. |
 

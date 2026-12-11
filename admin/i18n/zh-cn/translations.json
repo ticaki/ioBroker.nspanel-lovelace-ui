@@ -1409,6 +1409,7 @@
     "pageName": "页名",
     "pageQRdata": "PAGEQR的数据",
     "pageQRselType": "QR类型的选择",
+    "page_headline_stateHint": "固定文本或状态的 ID - 此时其值将显示为标题",
     "page_hidden_locked": "已锁定（隐藏）：仅当“隐藏页面”关闭时才能在面板上访问",
     "page_link_circuit": "加热回路",
     "page_link_circuitHint": "打开此链接时显示的回路",

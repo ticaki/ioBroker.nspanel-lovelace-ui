@@ -309,20 +309,6 @@ function colorScaleToAdmin(value: unknown, reason: ConvertSkipReason, where: str
     return { ...scale, color_best: { r, g, b } };
 }
 
-/**
- * Whether a text looks like the id of a state - the script path would read the state while the admin
- * stores a constant.
- *
- * @param text Text of the script.
- */
-function looksLikeStateId(text: string): boolean {
-    if (text === '///timeString') {
-        // the data item resolves this constant to the internal state on both paths
-        return false;
-    }
-    return text.startsWith('///') || /^[a-zA-Z0-9_-]+\.\d+\./.test(text);
-}
-
 /* ---------------------------------------------------------------------------------------------
  * page items
  * ------------------------------------------------------------------------------------------- */
@@ -910,9 +896,8 @@ function pageCommon(page: Dict, isSub: boolean): PageCommon {
         // the config manager shows `thermostat` on a cardThermo without heading - the admin entry says so
         heading = 'thermostat';
     }
-    if (looksLikeStateId(heading)) {
-        throw new ConvertError(reason, 'heading: looks like a state id - the admin shows the text itself');
-    }
+    // a heading that is a state id stays as it is: like the script, the admin reads an existing state and
+    // shows anything else as text (both use ConfigManager.getFieldAsDataItemConfig)
     const hidden = bool(page.hiddenByTrigger, reason, 'hiddenByTrigger') ?? false;
     let alwaysOn: PageCommon['alwaysOn'] = 'none';
     const aod = page.alwaysOnDisplay;

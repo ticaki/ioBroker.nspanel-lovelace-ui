@@ -21,6 +21,7 @@ import { screensaverChannelIdOf } from '../types/adminShareConfig';
 import { exhaustiveCheck, isPageMenuConfig } from '../types/function-and-const';
 import { resolveSecret } from '../credentials';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
+import type { NSPanel } from '../types/NSPanel';
 import type { PageBase } from '../types/pages';
 import { buildChartPageConfig } from '../pages/pageChart';
 import { buildPChartPageConfig } from '../pages/pageChartPie';
@@ -189,6 +190,33 @@ export class AdminConfiguration extends BaseClass {
     private getManager(): ConfigManager {
         this.manager ??= new ConfigManager(this.adapter);
         return this.manager;
+    }
+
+    /**
+     * The headline of an admin page as a state: like the heading of a script page, the id of an existing
+     * state is read from the state when the page is drawn.
+     *
+     * @param headline Headline of the admin entry (text or state id).
+     * @returns The state data item, undefined if the headline is no id of an existing state.
+     */
+    private async stateHeadline(headline: string | undefined): Promise<NSPanel.DataItemsOptions | undefined> {
+        if (!headline) {
+            return undefined;
+        }
+        const item = await this.getManager().getFieldAsDataItemConfig(headline);
+        return item.type === 'state' ? item : undefined;
+    }
+
+    /**
+     * The headline data item of an admin page: an existing state is read (see {@link stateHeadline}),
+     * anything else is fixed text, an empty headline takes the fallback of the card.
+     *
+     * @param headline Headline of the admin entry (text or state id).
+     * @param fallback Text without a headline.
+     * @returns The data item of the headline.
+     */
+    private async headlineDataItem(headline: string | undefined, fallback: string): Promise<NSPanel.DataItemsOptions> {
+        return (await this.stateHeadline(headline)) ?? { type: 'const', constVal: headline || fallback };
     }
 
     /**
@@ -425,7 +453,7 @@ export class AdminConfiguration extends BaseClass {
             dpInit: '',
             config: {
                 card: 'cardThermo',
-                data: { headline: { type: 'const', constVal: entry.headline || entry.uniqueName } },
+                data: { headline: await this.headlineDataItem(entry.headline, entry.uniqueName) },
             },
             pageItems: [],
         };
@@ -592,7 +620,7 @@ export class AdminConfiguration extends BaseClass {
                             card: 'cardAlarm',
                             data: {
                                 alarmType: { type: 'const', constVal: entry.alarmType || 'unlock' },
-                                headline: { type: 'const', constVal: entry.headline || 'Unlock' },
+                                headline: await this.headlineDataItem(entry.headline, 'Unlock'),
                                 ...alarmButtonData(entry, {
                                     arm: this.translateWithFallback('unlock_button_default_arm', 'Arm'),
                                     disarm: this.translateWithFallback('unlock_button_default_disarm', 'Disarm'),
@@ -629,7 +657,7 @@ export class AdminConfiguration extends BaseClass {
                         config: {
                             card: 'cardQR',
                             data: {
-                                headline: { type: 'const', constVal: entry.headline || 'Page QR' },
+                                headline: await this.headlineDataItem(entry.headline, 'Page QR'),
                                 selType: { type: 'const', constVal: entry.selType || 0 },
                                 ssidUrlTel: { type: 'const', constVal: entry.ssidUrlTel || '' },
                                 wlantype: { type: 'const', constVal: entry.wlantype || 'WPA2' },
@@ -647,7 +675,7 @@ export class AdminConfiguration extends BaseClass {
                     if (!isAlwaysOnMode(entry.alwaysOn)) {
                         entry.alwaysOn = 'none';
                     }
-                    newPage = dataForcardTrash(entry);
+                    newPage = dataForcardTrash(entry, await this.stateHeadline(entry.headline));
                     this.log.debug(`Generated trash 1page for '${entry.uniqueName}'`);
                     break;
                 }
@@ -661,7 +689,7 @@ export class AdminConfiguration extends BaseClass {
                         hidden: !!entry.hidden,
                         alwaysOn: entry.alwaysOn,
                         dpInit: '',
-                        config: buildChartPageConfig(entry),
+                        config: buildChartPageConfig(entry, await this.stateHeadline(entry.headline)),
                         pageItems: [],
                     };
                     break;
@@ -676,7 +704,7 @@ export class AdminConfiguration extends BaseClass {
                         hidden: !!entry.hidden,
                         alwaysOn: entry.alwaysOn,
                         dpInit: '',
-                        config: buildPChartPageConfig(entry),
+                        config: buildPChartPageConfig(entry, await this.stateHeadline(entry.headline)),
                         pageItems: [],
                     };
                     break;
@@ -686,7 +714,12 @@ export class AdminConfiguration extends BaseClass {
                     if (!isAlwaysOnMode(entry.alwaysOn)) {
                         entry.alwaysOn = 'none';
                     }
-                    newPage = buildPowerPage(entry, this.adapter);
+                    newPage = buildPowerPage(
+                        entry,
+                        this.adapter,
+                        entry.uniqueName,
+                        await this.stateHeadline(entry.headline),
+                    );
                     this.log.debug(`Generated cardPower page for '${entry.uniqueName}'`);
                     break;
                 }
@@ -725,7 +758,7 @@ export class AdminConfiguration extends BaseClass {
                         config: {
                             card: entry.card,
                             data: {
-                                headline: { type: 'const', constVal: entry.headline || entry.uniqueName },
+                                headline: await this.headlineDataItem(entry.headline, entry.uniqueName),
                             },
                         },
                         pageItems: [],
@@ -781,7 +814,7 @@ export class AdminConfiguration extends BaseClass {
                         config: {
                             card: entry.card,
                             data: {
-                                headline: { type: 'const', constVal: entry.headline || entry.uniqueName },
+                                headline: await this.headlineDataItem(entry.headline, entry.uniqueName),
                             },
                         },
                         pageItems: [],
@@ -1727,9 +1760,10 @@ export function qrUsesPassword(entry: ShareConfig.QREntry): boolean {
  * The page of a trash card: one item per configured date, each reading its date from `///pageTrash_<page>`.
  *
  * @param entry the trash page of the configuration
+ * @param stateHeadline headline state of the admin page, undefined = fixed text of the entry
  * @returns the page
  */
-export function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
+export function dataForcardTrash(entry: ShareConfig.TrashEntry, stateHeadline?: NSPanel.DataItemsOptions): PageBase {
     let newPage: PageBase;
 
     // clamp first - the number of page items below depends on it (an old configuration may carry undefined or 10)
@@ -1783,7 +1817,7 @@ export function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
             config: {
                 card: 'cardEntities',
                 data: {
-                    headline: { type: 'const', constVal: entry.headline || 'Trash' },
+                    headline: stateHeadline ?? { type: 'const', constVal: entry.headline || 'Trash' },
                 },
             },
             pageItems: pageItems,
@@ -1798,7 +1832,7 @@ export function dataForcardTrash(entry: ShareConfig.TrashEntry): PageBase {
             config: {
                 card: 'cardSchedule',
                 data: {
-                    headline: { type: 'const', constVal: entry.headline || 'Trash' },
+                    headline: stateHeadline ?? { type: 'const', constVal: entry.headline || 'Trash' },
                 },
             },
             pageItems: pageItems,

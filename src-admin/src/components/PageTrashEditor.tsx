@@ -32,6 +32,7 @@ import { DocHelp } from './DocHelp';
 import type { TrashEntry, TrashItem } from '../../../src/lib/types/adminShareConfig';
 import { isMainPageEntry, normalizeTrashItems } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 /** choices of `stateCount`: 0 = off, up to 5 dates as states */
 const TRASH_STATE_COUNTS = [0, 1, 2, 3, 4, 5] as const;
@@ -465,23 +466,13 @@ export class PageTrashEditor extends ConfigGeneric<ConfigGenericProps & PageTras
                 </Box>
 
                 {/* Headline */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
+                <PageHeadlineField
+                    value={entry.headline}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     disabled={!alive}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
-                    slotProps={{
-                        input: {
-                            sx: { backgroundColor: 'transparent', px: 1, width: '50%' },
-                        },
-                    }}
-                    sx={{ mb: 2 }}
                 />
                 <Box sx={{ mb: 2 }}>
                     {/* Select number of entities (4 or 6) */}

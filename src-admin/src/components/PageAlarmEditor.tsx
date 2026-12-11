@@ -19,6 +19,7 @@ import { type UnlockEntry, ADAPTER_NAME } from '../../../src/lib/types/adminShar
 import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageAlarmEditorProps {
     entry: UnlockEntry;
@@ -204,27 +205,13 @@ export class PageAlarmEditor extends React.Component<PageAlarmEditorProps, PageA
                 </Box>
 
                 {/* Headline */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
-                    slotProps={{
-                        input: {
-                            sx: { backgroundColor: 'transparent', px: 1, width: '50%' },
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <DocHelp topic="pages1.alarmHeadline" />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                    sx={{ mb: 2 }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
+                    labelExtra={<DocHelp topic="pages1.alarmHeadline" />}
                     disabled={!this.state.alive}
                 />
 

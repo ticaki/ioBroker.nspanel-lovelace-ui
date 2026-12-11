@@ -11,13 +11,15 @@ import {
 import { getDisplayName } from './PageConfigLayout';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
-import { I18n } from '@iobroker/gui-components';
+import { I18n, type IobTheme } from '@iobroker/gui-components';
+import type { ConfigGenericProps } from '@iobroker/json-config';
 import {
     Thermo2CircuitSelect,
     loadThermo2CircuitObjects,
     type Thermo2CircuitObjects,
     type Thermo2CircuitSocket,
 } from './Thermo2CircuitSelect';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageLinkEditorProps {
     entry: PageLinkEntry;
@@ -30,6 +32,9 @@ export interface PageLinkEditorProps {
     getText: (key: string) => string;
     /** admin connection - roles and names of the circuit channels of a cardThermo2 target */
     socket?: Thermo2CircuitSocket;
+    /** admin context - object dialog of the headline field */
+    oContext?: ConfigGenericProps['oContext'];
+    theme?: IobTheme;
 }
 
 /** roles and names of the circuit channels of the target, as the cardThermo2 editor counts its tabs */
@@ -169,17 +174,12 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps, PageLin
                     />
                 </Box>
 
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    disabled={!alive}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     placeholder={targetHeadline}
                     helperText={
                         <>
@@ -187,13 +187,7 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps, PageLin
                             <DocHelp topic="pages1.linkFields" />
                         </>
                     }
-                    slotProps={{
-                        input: {
-                            sx: { backgroundColor: 'transparent', px: 1, width: '50%' },
-                        },
-                        inputLabel: { shrink: true },
-                    }}
-                    sx={{ mb: 2 }}
+                    disabled={!alive}
                 />
 
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, mb: 2 }}>

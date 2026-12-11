@@ -12,6 +12,7 @@ import {
     getValueEntryNumber,
     getValueEntryString,
 } from '../const/tools';
+import type { NSPanel } from '../types/NSPanel';
 import type * as pages from '../types/pages';
 import type { IncomingEvent, nsPanelState } from '../types/types';
 import type { ConfigManager } from '../classes/config-manager';
@@ -625,11 +626,13 @@ export function buildPowerSlotData(slot: ShareConfig.PowerSlotConfig | undefined
  * @param adapter  Adapter instance (for mutating `adapter.config.pagePowerdata`)
  * @param pageName name of the page at runtime - differs from uniqueName for a migrated entry that is
  *                 still shown by its script page (see {@link PagePower.getPowerPageConfigFromEntry})
+ * @param stateHeadline headline state of the admin page (see AdminConfiguration), undefined = fixed text of the entry
  */
 export function buildPowerPage(
     entry: ShareConfig.PowerEntry,
     adapter: any,
     pageName = entry.uniqueName,
+    stateHeadline?: NSPanel.DataItemsOptions,
 ): pages.PageBase {
     const cfg: any = adapter.config || {};
     if (!Array.isArray(cfg.pagePowerdata)) {
@@ -725,7 +728,7 @@ export function buildPowerPage(
             card: 'cardPower',
             index,
             data: {
-                headline: { type: 'const', constVal: entry.headline || entry.uniqueName },
+                headline: stateHeadline ?? { type: 'const', constVal: entry.headline || entry.uniqueName },
                 homeIcon: { true: { value: { type: 'const', constVal: 'home' } }, false: undefined },
                 homeValueTop,
                 homeValueBot,

@@ -4,6 +4,7 @@ import { type PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
 import { getIconEntryColor, getPayload } from '../const/tools';
 import { chartDefaults, type ChartDetailsExternal, type ChartEntry } from '../types/adminShareConfig';
+import type { NSPanel } from '../types/NSPanel';
 import type * as pages from '../types/pages';
 import type { IncomingEvent } from '../types/types';
 
@@ -31,8 +32,12 @@ export type ChartData = {
  * Used by the admin pages (admin.ts) and by script pages that refer to a chart entry.
  *
  * @param entry chart entry as stored by the PageConfig editor
+ * @param stateHeadline headline state of the admin page (see AdminConfiguration), undefined = fixed text of the entry
  */
-export function buildChartPageConfig(entry: ChartEntry): pages.cardChartDataItemOptions {
+export function buildChartPageConfig(
+    entry: ChartEntry,
+    stateHeadline?: NSPanel.DataItemsOptions,
+): pages.cardChartDataItemOptions {
     const d = chartDefaults;
     const dbData: ChartDetailsExternal | undefined =
         entry.selInstanceDataSource === 1
@@ -48,7 +53,7 @@ export function buildChartPageConfig(entry: ChartEntry): pages.cardChartDataItem
     return {
         card: entry.selChartType || d.selChartType,
         data: {
-            headline: { type: 'const', constVal: entry.headline || 'Page Chart' },
+            headline: stateHeadline ?? { type: 'const', constVal: entry.headline || 'Page Chart' },
             text: { type: 'const', constVal: entry.txtLabelYAchse || '' },
             color: { true: { color: { type: 'const', constVal: entry.chartColor || d.chartColor } } },
             ticks: { type: 'triggered', dp: entry.setStateForTicks || '' },

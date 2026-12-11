@@ -33,6 +33,10 @@ interface EntitySelectorProps {
      */
     onOpenDialog?: () => void;
     disabled?: boolean;
+    /** shown in the empty text field */
+    placeholder?: string;
+    /** shown below the text field */
+    helperText?: React.ReactNode;
 }
 
 interface EntitySelectorState {
@@ -67,6 +71,8 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
             onTransformSelectedId,
             onOpenDialog,
             disabled,
+            placeholder,
+            helperText,
         } = this.props;
         const { showSelectDialog } = this.state;
 
@@ -79,7 +85,8 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
                     {label}
                     {labelExtra}
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                {/* with a helper text below the field the button stays next to the field, not centred on both */}
+                <Box sx={{ display: 'flex', gap: 1, alignItems: helperText ? 'flex-start' : 'center' }}>
                     <TextField
                         fullWidth
                         variant="standard"
@@ -92,6 +99,8 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
                             }
                         }}
                         disabled={disabled}
+                        placeholder={placeholder}
+                        helperText={helperText}
                     />
                     <Button
                         variant="outlined"

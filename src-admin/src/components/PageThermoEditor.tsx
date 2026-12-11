@@ -22,6 +22,7 @@ import {
     thermoChannelRoles,
 } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageThermoEditorProps {
     entry: ThermoEntry;
@@ -237,21 +238,14 @@ export class PageThermoEditor extends ConfigGeneric<ConfigGenericProps & PageThe
                 </Typography>
 
                 {/* Headline */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
+                <PageHeadlineField
+                    value={entry.headline}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     placeholder={entry.uniqueName}
                     helperText={this.getText('thermo_headlineHint')}
-                    onChange={e => this.handleFieldChange('headline', e.target.value)}
-                    slotProps={{
-                        input: { sx: { backgroundColor: 'transparent', px: 1, width: '50%' } },
-                        inputLabel: { shrink: true },
-                    }}
-                    sx={{ mb: 2 }}
                     disabled={!alive}
                 />
 

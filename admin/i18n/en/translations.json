@@ -1409,6 +1409,7 @@
     "pageName": "Page name",
     "pageQRdata": "Data for PageQR",
     "pageQRselType": "Selection of QR type",
+    "page_headline_stateHint": "Fixed text or the ID of a state - its value is then shown as the headline",
     "page_hidden_locked": "Locked (hidden): only reachable on the panel while “Hide pages” is off",
     "page_link_circuit": "Heating circuit",
     "page_link_circuitHint": "Circuit shown when this link is opened",

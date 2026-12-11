@@ -17,7 +17,6 @@ import {
     MenuItem,
     ListItemIcon,
     ListItemText,
-    InputAdornment,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
@@ -50,6 +49,7 @@ import { rawItemListLabel } from './RawItemConfigDialog';
 import { getPageItemDefaultsByRole, getPageNaviItemDefaultsByRole } from '../../../src/lib/const/page-item-defaults';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 /** Elementzahl einer Karte für ein Panel-Modell */
 interface ModelItemCount {
@@ -1093,27 +1093,13 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                 </Box>
 
                 {/* Überschrift */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => {
-                        this.props.onEntryChange({ ...entry, headline: e.target.value });
-                    }}
-                    slotProps={{
-                        input: {
-                            sx: { backgroundColor: 'transparent', px: 1, width: '50%' },
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <DocHelp topic="pages1.menuHeadline" />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                    sx={{ mb: 2 }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    onChange={v => this.props.onEntryChange({ ...entry, headline: v })}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
+                    labelExtra={<DocHelp topic="pages1.menuHeadline" />}
                     disabled={!this.state.alive}
                 />
 

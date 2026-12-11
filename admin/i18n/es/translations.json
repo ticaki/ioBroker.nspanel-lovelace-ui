@@ -1409,6 +1409,7 @@
     "pageName": "Nombre de la página",
     "pageQRdata": "Datos para Pageqr",
     "pageQRselType": "Selección de tipo QR",
+    "page_headline_stateHint": "Texto fijo o el ID de un estado: su valor se muestra entonces como título",
     "page_hidden_locked": "Bloqueada (oculta): solo accesible en el panel si «Esconder las páginas» está desactivado",
     "page_link_circuit": "Circuito de calefacción",
     "page_link_circuitHint": "Circuito que se muestra al abrir este enlace",

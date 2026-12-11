@@ -1409,6 +1409,7 @@
     "pageName": "Nazwa strony",
     "pageQRdata": "Dane dla pageqr",
     "pageQRselType": "Wybór typu QR",
+    "page_headline_stateHint": "Stały tekst lub ID stanu - jego wartość jest wtedy wyświetlana jako nagłówek",
     "page_hidden_locked": "Zablokowana (ukryta): dostępna na panelu tylko, gdy „Ukryj strony” jest wyłączone",
     "page_link_circuit": "Obieg grzewczy",
     "page_link_circuitHint": "Obieg pokazywany po otwarciu tego skrótu",

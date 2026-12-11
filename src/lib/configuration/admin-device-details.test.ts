@@ -119,6 +119,8 @@ describe('configuration/admin - messages of the page item conversion', () => {
             },
             setInterval: () => undefined,
             clearInterval: () => undefined,
+            // the headline of an admin page is checked for a state - none exists here
+            getForeignObjectAsync: async (): Promise<null> => Promise.resolve(null),
             convertAdminPageItemToPageItemConfig: async () =>
                 Promise.resolve({
                     pageItem: { type: 'text', data: {} },

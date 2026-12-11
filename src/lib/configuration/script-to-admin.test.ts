@@ -1802,7 +1802,7 @@ describe('lib/configuration - planScriptToAdmin: pages', () => {
         expect(twice.cleanedRaw.subPages, 'the ignored sub page stays').to.have.length(1);
     });
 
-    it('skips a page with an empty heading, a heading that is a state id, an unknown field or a navigation override', () => {
+    it('skips a page with an empty heading, an unknown field or a navigation override', () => {
         const result = plan(
             baseConfig({
                 navigation: [{ name: 'f', page: 'f', left: { single: 'x' } }],
@@ -1813,17 +1813,20 @@ describe('lib/configuration - planScriptToAdmin: pages', () => {
                     gridPage('e', { scrollType: 'half', type: 'cardEntities' }),
                     gridPage('f'),
                     gridPage('g', { heading: '///timeString' }),
+                    gridPage('h', { heading: '///some/internal' }),
                 ],
             }),
         );
         expect(result.plan.skipped.map(s => [s.uniqueName, s.reason, s.detail])).to.deep.equal([
             ['b', 'fieldNotSupported', 'heading: empty - the admin shows the uniqueName instead'],
-            ['c', 'fieldNotSupported', 'heading: looks like a state id - the admin shows the text itself'],
             ['d', 'fieldNotSupported', 'page.dpInit: not available in the admin'],
             ['e', 'fieldNotSupported', 'scrollType: half is not available for cardEntities in the admin'],
             ['f', 'fieldNotSupported', 'navigation: the script overrides the links of the page'],
         ]);
-        expect(result.plan.pages.map(p => p.uniqueName)).to.deep.equal(['g']);
+        expect(result.plan.pages.map(p => p.uniqueName)).to.deep.equal(['c', 'g', 'h']);
+        // a state id as heading is taken over unchanged - the admin reads the state like the script does
+        expect(result.newPages.find(p => p.uniqueName === 'c')).to.include({ headline: 'alias.0.Headline.ACTUAL' });
+        expect(result.newPages.find(p => p.uniqueName === 'h')).to.include({ headline: '///some/internal' });
     });
 
     it('ignores the navigation icons and colors of a page like useColor - the config manager never reads them', () => {
@@ -4749,13 +4752,38 @@ describe('lib/configuration - planScriptToAdmin: cardThermo without heading', fu
             expect(result.plan.skipped).to.deep.equal([]);
             expect(result.newPages[0]).to.deep.include({ card: 'cardThermo', headline: 'thermostat' });
         }
-        // a state id stays an obstacle, other page types keep the empty heading as obstacle
+        // other page types keep the empty heading as obstacle
         const blocked = plan(
             baseConfig({ subPages: [thermo({ heading: 'alias.0.Headline.ACTUAL' }), gridPage('g', { heading: '' })] }),
         );
         expect(blocked.plan.skipped.map(s => [s.uniqueName, s.detail])).to.deep.equal([
-            ['t', 'heading: looks like a state id - the admin shows the text itself'],
             ['g', 'heading: empty - the admin shows the uniqueName instead'],
+        ]);
+    });
+
+    it('a heading that is an existing state is read from the state on both paths - the panel looks the same', async () => {
+        const result = await expectEquivalent(
+            baseConfig({
+                subPages: [
+                    gridPage('g', { heading: '0_userdata.0.Green' }),
+                    gridPage('e', { type: 'cardEntities', heading: '0_userdata.0.Green' }),
+                    page({
+                        type: 'cardThermo',
+                        uniqueName: 't',
+                        heading: '0_userdata.0.Green',
+                        items: [{ id: 'alias.0.NSPanel.1.usr.Temperatur.G.Wohnzimmer.1' }],
+                    }),
+                    // looks like a state id, but no state exists: fixed text on both paths
+                    gridPage('n', { heading: 'alias.0.Headline.ACTUAL' }),
+                ],
+            }),
+        );
+        expect(result.plan.skipped).to.deep.equal([]);
+        expect(result.newPages.map(e => [e.uniqueName, e.headline])).to.deep.equal([
+            ['g', '0_userdata.0.Green'],
+            ['e', '0_userdata.0.Green'],
+            ['t', '0_userdata.0.Green'],
+            ['n', 'alias.0.Headline.ACTUAL'],
         ]);
     });
 });

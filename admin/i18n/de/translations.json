@@ -1409,6 +1409,7 @@
     "pageName": "Seitenname",
     "pageQRdata": "Daten für PageQR",
     "pageQRselType": "Auswahl des QR-Typs",
+    "page_headline_stateHint": "Fester Text oder die ID eines Datenpunkts - dessen Wert wird dann als Überschrift angezeigt",
     "page_hidden_locked": "Gesperrt (versteckt): auf dem Panel nur erreichbar, wenn „Seiten verbergen“ aus ist",
     "page_link_circuit": "Heizkreis",
     "page_link_circuitHint": "Heizkreis, der beim Öffnen dieser Verknüpfung angezeigt wird",
