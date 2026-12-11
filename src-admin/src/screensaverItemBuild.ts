@@ -93,6 +93,9 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
         if (out.pinned === true) {
             kept.pinned = true;
         }
+        if (out.showText === true) {
+            kept.showText = true;
+        }
         return kept;
     }
     if (!out.state) {

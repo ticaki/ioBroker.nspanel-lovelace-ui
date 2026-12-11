@@ -921,6 +921,12 @@ declare namespace ScriptConfig {
          * items skip the slot.
          */
         ScreensaverEntityPinned?: boolean;
+        /**
+         * indicator only: the icon moves up and the value is shown as text below it - formatted like the value of a
+         * bottom item (unit, decimal places, on / off text of a boolean). Only the screensaver `tiles` (HMI page
+         * screensaver5) shows it, on eu / us-l the indicators of the top row (1-5), on us-p all of them.
+         */
+        ScreensaverEntityShowText?: boolean;
     } & (
         | ({
               type: 'script';

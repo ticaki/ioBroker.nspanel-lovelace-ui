@@ -30,6 +30,7 @@ const full: ScreensaverItemConfig = {
     fillIfBelowMin: false,
     pinned: true,
     iconTextSize: 3,
+    showText: true,
     action: { kind: 'navigate', page: 'main' },
     longPress: { kind: 'trigger' },
 };
@@ -164,6 +165,7 @@ describe('screensaverItemBuild', () => {
             longPress: full.longPress,
             iconTextSize: 3,
             pinned: true,
+            showText: true,
         });
     });
 

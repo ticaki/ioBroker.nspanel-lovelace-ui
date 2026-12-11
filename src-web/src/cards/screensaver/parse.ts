@@ -182,6 +182,29 @@ export function parseLongPressMask(args: string[]): number {
 }
 
 /**
+ * The bit of the long press mask that switches the indicators of the tiles layout (screensaver5) to icon on top + text
+ * below (`Screensaver.indicatorTextBit` of the adapter): bit 8 (256) behind the 8 indicator bits of the HMIs, on a
+ * model with more indicators (web-l: 11) the first bit behind theirs.
+ *
+ * @param indicators number of indicator slots of the model
+ */
+export function indicatorTextBit(indicators: number): number {
+    return 2 ** Math.max(8, indicators);
+}
+
+/**
+ * true when the long press mask asks for the text layout of the indicators ({@link indicatorTextBit}) - the adapter
+ * sets the bit as soon as one indicator of the text slots shows a text, also when the text is empty right now.
+ *
+ * @param mask the long press mask of the last `weatherUpdate`
+ * @param indicators number of indicator slots of the model
+ */
+export function indicatorTextLayout(mask: number, indicators: number): boolean {
+    const bit = indicatorTextBit(indicators);
+    return Math.floor(mask / bit) % 2 === 1;
+}
+
+/**
  * A colour field of `color~…`: number or `undefined` when missing or not numeric.
  *
  * @param fields the args of `color`

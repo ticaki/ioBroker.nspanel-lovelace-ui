@@ -90,6 +90,7 @@ export function screensaverItemToScript(
         }
         setScreensaverIconTextSize(element, item, area);
         setScreensaverPinned(element, item, area);
+        setScreensaverShowText(element, item, area);
         return element;
     }
     let iconOn = item.iconOn || null;
@@ -163,6 +164,7 @@ export function screensaverItemToScript(
     }
     setScreensaverIconTextSize(element, item, area);
     setScreensaverPinned(element, item, area);
+    setScreensaverShowText(element, item, area);
     return element;
 }
 
@@ -181,6 +183,23 @@ function setScreensaverPinned(
 ): void {
     if (area === 'indicator' && item.pinned === true) {
         element.ScreensaverEntityPinned = true;
+    }
+}
+
+/**
+ * The text below the icon of an indicator as the field of the element (config manager: `screensaverShowText`)
+ *
+ * @param element script or template element, gets the field
+ * @param item stored item
+ * @param area area of the item
+ */
+function setScreensaverShowText(
+    element: ScriptConfig.ScreenSaverElement,
+    item: ScreensaverItemConfig,
+    area: ScreensaverScriptArea,
+): void {
+    if (area === 'indicator' && item.showText === true) {
+        element.ScreensaverEntityShowText = true;
     }
 }
 

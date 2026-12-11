@@ -1746,6 +1746,8 @@
     "screensaver_item_preview_true": "on",
     "screensaver_item_roleInfo": "Ruolo: %s · icone predefinite: %s / %s (preimpostate, modificabili)",
     "screensaver_item_roleNoDefault": "Ruolo: %s · nessuna icona predefinita per questo ruolo – scegliere un'icona",
+    "screensaver_item_showText": "Mostra testo sotto l'icona",
+    "screensaver_item_showTextHint": "L'icona sale e sotto viene mostrato il valore, con unità e decimali, oppure il testo dello stato (testo acceso/spento per true/false). EU e US orizzontale: solo gli indicatori della riga superiore (1-5), US verticale: tutti.",
     "screensaver_item_source": "Origine",
     "screensaver_item_source_state": "Stato",
     "screensaver_item_source_template": "Template",

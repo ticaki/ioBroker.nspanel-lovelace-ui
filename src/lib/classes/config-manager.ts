@@ -4704,6 +4704,10 @@ export class ConfigManager extends BaseClass {
                             // the index of the list (empty places included) is the slot - the filter below drops the gaps
                             result.pinnedSlot = index;
                         }
+                        if (mode === 'indicator' && item.ScreensaverEntityShowText === true) {
+                            // icon on top, the value as text below it (screensaver5 only, PageItem.screensaverShowsValue)
+                            result.screensaverShowText = true;
+                        }
                         const popup = mode === 'indicator' ? await this.getScreensaverIndicatorPopup(item) : null;
                         if (popup) {
                             indicatorPopups.set(result, popup);
@@ -5852,6 +5856,7 @@ export class ConfigManager extends BaseClass {
                 'ScreensaverEntityLongPressSwitch',
                 'ScreensaverEntityLongPressPopup',
                 'ScreensaverEntityLongPressTrigger',
+                'ScreensaverEntityShowText',
             ]) {
                 delete (temp as Record<string, unknown>)[key];
             }

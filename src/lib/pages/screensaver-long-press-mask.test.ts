@@ -5,7 +5,13 @@
  * Also the long press "only trigger the state" (`longPressTrigger`).
  */
 import { expect } from 'chai';
-import { indicatorLongPressMask, INDICATOR_LONG_PRESS_MASK_MIN_VERSION, Screensaver } from './screensaver';
+import {
+    indicatorLongPressMask,
+    indicatorTextBit,
+    indicatorTextSlotCount,
+    INDICATOR_LONG_PRESS_MASK_MIN_VERSION,
+    Screensaver,
+} from './screensaver';
 import type { PageItem } from './pageItem';
 import type * as Types from '../types/types';
 
@@ -203,6 +209,95 @@ describe('lib/pages/screensaver - long press mask of the indicators', () => {
         const items = [item('bottom', 0)];
         const fields = await weather(saver(items, 'screensaver3', { version: '6.2.0' }));
         expect(fields).to.have.length(1 + 4 * 6);
+    });
+});
+
+describe('lib/pages/screensaver - text bit of the indicators (icon on top, text below)', () => {
+    /**
+     * An indicator with the text option and an empty value field (like the real item with an empty text)
+     *
+     * @param n index of the item
+     * @param longPress what its long press does
+     */
+    function textItem(n: number, longPress: LongPress = 'none'): any {
+        const it = item('indicator', n, longPress);
+        it.config.screensaverShowText = true;
+        it.getPageItemPayload = async (): Promise<string> => Promise.resolve(`button~0?${n}~i${n}~${n}~~`);
+        return it;
+    }
+
+    it('bit 256 behind the 8 indicator bits, web-l (11 indicators) the bit behind its own', () => {
+        expect(indicatorTextBit(7)).to.equal(256);
+        expect(indicatorTextBit(8)).to.equal(256);
+        expect(indicatorTextBit(11)).to.equal(2048);
+        expect(indicatorTextSlotCount('eu', 7)).to.equal(5);
+        expect(indicatorTextSlotCount('us-l', 7)).to.equal(5);
+        expect(indicatorTextSlotCount('us-p', 8)).to.equal(8);
+        expect(indicatorTextSlotCount('web-p', 8)).to.equal(8);
+        expect(indicatorTextSlotCount('web-l', 11)).to.equal(7);
+    });
+
+    it('option off: no bit, as before', async () => {
+        const items = [item('indicator', 0, 'navi'), item('indicator', 1)];
+        expect((await weather(saver(items)))[73]).to.equal('1');
+    });
+
+    it('option on in slot 1-5 (eu): bit 256 with the long press bits, also with an empty text', async () => {
+        const items = [item('indicator', 0, 'navi'), textItem(1), item('indicator', 2, 'trigger')];
+        const fields = await weather(saver(items));
+        expect(fields[73]).to.equal(String(1 + 4 + 256));
+        // slot 2: the value field is empty, the bit still says "text layout"
+        expect(fields[36 + 6]).to.equal('');
+        expect(fields[32 + 6]).to.equal('0?1');
+    });
+
+    it('eu: option only on f6/f7 - no bit, these stay icon only', async () => {
+        const items: any[] = [];
+        for (let i = 0; i < 5; i++) {
+            items.push(item('indicator', i));
+        }
+        items.push(textItem(5), textItem(6));
+        expect((await weather(saver(items)))[73]).to.equal('0');
+        expect((await weather(saver(items, 'screensaver5', { version: '6.2.0' }, 'us-l')))[73]).to.equal('0');
+    });
+
+    it('us-p: slots 6-8 count', async () => {
+        const items: any[] = [item('bottom', 0)];
+        for (let i = 1; i <= 7; i++) {
+            items.push(item('indicator', i));
+        }
+        items.push(textItem(8));
+        const fields = await weather(saver(items, 'screensaver5', { version: '6.2.0' }, 'us-p'));
+        expect(fields[68]).to.equal('0?8');
+        expect(fields[73]).to.equal('256');
+    });
+
+    it('web-l: top row (7) counts with bit 2048, the indicators beside the clock do not', async () => {
+        const top = [textItem(0)];
+        const fields = await weather(saver(top, 'screensaver5', { isVirtual: true }, 'web-l'));
+        expect(fields[fields.length - 1]).to.equal('2048');
+        const side: any[] = [];
+        for (let i = 0; i < 7; i++) {
+            side.push(item('indicator', i));
+        }
+        side.push(textItem(7));
+        const sideFields = await weather(saver(side, 'screensaver5', { isVirtual: true }, 'web-l'));
+        expect(sideFields[sideFields.length - 1]).to.equal('0');
+    });
+
+    it('screensaver2 knows no text layout: no bit', async () => {
+        const fields = await weather(saver([textItem(0)], 'screensaver2'));
+        expect(fields[91]).to.equal('0');
+    });
+
+    it('a change of the bit changes the payload, so the weatherUpdate is sent again', async () => {
+        const on = [textItem(0)];
+        const off = [item('indicator', 0)];
+        off[0].getPageItemPayload = on[0].getPageItemPayload;
+        const a = (await weather(saver(on))).join('~');
+        const b = (await weather(saver(off))).join('~');
+        expect(a).not.to.equal(b);
+        expect(a.split('~').slice(0, 73)).to.deep.equal(b.split('~').slice(0, 73));
     });
 });
 

@@ -5,6 +5,7 @@ import * as typePageItem from '../types/type-pageItem';
 import * as tools from '../const/tools';
 import type { nsPanelState, PopupType } from '../types/types';
 import { Icons } from '../const/icon_mapping';
+import { cutToUtf8Bytes } from '../const/headline-font';
 import { SHUTTER_POSITION_ICON } from '../const/page-item-defaults';
 import { cycleValueToState, nextCycleIndex } from '../const/screensaver-cycle';
 import { isDataItem, type Dataitem } from '../controller/data-item';
@@ -94,6 +95,12 @@ function getMediaDeviceIdent(parent: unknown): string | undefined {
 
 /** font of the remaining time in the toolbar item of an alexa2 media page - that of the clock (text.clock) */
 const MEDIA_TIMER_TEXT_SIZE = 1;
+
+/**
+ * Bytes of the text below the icon of an indicator (screensaver5 f<n>Txt, txt_maxl 14 in HMI 6.4.0): longer texts are
+ * cut at a character border - the HMI would cut in the middle of a character, the tile shows ~7 characters anyway.
+ */
+export const SCREENSAVER_INDICATOR_TEXT_MAX_BYTES = 14;
 /** shown remaining time (minutes) from which a tile takes the font of the clock: `100.0` has 5 characters */
 const TILE_SMALL_FROM_MINUTES = 100;
 /** key in {@link PageItem.timeouts}: next change of the remaining time a timer item shows instead of its icon */
@@ -478,7 +485,26 @@ export class PageItem extends BaseTriggeredPage {
      * @returns false when the value of this item is not shown
      */
     screensaverShowsValue(): boolean {
-        return this.config?.modeScr !== 'indicator';
+        if (this.config?.modeScr === 'indicator') {
+            return this.screensaverShowsIndicatorText();
+        }
+        return true;
+    }
+
+    /**
+     * true when this indicator shows its value as text below the icon (ScreensaverEntityShowText): only the
+     * screensaver `tiles` (HMI page screensaver5) has this layout - screensaver2 would not draw the value, so it stays
+     * empty there like without the option. The value is built like the one of a bottom item, also for a button
+     * indicator, and the value text of the role `combined` goes into the value field instead of the icon field.
+     *
+     * @returns true for an indicator with the option on screensaver5
+     */
+    screensaverShowsIndicatorText(): boolean {
+        return (
+            this.config?.modeScr === 'indicator' &&
+            this.config.screensaverShowText === true &&
+            this.parent.card === 'screensaver5'
+        );
     }
 
     async getPageItemPayload(skipEnabledCheck: boolean = false): Promise<string> {
@@ -728,6 +754,8 @@ export class PageItem extends BaseTriggeredPage {
                         // the screensaver does not show name / value everywhere: not built, sent empty (see below)
                         const showsName = this.screensaverShowsName();
                         const showsValue = this.screensaverShowsValue();
+                        // indicator with text: the value like a bottom item (text), not 1/0 of a button / switch
+                        const valueAsText = this.screensaverShowsIndicatorText();
                         // the block has no effect on value
                         if (showsName) {
                             if (entry.role === 'text.states') {
@@ -750,9 +778,9 @@ export class PageItem extends BaseTriggeredPage {
                                 );
                             }
                         }
-                        if (entry.type === 'switch') {
+                        if (entry.type === 'switch' && !valueAsText) {
                             message.optionalValue = (value ?? true) ? '1' : '0';
-                        } else if (entry.type === 'button') {
+                        } else if (entry.type === 'button' && !valueAsText) {
                             message.optionalValue = (value ?? true) ? '1' : '0';
                             if (isCardEntitiesType(this.parent.card)) {
                                 message.optionalValue =
@@ -877,8 +905,14 @@ export class PageItem extends BaseTriggeredPage {
                             case 'combined': {
                                 message.icon =
                                     (await tools.getIconEntryValue(item.icon, showIcon, '', null, false)) ?? '';
-                                message.icon +=
+                                const iconText =
                                     (await tools.getIconEntryValue(item.icon, showIcon, '', null, true)) ?? '';
+                                if (valueAsText) {
+                                    // indicator with text: the value text below the icon, the icon field only the icon
+                                    message.optionalValue = iconText;
+                                } else {
+                                    message.icon += iconText;
+                                }
                                 break;
                             }
                             default: {
@@ -947,7 +981,11 @@ export class PageItem extends BaseTriggeredPage {
                             message.icon,
                             message.iconColor,
                             showsName ? (message.displayName ?? '') : '',
-                            showsValue ? message.optionalValue : '',
+                            !showsValue
+                                ? ''
+                                : valueAsText
+                                  ? cutToUtf8Bytes(message.optionalValue, SCREENSAVER_INDICATOR_TEXT_MAX_BYTES)
+                                  : message.optionalValue,
                         );
                     }
 

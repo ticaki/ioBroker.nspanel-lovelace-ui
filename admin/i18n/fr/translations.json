@@ -1746,6 +1746,8 @@
     "screensaver_item_preview_true": "on",
     "screensaver_item_roleInfo": "Rôle : %s · icônes par défaut : %s / %s (prédéfinies, modifiables)",
     "screensaver_item_roleNoDefault": "Rôle : %s · pas d'icônes par défaut pour ce rôle – veuillez choisir une icône",
+    "screensaver_item_showText": "Afficher le texte sous l'icône",
+    "screensaver_item_showTextHint": "L'icône remonte et la valeur s'affiche en dessous, avec unité et décimales, ou le texte de l'état (texte marche/arrêt pour true/false). EU et US paysage : uniquement les indicateurs de la rangée du haut (1-5), US portrait : tous.",
     "screensaver_item_source": "Source",
     "screensaver_item_source_state": "État",
     "screensaver_item_source_template": "Modèle",

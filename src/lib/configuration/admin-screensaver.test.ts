@@ -642,6 +642,25 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
     });
 });
 
+describe('lib/configuration - admin screensaver: text below the icon', () => {
+    it('showText becomes ScreensaverEntityShowText on the indicator only, for state and template items', () => {
+        expect(
+            screensaverItemToScript({ state: 'a.0.b', showText: true }, 'indicator').ScreensaverEntityShowText,
+        ).to.equal(true);
+        const template = screensaverItemToScript(
+            { state: 'a.0.b', template: 'text.window.isOpen', showText: true },
+            'indicator',
+        );
+        expect(template.ScreensaverEntityShowText).to.equal(true);
+        expect(screensaverItemToScript({ state: 'a.0.b', showText: true }, 'bottom')).to.not.have.property(
+            'ScreensaverEntityShowText',
+        );
+        expect(screensaverItemToScript({ state: 'a.0.b' }, 'indicator')).to.not.have.property(
+            'ScreensaverEntityShowText',
+        );
+    });
+});
+
 describe('lib/configuration - admin screensaver: pinned indicator', () => {
     it('pinned becomes ScreensaverEntityPinned on the indicator only, for state and template items, not raw items', () => {
         expect(screensaverItemToScript({ state: 'a.0.b', pinned: true }, 'indicator').ScreensaverEntityPinned).to.equal(

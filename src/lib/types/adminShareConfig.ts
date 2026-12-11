@@ -851,6 +851,12 @@ export type ScreensaverItemConfig = {
      */
     iconTextSize?: HmiTextSize;
     /**
+     * indicator area only, state and template items: the icon moves up and the value is shown as text below it
+     * (ScreensaverEntityShowText). Only the screensaver `tiles` (HMI page screensaver5) shows it, on eu / us-l only
+     * for the indicators of the top row ({@link screensaverItemHasShowText}).
+     */
+    showText?: boolean;
+    /**
      * raw item: the item is taken from this configuration as entered (dialog "raw data"), every other field
      * is ignored then. The area of the item is where it is placed in the admin: `modeScr` of a template
      * element or a runtime item is set to that area ({@link screensaverItemToScript}).
@@ -859,6 +865,17 @@ export type ScreensaverItemConfig = {
 };
 
 export type ScreensaverItemField = 'headline' | 'value' | 'text' | 'action';
+
+/**
+ * true where an item can show its value as text below the icon (`showText`): the screensaver `tiles` (HMI page
+ * screensaver5) in the area indicator
+ *
+ * @param mode mode of the screensaver
+ * @param area area of the item
+ */
+export function screensaverItemHasShowText(mode: ScreensaverMode | undefined, area: string): boolean {
+    return mode === 'tiles' && area === 'indicator';
+}
 
 /**
  * true where the font of the icon field of an item can be chosen: the screensaver `tiles` (HMI page
@@ -989,15 +1006,21 @@ export const screensaverDateFormats: readonly { key: string; options: Intl.DateT
 
 /**
  * Fields the panel uses on a place: bottom shows a headline, icon and value; left, favorit and
- * alternate icon and value; an indicator the icon only - and it can act as a button.
+ * alternate icon and value; an indicator the icon only - and it can act as a button. An indicator with the text below
+ * the icon (`showText`) also shows the value.
  *
  * @param area area of the screensaver
+ * @param showText the item shows its value below the icon (indicator of the screensaver `tiles`)
  */
-export function screensaverItemFields(area: ScreensaverArea): Record<ScreensaverItemField, boolean> {
+export function screensaverItemFields(
+    area: ScreensaverArea,
+    showText: boolean = false,
+): Record<ScreensaverItemField, boolean> {
+    const value = area !== 'indicator' || showText;
     return {
         headline: area === 'bottom',
-        value: area !== 'indicator',
-        text: area !== 'indicator',
+        value,
+        text: value,
         action: area === 'indicator',
     };
 }

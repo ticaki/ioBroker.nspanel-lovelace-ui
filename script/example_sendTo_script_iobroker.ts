@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.14';
+const version = '0.21.15';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -1661,7 +1661,15 @@ declare namespace ScriptConfig {
         ]
         | [];
     export type ScreenSaverElementWithUndefined = null | undefined | ScreenSaverElement;
-    export type ScreenSaverElement = {type: ScreenSaverType} & (
+    export type ScreenSaverElement = {
+        type: ScreenSaverType;
+        /**
+         * Only for indicatorScreensaverEntity and the screensaver 'tiles' (screensaver5): icon on top and the value
+         * as text below it, formatted like a bottom item (unit, decimal places, on/off text).
+         * eu / us-l: indicators 1-5, us-p: all.
+         */
+        ScreensaverEntityShowText?: boolean;
+    } & (
         | {
             type: 'script';
             ScreensaverEntity: string;

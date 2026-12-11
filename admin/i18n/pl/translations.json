@@ -1746,6 +1746,8 @@
     "screensaver_item_preview_true": "wł.",
     "screensaver_item_roleInfo": "Rola: %s · ikony domyślne: %s / %s (wstępnie ustawione, można zmienić)",
     "screensaver_item_roleNoDefault": "Rola: %s · brak ikon domyślnych dla tej roli – wybierz ikonę",
+    "screensaver_item_showText": "Pokaż tekst pod ikoną",
+    "screensaver_item_showTextHint": "Ikona przesuwa się w górę, a pod nią wyświetlana jest wartość - z jednostką i miejscami dziesiętnymi lub tekst stanu (tekst wł./wył. dla true/false). EU i US poziomo: tylko wskaźniki górnego rzędu (1-5), US pionowo: wszystkie.",
     "screensaver_item_source": "Źródło",
     "screensaver_item_source_state": "Stan",
     "screensaver_item_source_template": "Szablon",
