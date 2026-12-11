@@ -86,7 +86,7 @@ function screensaverNotifyPayload(heading, text, colors, withBackground) {
   while (fields.length > 0 && fields[fields.length - 1] === "") {
     fields.pop();
   }
-  return tools.getPayload(tools.getPayloadRemoveTilde("notify", heading, text), ...fields);
+  return tools.getPayload(tools.getPayloadRemoveTilde("notify", heading, tools.toPanelLineBreaks(text)), ...fields);
 }
 function indicatorLongPressMask(supported) {
   let mask = 0;

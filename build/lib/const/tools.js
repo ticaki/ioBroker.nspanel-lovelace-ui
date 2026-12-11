@@ -89,6 +89,7 @@ __export(tools_exports, {
   shortenHeadline: () => shortenHeadline,
   siPrefixes: () => siPrefixes,
   stripIconFontSuffix: () => stripIconFontSuffix,
+  toPanelLineBreaks: () => toPanelLineBreaks,
   webButtonsVisible: () => webButtonsVisible,
   withSizeSuffix: () => withSizeSuffix
 });
@@ -901,6 +902,9 @@ function getItemMesssage(msg) {
 function getPayloadArrayRemoveTilde(s) {
   return s.map((i) => String(i).replaceAll("~", "-")).join("~");
 }
+function toPanelLineBreaks(text) {
+  return text.replace(/\r?\n|\/r\/n/g, "\r\n");
+}
 function getPayloadRemoveTilde(...s) {
   return s.map((i) => i.replaceAll("~", "-")).join("~");
 }
@@ -1319,6 +1323,7 @@ function shortenHeadline(text, model) {
   shortenHeadline,
   siPrefixes,
   stripIconFontSuffix,
+  toPanelLineBreaks,
   webButtonsVisible,
   withSizeSuffix
 });

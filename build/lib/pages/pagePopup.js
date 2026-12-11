@@ -152,7 +152,7 @@ class PagePopup extends import_Page.Page {
     message.textColor = convertToDec(details.colorText, import_Color.Color.White);
     message.timeout = details.alwaysOn ? 0 : this.basePanel.timeout;
     if (message.text) {
-      message.text = message.text.replaceAll("\n", "\r\n").replaceAll("/r/n", "\r\n");
+      message.text = (0, import_tools.toPanelLineBreaks)(message.text);
     }
     const textSize = (0, import_tools.popupTextSize)(details.textSize);
     const maxLineCount = (0, import_tools.notifyLines)(textSize != null ? textSize : Number.NaN, this.basePanel.info.nspanel.model);
