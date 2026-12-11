@@ -3888,6 +3888,9 @@ class ConfigManager extends import_library.BaseClass {
           if (mode === "indicator" && item.ScreensaverEntityPinned === true) {
             result.pinnedSlot = index;
           }
+          if (mode === "indicator" && item.ScreensaverEntityShowText === true) {
+            result.screensaverShowText = true;
+          }
           const popup = mode === "indicator" ? await this.getScreensaverIndicatorPopup(item) : null;
           if (popup) {
             indicatorPopups.set(result, popup);
@@ -4893,7 +4896,8 @@ class ConfigManager extends import_library.BaseClass {
         "ScreensaverEntityLongPressButton",
         "ScreensaverEntityLongPressSwitch",
         "ScreensaverEntityLongPressPopup",
-        "ScreensaverEntityLongPressTrigger"
+        "ScreensaverEntityLongPressTrigger",
+        "ScreensaverEntityShowText"
       ]) {
         delete temp[key];
       }

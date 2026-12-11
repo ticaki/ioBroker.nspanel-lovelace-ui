@@ -64,6 +64,7 @@ function screensaverItemToScript(item, area, info = {}) {
     }
     setScreensaverIconTextSize(element2, item, area);
     setScreensaverPinned(element2, item, area);
+    setScreensaverShowText(element2, item, area);
     return element2;
   }
   let iconOn = item.iconOn || null;
@@ -127,11 +128,17 @@ function screensaverItemToScript(item, area, info = {}) {
   }
   setScreensaverIconTextSize(element, item, area);
   setScreensaverPinned(element, item, area);
+  setScreensaverShowText(element, item, area);
   return element;
 }
 function setScreensaverPinned(element, item, area) {
   if (area === "indicator" && item.pinned === true) {
     element.ScreensaverEntityPinned = true;
+  }
+}
+function setScreensaverShowText(element, item, area) {
+  if (area === "indicator" && item.showText === true) {
+    element.ScreensaverEntityShowText = true;
   }
 }
 function setScreensaverIconTextSize(element, item, area) {

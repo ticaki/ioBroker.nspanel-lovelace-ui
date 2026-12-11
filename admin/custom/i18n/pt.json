@@ -1746,6 +1746,8 @@
     "screensaver_item_preview_true": "ligado",
     "screensaver_item_roleInfo": "Função: %s · ícones padrão: %s / %s (predefinidos, alteráveis)",
     "screensaver_item_roleNoDefault": "Função: %s · sem ícones padrão para esta função – escolha um ícone",
+    "screensaver_item_showText": "Mostrar texto abaixo do ícone",
+    "screensaver_item_showTextHint": "O ícone sobe e abaixo dele é mostrado o valor, com unidade e casas decimais, ou o texto do estado (texto ligado/desligado para true/false). EU e US horizontal: apenas os indicadores da linha superior (1-5), US vertical: todos.",
     "screensaver_item_source": "Fonte",
     "screensaver_item_source_state": "Estado",
     "screensaver_item_source_template": "Template",

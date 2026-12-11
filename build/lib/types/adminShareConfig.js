@@ -175,6 +175,7 @@ __export(adminShareConfig_exports, {
   screensaverItemCondition: () => screensaverItemCondition,
   screensaverItemFields: () => screensaverItemFields,
   screensaverItemHasIconFont: () => screensaverItemHasIconFont,
+  screensaverItemHasShowText: () => screensaverItemHasShowText,
   screensaverItemSource: () => screensaverItemSource,
   screensaverMaxEntries: () => screensaverMaxEntries,
   screensaverModes: () => screensaverModes,
@@ -448,6 +449,9 @@ function screensaverItemCondition(item) {
   }
   return enabled || visible ? out : void 0;
 }
+function screensaverItemHasShowText(mode, area) {
+  return mode === "tiles" && area === "indicator";
+}
 function screensaverItemHasIconFont(mode, area) {
   return mode === "tiles" && area === "indicator";
 }
@@ -493,11 +497,12 @@ const screensaverDateFormats = [
   },
   { key: "screensaver_item_dateTimeFull", options: { dateStyle: "short", timeStyle: "short" } }
 ];
-function screensaverItemFields(area) {
+function screensaverItemFields(area, showText = false) {
+  const value = area !== "indicator" || showText;
   return {
     headline: area === "bottom",
-    value: area !== "indicator",
-    text: area !== "indicator",
+    value,
+    text: value,
     action: area === "indicator"
   };
 }
@@ -2567,6 +2572,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverItemCondition,
   screensaverItemFields,
   screensaverItemHasIconFont,
+  screensaverItemHasShowText,
   screensaverItemSource,
   screensaverMaxEntries,
   screensaverModes,

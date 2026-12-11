@@ -1746,6 +1746,8 @@
     "screensaver_item_preview_true": "开",
     "screensaver_item_roleInfo": "角色：%s · 默认图标：%s / %s（已预设，可更改）",
     "screensaver_item_roleNoDefault": "角色：%s · 此角色没有默认图标 – 请选择一个图标",
+    "screensaver_item_showText": "在图标下方显示文本",
+    "screensaver_item_showTextHint": "图标上移，下方显示数值——带单位和小数位，或状态的文本（true/false 时为开/关文本）。EU 和 US 横屏：仅上排指示器（1-5），US 竖屏：全部。",
     "screensaver_item_source": "来源",
     "screensaver_item_source_state": "状态",
     "screensaver_item_source_template": "模板",
