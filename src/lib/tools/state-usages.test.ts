@@ -3,7 +3,10 @@ import {
     collectStateUsages,
     fieldLabel,
     fieldsText,
+    SCRIPT_INDEX_TTL,
+    ScriptIndexCache,
     scriptLine,
+    type ScriptRequest,
     stateUsagePlain,
     type CollectStateUsagesOptions,
     type UsagePageSource,
@@ -513,6 +516,91 @@ describe('lib/tools/state-usages', () => {
                 },
             );
             expect(usage.link).to.equal('#tab-javascript/script/script.js.ns.global/7');
+        });
+    });
+
+    describe('ScriptIndexCache', () => {
+        const source = "const p = {\n  uniqueName: 'licht',\n  items: [{ id: 'alias.0.Lamp' }],\n};";
+        const scripts = new Map([['script.js.ns.p', source]]);
+        const lampItem = { type: 'light', data: { entity1: { value: triggered('alias.0.Lamp.ACTUAL') } } };
+        const scriptPage = (scriptId = 'script.js.ns.p'): UsagePageSource =>
+            page({ origin: { kind: 'script', scriptId }, items: [lampItem] });
+        const scriptPanels = [panel('P', [scriptPage()])];
+
+        function setup(sources: ReadonlyMap<string, string> = scripts): {
+            cache: ScriptIndexCache;
+            requests: ScriptRequest[];
+            advance: (ms: number) => void;
+        } {
+            let now = 1_000_000;
+            const requests: ScriptRequest[] = [];
+            const cache = new ScriptIndexCache(
+                async request => {
+                    requests.push(request);
+                    return Promise.resolve(sources);
+                },
+                SCRIPT_INDEX_TTL,
+                () => now,
+            );
+            return { cache, requests, advance: ms => (now += ms) };
+        }
+
+        it('reads the scripts once within a minute and again after it', async () => {
+            const { cache, requests, advance } = setup();
+            const first = await cache.get(scriptPanels);
+            expect(first?.line('script.js.ns.p', 'licht')).to.equal(2);
+            advance(SCRIPT_INDEX_TTL - 1);
+            expect(await cache.get(scriptPanels)).to.equal(first);
+            expect(requests).to.have.length(1);
+            advance(1);
+            const third = await cache.get(scriptPanels);
+            expect(requests).to.have.length(2);
+            expect(third).to.not.equal(first);
+            expect(third?.line('script.js.ns.p', 'licht')).to.equal(2);
+        });
+
+        it('reads again for a script or the global script the cached index was not asked for', async () => {
+            const { cache, requests } = setup();
+            await cache.get(scriptPanels);
+            expect(requests[0]).to.deep.equal({ ids: new Set(['script.js.ns.p']), folder: false });
+            await cache.get([panel('P', [scriptPage('script.js.ns.p'), scriptPage('script.js.ns.q')])]);
+            expect(requests).to.have.length(2);
+            await cache.get([panel('P', [page({ origin: { kind: 'global' } })])]);
+            expect(requests[2]).to.deep.equal({ ids: new Set(), folder: true });
+            // the instance folder is cached now
+            await cache.get([panel('P', [page({ origin: { kind: 'global' } })])]);
+            expect(requests).to.have.length(3);
+            cache.clear();
+            await cache.get(scriptPanels);
+            expect(requests).to.have.length(4);
+        });
+
+        it('reads nothing when every panel uses no script or no page comes from a script', async () => {
+            const { cache, requests } = setup();
+            const global = page({ origin: { kind: 'global' } });
+            expect(await cache.get([panel('A', [global], { noScript: true }), panel('B', [], { noScript: true })])).to
+                .be.undefined;
+            expect(await cache.get([panel('A', [page()])])).to.be.undefined;
+            expect(await cache.get([])).to.be.undefined;
+            expect(requests).to.have.length(0);
+            // one panel with a script: the global page of the other one finds its script
+            await cache.get([panel('A', [global], { noScript: true }), panel('B', [page()])]);
+            expect(requests).to.deep.equal([{ ids: new Set(), folder: true }]);
+        });
+
+        it('reads again when nothing was read', async () => {
+            const { cache, requests } = setup(new Map());
+            await cache.get(scriptPanels);
+            await cache.get(scriptPanels);
+            expect(requests).to.have.length(2);
+        });
+
+        it('gives the same answer with the cached index', async () => {
+            const plain = collectStateUsages(scriptPanels, { ...OPTIONS, scripts });
+            const index = await setup().cache.get(scriptPanels);
+            expect(collectStateUsages(scriptPanels, { ...OPTIONS, scripts: index })).to.deep.equal(plain);
+            expect(collectStateUsages(scriptPanels, { ...OPTIONS, scripts: index })).to.deep.equal(plain);
+            expect(plain[0].link).to.equal('#tab-javascript/script/script.js.ns.p/3');
         });
     });
 

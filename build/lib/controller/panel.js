@@ -3609,6 +3609,7 @@ ${this.info.tasmota.onlineVersion}`;
     return {
       label: this.friendlyName || this.name,
       name: this.name,
+      noScript: (0, import_no_script.isNoScriptPanel)(this.adapter.config.panels, this.topic),
       pages,
       buttons
     };

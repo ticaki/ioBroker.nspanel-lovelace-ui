@@ -4071,6 +4071,7 @@ export class Panel extends BaseClass {
         return {
             label: this.friendlyName || this.name,
             name: this.name,
+            noScript: isNoScriptPanel(this.adapter.config.panels, this.topic),
             pages,
             buttons,
         };
