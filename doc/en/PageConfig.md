@@ -218,6 +218,12 @@ The setting travels with [export and import](panelConfigTransfer) (part *Other*)
 
 **Typing icons:** In the headline fields of the admin – the page headline of every page type, the name of a heat circuit (Thermo2), the name of the player (media player) and the headlines in the dialog of the [screensaver notifications](Screensaver-Notify) – `${icon:name}` is replaced by the icon of the panel while typing or pasting, e.g. `Pool ${icon:water}`. The names are listed in the [icon overview](symbolOverview); upper/lower case and blanks around the name do not matter. An unknown name stays as text. In fixed texts of a configuration script (e.g. the headline `heading`) the adapter replaces `${icon:name}` as well – once at start; texts from a state stay as they are. Whether the icon shows depends on the font of the field.
 
+First the typed text stands in the field; as soon as the bracket `}` is closed it turns into the icon and you simply keep typing:
+
+![The Headline field with the typed text ${icon:water, the closing bracket is still missing; next to it the font Icons](../Pictures/text-icons/admin-ueberschrift-icon-eingabe.png)
+
+![The same field after } Wasser: a water drop icon and the text Wasser](../Pictures/text-icons/admin-ueberschrift-icon-umgewandelt.png)
+
 **`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `heading: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` heading: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
 
 **Choosing the font:** Next to every headline there is a small select **Font** (Thermo2: next to the heat circuit tabs, media player: in the player dialog next to the name – one choice per page):
