@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Volume",
     "deviceDetailsDialog_apply": "Apply",
     "deviceDetailsDialog_device": "Device (object of type device, channel or folder)",
-    "deviceDetailsDialog_devicePageUnreachable": "The device page is reachable neither by short tap nor by long press. Its settings are saved, but the page is not shown on the panel.",
     "deviceDetailsDialog_down": "Down",
     "deviceDetailsDialog_drag": "Drag to move",
     "deviceDetailsDialog_entry": "Entry",

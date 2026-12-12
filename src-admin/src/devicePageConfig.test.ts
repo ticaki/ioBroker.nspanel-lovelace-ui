@@ -26,7 +26,6 @@ import {
     longPressToSave,
     deviceOfStored,
     devicePageOf,
-    devicePageReachable,
     withDevicePageIcon,
     withDevicePageLayout,
     withDevicePageSlot,
@@ -126,17 +125,6 @@ describe('devicePageConfig - device page of the page item dialog', () => {
         });
         const page: DevicePageConfig = { layout: 2, slots: [], showInfo: false };
         expect(devicePageOf(device({ devicePage: page }))).to.equal(page);
-    });
-
-    it('devicePageReachable: the short tap or the long press opens the device page (else the admin warns)', () => {
-        const page: DevicePageConfig = { layout: 1, slots: [], showInfo: true };
-        expect(devicePageReachable(device({ longPress: 'details' }))).to.equal(false);
-        expect(devicePageReachable(device({ devicePage: page, longPress: 'details', shortPress: 'none' }))).to.equal(
-            false,
-        );
-        expect(devicePageReachable(device({ longPress: 'devicePage' }))).to.equal(true);
-        expect(devicePageReachable(device({ longPress: 'details', shortPress: 'devicePage' }))).to.equal(true);
-        expect(devicePageReachable(device({ devicePage: page }))).to.equal(true);
     });
 
     it('devicePageToSave / longPressToSave: the device page and the long press are always saved', () => {

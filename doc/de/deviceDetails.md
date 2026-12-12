@@ -54,7 +54,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 3. **Gerät wählen.** Die ID eintippen oder mit **…** im Objektbaum aussuchen. – *Ergebnis: unter dem Feld steht der Name des Geräts und wie viele Einträge angehakt sind, z. B. „Robbi – 14 Einträge angehakt“.*
 4. **Kurzer Tipp** einstellen: Soll ein Tipp das Gerät schalten, bleibt **Ein State des Geräts (an/aus oder Taster)** stehen; sonst **Keine (nur Details)**.
 5. **Filterliste** öffnen und anhaken, was die Detailseite zeigen soll. Die Reihenfolge änderst du durch Ziehen. **Übernehmen.**
-6. **Long-Press öffnet** bleibt auf **Detailseite**. Den Bereich der Geräteseite weiter unten brauchst du dafür nicht; seine Warnung sagt nur, dass die Geräteseite so nicht geöffnet wird.
+6. **Long-Press öffnet** bleibt auf **Detailseite**. Den Bereich der Geräteseite weiter unten brauchst du dafür nicht.
 7. **Übernehmen** und danach im Tab **Speichern**. – *Ergebnis: der Adapter startet neu.*
 8. **Am Panel ausprobieren:** das Item auf einer Grid-Seite lange drücken, auf einer Entities-Seite links auf Icon oder Bezeichnung tippen (das braucht eine aktuelle TFT, siehe [Grenzen](#10-grenzen)). – *Ergebnis: die Detailseite erscheint, ihre Überschrift ist der Name des Geräts.*
 
@@ -64,7 +64,7 @@ So sieht eine Geräteseite aus (Layout „Steuern“ am EU-Panel):
 
 Voraussetzung: ein Item der Art **Gerät mit Details** wie im Schnellstart oben. Am Hardware-Panel braucht die Geräteseite außerdem eine aktuelle TFT-Version, siehe [Grenzen](#10-grenzen).
 
-1. Das Item im Tab **Seitenkonfiguration** öffnen und bei **Long-Press öffnet** **Geräteseite** wählen – oder beim **Kurzen Tipp** **Geräteseite öffnen**, oder beides. – *Ergebnis: die Warnung über dem Bereich der Geräteseite verschwindet; die Info-Plätze sind schon mit den ersten angehakten Einträgen der Filterliste belegt.*
+1. Das Item im Tab **Seitenkonfiguration** öffnen und bei **Long-Press öffnet** **Geräteseite** wählen – oder beim **Kurzen Tipp** **Geräteseite öffnen**, oder beides. – *Ergebnis: die Info-Plätze im Bereich der Geräteseite sind schon mit den ersten angehakten Einträgen der Filterliste belegt.*
 2. **Layout** wählen: **1 – Steuern**, **2 – Fortschritt** oder **3 – Werte**. Die kleinen Bilder zeigen, wo welcher Slot sitzt; die Nummern gehören zu den Zeilen darunter.
 3. **Haupt-Icon** wählen, z. B. `robot-vacuum`. Leer = das Icon des Items.
 4. **Statuszeile**: den Wert wählen, der unten als Text stehen soll, z. B. den Status des Geräts.
@@ -205,7 +205,7 @@ Ein Batterie-Füllstand in Prozent zeigt ein Batterie-Icon, das dem Füllstand i
 | **Detailseite** | Vorgabe. Der lange Druck (Grid-Seiten) bzw. der Tipp auf Icon oder Bezeichnung (Entities-Seite) öffnet die Detailseite. |
 | **Geräteseite** | Er öffnet die Geräteseite. Die Detailseite erreichst du dann über das „i“ der Geräteseite, sofern es eingeblendet ist. |
 
-Im Dialog steht **Long-Press öffnet** direkt unter dem **Kurzen Tipp**, darunter Filterliste und der Bereich der Geräteseite ([Abschnitt 5](#5-die-geräteseite-einrichten)). Kurzer Tipp und langer Druck wählen unabhängig voneinander. Der Bereich der Geräteseite ist immer sichtbar und wird immer gespeichert. Öffnet weder der kurze Tipp noch der lange Druck die Geräteseite, zeigt der Dialog darüber eine Warnung – speichern lässt sich trotzdem; der Adapter baut die Seite dann nicht, ihre Einstellungen bleiben für später erhalten.
+Im Dialog steht **Long-Press öffnet** direkt unter dem **Kurzen Tipp**, darunter Filterliste und der Bereich der Geräteseite ([Abschnitt 5](#5-die-geräteseite-einrichten)). Kurzer Tipp und langer Druck wählen unabhängig voneinander. Der Bereich der Geräteseite ist immer sichtbar und wird immer gespeichert. Öffnet weder der kurze Tipp noch der lange Druck die Geräteseite, baut der Adapter sie nicht – ihre Einstellungen bleiben für später erhalten.
 
 ## 5. Die Geräteseite einrichten
 

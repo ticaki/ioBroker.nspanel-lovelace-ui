@@ -76,17 +76,6 @@ export function longPressTargetOf(device: Pick<DeviceDetailsConfig, 'longPress' 
 }
 
 /**
- * @param device the device configuration of the item
- * @returns true when its long press or its short tap opens the device page - false: the device page is only stored
- * (the admin warns, the adapter does not build it)
- */
-export function devicePageReachable(
-    device: Pick<DeviceDetailsConfig, 'shortPress' | 'longPress' | 'devicePage'>,
-): boolean {
-    return longPressTargetOf(device) === 'devicePage' || deviceShortPressOf(device) === 'devicePage';
-}
-
-/**
  * The device page of a device item in the dialog: always shown - the stored one, else the suggestion of
  * {@link defaultDevicePageConfig} from the ticked rows (it follows the rows until it is changed).
  *

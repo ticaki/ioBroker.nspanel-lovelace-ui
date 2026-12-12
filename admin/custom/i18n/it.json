@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Volume",
     "deviceDetailsDialog_apply": "Applica",
     "deviceDetailsDialog_device": "Dispositivo (oggetto di tipo device, channel o cartella)",
-    "deviceDetailsDialog_devicePageUnreachable": "Né il tocco breve né la pressione lunga aprono la pagina del dispositivo. Le sue impostazioni vengono salvate, ma la pagina non compare sul pannello.",
     "deviceDetailsDialog_down": "Giù",
     "deviceDetailsDialog_drag": "Trascina per spostare",
     "deviceDetailsDialog_entry": "Voce",

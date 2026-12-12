@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Głośność",
     "deviceDetailsDialog_apply": "Zastosuj",
     "deviceDetailsDialog_device": "Urządzenie (obiekt typu device, channel lub folder)",
-    "deviceDetailsDialog_devicePageUnreachable": "Ani krótkie dotknięcie, ani długie naciśnięcie nie otwiera strony urządzenia. Jej ustawienia są zapisywane, ale strona nie pojawia się na panelu.",
     "deviceDetailsDialog_down": "W dół",
     "deviceDetailsDialog_drag": "Przeciągnij, aby przesunąć",
     "deviceDetailsDialog_entry": "Wpis",

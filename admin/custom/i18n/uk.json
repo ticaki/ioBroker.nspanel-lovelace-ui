@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Гучність",
     "deviceDetailsDialog_apply": "Застосувати",
     "deviceDetailsDialog_device": "Пристрій (об’єкт типу device, channel або тека)",
-    "deviceDetailsDialog_devicePageUnreachable": "Сторінку пристрою не відкриває ні коротке торкання, ні довге натискання. Її налаштування зберігаються, але на панелі вона не з'являється.",
     "deviceDetailsDialog_down": "Вниз",
     "deviceDetailsDialog_drag": "Перетягніть для переміщення",
     "deviceDetailsDialog_entry": "Запис",

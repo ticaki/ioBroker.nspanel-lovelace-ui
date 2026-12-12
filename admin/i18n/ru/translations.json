@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Громкость",
     "deviceDetailsDialog_apply": "Применить",
     "deviceDetailsDialog_device": "Устройство (объект типа device, channel или папка)",
-    "deviceDetailsDialog_devicePageUnreachable": "Страницу устройства не открывает ни короткое касание, ни долгое нажатие. Её настройки сохраняются, но на панели она не появляется.",
     "deviceDetailsDialog_down": "Вниз",
     "deviceDetailsDialog_drag": "Перетащите для перемещения",
     "deviceDetailsDialog_entry": "Запись",

@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Volume",
     "deviceDetailsDialog_apply": "Appliquer",
     "deviceDetailsDialog_device": "Appareil (objet de type device, channel ou dossier)",
-    "deviceDetailsDialog_devicePageUnreachable": "Ni l'appui court ni l'appui long n'ouvrent la page de l'appareil. Ses réglages sont enregistrés, mais la page n'apparaît pas sur le panneau.",
     "deviceDetailsDialog_down": "Bas",
     "deviceDetailsDialog_drag": "Glisser pour déplacer",
     "deviceDetailsDialog_entry": "Entrée",

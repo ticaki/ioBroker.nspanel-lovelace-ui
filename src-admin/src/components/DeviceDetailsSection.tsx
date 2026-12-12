@@ -9,7 +9,6 @@
  */
 import React from 'react';
 import {
-    Alert,
     Box,
     Button,
     CircularProgress,
@@ -32,7 +31,6 @@ import DeviceDetailsFilterDialog from './DeviceDetailsFilterDialog';
 import DevicePageSection from './DevicePageSection';
 import {
     devicePageOf,
-    devicePageReachable,
     isLongPressTarget,
     longPressTargetOf,
     type DevicePageSlotItemOptions,
@@ -453,14 +451,6 @@ export default class DeviceDetailsSection extends React.Component<
                         )}
                     </Typography>
                 </Box>
-                {!devicePageReachable(value) && (
-                    <Alert
-                        severity="warning"
-                        data-dd="device-page-unreachable"
-                    >
-                        {I18n.t('deviceDetailsDialog_devicePageUnreachable')}
-                    </Alert>
-                )}
                 <DevicePageSection
                     deviceId={value.deviceId.trim()}
                     entries={value.entries}

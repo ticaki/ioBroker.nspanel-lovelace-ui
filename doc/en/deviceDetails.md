@@ -54,7 +54,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
 5. Open the **Filter list** and tick what the detail page should show. Change the order by dragging. **Apply.**
-6. **Long press opens** stays at **Detail page**. You do not need the area of the device page further down for this; its warning only says that the device page is not opened this way.
+6. **Long press opens** stays at **Detail page**. You do not need the area of the device page further down for this.
 7. **Apply** and then **Save** in the tab. – *Result: the adapter restarts.*
 8. **Try it on the panel:** long press the item on a grid page, on an entities page tap the icon or the name on the left (this needs a current TFT, see [Limits](#10-limits)). – *Result: the detail page appears, its heading is the name of the device.*
 
@@ -64,7 +64,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 
 Requirement: an item of the kind **Device with details** as in the quick start above. On a hardware panel the device page also needs a current TFT version, see [Limits](#10-limits).
 
-1. Open the item in the tab **Page configuration** and choose **Device page** at **Long press opens** – or **Open the device page** at **Short tap**, or both. – *Result: the warning above the area of the device page disappears; the info places are already filled with the first ticked entries of the filter list.*
+1. Open the item in the tab **Page configuration** and choose **Device page** at **Long press opens** – or **Open the device page** at **Short tap**, or both. – *Result: the info places in the area of the device page are already filled with the first ticked entries of the filter list.*
 2. Choose the **Layout**: **1 – Control**, **2 – Progress** or **3 – Values**. The small pictures show where which slot sits; the numbers belong to the rows below.
 3. Choose the **Main icon**, e.g. `robot-vacuum`. Empty = the icon of the item.
 4. **Status line**: choose the value that should stand at the bottom as text, e.g. the status of the device.
@@ -205,7 +205,7 @@ A battery level in percent shows a battery icon that follows the level in steps 
 | **Detail page** | Default. The long press (grid pages) or the tap on icon or name (entities page) opens the detail page. |
 | **Device page** | It opens the device page. The detail page is then reached through the "i" of the device page, if it is shown. |
 
-In the dialog **Long press opens** stands right below the **Short tap**, below it the filter list and the area of the device page ([section 5](#5-setting-up-the-device-page)). Short tap and long press choose independently of each other. The area of the device page is always shown and always saved. If neither the short tap nor the long press opens the device page, the dialog shows a warning above it – saving is still possible; the adapter does not build the page then, its settings are kept for later.
+In the dialog **Long press opens** stands right below the **Short tap**, below it the filter list and the area of the device page ([section 5](#5-setting-up-the-device-page)). Short tap and long press choose independently of each other. The area of the device page is always shown and always saved. If neither the short tap nor the long press opens the device page, the adapter does not build it – its settings are kept for later.
 
 ## 5. Setting up the device page
 

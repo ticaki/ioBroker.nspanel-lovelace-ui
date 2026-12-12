@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Volume",
     "deviceDetailsDialog_apply": "Aplicar",
     "deviceDetailsDialog_device": "Dispositivo (objeto do tipo device, channel ou pasta)",
-    "deviceDetailsDialog_devicePageUnreachable": "Nem o toque curto nem a pressão longa abrem a página do dispositivo. As suas definições são guardadas, mas a página não aparece no painel.",
     "deviceDetailsDialog_down": "Para baixo",
     "deviceDetailsDialog_drag": "Arrastar para mover",
     "deviceDetailsDialog_entry": "Entrada",

@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Volume",
     "deviceDetailsDialog_apply": "Toepassen",
     "deviceDetailsDialog_device": "Apparaat (object van het type device, channel of map)",
-    "deviceDetailsDialog_devicePageUnreachable": "Noch de korte tik noch lang indrukken opent de apparaatpagina. De instellingen worden opgeslagen, maar de pagina verschijnt niet op het paneel.",
     "deviceDetailsDialog_down": "Omlaag",
     "deviceDetailsDialog_drag": "Slepen om te verplaatsen",
     "deviceDetailsDialog_entry": "Item",

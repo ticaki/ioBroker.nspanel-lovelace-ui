@@ -617,7 +617,6 @@
     "deviceDetail_volume": "Lautstärke",
     "deviceDetailsDialog_apply": "Übernehmen",
     "deviceDetailsDialog_device": "Gerät (Objekt vom Typ Device, Channel oder Ordner)",
-    "deviceDetailsDialog_devicePageUnreachable": "Die Geräteseite ist weder per Kurz-Tipp noch per Long-Press erreichbar. Ihre Einstellungen werden gespeichert, am Panel erscheint sie aber nicht.",
     "deviceDetailsDialog_down": "Nach unten",
     "deviceDetailsDialog_drag": "Zum Verschieben ziehen",
     "deviceDetailsDialog_entry": "Eintrag",
