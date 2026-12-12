@@ -66,6 +66,8 @@ export type UsagePanelSource = {
     label: string;
     /** internal name (`panels.<name>` of the instance) */
     name: string;
+    /** admin option "panel uses no script": its pages come from the admin and the global script only */
+    noScript?: boolean;
     pages: readonly UsagePageSource[];
     buttons: readonly UsageButtonSource[];
 };
@@ -77,9 +79,10 @@ export type CollectStateUsagesOptions = {
     ids?: readonly string[];
     /**
      * source text of the scripts of the instance folder (id -> source): the links of script pages point to the line
-     * of the page or the item, pages of the global script find their script by it
+     * of the page or the item, pages of the global script find their script by it - or an index of them kept for
+     * several requests, see {@link ScriptIndexCache}
      */
-    scripts?: ReadonlyMap<string, string>;
+    scripts?: ReadonlyMap<string, string> | ScriptIndex;
     /** translation of a key of `admin/i18n`, in the language of the request; `%s` is replaced by the caller */
     translate: (key: string) => string;
 };
@@ -696,6 +699,100 @@ export class ScriptIndex {
     }
 }
 
+/** how long {@link ScriptIndexCache} keeps the scripts: requests shortly after each other read them once */
+export const SCRIPT_INDEX_TTL = 60_000;
+
+/** the scripts the links of a request need */
+export type ScriptRequest = {
+    /** the panel scripts the pages come from */
+    ids: ReadonlySet<string>;
+    /**
+     * pages of the global script: its id is not known (the script does not send it), the scripts of the instance
+     * folder are searched for it
+     */
+    folder: boolean;
+};
+
+/**
+ * The scripts the links of the panels need: the scripts their pages come from, the instance folder only for pages of
+ * the global script. Nothing when every panel has "panel uses no script" checked.
+ *
+ * @param panels the panels of the request
+ * @returns what to read, undefined to read nothing
+ */
+export function scriptRequestOf(panels: readonly UsagePanelSource[]): ScriptRequest | undefined {
+    if (panels.every(panel => panel.noScript)) {
+        return undefined;
+    }
+    const ids = new Set<string>();
+    let folder = false;
+    for (const panel of panels) {
+        for (const page of panel.pages) {
+            if (page.origin.kind === 'script') {
+                ids.add(page.origin.scriptId);
+            } else if (page.origin.kind === 'global') {
+                folder = true;
+            }
+        }
+    }
+    return ids.size > 0 || folder ? { ids, folder } : undefined;
+}
+
+/**
+ * The script index of the last request for {@link SCRIPT_INDEX_TTL} ms: the admin asks several times in a row (objects
+ * tab, filter, every visible id), reading and searching the scripts each time is the expensive part of the answer.
+ * After that time the next request drops it and reads the scripts again - no subscription, nothing kept for long.
+ */
+export class ScriptIndexCache {
+    private cached: { index: ScriptIndex; request: ScriptRequest; until: number } | undefined;
+
+    /**
+     * @param load reads the sources of the scripts (script id -> source)
+     * @param ttl how long the index is used, in ms
+     * @param now clock (tests)
+     */
+    constructor(
+        private readonly load: (request: ScriptRequest) => Promise<ReadonlyMap<string, string>>,
+        private readonly ttl = SCRIPT_INDEX_TTL,
+        private readonly now: () => number = Date.now,
+    ) {}
+
+    /**
+     * @param panels the panels of the request, see {@link scriptRequestOf}
+     * @returns the index of the scripts the panels need, from the cache when it is younger than the ttl and has them;
+     *   undefined when no script is needed
+     */
+    async get(panels: readonly UsagePanelSource[]): Promise<ScriptIndex | undefined> {
+        const request = scriptRequestOf(panels);
+        if (!request) {
+            return undefined;
+        }
+        const now = this.now();
+        const cached = this.cached;
+        if (
+            cached &&
+            now < cached.until &&
+            (!request.folder || cached.request.folder) &&
+            [...request.ids].every(id => cached.request.ids.has(id))
+        ) {
+            return cached.index;
+        }
+        this.cached = undefined;
+        const scripts = await this.load(request);
+        const index = new ScriptIndex(scripts);
+        // nothing read (no scripts or an error): nothing to save, the next request tries again
+        if (scripts.size > 0) {
+            this.cached = { index, request, until: now + this.ttl };
+        }
+        return index;
+    }
+
+    /** drops the cached index */
+    clear(): void {
+        this.cached = undefined;
+    }
+}
+
 /**
  * The line of a page (and its item) in a script, see {@link ScriptIndex.line}.
  *
@@ -858,7 +955,12 @@ export function collectStateUsages(
     options: CollectStateUsagesOptions,
 ): StateUsage[] {
     const { namespace } = options;
-    const scripts = options.scripts ? new ScriptIndex(options.scripts) : undefined;
+    const scripts =
+        options.scripts instanceof ScriptIndex
+            ? options.scripts
+            : options.scripts
+              ? new ScriptIndex(options.scripts)
+              : undefined;
     const translateCache = new Map<string, string>();
     const t = (label: Label): string => {
         if ('raw' in label) {

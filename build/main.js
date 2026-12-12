@@ -101,6 +101,8 @@ class NspanelLovelaceUi extends utils.Adapter {
   pendingCredentialChecks = /* @__PURE__ */ new Set();
   /** Entprellung der Credential-Prüfung */
   credentialCheckTimer;
+  /** the panel scripts of `getStateUsages` for a minute - the admin asks several times in a row */
+  scriptIndexCache = new import_state_usages.ScriptIndexCache((request) => this.getPanelScriptSources(request));
   /** Wartezeit der Entprellung in ms - mehrere Speicherklicks im Admin ergeben so eine Prüfung */
   static CREDENTIAL_CHECK_DELAY_MS = 2500;
   constructor(options = {}) {
@@ -948,6 +950,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         this.credentialCheckTimer = void 0;
       }
       this.pendingCredentialChecks.clear();
+      this.scriptIndexCache.clear();
       for (const id of this.watchedCredentials.keys()) {
         try {
           await this.unsubscribeForeignObjectsAsync(id);
@@ -2646,7 +2649,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       namespace: this.namespace,
       ids: request.ids,
       translate,
-      scripts: await this.getPanelScriptSources(sources)
+      scripts: await this.scriptIndexCache.get(sources)
     });
     this.log.debug(
       `getStateUsages: ${usages.length} usages of ${sources.length} panels in ${Date.now() - started} ms`
@@ -2654,22 +2657,15 @@ class NspanelLovelaceUi extends utils.Adapter {
     return { usages };
   }
   /**
-   * Source text of the panel scripts for the links of `getStateUsages`: the scripts the panels name and every script
-   * of the instance folder (`script.js.<instance>`), where the global script lives.
+   * Source text of the panel scripts for the links of `getStateUsages`: the scripts the pages come from and, for pages
+   * of the global script, every script of the instance folder (`script.js.<instance>`), where the global script
+   * lives. Kept for a minute by {@link scriptIndexCache}.
    *
-   * @param panels the panels of the answer
+   * @param request the scripts to read, see `scriptRequestOf`
    * @returns script id -> source, empty when the scripts cannot be read
    */
-  async getPanelScriptSources(panels) {
+  async getPanelScriptSources(request) {
     const out = /* @__PURE__ */ new Map();
-    const wanted = /* @__PURE__ */ new Set();
-    for (const panel of panels) {
-      for (const page of panel.pages) {
-        if (page.origin.kind === "script") {
-          wanted.add(page.origin.scriptId);
-        }
-      }
-    }
     const add = (obj) => {
       var _a;
       const source = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.source;
@@ -2678,12 +2674,14 @@ class NspanelLovelaceUi extends utils.Adapter {
       }
     };
     try {
-      const folder = `script.js.${this.library.cleandp(this.namespace, false, true)}`;
-      const objs = await this.getForeignObjectsAsync(`${folder}.*`, "script");
-      for (const obj of Object.values(objs)) {
-        add(obj);
+      if (request.folder) {
+        const folder = `script.js.${this.library.cleandp(this.namespace, false, true)}`;
+        const objs = await this.getForeignObjectsAsync(`${folder}.*`, "script");
+        for (const obj of Object.values(objs)) {
+          add(obj);
+        }
       }
-      for (const id of wanted) {
+      for (const id of request.ids) {
         if (!out.has(id)) {
           add(await this.getForeignObjectAsync(id));
         }

@@ -18,12 +18,15 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var state_usages_exports = {};
 __export(state_usages_exports, {
+  SCRIPT_INDEX_TTL: () => SCRIPT_INDEX_TTL,
   ScriptIndex: () => ScriptIndex,
+  ScriptIndexCache: () => ScriptIndexCache,
   collectLeaves: () => collectLeaves,
   collectStateUsages: () => collectStateUsages,
   fieldLabel: () => fieldLabel,
   fieldsText: () => fieldsText,
   scriptLine: () => scriptLine,
+  scriptRequestOf: () => scriptRequestOf,
   stateUsagePlain: () => stateUsagePlain
 });
 module.exports = __toCommonJS(state_usages_exports);
@@ -473,6 +476,64 @@ class ScriptIndex {
     return found;
   }
 }
+const SCRIPT_INDEX_TTL = 6e4;
+function scriptRequestOf(panels) {
+  if (panels.every((panel) => panel.noScript)) {
+    return void 0;
+  }
+  const ids = /* @__PURE__ */ new Set();
+  let folder = false;
+  for (const panel of panels) {
+    for (const page of panel.pages) {
+      if (page.origin.kind === "script") {
+        ids.add(page.origin.scriptId);
+      } else if (page.origin.kind === "global") {
+        folder = true;
+      }
+    }
+  }
+  return ids.size > 0 || folder ? { ids, folder } : void 0;
+}
+class ScriptIndexCache {
+  /**
+   * @param load reads the sources of the scripts (script id -> source)
+   * @param ttl how long the index is used, in ms
+   * @param now clock (tests)
+   */
+  constructor(load, ttl = SCRIPT_INDEX_TTL, now = Date.now) {
+    this.load = load;
+    this.ttl = ttl;
+    this.now = now;
+  }
+  cached;
+  /**
+   * @param panels the panels of the request, see {@link scriptRequestOf}
+   * @returns the index of the scripts the panels need, from the cache when it is younger than the ttl and has them;
+   *   undefined when no script is needed
+   */
+  async get(panels) {
+    const request = scriptRequestOf(panels);
+    if (!request) {
+      return void 0;
+    }
+    const now = this.now();
+    const cached = this.cached;
+    if (cached && now < cached.until && (!request.folder || cached.request.folder) && [...request.ids].every((id) => cached.request.ids.has(id))) {
+      return cached.index;
+    }
+    this.cached = void 0;
+    const scripts = await this.load(request);
+    const index = new ScriptIndex(scripts);
+    if (scripts.size > 0) {
+      this.cached = { index, request, until: now + this.ttl };
+    }
+    return index;
+  }
+  /** drops the cached index */
+  clear() {
+    this.cached = void 0;
+  }
+}
 function scriptLine(source, pageName, ids = [], occurrence = 0) {
   return new ScriptIndex(/* @__PURE__ */ new Map([["script", source]])).line("script", pageName, ids, occurrence);
 }
@@ -546,7 +607,7 @@ function scriptIdsOf(leaves) {
 function collectStateUsages(panels, options) {
   var _a;
   const { namespace } = options;
-  const scripts = options.scripts ? new ScriptIndex(options.scripts) : void 0;
+  const scripts = options.scripts instanceof ScriptIndex ? options.scripts : options.scripts ? new ScriptIndex(options.scripts) : void 0;
   const translateCache = /* @__PURE__ */ new Map();
   const t = (label) => {
     if ("raw" in label) {
@@ -752,12 +813,15 @@ function toUsages(list, t) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  SCRIPT_INDEX_TTL,
   ScriptIndex,
+  ScriptIndexCache,
   collectLeaves,
   collectStateUsages,
   fieldLabel,
   fieldsText,
   scriptLine,
+  scriptRequestOf,
   stateUsagePlain
 });
 //# sourceMappingURL=state-usages.js.map
