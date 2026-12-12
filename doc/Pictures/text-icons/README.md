@@ -7,7 +7,9 @@ Namen eines Icons und schließe mit `}` – zum Beispiel `${icon:water} Pool`. S
 dieser Stelle das Icon, und du schreibst einfach weiter. Die Namen findest du im Tab **Symbolübersicht**. Ein Name,
 den es nicht gibt, bleibt als Text stehen.
 
-![Überschrift mit Wassertropfen-Icon, daneben die Auswahl Schrift auf „Icons“](admin-ueberschrift-icon-schrift.png)
+| 1. Eintippen – kurz vor der schließenden Klammer | 2. Nach `}` und „ Wasser“ – das Icon steht im Feld |
+|---|---|
+| ![Feld Überschrift mit dem getippten Text „${icon:water“, die Klammer fehlt noch; daneben Schrift „Icons“](admin-ueberschrift-icon-eingabe.png) | ![Feld Überschrift mit Wassertropfen-Icon und „Wasser“, daneben Schrift „Icons“](admin-ueberschrift-icon-umgewandelt.png) |
 
 Das klappt genauso
 
@@ -105,7 +107,8 @@ Auch in Meldungen, die ein Skript schickt, kannst du `${icon:name}` schreiben:
 
 | Bild | Szenario | Was Tim prüfen soll |
 |---|---|---|
-| `admin-ueberschrift-icon-schrift.png` | Menü-Seite `tx_grid_icons`, Überschrift mit Wassertropfen, Schrift „Icons“ | Icon im Feld sichtbar (kein Kästchen), Auswahl kompakt rechts neben dem Feld, Hilfe-? neben „Schrift“ |
+| `admin-ueberschrift-icon-eingabe.png` | Seite `an_icons`, `${icon:water` getippt, Klammer noch offen | Text steht noch unverändert im Feld, Cursor am Ende |
+| `admin-ueberschrift-icon-umgewandelt.png` | Seite `an_icons`, nach `} Wasser`, Schrift „Icons“ | Icon im Feld sichtbar (kein Kästchen), Auswahl kompakt rechts neben dem Feld, Hilfe-? neben „Schrift“ |
 | `admin-schrift-auswahl.png` | Auswahl Schrift aufgeklappt | Drei Einträge Standard / Icons / Alle Zeichen, deutsche Texte |
 | `admin-thermo2.png` | cardThermo2 mit zwei Heizkreisen, Namen mit Icons, Schrift „Icons“ | Icons in den Reitern (seit diesem Stand, vorher Kästchen), Auswahl in der Reiterzeile, Vorschau-Überschrift mit Icon |
 | `admin-thermo2-heizkreis-name.png` | Heizkreis-Dialog, Feld Überschrift | Icon vor „Bad“ im Eingabefeld |
