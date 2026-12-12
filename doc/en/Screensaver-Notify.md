@@ -112,7 +112,7 @@ The panel shows **one** notification at a time. If several are active at once, t
 
 | Field | Effect |
 |---|---|
-| **Dismiss** | A tap on the screensaver hides the notification – until its state switches off and on again. |
+| **Dismiss** | A tap on the screensaver hides the notification – until its state switches off and on again. A tap or long press on an indicator (or the info icon) dismisses it as well; its action still runs. |
 | **Group ID** | Only with the tick box set. Notifications with the same group ID are dismissed together, and that **on all panels**. |
 
 **Feedback for scripts:** When a notification with a group ID is dismissed, the adapter writes the **group ID** (not the single entry) to `nspanel-lovelace-ui.0.panels.<panel>.screensaverNotify.id` (the panel that was tapped) and to `nspanel-lovelace-ui.0.screensaverNotify.id`. Every dismiss writes the state again, also with the same group ID – so trigger the script on update, not on value change. Without a group ID there is no feedback.

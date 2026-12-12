@@ -1494,6 +1494,29 @@ export class Screensaver extends Page {
     }
 
     /**
+     * A press of the screensaver that is no touch of the background (`buttonPress2`/`buttonPress3` of an indicator,
+     * the info icon): the HMI clears a shown notification with every touch, so the press takes it away like the tap of
+     * `bExit` does (onScreensaverTouch of the panel): the touch is noted ({@link onTouch}),
+     * `cmd.screenSaver.activateNotification` is set to false and the notification is dismissed
+     * ({@link deactivateNotify}). Without a notification nothing happens. A press that only woke the dark display
+     * ({@link onIndicatorWakeTap}) does not come here; the action of the press runs after this as before.
+     *
+     * @param opt opt of the event, the taps counted by the HMI
+     */
+    private async onNotifyPress(opt: string): Promise<void> {
+        if (!this.activeNotification) {
+            return;
+        }
+        this.onTouch(Screensaver.tapCount(opt));
+        await this.library.writedp(
+            `panels.${this.basePanel.name}.cmd.screenSaver.activateNotification`,
+            false,
+            Definition.genericStateObjects.panel.panels.cmd.screenSaver.activateNotification,
+        );
+        await this.deactivateNotify();
+    }
+
+    /**
      * @returns true when the active standby brightness (day or night) is 0: the display is dark in standby
      */
     private standbyDark(): boolean {
@@ -2169,7 +2192,7 @@ export class Screensaver extends Page {
             return;
         }
         // the HMI clears a shown notification with every touch, as with a key of an indicator
-        this.onTouch(Screensaver.tapCount(event.opt));
+        await this.onNotifyPress(event.opt);
         const icon = this.shownInfoIcon;
         if (!icon) {
             this.log.debug('Tap on the info icon of the screensaver, but no icon is shown');
@@ -2467,7 +2490,7 @@ export class Screensaver extends Page {
             this.blockButtons = this.adapter.setTimeout(() => {
                 this.blockButtons = undefined;
             }, 500);
-            this.onTouch();
+            await this.onNotifyPress(event.opt);
             // the result of this press goes out at once, also with a burst or a trigger just before it
             this.lastUpdateTs = 0;
             await this.releaseTriggerThrottle();
@@ -2550,7 +2573,7 @@ export class Screensaver extends Page {
         if (!this.isIndicatorKey(item)) {
             return false;
         }
-        this.onTouch(Screensaver.tapCount(event.opt));
+        await this.onNotifyPress(event.opt);
         // the result of this press goes out at once, also with a burst or a trigger just before it
         this.lastUpdateTs = 0;
         await this.releaseTriggerThrottle();
@@ -2590,9 +2613,10 @@ export class Screensaver extends Page {
      * {@link onPopupRequest}). Back (`bExit`, also after the timeout) shows the screensaver again with a new pageType.
      *
      * @param popupItem the page item of the popup
+     * @param opt opt of the event, the taps counted by the HMI
      * @returns false when the item has no popup (then a long press acts like a tap)
      */
-    private async openIndicatorPopup(popupItem: PageItem): Promise<boolean> {
+    private async openIndicatorPopup(popupItem: PageItem, opt: string): Promise<boolean> {
         const fields = (await popupItem.getPageItemPayload(true)).split('~');
         const popup = Screensaver.popupOfItemType[fields[0]];
         if (!popup) {
@@ -2601,6 +2625,8 @@ export class Screensaver extends Page {
             );
             return false;
         }
+        // before the pageType of the popup, which ends the notification on the HMI
+        await this.onNotifyPress(opt);
         this.indicatorPopup = popupItem;
         // like a popup of a card page: the screensaver sleeps below it, the next pageType must reach the panel
         this.sleep = true;
@@ -2719,17 +2745,18 @@ export class Screensaver extends Page {
         }
         await this.writeIndicatorButton(item, 'indicatorLong');
         if (item.config?.longPressTrigger === true) {
-            // "only trigger the state": nothing else, also no tap
+            // "only trigger the state": nothing else, also no tap - the press takes the notification away
+            await this.onNotifyPress(event.opt);
             return true;
         }
         const popupItem = this.longPressPopupItem(item);
         if (popupItem) {
-            return this.openIndicatorPopup(popupItem);
+            return this.openIndicatorPopup(popupItem, event.opt);
         }
         if (!this.hasIndicatorLongPress(item)) {
             return false;
         }
-        this.onTouch(Screensaver.tapCount(event.opt));
+        await this.onNotifyPress(event.opt);
         // the result of this press goes out at once, also with a burst or a trigger just before it
         this.lastUpdateTs = 0;
         await this.releaseTriggerThrottle();
