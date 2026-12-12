@@ -80,6 +80,8 @@ als Überschrift.
 
 Auch in Meldungen, die ein Skript schickt, kannst du `${icon:name}` schreiben:
 
+**`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `headline: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` headline: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
+
 - **Popup-Meldung** (`sendTo` mit `setPopupNotification` oder die Datenpunkte unter `cmd.pagePopup`): in Überschrift,
   Text und Knopfbeschriftungen. Für ein Icon in der Überschrift `headlineFont: 1` mitgeben (TFT ab 6.4.0), für ein
   Icon im Text eine Textgröße, die Icons kann (z. B. `textSize: 3`). Wo die Schrift keine Icons hat, lässt der

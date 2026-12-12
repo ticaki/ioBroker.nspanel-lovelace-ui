@@ -339,6 +339,8 @@ der HMI und gelten wie jeder ungültige Wert als `3`. Die Zeilen gelten für das
 
 In **Überschrift**, **Text** und den **Knopftexten** (`buttonLeft`, `buttonMid`, `buttonRight`) darf `${icon:name}` stehen – auf beiden Wegen (Datenpunkte und `sendTo`). Der Adapter ersetzt den Ausdruck **einmal beim Setzen** der Meldung durch das Icon, z. B. `headline: 'Haustür ${icon:doorbell}'`. Die Namen stehen in der [Symbolübersicht](symbolOverview). Ein unbekannter Name bleibt als Text stehen. Das Feld `icon` nimmt wie bisher nur den Namen (ohne `${…}`).
 
+**`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `headline: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` headline: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
+
 Ob ein Icon erscheint, hängt an der **Schrift des Feldes** – nur die Schriften `1`, `3` und `4` zeichnen Icons:
 
 | Feld | Schrift |

@@ -240,6 +240,8 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'washer', priority: 0
 | `type` | Only with `id`. `acknowledge`: a tap removes the message from the queue and takes the tap like a dismissible message of the list. `information` (default): a tap acts as with a message that cannot be dismissed. |
 | `global` | Only with `id` and `acknowledge`: dismissing on one panel removes the message on all panels. Default: yes when the message went to several panels. |
 
+**`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `headline: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` headline: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
+
 Fields of the popup only (buttons, `largeIcon`, `iconColor`, `iconBlinkColor`, `textSize`, `alwaysOn`) are skipped without an error.
 
 **With `id` – the queue:**

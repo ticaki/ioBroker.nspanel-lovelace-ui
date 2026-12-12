@@ -240,6 +240,8 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'waschmaschine', prio
 | `type` | Nur mit `id`. `acknowledge`: Antippen entfernt die Meldung aus der Warteschlange und nimmt den Tipp wie eine quittierbare Meldung der Liste. `information` (Standard): Antippen wirkt wie bei einer Meldung ohne Quittieren. |
 | `global` | Nur mit `id` und `acknowledge`: Quittieren auf einem Panel entfernt die Meldung auf allen Panels. Standard: ja, wenn die Meldung an mehrere Panels ging. |
 
+**`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `headline: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` headline: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
+
 Felder nur für das Popup (Tasten, `largeIcon`, `iconColor`, `iconBlinkColor`, `textSize`, `alwaysOn`) werden ohne Fehler übergangen.
 
 **Mit `id` – die Warteschlange:**

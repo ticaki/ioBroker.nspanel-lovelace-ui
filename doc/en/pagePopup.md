@@ -337,6 +337,8 @@ HMI and, like any invalid value, count as `3`. The lines apply to the classic po
 
 **Headline**, **text** and the **button texts** (`buttonLeft`, `buttonMid`, `buttonRight`) may contain `${icon:name}` – on both ways (states and `sendTo`). The adapter replaces the expression **once, when the notification is set**, by the icon, e.g. `headline: 'Front door ${icon:doorbell}'`. The names are listed in the [icon overview](symbolOverview). An unknown name stays as text. The field `icon` takes only the name as before (without `${…}`).
 
+**`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `headline: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` headline: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
+
 Whether an icon shows depends on the **font of the field** – only the fonts `1`, `3` and `4` draw icons:
 
 | Field | Font |
