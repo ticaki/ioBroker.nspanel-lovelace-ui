@@ -173,7 +173,7 @@ For every alarm page the adapter creates states under `panels.<panel>.alarm.<pag
 
 | State | Type | Meaning |
 |---|---|---|
-| `.status` | number, writable | The state, with the plain text list `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Writable from outside** — this is how an external system reports its state to the panel, and how you get out of a stuck state. Values above 5 set `disarmed`. |
+| `.status` | number, writable | The state, with the plain text list `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Writable from outside** — this is how an external system reports its state to the panel, and how you get out of a stuck state. Invalid values (not a whole number from 0 to 5) count as `disarmed` and log a warning; the state itself is left unchanged. |
 | `.mode` | text, read-only | The last button event (`A1`…`A4` when arming, `D1`…`D4` when disarming). **This is the connector for your own alarm system:** a script listens here and switches the system accordingly. Present in the operating mode *Alarm* only. |
 | `.approve` | boolean, writable | The confirmation for [Approved](#6-approved-confirmation-from-outside); set to `false` on start-up. |
 

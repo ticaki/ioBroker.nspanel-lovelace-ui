@@ -477,6 +477,92 @@ describe('lib/pages/pageAlarm - status 5 triggered, disarmable', () => {
 });
 
 /**
+ * Invalid numbers in the status state (not a whole number 0..5) became undefined when read and
+ * silently disarmed on a change. Now both give 'disarmed' with one warning per new invalid value,
+ * and the state itself is not overwritten.
+ */
+describe('lib/pages/pageAlarm - invalid status values', () => {
+    const ID = `${NS}.${PATH}.status`;
+
+    function createReadPage(): ReturnType<typeof createLockPage> & {
+        setVal: (v: number) => void;
+        writes: { dp: string; val: unknown }[];
+    } {
+        const p = createLockPage('alarm', 'armed');
+        let val = 0;
+        const writes: { dp: string; val: unknown }[] = [];
+        p.page.useStates = true;
+        p.page.library = {
+            getTranslation: (key: string): string => key,
+            readdb: (dp: string): { val: number } | undefined => (dp === `${PATH}.status` ? { val } : undefined),
+            writedp: async (dp: string, v: unknown): Promise<void> => {
+                writes.push({ dp, val: v });
+                return Promise.resolve();
+            },
+        };
+        p.page.items.data = { statusState: { options: { dp: ID } } };
+        p.page.delayUpdate = (): void => undefined;
+        return {
+            ...p,
+            setVal: (v: number): void => {
+                val = v;
+            },
+            writes,
+        };
+    }
+
+    for (const bad of [7, -1, 2.5]) {
+        it(`reading ${bad} gives disarmed with exactly one warning`, async () => {
+            const { page, warns, setVal, writes } = createReadPage();
+            setVal(bad);
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(warns).to.deep.equal([`alarm page alarm1: invalid status ${bad} in ${ID}, using 0 (disarmed)`]);
+            expect(writes).to.deep.equal([]);
+        });
+
+        it(`a change to ${bad} gives disarmed with exactly one warning and keeps the state`, async () => {
+            const { page, warns, setVal, writes } = createReadPage();
+            setVal(bad);
+            await page.onStateChange(ID, { old: {}, new: { val: bad, ack: false } });
+            expect(page.status).to.equal('disarmed');
+            // the following reads of the unchanged value do not warn again
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(warns).to.deep.equal([`alarm page alarm1: invalid status ${bad} in ${ID}, using 0 (disarmed)`]);
+            expect(writes).to.deep.equal([]);
+        });
+    }
+
+    it('warns again for a new invalid value, NaN only once', async () => {
+        const { page, warns, setVal } = createReadPage();
+        setVal(7);
+        await page.getStatus();
+        setVal(NaN);
+        await page.getStatus();
+        await page.getStatus();
+        setVal(1);
+        expect(await page.getStatus()).to.equal('armed');
+        setVal(7);
+        await page.getStatus();
+        expect(warns).to.have.length(3);
+    });
+
+    it('valid values 0-5 give their status without a warning', async () => {
+        const expected = ['disarmed', 'armed', 'arming', 'pending', 'triggered', 'triggeredDisarmable'];
+        const { page, warns, setVal, writes } = createReadPage();
+        for (let v = 0; v <= 5; v++) {
+            setVal(v);
+            expect(await page.getStatus()).to.equal(expected[v]);
+            await page.onStateChange(ID, { old: {}, new: { val: v, ack: false } });
+            expect(page.status).to.equal(expected[v]);
+        }
+        expect(warns).to.deep.equal([]);
+        expect(writes.map(w => w.val)).to.deep.equal([0, 1, 2, 3, 4, 5]);
+    });
+});
+
+/**
  * A page with shared status (isGlobal) on several panels shares one PIN lockout: one counter,
  * one wait time, one timer, no matter which panel the attempt comes from.
  */

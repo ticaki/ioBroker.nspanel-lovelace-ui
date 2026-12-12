@@ -173,7 +173,7 @@ Für jede Alarm-Seite legt der Adapter Datenpunkte unter `panels.<panel>.alarm.<
 
 | Datenpunkt | Typ | Bedeutung |
 |---|---|---|
-| `.status` | Zahl, schreibbar | Der Zustand, mit Klartextliste `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Von außen beschreibbar** — so meldet eine fremde Anlage ihren Zustand ans Panel, und so kommt man aus einem hängenden Zustand heraus. Werte über 5 setzen `disarmed`. |
+| `.status` | Zahl, schreibbar | Der Zustand, mit Klartextliste `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Von außen beschreibbar** — so meldet eine fremde Anlage ihren Zustand ans Panel, und so kommt man aus einem hängenden Zustand heraus. Ungültige Werte (keine ganze Zahl von 0 bis 5) gelten als `disarmed` und erzeugen eine Warnung im Log; der Datenpunkt selbst bleibt unverändert. |
 | `.mode` | Text, nur lesbar | Das letzte gedrückte Ereignis (`A1`…`A4` beim Aktivieren, `D1`…`D4` beim Deaktivieren). **Das ist der Anschluss für die eigene Alarmanlage:** ein Skript hört darauf und schaltet die Anlage entsprechend. Nur in der Betriebsart *Alarm* vorhanden. |
 | `.approve` | Boolesch, schreibbar | Die Bestätigung für [Genehmigt](#6-genehmigt-bestätigung-von-außen); beim Start auf `false` gesetzt. |
 

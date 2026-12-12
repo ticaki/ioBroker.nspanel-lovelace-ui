@@ -104,6 +104,9 @@ class PinLock {
 }
 const triggeredIconColor = String(import_Color.Color.rgb_dec565({ r: 223, g: 76, b: 30 }));
 const alarmStates = ["disarmed", "armed", "arming", "pending", "triggered", "triggeredDisarmable"];
+function alarmStatusOf(val) {
+  return Number.isInteger(val) && val >= 0 && val < alarmStates.length ? alarmStates[val] : void 0;
+}
 class PageAlarm extends import_Page.Page {
   status = "armed";
   useStates = true;
@@ -114,6 +117,8 @@ class PageAlarm extends import_Page.Page {
   statusState = "";
   isGlobal = false;
   updatePanelTimeout = null;
+  /** last invalid status value that was already logged, so it is warned only once */
+  lastInvalidStatus = void 0;
   async setMode(m) {
     if (this.useStates) {
       await this.library.writedp(
@@ -137,21 +142,45 @@ class PageAlarm extends import_Page.Page {
       const state = this.library.readdb(`${this.pathToStates}.status`);
       if (state) {
         if (typeof state.val === "number") {
-          this.status = alarmStates[state.val];
+          this.status = this.statusFromValue(
+            state.val,
+            `${this.adapter.namespace}.${this.pathToStates}.status`
+          );
         }
       }
     }
     return this.status;
   }
   /**
+   * Map a number of the status state to the alarm status. Invalid values (not a whole number 0..5)
+   * become 'disarmed' with a warning - once per new invalid value. The state itself is not changed.
+   *
+   * @param val - number from the status state
+   * @param id - id of the status state, for the warning
+   * @returns the alarm status
+   */
+  statusFromValue(val, id) {
+    const status = alarmStatusOf(val);
+    if (status !== void 0) {
+      this.lastInvalidStatus = void 0;
+      return status;
+    }
+    if (!Object.is(this.lastInvalidStatus, val)) {
+      this.lastInvalidStatus = val;
+      this.log.warn(`alarm page ${this.name}: invalid status ${val} in ${id}, using 0 (disarmed)`);
+    }
+    return "disarmed";
+  }
+  /**
    * Set the current alarm status and persist it when using states.
    *
    * @param value - new alarm status to set
+   * @param persist - false: do not write the status state (e.g. it holds an invalid value that is only read as disarmed)
    * @returns Promise that resolves when the status has been persisted
    */
-  async setStatus(value) {
+  async setStatus(value, persist = true) {
     this.status = value;
-    if (this.useStates) {
+    if (this.useStates && persist) {
       await this.library.writedp(
         `${this.pathToStates}.status`,
         alarmStates.indexOf(this.status),
@@ -459,7 +488,8 @@ class PageAlarm extends import_Page.Page {
           this.adapter.clearTimeout(this.updatePanelTimeout);
           this.updatePanelTimeout = null;
         }
-        await this.setStatus(_state.new.val in alarmStates ? alarmStates[_state.new.val] : "disarmed");
+        const valid = alarmStatusOf(_state.new.val) !== void 0;
+        await this.setStatus(this.statusFromValue(_state.new.val, id), valid);
         if (this.unload || this.adapter.unload) {
           return;
         }
