@@ -1,11 +1,10 @@
 /**
  * Input handling of panel texts (PanelTextField, EntitySelector with `panelText`): `${icon:<name>}` replaced while
- * typing or pasting, cursor kept behind the inserted icon, icon font as fallback of the input font.
+ * typing or pasting, cursor kept behind the inserted icon. Without MUI/React, so it can be tested by the root check
+ * (the sx of the input is in panelTextSx.ts).
  */
-import type { SxProps, Theme } from '@mui/material';
 import { replaceIconExpressions } from '../../src/lib/const/icon-text';
 import { iconGlyph } from './iconGlyphs';
-import { withIconFont } from './iconFontFamily';
 
 /**
  * Lookup of the icon character, the name is already trimmed and in lower case.
@@ -15,15 +14,6 @@ import { withIconFont } from './iconFontFamily';
 function lookupIcon(name: string): string | undefined {
     return iconGlyph(name);
 }
-
-/**
- * sx of the input element: the icon font as fallback of the text font
- *
- * @param theme MUI theme
- */
-export const PANEL_TEXT_SX: SxProps<Theme> = (theme: Theme) => ({
-    '& .MuiInputBase-input': { fontFamily: withIconFont(theme.typography.fontFamily) },
-});
 
 /**
  * Replaces the icon expressions of a typed or pasted value and moves the cursor along.

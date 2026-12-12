@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, Typography, TextField, Button } from '@mui/material';
 import { SelectID, type ThemeType } from '@iobroker/gui-components';
-import { convertPanelText, IconCursorKeeper, PANEL_TEXT_SX } from '../panelTextInput';
+import { convertPanelText, IconCursorKeeper } from '../panelTextInput';
+import { PANEL_TEXT_SX } from '../panelTextSx';
 
 interface EntitySelectorProps {
     label: string;

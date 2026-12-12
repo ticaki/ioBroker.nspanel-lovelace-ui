@@ -5,7 +5,8 @@
  */
 import React from 'react';
 import { TextField, type TextFieldProps } from '@mui/material';
-import { convertPanelText, IconCursorKeeper, PANEL_TEXT_SX } from '../panelTextInput';
+import { convertPanelText, IconCursorKeeper } from '../panelTextInput';
+import { PANEL_TEXT_SX } from '../panelTextSx';
 
 export type PanelTextFieldProps = Omit<TextFieldProps, 'value' | 'onChange' | 'inputRef'> & {
     /** the stored text */
