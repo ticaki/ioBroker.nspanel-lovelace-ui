@@ -2578,7 +2578,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * @param key item
      */
     private renderWeatherSlot(key: ScreensaverWeatherItemKey): React.JSX.Element {
-        const src = iconSrc(WEATHER_ICONS[key.startsWith('forecastDay') ? 'forecastDay' : key]);
+        const src = iconSrc(WEATHER_ICONS[key.startsWith('forecast') ? 'forecastDay' : key]);
         return (
             <Tooltip
                 key={`weather-${key}`}

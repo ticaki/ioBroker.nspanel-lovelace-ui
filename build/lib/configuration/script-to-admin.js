@@ -1531,7 +1531,7 @@ function convertNotify(element, where, dropped) {
 }
 function weatherItemsOf(value) {
   if (value === true) {
-    return Object.fromEntries(import_adminShareConfig.screensaverWeatherItemKeys.map((k) => [k, true]));
+    return Object.fromEntries(import_adminShareConfig.screensaverWeatherItemKeys.filter(import_adminShareConfig.screensaverWeatherItemInAll).map((k) => [k, true]));
   }
   if (!isDict(value)) {
     return void 0;

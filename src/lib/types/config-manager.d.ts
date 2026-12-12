@@ -1103,6 +1103,7 @@ declare namespace ScriptConfig {
 
     export type WeatherAddDefaultItemsJson = {
         sunriseSet?: boolean; // Sunrise/Sunset
+        forecastToday?: boolean; // Forecast today (pirate-weather, brightsky) - not part of `true`, only when set
         forecastDay1?: boolean; // Forecast Day 1
         forecastDay2?: boolean; // Forecast Day 2
         forecastDay3?: boolean; // Forecast Day 3

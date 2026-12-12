@@ -186,9 +186,11 @@ __export(adminShareConfig_exports, {
   screensaverTargetPage: () => screensaverTargetPage,
   screensaverWeatherAdapterOf: () => screensaverWeatherAdapterOf,
   screensaverWeatherAdapters: () => screensaverWeatherAdapters,
+  screensaverWeatherItemInAll: () => screensaverWeatherItemInAll,
   screensaverWeatherItemKeys: () => screensaverWeatherItemKeys,
   screensaverWeatherItemsOfAdapter: () => screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn: () => screensaverWeatherItemsOn,
+  screensaverWeatherOptInKeys: () => screensaverWeatherOptInKeys,
   scrollAutoTimingDefault: () => scrollAutoTimingDefault,
   scrollCards: () => scrollCards,
   scrollHalfCards: () => scrollHalfCards,
@@ -767,6 +769,7 @@ function isClockTimerComplete(timer) {
 const screensaverWeatherAdapters = ["accuweather", "openweathermap", "pirate-weather", "brightsky"];
 const screensaverWeatherItemKeys = [
   "sunriseSet",
+  "forecastToday",
   "forecastDay1",
   "forecastDay2",
   "forecastDay3",
@@ -779,13 +782,17 @@ const screensaverWeatherItemKeys = [
   "uvIndex",
   "solar"
 ];
+const screensaverWeatherOptInKeys = ["forecastToday"];
+function screensaverWeatherItemInAll(key) {
+  return !screensaverWeatherOptInKeys.includes(key);
+}
 const weatherDays = ["forecastDay1", "forecastDay2", "forecastDay3", "forecastDay4", "forecastDay5"];
 const weatherWind = ["windSpeed", "windGust", "windDirection"];
 const screensaverWeatherItemsOfAdapter = {
   accuweather: ["sunriseSet", ...weatherDays, ...weatherWind, "uvIndex"],
   openweathermap: ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind],
-  "pirate-weather": ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind, "uvIndex"],
-  brightsky: ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind, "solar"]
+  "pirate-weather": ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "uvIndex"],
+  brightsky: ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "solar"]
 };
 function screensaverWeatherAdapterOf(entity) {
   const prefix = (entity != null ? entity : "").split(".")[0];
@@ -2595,9 +2602,11 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverTargetPage,
   screensaverWeatherAdapterOf,
   screensaverWeatherAdapters,
+  screensaverWeatherItemInAll,
   screensaverWeatherItemKeys,
   screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn,
+  screensaverWeatherOptInKeys,
   scrollAutoTimingDefault,
   scrollCards,
   scrollHalfCards,

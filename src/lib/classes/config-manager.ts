@@ -29,6 +29,7 @@ import {
     isScriptNavigatedChart,
     isScriptNavigatedPower,
     screensaverChannelIdOf,
+    screensaverWeatherItemInAll,
 } from '../types/adminShareConfig';
 import { getStringOrArray } from '../tools/readme';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
@@ -4802,8 +4803,9 @@ export class ConfigManager extends BaseClass {
             const toAdd: typeof pageItems = [];
             const add = config.weatherAddDefaultItems;
             const addAll = add === true;
+            // `true` adds every item except the opt-in ones (forecastToday)
             const want = (k: keyof ScriptConfig.WeatherAddDefaultItemsJson): boolean =>
-                addAll ||
+                (addAll && screensaverWeatherItemInAll(k)) ||
                 (add != null &&
                     typeof add === 'object' &&
                     (add as Record<string, boolean | undefined>)[k] !== undefined &&
@@ -4991,6 +4993,13 @@ export class ConfigManager extends BaseClass {
                             modeScr: 'bottom',
                         });
                     }
+                    if (want('forecastToday')) {
+                        toAdd.push({
+                            template: 'text.pirate-weather.bot2values',
+                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
+                            modeScr: 'bottom',
+                        });
+                    }
                     if (want('forecastDay1')) {
                         toAdd.push({
                             template: 'text.pirate-weather.bot2values',
@@ -5077,6 +5086,13 @@ export class ConfigManager extends BaseClass {
                         toAdd.push({
                             template: 'text.brightsky.sunriseset',
                             dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
+                            modeScr: 'bottom',
+                        });
+                    }
+                    if (want('forecastToday')) {
+                        toAdd.push({
+                            template: 'text.brightsky.bot2values',
+                            dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
                             modeScr: 'bottom',
                         });
                     }

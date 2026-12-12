@@ -26,6 +26,7 @@ import {
     screensaverSlotLimits,
     screensaverWeatherAdapterOf,
     screensaverWeatherAdapters,
+    screensaverWeatherItemInAll,
     screensaverWeatherItemKeys,
     screensaverWeatherItemsOfAdapter,
     screensaverWeatherItemsOn,
@@ -403,6 +404,21 @@ describe('lib/types - screensaver weather (admin tab)', () => {
         expect(screensaverWeatherItemsOn({ sunriseSet: true }, '')).to.deep.equal([]);
         expect(screensaverWeatherItemsOn({ sunriseSet: true }, 'daswetter.0')).to.deep.equal([]);
         expect(screensaverWeatherItemsOn(undefined, 'brightsky.0')).to.deep.equal([]);
+    });
+
+    it('offers forecastToday only where forecastDay1 is tomorrow, before forecastDay1, and not as part of all', () => {
+        expect(screensaverWeatherItemKeys.indexOf('forecastToday')).to.equal(
+            screensaverWeatherItemKeys.indexOf('forecastDay1') - 1,
+        );
+        expect(screensaverWeatherItemsOfAdapter.accuweather).to.not.include('forecastToday');
+        expect(screensaverWeatherItemsOfAdapter.openweathermap).to.not.include('forecastToday');
+        expect(
+            screensaverWeatherItemsOn({ forecastDay1: true, forecastToday: true, sunriseSet: true }, 'brightsky.0'),
+        ).to.deep.equal(['sunriseSet', 'forecastToday', 'forecastDay1']);
+        expect(screensaverWeatherItemsOn({ forecastToday: true }, 'pirate-weather.0')).to.deep.equal(['forecastToday']);
+        expect(screensaverWeatherItemsOn({ forecastToday: true }, 'accuweather.0')).to.deep.equal([]);
+        expect(screensaverWeatherItemInAll('forecastToday')).to.equal(false);
+        expect(screensaverWeatherItemInAll('forecastDay1')).to.equal(true);
     });
 
     it('prints numbers like the panel: no grouping, fixed decimals when given', () => {

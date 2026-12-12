@@ -159,6 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) screensaver: new weather item "Forecast today" for the bottom area (icon, low and high of today) - for screensaver5 without a favorite place; only pirate-weather and brightsky (with accuweather and openweathermap forecast day 1 already is today), off by default and not part of `weatherAddDefaultItems: true` (script: `weatherAddDefaultItems: { forecastToday: true }`)
 - (ticaki) cardMedia alexa2: optional toolbar item "Move music along" (off by default) - a tap switches on the panel whether the speaker list moves the playing music to the new Echo; starts with the option "Move the music when switching the speaker", the switched value is kept in memory until the adapter restarts (script: `media.activateDefaultItems.moveMusic`)
 - (tt-tom17) cardTrash: an item without a date hides itself instead of writing an error to the log on every run - the source can hold fewer dates than the page has items (a waste calendar running out of dates)
 - (tt-tom17) cardPower: the unit of the two house values is a free text (e.g. kWh, %) - before only W, kW and MW could be chosen

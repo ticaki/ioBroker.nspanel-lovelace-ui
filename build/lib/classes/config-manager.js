@@ -3974,7 +3974,7 @@ class ConfigManager extends import_library.BaseClass {
       const toAdd = [];
       const add = config.weatherAddDefaultItems;
       const addAll = add === true;
-      const want = (k) => addAll || add != null && typeof add === "object" && add[k] !== void 0 && add[k] === true;
+      const want = (k) => addAll && (0, import_adminShareConfig.screensaverWeatherItemInAll)(k) || add != null && typeof add === "object" && add[k] !== void 0 && add[k] === true;
       if (config.weatherEntity.startsWith("accuweather.") && config.weatherEntity.endsWith(".")) {
         const instance = config.weatherEntity.split(".")[1];
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
@@ -4154,6 +4154,13 @@ class ConfigManager extends import_library.BaseClass {
               modeScr: "bottom"
             });
           }
+          if (want("forecastToday")) {
+            toAdd.push({
+              template: "text.pirate-weather.bot2values",
+              dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
+              modeScr: "bottom"
+            });
+          }
           if (want("forecastDay1")) {
             toAdd.push({
               template: "text.pirate-weather.bot2values",
@@ -4239,6 +4246,13 @@ class ConfigManager extends import_library.BaseClass {
             toAdd.push({
               template: "text.brightsky.sunriseset",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
+              modeScr: "bottom"
+            });
+          }
+          if (want("forecastToday")) {
+            toAdd.push({
+              template: "text.brightsky.bot2values",
+              dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
               modeScr: "bottom"
             });
           }

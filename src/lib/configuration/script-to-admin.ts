@@ -32,6 +32,7 @@ import {
     isAlexaTimerConfig,
     normalizeScrollFields,
     screensaverWeatherItemKeys,
+    screensaverWeatherItemInAll,
     thermo2SortOrders,
     type AdminButtonFunction,
     type AdminPageItemConfig,
@@ -2165,14 +2166,14 @@ function convertNotify(element: unknown, where: string, dropped: string[]): Omit
 }
 
 /**
- * The weather items of the script as the admin stores them: `true` means every item (the config manager
- * only adds the ones the weather adapter offers, on both paths).
+ * The weather items of the script as the admin stores them: `true` means every item except the opt-in ones
+ * (forecastToday) - the config manager only adds the ones the weather adapter offers, on both paths.
  *
  * @param value `weatherAddDefaultItems` of the script.
  */
 function weatherItemsOf(value: unknown): ScreensaverWeatherItems | undefined {
     if (value === true) {
-        return Object.fromEntries(screensaverWeatherItemKeys.map(k => [k, true]));
+        return Object.fromEntries(screensaverWeatherItemKeys.filter(screensaverWeatherItemInAll).map(k => [k, true]));
     }
     if (!isDict(value)) {
         return undefined;

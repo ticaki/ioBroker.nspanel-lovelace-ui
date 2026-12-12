@@ -1692,6 +1692,7 @@ export type ScreensaverWeatherAdapter = (typeof screensaverWeatherAdapters)[numb
  */
 export const screensaverWeatherItemKeys = [
     'sunriseSet',
+    'forecastToday',
     'forecastDay1',
     'forecastDay2',
     'forecastDay3',
@@ -1707,16 +1708,33 @@ export const screensaverWeatherItemKeys = [
 export type ScreensaverWeatherItemKey = (typeof screensaverWeatherItemKeys)[number];
 export type ScreensaverWeatherItems = Partial<Record<ScreensaverWeatherItemKey, boolean>>;
 
+/** items `weatherAddDefaultItems: true` (all) does not add - they only come when set on their own */
+export const screensaverWeatherOptInKeys: readonly ScreensaverWeatherItemKey[] = ['forecastToday'];
+
+/**
+ * Whether `weatherAddDefaultItems: true` (all) adds an item.
+ *
+ * @param key weather item
+ * @returns false for the opt-in items
+ */
+export function screensaverWeatherItemInAll(key: ScreensaverWeatherItemKey): boolean {
+    return !screensaverWeatherOptInKeys.includes(key);
+}
+
 const weatherDays = ['forecastDay1', 'forecastDay2', 'forecastDay3', 'forecastDay4', 'forecastDay5'] as const;
 const weatherWind = ['windSpeed', 'windGust', 'windDirection'] as const;
 
-/** items each adapter offers - keys of other adapters are ignored by getScreensaverConfig (screensaver-entry.test.ts guards the table) */
+/**
+ * items each adapter offers - keys of other adapters are ignored by getScreensaverConfig (screensaver-entry.test.ts
+ * guards the table). forecastToday only where forecastDay1 is tomorrow: for accuweather (Summary `_d1` = Daily.Day1)
+ * and openweathermap (forecast.day0) forecastDay1 already is today.
+ */
 export const screensaverWeatherItemsOfAdapter: Record<ScreensaverWeatherAdapter, readonly ScreensaverWeatherItemKey[]> =
     {
         accuweather: ['sunriseSet', ...weatherDays, ...weatherWind, 'uvIndex'],
         openweathermap: ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind],
-        'pirate-weather': ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind, 'uvIndex'],
-        brightsky: ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind, 'solar'],
+        'pirate-weather': ['sunriseSet', 'forecastToday', ...weatherDays, 'forecastDay6', ...weatherWind, 'uvIndex'],
+        brightsky: ['sunriseSet', 'forecastToday', ...weatherDays, 'forecastDay6', ...weatherWind, 'solar'],
     };
 
 /**

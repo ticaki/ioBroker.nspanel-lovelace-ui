@@ -3039,6 +3039,10 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         expect(result.screensaverEntry).to.not.have.property('weatherEntity');
         const all = plan({ ...templateConfig(), weatherAddDefaultItems: true });
         expect(Object.keys(all.screensaverEntry!.weatherAddDefaultItems!)).to.have.length(12);
+        // forecastToday is opt-in: `true` (all) leaves it out, set on its own it stays
+        expect(all.screensaverEntry!.weatherAddDefaultItems).to.not.have.property('forecastToday');
+        const today = plan({ ...templateConfig(), weatherAddDefaultItems: { forecastToday: true } });
+        expect(today.screensaverEntry!.weatherAddDefaultItems).to.deep.equal({ forecastToday: true });
     });
 
     it('ignores the removed option screensaverIndicatorButtons of an older script and does not write it back', () => {
