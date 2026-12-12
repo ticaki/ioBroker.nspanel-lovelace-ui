@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "nspanel-lovelace-ui",
-    "version": "2.9.1",
+    "version": "2.10.0",
     "news": {
       "2.10.0": {
         "en": "cardAlarm: new status 5 \"triggered, disarmable\"\nscreensaver: new weather item \"Forecast today\"\ncardMedia alexa2: toolbar item \"Move music along\"\ncardTrash: an item without a date hides itself instead of logging an error\ncardPower: value tiles (icon and value only), full color settings per tile, free units\nnew state info.standby: the screensaver reached its standby brightness (TFT 6.4.0)\npopupNotify: blinking icon with iconBlinkColor (TFT 6.4.0)\nadmin: \"Install TFT firmware\" button works again\nadmin: the page headline can be a state\n${icon:name} becomes a panel icon in headlines, popup notifications and fixed texts\nfont choice for page and popup headlines (TFT 6.4.0)\nscreensaver notification: line breaks work like in the popup\ntoo long headlines end with \"...\" instead of a missing character\nscreensaver tiles: text or value below the indicator icon (TFT 6.4.0)",
@@ -93,19 +93,6 @@
         "pl": "Minutnik Alexa (alexa2): wygaszacz może pokazywać minutnik urządzenia Echo zamiast zegara, elementy nowego rodzaju „Minutnik Alexa” pokazują, uruchamiają i zatrzymują go – wymaga opcji alexa2 „Automatycznie sprawdzaj aktywność związaną z interakcją urządzenia”\nBudzik Alexa: element może pokazywać następny aktywny lub określony budzik Echo z Wł./Wył. i zmienianą godziną\ncardPower: skala prędkości liczy z wartości bezwzględnej mocy, panel webowy porusza punkty przepływu jak NSPanel\nstrona mediów Alexa: wybór innego Echo w oknie głośników ponownie przełącza odtwarzacz\nokno elementu strony: kanał bez stanów, którego rola nie wymaga punktów danych (np. level.timer = wewnętrzny minutnik), nie jest już oznaczany jako błędny – „Zastosuj” zamiast „Szczegóły...”",
         "uk": "Таймер Alexa (alexa2): заставка може показувати таймер пристрою Echo замість годинника, елементи нового типу «Таймер Alexa» показують, запускають і зупиняють його – потрібна опція alexa2 «Автоматично надсилайте запит щодо взаємодії з пристроєм»\nБудильник Alexa: елемент може показувати наступний активний або певний будильник Echo з Увімк./Вимк. і змінним часом\ncardPower: шкала швидкості рахує за модулем потужності, веб-панель рухає точки потоку як NSPanel\nмедіасторінка Alexa: вибір іншого Echo у спливаючому вікні динаміків знову перемикає плеєр\nдіалог елемента сторінки: канал без станів, ролі якого не потрібні точки даних (напр. level.timer = внутрішній таймер), більше не позначається як помилковий – «Застосувати» замість «Докладніше...»",
         "zh-cn": "Alexa 计时器 (alexa2)：屏保可以显示 Echo 设备的计时器代替时钟，新类型“Alexa 计时器”的页面项目可显示、启动和停止它 – 需要 alexa2 选项“自动查询设备交互活动”\nAlexa 闹钟：页面项目可以显示 Echo 下一个启用的闹钟或指定闹钟，带开/关和可修改的时间\ncardPower：速度刻度按功率的绝对值计算，网页面板像 NSPanel 一样移动流动点\nAlexa 媒体页：在扬声器弹窗中选择另一个 Echo 会重新切换播放器\n页面项目对话框：角色不需要数据点的无状态通道（例如 level.timer = 内部计时器）不再被标记为错误 – 显示“应用”而不是“详细信息...”"
-      },
-      "2.5.1": {
-        "en": "relays and Tasmota restart: the panel's own states `cmd.power1`, `cmd.power2` and the new button `cmd.TasmotaRestart` can be used as data points, e.g. for a screensaver indicator",
-        "de": "Relais und Tasmota-Neustart: die eigenen States `cmd.power1`, `cmd.power2` und der neue Knopf `cmd.TasmotaRestart` des Panels können als Datenpunkt verwendet werden, z. B. für einen Screensaver-Indikator",
-        "ru": "Реле и перезапуск Tasmota: собственные состояния панели `cmd.power1`, `cmd.power2` и новая кнопка `cmd.TasmotaRestart` можно использовать как точки данных, например для индикатора заставки",
-        "pt": "Relés e reinício do Tasmota: os estados próprios do painel `cmd.power1`, `cmd.power2` e o novo botão `cmd.TasmotaRestart` podem ser usados como pontos de dados, por exemplo num indicador do protetor de ecrã",
-        "nl": "Relais en Tasmota-herstart: de eigen states `cmd.power1`, `cmd.power2` en de nieuwe knop `cmd.TasmotaRestart` van het paneel kunnen als datapunt worden gebruikt, bijv. voor een screensaver-indicator",
-        "fr": "Relais et redémarrage de Tasmota : les états propres du panneau `cmd.power1`, `cmd.power2` et le nouveau bouton `cmd.TasmotaRestart` peuvent servir de points de données, par ex. pour un indicateur de l'économiseur d'écran",
-        "it": "Relè e riavvio di Tasmota: gli stati propri del pannello `cmd.power1`, `cmd.power2` e il nuovo pulsante `cmd.TasmotaRestart` possono essere usati come punti dati, ad es. per un indicatore dello screensaver",
-        "es": "Relés y reinicio de Tasmota: los estados propios del panel `cmd.power1`, `cmd.power2` y el nuevo botón `cmd.TasmotaRestart` se pueden usar como puntos de datos, p. ej. para un indicador del salvapantallas",
-        "pl": "Przekaźniki i restart Tasmota: własne stany panelu `cmd.power1`, `cmd.power2` oraz nowy przycisk `cmd.TasmotaRestart` mogą być używane jako punkty danych, np. dla wskaźnika wygaszacza ekranu",
-        "uk": "Реле та перезапуск Tasmota: власні стани панелі `cmd.power1`, `cmd.power2` і нова кнопка `cmd.TasmotaRestart` можна використовувати як точки даних, наприклад для індикатора заставки",
-        "zh-cn": "继电器和 Tasmota 重启：面板自身的状态 `cmd.power1`、`cmd.power2` 以及新按钮 `cmd.TasmotaRestart` 可用作数据点，例如用于屏保指示器"
       }
     },
     "titleLang": {

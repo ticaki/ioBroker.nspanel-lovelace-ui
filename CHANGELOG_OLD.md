@@ -1,4 +1,30 @@
 # Older changes
+## 2.7.0 (2026-11-30)
+- (ticaki) **please check:** light icons - on/off colors you set yourself now take precedence over the automatic lamp color; a switched-off dimmable lamp shows its off color; dimmed icons stay clearly visible in every color
+- (ticaki) new page item kind "device with details": a tap operates the device, a long press (grid pages) or a tap on icon/name (cardEntities, TFT 6.3.0) opens a page with the states of the device you select - suggestions for Shelly, Sonoff, Zigbee2MQTT, HomeMatic and HomematicIP
+- (ticaki) device page (TFT 6.3.0): instead of the detail page a device can open a page with big icon, status line, status icons and freely assignable values, buttons and switches - three layouts ("control", "progress", "values") for all panel models and the web panel; with an older TFT the detail page opens
+- (ticaki) home battery: new alias channel `battery` (`ACTUAL` = charge level, optional `POWER` = charging/discharging) as page item and on the screensaver (template `text.battery.channel`)
+- (ticaki) switching from the old script: a new button in the NSPanel settings converts the configuration of NSPanelTs.ts (v4.4 up to v5.1.1.x) into a configuration script of the adapter; what has no counterpart is marked as TODO
+- (ticaki) trash page (.ics import): optional pickup time after which today's date disappears, without it an event with a time of its own ends at that time
+- (ticaki) trash page (.ics import): up to 5 upcoming dates can be written to states, e.g. for own scripts - the documentation has an example that shows the next pickup as info icon next to the clock - fixed #954
+- (ticaki) screensaver: indicators can be pinned to their place, other indicators no longer move up onto it
+- (ticaki) screensaver: the color of the own info icon can be set with `cmd.screenSaver.infoColor`
+- (ticaki) screensaver: several true/false states for the visibility of an item show and hide it instead of moving it to the first place
+- (ticaki) Alexa media page: new toolbar item "Timer" for the selected Echo, option to leave the music on the old Echo when switching the speaker, suggestions and format check for playlists
+- (ticaki) Alexa media page: the playlist selection goes to the currently selected Echo
+- (ticaki) media page: order of the toolbar items by drag and drop, the headline can show only the active device
+- (ticaki) timer page item: a running timer can show the remaining time instead of the icon
+- (ticaki) page items: prefix and suffix of the name are always shown, also with a typed name and in the popup; selections and fans show the value of a name state instead of its ID
+- (ticaki) alarm/unlock page: the lockout after wrong PINs can no longer be bypassed - every attempt during the lockout extends the wait, pages with shared status share it across all panels
+- (ticaki) TFT 6.3.0: the background of a grid cell blinks as soon as the long press is recognized (eu, also device pages); 33 more large icons for the notification popup; us-p: the shutter popup can be opened from the schedule page
+- (ticaki) pages keep their scroll position when a popup is closed; selection popups no longer show an empty entry as "error"
+- (ticaki) web panel: the schedule page looks and works like on the real panel (unless the web panel extensions are enabled)
+- (ticaki) panels are ready faster after an adapter start
+- (ticaki) panel setup: understandable hint if the panel does not answer because its HTTP API is off (Tasmota 15.4.0.2 or newer: `SetOption128 1`), the log names the cause of network errors
+- (ticaki) admin: single page items and screensaver items can be exported and imported in their dialogs
+- (ticaki) admin fixes: clearing the state of a screensaver item no longer crashes the tab, item dialogs no longer lose settings when applied (e.g. icon for the value 0, heat circuit of an Alexa timer, long press of a media item), help links readable in light themes
+- (ticaki) dependencies updated - fixed #960
+
 ## 2.6.0 (2026-11-22)
 - (ticaki) web panel: cardPower moves the flow dots in the same direction as the NSPanel (positive speed = left / up, i.e. away from the house on the left / upper items)
 - (tt-tom17) cardPower: the limits of the speed scale count with their amount, so a battery configured as -4000 … 4000 no longer shifts the zero point - zero power always stands still, the sign alone gives the direction and the speed is limited to the ±120 of the HMI
