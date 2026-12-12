@@ -344,7 +344,7 @@ Stack: ${stack}`
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
         gridItem.pageItems = (_c = gridItem.pageItems) != null ? _c : [];
-        gridItem.pageItems.push(result.pageItem);
+        gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
         if (result.pageConfig) {
           generated.push(result.pageConfig);
         }
@@ -439,7 +439,7 @@ Stack: ${stack}`
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
         gridItem.pageItems = (_b = gridItem.pageItems) != null ? _b : [];
-        gridItem.pageItems.push(result.pageItem);
+        gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
         if (result.pageConfig) {
           generated.push(result.pageConfig);
         }
@@ -660,7 +660,7 @@ Stack: ${stack}`
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
                 newPage.pageItems = (_c = newPage.pageItems) != null ? _c : [];
-                newPage.pageItems.unshift(result.pageItem);
+                newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                   generatedPages.unshift(result.pageConfig);
                 }
@@ -714,7 +714,7 @@ Stack: ${stack}`
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
                 newPage.pageItems = (_d = newPage.pageItems) != null ? _d : [];
-                newPage.pageItems.unshift(result.pageItem);
+                newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                   generatedPages.unshift(result.pageConfig);
                 }

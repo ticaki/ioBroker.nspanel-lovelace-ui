@@ -212,7 +212,8 @@ class Page extends import_baseClassPage.BaseClassPage {
         this.log.warn(`List item in ${this.name}: no states found in ${where}`);
       }
       for (const hit of hits) {
-        out.push((0, import_enum_list.enumListItemOf)(hit, list.list, group, icon, item.filter));
+        const listItem = (0, import_enum_list.enumListItemOf)(hit, list.list, group, icon, item.filter);
+        out.push(item.adminIndex !== void 0 ? { ...listItem, adminIndex: item.adminIndex } : listItem);
       }
       group++;
     }
