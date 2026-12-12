@@ -28,6 +28,7 @@ import {
     screensaverWeatherAdapters,
     screensaverWeatherItemInAll,
     screensaverWeatherItemKeys,
+    screensaverWeatherItemLabel,
     screensaverWeatherItemsOfAdapter,
     screensaverWeatherItemsOn,
 } from './adminShareConfig';
@@ -419,6 +420,38 @@ describe('lib/types - screensaver weather (admin tab)', () => {
         expect(screensaverWeatherItemsOn({ forecastToday: true }, 'accuweather.0')).to.deep.equal([]);
         expect(screensaverWeatherItemInAll('forecastToday')).to.equal(false);
         expect(screensaverWeatherItemInAll('forecastDay1')).to.equal(true);
+    });
+
+    it('labels forecastDay1 as today where it is today, the following days one lower', () => {
+        for (const adapter of ['accuweather', 'openweathermap'] as const) {
+            expect(screensaverWeatherItemLabel(adapter, 'forecastDay1'), adapter).to.deep.equal({
+                label: 'forecastToday',
+            });
+            expect(screensaverWeatherItemLabel(adapter, 'forecastDay2')).to.deep.equal({
+                label: 'forecastDay',
+                day: 1,
+            });
+            expect(screensaverWeatherItemLabel(adapter, 'forecastDay5')).to.deep.equal({
+                label: 'forecastDay',
+                day: 4,
+            });
+        }
+        expect(screensaverWeatherItemLabel('openweathermap', 'forecastDay6')).to.deep.equal({
+            label: 'forecastDay',
+            day: 5,
+        });
+        for (const adapter of ['pirate-weather', 'brightsky', undefined] as const) {
+            expect(screensaverWeatherItemLabel(adapter, 'forecastToday')).to.deep.equal({ label: 'forecastToday' });
+            expect(screensaverWeatherItemLabel(adapter, 'forecastDay1')).to.deep.equal({
+                label: 'forecastDay',
+                day: 1,
+            });
+            expect(screensaverWeatherItemLabel(adapter, 'forecastDay6')).to.deep.equal({
+                label: 'forecastDay',
+                day: 6,
+            });
+        }
+        expect(screensaverWeatherItemLabel('accuweather', 'windGust')).to.deep.equal({ label: 'windGust' });
     });
 
     it('prints numbers like the panel: no grouping, fixed decimals when given', () => {

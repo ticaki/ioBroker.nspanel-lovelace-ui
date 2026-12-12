@@ -188,6 +188,7 @@ __export(adminShareConfig_exports, {
   screensaverWeatherAdapters: () => screensaverWeatherAdapters,
   screensaverWeatherItemInAll: () => screensaverWeatherItemInAll,
   screensaverWeatherItemKeys: () => screensaverWeatherItemKeys,
+  screensaverWeatherItemLabel: () => screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter: () => screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn: () => screensaverWeatherItemsOn,
   screensaverWeatherOptInKeys: () => screensaverWeatherOptInKeys,
@@ -794,6 +795,22 @@ const screensaverWeatherItemsOfAdapter = {
   "pirate-weather": ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "uvIndex"],
   brightsky: ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "solar"]
 };
+const weatherDay1IsToday = ["accuweather", "openweathermap"];
+function screensaverWeatherItemLabel(adapter, key) {
+  switch (key) {
+    case "forecastDay1":
+    case "forecastDay2":
+    case "forecastDay3":
+    case "forecastDay4":
+    case "forecastDay5":
+    case "forecastDay6": {
+      const day = Number(key.slice(-1)) - (adapter && weatherDay1IsToday.includes(adapter) ? 1 : 0);
+      return day === 0 ? { label: "forecastToday" } : { label: "forecastDay", day };
+    }
+    default:
+      return { label: key };
+  }
+}
 function screensaverWeatherAdapterOf(entity) {
   const prefix = (entity != null ? entity : "").split(".")[0];
   return screensaverWeatherAdapters.find((a) => a === prefix);
@@ -2604,6 +2621,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverWeatherAdapters,
   screensaverWeatherItemInAll,
   screensaverWeatherItemKeys,
+  screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn,
   screensaverWeatherOptInKeys,

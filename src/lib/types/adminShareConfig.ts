@@ -1737,6 +1737,44 @@ export const screensaverWeatherItemsOfAdapter: Record<ScreensaverWeatherAdapter,
         brightsky: ['sunriseSet', 'forecastToday', ...weatherDays, 'forecastDay6', ...weatherWind, 'solar'],
     };
 
+/** adapters whose forecastDay1 already is today (accuweather `_d1`, openweathermap forecast.day0) */
+const weatherDay1IsToday: readonly ScreensaverWeatherAdapter[] = ['accuweather', 'openweathermap'];
+
+/** what the admin calls a weather item: translation key suffix and for forecastDay the day number */
+export interface ScreensaverWeatherItemLabel {
+    /** suffix of `screensaver_weather_` / `screensaver_weather_short_` */
+    label: Exclude<ScreensaverWeatherItemKey, `forecastDay${number}`> | 'forecastDay';
+    /** day number for the `%s` of 'forecastDay' */
+    day?: number;
+}
+
+/**
+ * Label of a weather item in the admin - only the label, key and runtime stay the same. Where forecastDay1 is today
+ * (accuweather, openweathermap) it is called "Forecast today" and the following days count one lower.
+ *
+ * @param adapter weather adapter, undefined for none
+ * @param key weather item
+ * @returns translation key suffix and day number
+ */
+export function screensaverWeatherItemLabel(
+    adapter: ScreensaverWeatherAdapter | undefined,
+    key: ScreensaverWeatherItemKey,
+): ScreensaverWeatherItemLabel {
+    switch (key) {
+        case 'forecastDay1':
+        case 'forecastDay2':
+        case 'forecastDay3':
+        case 'forecastDay4':
+        case 'forecastDay5':
+        case 'forecastDay6': {
+            const day = Number(key.slice(-1)) - (adapter && weatherDay1IsToday.includes(adapter) ? 1 : 0);
+            return day === 0 ? { label: 'forecastToday' } : { label: 'forecastDay', day };
+        }
+        default:
+            return { label: key };
+    }
+}
+
 /**
  * Weather adapter of an instance id.
  *
