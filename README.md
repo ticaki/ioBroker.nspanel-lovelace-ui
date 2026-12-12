@@ -159,7 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (tab "Used in"): page › item › field, screensaver › place › field, panel buttons - with read/write/trigger; a click opens the page configuration on the page and marks the item (script pages open the script)
+- (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (icon in the object tree and tab "Used in") - as page › item › field, screensaver › place › field or panel button; a click opens the page or screensaver editor with the item marked, a script page opens the script on the line of the item
 
 ### 2.10.0 (2026-12-12)
 - (ticaki) cardAlarm: new status 5 `triggeredDisarmable` (set from outside only, like 4) - looks like armed with the disarm buttons and the numpad, but with the red bell and flashing of triggered; PIN + disarm button works like disarming when armed (with approval to pending, otherwise disarmed), the PIN lockout stays. Status 4 keeps the panel locked as before; invalid status values log a warning and count as disarmed
