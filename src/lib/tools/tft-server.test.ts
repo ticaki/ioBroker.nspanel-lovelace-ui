@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as net from 'node:net';
 import * as path from 'node:path';
+import sinon from 'sinon';
 import {
     TFT_MAX_CHUNK_SIZE,
     TFT_MAX_SIZE,
@@ -72,7 +73,22 @@ function berryRequest(port: number, urlPath: string, pos: number): Promise<{ hea
     });
 }
 
-const wait = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
+/**
+ * Waits for real I/O (sockets, file system) until the condition holds - independent of the speed of the runner and
+ * of fake timers (setImmediate is not faked).
+ *
+ * @param condition checked after each turn of the event loop
+ * @param maxMs generous upper limit in real time
+ */
+async function waitFor(condition: () => boolean, maxMs = 10_000): Promise<void> {
+    const end = Date.now() + maxMs;
+    while (!condition()) {
+        if (Date.now() > end) {
+            throw new Error('condition not reached');
+        }
+        await new Promise<void>(r => setImmediate(r));
+    }
+}
 
 const FILE = Buffer.alloc(300_000);
 for (let i = 0; i < FILE.length; i++) {
@@ -249,26 +265,44 @@ describe('tft-server', () => {
             }
         });
 
-        it('stops after the idle time and removes the file', async () => {
-            await upload(FILE);
-            const { port, urlPath } = await serve('x', 80, 10_000);
-            expect(fs.existsSync(path.join(server.dir, 'a.tft'))).to.equal(true);
-            // requests keep it alive
-            await wait(50);
-            expect((await request(port, urlPath)).status).to.equal(200);
-            await wait(50);
-            expect(server.running).to.equal(true);
-            await wait(100);
-            expect(server.running).to.equal(false);
-            await wait(20);
-            expect(fs.existsSync(path.join(server.dir, 'a.tft'))).to.equal(false);
-        });
+        describe('timers', () => {
+            // only the timers of the host are fake - sockets and file system keep running in real time
+            let clock: sinon.SinonFakeTimers;
 
-        it('stops after the maximum time', async () => {
-            await upload(FILE);
-            await serve('x', 10_000, 50);
-            await wait(120);
-            expect(server.running).to.equal(false);
+            beforeEach(() => {
+                clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            });
+            afterEach(async () => {
+                await server.delete();
+                clock.restore();
+            });
+
+            it('stops after the idle time and removes the file', async () => {
+                await upload(FILE);
+                const { port, urlPath } = await serve('x', 80, 10_000);
+                const file = path.join(server.dir, 'a.tft');
+                expect(fs.existsSync(file)).to.equal(true);
+                // requests keep it alive
+                await clock.tickAsync(50);
+                expect(server.running).to.equal(true);
+                expect((await request(port, urlPath)).status).to.equal(200);
+                // the idle timer is armed again when the server closes the response (maximum + idle timer)
+                await waitFor(() => clock.countTimers() === 2);
+                await clock.tickAsync(79);
+                expect(server.running).to.equal(true);
+                await clock.tickAsync(1);
+                expect(server.running).to.equal(false);
+                await waitFor(() => !fs.existsSync(file));
+            });
+
+            it('stops after the maximum time', async () => {
+                await upload(FILE);
+                await serve('x', 10_000, 50);
+                await clock.tickAsync(49);
+                expect(server.running).to.equal(true);
+                await clock.tickAsync(1);
+                expect(server.running).to.equal(false);
+            });
         });
     });
 });
