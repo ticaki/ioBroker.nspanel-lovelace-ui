@@ -158,7 +158,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.10.1 (2026-12-12)
 - (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (icon in the object tree and tab "Used in") - as page › item › field, screensaver › place › field or panel button; a click opens the page or screensaver editor with the item marked, a script page opens the script on the line of the item
 
 ### 2.10.0 (2026-12-12)
@@ -207,11 +207,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) cardThermo2: default heating circuit per page, a page link can open another circuit
 - (ticaki) screensaver: values computed by a read function (e.g. date calculations) are now refreshed at least every hour
 - (ticaki) optimizations
-
-### 2.7.1 (2026-11-30)
-- (ticaki) much faster adapter start, especially with many objects and several panels
-- (ticaki) memory leak fixed: timers were left behind for every page item of the admin configuration
-- (ticaki) a panel without usable configuration no longer affects the panels after it on an adapter start
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
