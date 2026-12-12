@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { FONT_WIDTH_MODELS, FONT_WIDTH_TABLES } from './font-widths';
 import {
     charAdvance,
+    ELLIPSIS,
     fitText,
     fontHeight,
     fontWidthModel,
@@ -176,10 +177,21 @@ describe('lib/const/text-width - fitText', () => {
         expect(fitText('Hallo', 0, 'eu', 44)).to.equal('Hallo');
         expect(fitText('Hallo', 0, 'eu', 1000)).to.equal('Hallo');
     });
-    it('one pixel too narrow: cut with ellipsis (font has no "…" -> "...")', () => {
+    it('one pixel too narrow: cut with the ellipsis "..." (three dots, never "…")', () => {
         // Hal = 28, ... = 15
         expect(fitText('Hallo', 0, 'eu', 43)).to.equal('Hal...');
         expect(textWidth('Hal...', 0, 'eu')).to.equal(43);
+    });
+    it('the default ellipsis is "..." in every font and model', () => {
+        expect(ELLIPSIS).to.equal('...');
+        for (const model of ['eu', 'us-l', 'us-p', 'web-l', 'web-p'] as const) {
+            for (const font of [0, 1, 2, 3, 4]) {
+                const cut = fitText('Wohnzimmer', font, model, textWidth('Wohn...', font, model));
+                expect(cut, `${model} ${font}`).to.equal('Wohn...');
+                expect(cut.endsWith('...'), `${model} ${font}`).to.equal(true);
+                expect(cut, `${model} ${font}`).to.not.contain('\u2026');
+            }
+        }
     });
     it('without ellipsis: the longest prefix that fits', () => {
         expect(fitText('Hallo', 0, 'eu', 43, { ellipsis: '' })).to.equal('Hall');

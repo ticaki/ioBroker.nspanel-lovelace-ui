@@ -19,7 +19,6 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var text_width_exports = {};
 __export(text_width_exports, {
   ELLIPSIS: () => ELLIPSIS,
-  ELLIPSIS_FALLBACK: () => ELLIPSIS_FALLBACK,
   NOTIFY_ICON_FONT: () => NOTIFY_ICON_FONT,
   charAdvance: () => charAdvance,
   fitText: () => fitText,
@@ -32,8 +31,7 @@ __export(text_width_exports, {
 });
 module.exports = __toCommonJS(text_width_exports);
 var import_font_widths = require("./font-widths");
-const ELLIPSIS = "\u2026";
-const ELLIPSIS_FALLBACK = "...";
+const ELLIPSIS = "...";
 const NOTIFY_ICON_FONT = 9;
 const NOTIFY_ICON_SIZE = 255;
 const ICON_FIRST = 57344;
@@ -125,13 +123,6 @@ function widthOf(cps, font, spax) {
 function textWidth(text, fontId, model, spax = 0) {
   return widthOf(codePoints(text), getFont(fontId, model), spax);
 }
-function resolveEllipsis(font, ellipsis) {
-  var _a;
-  if (ellipsis !== void 0) {
-    return ellipsis;
-  }
-  return font.advance((_a = ELLIPSIS.codePointAt(0)) != null ? _a : 0) !== void 0 ? ELLIPSIS : ELLIPSIS_FALLBACK;
-}
 function fittingPrefix(cps, suffix, font, maxWidth, spax) {
   const suffixWidth = widthOf(suffix, font, spax);
   let width = 0;
@@ -166,13 +157,13 @@ function fitLimited(cps, font, maxChars, maxWidth, spax) {
   return String.fromCodePoint(...head.slice(0, fittingPrefix(head, [], font, maxWidth, spax)));
 }
 function fitText(text, fontId, model, maxWidth, opts) {
-  var _a, _b;
+  var _a, _b, _c;
   const font = getFont(fontId, model);
   if (font.maxChars !== void 0) {
     return fitLimited(codePoints(text), font, font.maxChars, maxWidth, (_a = opts == null ? void 0 : opts.spax) != null ? _a : 0);
   }
-  const ellipsis = resolveEllipsis(font, opts == null ? void 0 : opts.ellipsis);
-  return cutWithEllipsis(codePoints(text), font, maxWidth, ellipsis, (_b = opts == null ? void 0 : opts.spax) != null ? _b : 0, false);
+  const ellipsis = (_b = opts == null ? void 0 : opts.ellipsis) != null ? _b : ELLIPSIS;
+  return cutWithEllipsis(codePoints(text), font, maxWidth, ellipsis, (_c = opts == null ? void 0 : opts.spax) != null ? _c : 0, false);
 }
 function wrapParagraph(cps, font, maxWidth, spax) {
   const space = 32;
@@ -209,7 +200,7 @@ function wrapParagraph(cps, font, maxWidth, spax) {
   return lines;
 }
 function wrapText(text, fontId, model, maxWidth, maxLines, opts) {
-  var _a, _b;
+  var _a, _b, _c;
   const font = getFont(fontId, model);
   if (maxLines < 1) {
     return [];
@@ -229,7 +220,7 @@ function wrapText(text, fontId, model, maxWidth, maxLines, opts) {
   const last = lines[maxLines - 1];
   const next = lines[maxLines];
   if (last && next) {
-    const ellipsis = resolveEllipsis(font, opts == null ? void 0 : opts.ellipsis);
+    const ellipsis = (_c = opts == null ? void 0 : opts.ellipsis) != null ? _c : ELLIPSIS;
     const sameParagraph = next.cps === last.cps;
     const rest = sameParagraph ? last.cps.slice(last.span.start) : last.cps.slice(last.span.start, last.span.end);
     out[maxLines - 1] = cutWithEllipsis(rest, font, maxWidth, ellipsis, spax, true);
@@ -239,7 +230,6 @@ function wrapText(text, fontId, model, maxWidth, maxLines, opts) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   ELLIPSIS,
-  ELLIPSIS_FALLBACK,
   NOTIFY_ICON_FONT,
   charAdvance,
   fitText,

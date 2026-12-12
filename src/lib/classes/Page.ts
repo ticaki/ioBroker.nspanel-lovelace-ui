@@ -10,7 +10,7 @@ import { Icons } from '../const/icon_mapping';
 import { Color, type RGB } from '../const/Color';
 import type { NSPanel } from '../types/NSPanel';
 import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
-import { withHeadlineFont } from '../const/headline-font';
+import { HEADLINE_FONT_TEXT_MAX_BYTES, withHeadlineFont } from '../const/headline-font';
 import { isHeadlineFont, type HeadlineFont } from '../types/adminShareConfig';
 
 //interface Page extends BaseClass | PageConfig..
@@ -67,14 +67,16 @@ export class Page extends BaseClassPage {
      * @param isScreensaver - Whether this page is a screensaver (default: false)
      */
     /**
-     * The headline of the title line, shortened with … to the width of the panel model, with the font suffix
-     * when a font is chosen for the headline (see withHeadlineFont).
+     * The headline of the title line, shortened with '...' to the width of the panel model, with the font suffix
+     * when a font is chosen for the headline (see withHeadlineFont) - then also to the bytes in front of the suffix,
+     * so the dots are not cut off.
      * All cards use it when they build their entityUpd message; popups have their own widths.
      *
      * @param text headline
      */
     protected shortHeadline(text: string | undefined): string {
-        return withHeadlineFont(shortenHeadline(text, this.basePanel.info.nspanel.model), this.headlineFont);
+        const maxBytes = this.headlineFont === undefined ? undefined : HEADLINE_FONT_TEXT_MAX_BYTES;
+        return withHeadlineFont(shortenHeadline(text, this.basePanel.info.nspanel.model, maxBytes), this.headlineFont);
     }
 
     constructor(card: PageInterface, pageItemsConfig: pages.PageBase | undefined, isScreensaver: boolean = false) {

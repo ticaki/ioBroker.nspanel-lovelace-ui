@@ -163,10 +163,6 @@ function cutToBytesWithEllipsis(text, maxBytes, ellipsis) {
   const head = cutToBytes(text, maxBytes - byteLength(ellipsis)).trimEnd();
   return head ? `${head}${ellipsis}` : "";
 }
-function statusEllipsis(model) {
-  var _a;
-  return (0, import_text_width.hasGlyph)((_a = import_text_width.ELLIPSIS.codePointAt(0)) != null ? _a : 0, import_deviceDetails.DEVICE_PAGE_TEXT_FONT, model) ? import_text_width.ELLIPSIS : import_text_width.ELLIPSIS_FALLBACK;
-}
 const STATUS_BREAK_AFTER = /* @__PURE__ */ new Set([",", ".", ";", "\u2013", "\u2014"]);
 function isStatusBreak(chars, at) {
   return STATUS_BREAK_AFTER.has(chars[at - 1]) && !/\d/.test(chars[at]);
@@ -184,7 +180,7 @@ function splitDevicePageStatus(text, layout, model) {
   while (start < chars.length) {
     if (parts.length === import_deviceDetails.DEVICE_PAGE_STATUS_MAX_PARTS - 1) {
       const rest = chars.slice(start).join("");
-      const ellipsis = statusEllipsis(model);
+      const ellipsis = import_text_width.ELLIPSIS;
       parts.push(
         cutToBytesWithEllipsis(
           (0, import_text_width.fitText)(rest, import_deviceDetails.DEVICE_PAGE_TEXT_FONT, model, width, { ellipsis }),
@@ -247,7 +243,7 @@ function devicePagePayload(head, mainPayload, elements, status, layout, model) {
   if (over <= 0) {
     return payload;
   }
-  return build(cutToBytesWithEllipsis(status, Math.max(0, byteLength(status) - over), statusEllipsis(model)));
+  return build(cutToBytesWithEllipsis(status, Math.max(0, byteLength(status) - over), import_text_width.ELLIPSIS));
 }
 function devicePageInfoElement(payload, layout, stage) {
   const element = devicePageClampElement(payload || DEVICE_PAGE_EMPTY_ELEMENT);

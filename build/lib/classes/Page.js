@@ -90,14 +90,16 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @param isScreensaver - Whether this page is a screensaver (default: false)
    */
   /**
-   * The headline of the title line, shortened with … to the width of the panel model, with the font suffix
-   * when a font is chosen for the headline (see withHeadlineFont).
+   * The headline of the title line, shortened with '...' to the width of the panel model, with the font suffix
+   * when a font is chosen for the headline (see withHeadlineFont) - then also to the bytes in front of the suffix,
+   * so the dots are not cut off.
    * All cards use it when they build their entityUpd message; popups have their own widths.
    *
    * @param text headline
    */
   shortHeadline(text) {
-    return (0, import_headline_font.withHeadlineFont)((0, import_tools.shortenHeadline)(text, this.basePanel.info.nspanel.model), this.headlineFont);
+    const maxBytes = this.headlineFont === void 0 ? void 0 : import_headline_font.HEADLINE_FONT_TEXT_MAX_BYTES;
+    return (0, import_headline_font.withHeadlineFont)((0, import_tools.shortenHeadline)(text, this.basePanel.info.nspanel.model, maxBytes), this.headlineFont);
   }
   constructor(card, pageItemsConfig, isScreensaver = false) {
     var _a;

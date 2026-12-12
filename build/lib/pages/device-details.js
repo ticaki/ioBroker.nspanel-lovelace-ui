@@ -108,7 +108,6 @@ function fitsNameField(text, model, field) {
   return true;
 }
 function deviceDetailNameWithSuffix(name, suffix, model) {
-  var _a;
   if (!suffix) {
     return name;
   }
@@ -117,7 +116,7 @@ function deviceDetailNameWithSuffix(name, suffix, model) {
   if (fitsNameField(full, model, field)) {
     return full;
   }
-  const ellipsis = (0, import_text_width.hasGlyph)((_a = import_text_width.ELLIPSIS.codePointAt(0)) != null ? _a : 0, DEVICE_DETAIL_NAME_FONT, model) ? import_text_width.ELLIPSIS : import_text_width.ELLIPSIS_FALLBACK;
+  const ellipsis = import_text_width.ELLIPSIS;
   const chars = Array.from(name);
   for (let n = chars.length - 1; n > 0; n--) {
     const base = chars.slice(0, n).join("").trimEnd();

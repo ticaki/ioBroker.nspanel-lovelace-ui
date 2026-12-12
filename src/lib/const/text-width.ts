@@ -35,14 +35,12 @@
 import type { NSpanelModel } from '../types/types';
 import { FONT_WIDTH_MODELS, FONT_WIDTH_TABLES, type FontWidthModel, type FontWidthTable } from './font-widths';
 
-/** Ellipsis used when the font has U+2026, otherwise ELLIPSIS_FALLBACK. */
-export const ELLIPSIS = '…';
-export const ELLIPSIS_FALLBACK = '...';
+/** Marks a cut text: three dots - none of the Nextion fonts (0-5, all models) has '…' (U+2026). */
+export const ELLIPSIS = '...';
 
 export interface TextFitOptions {
     /**
-     * Appended to a cut text. Default: '…' if the font has it, otherwise '...' (none of the fonts of HMI 6.1.1 has
-     * '…'). '' cuts without ellipsis.
+     * Appended to a cut text. Default: {@link ELLIPSIS} ('...'). '' cuts without ellipsis.
      */
     ellipsis?: string;
     /** horizontal spacing (spax) of the text object, default 0 */
@@ -204,13 +202,6 @@ export function textWidth(text: string, fontId: number, model: NSpanelModel, spa
     return widthOf(codePoints(text), getFont(fontId, model), spax);
 }
 
-function resolveEllipsis(font: FontLookup, ellipsis: string | undefined): string {
-    if (ellipsis !== undefined) {
-        return ellipsis;
-    }
-    return font.advance(ELLIPSIS.codePointAt(0) ?? 0) !== undefined ? ELLIPSIS : ELLIPSIS_FALLBACK;
-}
-
 // number of leading code points of cps that fit into maxWidth when followed by suffix (suffix may be empty)
 function fittingPrefix(
     cps: readonly number[],
@@ -295,7 +286,7 @@ export function fitText(
     if (font.maxChars !== undefined) {
         return fitLimited(codePoints(text), font, font.maxChars, maxWidth, opts?.spax ?? 0);
     }
-    const ellipsis = resolveEllipsis(font, opts?.ellipsis);
+    const ellipsis = opts?.ellipsis ?? ELLIPSIS;
     return cutWithEllipsis(codePoints(text), font, maxWidth, ellipsis, opts?.spax ?? 0, false);
 }
 
@@ -394,7 +385,7 @@ export function wrapText(
     const last = lines[maxLines - 1];
     const next = lines[maxLines];
     if (last && next) {
-        const ellipsis = resolveEllipsis(font, opts?.ellipsis);
+        const ellipsis = opts?.ellipsis ?? ELLIPSIS;
         // same paragraph: the rest of the paragraph is cut, otherwise the ellipsis is forced behind the line
         const sameParagraph = next.cps === last.cps;
         const rest = sameParagraph ? last.cps.slice(last.span.start) : last.cps.slice(last.span.start, last.span.end);

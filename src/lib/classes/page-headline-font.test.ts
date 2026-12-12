@@ -118,15 +118,17 @@ describe('lib/classes/Page - font of the headline', () => {
     it('with a font: suffix behind the shortened headline', () => {
         expect(newPage(1).shortHeadline('Bad')).to.equal('Bad¬1');
         expect(newPage(2).shortHeadline('Bad')).to.equal('Bad¬2');
-        // shortened with … to the width of the model first (us-p: 13 characters)
-        expect(newPage(1, 'us-p').shortHeadline('Wohnzimmer oben links')).to.equal('Wohnzimmer o…¬1');
+        // shortened with '...' to the width of the model first (us-p: 13 characters, the dots included)
+        expect(newPage(1, 'us-p').shortHeadline('Wohnzimmer oben links')).to.equal('Wohnzimmer...¬1');
+        // and to the bytes in front of the suffix (39): the dots are not cut off
+        expect(newPage(1).shortHeadline('ä'.repeat(30))).to.equal(`${'ä'.repeat(18)}...¬1`);
     });
 
     it('without (or with an invalid) font: unchanged', () => {
         expect(newPage(undefined).shortHeadline('Bad')).to.equal('Bad');
         expect(newPage(3).shortHeadline('Bad')).to.equal('Bad');
         expect(newPage('1').shortHeadline('Bad')).to.equal('Bad');
-        expect(newPage(undefined, 'us-p').shortHeadline('Wohnzimmer oben links')).to.equal('Wohnzimmer o…');
+        expect(newPage(undefined, 'us-p').shortHeadline('Wohnzimmer oben links')).to.equal('Wohnzimmer...');
     });
 
     // every card sends its headline through Page.shortHeadline - none overrides it

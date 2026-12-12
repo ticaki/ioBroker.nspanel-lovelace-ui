@@ -634,12 +634,12 @@ If an element without a popup is held, its background blinks green and grey afte
 
 **Popups** are the usual ones (light, blind, selection, slider, timer …). After closing, the device page is there again. A popup from a status icon has no heading.
 
-**Alternating status text.** If the text does not fit into the status line – its width depends on the model, see [Limits](#10-limits) –, the adapter splits it at word boundaries into at most **three parts** and shows them one after the other, changing every **3 seconds**, round and round. What would be left after the third part is dropped; the third then ends with "…". If the text changes, the display starts again with the first part. While a popup is open, the change pauses.
+**Alternating status text.** If the text does not fit into the status line – its width depends on the model, see [Limits](#10-limits) –, the adapter splits it at word boundaries into at most **three parts** and shows them one after the other, changing every **3 seconds**, round and round. What would be left after the third part is dropped; the third then ends with "...". If the text changes, the display starts again with the first part. While a popup is open, the change pauses.
 
 ## 10. Limits
 
 - **TFT version.** On a hardware panel the device page needs **TFT 6.3.0** or newer – on all three hardware models. With an older TFT the long press (and the short tap **Open the device page**) opens the **detail page** instead. The dialog puts it this way: *On hardware panels the device page needs a current TFT. Panels with an older TFT show the detail page.* The tap on icon or name on an entities page and the blinking on a long press need the new TFT as well. A web panel needs no TFT and always shows the device page.
-- **Names and values: at most 31 bytes** – that is 31 characters, umlauts and special characters count twice. Anything longer is cut off without "…". This limit is the same on all models, also for the additional elements of the smartphone web panels.
+- **Names and values: at most 31 bytes** – that is 31 characters, umlauts and special characters count twice. Anything longer is cut off without "...". This limit is the same on all models, also for the additional elements of the smartphone web panels.
 - **The visible width depends on the model.** Mostly the field ends before the 31 bytes are reached – then the panel cuts off at the edge of the field, even in the middle of a letter (in the picture of layout 2 above the name "Waschmaschine" below the icon). Widths in pixels; the font is 24 pixels high, a letter is just under 10 pixels wide on average. Info line as *name / value*:
 
   | Model | Status line | Layout 1 | Layout 2 | Layout 3 |

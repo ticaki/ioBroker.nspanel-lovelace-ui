@@ -8,7 +8,7 @@
  */
 import { Color, type RGB } from '../const/Color';
 import { BATTERY_ICON_READ } from '../templates/text';
-import { charAdvance, ELLIPSIS, ELLIPSIS_FALLBACK, hasGlyph } from '../const/text-width';
+import { charAdvance, ELLIPSIS } from '../const/text-width';
 import type { NSPanel } from '../types/NSPanel';
 import type { PageBase } from '../types/pages';
 import type { NSpanelModel } from '../types/types';
@@ -173,8 +173,7 @@ function fitsNameField(text: string, model: NSpanelModel, field: DeviceDetailNam
 
 /**
  * The name of a row with its suffix (second name line of the admin) on one line: `<name> <suffix>`. If that does not
- * fit the name field of the model, only the name is shortened - with an ellipsis ('…' if the font has it, else
- * '...', like fitText) and without spaces in front of it - so that the suffix stays visible completely:
+ * fit the name field of the model, only the name is shortened - with the ellipsis '...' (like fitText) and without spaces in front of it - so that the suffix stays visible completely:
  * "Luftfeuchtigkeit Ext 100" on eu (184 px) → "Luftfeuchti... Ext 100". If not even one character of the name fits in front of
  * ellipsis and suffix, the row shows the suffix alone (cut by the field as before when it is too wide on its own).
  *
@@ -192,9 +191,7 @@ export function deviceDetailNameWithSuffix(name: string, suffix: string, model: 
     if (fitsNameField(full, model, field)) {
         return full;
     }
-    const ellipsis = hasGlyph(ELLIPSIS.codePointAt(0) ?? 0, DEVICE_DETAIL_NAME_FONT, model)
-        ? ELLIPSIS
-        : ELLIPSIS_FALLBACK;
+    const ellipsis = ELLIPSIS;
     const chars = Array.from(name);
     for (let n = chars.length - 1; n > 0; n--) {
         const base = chars.slice(0, n).join('').trimEnd();

@@ -483,23 +483,36 @@ describe('lib/const/tools', () => {
             }
         });
 
-        it('shortenHeadline ends a longer headline with … at the limit', () => {
+        it('shortenHeadline ends a longer headline with ... (three dots) at the limit', () => {
             const text = 'Living room ground floor west side';
             for (const m of models) {
                 const max = headlineMaxChars(m);
                 const short = shortenHeadline(text, m);
                 if (text.length > max) {
-                    expect(short, m).to.equal(`${text.slice(0, max - 1)}\u2026`);
+                    expect(short, m).to.equal(`${text.slice(0, max - 3)}...`);
                     expect(Array.from(short).length, m).to.equal(max);
                 } else {
                     expect(short, m).to.equal(text);
                 }
             }
-            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.equal('Wohnzimmer E\u2026');
+            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.equal('Wohnzimmer...');
+            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.not.contain('\u2026');
+        });
+
+        it('shortenHeadline with maxBytes keeps the bytes, the three dots included', () => {
+            // 28 characters of 2 bytes each: the character limit alone would give 25 + '...' = 53 bytes
+            const umlauts = 'ä'.repeat(30);
+            const short = shortenHeadline(umlauts, 'eu', 39);
+            expect(short).to.equal(`${'ä'.repeat(18)}...`);
+            expect(Buffer.byteLength(short, 'utf8')).to.equal(39);
+            // within the characters but over the bytes: cut as well
+            expect(shortenHeadline('ä'.repeat(20), 'eu', 39)).to.equal(`${'ä'.repeat(18)}...`);
+            // fits both: unchanged
+            expect(shortenHeadline('ä'.repeat(19), 'eu', 39)).to.equal('ä'.repeat(19));
         });
 
         it('shortenHeadline counts a surrogate pair as one character', () => {
-            expect(shortenHeadline(`${'\u{1F600}'.repeat(14)}`, 'us-p')).to.equal(`${'\u{1F600}'.repeat(12)}\u2026`);
+            expect(shortenHeadline(`${'\u{1F600}'.repeat(14)}`, 'us-p')).to.equal(`${'\u{1F600}'.repeat(10)}...`);
         });
 
         it('shortenHeadline returns an empty string for empty and undefined', () => {

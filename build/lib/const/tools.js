@@ -100,6 +100,7 @@ var import_icon_mapping = require("./icon_mapping");
 var globals = __toESM(require("../types/function-and-const"));
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_page_item_defaults = require("./page-item-defaults");
+var import_text_width = require("./text-width");
 const messageItemDefault = {
   type: "input_sel",
   intNameEntity: "",
@@ -1250,16 +1251,21 @@ const HEADLINE_MAX_CHARS = {
 function headlineMaxChars(model) {
   return HEADLINE_MAX_CHARS[model];
 }
-function shortenHeadline(text, model) {
+function shortenHeadline(text, model, maxBytes) {
   if (!text) {
     return "";
   }
   const max = headlineMaxChars(model);
   const chars = Array.from(text);
-  if (chars.length <= max) {
+  const fitsBytes = (s) => maxBytes === void 0 || Buffer.byteLength(s, "utf8") <= maxBytes;
+  if (chars.length <= max && fitsBytes(text)) {
     return text;
   }
-  return `${chars.slice(0, max - 1).join("")}\u2026`;
+  let n = Math.min(chars.length, max - import_text_width.ELLIPSIS.length);
+  while (n > 0 && !fitsBytes(`${chars.slice(0, n).join("")}${import_text_width.ELLIPSIS}`)) {
+    n--;
+  }
+  return `${chars.slice(0, n).join("")}${import_text_width.ELLIPSIS}`;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
