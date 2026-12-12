@@ -218,6 +218,12 @@ Die Einstellung wandert mit [Export und Import](panelConfigTransfer) (Teil *Sons
 
 **Icons eintippen:** In den Überschrift-Feldern des Admins – Seitenüberschrift aller Seitentypen, Name eines Heizkreises (Thermo2), Name des Players (Mediaplayer) sowie Überschriften im Dialog der [Bildschirmschoner-Benachrichtigungen](Screensaver-Notify) – wird `${icon:name}` beim Tippen oder Einfügen durch das Icon des Panels ersetzt, z. B. `Pool ${icon:water}`. Die Namen stehen in der [Symbolübersicht](symbolOverview); Groß-/Kleinschreibung und Leerzeichen um den Namen spielen keine Rolle. Ein unbekannter Name bleibt als Text stehen. Auch in festen Texten eines Konfigurationsskripts (z. B. die Überschrift `heading`) ersetzt der Adapter `${icon:name}` – einmal beim Start; Texte aus einem Datenpunkt bleiben, wie sie sind. Ob das Icon zu sehen ist, entscheidet die Schrift des jeweiligen Feldes.
 
+Erst steht der getippte Text im Feld; sobald die Klammer `}` zu ist, wird daraus das Icon und du schreibst einfach weiter:
+
+![Das Feld Überschrift mit dem getippten Text ${icon:water, die schließende Klammer fehlt noch; daneben die Schrift Icons](../Pictures/text-icons/admin-ueberschrift-icon-eingabe.png)
+
+![Dasselbe Feld nach } Wasser: ein Wassertropfen-Icon und der Text Wasser](../Pictures/text-icons/admin-ueberschrift-icon-umgewandelt.png)
+
 **`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `heading: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` heading: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
 
 **Schrift wählen:** Neben jeder Überschrift steht eine kleine Auswahl **Schrift** (bei Thermo2 neben den Heizkreis-Reitern, beim Mediaplayer im Player-Dialog neben dem Namen – eine Wahl je Seite):
