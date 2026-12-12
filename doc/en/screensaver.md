@@ -26,6 +26,7 @@ Contents:
 - [Tiles](#16-tiles)
 - [Blinking clock](#17-blinking-clock)
 - [Tapping the info icon](#18-tapping-the-info-icon)
+- [Reporting standby](#19-reporting-standby)
 - [Pitfalls](#pitfalls)
 
 ## 1. Creating a screensaver
@@ -761,6 +762,10 @@ The info icon next to the clock can be tapped with the **TFT 6.2.0** – also in
 
 - **With standby brightness 0 the first tap only wakes the display**, as with the indicators: no popup, no state. Only the second tap works.
 - `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` and `cmd.screenSaver.infoColor` are transferred together with the info icon by [export and import](panelConfigTransfer).
+
+## 19. Reporting standby
+
+The datapoint **`panels.<panel>.info.standby`** (boolean, read-only) shows whether the display is dimmed in the screensaver. It turns **true** as soon as the screensaver reaches its standby brightness – the TFT reports that from 6.4.0 on, and so does the web panel. It turns **false** on every touch of the screensaver (background, indicators, info icon – short and long), on a change to another page or into a popup, on a restart of the display and when the panel goes offline. An older TFT never reports the standby brightness – there the datapoint always stays false.
 
 ## Pitfalls
 

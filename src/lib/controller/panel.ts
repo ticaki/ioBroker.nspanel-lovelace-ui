@@ -2892,9 +2892,13 @@ export class Panel extends BaseClass {
             }
             case 'buttonPress3':
             case 'buttonPress2': {
-                if (event.id == 'screensaver') {
-                    // every touch of the screensaver wakes the display
+                // every touch of the screensaver wakes the display: the background (`screensaver,bExit`) as well as an
+                // indicator, the info icon or a weather entry - these come with the screensaver as the active page
+                // (`<page>?<n>,button,<taps>`, `bInfo,button,<taps>`), also as a long press (buttonPress3)
+                if (event.id == 'screensaver' || this._activePage === this.screenSaver) {
                     await this.setStandby(false);
+                }
+                if (event.id == 'screensaver') {
                     await this.onScreensaverTouch(event);
                 } else if (event.action === 'bExit') {
                     if (event.id !== 'popupNotify' && event.id !== POPUP_NOTIFY3) {

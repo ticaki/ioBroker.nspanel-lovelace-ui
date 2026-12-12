@@ -2506,8 +2506,10 @@ class Panel extends import_library.BaseClass {
       }
       case "buttonPress3":
       case "buttonPress2": {
-        if (event.id == "screensaver") {
+        if (event.id == "screensaver" || this._activePage === this.screenSaver) {
           await this.setStandby(false);
+        }
+        if (event.id == "screensaver") {
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
           if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {

@@ -26,6 +26,7 @@ Inhalt:
 - [Kacheln](#16-kacheln)
 - [Blinkende Uhrzeit](#17-blinkende-uhrzeit)
 - [Tipp auf das Infoicon](#18-tipp-auf-das-infoicon)
+- [Standby melden](#19-standby-melden)
 - [Fallstricke](#fallstricke)
 
 ## 1. Bildschirmschoner anlegen
@@ -761,6 +762,10 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 
 - **Bei Standby-Helligkeit 0 weckt der erste Tipp nur auf**, wie bei den Indikatoren: kein Popup, kein State. Erst der zweite Tipp wirkt.
 - `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` und `cmd.screenSaver.infoColor` werden beim [Export und Import](panelConfigTransfer) zusammen mit dem Infoicon übertragen.
+
+## 19. Standby melden
+
+Der Datenpunkt **`panels.<Panel>.info.standby`** (Wahrheitswert, nur lesbar) zeigt, ob das Display im Bildschirmschoner gedimmt ist. Er wird **true**, sobald der Bildschirmschoner seine Standby-Helligkeit erreicht – das meldet die TFT ab 6.4.0 und das Web-Panel. Er wird **false** bei jeder Berührung des Bildschirmschoners (Hintergrund, Indikatoren, Infoicon – kurz wie lang), beim Wechsel auf eine andere Seite oder in ein Popup, beim Neustart des Displays und wenn das Panel offline geht. Eine ältere TFT meldet die Standby-Helligkeit nie – dort bleibt der Datenpunkt immer false.
 
 ## Fallstricke
 
