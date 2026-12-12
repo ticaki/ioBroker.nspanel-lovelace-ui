@@ -112,7 +112,7 @@ Das Panel zeigt **immer nur eine** Benachrichtigung. Sind mehrere gleichzeitig a
 
 | Feld | Wirkung |
 |---|---|
-| **Quittieren** | Tippen auf den Bildschirmschoner blendet die Benachrichtigung aus – bis ihr Datenpunkt aus- und wieder angeht. |
+| **Quittieren** | Tippen auf den Bildschirmschoner blendet die Benachrichtigung aus – bis ihr Datenpunkt aus- und wieder angeht. Auch ein Tipp oder langer Druck auf einen Indikator (oder das Info-Icon) quittiert sie; dessen Aktion läuft trotzdem. |
 | **Gruppen-ID** | Nur bei gesetztem Häkchen. Benachrichtigungen mit derselben Gruppen-ID werden gemeinsam quittiert, und zwar **auf allen Panels**. |
 
 **Rückmeldung an Skripte:** Wird eine Benachrichtigung mit Gruppen-ID quittiert, schreibt der Adapter die **Gruppen-ID** (nicht den einzelnen Eintrag) nach `nspanel-lovelace-ui.0.panels.<Panel>.screensaverNotify.id` (das Panel, auf dem getippt wurde) und nach `nspanel-lovelace-ui.0.screensaverNotify.id`. Jede Quittung schreibt den Datenpunkt neu, auch bei derselben Gruppen-ID – im Skript daher auf Aktualisierung triggern, nicht auf Wertänderung. Ohne Gruppen-ID gibt es keine Rückmeldung.
