@@ -1599,8 +1599,8 @@ export namespace NSPanel {
          */
         deviceDetails?: DeviceDetailsRuntime;
         /**
-         * device with details: unique name of its device page (device-page.ts devicePageName) - the long press
-         * navigates there when the panel can show it
+         * device with details: unique name of its device page (device-page.ts devicePageName) - the long press or the
+         * short tap `devicePage` navigates there when the panel can show it
          */
         devicePageName?: string;
         /**

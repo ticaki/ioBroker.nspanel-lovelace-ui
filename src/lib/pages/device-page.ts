@@ -613,7 +613,11 @@ export function devicePageMainItem(
     const text: NSPanel.PageItemButtonDataItemsOptions['data']['text'] = { true: nameItem, false: nameItem };
     // the device part stays for the button semantics of the short tap (read: false is pressed), without the device
     // page - there is no long press on the device page
-    const deviceDetails: DeviceDetailsRuntime = { deviceId: details.deviceId, entries: details.entries };
+    const deviceDetails: DeviceDetailsRuntime = {
+        deviceId: details.deviceId,
+        entries: details.entries,
+        longPress: 'details',
+    };
     if (
         source &&
         (page.shortPress === 'state' || page.shortPress === 'none') &&
@@ -663,7 +667,7 @@ export function devicePageInfoItem(details: DeviceDetailsRuntime): NSPanel.PageI
         type: 'button',
         role: DEVICE_PAGE_INFO_ROLE,
         dpInit: '',
-        deviceDetails: { deviceId: details.deviceId, entries: details.entries },
+        deviceDetails: { deviceId: details.deviceId, entries: details.entries, longPress: 'details' },
         data: {
             icon: { true: { value: icon, color }, false: { value: icon, color } },
             text: { true: name, false: name },
@@ -1290,7 +1294,7 @@ export async function buildDevicePage(
     ctx: DevicePageBuildContext,
 ): Promise<{ page: PageBase; messages: string[] }> {
     const { deviceId, page } = source;
-    const details: DeviceDetailsRuntime = { deviceId, entries: source.entries };
+    const details: DeviceDetailsRuntime = { deviceId, entries: source.entries, longPress: 'details' };
     const device = await ctx.getObject(deviceId);
     const headline = await deviceDetailsDeviceName(deviceId, device, ctx.getStateValue, ctx.language);
     const layoutKinds = DEVICE_PAGE_LAYOUTS[page.layout];

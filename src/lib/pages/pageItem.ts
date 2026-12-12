@@ -2906,10 +2906,15 @@ export class PageItem extends BaseTriggeredPage {
         if (value === undefined || this.dataItems === undefined) {
             return false;
         }
-        // device with details: the long press opens the device page or the detail page, before every other long press
-        // of the item
+        // device with details: the long press opens the device page or the detail page (its own choice, independent of
+        // the short tap), before every other long press of the item
         if (action === 'button' && this.config?.deviceDetails) {
-            await this.openDeviceOf(this.config.deviceDetails);
+            const details = this.config.deviceDetails;
+            if (details.longPress === 'devicePage') {
+                await this.openDeviceOf(details);
+            } else {
+                await this.openDeviceDetails(details);
+            }
             return true;
         }
         const entry = this.dataItems;
@@ -2946,8 +2951,8 @@ export class PageItem extends BaseTriggeredPage {
     }
 
     /**
-     * What the long press of a device item opens (and its short tap `devicePage`): the device page when the item has
-     * one and the panel can show it, else the detail page. The device page is a page of the panel (built at the start
+     * Opens the device page of a device item (its long press `devicePage`, its short tap `devicePage`): the device
+     * page when the item has one and the panel can show it, else the detail page. The device page is a page of the panel (built at the start
      * like every other page): the navigation opens it, back leads to the page of the item (its parent).
      *
      * @param details the device part of the item
@@ -3157,8 +3162,8 @@ export class PageItem extends BaseTriggeredPage {
                     await this.onDeviceDetailTap();
                     break;
                 }
-                // device with details, short tap "open the device page": like the long press. The main item of the
-                // device page has no device page of its own - a tap on it does nothing.
+                // device with details, short tap "open the device page" (whatever the long press opens). The main
+                // item of the device page has no device page of its own - a tap on it does nothing.
                 if (this.config?.deviceDetails?.devicePage?.shortPress === 'devicePage') {
                     await this.openDeviceOf(this.config.deviceDetails);
                     break;

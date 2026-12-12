@@ -326,7 +326,11 @@ function withIcon(icon, name) {
 function devicePageMainItem(source, details, page, name) {
   const nameItem = { type: "const", constVal: name };
   const text = { true: nameItem, false: nameItem };
-  const deviceDetails = { deviceId: details.deviceId, entries: details.entries };
+  const deviceDetails = {
+    deviceId: details.deviceId,
+    entries: details.entries,
+    longPress: "details"
+  };
   if (source && (page.shortPress === "state" || page.shortPress === "none") && (source.type === "button" || source.type === "switch" || source.type === "text")) {
     const item = structuredClone(source);
     item.deviceDetails = deviceDetails;
@@ -363,7 +367,7 @@ function devicePageInfoItem(details) {
     type: "button",
     role: import_deviceDetails.DEVICE_PAGE_INFO_ROLE,
     dpInit: "",
-    deviceDetails: { deviceId: details.deviceId, entries: details.entries },
+    deviceDetails: { deviceId: details.deviceId, entries: details.entries, longPress: "details" },
     data: {
       icon: { true: { value: icon, color }, false: { value: icon, color } },
       text: { true: name, false: name }
@@ -671,7 +675,7 @@ async function devicePageChannelSlot(kind, ref, ctx) {
 async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
   var _a;
   const { deviceId, page } = source;
-  const details = { deviceId, entries: source.entries };
+  const details = { deviceId, entries: source.entries, longPress: "details" };
   const device = await ctx.getObject(deviceId);
   const headline = await (0, import_deviceDetails.deviceDetailsDeviceName)(deviceId, device, ctx.getStateValue, ctx.language);
   const layoutKinds = import_deviceDetails.DEVICE_PAGE_LAYOUTS[page.layout];

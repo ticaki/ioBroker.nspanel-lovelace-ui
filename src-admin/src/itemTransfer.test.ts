@@ -252,6 +252,7 @@ describe('itemTransfer', () => {
             const device: DeviceDetailsConfig = {
                 deviceId: 'shelly.0.x',
                 shortPress: 'devicePage',
+                longPress: 'details',
                 entries: [
                     { key: 'power', id: 'shelly.0.x.p', subName: 'P' },
                     { key: '', id: 'shelly.0.x.q' },
@@ -326,6 +327,7 @@ describe('itemTransfer', () => {
                 { deviceId: 'a', entries: [1] },
                 { deviceId: 'a', entries: [], shortPress: 1 },
                 { deviceId: 'a', entries: [], devicePage: 1 },
+                { deviceId: 'a', entries: [], longPress: 'x' },
             ],
         };
         for (const [field, values] of Object.entries(wrong)) {

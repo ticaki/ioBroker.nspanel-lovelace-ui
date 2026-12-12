@@ -78,7 +78,7 @@ export interface ItemKindFields<C> extends ItemTapFields<C> {
 export function freshKindFields<C>(kind: ItemKind, emptyChannel: C): ItemKindFields<C> {
     const toDevice = kind === 'device';
     return {
-        device: toDevice ? { deviceId: '', shortPress: 'state', entries: [] } : null,
+        device: toDevice ? { deviceId: '', shortPress: 'state', longPress: 'details', entries: [] } : null,
         deviceError: undefined,
         alexaTimer: kind === 'alexaTimer' ? { instance: '', serial: '' } : null,
         // a new list takes all rooms ("-all-")

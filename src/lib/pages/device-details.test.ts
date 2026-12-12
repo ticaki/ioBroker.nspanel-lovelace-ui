@@ -488,6 +488,7 @@ describe('lib/pages/device-details', () => {
             const result = await deviceDetailRows(
                 {
                     deviceId: DEV,
+                    longPress: 'details',
                     entries: [
                         { key: 'rssi', id: `${DEV}.rssi` },
                         { key: 'power', id: `${DEV}.Relay0.Power` },

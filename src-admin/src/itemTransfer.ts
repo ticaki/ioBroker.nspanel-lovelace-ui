@@ -91,6 +91,7 @@ const isChannelValue: Check = value =>
 const isDevice: Check = value =>
     isDeviceDetailsConfig(value) &&
     optional(oneOf('state', 'none', 'navigation', 'popup', 'devicePage'))(value.shortPress) &&
+    optional(oneOf('details', 'devicePage'))(value.longPress) &&
     optional(isRawItemObject)(value.devicePage);
 
 /** the fields of a page item the file may hold, the ones of its place are left out */

@@ -119,9 +119,9 @@ export type DeviceShortPress =
     /** the popup of an alias channel (stored as standard item, `channelId` = the channel) */
     | 'popup'
     /**
-     * opens the device page like the long press (stored without channel, runtime item of type button); only with a
-     * device page ({@link DeviceDetailsConfig.devicePage}), without one it does nothing like `none`. Where the panel
-     * has no device page (a TFT that is too old) the detail page opens, as with the long press.
+     * opens the device page (stored without channel, runtime item of type button) - whatever the long press opens; only
+     * with a device page ({@link DeviceDetailsConfig.devicePage}), without one it does nothing like `none`. Where the
+     * panel has no device page (a TFT that is too old) the detail page opens.
      */
     | 'devicePage';
 
@@ -152,17 +152,66 @@ export function deviceShortPressOf(config: { shortPress?: unknown }): DeviceShor
     }
 }
 
+/** what a long press on a device item opens */
+export type DeviceLongPress = 'details' | 'devicePage';
+
+/**
+ * @param value a value
+ * @returns true for a target of the long press
+ */
+export function isDeviceLongPress(value: unknown): value is DeviceLongPress {
+    return value === 'details' || value === 'devicePage';
+}
+
+/**
+ * @param config the device configuration of an item (or a value of the admin)
+ * @param config.longPress the stored long press
+ * @param config.devicePage the stored device page
+ * @returns what its long press opens: without a device page always the detail page; with one the stored choice -
+ * missing (configurations from before the choice) = the device page
+ */
+export function deviceLongPressOf(config: { longPress?: unknown; devicePage?: unknown }): DeviceLongPress {
+    if (!config.devicePage) {
+        return 'details';
+    }
+    return config.longPress === 'details' ? 'details' : 'devicePage';
+}
+
+/**
+ * @param config the device configuration of an item
+ * @param config.shortPress the stored short tap
+ * @param config.longPress the stored long press
+ * @param config.devicePage the stored device page
+ * @returns true when the item has a device page and its long press or its short tap opens it - only then it is built
+ */
+export function deviceDevicePageUsed(config: {
+    shortPress?: unknown;
+    longPress?: unknown;
+    devicePage?: unknown;
+}): boolean {
+    return (
+        !!config.devicePage &&
+        (deviceLongPressOf(config) === 'devicePage' || deviceShortPressOf(config) === 'devicePage')
+    );
+}
+
 /** admin configuration of the device of a page item ({@link AdminPageItemConfig.device}) */
 export type DeviceDetailsConfig = {
     /** id of the device or channel object */
     deviceId: string;
     /** what a short tap does, missing = `state` */
     shortPress?: DeviceShortPress;
+    /**
+     * what a long press opens ({@link deviceLongPressOf}): missing (configurations from before the choice) = the device
+     * page when there is one, else the detail page; `devicePage` without a device page = the detail page. The admin
+     * always writes it.
+     */
+    longPress?: DeviceLongPress;
     /** the ticked rows of the filter list in the order of the detail page */
     entries: DeviceDetailEntryConfig[];
     /**
-     * the long press opens the device page (cardDevice1..3) instead of the detail page; missing = the detail page as
-     * before. Normalize with {@link devicePageConfigOf}.
+     * the device page (cardDevice1..3), the admin always saves it; it is built only while the long press or the short
+     * tap opens it ({@link deviceDevicePageUsed}). Missing = no device page. Normalize with {@link devicePageConfigOf}.
      */
     devicePage?: DevicePageConfig;
 };
@@ -1385,11 +1434,13 @@ export type DeviceDetailsLearned = Record<string, string[]>;
 
 /**
  * the device part of a runtime page item: a long press opens the detail page with these rows - or the device page when
- * `devicePage` is set and the panel has it
+ * `longPress` is `devicePage` and the panel has it
  */
 export type DeviceDetailsRuntime = {
     deviceId: string;
     entries: DeviceDetailEntryConfig[];
+    /** what the long press opens, resolved ({@link deviceLongPressOf}): `devicePage` only with `devicePage` */
+    longPress: DeviceLongPress;
     devicePage?: DevicePageRuntime;
 };
 
@@ -1981,8 +2032,10 @@ export function deviceDetailsRuntimeOf(config: unknown): DeviceDetailsRuntime | 
     if (!isDeviceDetailsConfig(config)) {
         return undefined;
     }
+    const page = devicePageConfigOf(config.devicePage);
     const runtime: DeviceDetailsRuntime = {
         deviceId: config.deviceId,
+        longPress: deviceLongPressOf({ longPress: config.longPress, devicePage: page }),
         entries: config.entries
             .filter(e => e.id !== '')
             .map(e => {
@@ -1990,8 +2043,11 @@ export function deviceDetailsRuntimeOf(config: unknown): DeviceDetailsRuntime | 
                 return subName ? { key: e.key, id: e.id, subName } : { key: e.key, id: e.id };
             }),
     };
-    const page = devicePageConfigOf(config.devicePage);
-    if (page) {
+    // a device page neither the long press nor the short tap opens is only stored: it is not built
+    if (
+        page &&
+        deviceDevicePageUsed({ shortPress: config.shortPress, longPress: config.longPress, devicePage: page })
+    ) {
         const kinds = devicePageConfigSlotKinds(page.layout);
         // an own data point or channel that is not entered yet, a navigation slot without target page or in a slot
         // that needs a value: an empty slot

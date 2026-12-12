@@ -67,17 +67,17 @@ import {
 } from '../itemOptionStash';
 import { applyDeviceAnswer } from '../deviceAnswer';
 import {
+    deviceOfStored,
+    devicePageOf,
     devicePageTargetProblem,
     devicePageToSave,
+    longPressToSave,
     shortPressToSave,
-    switchLongPressTarget,
     withDevicePageIcon,
     type DevicePageSlotItemOptions,
-    type LongPressStash,
     type LongPressTarget,
 } from '../devicePageConfig';
 import {
-    devicePageConfigOf,
     devicePageSlotTargetOf,
     deviceShortPressOf,
     isDeviceDetailsConfig,
@@ -421,7 +421,6 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     /** fields of the short taps of a device item not chosen right now (itemOptionStash) */
     private shortPressStash: OptionStash<DeviceShortPress, ItemTapFields<ChannelValueConfig>> = {};
     /** the device page of a device item while its long press opens the detail page (devicePageConfig) */
-    private longPressStash: LongPressStash = {};
     /** the device whose filter list the user saved in this dialog ('' = none) - only that may change the learned ticks */
     private deviceEntriesEdited = '';
     /** the inner dialog for the slots of the device page (only in a dialog that shows the channel selection) */
@@ -630,7 +629,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             minValueColorTemp: typeof data?.minValueColorTemp === 'number' ? data.minValueColorTemp : undefined,
             maxValueColorTemp: typeof data?.maxValueColorTemp === 'number' ? data.maxValueColorTemp : undefined,
             colormode: data?.colormode === true,
-            device: isDeviceDetailsConfig(data?.device) ? ChannelConfigDialog.deviceOfStored(data.device) : null,
+            device: isDeviceDetailsConfig(data?.device) ? deviceOfStored(data.device) : null,
             deviceError: undefined,
             deviceEntriesId: isDeviceDetailsConfig(data?.device) ? data.device.deviceId.trim() : '',
             slot: slot ?? null,
@@ -649,7 +648,6 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         this.kindStash = {};
         this.lastSpecialKind = null;
         this.shortPressStash = {};
-        this.longPressStash = {};
         this.deviceEntriesEdited = '';
         if (this.props.pagesList && this.props.pagesList.length > 0) {
             this.setState({ availablePages: this.sortPages(this.props.pagesList) });
@@ -1131,6 +1129,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     ? {
                           deviceId: device.deviceId.trim(),
                           shortPress: shortPressToSave(device),
+                          longPress: longPressToSave(device),
                           entries: device.entries,
                           devicePage: devicePageToSave(device),
                       }
@@ -1958,33 +1957,12 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     };
 
     /**
-     * The device configuration of a stored item for the dialog: a copy, the device page normalized.
-     *
-     * @param stored the stored device configuration
-     * @returns the copy
-     */
-    private static deviceOfStored(stored: DeviceDetailsConfig): DeviceDetailsConfig {
-        const { devicePage: rawPage, ...rest } = stored;
-        const devicePage = devicePageConfigOf(rawPage);
-        const device: DeviceDetailsConfig = { ...rest, entries: [...stored.entries] };
-        return devicePage ? { ...device, devicePage } : device;
-    }
-
-    /**
-     * What the long press of a device item opens. The device page left is kept until the dialog closes and comes back
-     * with it; the first device page is suggested from the ticked rows ({@link switchLongPressTarget}).
+     * What the long press of a device item opens - independent of the short tap; the device page stays configured.
      *
      * @param target the new target
      */
     private handleLongPressTargetChange = (target: LongPressTarget): void => {
-        const { device } = this.state;
-        if (!device) {
-            return;
-        }
-        const switched = switchLongPressTarget(device, this.longPressStash, target);
-        this.longPressStash = switched.stash;
-        // the short tap "open the device page" needs the device page: without it the tap does nothing
-        this.setState({ device: { ...switched.device, shortPress: shortPressToSave(switched.device) } });
+        this.setState(prev => (prev.device ? { device: { ...prev.device, longPress: target } } : null));
     };
 
     /**
@@ -2371,7 +2349,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     onEntriesChange={this.handleDeviceEntriesChange}
                     onLongPressTargetChange={this.handleLongPressTargetChange}
                     onDevicePageChange={this.handleDevicePageChange}
-                    devicePageIconSelector={device.devicePage ? this.renderDevicePageIcon(device.devicePage) : null}
+                    devicePageIconSelector={this.renderDevicePageIcon(devicePageOf(device))}
                     devicePageIconSelect={this.renderSlotIconSelect}
                     devicePageTargetSelect={this.renderSlotTargetSelect}
                     devicePageTargetProblem={this.isSlotTargetProblem}
@@ -2496,11 +2474,11 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                             icon = val;
                         }
                         this.setState(prev =>
-                            prev.device?.devicePage
+                            prev.device
                                 ? {
                                       device: {
                                           ...prev.device,
-                                          devicePage: apply(prev.device.devicePage, icon),
+                                          devicePage: apply(devicePageOf(prev.device), icon),
                                       },
                                   }
                                 : null,

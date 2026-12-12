@@ -5023,7 +5023,7 @@ describe('lib/configuration - device with details: the short tap of the admin it
         shortPress: shortPress === 'state' ? 'state' : shortPress === 'none' ? 'none' : 'navigation',
         entries: [{ key: 'switch', id: `${DEV}.Relay0.Switch` }],
     });
-    const runtime = { deviceId: DEV, entries: [{ key: 'switch', id: `${DEV}.Relay0.Switch` }] };
+    const runtime = { deviceId: DEV, longPress: 'details', entries: [{ key: 'switch', id: `${DEV}.Relay0.Switch` }] };
 
     it('state: a custom item of the state, with the details', async () => {
         const result = await convertAdminPageItem.call(
@@ -5123,6 +5123,57 @@ describe('lib/configuration - device with details: the short tap of the admin it
             [],
         );
         expect((without.pageItem as NSPanel.PageItemDataItemsOptions).type).to.equal('text');
+    });
+    it('short tap device page, long press detail page: the device page is built, the long press stays on the details', async () => {
+        const devicePage = { layout: 1 as const, slots: [], showInfo: true };
+        const result = await convertAdminPageItem.call(
+            fakeAdapter([]),
+            {
+                channelId: ShareConfig.emptyChannelValueConfig(''),
+                device: { deviceId: DEV, shortPress: 'devicePage', longPress: 'details', entries: [], devicePage },
+            },
+            page,
+            [],
+        );
+        expect(result.error).to.equal(undefined);
+        const item = result.pageItem as NSPanel.PageItemDataItemsOptions;
+        expect(item.type).to.equal('button');
+        expect(item.deviceDetails?.longPress).to.equal('details');
+        expect(item.deviceDetails?.devicePage?.shortPress).to.equal('devicePage');
+        expect(item.devicePageName).to.equal(devicePageName('dev', DEV));
+        expect(result.pageConfig?.uniqueName).to.equal(devicePageName('dev', DEV));
+    });
+    it('a stored device page neither the short tap nor the long press opens is not built', async () => {
+        const devicePage = { layout: 1 as const, slots: [], showInfo: true };
+        const result = await convertAdminPageItem.call(
+            fakeAdapter([]),
+            {
+                channelId: ShareConfig.emptyChannelValueConfig(''),
+                device: { deviceId: DEV, shortPress: 'none', longPress: 'details', entries: [], devicePage },
+            },
+            page,
+            [],
+        );
+        expect(result.error).to.equal(undefined);
+        const item = result.pageItem as NSPanel.PageItemDataItemsOptions;
+        expect(item.deviceDetails).to.deep.equal({ deviceId: DEV, longPress: 'details', entries: [] });
+        expect(item.devicePageName).to.equal(undefined);
+        expect(result.pageConfig).to.equal(undefined);
+    });
+    it('an older configuration without longPress: a device page means the long press opens it', async () => {
+        const devicePage = { layout: 1 as const, slots: [], showInfo: true };
+        const result = await convertAdminPageItem.call(
+            fakeAdapter([]),
+            {
+                channelId: ShareConfig.emptyChannelValueConfig(''),
+                device: { deviceId: DEV, shortPress: 'none', entries: [], devicePage },
+            },
+            page,
+            [],
+        );
+        const item = result.pageItem as NSPanel.PageItemDataItemsOptions;
+        expect(item.deviceDetails?.longPress).to.equal('devicePage');
+        expect(item.devicePageName).to.equal(devicePageName('dev', DEV));
     });
     it('alias channels in slots of the device page: built by the config manager, a broken one reported, not fatal', async () => {
         DB.objects['alias.0.dp.empty'] = {

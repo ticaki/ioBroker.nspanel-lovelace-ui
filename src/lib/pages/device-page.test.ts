@@ -140,7 +140,7 @@ function runtime(page: Partial<DevicePageRuntime>): { details: DeviceDetailsRunt
         shortPress: 'state',
         ...page,
     };
-    return { details: { deviceId: DEV, entries: [ref('power')], devicePage: p }, page: p };
+    return { details: { deviceId: DEV, entries: [ref('power')], longPress: 'devicePage', devicePage: p }, page: p };
 }
 
 /** what {@link devicePageElements} gives: the page built and its page items as elements */
@@ -469,7 +469,7 @@ describe('lib/types/deviceDetails - device page configuration', () => {
         });
         expect(pending?.devicePage).to.not.have.property('status');
         const without = deviceDetailsRuntimeOf({ deviceId: DEV, entries: [ref('power')] });
-        expect(without).to.deep.equal({ deviceId: DEV, entries: [ref('power')] });
+        expect(without).to.deep.equal({ deviceId: DEV, entries: [ref('power')], longPress: 'details' });
         const info = deviceDetailsRuntimeOf({ deviceId: DEV, entries: [ref('power')], devicePage: { layout: 1 } });
         expect(info?.devicePage?.showInfo).to.equal(true);
         expect(info?.devicePage?.shortPress).to.equal('state');
@@ -1205,7 +1205,7 @@ describe('lib/pages/device-page - main', () => {
         expect(main.type).to.equal('switch');
         expect(main.data.icon.true.value.constVal).to.equal('washing-machine-alert');
         expect(main.data.icon.false.color.constVal).to.equal('off');
-        expect(main.deviceDetails).to.deep.equal({ deviceId: DEV, entries: details.entries });
+        expect(main.deviceDetails).to.deep.equal({ deviceId: DEV, entries: details.entries, longPress: 'details' });
         // the source is not changed
         expect(sourceSwitch.data.icon.true.value.constVal).to.equal('washing-machine');
         expect(sourceSwitch.data.text.true.constVal).to.equal('WM');

@@ -69,6 +69,8 @@ __export(deviceDetails_exports, {
   deviceDetailsLearnedKey: () => deviceDetailsLearnedKey,
   deviceDetailsLearnedOf: () => deviceDetailsLearnedOf,
   deviceDetailsRuntimeOf: () => deviceDetailsRuntimeOf,
+  deviceDevicePageUsed: () => deviceDevicePageUsed,
+  deviceLongPressOf: () => deviceLongPressOf,
   devicePageChannelItemFieldsOf: () => devicePageChannelItemFieldsOf,
   devicePageChannelTakesLongPress: () => devicePageChannelTakesLongPress,
   devicePageChannelTakesNavigation: () => devicePageChannelTakesNavigation,
@@ -102,6 +104,7 @@ __export(deviceDetails_exports, {
   hasOwnDeviceDetailMask: () => hasOwnDeviceDetailMask,
   isDeviceDetailState: () => isDeviceDetailState,
   isDeviceDetailsConfig: () => isDeviceDetailsConfig,
+  isDeviceLongPress: () => isDeviceLongPress,
   isDevicePageLayout: () => isDevicePageLayout,
   isDevicePageStatusStage: () => isDevicePageStatusStage,
   isDeviceShortPressState: () => isDeviceShortPressState,
@@ -136,6 +139,18 @@ function deviceShortPressOf(config) {
     default:
       return "state";
   }
+}
+function isDeviceLongPress(value) {
+  return value === "details" || value === "devicePage";
+}
+function deviceLongPressOf(config) {
+  if (!config.devicePage) {
+    return "details";
+  }
+  return config.longPress === "details" ? "details" : "devicePage";
+}
+function deviceDevicePageUsed(config) {
+  return !!config.devicePage && (deviceLongPressOf(config) === "devicePage" || deviceShortPressOf(config) === "devicePage");
 }
 const DEVICE_PAGE_LAYOUTS = {
   /** "Steuern" (control): the status icons are no slots, they come with devIcons ({@link DEVICE_PAGE_STATUS_SLOTS}) */
@@ -969,16 +984,17 @@ function deviceDetailsRuntimeOf(config) {
   if (!isDeviceDetailsConfig(config)) {
     return void 0;
   }
+  const page = devicePageConfigOf(config.devicePage);
   const runtime = {
     deviceId: config.deviceId,
+    longPress: deviceLongPressOf({ longPress: config.longPress, devicePage: page }),
     entries: config.entries.filter((e) => e.id !== "").map((e) => {
       var _a;
       const subName = (_a = e.subName) == null ? void 0 : _a.trim();
       return subName ? { key: e.key, id: e.id, subName } : { key: e.key, id: e.id };
     })
   };
-  const page = devicePageConfigOf(config.devicePage);
-  if (page) {
+  if (page && deviceDevicePageUsed({ shortPress: config.shortPress, longPress: config.longPress, devicePage: page })) {
     const kinds = devicePageConfigSlotKinds(page.layout);
     const slots = page.slots.map((slot, i) => {
       if (!slot) {
@@ -1148,6 +1164,8 @@ function deviceDetailSubNames(deviceId, rows) {
   deviceDetailsLearnedKey,
   deviceDetailsLearnedOf,
   deviceDetailsRuntimeOf,
+  deviceDevicePageUsed,
+  deviceLongPressOf,
   devicePageChannelItemFieldsOf,
   devicePageChannelTakesLongPress,
   devicePageChannelTakesNavigation,
@@ -1181,6 +1199,7 @@ function deviceDetailSubNames(deviceId, rows) {
   hasOwnDeviceDetailMask,
   isDeviceDetailState,
   isDeviceDetailsConfig,
+  isDeviceLongPress,
   isDevicePageLayout,
   isDevicePageStatusStage,
   isDeviceShortPressState,
