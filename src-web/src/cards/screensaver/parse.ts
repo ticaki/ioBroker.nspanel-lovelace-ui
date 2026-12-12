@@ -182,6 +182,43 @@ export function parseLongPressMask(args: string[]): number {
 }
 
 /**
+ * The bit of the long press mask that switches the indicators of the tiles layout (screensaver5) to icon on top + text
+ * below (`Screensaver.indicatorTextBit` of the adapter): bit 8 (256) behind the 8 indicator bits of the HMIs, on a
+ * model with more indicators (web-l: 11) the first bit behind theirs.
+ *
+ * @param indicators number of indicator slots of the model
+ */
+export function indicatorTextBit(indicators: number): number {
+    return 2 ** Math.max(8, indicators);
+}
+
+/**
+ * true when the long press mask asks for the text layout of the indicators ({@link indicatorTextBit}) - the adapter
+ * sets the bit as soon as one indicator of the text slots shows a text, also when the text is empty right now.
+ *
+ * @param mask the long press mask of the last `weatherUpdate`
+ * @param indicators number of indicator slots of the model
+ */
+export function indicatorTextLayout(mask: number, indicators: number): boolean {
+    const bit = indicatorTextBit(indicators);
+    return Math.floor(mask / bit) % 2 === 1;
+}
+
+/**
+ * Which colour of the bottom values (`color~` 10..13, {@link ScreensaverColors.forecastVal}) the text below an
+ * indicator takes, like the HMI (`f<n>Txt.pco = e<m>Val.pco`, HMI/tools/screensaver5_indicator_text.py): landscape
+ * f1..f5 -> e1..e5Val, e5Val shares colour 13 with e4Val (web-l: the further top row indicators as well); portrait
+ * f1..f4 and f5..f8 -> e1..e4Val of the same column.
+ *
+ * @param index 0-based index of the indicator
+ * @param portrait portrait model (us-p, web-p, 4 columns)
+ * @returns index into `forecastVal` (0..3)
+ */
+export function indicatorTextColorIndex(index: number, portrait: boolean): number {
+    return portrait ? index % 4 : Math.min(index, 3);
+}
+
+/**
  * A colour field of `color~…`: number or `undefined` when missing or not numeric.
  *
  * @param fields the args of `color`
@@ -369,32 +406,4 @@ export function splitTime(time: string): { time: string; ampm: string } {
         return { time, ampm: '' };
     }
     return { time: time.slice(0, idx), ampm: time.slice(idx + 1).trim() };
-}
-
-/** Private use glyphs of the HMI font (icons) - everything else is plain text */
-const GLYPH = /[-\u{F0000}-\u{FFFFF}]/u;
-
-export type TextRun = { kind: 'icon'; glyph: string } | { kind: 'text'; text: string };
-
-/**
- * Splits a field that mixes icon glyphs and text (the MR icons may carry a value next
- * to the icon) into runs.
- *
- * @param value the raw field
- */
-export function splitRuns(value: string): TextRun[] {
-    const runs: TextRun[] = [];
-    for (const ch of value) {
-        if (GLYPH.test(ch)) {
-            runs.push({ kind: 'icon', glyph: ch });
-        } else {
-            const last = runs[runs.length - 1];
-            if (last && last.kind === 'text') {
-                last.text += ch;
-            } else {
-                runs.push({ kind: 'text', text: ch });
-            }
-        }
-    }
-    return runs;
 }

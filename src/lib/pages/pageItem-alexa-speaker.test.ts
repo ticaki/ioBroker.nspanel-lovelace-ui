@@ -22,7 +22,7 @@ const DEVICES = [
  * @param opts.current index of the currently selected device
  * @param opts.playing player is playing
  * @param opts.devices devices in tempData
- * @param opts.moveMusic option `moveMusic` of the item, undefined = default
+ * @param opts.moveMusic switch `moveMusic` of the media page, undefined = page without it (default true)
  * @returns the item, its entry and what was switched
  */
 function makeItem(opts: {
@@ -39,6 +39,7 @@ function makeItem(opts: {
         card: 'cardMedia',
         currentItem: { ident: DEVICES[opts.current].id },
         items: [{ ident: DEVICES[0].id }],
+        ...(opts.moveMusic === undefined ? {} : { moveMusic: opts.moveMusic }),
         isPlaying: async (): Promise<boolean> => !!opts.playing,
         updateCurrentPlayer: async (id: string, name: string): Promise<void> => {
             switched.push({ id, name });
@@ -47,7 +48,6 @@ function makeItem(opts: {
     const entry = {
         type: 'input_sel',
         role: 'alexa-speaker',
-        moveMusic: opts.moveMusic,
         data: {
             entityInSel: {
                 value: { options: { dp: `${DEVICES[0].id}.Info.name` } },

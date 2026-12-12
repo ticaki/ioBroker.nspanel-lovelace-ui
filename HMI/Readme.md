@@ -139,6 +139,16 @@ change the page type:
 
 `pageType~screensaver` or `pageType~screensaver2` or `pageType~screensaver3`
 
+font suffix `¬<font id>` (icon fields and page heading):
+
+An icon field of an item (`type~intName~icon~…`) may end with `¬<font id>`: the icon is shown in that font, the
+suffix is removed. From 6.4.0 the same works for the page heading `tHeading` on every page that has one (all card
+pages with a heading: `entityUpd` field 1; popupNotify: `entityUpdateDetail` field 2). `¬` is U+00AC, followed by one
+digit as the last character, e.g. `entityUpd~Wohnzimmer ¬1~…` shows `Wohnzimmer ` in font 1 (icons exist only in fonts
+1, 3 and 4). Without the suffix the heading has the page's own font (EU mostly font 2) - the font is set back with
+every heading, so a suffix applies only to the heading that carries it. An older TFT shows the suffix as text.
+The heading may be 39 bytes plus the suffix (`tHeading.txt_maxl` 42; 40 before, the buffer of a text object costs `ceil((txt_maxl+2)/4)*4` = 44 bytes either way). `HMI/tools/heading_font_suffix.py`.
+
 ### screensaver page (Standard & Alternative)
 
 <table>
@@ -574,7 +584,7 @@ Layout from top to bottom:
 | bottom items e1..e5 | bottom items e1..e4 |
 | two status bars | two status bars |
 
-An indicator shows its icon only, the whole tile is the touch area. A bottom item shows name, icon and value.
+An indicator shows its icon only (or icon and value with bit 8 of the mask, see below), the whole tile is the touch area. A bottom item shows name, icon and value.
 
 `weatherUpdate~` has 12 slots of 6 fields, `type~id~icon~color~name~value`. Numbers are the parameter numbers, 0 is the instruction:
 
@@ -587,6 +597,13 @@ An indicator shows its icon only, the whole tile is the touch area. A bottom ite
 | indicator id | 32 + 6j, j = 0..6 | 26 + 6j, j = 0..7 |
 | indicator icon | 33 + 6j | 27 + 6j |
 | indicator icon color | 34 + 6j | 28 + 6j |
+| indicator value (text layout only) | 36 + 6j | 30 + 6j |
+| mask (behind the last slot) | 73 | 73 |
+
+The mask (from 6.2.0, `HMI/tools/indicator_long_press_mask.py`) is a decimal bit mask, empty or missing = 0:
+
+- bits 0..7: bit N-1 = indicator N has a long press (only then the clock blinks and the release sends `buttonPress3`).
+- bit 8 (value 256, from 6.4.0, `HMI/tools/screensaver5_indicator_text.py`): text layout of the indicators. Instead of the big icon centred in the tile, the tile shows the icon (field `icon`, with font suffix `¬<font id>` like before, color field `color`) at the top and the **value field** of the slot below it (eu and us-l: icon box 68 px, 24 px text (font 0) top-aligned in a 26 px box below it; us-p: icon box 80 px, 32 px text (font 2) centred in a 32 px box below it; one line, centred, the HMI keeps 14 bytes of the icon field and of the value, the panel clips at the tile width). An empty value is normal, the icon stays at the top. The bit switches the whole view at once (eu, us-l: f1..f5, the top row - f6 and f7 beside the clock always keep the big icon; us-p: all 8), never single indicators. The text takes the color of the bottom values (`color~` 10..13: eu/us-l f<n> like item n, us-p f1..f4 and f5..f8 like item 1..4 of the same column). The whole tile stays the touch area: the icon and text fields forward their touch to the tile (`click f<n>Icon,1/0`), so tap and long press work on every part of it; hidden (without the bit) they take no touch. Without the bit (and on older TFTs, which only test bits 0..7) the indicators look as before. The value field is read only in the text layout.
 
 `color~` like the standard screensaver: 1 background, 2 time, 3 AM/PM, 4 date, 6..9 names of item 1..4, 10..13 values of item 1..4, 16 info icon. On eu and us-l item 5 uses 9 and 13.
 

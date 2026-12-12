@@ -26,6 +26,7 @@ Contents:
 - [Tiles](#16-tiles)
 - [Blinking clock](#17-blinking-clock)
 - [Tapping the info icon](#18-tapping-the-info-icon)
+- [Reporting standby](#19-reporting-standby)
 - [Pitfalls](#pitfalls)
 
 ## 1. Creating a screensaver
@@ -111,7 +112,7 @@ A click on a free place opens the item dialog, a click on an occupied item edits
 
 The item dialog needs no **expert mode**, all fields are open without it. With *Custom (JSON)* the field below the date format reports invalid input, the last valid format then stays in effect.
 
-Depending on the place, fields are added or dropped: **Bottom** has the **Headline (empty = name of the state)**, **Indicators** show the icon only and have the **Action on press** instead (see [Indicators](#8-indicators-and-buttons)); value and text fields are dropped there.
+Depending on the place, fields are added or dropped: **Bottom** has the **Headline (empty = name of the state)**, **Indicators** show the icon only and have the **Action on press** instead (see [Indicators](#8-indicators-and-buttons)); value and text fields are dropped there – except for an indicator of the version Tiles with **Show text below the icon**, which also gets the field **Text (empty = value of the state)** (see [Tiles](#text-below-the-icon)).
 
 **Remove item** at the bottom left deletes the item from the place.
 
@@ -576,8 +577,9 @@ To the right of the panel picture stands the **Weather adapter** of this screens
 ![Weather](../Pictures/screensaverAdmin/admin-12-wetter.png)
 
 - **Global setting** – the weather instance from the instance settings (named in brackets), **No weather**, or one of the installed weather instances. Supported are `accuweather`, `openweathermap`, `pirate-weather` and `brightsky`; if none of them is installed, the editor says so.
-- With a chosen adapter, tick boxes for its **Extra items at the bottom** appear (sunrise/sunset, forecast day …, wind speed, gusts, wind direction, UV index, solar radiation). They attach themselves **behind the last own item** in the area **Bottom**; if both no longer fit on the places, the panel pages through them (rotation time behind the button **Options**) and the editor shows a scroll bar with the number of items in this spot.
+- With a chosen adapter, tick boxes for its **Extra items at the bottom** appear (sunrise/sunset, forecast today, forecast day …, wind speed, gusts, wind direction, UV index, solar radiation). They attach themselves **behind the last own item** in the area **Bottom**; if both no longer fit on the places, the panel pages through them (rotation time behind the button **Options**) and the editor shows a scroll bar with the number of items in this spot.
 - The **Favorite** shows the current weather as long as no own item lies there – an own item replaces it.
+- **Forecast today** shows the icon, the low and the high of today – meant above all for the mode with tiles (screensaver5), which has no favorite place for the current weather. Only `pirate-weather` and `brightsky` have this item (data points `daily.00`); with `accuweather` and `openweathermap` the script key `forecastDay1` already is today – there the admin labels it **Forecast today** and counts the following days from **Forecast day 1** (`forecastDay2`); `forecastToday` does not exist with these two adapters. The item is off by default; in a script it only comes with `weatherAddDefaultItems: { forecastToday: true }`, `weatherAddDefaultItems: true` (all) does **not** add it.
 - An instance that is entered but no longer installed is reported (*The instance "…" is not installed (anymore).*).
 
 ## 12. Options: rotation and swipe
@@ -678,7 +680,30 @@ The order of the items in the area **Indicators** decides the place. On `eu` and
 
 ![The screensaver in the version Tiles](../Pictures/screensaver/screensaverTiles.png)
 
-**Indicators:** An indicator shows its icon only, without a headline and without a value; the whole tile is the touch area. Everything from [indicators and buttons](#8-indicators-and-buttons) holds unchanged – the **Action on press**, the **Action on long press** and the states `panels.<panel>.buttons.indicator-<n>` and `indicatorLong-<n>`.
+**Indicators:** An indicator shows its icon only, without a headline and without a value (except with [text below the icon](#text-below-the-icon)); the whole tile is the touch area. Everything from [indicators and buttons](#8-indicators-and-buttons) holds unchanged – the **Action on press**, the **Action on long press** and the states `panels.<panel>.buttons.indicator-<n>` and `indicatorLong-<n>`.
+
+#### Text below the icon
+
+An indicator can move its icon **to the top** and show its **value as text** below it – for example `21.5 °C` below the thermometer. The icon keeps its size.
+
+- **Switching it on:** the checkbox **Show text below the icon** in the item dialog of the indicator. It is only offered in the version **Tiles** and only in the area **Indicators**, for states and templates. While it is on, the dialog also shows the fields of the value (unit, factor, decimal places or **Text while true** / **Text while false**). In the configuration script it is `ScreensaverEntityShowText: true`.
+- **Which text:** the value as for an item **at the bottom** – with unit and decimal places, for on/off states the **Text while true** or **Text while false** – only if it is set, otherwise the line stays empty (never `true`/`false` or `1`/`0`) –, for a template its value. Instead of the value an **own text** can be shown, see below. The text is one line, centred, in the colour of the bottom value of the same column. About 8–9 characters are visible on `eu`/`us-l`, about 5–6 on `us-p` (`21.5 °C` fits, `geschlossen` not completely); the panel cuts off the rest at the edge of the tile. The adapter sends at most 14 bytes. An empty value leaves the line empty.
+- **Own text:** for a state item the field **Text (empty = value of the state)** appears below the checkbox. It takes a fixed text (e.g. `Outside`) or the id of a state – typed in or chosen with **...**. What is shown below the icon and which value fields the dialog shows:
+
+  | field **Text** | below the icon | value fields in the dialog |
+  |---|---|---|
+  | empty | the value of the indicator itself; for true/false only a **Text while true/false** that is set, otherwise nothing | as before by its type (unit, factor, decimal places or **Text while true/false**) |
+  | id of a state of type number | its value, e.g. `21,5°C` | section **Value**; it applies to this state, an empty **Unit** = the unit of its object (`common.unit`) |
+  | fixed text | the text, whatever type the state of the indicator has | none – stored values are kept but do not apply |
+  | id of a state with text or a date | its content in the standard format (with its unit) | none (as above) |
+  | id of a true/false state | nothing – the line stays empty | none (as above) |
+
+  Numbers look like the bottom values: decimal comma, without **decimal places** at most three (`21.456789` with `°C` becomes `21,457°C`). Icon, colour, colour scale and **Icon per value…** always follow the state of the indicator. A change of the text state updates the screensaver; while it has no value the line stays empty. An empty line does not change the layout: the icon stays at the top. Here too at most 14 bytes go to the panel, value and unit together. A template does not have this field. In the configuration script it is `ScreensaverEntityText`: for an indicator with `ScreensaverEntityShowText: true` a non-empty `ScreensaverEntityText` is shown below the icon instead of the value, by the same rules.
+- **Which indicators:** on `eu` and `us-l` only the top row, indicators 1 to 5 – places 6 and 7 next to the clock always show the big icon. On `us-p` all 8. In the [web panel](WebPanel) likewise: `web-l` the top row, `web-p` all.
+- **The whole view switches:** as soon as one indicator of these places has the checkbox, **all** icons of these places move up – indicators without the checkbox then show their icon at the top without a text below it. This way the icons of a row are always at the same height. With more indicators than places this applies per window: a window without an indicator with the checkbox shows the big icons (see [windows and paging](#7-more-items-than-places-windows-and-paging)).
+- **Look:** on `eu` and `us-l` icon at the top and the text in the small font (24 px) close below it; on `us-p` the text in the larger font (32 px).
+- The whole tile stays the touch area, actions and long press work as before.
+- **Requires TFT 6.4.0.** An older TFT keeps showing the big icon only – the checkbox does no harm there.
 
 **Bottom values:** Headline, icon and value as in the other versions. A notification covers exactly this row (see [notifications](#13-notifications)).
 
@@ -728,7 +753,7 @@ The info icon next to the clock can be tapped with the **TFT 6.2.0** – also in
 
 ![The popup of your own info icon on the panel: the blue bell on the left, the text from infoText next to it, the cross at the top right; at the bottom left the button Next, because another message is waiting](../Pictures/screensaverAdmin/admin-31-infoicon-popup.png)
 - The icon in the popup has the color the info icon has on the screensaver at that moment (orange or red with the timer).
-- The text uses font 2 (32 px) – one size above the 24 px font the panel takes without a setting – and is wrapped at word borders, not inside a word. If it does not fit completely, the lines change every few seconds as in every popup.
+- The text uses font 2 (32 px) – one size above the 24 px font the panel takes without a setting – and is wrapped at word borders, not inside a word. If it does not fit completely, the lines change every few seconds as in every popup. Your own line breaks: `/r/n` in the state, `\n` from a script.
 
 | Datapoint | Meaning |
 |---|---|
@@ -738,6 +763,10 @@ The info icon next to the clock can be tapped with the **TFT 6.2.0** – also in
 
 - **With standby brightness 0 the first tap only wakes the display**, as with the indicators: no popup, no state. Only the second tap works.
 - `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` and `cmd.screenSaver.infoColor` are transferred together with the info icon by [export and import](panelConfigTransfer).
+
+## 19. Reporting standby
+
+The datapoint **`panels.<panel>.info.standby`** (boolean, read-only) shows whether the display is dimmed in the screensaver. It turns **true** as soon as the screensaver reaches its standby brightness – the TFT reports that from 6.4.0 on, and so does the web panel. It turns **false** on every touch of the screensaver (background, indicators, info icon – short and long), on a change to another page or into a popup, on a restart of the display and when the panel goes offline. An older TFT never reports the standby brightness – there the datapoint always stays false.
 
 ## Pitfalls
 

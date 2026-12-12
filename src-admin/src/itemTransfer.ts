@@ -167,6 +167,7 @@ const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
     fillIfBelowMin: isBoolean,
     pinned: isBoolean,
     iconTextSize: isHmiTextSize,
+    showText: isBoolean,
     raw: value => isRawItemObject(value) && oneOf('script', 'native')(value.format) && isRawItemObject(value.config),
 };
 
@@ -310,8 +311,9 @@ export type ScreensaverItemTransfer = { item: ScreensaverItemConfig; from: Scree
  */
 function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): ScreensaverItemConfig {
     const out = { ...item };
-    const fields = screensaverItemFields(area);
-    if (!fields.headline) {
+    const fields = screensaverItemFields(area, item.showText === true);
+    // an indicator with the text below the icon keeps its own text (stored in headline; a template ignores it)
+    if (!fields.headline && !(area === 'indicator' && item.showText === true)) {
         delete out.headline;
     }
     if (!fields.value) {
@@ -331,6 +333,7 @@ function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): Screen
     if (area !== 'indicator') {
         delete out.pinned;
         delete out.iconTextSize;
+        delete out.showText;
     }
     return out;
 }

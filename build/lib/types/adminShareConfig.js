@@ -84,6 +84,8 @@ __export(adminShareConfig_exports, {
   findPowerEntryForScript: () => findPowerEntryForScript,
   formatEntryNumber: () => formatEntryNumber,
   hardwarePanelModels: () => hardwarePanelModels,
+  headlineFontOf: () => headlineFontOf,
+  headlineFonts: () => headlineFonts,
   isAlexaTimerComplete: () => isAlexaTimerComplete,
   isAlexaTimerConfig: () => isAlexaTimerConfig,
   isAsciiOnlyTextSize: () => isAsciiOnlyTextSize,
@@ -92,6 +94,7 @@ __export(adminShareConfig_exports, {
   isClockTimerSourceItem: () => isClockTimerSourceItem,
   isCountdownChannel: () => isCountdownChannel,
   isHardwarePanelModel: () => isHardwarePanelModel,
+  isHeadlineFont: () => isHeadlineFont,
   isHexColor: () => isHexColor,
   isHmiTextSize: () => isHmiTextSize,
   isIconColorScaleElement: () => isIconColorScaleElement,
@@ -172,6 +175,7 @@ __export(adminShareConfig_exports, {
   screensaverItemCondition: () => screensaverItemCondition,
   screensaverItemFields: () => screensaverItemFields,
   screensaverItemHasIconFont: () => screensaverItemHasIconFont,
+  screensaverItemHasShowText: () => screensaverItemHasShowText,
   screensaverItemSource: () => screensaverItemSource,
   screensaverMaxEntries: () => screensaverMaxEntries,
   screensaverModes: () => screensaverModes,
@@ -182,9 +186,12 @@ __export(adminShareConfig_exports, {
   screensaverTargetPage: () => screensaverTargetPage,
   screensaverWeatherAdapterOf: () => screensaverWeatherAdapterOf,
   screensaverWeatherAdapters: () => screensaverWeatherAdapters,
+  screensaverWeatherItemInAll: () => screensaverWeatherItemInAll,
   screensaverWeatherItemKeys: () => screensaverWeatherItemKeys,
+  screensaverWeatherItemLabel: () => screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter: () => screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn: () => screensaverWeatherItemsOn,
+  screensaverWeatherOptInKeys: () => screensaverWeatherOptInKeys,
   scrollAutoTimingDefault: () => scrollAutoTimingDefault,
   scrollCards: () => scrollCards,
   scrollHalfCards: () => scrollHalfCards,
@@ -229,6 +236,14 @@ const serviceNodeName = "///service";
 const servicePageName = "///unlock";
 const screensaverTargetPage = "///screensaver";
 const navigationErrorPageName = "///navigationError";
+const headlineFonts = [1, 2];
+function isHeadlineFont(value) {
+  return value === 1 || value === 2;
+}
+function headlineFontOf(value) {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return isHeadlineFont(n) ? n : void 0;
+}
 const screensaverModes = ["standard", "alternate", "advanced", "easyview", "tiles"];
 const screensaverAreas = ["favorit", "alternate", "left", "bottom", "indicator"];
 const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l"];
@@ -437,6 +452,9 @@ function screensaverItemCondition(item) {
   }
   return enabled || visible ? out : void 0;
 }
+function screensaverItemHasShowText(mode, area) {
+  return mode === "tiles" && area === "indicator";
+}
 function screensaverItemHasIconFont(mode, area) {
   return mode === "tiles" && area === "indicator";
 }
@@ -482,11 +500,12 @@ const screensaverDateFormats = [
   },
   { key: "screensaver_item_dateTimeFull", options: { dateStyle: "short", timeStyle: "short" } }
 ];
-function screensaverItemFields(area) {
+function screensaverItemFields(area, showText = false) {
+  const value = area !== "indicator" || showText;
   return {
     headline: area === "bottom",
-    value: area !== "indicator",
-    text: area !== "indicator",
+    value,
+    text: value,
     action: area === "indicator"
   };
 }
@@ -751,6 +770,7 @@ function isClockTimerComplete(timer) {
 const screensaverWeatherAdapters = ["accuweather", "openweathermap", "pirate-weather", "brightsky"];
 const screensaverWeatherItemKeys = [
   "sunriseSet",
+  "forecastToday",
   "forecastDay1",
   "forecastDay2",
   "forecastDay3",
@@ -763,14 +783,34 @@ const screensaverWeatherItemKeys = [
   "uvIndex",
   "solar"
 ];
+const screensaverWeatherOptInKeys = ["forecastToday"];
+function screensaverWeatherItemInAll(key) {
+  return !screensaverWeatherOptInKeys.includes(key);
+}
 const weatherDays = ["forecastDay1", "forecastDay2", "forecastDay3", "forecastDay4", "forecastDay5"];
 const weatherWind = ["windSpeed", "windGust", "windDirection"];
 const screensaverWeatherItemsOfAdapter = {
   accuweather: ["sunriseSet", ...weatherDays, ...weatherWind, "uvIndex"],
   openweathermap: ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind],
-  "pirate-weather": ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind, "uvIndex"],
-  brightsky: ["sunriseSet", ...weatherDays, "forecastDay6", ...weatherWind, "solar"]
+  "pirate-weather": ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "uvIndex"],
+  brightsky: ["sunriseSet", "forecastToday", ...weatherDays, "forecastDay6", ...weatherWind, "solar"]
 };
+const weatherDay1IsToday = ["accuweather", "openweathermap"];
+function screensaverWeatherItemLabel(adapter, key) {
+  switch (key) {
+    case "forecastDay1":
+    case "forecastDay2":
+    case "forecastDay3":
+    case "forecastDay4":
+    case "forecastDay5":
+    case "forecastDay6": {
+      const day = Number(key.slice(-1)) - (adapter && weatherDay1IsToday.includes(adapter) ? 1 : 0);
+      return day === 0 ? { label: "forecastToday" } : { label: "forecastDay", day };
+    }
+    default:
+      return { label: key };
+  }
+}
 function screensaverWeatherAdapterOf(entity) {
   const prefix = (entity != null ? entity : "").split(".")[0];
   return screensaverWeatherAdapters.find((a) => a === prefix);
@@ -1362,7 +1402,8 @@ const mediaToolbarItemNames = [
   "trackList",
   "repeat",
   "crossfade",
-  "timer"
+  "timer",
+  "moveMusic"
 ];
 function isMediaToolbarItem(value) {
   return typeof value === "string" && mediaToolbarItemNames.some((item) => item === value);
@@ -1382,9 +1423,9 @@ function mediaToolbarOrderToStore(order, items) {
   const sorted = mediaToolbarOrder(order, items);
   return sorted.every((item, i) => item === items[i]) ? void 0 : sorted;
 }
-const mediaOptInToolbarItems = ["timer"];
+const mediaOptInToolbarItems = ["timer", "moveMusic"];
 function isMediaOptInToolbarItem(item) {
-  return item === "timer";
+  return item === "timer" || item === "moveMusic";
 }
 function isMediaToolbarItemOn(item, config) {
   return isMediaOptInToolbarItem(item) ? (config == null ? void 0 : config.enabled) === true : (config == null ? void 0 : config.enabled) !== false;
@@ -1396,6 +1437,7 @@ const mediaBackendFeatures = {
       "reminder",
       "online",
       "speakerList",
+      "moveMusic",
       "playList",
       "equalizer",
       "clock",
@@ -1403,8 +1445,18 @@ const mediaBackendFeatures = {
       "repeat",
       "timer"
     ],
-    colorOn: ["online", "speakerList", "playList", "equalizer", "clock", "volumePresets", "repeat", "timer"],
-    colorOff: ["reminder", "online", "speakerList", "repeat"],
+    colorOn: [
+      "online",
+      "speakerList",
+      "moveMusic",
+      "playList",
+      "equalizer",
+      "clock",
+      "volumePresets",
+      "repeat",
+      "timer"
+    ],
+    colorOff: ["reminder", "online", "speakerList", "moveMusic", "repeat"],
     titleColor: false
   },
   sonos: {
@@ -1590,6 +1642,9 @@ function resolvePageLinks(entries) {
     copy.alwaysOn = entry.alwaysOn;
     copy.navigationAssignment = entry.navigationAssignment ? structuredClone(entry.navigationAssignment) : void 0;
     copy.isMainPage = !!entry.isMainPage;
+    if (isHeadlineFont(entry.headlineFont)) {
+      copy.headlineFont = entry.headlineFont;
+    }
     if (copy.card === "cardThermo2" && entry.defaultCircuit !== void 0) {
       copy.defaultCircuit = entry.defaultCircuit;
     }
@@ -2462,6 +2517,8 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   findPowerEntryForScript,
   formatEntryNumber,
   hardwarePanelModels,
+  headlineFontOf,
+  headlineFonts,
   isAlexaTimerComplete,
   isAlexaTimerConfig,
   isAsciiOnlyTextSize,
@@ -2470,6 +2527,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   isClockTimerSourceItem,
   isCountdownChannel,
   isHardwarePanelModel,
+  isHeadlineFont,
   isHexColor,
   isHmiTextSize,
   isIconColorScaleElement,
@@ -2550,6 +2608,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverItemCondition,
   screensaverItemFields,
   screensaverItemHasIconFont,
+  screensaverItemHasShowText,
   screensaverItemSource,
   screensaverMaxEntries,
   screensaverModes,
@@ -2560,9 +2619,12 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverTargetPage,
   screensaverWeatherAdapterOf,
   screensaverWeatherAdapters,
+  screensaverWeatherItemInAll,
   screensaverWeatherItemKeys,
+  screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn,
+  screensaverWeatherOptInKeys,
   scrollAutoTimingDefault,
   scrollCards,
   scrollHalfCards,

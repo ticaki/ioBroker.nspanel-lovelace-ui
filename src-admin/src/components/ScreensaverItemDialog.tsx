@@ -76,6 +76,7 @@ import {
     screensaverDateFormats,
     screensaverItemFields,
     screensaverItemHasIconFont,
+    screensaverItemHasShowText,
     screensaverItemSource,
 } from '../../../src/lib/types/adminShareConfig';
 import { tryParseDateFormatOptions } from '../dateFormatOptions';
@@ -151,6 +152,11 @@ interface ScreensaverItemDialogState {
     longPressObj: { kind: string; write: boolean; type: string } | null | undefined;
     /** the state the color comes from: type; null = not found, undefined = not checked */
     colorObj: { kind: string } | null | undefined;
+    /**
+     * the own text below the icon of an indicator (headline) as state: what it holds and its unit; null = no state (a
+     * fixed text), undefined = not checked / empty
+     */
+    textObj: { kind: ScreensaverStateKind; unit: string } | null | undefined;
     colorMode: ScreensaverColorMode;
     /** the item the dialog was opened with or an import loaded, null = a new item */
     loaded: LoadedScreensaverItem | null;
@@ -262,6 +268,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             actionObj: undefined,
             longPressObj: undefined,
             colorObj: undefined,
+            textObj: undefined,
             colorMode: 'fixed',
             loaded: null,
             source: 'state',
@@ -309,10 +316,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 actionObj: undefined,
                 longPressObj: undefined,
                 colorObj: undefined,
+                textObj: undefined,
                 source,
             },
             () => {
                 void this.loadObject(draft.state);
+                void this.loadTextObject(draft.headline);
                 void this.loadActionObject(draft.action?.state);
                 void this.loadLongPressObject(draft.longPress?.state);
                 void this.loadColorObject(draft.colorState);
@@ -519,6 +528,59 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             }
             this.setState({ colorObj: null });
         }
+    }
+
+    /**
+     * reads the own text of an indicator as state: is it the id of a state, what does it hold, its unit
+     *
+     * @param id the text field (headline)
+     */
+    private async loadTextObject(id: string | undefined): Promise<void> {
+        const trimmed = (id ?? '').trim();
+        if (!trimmed) {
+            this.setState({ textObj: undefined });
+            return;
+        }
+        let obj: ioBroker.Object | null | undefined = null;
+        try {
+            obj = await this.props.oContext?.socket?.getObject(trimmed);
+        } catch {
+            obj = null;
+        }
+        if ((this.state.draft.headline ?? '').trim() !== trimmed) {
+            return;
+        }
+        if (!obj || obj.type !== 'state') {
+            this.setState({ textObj: null });
+            return;
+        }
+        const common: Partial<ioBroker.StateCommon> = obj.common ?? {};
+        this.setState({
+            textObj: {
+                kind: ScreensaverItemDialog.kindOf(common.type, common.role ?? '', 'state'),
+                unit: typeof common.unit === 'string' ? common.unit : '',
+            },
+        });
+    }
+
+    /**
+     * which value fields the dialog shows (the adapter applies them the same way, config manager): an indicator with the
+     * text below the icon and an empty text field shows its own value (fields by its state); the id of a number state
+     * as text shows that state with the value section; any other text (fixed text, a string / boolean / date state)
+     * is shown in the standard format, no value fields ('none' - stored values stay)
+     */
+    private valueKind(): ScreensaverStateKind | 'none' {
+        if (!this.showsText() || !(this.state.draft.headline ?? '').trim()) {
+            return this.kind();
+        }
+        const { textObj } = this.state;
+        return textObj === undefined ? 'unknown' : textObj?.kind === 'number' ? 'number' : 'none';
+    }
+
+    /** the unit the shown value has without a unit field: that of the text state of an indicator, else of the item */
+    private valueUnit(): string {
+        const { textObj, objUnit } = this.state;
+        return this.showsText() && (this.state.draft.headline ?? '').trim() && textObj ? textObj.unit : objUnit;
     }
 
     /** default icons and colors of the role of the state - state items only */
@@ -897,6 +959,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             source,
             colorMode,
             kind: this.kind(),
+            valueKind: this.showsText() && this.state.textObj?.kind === 'number' ? 'number' : undefined,
             loaded,
             templateNeedsObject: this.templateNeed() === 'channel',
             actionsAllowed: screensaverItemFields(this.props.area).action,
@@ -1214,6 +1277,66 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     private scaleSummary(scale: IconColorElement): string {
         const best = scale.val_best != null ? ` · ${scale.val_best}` : '';
         return `${scale.val_min} … ${scale.val_max}${best} (${scale.mode ?? 'mixed'})`;
+    }
+
+    /**
+     * true when the item shows its value as text below the icon: the option is on and the place offers it (screensaver
+     * `tiles`, area indicator) - the dialog then shows the fields of the value as well
+     */
+    private showsText(): boolean {
+        return screensaverItemHasShowText(this.props.mode, this.props.area) && this.state.draft.showText === true;
+    }
+
+    /** text below the icon - the screensaver `tiles` only, area indicator */
+    private renderShowTextField(): React.JSX.Element | null {
+        if (!screensaverItemHasShowText(this.props.mode, this.props.area)) {
+            return null;
+        }
+        return (
+            <Box
+                sx={{ mb: 2 }}
+                data-ss="show-text"
+            >
+                <FormControlLabel
+                    sx={{ display: 'flex' }}
+                    control={
+                        <Checkbox
+                            checked={this.state.draft.showText === true}
+                            onChange={e => this.set('showText', e.target.checked || undefined)}
+                        />
+                    }
+                    label={
+                        <span>
+                            {this.getText('screensaver_item_showText')}
+                            <DocHelp topic="screensaver.itemShowText" />
+                        </span>
+                    }
+                />
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: 'block', ml: 4 }}
+                >
+                    {this.getText('screensaver_item_showTextHint')}
+                </Typography>
+                {this.state.draft.showText === true && this.state.source === 'state' && (
+                    <Box
+                        sx={{ ml: 4, mt: 1 }}
+                        data-ss="show-text-own"
+                    >
+                        {this.renderStateField(
+                            this.getText('screensaver_item_showTextOwn'),
+                            this.state.draft.headline ?? '',
+                            v => {
+                                this.set('headline', v);
+                                void this.loadTextObject(v);
+                            },
+                            'showTextOwn',
+                        )}
+                    </Box>
+                )}
+            </Box>
+        );
     }
 
     /** the state the color comes from, with the hint on the value format and the warning if it is no state */
@@ -1771,15 +1894,20 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      * @param zero a number whose value is 0: the adapter shows the off icon, also instead of an icon list
      */
     private renderPreview(zero: boolean = false): React.JSX.Element {
-        const { draft, objUnit, objName } = this.state;
-        const fields = screensaverItemFields(this.props.area);
+        const { draft, objName } = this.state;
+        const fields = screensaverItemFields(this.props.area, this.showsText());
         const kind = this.kind();
+        // the kind of the shown value: an indicator with text shows the state of its text field
+        const valueKind = this.valueKind();
+        const textState = this.showsText() && !!(draft.headline ?? '').trim();
         const big = this.props.area === 'favorit';
         // the position of a blind: shown in %, half open as sample
         const blind = this.blindPosition();
-        const unit = draft.unit ?? (blind ? '%' : objUnit);
+        const unit = draft.unit ?? (blind && !textState ? '%' : this.valueUnit());
         // the adapter ignores a factor of 0
         const sample = zero ? 0 : blind ? 50 : 23.456 * (draft.factor || 1);
+        // the shown value: the number state of the text field of an indicator is no blind position
+        const valueSample = textState && !zero ? 23.456 * (draft.factor || 1) : sample;
         const src = iconSrc(
             zero
                 ? draft.iconOff
@@ -1790,15 +1918,23 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     : draft.iconOn,
         );
         let value = '';
-        switch (kind) {
+        switch (valueKind) {
+            case 'none':
+                // a fixed text or a state in the standard format: shown as entered, like the headline at the bottom;
+                // a boolean state shows nothing
+                value = this.state.textObj?.kind === 'boolean' ? '' : (draft.headline ?? '');
+                break;
             case 'boolean':
-                value = draft.textOn || this.getText('screensaver_item_preview_true');
+                // an indicator with text shows only a text that is set, never true / false
+                value = this.showsText()
+                    ? (draft.textOn ?? '')
+                    : draft.textOn || this.getText('screensaver_item_preview_true');
                 break;
             case 'date':
                 value = this.dateSample(draft.dateFormat);
                 break;
             case 'number': {
-                value = `${sample.toFixed(draft.decimals ?? (blind ? 0 : 1))}${unit ? ` ${unit}` : ''}`;
+                value = `${valueSample.toFixed(draft.decimals ?? (blind && !textState ? 0 : 1))}${unit ? ` ${unit}` : ''}`;
                 break;
             }
             case 'other':
@@ -1852,7 +1988,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 ) : (
                     <Box sx={{ width: size, height: size, borderRadius: '50%', border: '1px dashed #666' }} />
                 )}
-                {fields.value && kind !== 'unknown' && <Box>{value}</Box>}
+                {fields.value && kind !== 'unknown' && valueKind !== 'unknown' && <Box>{value}</Box>}
             </Box>
         );
     }
@@ -1863,8 +1999,9 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const roleText = channelRole
             ? `${objRole || '-'} (${this.getText('screensaver_item_channelRole').replace('%s', channelRole)})`
             : objRole || '-';
-        const fields = screensaverItemFields(area);
+        const fields = screensaverItemFields(area, this.showsText());
         const kind = this.kind();
+        const valueKind = this.valueKind();
         const template = this.state.source === 'template';
         const roleDefaults = this.roleDefaults();
         const iconMissing = this.iconMissing();
@@ -1953,6 +2090,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 dialogName="selectScreensaverItem_dpInit"
                             />
                             {draft.template && this.renderIconFontField()}
+                            {draft.template && this.renderShowTextField()}
                         </>
                     ) : (
                         <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start' }}>
@@ -2051,6 +2189,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                     this.renderIconField('iconOff', 'screensaver_item_iconOff')}
                             </Box>
                             {this.renderIconFontField()}
+                            {this.renderShowTextField()}
                             {kind === 'number' && this.renderIconSelectSection()}
                             {this.blindPosition() && (
                                 <Alert
@@ -2079,7 +2218,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                         </>
                     )}
 
-                    {known && fields.value && (kind === 'number' || kind === 'date') && (
+                    {known && fields.value && (valueKind === 'number' || valueKind === 'date') && (
                         <Box sx={{ mb: 1 }}>
                             <Typography
                                 variant="subtitle2"
@@ -2088,9 +2227,11 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                 {this.getText('screensaver_item_value')}
                             </Typography>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                                {kind === 'number' &&
-                                    this.renderText('unit', 'screensaver_item_unit', objUnit, { minWidth: 120 })}
-                                {kind === 'number' && (
+                                {valueKind === 'number' &&
+                                    this.renderText('unit', 'screensaver_item_unit', this.valueUnit(), {
+                                        minWidth: 120,
+                                    })}
+                                {valueKind === 'number' && (
                                     <TextField
                                         variant="standard"
                                         type="number"
@@ -2102,7 +2243,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                         sx={{ mb: 2, mr: 2, width: 120 }}
                                     />
                                 )}
-                                {kind === 'number' && (
+                                {valueKind === 'number' && (
                                     <TextField
                                         variant="standard"
                                         type="number"
@@ -2114,12 +2255,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                         sx={{ mb: 2, mr: 2, width: 140 }}
                                     />
                                 )}
-                                {kind === 'date' && this.renderDateFormat()}
+                                {valueKind === 'date' && this.renderDateFormat()}
                             </Box>
                         </Box>
                     )}
 
-                    {known && fields.text && kind === 'boolean' && (
+                    {known && fields.text && valueKind === 'boolean' && (
                         <Box sx={{ mb: 1 }}>
                             <Typography
                                 variant="subtitle2"

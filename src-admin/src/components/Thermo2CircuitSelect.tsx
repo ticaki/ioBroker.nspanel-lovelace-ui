@@ -1,6 +1,14 @@
 import React from 'react';
-import { FormControl, FormHelperText, InputLabel, MenuItem, Select } from '@mui/material';
+import { FormControl, FormHelperText, InputLabel, MenuItem, Select, type SxProps, type Theme } from '@mui/material';
 import type { Thermo2CircuitConfig } from '../../../src/lib/types/adminShareConfig';
+import { withIconFont } from '../iconFontFamily';
+
+/**
+ * The circuit names may hold icon characters (`${icon:name}`): the icon font as fallback.
+ *
+ * @param theme MUI theme
+ */
+const ICON_TEXT_SX: SxProps<Theme> = (theme: Theme) => ({ fontFamily: withIconFont(theme.typography.fontFamily) });
 
 export interface Thermo2CircuitSelectProps {
     /** id of the label element, unique on the page */
@@ -40,6 +48,7 @@ export class Thermo2CircuitSelect extends React.Component<Thermo2CircuitSelectPr
                 <Select
                     labelId={id}
                     displayEmpty
+                    sx={ICON_TEXT_SX}
                     value={valid ? String(value) : ''}
                     onChange={e => {
                         const v = e.target.value;
@@ -53,6 +62,7 @@ export class Thermo2CircuitSelect extends React.Component<Thermo2CircuitSelectPr
                         <MenuItem
                             key={i}
                             value={String(i)}
+                            sx={ICON_TEXT_SX}
                         >
                             {name}
                         </MenuItem>

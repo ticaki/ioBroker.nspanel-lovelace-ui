@@ -15,7 +15,7 @@
  */
 import { Color } from '../const/Color';
 import { MAX_PANEL_PAYLOAD_BYTES } from '../const/definition';
-import { ELLIPSIS, ELLIPSIS_FALLBACK, fitText, hasGlyph, textWidth } from '../const/text-width';
+import { ELLIPSIS, fitText, textWidth } from '../const/text-width';
 import { isVersionGreaterOrEqual, isWebModel } from '../const/tools';
 import { isCardDeviceType } from '../types/function-and-const';
 import { emptyChannelValueConfig, type AdminPageItemConfig } from '../types/adminShareConfig';
@@ -256,14 +256,6 @@ function cutToBytesWithEllipsis(text: string, maxBytes: number, ellipsis: string
     return head ? `${head}${ellipsis}` : '';
 }
 
-/**
- * @param model panel model (font tables)
- * @returns what marks a cut text: '…' if font 0 has it, else '...'
- */
-function statusEllipsis(model: NSpanelModel): string {
-    return hasGlyph(ELLIPSIS.codePointAt(0) ?? 0, DEVICE_PAGE_TEXT_FONT, model) ? ELLIPSIS : ELLIPSIS_FALLBACK;
-}
-
 /** after these characters a status text may be split (comma, full stop, semicolon, dashes) - not inside a number */
 const STATUS_BREAK_AFTER: ReadonlySet<string> = new Set([',', '.', ';', '–', '—']);
 
@@ -286,7 +278,7 @@ function isStatusBreak(chars: readonly string[], at: number): boolean {
  *   behind the last comma, full stop, semicolon or dash that fits; a word that is too long on its own is cut at a
  *   character.
  * - At most {@link DEVICE_PAGE_STATUS_MAX_PARTS} parts: what does not fit the last one is dropped, that part ends
- *   with the ellipsis ('…' if font 0 has it, else '...').
+ *   with the ellipsis {@link ELLIPSIS} ('...').
  *
  * @param text the status text
  * @param layout the layout
@@ -308,7 +300,7 @@ export function splitDevicePageStatus(text: string, layout: DevicePageLayout, mo
         if (parts.length === DEVICE_PAGE_STATUS_MAX_PARTS - 1) {
             // the last part: the rest, cut to the width of the line and the bytes of the text field
             const rest = chars.slice(start).join('');
-            const ellipsis = statusEllipsis(model);
+            const ellipsis = ELLIPSIS;
             parts.push(
                 cutToBytesWithEllipsis(
                     fitText(rest, DEVICE_PAGE_TEXT_FONT, model, width, { ellipsis }),
@@ -431,7 +423,7 @@ export function devicePagePayload(
     if (over <= 0) {
         return payload;
     }
-    return build(cutToBytesWithEllipsis(status, Math.max(0, byteLength(status) - over), statusEllipsis(model)));
+    return build(cutToBytesWithEllipsis(status, Math.max(0, byteLength(status) - over), ELLIPSIS));
 }
 
 /**

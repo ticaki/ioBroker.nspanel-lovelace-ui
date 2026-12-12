@@ -356,7 +356,7 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
             indicator: [{ state: 'i1', action: { kind: 'switch', state: 'i1s' } }, undefined],
             mrIcon1: { entity: 'm1' },
             weatherEntity: 'pirate-weather.0',
-            weatherAddDefaultItems: { sunriseSet: true },
+            weatherAddDefaultItems: { sunriseSet: true, forecastToday: true },
             screensaverSwipe: true,
         };
         const config = buildScreensaverScriptConfig(entry, 'NSPanel_1', {
@@ -365,7 +365,7 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         expect(config.panelTopic).to.equal('NSPanel_1');
         expect(config.scriptName).to.equal('admin.screensaver.Wohnzimmer');
         expect(config.weatherEntity).to.equal('pirate-weather.0');
-        expect(config.weatherAddDefaultItems).to.deep.equal({ sunriseSet: true });
+        expect(config.weatherAddDefaultItems).to.deep.equal({ sunriseSet: true, forecastToday: true });
         expect(config.favoritScreensaverEntity).to.have.length(1);
         expect(config.alternateScreensaverEntity).to.deep.equal([]);
         expect(config.leftScreensaverEntity).to.have.length(2);
@@ -639,6 +639,40 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         expect(isScreensaverPage({ config: { card: 'screensaver2' } })).to.equal(true);
         expect(isScreensaverPage({ config: { card: 'cardGrid' } })).to.equal(false);
         expect(isScreensaverPage(undefined)).to.equal(false);
+    });
+});
+
+describe('lib/configuration - admin screensaver: text below the icon', () => {
+    it('showText becomes ScreensaverEntityShowText on the indicator only, for state and template items', () => {
+        expect(
+            screensaverItemToScript({ state: 'a.0.b', showText: true }, 'indicator').ScreensaverEntityShowText,
+        ).to.equal(true);
+        const template = screensaverItemToScript(
+            { state: 'a.0.b', template: 'text.window.isOpen', showText: true },
+            'indicator',
+        );
+        expect(template.ScreensaverEntityShowText).to.equal(true);
+        expect(screensaverItemToScript({ state: 'a.0.b', showText: true }, 'bottom')).to.not.have.property(
+            'ScreensaverEntityShowText',
+        );
+        expect(screensaverItemToScript({ state: 'a.0.b' }, 'indicator')).to.not.have.property(
+            'ScreensaverEntityShowText',
+        );
+    });
+});
+
+describe('lib/configuration - admin screensaver: own text below the icon (headline)', () => {
+    it('indicator with showText: the headline or empty, never the name of the state; else as before', () => {
+        const info = { name: 'Name des Datenpunkts' };
+        const text = (item: Parameters<typeof screensaverItemToScript>[0], area: 'indicator' | 'bottom'): unknown => {
+            const element = screensaverItemToScript(item, area, info);
+            return 'ScreensaverEntityText' in element ? element.ScreensaverEntityText : undefined;
+        };
+        expect(text({ state: 'a.0.b', showText: true }, 'indicator')).to.equal('');
+        expect(text({ state: 'a.0.b', showText: true, headline: 'Außen' }, 'indicator')).to.equal('Außen');
+        expect(text({ state: 'a.0.b', showText: true, headline: 'a.0.c' }, 'indicator')).to.equal('a.0.c');
+        expect(text({ state: 'a.0.b' }, 'indicator')).to.equal('Name des Datenpunkts');
+        expect(text({ state: 'a.0.b', showText: true }, 'bottom')).to.equal('Name des Datenpunkts');
     });
 });
 

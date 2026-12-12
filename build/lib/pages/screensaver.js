@@ -40,6 +40,8 @@ __export(screensaver_exports, {
   NOTIFY_BACKGROUND_MIN_VERSION: () => NOTIFY_BACKGROUND_MIN_VERSION,
   Screensaver: () => Screensaver,
   indicatorLongPressMask: () => indicatorLongPressMask,
+  indicatorTextBit: () => indicatorTextBit,
+  indicatorTextSlotCount: () => indicatorTextSlotCount,
   resolveScreensaverOptions: () => resolveScreensaverOptions,
   screensaverNotifyPayload: () => screensaverNotifyPayload
 });
@@ -86,7 +88,7 @@ function screensaverNotifyPayload(heading, text, colors, withBackground) {
   while (fields.length > 0 && fields[fields.length - 1] === "") {
     fields.pop();
   }
-  return tools.getPayload(tools.getPayloadRemoveTilde("notify", heading, text), ...fields);
+  return tools.getPayload(tools.getPayloadRemoveTilde("notify", heading, tools.toPanelLineBreaks(text)), ...fields);
 }
 function indicatorLongPressMask(supported) {
   let mask = 0;
@@ -96,6 +98,15 @@ function indicatorLongPressMask(supported) {
     }
   }
   return mask;
+}
+function indicatorTextSlotCount(model, slots) {
+  if (model === "us-p" || model === "web-p") {
+    return slots;
+  }
+  return Math.min(slots, model === "web-l" ? 7 : 5);
+}
+function indicatorTextBit(slots) {
+  return 2 ** Math.max(8, slots);
 }
 const _Screensaver = class _Screensaver extends import_Page.Page {
   //readonly mode: Types.ScreensaverModeType = 'standard';
@@ -1023,6 +1034,10 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
         const sent = message.options.indicator;
         message.indicatorLongPress = sent.map(
           (payload, i) => !!payload.replace(/~/g, "") && this.supportsIndicatorLongPress(indicatorItems[i])
+        );
+        const textSlots = indicatorTextSlotCount(model, sent.length);
+        message.indicatorText = sent.some(
+          (payload, i) => i < textSlots && !!payload.replace(/~/g, "") && this.showsIndicatorText(indicatorItems[i])
         );
       }
     }
@@ -2108,7 +2123,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (!this.sendsLongPressMask()) {
       return msg;
     }
-    return tools.getPayload(msg, String(indicatorLongPressMask((_a = message.indicatorLongPress) != null ? _a : [])));
+    let mask = indicatorLongPressMask((_a = message.indicatorLongPress) != null ? _a : []);
+    if (message.indicatorText) {
+      mask += indicatorTextBit(message.options.indicator.length);
+    }
+    return tools.getPayload(msg, String(mask));
   }
   /**
    * true when a long press of the indicator does something: a long press of its own, a popup
@@ -2120,6 +2139,16 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
   supportsIndicatorLongPress(item) {
     var _a;
     return this.hasIndicatorLongPress(item) || ((_a = item == null ? void 0 : item.config) == null ? void 0 : _a.longPressTrigger) === true;
+  }
+  /**
+   * true when the indicator shows its value as text below the icon - the same rule as
+   * {@link PageItem.screensaverShowsIndicatorText}: option `screensaverShowText` on the page screensaver5
+   *
+   * @param item the indicator item of the slot
+   */
+  showsIndicatorText(item) {
+    var _a, _b;
+    return ((_a = item == null ? void 0 : item.config) == null ? void 0 : _a.screensaverShowText) === true && ((_b = this.config) == null ? void 0 : _b.card) === "screensaver5";
   }
   /**
    * true when `weatherUpdate` carries the long press mask: screensaver2 / screensaver5 on a web panel or a TFT
@@ -2363,6 +2392,8 @@ let Screensaver = _Screensaver;
   NOTIFY_BACKGROUND_MIN_VERSION,
   Screensaver,
   indicatorLongPressMask,
+  indicatorTextBit,
+  indicatorTextSlotCount,
   resolveScreensaverOptions,
   screensaverNotifyPayload
 });

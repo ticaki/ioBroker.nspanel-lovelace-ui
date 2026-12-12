@@ -358,6 +358,211 @@ describe('lib/pages/pageAlarm - PIN lockout', () => {
 });
 
 /**
+ * Status 5 (triggeredDisarmable): set from outside like 4, the page looks like armed (button5–8 with D1–D4,
+ * numpad on), only icon and flashing as 4 - disarming with the PIN works like armed, the lockout stays.
+ */
+describe('lib/pages/pageAlarm - status 5 triggered, disarmable', () => {
+    beforeEach(() => {
+        sinon.stub(Page.prototype, 'update').resolves();
+    });
+    afterEach(() => {
+        sinon.restore();
+    });
+
+    function text(value: string): { getTranslatedString: () => Promise<string> } {
+        return { getTranslatedString: async (): Promise<string> => Promise.resolve(value) };
+    }
+
+    function createStatusPage(
+        status: string,
+        approved = false,
+        alarmType: 'alarm' | 'unlock' = 'alarm',
+    ): ReturnType<typeof createLockPage> {
+        const p = createLockPage(alarmType, status);
+        p.page.items.data = {
+            button5: text('Disarm'),
+            button6: text('Night'),
+            approved: { getBoolean: async (): Promise<boolean> => Promise.resolve(approved) },
+        };
+        p.page.setMode = async (): Promise<void> => Promise.resolve();
+        return p;
+    }
+
+    /**
+     * @param msg panel message
+     * @returns the last 12 fields: button1, status1 … status4, icon, color, numpad, flashing
+     */
+    function fields(msg: string): string[] {
+        const parts = msg.split('~');
+        return parts.slice(-12);
+    }
+
+    it('shows the buttons of armed with the icon and flashing of triggered', async () => {
+        const five = createStatusPage('triggeredDisarmable');
+        await five.page.update();
+        const armed = createStatusPage('armed');
+        await armed.page.update();
+        const four = createStatusPage('triggered');
+        await four.page.update();
+
+        const f5 = fields(five.sent.at(-1)!);
+        const fArmed = fields(armed.sent.at(-1)!);
+        const f4 = fields(four.sent.at(-1)!);
+        expect(f5.slice(0, 8)).to.deep.equal(['Disarm', 'D1', 'Night', 'D2', '', '', '', '']);
+        expect(f5.slice(0, 8)).to.deep.equal(fArmed.slice(0, 8));
+        // icon and color like 4, numpad like armed, flashing like 4
+        expect(f5.slice(8, 10)).to.deep.equal(f4.slice(8, 10));
+        expect(f5.slice(8, 10)).to.not.deep.equal(fArmed.slice(8, 10));
+        expect(f5[10]).to.equal('enable');
+        expect(f5[11]).to.equal('enable');
+        expect(fArmed[11]).to.equal('disable');
+        // 4 unchanged: own text, no buttons
+        expect(f4.slice(0, 4)).to.deep.equal(['triggered', '', '', '']);
+    });
+
+    it('PIN + D1 disarms: without approval to 0, with approval to 3 (pending)', async () => {
+        const free = createStatusPage('triggeredDisarmable');
+        await free.page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(free.page.status).to.equal('disarmed');
+
+        const approval = createStatusPage('triggeredDisarmable', true);
+        await approval.page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(approval.page.status).to.equal('pending');
+    });
+
+    it('a wrong PIN locks like armed and the lockout is shown', async () => {
+        const { page, timers, sent } = createStatusPage('triggeredDisarmable');
+
+        await page.onButtonEvent({ action: 'D1', opt: '0000' });
+        expect(page.status).to.equal('triggeredDisarmable');
+        expect(page.pinLock.failCount).to.equal(1);
+        expect(activeTimers(timers).map(t => t.ms)).to.deep.equal([2000]);
+        expect(sent.at(-1)).to.include('locked_for').and.include(' 2 s');
+
+        await page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(page.status, 'correct PIN must not disarm during the lockout').to.equal('triggeredDisarmable');
+        expect(page.pinLock.failCount).to.equal(2);
+    });
+
+    it('status 4 stays locked: correct PIN + D1 changes nothing', async () => {
+        const { page, timers } = createStatusPage('triggered');
+
+        await page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(page.status).to.equal('triggered');
+        expect(page.pinLock.failCount).to.equal(0);
+        expect(timers).to.have.length(0);
+    });
+
+    it('an unlock page treats 5 like 4', async () => {
+        const five = createStatusPage('triggeredDisarmable', false, 'unlock');
+        await five.page.update();
+        const four = createStatusPage('triggered', false, 'unlock');
+        await four.page.update();
+        expect(five.sent.at(-1)).to.equal(four.sent.at(-1));
+
+        await five.page.onButtonEvent({ action: 'U1', opt: '1234' });
+        expect(five.page.status).to.equal('triggeredDisarmable');
+    });
+
+    it('takes 5 from the status state, values outside the list still become disarmed', async () => {
+        const { page } = createStatusPage('armed');
+        page.items.data.statusState = { options: { dp: `${NS}.${PATH}.status` } };
+        page.delayUpdate = (): void => undefined;
+
+        await page.onStateChange(`${NS}.${PATH}.status`, { old: {}, new: { val: 5, ack: false } });
+        expect(page.status).to.equal('triggeredDisarmable');
+        await page.onStateChange(`${NS}.${PATH}.status`, { old: {}, new: { val: 6, ack: false } });
+        expect(page.status).to.equal('disarmed');
+    });
+});
+
+/**
+ * Invalid numbers in the status state (not a whole number 0..5) became undefined when read and
+ * silently disarmed on a change. Now both give 'disarmed' with one warning per new invalid value,
+ * and the state itself is not overwritten.
+ */
+describe('lib/pages/pageAlarm - invalid status values', () => {
+    const ID = `${NS}.${PATH}.status`;
+
+    function createReadPage(): ReturnType<typeof createLockPage> & {
+        setVal: (v: number) => void;
+        writes: { dp: string; val: unknown }[];
+    } {
+        const p = createLockPage('alarm', 'armed');
+        let val = 0;
+        const writes: { dp: string; val: unknown }[] = [];
+        p.page.useStates = true;
+        p.page.library = {
+            getTranslation: (key: string): string => key,
+            readdb: (dp: string): { val: number } | undefined => (dp === `${PATH}.status` ? { val } : undefined),
+            writedp: async (dp: string, v: unknown): Promise<void> => {
+                writes.push({ dp, val: v });
+                return Promise.resolve();
+            },
+        };
+        p.page.items.data = { statusState: { options: { dp: ID } } };
+        p.page.delayUpdate = (): void => undefined;
+        return {
+            ...p,
+            setVal: (v: number): void => {
+                val = v;
+            },
+            writes,
+        };
+    }
+
+    for (const bad of [7, -1, 2.5]) {
+        it(`reading ${bad} gives disarmed with exactly one warning`, async () => {
+            const { page, warns, setVal, writes } = createReadPage();
+            setVal(bad);
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(warns).to.deep.equal([`alarm page alarm1: invalid status ${bad} in ${ID}, using 0 (disarmed)`]);
+            expect(writes).to.deep.equal([]);
+        });
+
+        it(`a change to ${bad} gives disarmed with exactly one warning and keeps the state`, async () => {
+            const { page, warns, setVal, writes } = createReadPage();
+            setVal(bad);
+            await page.onStateChange(ID, { old: {}, new: { val: bad, ack: false } });
+            expect(page.status).to.equal('disarmed');
+            // the following reads of the unchanged value do not warn again
+            expect(await page.getStatus()).to.equal('disarmed');
+            expect(warns).to.deep.equal([`alarm page alarm1: invalid status ${bad} in ${ID}, using 0 (disarmed)`]);
+            expect(writes).to.deep.equal([]);
+        });
+    }
+
+    it('warns again for a new invalid value, NaN only once', async () => {
+        const { page, warns, setVal } = createReadPage();
+        setVal(7);
+        await page.getStatus();
+        setVal(NaN);
+        await page.getStatus();
+        await page.getStatus();
+        setVal(1);
+        expect(await page.getStatus()).to.equal('armed');
+        setVal(7);
+        await page.getStatus();
+        expect(warns).to.have.length(3);
+    });
+
+    it('valid values 0-5 give their status without a warning', async () => {
+        const expected = ['disarmed', 'armed', 'arming', 'pending', 'triggered', 'triggeredDisarmable'];
+        const { page, warns, setVal, writes } = createReadPage();
+        for (let v = 0; v <= 5; v++) {
+            setVal(v);
+            expect(await page.getStatus()).to.equal(expected[v]);
+            await page.onStateChange(ID, { old: {}, new: { val: v, ack: false } });
+            expect(page.status).to.equal(expected[v]);
+        }
+        expect(warns).to.deep.equal([]);
+        expect(writes.map(w => w.val)).to.deep.equal([0, 1, 2, 3, 4, 5]);
+    });
+});
+
+/**
  * A page with shared status (isGlobal) on several panels shares one PIN lockout: one counter,
  * one wait time, one timer, no matter which panel the attempt comes from.
  */

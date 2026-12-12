@@ -3,11 +3,20 @@ import { type PageInterface } from '../classes/PageInterface';
 import type { RGB } from '../const/Color';
 import { Color } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
-import { getPayloadRemoveTilde, notifyLines, popupTextSize, setTriggeredToState } from '../const/tools';
+import {
+    getPayloadRemoveTilde,
+    notifyLines,
+    popupTextSize,
+    setTriggeredToState,
+    toPanelLineBreaks,
+} from '../const/tools';
 import type * as pages from '../types/pages';
 import type { IncomingEvent } from '../types/types';
 import type { PageItem } from './pageItem';
 import { POPUP_NOTIFY3, popupNotify3Message, usePopupNotify3, type Notify3Target } from './popupNotify3';
+import { removedNotifyIconsWarning, resolveNotifyIcons } from './notify-icon-text';
+import { withHeadlineFont } from '../const/headline-font';
+import { isHeadlineFont } from '../types/adminShareConfig';
 
 /** the HMI page an entry is shown on */
 type NotifyHmiPage = 'popupNotify' | typeof POPUP_NOTIFY3;
@@ -132,7 +141,10 @@ export class PagePopup extends Page {
         };
         this.log.debug('update notification page!');
 
-        message.headline = details.headline;
+        message.headline = withHeadlineFont(
+            details.headline ?? '',
+            isHeadlineFont(details.headlineFont) ? details.headlineFont : undefined,
+        );
         message.hColor = convertToDec(details.colorHeadline, Color.Yellow);
         const blText = details.buttonLeft || (this.detailsArray.length > 1 ? 'Next' : '');
         message.blText = this.library.getTranslation(blText);
@@ -149,7 +161,7 @@ export class PagePopup extends Page {
         message.timeout = details.alwaysOn ? 0 : this.basePanel.timeout;
 
         if (message.text) {
-            message.text = message.text.replaceAll('\n', '\r\n').replaceAll('/r/n', '\r\n');
+            message.text = toPanelLineBreaks(message.text);
         }
         // visible lines per textSize and model (web-p shows more lines, see notifyLines)
         // 6/7 and other invalid values -> 3, missing -> undefined (HMI default)
@@ -398,12 +410,13 @@ export class PagePopup extends Page {
                 if (details.type === 'acknowledge') {
                     details.buttonRight = details.buttonRight || 'ok';
                 }
+                const entry = this.resolveIcons(details);
                 if (index !== -1) {
                     this.log.debug(`update notification id ${details.id}`);
-                    this.detailsArray[index] = { ...details, priority: details.priority || 50 };
+                    this.detailsArray[index] = { ...entry, priority: entry.priority || 50 };
                 } else {
                     this.log.debug(`add notification id ${details.id}`);
-                    this.detailsArray.unshift({ ...details, priority: details.priority || 50 });
+                    this.detailsArray.unshift({ ...entry, priority: entry.priority || 50 });
                 }
                 this.detailsArray.sort((a, b) => a.priority - b.priority);
                 this.detailsArray.splice(10);
@@ -422,6 +435,26 @@ export class PagePopup extends Page {
             }
         }
         /*if (_dp.includes('popupNotification'))*/
+    }
+
+    /**
+     * `${icon:<name>}` in headline, text and button texts of a new entry: resolved once here, removed with a
+     * warning from a field whose font draws no icons on the model of this panel.
+     *
+     * @param details the new entry
+     * @returns the entry with the icons
+     */
+    private resolveIcons(details: pages.PagePopupDataDetails): pages.PagePopupDataDetails {
+        const model = this.basePanel.info.nspanel.model;
+        const { details: resolved, removed } = resolveNotifyIcons(
+            details,
+            model,
+            this.hmiPageFor(details) === POPUP_NOTIFY3,
+        );
+        for (const r of removed) {
+            this.log.warn(removedNotifyIconsWarning(this.basePanel.name, model, details.id, r));
+        }
+        return resolved;
     }
 
     showPopup(): boolean {

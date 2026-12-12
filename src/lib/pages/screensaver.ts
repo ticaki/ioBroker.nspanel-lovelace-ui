@@ -152,7 +152,8 @@ export interface ScreensaverNotifyColors {
 /**
  * `notify~<headline>~<text>~<headline color>~<text color>~<background>~<second background>` - the colors as RGB565. A
  * color that is no RGB stays empty (the HMI keeps its color, the background then is the one of the screensaver); empty
- * fields at the end are left out. The second background (blinking) only goes with a background.
+ * fields at the end are left out. The second background (blinking) only goes with a background. Line breaks of the
+ * text (`\n`, `\r\n`, `/r/n`) become CR LF ({@link tools.toPanelLineBreaks}).
  *
  * @param heading headline
  * @param text text
@@ -175,7 +176,8 @@ export function screensaverNotifyPayload(
     while (fields.length > 0 && fields[fields.length - 1] === '') {
         fields.pop();
     }
-    return tools.getPayload(tools.getPayloadRemoveTilde('notify', heading, text), ...fields);
+    // the text may have several lines (CR LF for the display), the headline is one line and stays as it is
+    return tools.getPayload(tools.getPayloadRemoveTilde('notify', heading, tools.toPanelLineBreaks(text)), ...fields);
 }
 
 /**
@@ -192,6 +194,34 @@ export function indicatorLongPressMask(supported: readonly boolean[]): number {
         }
     }
     return mask;
+}
+
+/**
+ * Number of indicator slots (from the first one on) of the screensaver `tiles` that can show a text below the icon
+ * (ScreensaverEntityShowText): the top row of the landscape models (eu / us-l f1-f5, web-l 7 columns), every slot of
+ * the portrait models (us-p, web-p). The others (eu f6/f7 beside the clock) stay icon only.
+ *
+ * @param model model of the panel
+ * @param slots indicator slots of the model
+ * @returns the number of slots
+ */
+export function indicatorTextSlotCount(model: string, slots: number): number {
+    if (model === 'us-p' || model === 'web-p') {
+        return slots;
+    }
+    return Math.min(slots, model === 'web-l' ? 7 : 5);
+}
+
+/**
+ * The bit of the long press mask of `weatherUpdate` (screensaver5) that switches the indicators with text to the
+ * layout icon on top + text below: bit 8 (256) behind the 8 indicator bits of the HMIs. web-l has 11 indicators with a
+ * long press bit each, there it is the first bit behind them (2048) - the web panel reads it the same way.
+ *
+ * @param slots indicator slots of the model
+ * @returns the value of the bit
+ */
+export function indicatorTextBit(slots: number): number {
+    return 2 ** Math.max(8, slots);
 }
 
 /** Messages of the screensaver that are only sent when their content changed */
@@ -1235,6 +1265,12 @@ export class Screensaver extends Page {
                 const sent = message.options.indicator;
                 message.indicatorLongPress = sent.map(
                     (payload, i) => !!payload.replace(/~/g, '') && this.supportsIndicatorLongPress(indicatorItems[i]),
+                );
+                // the text layout as soon as one indicator of the text slots wants it - also with an empty text
+                const textSlots = indicatorTextSlotCount(model, sent.length);
+                message.indicatorText = sent.some(
+                    (payload, i) =>
+                        i < textSlots && !!payload.replace(/~/g, '') && this.showsIndicatorText(indicatorItems[i]),
                 );
             }
         }
@@ -2625,7 +2661,11 @@ export class Screensaver extends Page {
             return msg;
         }
         // one more field behind the last indicator slot, see INDICATOR_LONG_PRESS_MASK_MIN_VERSION
-        return tools.getPayload(msg, String(indicatorLongPressMask(message.indicatorLongPress ?? [])));
+        let mask = indicatorLongPressMask(message.indicatorLongPress ?? []);
+        if (message.indicatorText) {
+            mask += indicatorTextBit(message.options.indicator.length);
+        }
+        return tools.getPayload(msg, String(mask));
     }
 
     /**
@@ -2637,6 +2677,16 @@ export class Screensaver extends Page {
      */
     supportsIndicatorLongPress(item: PageItem | undefined): boolean {
         return this.hasIndicatorLongPress(item) || item?.config?.longPressTrigger === true;
+    }
+
+    /**
+     * true when the indicator shows its value as text below the icon - the same rule as
+     * {@link PageItem.screensaverShowsIndicatorText}: option `screensaverShowText` on the page screensaver5
+     *
+     * @param item the indicator item of the slot
+     */
+    private showsIndicatorText(item: PageItem | undefined): boolean {
+        return item?.config?.screensaverShowText === true && this.config?.card === 'screensaver5';
     }
 
     /**

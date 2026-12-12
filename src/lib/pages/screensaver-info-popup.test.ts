@@ -255,4 +255,26 @@ describe('lib/pages/screensaver - popup of the info icon on the panel', () => {
         const fields = await payload(details);
         expect(fields[10].split('\r\n').filter(l => l !== '')).to.have.length(5);
     });
+
+    describe('line breaks of popupNotify (cmd.pagePopup / sendTo)', () => {
+        const details = (text: string): PagePopupDataDetails => ({
+            id: 'lb',
+            priority: 50,
+            type: 'information',
+            global: false,
+            headline: 'H',
+            buttonRight: '',
+            text,
+            textSize: '3',
+        });
+        it('\\n, \\r\\n and /r/n each become one CR LF, no CR CR LF', async () => {
+            const fields = await payload(details('A\nB\r\nC/r/nD'));
+            expect(fields[10]).to.equal('A\r\nB\r\nC\r\nD');
+        });
+        it('more lines than the font shows: the popup sends the first ones, no empty line from \\r\\n', async () => {
+            // textSize 3 shows 4 lines on eu
+            const fields = await payload(details('1\r\n2\r\n3\r\n4\r\n5\r\n6'));
+            expect(fields[10]).to.equal('1\r\n2\r\n3\r\n4\r\n');
+        });
+    });
 });

@@ -970,6 +970,27 @@ export const genericStateObjects: {
                         },
                         native: {},
                     },
+                    headlineFont: {
+                        _id: '',
+                        type: 'state',
+                        common: {
+                            name: 'headlineFont',
+                            type: 'number',
+                            role: 'level',
+                            read: true,
+                            write: true,
+                            min: 0,
+                            max: 2,
+                            step: 1,
+                            // empty or 0 = font of the popup (nothing sent), TFT 6.4.0: suffix ¬1 / ¬2
+                            states: {
+                                0: 'standard',
+                                1: 'icons (Latin-1 only)',
+                                2: 'all characters (no icons)',
+                            },
+                        },
+                        native: {},
+                    },
                     colorHeadline: {
                         _id: '',
                         type: 'state',
@@ -2209,7 +2230,7 @@ export const genericStateObjects: {
                             name: 'StateObjects.alarmstatus',
                             type: 'number',
                             role: 'value',
-                            states: ['disarmed', 'armed', 'arming', 'pending', 'triggered'],
+                            states: ['disarmed', 'armed', 'arming', 'pending', 'triggered', 'triggeredDisarmable'],
                             read: true,
                             write: true,
                         },

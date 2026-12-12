@@ -23,7 +23,7 @@ Inhalt:
 
 ### Überschrift und Eindeutige ID
 
-**Überschrift** ist die Kopfzeile am Panel; bleibt sie leer, nimmt das Panel den Seitennamen.
+**Überschrift** ist die Kopfzeile am Panel; bleibt sie leer, nimmt das Panel den Seitennamen. Statt eines festen Textes kann über den Knopf **…** neben dem Feld auch ein Datenpunkt gewählt werden: Steht dort die ID eines vorhandenen Datenpunkts, zeigt das Panel dessen Wert als Überschrift (gelesen beim Zeichnen der Seite) – das gilt für alle Seitentypen außer Thermostat mit Heizkreisen (Thermo2) und Mediaplayer.
 
 > Das Feld **Eindeutige ID** ist **nur lesbar**: Der Name einer Seite ist nach dem Anlegen fest, der Hinweis darunter sagt das auch („Der Name ist nach dem Anlegen fest – andere Seiten verweisen darauf."). Ist die Seite die Startseite, steht dort stattdessen ihr eigener Hinweis („Startseite – wird unter der ID `main` veröffentlicht"); die Startseite wird über die Markierung **Startseite (main)** in den Seitendetails gesetzt, nicht über den Namen. Warum der Name fest ist und wie eine Seite trotzdem anders heißen kann, steht unter [PageConfig – Übersicht](PageConfig#der-name-ist-fest).
 

@@ -43,6 +43,7 @@ import {
     type PChartSlotConfig,
 } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PagePChartEditorProps {
     entry: PChartEntry;
@@ -283,16 +284,14 @@ export class PagePChartEditor extends ConfigGeneric<ConfigGenericProps & PagePCh
         const legendMode = entry.legendMode ?? pchartDefaults.legendMode;
         return (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 2 }}>
-                <TextField
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
-                    slotProps={{ input: { sx: { backgroundColor: 'transparent', px: 1 } } }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.handleFieldChange('headlineFont', v)}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     sx={{ flex: '1 1 240px' }}
                     disabled={!alive}
                 />

@@ -85,6 +85,52 @@ describe('lib/controller/panel - standby event of TFT 6.4.0', () => {
         expect(f.written).to.deep.equal([['panels.test.info.standby', false]]);
     });
 
+    it('a tap or long press of an indicator wakes the display: info.standby turns false', async () => {
+        for (const msg of [
+            'event,buttonPress2,30?0,button,1',
+            'event,buttonPress2,30?0,button,2',
+            'event,buttonPress3,30?0,button,1',
+        ]) {
+            const f = setup();
+            const calls: string[] = [];
+            const screenSaver = {
+                isIndicatorEvent: (): boolean => true,
+                onIndicatorWakeTap: (): boolean => false,
+                onIndicatorLongPress: async (): Promise<boolean> => {
+                    calls.push('long');
+                    return Promise.resolve(true);
+                },
+                onIndicatorTap: async (): Promise<boolean> => {
+                    calls.push('tap');
+                    return Promise.resolve(true);
+                },
+            };
+            Object.assign(f.panel, { screenSaver, _activePage: screenSaver, _standby: true, lastSendTypeDate: 0 });
+            const event = f.panel['convertToEvent'](JSON.stringify({ CustomRecv: msg }));
+            expect(event?.page, msg).to.equal(30);
+            if (!event) {
+                return;
+            }
+            await f.panel.HandleIncomingMessage(event);
+            expect(f.written, msg).to.deep.equal([['panels.test.info.standby', false]]);
+            expect(calls, msg).to.deep.equal([msg.includes('buttonPress3') ? 'long' : 'tap']);
+        }
+    });
+
+    it('an event of a normal page leaves info.standby alone', async () => {
+        const f = setup();
+        const noop = async (): Promise<void> => Promise.resolve();
+        const page = { card: 'cardGrid', onPopupRequest: noop, onButtonEvent: noop };
+        Object.assign(f.panel, { _activePage: page, _standby: true, lastSendTypeDate: 0 });
+        const event = f.panel['convertToEvent']('{"CustomRecv":"event,buttonPress2,3?1?entity1,button"}');
+        if (!event) {
+            expect.fail('no event');
+            return;
+        }
+        await f.panel.HandleIncomingMessage(event);
+        expect(f.written).to.deep.equal([]);
+    });
+
     it('writes nothing at the start when the state is false or does not exist yet', async () => {
         const f = setup(false);
         await f.panel['restoreStandby']();

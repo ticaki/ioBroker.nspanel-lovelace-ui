@@ -11,6 +11,7 @@ import {
     type PChartDetailsExternal,
     type PChartEntry,
 } from '../types/adminShareConfig';
+import type { NSPanel } from '../types/NSPanel';
 import type * as pages from '../types/pages';
 import { PageChart } from './pageChart';
 import {
@@ -37,8 +38,12 @@ const PIE_DB_REFRESH_INTERVAL = 5 * 60_000;
  * - script source: only `value`, the state with the finished panel text.
  *
  * @param entry pie chart entry as stored by the PageConfig editor
+ * @param stateHeadline headline state of the admin page (see AdminConfiguration), undefined = fixed text of the entry
  */
-export function buildPChartPageConfig(entry: PChartEntry): pages.cardChartPieDataItemOptions {
+export function buildPChartPageConfig(
+    entry: PChartEntry,
+    stateHeadline?: NSPanel.DataItemsOptions,
+): pages.cardChartPieDataItemOptions {
     const d = pchartDefaults;
     const scriptSource = entry.selInstanceDataSource === PCHART_SOURCE_SCRIPT;
     const rangeKey = isPChartRangeKey(entry.rangeKey) ? entry.rangeKey : 'current';
@@ -67,7 +72,7 @@ export function buildPChartPageConfig(entry: PChartEntry): pages.cardChartPieDat
     return {
         card: 'cardPChart',
         data: {
-            headline: { type: 'const', constVal: entry.headline || 'Page PChart' },
+            headline: stateHeadline ?? { type: 'const', constVal: entry.headline || 'Page PChart' },
             legendMode: { type: 'const', constVal: pieLegendMode(entry.legendMode ?? d.legendMode) },
             decimals: { type: 'const', constVal: entry.decimals ?? d.decimals },
             value: scriptSource ? { type: 'triggered', dp: entry.setStateForValues || '' } : undefined,

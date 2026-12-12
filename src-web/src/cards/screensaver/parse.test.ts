@@ -6,6 +6,9 @@ import {
     areaSizes,
     bottomCount,
     handleCommand,
+    indicatorTextBit,
+    indicatorTextColorIndex,
+    indicatorTextLayout,
     initial,
     isBlankEntity,
     layoutOf,
@@ -17,7 +20,6 @@ import {
     parseStatusUpdate,
     parseWeatherUpdate,
     splitAreas,
-    splitRuns,
     splitTime,
 } from './parse';
 
@@ -332,15 +334,6 @@ describe('screensaver parse', () => {
         expect(splitTime('11:05 PM')).toEqual({ time: '11:05', ampm: 'PM' });
         expect(splitTime('')).toEqual({ time: '', ampm: '' });
     });
-
-    it('splits an MR icon field into glyphs and text', () => {
-        expect(splitRuns(' 19.0°')).toEqual([
-            { kind: 'icon', glyph: '' },
-            { kind: 'text', text: ' 19.0°' },
-        ]);
-        expect(splitRuns('\u{F045E}')).toEqual([{ kind: 'icon', glyph: '\u{F045E}' }]);
-        expect(splitRuns('')).toEqual([]);
-    });
 });
 
 describe('screensaver long press mask (weatherUpdate of screensaver2/screensaver5)', () => {
@@ -363,6 +356,35 @@ describe('screensaver long press mask (weatherUpdate of screensaver2/screensaver
         expect(model.entities).toHaveLength(15);
         expect(model.longPressMask).toBe(5);
         expect(initial().longPressMask).toBe(0);
+    });
+
+    it('text bit of the indicators: 256 behind the 8 indicator bits, web-l (11) the bit behind its own', () => {
+        expect(indicatorTextBit(7)).toBe(256);
+        expect(indicatorTextBit(8)).toBe(256);
+        expect(indicatorTextBit(11)).toBe(2048);
+        // eu (7 indicators): long press of 1 and 3 plus the text bit
+        expect(indicatorTextLayout(256 + 5, 7)).toBe(true);
+        expect(indicatorTextLayout(5, 7)).toBe(false);
+        expect(indicatorTextLayout(0, 7)).toBe(false);
+        // us-p: every long press bit set, text off
+        expect(indicatorTextLayout(255, 8)).toBe(false);
+        expect(indicatorTextLayout(511, 8)).toBe(true);
+        // web-l: 256 is the long press of indicator 9, not the text
+        expect(indicatorTextLayout(256, 11)).toBe(false);
+        expect(indicatorTextLayout(2048 + 256, 11)).toBe(true);
+    });
+
+    it('colour of the indicator text: the bottom value of the same column like the HMI', () => {
+        // landscape f1..f5 -> e1..e5Val, e5Val uses colour 13 like e4Val
+        expect([0, 1, 2, 3, 4].map(i => indicatorTextColorIndex(i, false))).toEqual([0, 1, 2, 3, 3]);
+        // portrait f1..f4 and f5..f8 -> e1..e4Val of the same column
+        expect([0, 1, 2, 3, 4, 5, 6, 7].map(i => indicatorTextColorIndex(i, true))).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
+    });
+
+    it('handleCommand: the text bit comes with the long press mask', () => {
+        const model = handleCommand('weatherUpdate', parseCommand(wu(...slots(12), '260')).args, initial(), ctx())!;
+        expect(model.longPressMask).toBe(260);
+        expect(indicatorTextLayout(model.longPressMask, 7)).toBe(true);
     });
 
     it('statusUpdate field 7: 1 lets the clock blink, empty, 0 or missing ends it', () => {

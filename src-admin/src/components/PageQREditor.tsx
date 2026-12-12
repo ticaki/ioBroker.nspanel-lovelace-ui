@@ -23,6 +23,7 @@ import { type QREntry, ADAPTER_NAME } from '../../../src/lib/types/adminShareCon
 import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageQREditorProps {
     entry: QREntry;
@@ -184,27 +185,15 @@ export class PageQREditor extends ConfigGeneric<ConfigGenericProps & PageQREdito
                 </Box>
 
                 {/* Headline */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
-                    slotProps={{
-                        input: {
-                            sx: { backgroundColor: 'transparent', px: 1, width: '50%' },
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <DocHelp topic="pages1.qrContent" />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                    sx={{ mb: 2 }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.handleFieldChange('headlineFont', v)}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
+                    labelExtra={<DocHelp topic="pages1.qrContent" />}
                     disabled={!this.state.alive}
                 />
 

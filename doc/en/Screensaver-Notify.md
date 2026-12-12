@@ -61,6 +61,8 @@ At the very top of the dialog stands the **Description**, below it the preview, 
 | **Text prefix**, **Text**, **Text suffix** | The second line. |
 | **Description** | For the overview in the list only – it is **not** shown on the panel. |
 
+> **Length and line breaks.** The headline is a single line of at most 35 bytes (umlauts count twice, icons three times); what does not fit is cut off. The text holds at most about 120 bytes. Set your own line breaks in the text with `\n` from a script, with `/r/n` in the object browser and in the text field of this dialog; without them the panel wraps by character. Depending on the screensaver and the model usually only two lines of text are visible – the rest is missing, nothing scrolls.
+
 **Every one of these fields takes either a fixed text or the id of a state** – in the latter case the panel shows its current value. Numbers are formatted the way the panel does it; if the headline has no unit of its own, the adapter appends the unit (`common.unit`) of the state – with string states too. This holds for the headline only: the text line has no unit field and never gets a unit appended.
 
 > **Prefix and suffix of the text** stay disabled while **Text** is empty – on their own they do not make a line. Anything left in a disabled field is dropped when applying.
@@ -172,7 +174,7 @@ On the panel this becomes a headline line (icon + prefix + value/text + unit) an
 - **Dismissing affects more than expected:** Notifications with the same **Group ID** are hidden together, on other panels as well.
 - **A value on the panel lags behind:** New content of the same message reaches the panel at most every 30 seconds, see [When the message changes on the panel](#when-the-message-changes-on-the-panel). A message that was tapped away only appears again after the next dimming.
 - **The buzzer stays silent:** Night mode, `cmd.isBuzzerAllowed` off – or the displayed message did not change at all.
-- **The headline breaks in the wrong place:** The sequence `<sp!it>` must not appear in the text, the adapter splits the lines at it internally. A `~` in the text is replaced by `-`.
+- **Headline or priority are wrong:** The sequence `<sp!it>` must not appear in the headline, the adapter uses it internally to separate headline, priority and further settings. A `~` in the text is replaced by `-`.
 - **A change shows up on another screensaver:** The list is shared – see "Also used by" in the row. **Duplicate** first if a different version is needed.
 - **The background does not blink:** Only TFT 6.2.0 (and the web panel) can do that, and only for a notification with the tick **Background blinks** – see [Background blinks](#background-blinks).
 
@@ -228,7 +230,7 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'washer', priority: 0
 | `panel` | Target: name, friendly name or MQTT topic of the panel, a string or an array. **Without it the message goes to all panels.** |
 | `id` | Id of the message. **With `id`** the message goes into a queue of the panel (see below), **without `id`** the old way applies. |
 | `priority` | Only with `id`. Lower = more important, default **50**. `<= 0` removes the message with this `id`, `<= -100` all messages whose `id` starts with it. |
-| `headline` | Headline; `heading` is accepted as well (`heading` wins on the old way, `headline` on the new one). |
+| `headline` | Headline; `heading` is accepted as well (`heading` wins on the old way, `headline` on the new one). `${icon:name}` in it is replaced by the icon when it is set (with and without `id`, also in the state `cmd.screenSaver.headingNotification`); the font of the notification headline shows icons on every model. In `text` `${icon:…}` is not replaced. |
 | `text` | Second line. |
 | `enabled` | Old way: `true` shows the message, missing or `false` switches it off. With `id`: `false` removes the message. |
 | `icon` | Only with `id`. MDI name, in front of the headline like the icon of the list. |
@@ -237,6 +239,8 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'washer', priority: 0
 | `buzzer` | Only with `id`. `true` = default tone, a string = own tone sequence – like the [buzzer](#6-buzzer) of the list (not at night, only with `cmd.isBuzzerAllowed`). |
 | `type` | Only with `id`. `acknowledge`: a tap removes the message from the queue and takes the tap like a dismissible message of the list. `information` (default): a tap acts as with a message that cannot be dismissed. |
 | `global` | Only with `id` and `acknowledge`: dismissing on one panel removes the message on all panels. Default: yes when the message went to several panels. |
+
+**`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `headline: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` headline: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
 
 Fields of the popup only (buttons, `largeIcon`, `iconColor`, `iconBlinkColor`, `textSize`, `alwaysOn`) are skipped without an error.
 

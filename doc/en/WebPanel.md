@@ -170,9 +170,9 @@ items per page. The editor shows the largest number; on panels with fewer places
 following pages."
 
 The **headline** of a page differs in width as well: it is shortened to 28 characters in landscape, 13 on
-US portrait, 16 on *Smartphone portrait* and 45 on *Smartphone landscape*; longer text ends with "…". Any other
+US portrait, 16 on *Smartphone portrait* and 45 on *Smartphone landscape*; longer text ends with "...". Any other
 text that does not fit its field ends at the field border like on the panel – even in the middle of a letter; the
-web panel adds no "…" of its own.
+web panel adds no "..." of its own.
 
 ### Places of the screensaver
 
@@ -197,14 +197,14 @@ chosen".
 
 The device page of an item [Device with details](deviceDetails) can show additional elements on *Smartphone landscape* and *Smartphone portrait* (more buttons, info lines and switches). They are switched on in the dialog of the item; which ones there are per layout and how the page looks per model is described under [Additional elements for smartphone web panels](deviceDetails#additional-elements-for-smartphone-web-panels) and [Appearance per panel model](deviceDetails#8-appearance-per-panel-model).
 
-### Lines of a notification
+### Lines of the notification popup
 
-How many lines a [notification](Screensaver-Notify) shows depends on the text size:
+How many lines the [notification popup](pagePopup) shows depends on the text size:
 
-| Text size | 0 | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|---|
-| Panel formats and *Smartphone landscape* | 7 | 5 | 5 | 4 | 2 | 1 |
-| *Smartphone portrait* | 20 | 15 | 15 | 10 | 6 | 3 |
+| Text size | 0 | 1 | 2 | 3 | 4 | 5 | 8 |
+|---|---|---|---|---|---|---|---|
+| Panel formats and *Smartphone landscape* | 7 | 5 | 5 | 4 | 2 | 1 | 1 |
+| *Smartphone portrait* | 20 | 15 | 15 | 10 | 6 | 3 | 3 |
 
 The browser wraps the text itself; there is no fixed number of characters per line.
 

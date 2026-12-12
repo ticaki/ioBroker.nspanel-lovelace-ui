@@ -632,12 +632,12 @@ Wird ein Element ohne Popup gehalten, blinkt am Hardware-Panel sein Hintergrund 
 
 **Popups** sind die gewohnten (Licht, Rollladen, Auswahl, Regler, Timer …). Nach dem Schließen steht wieder die Geräteseite da. Ein Popup aus einem Status-Icon hat keine Überschrift.
 
-**Wechselnder Statustext.** Passt der Text nicht in die Statuszeile – ihre Breite hängt vom Modell ab, siehe [Grenzen](#10-grenzen) –, teilt ihn der Adapter an Wortgrenzen in höchstens **drei Abschnitte** und zeigt sie nacheinander, Wechsel alle **3 Sekunden**, immer im Kreis. Was nach dem dritten Abschnitt übrig wäre, entfällt; der dritte endet dann mit „…“. Ändert sich der Text, beginnt die Anzeige wieder beim ersten Abschnitt. Solange ein Popup offen ist, pausiert der Wechsel.
+**Wechselnder Statustext.** Passt der Text nicht in die Statuszeile – ihre Breite hängt vom Modell ab, siehe [Grenzen](#10-grenzen) –, teilt ihn der Adapter an Wortgrenzen in höchstens **drei Abschnitte** und zeigt sie nacheinander, Wechsel alle **3 Sekunden**, immer im Kreis. Was nach dem dritten Abschnitt übrig wäre, entfällt; der dritte endet dann mit „...“. Ändert sich der Text, beginnt die Anzeige wieder beim ersten Abschnitt. Solange ein Popup offen ist, pausiert der Wechsel.
 
 ## 10. Grenzen
 
 - **TFT-Version.** Am Hardware-Panel braucht die Geräteseite die **TFT 6.3.0** oder neuer – auf allen drei Hardware-Modellen. Mit einer älteren TFT öffnet der lange Druck (und der kurze Tipp **Geräteseite öffnen**) stattdessen die **Detailseite**. Der Dialog sagt es so: *Die Geräteseite braucht auf Hardware-Panels eine aktuelle TFT. Panels mit älterer TFT zeigen die Detailseite.* Auch der Tipp auf Icon oder Bezeichnung auf einer Entities-Seite und das Blinken beim langen Druck brauchen die neue TFT. Ein Web-Panel braucht keine TFT und zeigt die Geräteseite immer.
-- **Namen und Werte: höchstens 31 Byte** – das sind 31 Zeichen, Umlaute und Sonderzeichen zählen doppelt. Längeres wird ohne „…“ abgeschnitten. Diese Grenze ist auf allen Modellen gleich, auch für die zusätzlichen Elemente der Smartphone-Web-Panels.
+- **Namen und Werte: höchstens 31 Byte** – das sind 31 Zeichen, Umlaute und Sonderzeichen zählen doppelt. Längeres wird ohne „...“ abgeschnitten. Diese Grenze ist auf allen Modellen gleich, auch für die zusätzlichen Elemente der Smartphone-Web-Panels.
 - **Die sichtbare Breite hängt vom Modell ab.** Meist ist das Feld zu Ende, bevor die 31 Byte erreicht sind – dann schneidet das Panel an der Feldgrenze ab, auch mitten im Buchstaben (im Bild von Layout 2 oben der Name „Waschmaschine“ unter dem Icon). Breiten in Pixeln; die Schrift ist 24 Pixel hoch, ein Buchstabe im Schnitt knapp 10 Pixel breit. Info-Zeile als *Name / Wert*:
 
   | Modell | Statuszeile | Layout 1 | Layout 2 | Layout 3 |

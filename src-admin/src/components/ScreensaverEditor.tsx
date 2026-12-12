@@ -85,6 +85,7 @@ import {
     screensaverModes,
     screensaverNotifyOfEntry,
     screensaverWeatherAdapterOf,
+    screensaverWeatherItemLabel,
     screensaverWeatherItemsOfAdapter,
     screensaverWeatherItemsOn,
     normalizeWeatherEntity,
@@ -2422,9 +2423,10 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     private weatherLabel(key: ScreensaverWeatherItemKey, short = false): string {
-        const day = /^forecastDay(\d)$/.exec(key);
+        const { label, day } = screensaverWeatherItemLabel(screensaverWeatherAdapterOf(this.weatherEntity()), key);
         const prefix = short ? 'screensaver_weather_short_' : 'screensaver_weather_';
-        return day ? this.getText(`${prefix}forecastDay`).replace('%s', day[1]) : this.getText(`${prefix}${key}`);
+        const text = this.getText(`${prefix}${label}`);
+        return day === undefined ? text : text.replace('%s', String(day));
     }
 
     private setWeatherEntity(value: string): void {
@@ -2578,7 +2580,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * @param key item
      */
     private renderWeatherSlot(key: ScreensaverWeatherItemKey): React.JSX.Element {
-        const src = iconSrc(WEATHER_ICONS[key.startsWith('forecastDay') ? 'forecastDay' : key]);
+        const src = iconSrc(WEATHER_ICONS[key.startsWith('forecast') ? 'forecastDay' : key]);
         return (
             <Tooltip
                 key={`weather-${key}`}

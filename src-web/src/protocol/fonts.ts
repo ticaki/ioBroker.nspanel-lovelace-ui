@@ -1,3 +1,5 @@
+import { glyphToName } from '../icons/iconData';
+
 /**
  * The Nextion fonts 0-5 of the HMI (6.0.2) - the font id the adapter appends to an icon/value
  * field as `¬<n>` (admin field `textSize`, script option `fontSize`). Verified on hardware:
@@ -109,12 +111,18 @@ export function splitFontSuffix(field: string): FontField {
 }
 
 /**
- * True for a character of the icon font: private use area (MDI glyphs) and the own icons at
- * U+FD40-U+FDFF.
+ * True for a character of the icon font: every glyph of the icon table (`glyphToName`, from
+ * `src/lib/const/icon_mapping.ts`) - that includes the MDI 7 icons at U+F900-U+FD3F, which
+ * Unicode assigns to CJK compatibility and Arabic presentation forms, so only the table makes
+ * them icons there. Unknown characters of the private use area and of the own icon range
+ * U+FD40-U+FDFF count as icons as well (drawn as placeholder, dropped by the text fonts).
  *
  * @param ch one character (code point)
  */
 export function isIconChar(ch: string): boolean {
+    if (glyphToName(ch) !== undefined) {
+        return true;
+    }
     const cp = ch.codePointAt(0) ?? 0;
     return (cp >= 0xe000 && cp <= 0xf8ff) || (cp >= 0xfd40 && cp <= 0xfdff) || cp >= 0xf0000;
 }

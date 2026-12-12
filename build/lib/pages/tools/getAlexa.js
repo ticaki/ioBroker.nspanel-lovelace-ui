@@ -36,7 +36,7 @@ var import_mediaToolbar = require("./mediaToolbar");
 var tools = __toESM(require("../../const/tools"));
 var import_page_item_defaults = require("../../const/page-item-defaults");
 async function getPageAlexa(configManager, page, gridItem, messages, justCheck = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F;
   const adapter = configManager.adapter;
   const arr = page.media.id.split(".").slice(0, 3);
   const viewStr = arr.join(".");
@@ -68,6 +68,8 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       ...gridItem.config,
       ident: str,
       card: "cardMedia",
+      // start value of the switch "move the music along" (speaker list, toolbar item moveMusic)
+      moveMusic: page.media.speakerMoveMusic !== false,
       logo: {
         type: "button",
         data: {
@@ -331,8 +333,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "speakerList", {
       role: "alexa-speaker",
       type: "input_sel",
-      // false: switching the Echo does not move the playing music
-      moveMusic: page.media.speakerMoveMusic !== false,
+      // whether switching the Echo moves the playing music: PageMedia.moveMusic
       data: {
         color: {
           true: {
@@ -389,7 +390,29 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_m = page.media.deactivateDefaultItems) == null ? void 0 : _m.playList)) {
+  if (((_m = page.media.activateDefaultItems) == null ? void 0 : _m.moveMusic) === true) {
+    (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "moveMusic", {
+      role: "alexa-move-music",
+      type: "button",
+      dpInit: "",
+      data: {
+        icon: {
+          true: {
+            value: { type: "const", constVal: "music-note" },
+            color: await configManager.getIconColor((_n = page.media.itemsColorOn) == null ? void 0 : _n.moveMusic, import_Color.Color.activated)
+          },
+          false: {
+            value: { type: "const", constVal: "music-note-off" },
+            color: await configManager.getIconColor((_o = page.media.itemsColorOff) == null ? void 0 : _o.moveMusic, import_Color.Color.deactivated)
+          },
+          scale: void 0,
+          maxBri: void 0,
+          minBri: void 0
+        }
+      }
+    });
+  }
+  if (!((_p = page.media.deactivateDefaultItems) == null ? void 0 : _p.playList)) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "playList", {
       role: "alexa-playlist",
       type: "input_sel",
@@ -398,7 +421,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "playlist-play" },
-            color: await configManager.getIconColor((_n = page.media.itemsColorOn) == null ? void 0 : _n.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor((_q = page.media.itemsColorOn) == null ? void 0 : _q.playList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -418,7 +441,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_o = page.media.deactivateDefaultItems) == null ? void 0 : _o.equalizer)) {
+  if (!((_r = page.media.deactivateDefaultItems) == null ? void 0 : _r.equalizer)) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "equalizer", {
       role: "",
       type: "number",
@@ -427,7 +450,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "equalizer-outline" },
-            color: await configManager.getIconColor((_p = page.media.itemsColorOn) == null ? void 0 : _p.equalizer, import_Color.Color.activated)
+            color: await configManager.getIconColor((_s = page.media.itemsColorOn) == null ? void 0 : _s.equalizer, import_Color.Color.activated)
           },
           scale: void 0,
           maxBri: void 0,
@@ -550,14 +573,14 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_q = page.media.deactivateDefaultItems) == null ? void 0 : _q.clock)) {
+  if (!((_t = page.media.deactivateDefaultItems) == null ? void 0 : _t.clock)) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "clock", {
       template: "text.clock",
       dpInit: "",
       data: {
         icon: {
           true: {
-            color: ((_r = page.media.itemsColorOn) == null ? void 0 : _r.clock) ? await configManager.getIconColor((_s = page.media.itemsColorOn) == null ? void 0 : _s.clock) : void 0
+            color: ((_u = page.media.itemsColorOn) == null ? void 0 : _u.clock) ? await configManager.getIconColor((_v = page.media.itemsColorOn) == null ? void 0 : _v.clock) : void 0
           }
         }
       }
@@ -573,7 +596,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_t = page.media.itemsColorOn) == null ? void 0 : _t.volumePresets,
+              (_w = page.media.itemsColorOn) == null ? void 0 : _w.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -583,7 +606,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_u = page.media.minValue) != null ? _u : 0, max: (_v = page.media.maxValue) != null ? _v : 100 },
+            scale: { min: (_x = page.media.minValue) != null ? _x : 0, max: (_y = page.media.maxValue) != null ? _y : 100 },
             regexp: /.?\.Player\..?/,
             dp: ""
           },
@@ -591,7 +614,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_w = page.media.minValue) != null ? _w : 0, max: (_x = page.media.maxValue) != null ? _x : 100 },
+            scale: { min: (_z = page.media.minValue) != null ? _z : 0, max: (_A = page.media.maxValue) != null ? _A : 100 },
             regexp: /.?\.Player\..?/,
             dp: ""
           }
@@ -607,7 +630,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_y = page.media.deactivateDefaultItems) == null ? void 0 : _y.repeat)) {
+  if (!((_B = page.media.deactivateDefaultItems) == null ? void 0 : _B.repeat)) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "repeat", {
       role: "",
       type: "text",
@@ -616,11 +639,11 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "repeat-variant" },
-            color: await configManager.getIconColor((_z = page.media.itemsColorOn) == null ? void 0 : _z.repeat, import_Color.Color.activated)
+            color: await configManager.getIconColor((_C = page.media.itemsColorOn) == null ? void 0 : _C.repeat, import_Color.Color.activated)
           },
           false: {
             value: { type: "const", constVal: "repeat" },
-            color: await configManager.getIconColor((_A = page.media.itemsColorOff) == null ? void 0 : _A.repeat, import_Color.Color.deactivated)
+            color: await configManager.getIconColor((_D = page.media.itemsColorOff) == null ? void 0 : _D.repeat, import_Color.Color.deactivated)
           },
           scale: void 0,
           maxBri: void 0,
@@ -645,7 +668,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (((_B = page.media.activateDefaultItems) == null ? void 0 : _B.timer) === true) {
+  if (((_E = page.media.activateDefaultItems) == null ? void 0 : _E.timer) === true) {
     const parts = str.split(".");
     if (parts.length === 4 && parts[2] === "Echo-Devices" && parts[3]) {
       (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "timer", {
@@ -660,7 +683,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
             true: {
               value: { type: "const", constVal: import_page_item_defaults.pageItemDefaults.timer.iconOn },
               color: await configManager.getIconColor(
-                (_C = page.media.itemsColorOn) == null ? void 0 : _C.timer,
+                (_F = page.media.itemsColorOn) == null ? void 0 : _F.timer,
                 import_Color.Color[import_page_item_defaults.pageItemDefaults.timer.colorOn]
               )
             },

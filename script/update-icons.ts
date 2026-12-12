@@ -15,12 +15,15 @@
  *
  * Reads `script/icons.json`, `script/custom-icons.json` and `@mdi/svg`, writes:
  *  - script/icons.json                  (name, data, hex, version, base64)
- *  - src-admin/src/icons.json           (name, base64) - icon selection of the admin
+ *  - src-admin/src/icons.json           (name, hex, base64) - icon selection of the admin, `hex` turns
+ *                                       `${icon:name}` in admin text fields into the panel character
  *  - src/lib/const/icon_mapping.ts      (the `iconMap` entries, logo entries are kept)
  *  - src/lib/types/icon-mapping.d.ts    (type `AllIcons`)
  *  - script/example_sendTo_script_iobroker.ts (type `ScriptConfig.AllIcons`)
  *
  * The web panel picks the change up with `npm run gen:icons` in src-web (runs in its prebuild).
+ * The icon font of the admin (src-admin/src/fonts/nspanel-icons.woff2) is built from `script/icons.json`
+ * by `npx tsx script/build-icon-font.ts` - run it after every icon update.
  * New glyphs need a TFT with the new icon fonts (HMI 6.0), older TFTs show nothing for them.
  *
  * Usage: `npx tsx script/update-icons.ts` (needs `npm ci` in src-web for `@mdi/svg`)
@@ -203,7 +206,7 @@ function main(): void {
     fs.writeFileSync(
         adminIconsFile,
         `${JSON.stringify(
-            list.map(i => ({ name: i.name, base64: i.base64 })),
+            list.map(i => ({ name: i.name, hex: i.hex, base64: i.base64 })),
             null,
             4,
         )}\n`,

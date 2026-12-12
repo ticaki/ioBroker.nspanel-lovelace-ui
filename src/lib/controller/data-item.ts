@@ -11,6 +11,7 @@ import {
     statesList,
     type CommonStatesValue,
 } from '../const/common-states';
+import { hasIconExpression, resolvePanelIcons } from '../const/panel-icon-text';
 
 /**
  * Datapoints whose common.states went missing while a token had to be written - warned once per id and adapter run.
@@ -103,6 +104,9 @@ export class Dataitem extends BaseClass {
                         type: 'internal',
                         dp: '///timeString',
                     };
+                } else if (typeof this.options.constVal === 'string' && hasIconExpression(this.options.constVal)) {
+                    // `${icon:<name>}` in a fixed text: replaced once here, never at runtime
+                    this.options.constVal = resolvePanelIcons(this.options.constVal);
                 }
                 break;
             }

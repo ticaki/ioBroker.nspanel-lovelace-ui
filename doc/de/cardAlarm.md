@@ -101,7 +101,7 @@ Symbole und Farben der Karte sind fest und nicht einstellbar; ein Symbolfeld gib
 
 ## 5. Zustände und was die Karte zeigt
 
-Die Karte kennt fünf Zustände. Den aktuellen hält der Datenpunkt `.status`, über den auch eine fremde Anlage den Zustand vorgeben kann.
+Die Karte kennt sechs Zustände. Den aktuellen hält der Datenpunkt `.status`, über den auch eine fremde Anlage den Zustand vorgeben kann.
 
 | Zustand | Was die Karte zeigt | Tastatur |
 |---|---|---|
@@ -110,10 +110,12 @@ Die Karte kennt fünf Zustände. Den aktuellen hält der Datenpunkt `.status`, �
 | `arming` | eine Textschaltfläche mit dem Zustandsnamen, `shield` in Bernstein, die Karte blinkt | gesperrt |
 | `pending` | dasselbe mit `shield-off` — der Weg zurück | gesperrt |
 | `triggered` | eine Textschaltfläche, Glocke `bell-ring` in Rot, die Karte blinkt | sichtbar, aber ohne Funktion |
+| `triggeredDisarmable` | die Schaltflächen der Spalte *Deaktivieren* wie bei `armed`, aber Glocke `bell-ring` in Rot, die Karte blinkt | frei |
 
 - **`triggered` setzt die Karte nie selbst.** Dieser Zustand kommt ausschließlich von außen, über `.status` = `4` — gedacht für die Anlage, die einen Alarm meldet.
 - **Aus `triggered` führt kein Weg über das Panel.** Die Tastatur wird zwar freigegeben, der Adapter verwirft in diesem Zustand aber jedes Schaltflächen-Ereignis. Zurück geht es nur durch einen neuen Wert in `.status`.
-- **Beim Start normalisiert der Adapter** `pending` zu `armed` und `arming` zu `disarmed` — ein Zwischenzustand übersteht keinen Neustart. `triggered` und die beiden Ruhezustände bleiben erhalten.
+- **`triggeredDisarmable` (`.status` = `5`) ist ausgelöst, aber am Panel entschärfbar.** Auch diesen Zustand setzt die Karte nie selbst. Er sieht aus wie `triggered`, bietet aber die Schaltflächen der Spalte *Deaktivieren*: PIN plus Knopf wirkt wie Deaktivieren im Zustand `armed` — mit *Genehmigt* nach `pending`, sonst direkt nach `disarmed`. Die PIN-Sperre gilt unverändert ([Abschnitt 3](#3-pin)), das Ausprobieren von PINs bremst also die mit jedem Fehlversuch verdoppelte Wartezeit (2^x Sekunden). `5` statt `4` nimmt man, wenn ein ausgelöster Alarm am Panel per PIN entschärft werden soll; `4` sperrt das Panel ganz.
+- **Beim Start normalisiert der Adapter** `pending` zu `armed` und `arming` zu `disarmed` — ein Zwischenzustand übersteht keinen Neustart. `triggered`, `triggeredDisarmable` und die beiden Ruhezustände bleiben erhalten.
 
 > Auf dem Panel stehen die Zustände als Kurzformen in der Sprache des Adapters — auf Deutsch „Aktiv“ (`armed`), „Aktiv.“ (`arming`), „Inaktiv“ (`disarmed`), „Warte“ (`pending`), „Ausgel.“ (`triggered`) und „Gesperrt“ (`locked`).
 
@@ -161,7 +163,7 @@ Das Auswahlfeld darunter trägt den Hinweis *Optional: NSPanel-Seite, die beim E
 
 - ⚠️ **Die Liste ist nicht auf das zugewiesene Panel begrenzt.** Steht die gewählte Seite auf dem Panel, das diese Entsperrseite zeigt, nicht zur Verfügung, bleibt der Sprung aus und im Log steht nur `Dont find navigation target for <name>`. Die Navigationsfelder in der rechten Spalte verhalten sich anders — die zeigen nur die Seiten des jeweiligen Panels.
 - ⚠️ **Ohne Ziel ist die Seite praktisch wirkungslos.** Der Hinweistext nennt das Ziel *optional*; tatsächlich schaltet der Adapter dann nur die Statusdatenpunkte kurz durch und bleibt stehen. Gewarnt wird nicht, weder im Admin noch im Log.
-- Auch eine Entsperrseite reagiert auf `.status` = `4`: Sie zeigt dann „locked“, blinkt und die Tastatur ist tot — dauerhaft, bis `.status` neu beschrieben wird.
+- Auch eine Entsperrseite reagiert auf `.status` = `4` (und `5` genauso): Sie zeigt dann „locked“, blinkt und die Tastatur ist tot — dauerhaft, bis `.status` neu beschrieben wird.
 
 Nützlich ist die Entsperrseite als **Vorschaltseite**: Man setzt sie als Navigationsziel vor eine Seite, die nicht jeder bedienen soll, und trägt als Sprungziel die eigentliche Seite ein.
 
@@ -171,7 +173,7 @@ Für jede Alarm-Seite legt der Adapter Datenpunkte unter `panels.<panel>.alarm.<
 
 | Datenpunkt | Typ | Bedeutung |
 |---|---|---|
-| `.status` | Zahl, schreibbar | Der Zustand, mit Klartextliste `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4). **Von außen beschreibbar** — so meldet eine fremde Anlage ihren Zustand ans Panel, und so kommt man aus einem hängenden Zustand heraus. Werte über 4 setzen `disarmed`. |
+| `.status` | Zahl, schreibbar | Der Zustand, mit Klartextliste `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Von außen beschreibbar** — so meldet eine fremde Anlage ihren Zustand ans Panel, und so kommt man aus einem hängenden Zustand heraus. Ungültige Werte (keine ganze Zahl von 0 bis 5) gelten als `disarmed` und erzeugen eine Warnung im Log; der Datenpunkt selbst bleibt unverändert. |
 | `.mode` | Text, nur lesbar | Das letzte gedrückte Ereignis (`A1`…`A4` beim Aktivieren, `D1`…`D4` beim Deaktivieren). **Das ist der Anschluss für die eigene Alarmanlage:** ein Skript hört darauf und schaltet die Anlage entsprechend. Nur in der Betriebsart *Alarm* vorhanden. |
 | `.approve` | Boolesch, schreibbar | Die Bestätigung für [Genehmigt](#6-genehmigt-bestätigung-von-außen); beim Start auf `false` gesetzt. |
 

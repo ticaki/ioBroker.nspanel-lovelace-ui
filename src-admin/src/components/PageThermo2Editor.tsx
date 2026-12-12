@@ -47,7 +47,10 @@ import { I18n } from '@iobroker/gui-components';
 import { rawItemListLabel } from './RawItemConfigDialog';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { EntitySelector } from './EntitySelector';
+import { HeadlineFontSelect } from './HeadlineFontSelect';
 import { DocHelp } from './DocHelp';
+import { PanelTextField } from './PanelTextField';
+import { withIconFont } from '../iconFontFamily';
 import type { DocTopicKey } from '../docTopics';
 import ChannelConfigDialog from './ChannelConfigDialog';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
@@ -1072,8 +1075,37 @@ export class PageThermo2Editor extends ConfigGeneric<
 
     // ---------- rendering: dialogs ----------
 
-    private renderTextField(field: TextField2, labelKey: string, placeholder = ''): React.JSX.Element {
+    /**
+     * Text field of the circuit dialog.
+     *
+     * @param field config field
+     * @param labelKey translation key of the label
+     * @param placeholder shown in the empty field
+     * @param panelText `${icon:<name>}` replacement and icon font (circuit name = headline of the page)
+     */
+    private renderTextField(
+        field: TextField2,
+        labelKey: string,
+        placeholder = '',
+        panelText = false,
+    ): React.JSX.Element {
         const { draft } = this.state;
+        const value = draft?.[field] ?? '';
+        if (panelText) {
+            return (
+                <PanelTextField
+                    fullWidth
+                    variant="standard"
+                    autoComplete="off"
+                    label={this.getText(labelKey)}
+                    value={value}
+                    placeholder={placeholder}
+                    onChange={v => this.setDraft(field, v)}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={{ mb: 2 }}
+                />
+            );
+        }
         return (
             <TextField
                 fullWidth
@@ -1081,7 +1113,7 @@ export class PageThermo2Editor extends ConfigGeneric<
                 type="text"
                 autoComplete="off"
                 label={this.getText(labelKey)}
-                value={draft?.[field] ?? ''}
+                value={value}
                 placeholder={placeholder}
                 onChange={e => this.setDraft(field, e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
@@ -1317,13 +1349,18 @@ export class PageThermo2Editor extends ConfigGeneric<
                             </Box>
                         )}
                         <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-                            {this.renderTextField('name', 'thermo2_name', id ? this.state.objectNames[id] || '' : '')}
+                            {this.renderTextField(
+                                'name',
+                                'thermo2_name',
+                                id ? this.state.objectNames[id] || '' : '',
+                                true,
+                            )}
                             <DocHelp
                                 topic="pages2.thermo2CircuitName"
                                 sx={{ mt: 2.5 }}
                             />
                         </Box>
-                        {isAir && this.renderTextField('name2', 'thermo2_name2', 'COOLING')}
+                        {isAir && this.renderTextField('name2', 'thermo2_name2', 'COOLING', true)}
                         {!this.circuitPlausible(draft) && (
                             <Alert
                                 severity="info"
@@ -1814,7 +1851,14 @@ export class PageThermo2Editor extends ConfigGeneric<
                     { top: '2%', left: '22%', width: '56%', height: '12%', color: '#fff', fontSize: 20 },
                     'thermo2_clickHeadline',
                     'circuit',
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span
+                        style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontFamily: withIconFont('Roboto, sans-serif'),
+                        }}
+                    >
                         {headline}
                     </span>,
                 )}
@@ -2020,11 +2064,21 @@ export class PageThermo2Editor extends ConfigGeneric<
                             <Tab
                                 key={i}
                                 label={`${i + 1}: ${e.label}`}
-                                sx={{ minHeight: 36, textTransform: 'none' }}
+                                sx={theme => ({
+                                    minHeight: 36,
+                                    textTransform: 'none',
+                                    // the name may hold an icon character (`${icon:name}`)
+                                    fontFamily: withIconFont(theme.typography.fontFamily),
+                                })}
                                 disabled={!alive}
                             />
                         ))}
                     </Tabs>
+                    <HeadlineFontSelect
+                        value={entry.headlineFont}
+                        onChange={v => this.props.onEntryChange({ ...entry, headlineFont: v })}
+                        disabled={!alive}
+                    />
                     <Tooltip
                         title={
                             thermoItems.length >= thermo2MaxCircuits

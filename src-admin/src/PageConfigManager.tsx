@@ -571,6 +571,8 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     onSelectPage={this.handleSelectPage}
                     getText={key => this.getText(key)}
                     socket={this.props.oContext?.socket}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                 />
             );
         }

@@ -816,6 +816,7 @@ class Controller extends Library.BaseClass {
       type: typeof temp.type === "string" ? temp.type : "information",
       global: temp.global !== false,
       headline: typeof temp.headline === "string" ? temp.headline : "Missing Headline",
+      headlineFont: adminShareConfig.headlineFontOf(temp.headlineFont),
       text: typeof temp.text === "string" ? temp.text : "Missing Text",
       buttonLeft: typeof temp.buttonLeft === "string" ? temp.buttonLeft : "",
       buttonMid: typeof temp.buttonMid === "string" ? temp.buttonMid : "",

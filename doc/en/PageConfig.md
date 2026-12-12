@@ -15,6 +15,7 @@ Contents:
 - [Panel assignment and navigation](#panel-assignment-and-navigation)
 - [Page details](#page-details)
   - [Hide pages](#hide-pages)
+- [Headline: icons and font](#headline-icons-and-font)
 - [The *Documentation* button](#the-documentation-button)
 - [Saving](#saving)
 - [Sub-pages per card type](#sub-pages-per-card-type)
@@ -212,6 +213,24 @@ While *Hide pages* is on, every page with the *Hidden* box ticked behaves like t
 While *Hide pages* is off, hidden pages behave like all others. Typical use: maintenance or expert pages that should only be reachable at times — the datapoint can, for example, be tied to presence or the time of day by a script.
 
 The setting travels with [export and import](panelConfigTransfer) (part *Other*).
+
+## Headline: icons and font
+
+**Typing icons:** In the headline fields of the admin – the page headline of every page type, the name of a heat circuit (Thermo2), the name of the player (media player) and the headlines in the dialog of the [screensaver notifications](Screensaver-Notify) – `${icon:name}` is replaced by the icon of the panel while typing or pasting, e.g. `Pool ${icon:water}`. The names are listed in the [icon overview](symbolOverview); upper/lower case and blanks around the name do not matter. An unknown name stays as text. In fixed texts of a configuration script (e.g. the headline `heading`) the adapter replaces `${icon:name}` as well – once at start; texts from a state stay as they are. Whether the icon shows depends on the font of the field.
+
+**`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `heading: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` heading: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
+
+**Choosing the font:** Next to every headline there is a small select **Font** (Thermo2: next to the heat circuit tabs, media player: in the player dialog next to the name – one choice per page):
+
+| Entry | Effect |
+|---|---|
+| **Standard** | The font the page always has. Nothing extra is sent – as before. On some pages the standard font already shows icons and then has no `€` and no Cyrillic or Polish letters: on `eu` Grid2, on `us-l` Grid2, Schedule, media player, power, chart, pie chart and Thermo2, on `us-p` media player, Schedule and Thermo2 (the web panels like `eu` or `us-p`). If you need these characters there, choose **All characters**. |
+| **Icons** | Font with icons. It only knows **Latin-1**: umlauts and `°` work, but **no `€`, no Cyrillic, no Polish letters** (`ł`, `ś` …) – such characters are missing then. |
+| **All characters** | Font with all letters (also Cyrillic, Polish; `€` except on `us-p`), but **without icons** – an icon does not show. |
+
+Which font *Standard* is depends on the page and the model; on most pages it shows no icons. To see an icon in the headline, choose **Icons**.
+
+The choice needs a **TFT 6.4.0 or newer**. The adapter appends `¬1` (icons) or `¬2` (all characters) to the headline; an older TFT shows these two characters visibly at the end of the headline – choose *Standard* then or update the TFT. With a chosen font the adapter cuts a very long headline to 39 bytes. A [page link](pageLink) has its own choice; on *Standard* the one of the target page applies.
 
 ## The *Documentation* button
 

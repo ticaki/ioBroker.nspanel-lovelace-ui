@@ -290,6 +290,39 @@ export interface PageConfigBaseFields {
      * page may carry this flag per panel.
      */
     isMainPage?: boolean;
+    /**
+     * Font of the page headline (TFT 6.4.0: suffix `¬<font>` behind the headline): 1 = icons (Latin-1 only),
+     * 2 = all characters (no icons); missing = the font of the page, nothing is sent.
+     */
+    headlineFont?: HeadlineFont;
+}
+
+/** font of a headline the user can choose: 1 = icons (Latin-1 only), 2 = all characters without icons */
+export type HeadlineFont = 1 | 2;
+
+/** the choosable headline fonts */
+export const headlineFonts: readonly HeadlineFont[] = [1, 2];
+
+/**
+ * Type guard for a headline font.
+ *
+ * @param value candidate
+ * @returns true for 1 or 2
+ */
+export function isHeadlineFont(value: unknown): value is HeadlineFont {
+    return value === 1 || value === 2;
+}
+
+/**
+ * Headline font from a state or sendTo value: 1 / 2 as number or string, anything else (empty, 0, other numbers)
+ * means the standard font of the page.
+ *
+ * @param value value of the state or the sendTo field
+ * @returns 1, 2 or undefined
+ */
+export function headlineFontOf(value: unknown): HeadlineFont | undefined {
+    const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return isHeadlineFont(n) ? n : undefined;
 }
 
 export type UnlockEntry = {
@@ -818,6 +851,12 @@ export type ScreensaverItemConfig = {
      */
     iconTextSize?: HmiTextSize;
     /**
+     * indicator area only, state and template items: the icon moves up and the value is shown as text below it
+     * (ScreensaverEntityShowText). Only the screensaver `tiles` (HMI page screensaver5) shows it, on eu / us-l only
+     * for the indicators of the top row ({@link screensaverItemHasShowText}).
+     */
+    showText?: boolean;
+    /**
      * raw item: the item is taken from this configuration as entered (dialog "raw data"), every other field
      * is ignored then. The area of the item is where it is placed in the admin: `modeScr` of a template
      * element or a runtime item is set to that area ({@link screensaverItemToScript}).
@@ -826,6 +865,17 @@ export type ScreensaverItemConfig = {
 };
 
 export type ScreensaverItemField = 'headline' | 'value' | 'text' | 'action';
+
+/**
+ * true where an item can show its value as text below the icon (`showText`): the screensaver `tiles` (HMI page
+ * screensaver5) in the area indicator
+ *
+ * @param mode mode of the screensaver
+ * @param area area of the item
+ */
+export function screensaverItemHasShowText(mode: ScreensaverMode | undefined, area: string): boolean {
+    return mode === 'tiles' && area === 'indicator';
+}
 
 /**
  * true where the font of the icon field of an item can be chosen: the screensaver `tiles` (HMI page
@@ -956,15 +1006,21 @@ export const screensaverDateFormats: readonly { key: string; options: Intl.DateT
 
 /**
  * Fields the panel uses on a place: bottom shows a headline, icon and value; left, favorit and
- * alternate icon and value; an indicator the icon only - and it can act as a button.
+ * alternate icon and value; an indicator the icon only - and it can act as a button. An indicator with the text below
+ * the icon (`showText`) also shows the value.
  *
  * @param area area of the screensaver
+ * @param showText the item shows its value below the icon (indicator of the screensaver `tiles`)
  */
-export function screensaverItemFields(area: ScreensaverArea): Record<ScreensaverItemField, boolean> {
+export function screensaverItemFields(
+    area: ScreensaverArea,
+    showText: boolean = false,
+): Record<ScreensaverItemField, boolean> {
+    const value = area !== 'indicator' || showText;
     return {
         headline: area === 'bottom',
-        value: area !== 'indicator',
-        text: area !== 'indicator',
+        value,
+        text: value,
         action: area === 'indicator',
     };
 }
@@ -1636,6 +1692,7 @@ export type ScreensaverWeatherAdapter = (typeof screensaverWeatherAdapters)[numb
  */
 export const screensaverWeatherItemKeys = [
     'sunriseSet',
+    'forecastToday',
     'forecastDay1',
     'forecastDay2',
     'forecastDay3',
@@ -1651,17 +1708,72 @@ export const screensaverWeatherItemKeys = [
 export type ScreensaverWeatherItemKey = (typeof screensaverWeatherItemKeys)[number];
 export type ScreensaverWeatherItems = Partial<Record<ScreensaverWeatherItemKey, boolean>>;
 
+/** items `weatherAddDefaultItems: true` (all) does not add - they only come when set on their own */
+export const screensaverWeatherOptInKeys: readonly ScreensaverWeatherItemKey[] = ['forecastToday'];
+
+/**
+ * Whether `weatherAddDefaultItems: true` (all) adds an item.
+ *
+ * @param key weather item
+ * @returns false for the opt-in items
+ */
+export function screensaverWeatherItemInAll(key: ScreensaverWeatherItemKey): boolean {
+    return !screensaverWeatherOptInKeys.includes(key);
+}
+
 const weatherDays = ['forecastDay1', 'forecastDay2', 'forecastDay3', 'forecastDay4', 'forecastDay5'] as const;
 const weatherWind = ['windSpeed', 'windGust', 'windDirection'] as const;
 
-/** items each adapter offers - keys of other adapters are ignored by getScreensaverConfig (screensaver-entry.test.ts guards the table) */
+/**
+ * items each adapter offers - keys of other adapters are ignored by getScreensaverConfig (screensaver-entry.test.ts
+ * guards the table). forecastToday only where forecastDay1 is tomorrow: for accuweather (Summary `_d1` = Daily.Day1)
+ * and openweathermap (forecast.day0) forecastDay1 already is today.
+ */
 export const screensaverWeatherItemsOfAdapter: Record<ScreensaverWeatherAdapter, readonly ScreensaverWeatherItemKey[]> =
     {
         accuweather: ['sunriseSet', ...weatherDays, ...weatherWind, 'uvIndex'],
         openweathermap: ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind],
-        'pirate-weather': ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind, 'uvIndex'],
-        brightsky: ['sunriseSet', ...weatherDays, 'forecastDay6', ...weatherWind, 'solar'],
+        'pirate-weather': ['sunriseSet', 'forecastToday', ...weatherDays, 'forecastDay6', ...weatherWind, 'uvIndex'],
+        brightsky: ['sunriseSet', 'forecastToday', ...weatherDays, 'forecastDay6', ...weatherWind, 'solar'],
     };
+
+/** adapters whose forecastDay1 already is today (accuweather `_d1`, openweathermap forecast.day0) */
+const weatherDay1IsToday: readonly ScreensaverWeatherAdapter[] = ['accuweather', 'openweathermap'];
+
+/** what the admin calls a weather item: translation key suffix and for forecastDay the day number */
+export interface ScreensaverWeatherItemLabel {
+    /** suffix of `screensaver_weather_` / `screensaver_weather_short_` */
+    label: Exclude<ScreensaverWeatherItemKey, `forecastDay${number}`> | 'forecastDay';
+    /** day number for the `%s` of 'forecastDay' */
+    day?: number;
+}
+
+/**
+ * Label of a weather item in the admin - only the label, key and runtime stay the same. Where forecastDay1 is today
+ * (accuweather, openweathermap) it is called "Forecast today" and the following days count one lower.
+ *
+ * @param adapter weather adapter, undefined for none
+ * @param key weather item
+ * @returns translation key suffix and day number
+ */
+export function screensaverWeatherItemLabel(
+    adapter: ScreensaverWeatherAdapter | undefined,
+    key: ScreensaverWeatherItemKey,
+): ScreensaverWeatherItemLabel {
+    switch (key) {
+        case 'forecastDay1':
+        case 'forecastDay2':
+        case 'forecastDay3':
+        case 'forecastDay4':
+        case 'forecastDay5':
+        case 'forecastDay6': {
+            const day = Number(key.slice(-1)) - (adapter && weatherDay1IsToday.includes(adapter) ? 1 : 0);
+            return day === 0 ? { label: 'forecastToday' } : { label: 'forecastDay', day };
+        }
+        default:
+            return { label: key };
+    }
+}
 
 /**
  * Weather adapter of an instance id.
@@ -3244,7 +3356,8 @@ export type MediaToolbarItem =
     | 'trackList'
     | 'repeat'
     | 'crossfade'
-    | 'timer';
+    | 'timer'
+    | 'moveMusic';
 
 /** all standard items of the bar, see {@link MediaToolbarItem} */
 export const mediaToolbarItemNames: readonly MediaToolbarItem[] = [
@@ -3260,6 +3373,7 @@ export const mediaToolbarItemNames: readonly MediaToolbarItem[] = [
     'repeat',
     'crossfade',
     'timer',
+    'moveMusic',
 ];
 
 /**
@@ -3306,15 +3420,15 @@ export function mediaToolbarOrderToStore(
 }
 
 /** standard items that are off until they are switched on (`activateDefaultItems` of the script) */
-export type MediaOptInToolbarItem = Extract<MediaToolbarItem, 'timer'>;
-export const mediaOptInToolbarItems: readonly MediaOptInToolbarItem[] = ['timer'];
+export type MediaOptInToolbarItem = Extract<MediaToolbarItem, 'timer' | 'moveMusic'>;
+export const mediaOptInToolbarItems: readonly MediaOptInToolbarItem[] = ['timer', 'moveMusic'];
 
 /**
  * @param item standard item of the bar
  * @returns true for the items that are off until switched on ({@link mediaOptInToolbarItems})
  */
 export function isMediaOptInToolbarItem(item: MediaToolbarItem): item is MediaOptInToolbarItem {
-    return item === 'timer';
+    return item === 'timer' || item === 'moveMusic';
 }
 
 /**
@@ -3350,6 +3464,7 @@ export const mediaBackendFeatures: Record<MediaBackend, MediaBackendFeatures> = 
             'reminder',
             'online',
             'speakerList',
+            'moveMusic',
             'playList',
             'equalizer',
             'clock',
@@ -3357,8 +3472,18 @@ export const mediaBackendFeatures: Record<MediaBackend, MediaBackendFeatures> = 
             'repeat',
             'timer',
         ],
-        colorOn: ['online', 'speakerList', 'playList', 'equalizer', 'clock', 'volumePresets', 'repeat', 'timer'],
-        colorOff: ['reminder', 'online', 'speakerList', 'repeat'],
+        colorOn: [
+            'online',
+            'speakerList',
+            'moveMusic',
+            'playList',
+            'equalizer',
+            'clock',
+            'volumePresets',
+            'repeat',
+            'timer',
+        ],
+        colorOff: ['reminder', 'online', 'speakerList', 'moveMusic', 'repeat'],
         titleColor: false,
     },
     sonos: {
@@ -3621,7 +3746,8 @@ export type MediaEntry = {
     speakerList?: string[];
     /**
      * alexa2 only: move the playing music to the new Echo when the speaker is switched. Missing = true (default),
-     * false = only the panel switches to the new Echo
+     * false = only the panel switches to the new Echo. Start value of the opt-in toolbar item `moveMusic`, which
+     * switches it on the panel until the adapter restarts.
      */
     speakerMoveMusic?: boolean;
     playList?: string[];
@@ -3843,6 +3969,10 @@ export function resolvePageLinks(entries: readonly PageConfigEntry[]): {
             ? structuredClone(entry.navigationAssignment)
             : undefined;
         copy.isMainPage = !!entry.isMainPage;
+        // own font of the link, otherwise the one of the target (already in the copy)
+        if (isHeadlineFont(entry.headlineFont)) {
+            copy.headlineFont = entry.headlineFont;
+        }
         if (copy.card === 'cardThermo2' && entry.defaultCircuit !== undefined) {
             copy.defaultCircuit = entry.defaultCircuit;
         }

@@ -23,7 +23,7 @@ Contents:
 
 ### Headline and unique ID
 
-**Headline** is the header line on the panel; left empty, the panel uses the page name.
+**Headline** is the header line on the panel; left empty, the panel uses the page name. Instead of a fixed text, the **…** button next to the field picks a state: if the field holds the ID of an existing state, the panel shows its value as the headline (read when the page is drawn) – this applies to every page type except the thermostat with heat circuits (Thermo2) and the media player.
 
 > The **Unique ID** field is **read-only**: the name of a page is fixed once it exists, and the note below says so ("The name is fixed once the page exists - other pages refer to it."). If the page is the start page, its own notice stands there instead ("Start page - published under the id „main""); the start page is set through the **Start page (main)** mark in the page details, not through the name. Why the name is fixed, and how a page can still end up with another name, is explained under [PageConfig – Overview](PageConfig#the-name-is-fixed).
 

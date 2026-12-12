@@ -22,7 +22,7 @@ import { requiredScriptDataPoints } from '../const/config-manager-const';
 import { testScriptConfig } from '../const/test';
 import * as ShareConfig from '../types/adminShareConfig';
 import type { PageBase } from '../types/pages';
-import { AdminConfiguration } from './admin';
+import { AdminConfiguration, buildMediaScriptPage } from './admin';
 import { adminPageItemToScriptItem } from './admin-page-item';
 import { deviceDetailsDeviceName, deviceDetailsRuntimeOf, deviceShortPressOf } from '../types/deviceDetails';
 import { buildDevicePage, devicePageName } from '../pages/device-page';
@@ -1802,7 +1802,7 @@ describe('lib/configuration - planScriptToAdmin: pages', () => {
         expect(twice.cleanedRaw.subPages, 'the ignored sub page stays').to.have.length(1);
     });
 
-    it('skips a page with an empty heading, a heading that is a state id, an unknown field or a navigation override', () => {
+    it('skips a page with an empty heading, an unknown field or a navigation override', () => {
         const result = plan(
             baseConfig({
                 navigation: [{ name: 'f', page: 'f', left: { single: 'x' } }],
@@ -1813,17 +1813,20 @@ describe('lib/configuration - planScriptToAdmin: pages', () => {
                     gridPage('e', { scrollType: 'half', type: 'cardEntities' }),
                     gridPage('f'),
                     gridPage('g', { heading: '///timeString' }),
+                    gridPage('h', { heading: '///some/internal' }),
                 ],
             }),
         );
         expect(result.plan.skipped.map(s => [s.uniqueName, s.reason, s.detail])).to.deep.equal([
             ['b', 'fieldNotSupported', 'heading: empty - the admin shows the uniqueName instead'],
-            ['c', 'fieldNotSupported', 'heading: looks like a state id - the admin shows the text itself'],
             ['d', 'fieldNotSupported', 'page.dpInit: not available in the admin'],
             ['e', 'fieldNotSupported', 'scrollType: half is not available for cardEntities in the admin'],
             ['f', 'fieldNotSupported', 'navigation: the script overrides the links of the page'],
         ]);
-        expect(result.plan.pages.map(p => p.uniqueName)).to.deep.equal(['g']);
+        expect(result.plan.pages.map(p => p.uniqueName)).to.deep.equal(['c', 'g', 'h']);
+        // a state id as heading is taken over unchanged - the admin reads the state like the script does
+        expect(result.newPages.find(p => p.uniqueName === 'c')).to.include({ headline: 'alias.0.Headline.ACTUAL' });
+        expect(result.newPages.find(p => p.uniqueName === 'h')).to.include({ headline: '///some/internal' });
     });
 
     it('ignores the navigation icons and colors of a page like useColor - the config manager never reads them', () => {
@@ -2760,6 +2763,37 @@ describe('lib/configuration - planScriptToAdmin: cardThermo2, cardThermo and car
         expect(convert({ activateDefaultItems: { timer: false } })).to.not.have.property('toolbar');
     });
 
+    it('takes over the opt-in item moveMusic of an alexa2 cardMedia page with both colors', () => {
+        const result = plan(
+            baseConfig({
+                subPages: [
+                    page({
+                        type: 'cardMedia',
+                        uniqueName: 'm',
+                        heading: 'M',
+                        items: [],
+                        media: {
+                            id: 'alexa2.0.Echo-Devices.G123',
+                            speakerMoveMusic: false,
+                            activateDefaultItems: { moveMusic: true },
+                            itemsColorOn: { moveMusic: Red },
+                            itemsColorOff: { moveMusic: Red },
+                        },
+                    }),
+                ],
+            }),
+        );
+        expect(result.plan.skipped).to.deep.equal([]);
+        const entry = result.newPages[0] as ShareConfig.MediaEntry;
+        expect(entry.toolbar).to.deep.equal({ moveMusic: { enabled: true, colorOn: '#ff0000', colorOff: '#ff0000' } });
+        expect(entry.speakerMoveMusic).to.equal(false);
+        // and back: the script form of the admin entry is the same again
+        const media = buildMediaScriptPage(entry).media;
+        expect(media.activateDefaultItems).to.deep.equal({ moveMusic: true });
+        expect(media.itemsColorOff).to.deep.equal({ moveMusic: { red: 255, green: 0, blue: 0 } });
+        expect(media.speakerMoveMusic).to.equal(false);
+    });
+
     it('takes over the order of the standard items of a cardMedia page', () => {
         const convert = (itemsOrder: unknown): ShareConfig.MediaEntry => {
             const result = plan(
@@ -2825,6 +2859,10 @@ describe('lib/configuration - planScriptToAdmin: cardThermo2, cardThermo and car
             [
                 { media: { ...media, deactivateDefaultItems: { timer: true } } },
                 'media.deactivateDefaultItems.timer: not available in the admin',
+            ],
+            [
+                { media: { ...media, deactivateDefaultItems: { moveMusic: true } } },
+                'media.deactivateDefaultItems.moveMusic: not available in the admin',
             ],
             [
                 { media: { ...media, itemsColorOff: { timer: Red } } },
@@ -3001,6 +3039,10 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         expect(result.screensaverEntry).to.not.have.property('weatherEntity');
         const all = plan({ ...templateConfig(), weatherAddDefaultItems: true });
         expect(Object.keys(all.screensaverEntry!.weatherAddDefaultItems!)).to.have.length(12);
+        // forecastToday is opt-in: `true` (all) leaves it out, set on its own it stays
+        expect(all.screensaverEntry!.weatherAddDefaultItems).to.not.have.property('forecastToday');
+        const today = plan({ ...templateConfig(), weatherAddDefaultItems: { forecastToday: true } });
+        expect(today.screensaverEntry!.weatherAddDefaultItems).to.deep.equal({ forecastToday: true });
     });
 
     it('ignores the removed option screensaverIndicatorButtons of an older script and does not write it back', () => {
@@ -3173,6 +3215,26 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         }
     });
 
+    it('an indicator with ScreensaverEntityShowText keeps its own text, an empty one stays empty (the value)', () => {
+        const item = templateConfig().leftScreensaverEntity[0] as Extract<
+            ScriptConfig.ScreenSaverElement,
+            { type: 'script' }
+        >;
+        const stored = (element: typeof item): ShareConfig.ScreensaverItemConfig | undefined => {
+            const result = plan(baseConfig({ indicatorScreensaverEntity: [element] }));
+            expect(result.plan.screensaver?.rawItems ?? [], 'no raw item').to.deep.equal([]);
+            return result.screensaverEntry?.indicator[0] ?? undefined;
+        };
+        const own = { ...item, ScreensaverEntityShowText: true, ScreensaverEntityText: 'Außen' };
+        expect(stored(own)?.headline).to.equal('Außen');
+        const text = (element: ScriptConfig.ScreenSaverElement): unknown =>
+            'ScreensaverEntityText' in element ? element.ScreensaverEntityText : undefined;
+        expect(text(screensaverItemToScript(stored(own)!, 'indicator'))).to.equal('Außen');
+        const empty = { ...item, ScreensaverEntityShowText: true, ScreensaverEntityText: '' };
+        expect(stored(empty)).to.not.have.property('headline');
+        expect(text(screensaverItemToScript(stored(empty)!, 'indicator', { name: 'Name' }))).to.equal('');
+    });
+
     it('takes ScreensaverEntityFillIfBelowMin true over, false and a missing field keep the admin default (hidden)', () => {
         const item = templateConfig().leftScreensaverEntity[0] as Extract<
             ScriptConfig.ScreenSaverElement,
@@ -3306,6 +3368,24 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         expect(screensaverItemToScript(entry.indicator[0]!, 'indicator')).to.deep.equal(
             element({ ScreensaverEntityLongPressTrigger: true }),
         );
+    });
+
+    it('takes the text below the icon over (ScreensaverEntityShowText)', () => {
+        const element: any = {
+            type: 'template',
+            template: 'text.battery.bydhvs',
+            dpInit: 'bydhvs.0',
+            modeScr: 'indicator',
+            ScreensaverEntityShowText: true,
+        };
+        const result = plan(baseConfig({ indicatorScreensaverEntity: [element] }));
+        const entry = result.screensaverEntry!;
+        expect(entry.indicator[0]).to.deep.equal({
+            state: 'bydhvs.0',
+            template: 'text.battery.bydhvs',
+            showText: true,
+        });
+        expect(screensaverItemToScript(entry.indicator[0]!, 'indicator')).to.deep.equal(element);
     });
 
     it('keeps readOptions the admin cannot store as raw item', () => {
@@ -4749,13 +4829,38 @@ describe('lib/configuration - planScriptToAdmin: cardThermo without heading', fu
             expect(result.plan.skipped).to.deep.equal([]);
             expect(result.newPages[0]).to.deep.include({ card: 'cardThermo', headline: 'thermostat' });
         }
-        // a state id stays an obstacle, other page types keep the empty heading as obstacle
+        // other page types keep the empty heading as obstacle
         const blocked = plan(
             baseConfig({ subPages: [thermo({ heading: 'alias.0.Headline.ACTUAL' }), gridPage('g', { heading: '' })] }),
         );
         expect(blocked.plan.skipped.map(s => [s.uniqueName, s.detail])).to.deep.equal([
-            ['t', 'heading: looks like a state id - the admin shows the text itself'],
             ['g', 'heading: empty - the admin shows the uniqueName instead'],
+        ]);
+    });
+
+    it('a heading that is an existing state is read from the state on both paths - the panel looks the same', async () => {
+        const result = await expectEquivalent(
+            baseConfig({
+                subPages: [
+                    gridPage('g', { heading: '0_userdata.0.Green' }),
+                    gridPage('e', { type: 'cardEntities', heading: '0_userdata.0.Green' }),
+                    page({
+                        type: 'cardThermo',
+                        uniqueName: 't',
+                        heading: '0_userdata.0.Green',
+                        items: [{ id: 'alias.0.NSPanel.1.usr.Temperatur.G.Wohnzimmer.1' }],
+                    }),
+                    // looks like a state id, but no state exists: fixed text on both paths
+                    gridPage('n', { heading: 'alias.0.Headline.ACTUAL' }),
+                ],
+            }),
+        );
+        expect(result.plan.skipped).to.deep.equal([]);
+        expect(result.newPages.map(e => [e.uniqueName, e.headline])).to.deep.equal([
+            ['g', '0_userdata.0.Green'],
+            ['e', '0_userdata.0.Green'],
+            ['t', '0_userdata.0.Green'],
+            ['n', 'alias.0.Headline.ACTUAL'],
         ]);
     });
 });

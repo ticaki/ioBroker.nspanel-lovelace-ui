@@ -40,6 +40,7 @@ var import_screensaver = require("../pages/screensaver");
 var globals = __toESM(require("../types/function-and-const"));
 var import_library = require("./library");
 var definition = __toESM(require("../const/definition"));
+var import_panel_icon_text = require("../const/panel-icon-text");
 var adminShareConfig = __toESM(require("../types/adminShareConfig"));
 var import_pageMedia = require("../pages/pageMedia");
 var import_pageGrid = require("../pages/pageGrid");
@@ -781,7 +782,7 @@ class Panel extends import_library.BaseClass {
     let val = void 0;
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.headingNotification`);
     if (state && typeof state.val === "string" && this.screenSaver) {
-      this.screenSaver.headingNotification = state.val;
+      this.screenSaver.headingNotification = (0, import_panel_icon_text.resolvePanelIcons)(state.val);
       val = state.val;
     }
     await this.library.writedp(
@@ -1482,7 +1483,7 @@ class Panel extends import_library.BaseClass {
     this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
   }
   async onStateChange(id, state) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A;
     if (state.ack) {
       return;
     }
@@ -1790,39 +1791,42 @@ class Panel extends import_library.BaseClass {
             global: !!global,
             type: ((_d = this.library.readdb(`panels.${this.name}.cmd.pagePopup.type`)) == null ? void 0 : _d.val) || "information",
             headline: ((_e = this.library.readdb(`panels.${this.name}.cmd.pagePopup.headline`)) == null ? void 0 : _e.val) || "",
-            text: ((_f = this.library.readdb(`panels.${this.name}.cmd.pagePopup.text`)) == null ? void 0 : _f.val) || "",
-            buttonLeft: ((_g = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeft`)) == null ? void 0 : _g.val) || "",
-            buttonMid: ((_h = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonMid`)) == null ? void 0 : _h.val) || "",
-            buttonRight: ((_i = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRight`)) == null ? void 0 : _i.val) || "",
+            headlineFont: adminShareConfig.headlineFontOf(
+              (_f = this.library.readdb(`panels.${this.name}.cmd.pagePopup.headlineFont`)) == null ? void 0 : _f.val
+            ),
+            text: ((_g = this.library.readdb(`panels.${this.name}.cmd.pagePopup.text`)) == null ? void 0 : _g.val) || "",
+            buttonLeft: ((_h = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeft`)) == null ? void 0 : _h.val) || "",
+            buttonMid: ((_i = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonMid`)) == null ? void 0 : _i.val) || "",
+            buttonRight: ((_j = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRight`)) == null ? void 0 : _j.val) || "",
             colorHeadline: (0, import_tools.getRGBFromValue)(
-              ((_j = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorHeadline`)) == null ? void 0 : _j.val) || "#FFFFFF"
+              ((_k = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorHeadline`)) == null ? void 0 : _k.val) || "#FFFFFF"
             ),
             colorText: (0, import_tools.getRGBFromValue)(
-              ((_k = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorText`)) == null ? void 0 : _k.val) || "#FFFFFF"
+              ((_l = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorText`)) == null ? void 0 : _l.val) || "#FFFFFF"
             ),
             colorButtonLeft: (0, import_tools.getRGBFromValue)(
-              ((_l = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonLeft`)) == null ? void 0 : _l.val) || "#FFFFFF"
+              ((_m = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonLeft`)) == null ? void 0 : _m.val) || "#FFFFFF"
             ),
             colorButtonMid: (0, import_tools.getRGBFromValue)(
-              ((_m = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonMid`)) == null ? void 0 : _m.val) || "#FFFFFF"
+              ((_n = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonMid`)) == null ? void 0 : _n.val) || "#FFFFFF"
             ),
             colorButtonRight: (0, import_tools.getRGBFromValue)(
-              ((_n = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonRight`)) == null ? void 0 : _n.val) || "#FFFFFF"
+              ((_o = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonRight`)) == null ? void 0 : _o.val) || "#FFFFFF"
             ),
-            icon: ((_o = this.library.readdb(`panels.${this.name}.cmd.pagePopup.icon`)) == null ? void 0 : _o.val) || void 0,
-            textSize: String((_q = (_p = this.library.readdb(`panels.${this.name}.cmd.pagePopup.textSize`)) == null ? void 0 : _p.val) != null ? _q : 3),
-            largeIcon: ((_r = this.library.readdb(`panels.${this.name}.cmd.pagePopup.largeIcon`)) == null ? void 0 : _r.val) === true,
-            buttonLeftIcon: ((_s = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeftIcon`)) == null ? void 0 : _s.val) || void 0,
-            buttonRightIcon: ((_t = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRightIcon`)) == null ? void 0 : _t.val) || void 0,
+            icon: ((_p = this.library.readdb(`panels.${this.name}.cmd.pagePopup.icon`)) == null ? void 0 : _p.val) || void 0,
+            textSize: String((_r = (_q = this.library.readdb(`panels.${this.name}.cmd.pagePopup.textSize`)) == null ? void 0 : _q.val) != null ? _r : 3),
+            largeIcon: ((_s = this.library.readdb(`panels.${this.name}.cmd.pagePopup.largeIcon`)) == null ? void 0 : _s.val) === true,
+            buttonLeftIcon: ((_t = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeftIcon`)) == null ? void 0 : _t.val) || void 0,
+            buttonRightIcon: ((_u = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRightIcon`)) == null ? void 0 : _u.val) || void 0,
             iconColor: (0, import_tools.getRGBFromValue)(
-              ((_u = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)) == null ? void 0 : _u.val) || "#FFFFFF"
+              ((_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)) == null ? void 0 : _v.val) || "#FFFFFF"
             ),
             // no default: empty = no blinking
             iconBlinkColor: (0, import_tools.getRGBFromValue)(
-              (_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)) == null ? void 0 : _v.val
+              (_w = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)) == null ? void 0 : _w.val
             ),
-            alwaysOn: !!((_x = (_w = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _w.val) != null ? _x : true),
-            buzzer: !!((_z = (_y = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _y.val) != null ? _z : false)
+            alwaysOn: !!((_y = (_x = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _x.val) != null ? _y : true),
+            buzzer: !!((_A = (_z = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _z.val) != null ? _A : false)
           };
           let panels = [this];
           if (global) {
@@ -2502,8 +2506,10 @@ class Panel extends import_library.BaseClass {
       }
       case "buttonPress3":
       case "buttonPress2": {
-        if (event.id == "screensaver") {
+        if (event.id == "screensaver" || this._activePage === this.screenSaver) {
           await this.setStandby(false);
+        }
+        if (event.id == "screensaver") {
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
           if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {
@@ -3137,7 +3143,7 @@ class Panel extends import_library.BaseClass {
         }
         case "cmd/screensaverHeadingNotification": {
           if (this.screenSaver && typeof state.val === "string") {
-            this.screenSaver.headingNotification = state.val;
+            this.screenSaver.headingNotification = (0, import_panel_icon_text.resolvePanelIcons)(state.val);
             const s = this.library.readdb(`panels.${this.name}.cmd.screenSaver.activateNotification`);
             if (s && s.val) {
               this.screenSaver.sendNotify(true);

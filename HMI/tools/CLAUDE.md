@@ -28,6 +28,7 @@ at the top of every script in this folder are the detailed reference.
 | `zilib.py` | fonts `.zi` (version 6, 3-bit alpha): decode/encode byte-identical to the editor |
 | `build_hmi.py`, `render.mjs`, `params.json` | rebuild the icon fonts from `script/icons.json` (Chrome canvas via puppeteer, `PUPPETEER_PATH=$(npm root -g)/`) |
 | `font_widths.py` | width tables of fonts 0..5 per model → `src/lib/const/font-widths.ts` (the adapter measures text with it) |
+| `heading_font_suffix.py` | 6.4.0, all models: heading `tHeading` reads `¬<font id>` like the icon fields (reset to the page font in front, `txt_maxl` 42 = 39 bytes text + 3 bytes suffix); idempotent – rerun it on an HMI that got new pages |
 | all other `*.py` | one generator per change (e.g. `display_ack.py` 6.1.0, `card_device.py` cardDevice1–3, `shrink_id_buffers.py`, `screensaver5*.py`) – the best examples for how a change is done; copy their structure |
 
 Typical skeleton (see `notify_blink.py`):
@@ -86,8 +87,11 @@ anything that matters only evaluate live records (`Hmi.files`).
   (cardMedia EU was 3580 before `shrink_id_buffers.py`). Every script that adds objects must print an estimate before
   and after and stop above the limit.
 - Estimate: Σ base cost per object (text ≈ 9, string/number variable ≈ 5, timer ≈ 4, picture ≈ 6, TouchCap 4, page 9;
-  ~7 per new object in practice) + Σ text buffers `ceil((txt_maxl+1)/4)*4`. So use `txt_maxl` = 4k−1 (3, 7, 11, 15,
-  23, 47, …). Accuracy about ±50 bytes – the editor value of the maintainer is the truth.
+  ~7 per new object in practice) + Σ text buffers: string variable `ceil((txt_maxl+1)/4)*4`, so `txt_maxl` = 4k−1
+  (3, 7, 11, 15, 23, 47, …); text and button objects `ceil((txt_maxl+2)/4)*4`, so `txt_maxl` = 4k−2 (measured in
+  editor 1.68.2: `tHeading` 40 and 42 = 44 bytes, 43 = 48). The `ram()` helpers in `power_value_tiles.py` /
+  `indicator_long_press_release.py` use the variable formula for every object (up to 4 bytes too low per text).
+  Accuracy about ±50 bytes – the editor value of the maintainer is the truth.
 - Measuring a compiled TFT: page table of 16-byte entries, first u32 = page RAM, in `main.HMI` page order, end
   `0xFFFFFFFF` + global.
 - Do not shrink a buffer without checking every writer (adapter **and** the old script NSPanelTs write long ids into
@@ -104,6 +108,10 @@ anything that matters only evaluate live records (`Hmi.files`).
   `event,renderCurrentPage,<crc>` (details `display_ack.py`). New pages must keep this (copy `tmSerial` from an
   existing page, as `card_device.py` copies cardGrid).
 - Cell/item fields: `type~intName~icon~iconColor~displayName~optionalValue`; icon text may end with `¬<font id>`.
+- The page heading (`tHeading`, `entityUpd` field 1 / popupNotify `entityUpdateDetail` field 2) reads the same
+  `¬<font id>` suffix since 6.4.0; without it the page default font (the `tHeading.font` attribute) is set back. A page
+  with a new `tHeading` (or a new place that sets `tHeading.txt` from a message) needs the block of
+  `heading_font_suffix.py` – simply run the script again, it is idempotent.
 - `pageType~` always reloads the page (values, colors and a notification are gone). While a notification is shown the
   screensaver drops `weatherUpdate` and `color~`.
 

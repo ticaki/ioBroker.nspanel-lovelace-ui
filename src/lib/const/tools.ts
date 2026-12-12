@@ -7,6 +7,7 @@ import * as globals from '../types/function-and-const';
 import type { NSPanel } from '../types/NSPanel';
 import { formatEntryNumber, isIconTextSize } from '../types/adminShareConfig';
 import { getShutterIconByPosition, pageItemDefaults, SHUTTER_POSITION_ICON } from './page-item-defaults';
+import { ELLIPSIS } from './text-width';
 
 export const messageItemDefault: NSPanel.MessageItem = {
     type: 'input_sel',
@@ -1159,6 +1160,18 @@ export function getItemMesssage(msg: Partial<NSPanel.MessageItem> | undefined): 
 export function getPayloadArrayRemoveTilde(s: any[]): string {
     return s.map(i => String(i).replaceAll('~', '-')).join('~');
 }
+/**
+ * Line breaks of a notification text as the display needs them: the Nextion only breaks at CR LF, a single LF shows
+ * as a space. `\r\n`, a single `\n` and the literal `/r/n` (typed in the object browser, where `\n` would be two
+ * characters) each become exactly one CR LF.
+ *
+ * @param text the text
+ * @returns the text with CR LF as the only line break
+ */
+export function toPanelLineBreaks(text: string): string {
+    return text.replace(/\r?\n|\/r\/n/g, '\r\n');
+}
+
 export function getPayloadRemoveTilde(...s: string[]): string {
     return s.map(i => i.replaceAll('~', '-')).join('~');
 }
@@ -1747,7 +1760,7 @@ export function webButtonsVisible(model: NSPanel.NSpanelModel, webButtons?: bool
     return webButtons ?? !isWebModel(model);
 }
 
-/** characters of a page headline (title line) per model, longer headlines are shortened with … */
+/** characters of a page headline (title line) per model, longer headlines are shortened with '...' */
 const HEADLINE_MAX_CHARS: Record<NSPanel.NSpanelModel, number> = {
     eu: 28,
     'us-l': 28,
@@ -1766,21 +1779,28 @@ export function headlineMaxChars(model: NSPanel.NSpanelModel): number {
 }
 
 /**
- * Shortens a page headline to the width of the title line of the model: a longer text ends with … (U+2026)
- * at the last place, instead of being cut by the display in the middle of a character.
+ * Shortens a page headline to the width of the title line of the model: a longer text ends with '...' (ELLIPSIS,
+ * the Nextion fonts have no '…') within the limit, instead of being cut by the display in the middle of a character.
+ * With `maxBytes` the result also stays within that many UTF-8 bytes, the three dots included.
  *
  * @param text headline
  * @param model panel model
+ * @param maxBytes optional limit in UTF-8 bytes (e.g. HEADLINE_FONT_TEXT_MAX_BYTES before a font suffix)
  */
-export function shortenHeadline(text: string | undefined, model: NSPanel.NSpanelModel): string {
+export function shortenHeadline(text: string | undefined, model: NSPanel.NSpanelModel, maxBytes?: number): string {
     if (!text) {
         return '';
     }
     const max = headlineMaxChars(model);
     // count code points, a surrogate pair is one character
     const chars = Array.from(text);
-    if (chars.length <= max) {
+    const fitsBytes = (s: string): boolean => maxBytes === undefined || Buffer.byteLength(s, 'utf8') <= maxBytes;
+    if (chars.length <= max && fitsBytes(text)) {
         return text;
     }
-    return `${chars.slice(0, max - 1).join('')}\u2026`;
+    let n = Math.min(chars.length, max - ELLIPSIS.length);
+    while (n > 0 && !fitsBytes(`${chars.slice(0, n).join('')}${ELLIPSIS}`)) {
+        n--;
+    }
+    return `${chars.slice(0, n).join('')}${ELLIPSIS}`;
 }

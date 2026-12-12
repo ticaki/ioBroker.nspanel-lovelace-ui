@@ -26,6 +26,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import ConfirmDialog from './ConfirmDialog';
 import { DocButton, DocHelp } from './DocHelp';
 import ScreensaverNotifyDialog from './ScreensaverNotifyDialog';
+import { withIconFont } from '../iconFontFamily';
 import {
     type ScreensaverEntry,
     type ScreensaverNotifyConfig,
@@ -267,6 +268,8 @@ export default class ScreensaverNotifyListDialog extends React.Component<
                     <Typography
                         variant="body2"
                         noWrap
+                        // the headline may hold icon characters (`${icon:name}`)
+                        sx={theme => ({ fontFamily: withIconFont(theme.typography.fontFamily) })}
                     >
                         {notifyLabel(notify)}
                     </Typography>

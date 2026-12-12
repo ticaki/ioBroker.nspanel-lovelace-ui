@@ -1358,18 +1358,11 @@ export namespace NSPanel {
 
     type PageItemInputSelDataItemsOptions = {
         type: 'input_sel';
-        /**
-         * only the speaker list (`alexa-speaker`) of an alexa2 media page: false = when the Echo is switched the
-         * playing music is not moved to the new Echo, only the panel switches the player. Default true.
-         */
-        moveMusic?: boolean;
         data: pages.ChangeTypeOfKeys<PageItemInputSel, DataItemsOptions | undefined>;
     };
 
     type PageItemInputSelDataItems = {
         type: 'input_sel';
-        /** see {@link PageItemInputSelDataItemsOptions} */
-        moveMusic?: boolean;
         data: pages.ChangeTypeOfKeys<PageItemInputSel, dataItem.Dataitem | undefined>;
     };
 
@@ -1616,6 +1609,12 @@ export namespace NSPanel {
         list?: EnumListConfig;
         /** an item created from a list item: the number of its list on the page (PageMenu sorts / filters per list) */
         listGroup?: number;
+        /**
+         * screensaver indicator: icon on top and the value as text below it (ScreensaverEntityShowText,
+         * config-manager getScreensaverConfig) - only the screensaver `tiles` (HMI page screensaver5) shows it,
+         * see PageItem.screensaverShowsValue
+         */
+        screensaverShowText?: boolean;
     };
 
     type ColorEntryType = Record<BooleanUnion, RGB | undefined> & { scale?: IconScaleElement };

@@ -22,6 +22,7 @@ Inhalt:
 - [Darstellung am Panel](#5-darstellung-am-panel), [Wie lange es stehen bleibt](#wie-lange-es-stehen-bleibt)
 - [Großes Symbol (ab TFT 6.2.0)](#6-großes-symbol-ab-tft-620)
 - [Schriften (textSize)](#7-schriften-textsize)
+- [Icons in den Texten (`${icon:name}`)](#8-icons-in-den-texten-iconname)
 - [Fallstricke](#fallstricke)
 
 ## 1. Weg 1: die Datenpunkte
@@ -37,7 +38,8 @@ Meldung ab.
 | `activate` | button | — | Löst den Versand aus. |
 | `priority` | number | 50 | Kleiner = weiter vorn. **≤ 0 löscht** das Popup mit dieser `id`, **≤ −100** alle, deren `id` damit beginnt. |
 | `type` | string | `information` | `information` oder `acknowledge`. |
-| `headline` / `colorHeadline` | string / json | leer / weiß | Überschrift und ihre Farbe. |
+| `headline` / `colorHeadline` | string / json | leer / weiß | Überschrift und ihre Farbe. Die Überschrift ist einzeilig; was nicht passt, wird abgeschnitten. |
+| `headlineFont` | number | leer | Schrift der Überschrift: leer/`0` Standard, `1` Icons, `2` alle Zeichen – ab TFT 6.4.0, siehe [Icons in den Texten](#8-icons-in-den-texten-iconname). |
 | `text` / `colorText` | string / json | leer / weiß | Meldungstext und seine Farbe. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | leer / weiß | Beschriftung und Farbe der drei Knöpfe. |
 | `icon` / `iconColor` | string / json | leer | Symbol links neben dem Text; mit `largeIcon` das große Symbol. |
@@ -81,6 +83,7 @@ type PagePopupDataDetails = {
     priority?: number;           // fehlt → 50
     type?: 'information' | 'acknowledge';   // fehlt → 'information'
     headline: string;            // fehlt → 'Missing Headline'
+    headlineFont?: 1 | 2;        // Schrift der Überschrift: 1 Icons, 2 alle Zeichen (ab TFT 6.4.0); fehlt → Standard
     text: string;                // fehlt → 'Missing Text'
     panel?: string | string[];   // fehlt → an alle Panels
     global?: boolean;            // nur false schaltet global ab
@@ -192,13 +195,16 @@ Was gedrückt wurde, steht hinterher in Datenpunkten – **nicht** unter `cmd`:
 
 ## 5. Darstellung am Panel
 
-- **Langer Text rotiert.** Passt der Text nicht in die Zeilen, die `textSize` erlaubt, blättert das Panel
-  ihn durch (etwa 3 Sekunden je Abschnitt, bei der Rückkehr zum Anfang kürzer).
+- **Zeilenumbruch.** Aus einem Skript (`sendTo`, `setState`) schreibst du `\n` in den Text. Im Objektbrowser
+  getippt wird `\n` aber als zwei Zeichen gespeichert – dort schreibst du `/r/n`. Ohne eigene Umbrüche bricht das
+  Panel zeichenweise um, auch mitten im Wort ([Bild](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)); das
+  Web-Panel bricht an Wortgrenzen um.
+- **Langer Text blättert.** Hat der Text mehr Zeilen, als `textSize` zeigt, schiebt das Panel ihn zeilenweise weiter
+  (nach 3 Sekunden, dann alle 1,5 Sekunden eine Zeile) und beginnt danach von vorn. Es zählen nur Zeilen, die mit
+  `\n` getrennt sind: Eine einzelne lange Zeile wird unten abgeschnitten – lange Texte also mit `\n` teilen.
 - **Nur ein leeres Symbolfeld bleibt leer.** Einen unbekannten Namen reicht der Adapter unverändert ans Panel durch; im Log steht dazu nur ein Eintrag der Stufe *debug*.
 - **Eine Tilde wird zum Bindestrich.** `~` trennt die Felder in der Nachricht ans Panel. Der Adapter ersetzt sie
   deshalb in **jedem** Feld durch `-` – in Überschrift, Text und den Knopfbeschriftungen gleichermaßen.
-- **Das klassische Popup bricht zeichenweise um**, auch mitten im Wort ([Bild](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)). Eigene
-  Umbrüche setzt man mit `\n`.
 - **Das Popup weckt das Display** aus dem Bildschirmschoner, auch bei Standby-Helligkeit 0, und leuchtet mit der
   aktiven Helligkeit. Steht die aktive Helligkeit selbst auf 0, bleibt es dunkel. (Eine
   [Schlagzeile](Screensaver-Notify) weckt das Display dagegen nicht.)
@@ -217,7 +223,7 @@ Verlässt man den Bildschirmschoner durch Antippen, zeigt das Panel die vorderst
 ## 6. Großes Symbol (ab TFT 6.2.0)
 
 Für Meldungen, die man aus der Entfernung erkennen soll – WC besetzt, Unwetter, Waschmaschine fertig: Mit
-**`largeIcon: true`** zeigt das Panel die Meldung als großes Symbol, darunter **eine Zeile Text**, dazu das X und bis
+**`largeIcon: true`** zeigt das Panel die Meldung als großes Symbol, darunter eine Zeile Text (mit `textSize 0` zwei, im US-Hochformat mehr), dazu das X und bis
 zu zwei Knöpfe als senkrechte Spalten links und rechts; im US-Hochformat stehen sie nebeneinander am unteren Rand. Eine neue Schnittstelle gibt es nicht – es sind die Felder
 aus Weg 1 und Weg 2 plus `largeIcon`. **Ohne `largeIcon` bleibt alles wie bisher**: `icon` ist dann das kleine
 Symbol links neben dem Text.
@@ -234,7 +240,7 @@ dieselbe Meldung klassisch.
 | **`largeIcon`** | `true` schaltet die Darstellung mit großem Symbol ein. |
 | **`icon`** / **`iconColor`** | Das große Symbol und seine Farbe (Vorgabe weiß). Das Panel hat nur die Symbole der Liste unten; ein Web-Panel ebenso, jedes andere Symbol nur mit der Instanz-Option **Web-Panel: Erweiterungen gegenüber dem Hardware-Panel erlauben** (siehe [Web-Panel](WebPanel#1-einschalten-und-adresse)); die Option bleibt ausgegraut, solange **Web-Panels aktivieren** aus ist, und sie gilt auch für den **Browser-Klon** eines Hardware-Panels – der zeigt dann jedes Symbol, obwohl das Panel selbst nur die Liste unten kann. Ohne gültiges Symbol erscheint das Info-Symbol `information-outline`. |
 | **`iconBlinkColor`** | Zweite Farbe: Das Symbol wechselt jede Sekunde zwischen `iconColor` und dieser Farbe (ab TFT 6.4.0, Web-Panel). Ohne bleibt es fest. |
-| **`text`** / **`colorText`** | Die Textzeile. Zu langer Text wird mit `...` gekürzt, er blättert nicht. Nach dem Umbruch gilt zusätzlich eine Grenze von **199 Byte** – gezählt werden UTF-8-Bytes, nicht Zeichen, ein Umlaut zählt also doppelt. Was darüber steht, schneidet der Adapter stillschweigend ab (kein Hinweis im Log). `headline` erscheint hier nicht. Das klassische Popup aus Abschnitt 4 hat diese Grenze **nicht**. |
+| **`text`** / **`colorText`** | Der Text. Der Adapter bricht ihn an Wortgrenzen um; zu langer Text wird mit `...` gekürzt, er blättert nicht. `\n` bzw. `/r/n` wirkt nur, wo mehr als eine Zeile Platz hat, sonst wird es zum Leerzeichen. Nach dem Umbruch gilt zusätzlich eine Grenze von **199 Byte** – gezählt werden UTF-8-Bytes, nicht Zeichen, ein Umlaut zählt also doppelt. Was darüber steht, schneidet der Adapter stillschweigend ab (kein Hinweis im Log). `headline` erscheint hier nicht. Das klassische Popup aus Abschnitt 4 nimmt bis zu **500 Byte**. |
 | **`textSize`** | `3` (Vorgabe) = 48 px und `2` (auch `1`) = 32 px, je **eine** Zeile; `0` = 24 px in **zwei** Zeilen. `4`, `5` und `8` gelten als `3`. Das hochkant gebaute us-p zeigt mehr Zeilen. |
 | **`buttonLeftIcon`** / **`colorButtonLeft`** | Linker Knopf: Symbol und Hintergrundfarbe. Wirkt wie der linke Knopf aus Abschnitt 4 – **„Nein / Weiter“**: Rückmeldung in `.buttonLeft`, eine `acknowledge`-Meldung wird **nicht** quittiert. Passend: `close-thick` oder `alarm-snooze`. |
 | **`buttonRightIcon`** / **`colorButtonRight`** | Rechter Knopf: Symbol und Hintergrundfarbe. Wirkt wie der rechte Knopf aus Abschnitt 4 – **„Ja / OK“**: Rückmeldung in `.buttonRight`, die Meldung ist quittiert. Passend: `check-bold`. |
@@ -328,6 +334,35 @@ der HMI und gelten wie jeder ungültige Wert als `3`. Die Zeilen gelten für das
 - **Fehlende Zeichen erscheinen nicht.** Hat die Schrift ein Zeichen nicht, lässt das Panel es kommentarlos weg –
   ohne Lücke. Beispiel: `Größe` mit `5` wird zu `Gre`.
 - **Symbole im Text** (Zeichen aus dem Symbolbereich) zeigen nur `1`, `3` und `4`.
+
+## 8. Icons in den Texten (`${icon:name}`)
+
+In **Überschrift**, **Text** und den **Knopftexten** (`buttonLeft`, `buttonMid`, `buttonRight`) darf `${icon:name}` stehen – auf beiden Wegen (Datenpunkte und `sendTo`). Der Adapter ersetzt den Ausdruck **einmal beim Setzen** der Meldung durch das Icon, z. B. `headline: 'Haustür ${icon:doorbell}'`. Die Namen stehen in der [Symbolübersicht](symbolOverview). Ein unbekannter Name bleibt als Text stehen. Das Feld `icon` nimmt wie bisher nur den Namen (ohne `${…}`).
+
+**`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `headline: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` headline: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
+
+Ob ein Icon erscheint, hängt an der **Schrift des Feldes** – nur die Schriften `1`, `3` und `4` zeichnen Icons:
+
+| Feld | Schrift |
+|---|---|
+| Überschrift | EU, us-p: ohne Icons; us-l: mit Icons. Mit `headlineFont` frei wählbar (siehe unten). |
+| Knöpfe | EU, us-p: ohne Icons; us-l: mit Icons. |
+| Text | nach `textSize`, siehe [Schriften](#7-schriften-textsize). **Ohne `textSize`** (nur per `sendTo` möglich) ist es die kleine Schrift `0` – **ohne Icons**. Der Datenpunkt `textSize` steht von sich aus auf `3` (mit Icons). |
+| Großes Symbol | Icons im Text nur ohne `textSize` oder mit `textSize` ab `3`; `0`, `1` und `2` zeigen keine Icons. Die Überschrift zeigt diese Seite nicht. |
+
+Die Web-Panels richten sich nach EU (quer) bzw. us-p (hochkant).
+
+**Schrift ohne Icons → das Icon wird entfernt.** Der Ausdruck verschwindet dann ersatzlos aus dem Feld, und im Log steht eine **Warnung** mit Panel, Meldung, Feld und Icon-Name. Ein direkt eingefügtes Icon-Zeichen (ohne `${…}`) lässt der Adapter unverändert.
+
+**Schrift der Überschrift (`headlineFont`):** Datenpunkt `cmd.pagePopup.headlineFont` bzw. Feld `headlineFont` bei `sendTo`:
+
+| Wert | Wirkung |
+|---|---|
+| leer / `0` | Standard – die Überschrift hat die Schrift des Modells (siehe Tabelle), es wird nichts zusätzlich gesendet. |
+| `1` | **Icons** – nur Latin-1: Umlaute ja, aber kein `€`, kein Kyrillisch, keine polnischen Buchstaben. |
+| `2` | **Alle Zeichen** – auch Kyrillisch und Polnisch, `€` außer auf us-p; ohne Icons. |
+
+Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Überschrift (und kürzt sie dafür auf höchstens 39 Byte); eine ältere TFT zeigt diese Zeichen sichtbar an. Dieselbe Auswahl gibt es für die Seitenüberschriften im Admin, siehe [Überschrift: Icons und Schrift](PageConfig#überschrift-icons-und-schrift).
 
 ## Fallstricke
 

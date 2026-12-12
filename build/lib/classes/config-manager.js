@@ -3888,6 +3888,9 @@ class ConfigManager extends import_library.BaseClass {
           if (mode === "indicator" && item.ScreensaverEntityPinned === true) {
             result.pinnedSlot = index;
           }
+          if (mode === "indicator" && item.ScreensaverEntityShowText === true) {
+            result.screensaverShowText = true;
+          }
           const popup = mode === "indicator" ? await this.getScreensaverIndicatorPopup(item) : null;
           if (popup) {
             indicatorPopups.set(result, popup);
@@ -3971,7 +3974,7 @@ class ConfigManager extends import_library.BaseClass {
       const toAdd = [];
       const add = config.weatherAddDefaultItems;
       const addAll = add === true;
-      const want = (k) => addAll || add != null && typeof add === "object" && add[k] !== void 0 && add[k] === true;
+      const want = (k) => addAll && (0, import_adminShareConfig.screensaverWeatherItemInAll)(k) || add != null && typeof add === "object" && add[k] !== void 0 && add[k] === true;
       if (config.weatherEntity.startsWith("accuweather.") && config.weatherEntity.endsWith(".")) {
         const instance = config.weatherEntity.split(".")[1];
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
@@ -4151,6 +4154,13 @@ class ConfigManager extends import_library.BaseClass {
               modeScr: "bottom"
             });
           }
+          if (want("forecastToday")) {
+            toAdd.push({
+              template: "text.pirate-weather.bot2values",
+              dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
+              modeScr: "bottom"
+            });
+          }
           if (want("forecastDay1")) {
             toAdd.push({
               template: "text.pirate-weather.bot2values",
@@ -4236,6 +4246,13 @@ class ConfigManager extends import_library.BaseClass {
             toAdd.push({
               template: "text.brightsky.sunriseset",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
+              modeScr: "bottom"
+            });
+          }
+          if (want("forecastToday")) {
+            toAdd.push({
+              template: "text.brightsky.bot2values",
+              dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
               modeScr: "bottom"
             });
           }
@@ -4825,7 +4842,7 @@ class ConfigManager extends import_library.BaseClass {
     return { type: "const", constVal: size };
   }
   async getEntityData(entity, mode, defaultColors) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e, _f;
     const result = {
       modeScr: mode,
       type: "text",
@@ -4893,7 +4910,8 @@ class ConfigManager extends import_library.BaseClass {
         "ScreensaverEntityLongPressButton",
         "ScreensaverEntityLongPressSwitch",
         "ScreensaverEntityLongPressPopup",
-        "ScreensaverEntityLongPressTrigger"
+        "ScreensaverEntityLongPressTrigger",
+        "ScreensaverEntityShowText"
       ]) {
         delete temp[key];
       }
@@ -4979,6 +4997,36 @@ class ConfigManager extends import_library.BaseClass {
         type: "const",
         constVal: { local: "de", format: entity.ScreensaverEntityDateFormat }
       };
+    }
+    const indicatorText = mode === "indicator" && entity.ScreensaverEntityShowText === true;
+    let textObj;
+    if (indicatorText && entity.ScreensaverEntityText) {
+      const source = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityText, true);
+      if (source.type === "triggered") {
+        textObj = await this.adapter.getForeignObjectAsync(entity.ScreensaverEntityText);
+        const shown = result.data.entity2;
+        shown.value = source;
+        delete shown.minScale;
+        delete shown.maxScale;
+        delete shown.dateFormat;
+        const number = ((_c = textObj == null ? void 0 : textObj.common) == null ? void 0 : _c.type) === "number" && !/date|time/i.test((_d = textObj.common.role) != null ? _d : "");
+        if (!number || blind && entity.ScreensaverEntityDecimalPlaces == null) {
+          delete shown.decimal;
+        }
+        if (!number) {
+          delete shown.factor;
+        }
+        if (((_e = textObj == null ? void 0 : textObj.common) == null ? void 0 : _e.type) === "boolean") {
+          delete shown.value;
+        }
+        if (!number || entity.ScreensaverEntityUnitText == null) {
+          if ((_f = textObj == null ? void 0 : textObj.common) == null ? void 0 : _f.unit) {
+            shown.unit = { type: "const", constVal: textObj.common.unit };
+          } else {
+            delete shown.unit;
+          }
+        }
+      }
     }
     let color = void 0;
     if (entity.ScreensaverEntityOnColor) {
@@ -5084,16 +5132,24 @@ class ConfigManager extends import_library.BaseClass {
     if (iconTextSize) {
       result.data.icon = { ...result.data.icon, textSize: iconTextSize };
     }
-    if (entity.ScreensaverEntityText) {
+    if (entity.ScreensaverEntityText && !textObj) {
       result.data.text = { true: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityText) };
     }
-    if (dataType === "boolean" && (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText)) {
+    if (dataType === "boolean" && !textObj && indicatorText) {
+      delete result.data.entity2.value;
+      if (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) {
+        result.data.text1 = {
+          true: entity.ScreensaverEntityOnText ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOnText) : { type: "const", constVal: "" },
+          false: entity.ScreensaverEntityOffText ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOffText) : { type: "const", constVal: "" }
+        };
+      }
+    } else if (dataType === "boolean" && !textObj && (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText)) {
       delete result.data.entity2.value;
       result.data.text1 = {
         true: entity.ScreensaverEntityOnText ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOnText) : { type: "const", constVal: "true" },
         false: entity.ScreensaverEntityOffText ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOffText) : { type: "const", constVal: "false" }
       };
-    } else if (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) {
+    } else if ((entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) && !indicatorText) {
       const text = {
         ...result.data.text
       };

@@ -29,6 +29,7 @@ import {
     isScriptNavigatedChart,
     isScriptNavigatedPower,
     screensaverChannelIdOf,
+    screensaverWeatherItemInAll,
 } from '../types/adminShareConfig';
 import { getStringOrArray } from '../tools/readme';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
@@ -4704,6 +4705,10 @@ export class ConfigManager extends BaseClass {
                             // the index of the list (empty places included) is the slot - the filter below drops the gaps
                             result.pinnedSlot = index;
                         }
+                        if (mode === 'indicator' && item.ScreensaverEntityShowText === true) {
+                            // icon on top, the value as text below it (screensaver5 only, PageItem.screensaverShowsValue)
+                            result.screensaverShowText = true;
+                        }
                         const popup = mode === 'indicator' ? await this.getScreensaverIndicatorPopup(item) : null;
                         if (popup) {
                             indicatorPopups.set(result, popup);
@@ -4798,8 +4803,9 @@ export class ConfigManager extends BaseClass {
             const toAdd: typeof pageItems = [];
             const add = config.weatherAddDefaultItems;
             const addAll = add === true;
+            // `true` adds every item except the opt-in ones (forecastToday)
             const want = (k: keyof ScriptConfig.WeatherAddDefaultItemsJson): boolean =>
-                addAll ||
+                (addAll && screensaverWeatherItemInAll(k)) ||
                 (add != null &&
                     typeof add === 'object' &&
                     (add as Record<string, boolean | undefined>)[k] !== undefined &&
@@ -4987,6 +4993,13 @@ export class ConfigManager extends BaseClass {
                             modeScr: 'bottom',
                         });
                     }
+                    if (want('forecastToday')) {
+                        toAdd.push({
+                            template: 'text.pirate-weather.bot2values',
+                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
+                            modeScr: 'bottom',
+                        });
+                    }
                     if (want('forecastDay1')) {
                         toAdd.push({
                             template: 'text.pirate-weather.bot2values',
@@ -5073,6 +5086,13 @@ export class ConfigManager extends BaseClass {
                         toAdd.push({
                             template: 'text.brightsky.sunriseset',
                             dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
+                            modeScr: 'bottom',
+                        });
+                    }
+                    if (want('forecastToday')) {
+                        toAdd.push({
+                            template: 'text.brightsky.bot2values',
+                            dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
                             modeScr: 'bottom',
                         });
                     }
@@ -5852,6 +5872,7 @@ export class ConfigManager extends BaseClass {
                 'ScreensaverEntityLongPressSwitch',
                 'ScreensaverEntityLongPressPopup',
                 'ScreensaverEntityLongPressTrigger',
+                'ScreensaverEntityShowText',
             ]) {
                 delete (temp as Record<string, unknown>)[key];
             }
@@ -5947,6 +5968,44 @@ export class ConfigManager extends BaseClass {
                 type: 'const',
                 constVal: { local: 'de', format: entity.ScreensaverEntityDateFormat },
             };
+        }
+        // indicator with the text below the icon (screensaver5): an existing state in ScreensaverEntityText is the
+        // source of the shown value (entity2); icon, colour and actions stay with ScreensaverEntity. Only a number
+        // state takes the value fields of the element (factor, decimal places, unit - without a unit field the unit
+        // of that state), any other state is shown in the standard format (its value, the unit of its object), like
+        // the admin dialog that shows the value fields only then. A text that is no state is shown as it is
+        // (data.text, PageItem).
+        const indicatorText = mode === 'indicator' && entity.ScreensaverEntityShowText === true;
+        let textObj: ioBroker.Object | null | undefined;
+        if (indicatorText && entity.ScreensaverEntityText) {
+            const source = await this.getFieldAsDataItemConfig(entity.ScreensaverEntityText, true);
+            if (source.type === 'triggered') {
+                textObj = await this.adapter.getForeignObjectAsync(entity.ScreensaverEntityText);
+                const shown = result.data.entity2;
+                shown.value = source;
+                // the position scale and its defaults belong to a blind as ScreensaverEntity
+                delete shown.minScale;
+                delete shown.maxScale;
+                delete shown.dateFormat;
+                const number = textObj?.common?.type === 'number' && !/date|time/i.test(textObj.common.role ?? '');
+                if (!number || (blind && entity.ScreensaverEntityDecimalPlaces == null)) {
+                    delete shown.decimal;
+                }
+                if (!number) {
+                    delete shown.factor;
+                }
+                if (textObj?.common?.type === 'boolean') {
+                    // a boolean is never turned into a text (no true / false): the line stays empty
+                    delete shown.value;
+                }
+                if (!number || entity.ScreensaverEntityUnitText == null) {
+                    if (textObj?.common?.unit) {
+                        shown.unit = { type: 'const', constVal: textObj.common.unit };
+                    } else {
+                        delete shown.unit;
+                    }
+                }
+            }
         }
 
         let color: NSPanel.DataItemsOptions | undefined = undefined;
@@ -6082,13 +6141,32 @@ export class ConfigManager extends BaseClass {
             result.data.icon = { ...result.data.icon, textSize: iconTextSize };
         }
 
-        // headline of the item (the bottom places show it)
-        if (entity.ScreensaverEntityText) {
+        // headline of the item (the bottom places show it); an indicator with text and a state as text has it as value
+        if (entity.ScreensaverEntityText && !textObj) {
             result.data.text = { true: await this.getFieldAsDataItemConfig(entity.ScreensaverEntityText) };
         }
-        if (dataType === 'boolean' && (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText)) {
+        if (dataType === 'boolean' && !textObj && indicatorText) {
+            // indicator with text, boolean state: only an on / off text that is set, never true / false - without a
+            // text for the current value the line stays empty (the layout stays, Screensaver indicatorText)
+            delete result.data.entity2.value;
+            if (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) {
+                result.data.text1 = {
+                    true: entity.ScreensaverEntityOnText
+                        ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOnText)
+                        : { type: 'const', constVal: '' },
+                    false: entity.ScreensaverEntityOffText
+                        ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOffText)
+                        : { type: 'const', constVal: '' },
+                };
+            }
+        } else if (
+            dataType === 'boolean' &&
+            !textObj &&
+            (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText)
+        ) {
             // on / off text of a boolean state - a text or a state holding it - shown instead of "true" /
-            // "false": the display value (entity2) steps back, text1 takes over (page item: value ?? text1)
+            // "false": the display value (entity2) steps back, text1 takes over (page item: value ?? text1).
+            // Not when a state as text of an indicator is the shown value
             delete result.data.entity2.value;
             result.data.text1 = {
                 true: entity.ScreensaverEntityOnText
@@ -6098,8 +6176,9 @@ export class ConfigManager extends BaseClass {
                     ? await this.getFieldAsDataItemConfig(entity.ScreensaverEntityOffText)
                     : { type: 'const', constVal: 'false' },
             };
-        } else if (entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) {
-            // on / off text of other states: headline while the value is truthy / falsy (both kept)
+        } else if ((entity.ScreensaverEntityOnText || entity.ScreensaverEntityOffText) && !indicatorText) {
+            // on / off text of other states: headline while the value is truthy / falsy (both kept) - not for an
+            // indicator with text, its data.text is the own text below the icon
             const text: { true?: NSPanel.DataItemsOptions; false?: NSPanel.DataItemsOptions } = {
                 ...(result.data.text as { true?: NSPanel.DataItemsOptions; false?: NSPanel.DataItemsOptions }),
             };

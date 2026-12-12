@@ -117,12 +117,6 @@ function colorScaleToAdmin(value, reason, where) {
   const b = parseInt(hex.substring(5, 7), 16);
   return { ...scale, color_best: { r, g, b } };
 }
-function looksLikeStateId(text) {
-  if (text === "///timeString") {
-    return false;
-  }
-  return text.startsWith("///") || /^[a-zA-Z0-9_-]+\.\d+\./.test(text);
-}
 const itemMappedKeys = [
   "navigate",
   "targetPage",
@@ -544,9 +538,6 @@ function pageCommon(page, isSub) {
     }
     heading = "thermostat";
   }
-  if (looksLikeStateId(heading)) {
-    throw new ConvertError(reason, "heading: looks like a state id - the admin shows the text itself");
-  }
   const hidden = (_b = bool(page.hiddenByTrigger, reason, "hiddenByTrigger")) != null ? _b : false;
   let alwaysOn = "none";
   const aod = page.alwaysOnDisplay;
@@ -940,7 +931,7 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
       if (value === void 0 || value === null || value === false) {
         continue;
       }
-      if (value !== true || item === "volumePresets" || item === "timer") {
+      if (value !== true || item === "volumePresets" || (0, import_adminShareConfig.isMediaToolbarItem)(item) && (0, import_adminShareConfig.isMediaOptInToolbarItem)(item)) {
         throw new ConvertError(reason, `media.deactivateDefaultItems.${item}: not available in the admin`);
       }
       toolbarOf(item, "media.deactivateDefaultItems").enabled = false;
@@ -955,7 +946,7 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
       if (value === void 0 || value === null || value === false) {
         continue;
       }
-      if (value !== true || item !== "timer") {
+      if (value !== true || !(0, import_adminShareConfig.isMediaToolbarItem)(item) || !(0, import_adminShareConfig.isMediaOptInToolbarItem)(item)) {
         throw new ConvertError(reason, `media.activateDefaultItems.${item}: not available in the admin`);
       }
       toolbarOf(item, "media.activateDefaultItems").enabled = true;
@@ -1043,6 +1034,7 @@ const screensaverStateKeys = [
   "ScreensaverEntityLongPressSwitch",
   "ScreensaverEntityLongPressPopup",
   "ScreensaverEntityLongPressTrigger",
+  "ScreensaverEntityShowText",
   "ScreensaverEntityIconSelect",
   "ScreensaverEntityEnabled",
   "ScreensaverEntityVisibleCondition",
@@ -1065,7 +1057,8 @@ const screensaverTemplateKeys = [
   "ScreensaverEntityLongPressButton",
   "ScreensaverEntityLongPressSwitch",
   "ScreensaverEntityLongPressPopup",
-  "ScreensaverEntityLongPressTrigger"
+  "ScreensaverEntityLongPressTrigger",
+  "ScreensaverEntityShowText"
 ];
 const nativeTemplateKeys = ["template", "dpInit", "modeScr", "readOptions"];
 function convertReadOptions(value, reason, where) {
@@ -1182,6 +1175,9 @@ function convertScreensaverItem(element, area, where, defaults) {
       if (longPress) {
         item2.longPress = longPress;
       }
+      if (element.ScreensaverEntityShowText === true) {
+        item2.showText = true;
+      }
     }
     return item2;
   }
@@ -1193,10 +1189,13 @@ function convertScreensaverItem(element, area, where, defaults) {
     state: (_b = str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`)) != null ? _b : ""
   };
   const headline = str(element.ScreensaverEntityText, reason, `${where}.ScreensaverEntityText`);
-  if (!headline) {
+  const indicatorText = area === "indicator" && element.ScreensaverEntityShowText === true;
+  if (!headline && !indicatorText) {
     throw new ConvertError(reason, `${where}.ScreensaverEntityText: empty - the admin shows the name of the state`);
   }
-  item.headline = headline;
+  if (headline) {
+    item.headline = headline;
+  }
   const iconOn = str(element.ScreensaverEntityIconOn, reason, `${where}.ScreensaverEntityIconOn`);
   const iconOff = str(element.ScreensaverEntityIconOff, reason, `${where}.ScreensaverEntityIconOff`);
   const iconSelect = element.ScreensaverEntityIconSelect;
@@ -1315,6 +1314,9 @@ function convertScreensaverItem(element, area, where, defaults) {
     const longPress = convertIndicatorLongPress(element, reason, where);
     if (longPress) {
       item.longPress = longPress;
+    }
+    if (element.ScreensaverEntityShowText === true) {
+      item.showText = true;
     }
   }
   return item;
@@ -1529,7 +1531,7 @@ function convertNotify(element, where, dropped) {
 }
 function weatherItemsOf(value) {
   if (value === true) {
-    return Object.fromEntries(import_adminShareConfig.screensaverWeatherItemKeys.map((k) => [k, true]));
+    return Object.fromEntries(import_adminShareConfig.screensaverWeatherItemKeys.filter(import_adminShareConfig.screensaverWeatherItemInAll).map((k) => [k, true]));
   }
   if (!isDict(value)) {
     return void 0;

@@ -43,7 +43,7 @@ As with all page types: the fields can only be used while the **instance is runn
 | Field | Meaning |
 |---|---|
 | **Unique ID** | The name of the link and therefore the name under which this page sits on the panel. Read-only — as on every page the name is fixed once the page exists. |
-| **Headline** | The header line on the panel. **Empty** takes over the headline of the linked page — the help text reads *Empty = headline of the linked page, if that is empty too its unique name*. The field shows the inherited headline as a pale placeholder as long as nothing is entered. |
+| **Headline** | The header line on the panel. **Empty** takes over the headline of the linked page — the help text reads *Empty = headline of the linked page, if that is empty too its unique name*. The field shows the inherited headline as a pale placeholder as long as nothing is entered. Own and inherited headline can also be the ID of a state whose value is then shown – this applies to every page type except the thermostat with heat circuits (Thermo2) and the media player. |
 | **Linked page** | The target: the page whose content is shown. The list contains all pages of the configuration **except other page links** and except the link itself, sorted alphabetically by ID; the start page carries the addition `(main)`. |
 | **Open linked page** | Button next to the selection field: jumps to the linked page in the list to edit its content. It only appears once a valid target is set. |
 

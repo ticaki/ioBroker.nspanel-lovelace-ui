@@ -154,6 +154,17 @@ describe('itemTransfer', () => {
             expect(keysFor(all, 'left', 'bottom')).to.deep.equal([...base, ...value, 'headline'].sort());
             expect(keysFor(all, 'bottom', 'indicator')).to.deep.equal([...base, ...indicator].sort());
         });
+        it('an indicator with text below the icon keeps the value fields, other areas drop showText', () => {
+            const text = { ...all, showText: true };
+            // the headline stays as the own text below the icon
+            expect(keysFor(text, 'bottom', 'indicator')).to.deep.equal(
+                [...base, ...value, ...indicator, 'headline', 'showText'].sort(),
+            );
+            expect(keysFor(text, 'indicator', 'indicator')).to.deep.equal(
+                [...base, ...value, ...indicator, 'headline', 'showText'].sort(),
+            );
+            expect(keysFor(text, 'indicator', 'left')).to.deep.equal([...base, ...value].sort());
+        });
         it('template and raw items as well', () => {
             const template = { ...all, template: 'text.clock' };
             expect(keysFor(template, 'indicator', 'left')).to.deep.equal([...base, ...value, 'template'].sort());

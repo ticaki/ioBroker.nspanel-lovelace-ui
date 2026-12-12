@@ -47,6 +47,7 @@ import { isDarkTheme } from '../themeUtils';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
 import ChannelColorDialog from './ChannelColorDialog';
+import { PageHeadlineField } from './PageHeadlineField';
 
 const ICONS_LIST: { name: string; base64: string }[] = Array.isArray(iconsJson) ? iconsJson : [];
 
@@ -1006,16 +1007,14 @@ export class PagePowerEditor extends ConfigGeneric<ConfigGenericProps & PagePowe
                         }
                     />
                 </Box>
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => this.updateEntry({ headline: e.target.value })}
-                    slotProps={{
-                        input: { sx: { backgroundColor: 'transparent', px: 1, width: '50%' } },
-                    }}
-                    sx={{ mb: 2 }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.updateEntry({ headlineFont: v })}
+                    onChange={v => this.updateEntry({ headline: v })}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     disabled={!this.state.alive}
                 />
 

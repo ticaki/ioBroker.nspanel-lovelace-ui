@@ -64,6 +64,7 @@ function screensaverItemToScript(item, area, info = {}) {
     }
     setScreensaverIconTextSize(element2, item, area);
     setScreensaverPinned(element2, item, area);
+    setScreensaverShowText(element2, item, area);
     return element2;
   }
   let iconOn = item.iconOn || null;
@@ -78,7 +79,8 @@ function screensaverItemToScript(item, area, info = {}) {
   const element = {
     type: "script",
     ScreensaverEntity: item.state,
-    ScreensaverEntityText: item.headline || info.name || "",
+    // the text below the icon of an indicator (showText): empty = the value, never the name of the state
+    ScreensaverEntityText: area === "indicator" && item.showText === true ? item.headline || "" : item.headline || info.name || "",
     ScreensaverEntityIconOn: iconOn,
     ScreensaverEntityIconOff: iconOff,
     ScreensaverEntityOnText: (_f = item.textOn) != null ? _f : null,
@@ -127,11 +129,17 @@ function screensaverItemToScript(item, area, info = {}) {
   }
   setScreensaverIconTextSize(element, item, area);
   setScreensaverPinned(element, item, area);
+  setScreensaverShowText(element, item, area);
   return element;
 }
 function setScreensaverPinned(element, item, area) {
   if (area === "indicator" && item.pinned === true) {
     element.ScreensaverEntityPinned = true;
+  }
+}
+function setScreensaverShowText(element, item, area) {
+  if (area === "indicator" && item.showText === true) {
+    element.ScreensaverEntityShowText = true;
   }
 }
 function setScreensaverIconTextSize(element, item, area) {

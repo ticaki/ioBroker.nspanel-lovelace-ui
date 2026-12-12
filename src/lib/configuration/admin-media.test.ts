@@ -71,6 +71,23 @@ describe('lib/configuration - buildMediaScriptPage', () => {
         expect(on).to.not.have.property('itemsColorOff');
     });
 
+    it('switches the alexa2 item moveMusic on only with enabled: true (opt-in), with both colors', () => {
+        const base: MediaEntry = { ...emptyMediaEntry('alexa'), mediaId: 'alexa2.0.Echo-Devices.G123' };
+        const off = buildMediaScriptPage({ ...base, toolbar: { moveMusic: { enabled: false } } }).media;
+        expect(off).to.not.have.property('activateDefaultItems');
+        expect(off).to.not.have.property('deactivateDefaultItems');
+        const on = buildMediaScriptPage({
+            ...base,
+            speakerMoveMusic: false,
+            toolbar: { moveMusic: { enabled: true, colorOn: '#ff0000', colorOff: '#0000ff' } },
+        }).media;
+        expect(on.activateDefaultItems).to.deep.equal({ moveMusic: true });
+        expect(on).to.not.have.property('deactivateDefaultItems');
+        expect(on.itemsColorOn).to.deep.equal({ moveMusic: { red: 255, green: 0, blue: 0 } });
+        expect(on.itemsColorOff).to.deep.equal({ moveMusic: { red: 0, green: 0, blue: 255 } });
+        expect(on.speakerMoveMusic).to.equal(false);
+    });
+
     it('writes the order of the editor as itemsOrder, the order of the backend is left out', () => {
         const base: MediaEntry = { ...emptyMediaEntry('mpd'), mediaId: 'mpd.0' };
         expect(buildMediaScriptPage(base).media).to.not.have.property('itemsOrder');
@@ -187,6 +204,17 @@ describe('lib/types/adminShareConfig - media helpers', () => {
         entry.toolbar = { timer: { enabled: true } };
         expect(mediaVisibleToolbarItems(entry, 'alexa2')).to.include('timer');
         expect(mediaVisibleToolbarItems(entry, 'sonos')).to.not.include('timer');
+    });
+
+    it('shows the alexa2 item moveMusic only when switched on, behind the speaker list', () => {
+        const entry: MediaEntry = { ...emptyMediaEntry('m'), mediaId: 'alexa2.0.Echo-Devices.G123' };
+        expect(mediaVisibleToolbarItems(entry, 'alexa2')).to.not.include('moveMusic');
+        entry.toolbar = { moveMusic: { colorOff: '#ff0000' } };
+        expect(mediaVisibleToolbarItems(entry, 'alexa2')).to.not.include('moveMusic');
+        entry.toolbar = { moveMusic: { enabled: true } };
+        const items = mediaVisibleToolbarItems(entry, 'alexa2');
+        expect(items.indexOf('moveMusic')).to.equal(items.indexOf('speakerList') + 1);
+        expect(mediaVisibleToolbarItems(entry, 'sonos')).to.not.include('moveMusic');
     });
 });
 

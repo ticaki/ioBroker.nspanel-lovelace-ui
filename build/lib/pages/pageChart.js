@@ -40,7 +40,7 @@ const PageChartMessageDefault = {
   value: ""
   //Werte x Achse
 };
-function buildChartPageConfig(entry) {
+function buildChartPageConfig(entry, stateHeadline) {
   var _a, _b, _c, _d;
   const d = import_adminShareConfig.chartDefaults;
   const dbData = entry.selInstanceDataSource === 1 ? {
@@ -54,7 +54,7 @@ function buildChartPageConfig(entry) {
   return {
     card: entry.selChartType || d.selChartType,
     data: {
-      headline: { type: "const", constVal: entry.headline || "Page Chart" },
+      headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Page Chart" },
       text: { type: "const", constVal: entry.txtLabelYAchse || "" },
       color: { true: { color: { type: "const", constVal: entry.chartColor || d.chartColor } } },
       ticks: { type: "triggered", dp: entry.setStateForTicks || "" },

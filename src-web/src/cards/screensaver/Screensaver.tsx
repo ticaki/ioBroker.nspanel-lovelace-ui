@@ -1,6 +1,7 @@
 import React from 'react';
 import { FitText } from '../../components/FitText';
 import { Icon } from '../../components/Icon';
+import { IconText } from '../../components/IconText';
 import { color565ToCss } from '../../protocol/color';
 import type { Entity6, GlobalState } from '../../protocol/types';
 import { isPortrait, stageSize, theme } from '../../style/theme';
@@ -41,10 +42,12 @@ import {
     type Box,
     type Column,
 } from './layout';
+import { NEXTION_FONTS } from '../../protocol/fonts';
 import {
+    indicatorTextColorIndex,
+    indicatorTextLayout,
     isBlankEntity,
     splitAreas,
-    splitRuns,
     splitTime,
     tilesIconSize,
     type ScreensaverAreas,
@@ -65,6 +68,30 @@ const TILES_ICON = 66;
 
 /** font of the indicator fields f1Icon..f7Icon of screensaver5 */
 const TILES_INDICATOR_FONT = 4;
+
+/**
+ * indicator with text (tiles, text bit of the long press mask) on the landscape models (eu, us-l, web-l): height of
+ * the icon box f<n>Top of the HMI - the text box f<n>Txt starts right below it
+ */
+const TILES_TEXT_ICON_BOX = 68;
+
+/** indicator with text: height of the icon box on the portrait models (us-p, web-p) */
+const TILES_TEXT_ICON_BOX_PORTRAIT = 80;
+
+/**
+ * indicator with text: top of the icon in its box - the font 4 line top aligned instead of centred in the 107 px cell
+ * (13 px higher than without text)
+ */
+const TILES_TEXT_ICON_TOP = 1;
+
+/**
+ * indicator with text: font of the text below the icon - landscape font 0 (24 px, its line top aligned in the 26 px
+ * box), portrait font 2 (32 px, the line fills the 32 px box)
+ */
+const TILES_TEXT_FONT = 0;
+
+/** indicator with text: font of the text below the icon on the portrait models */
+const TILES_TEXT_FONT_PORTRAIT = 2;
 
 /** web-p: the bottom rows of the standard and alternate layout (107 px each, like tiles) */
 const PORTRAIT_STANDARD_ROWS: readonly number[] = [420, 527];
@@ -649,30 +676,6 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
         );
     }
 
-    /**
-     * A text that may contain icon glyphs (e.g. the heading of a notification `<glyph> Washing machine`): the glyphs
-     * as icons in the size of the text, the rest as text.
-     *
-     * @param text the text
-     * @param size font size of the text
-     * @param color css colour of text and icons
-     */
-    private renderRuns(text: string, size: number, color: string): React.ReactNode[] {
-        return splitRuns(text).map((run, i) =>
-            run.kind === 'icon' ? (
-                <Icon
-                    key={i}
-                    glyph={run.glyph}
-                    size={size}
-                    color={color}
-                    style={{ display: 'inline-block', verticalAlign: 'top' }}
-                />
-            ) : (
-                <span key={i}>{run.text}</span>
-            ),
-        );
-    }
-
     /** One MR icon of `statusUpdate` - a glyph, possibly followed by text */
     private renderStatusIcon(status: StatusIcon, box: React.CSSProperties, key: string): React.JSX.Element | null {
         if (status.icon === '') {
@@ -695,18 +698,11 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                     ...box,
                 }}
             >
-                {splitRuns(status.icon).map((run, i) =>
-                    run.kind === 'icon' ? (
-                        <Icon
-                            key={i}
-                            glyph={run.glyph}
-                            size={size}
-                            color={color}
-                        />
-                    ) : (
-                        <span key={i}>{run.text}</span>
-                    ),
-                )}
+                <IconText
+                    text={status.icon}
+                    iconSize={size}
+                    color={color}
+                />
             </div>
         );
     }
@@ -867,7 +863,13 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                         textOverflow: 'clip',
                     }}
                 >
-                    {this.renderRuns(notify.heading, style.headingSize, headColor)}
+                    {/* the heading font 3 of the HMI draws icons: a heading `<glyph> Washing machine` */}
+                    <IconText
+                        text={notify.heading}
+                        iconSize={style.headingSize}
+                        color={headColor}
+                        iconStyle={{ display: 'inline-block', verticalAlign: 'top' }}
+                    />
                 </div>
                 <div
                     style={{
@@ -1698,15 +1700,67 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
     private renderTiles(areas: ScreensaverAreas): React.JSX.Element {
         const geo = tilesGeometry(this.panelModel());
         const portrait = isPortrait(this.panelModel());
+        // bit of the long press mask: the indicators that can have a text (top row in landscape, all in portrait)
+        // switch to icon on top + text below, also those whose text is empty
+        const withText = indicatorTextLayout(this.props.model.longPressMask, areas.indicator.length);
+        const textSlot = (cell: Box): boolean => withText && (portrait || cell.top === 0);
         // an icon in another font (`¬<n>`) keeps the centre of the icon in font 4 in the middle of its cell
-        const iconOf = (entity: Entity6, cell: Box): React.JSX.Element | null => {
+        const iconOf = (entity: Entity6, cell: Box, index: number): React.JSX.Element | null => {
             const size = tilesIconSize(entity.icon, TILES_ICON, TILES_INDICATOR_FONT);
             const shift = Math.round((TILES_ICON - size) / 2);
-            return this.renderIcon(entity, size, {
-                position: 'absolute',
-                top: Math.floor((cell.height - TILES_ICON) / 2) - 6 + shift,
-                left: Math.floor((cell.width - TILES_ICON) / 2) + shift,
-            });
+            const left = Math.floor((cell.width - TILES_ICON) / 2) + shift;
+            if (!textSlot(cell)) {
+                return this.renderIcon(entity, size, {
+                    position: 'absolute',
+                    top: Math.floor((cell.height - TILES_ICON) / 2) - 6 + shift,
+                    left,
+                });
+            }
+            // icon box y 0 (landscape 68 / portrait 80 high), the font 4 line top aligned: what reaches below is cut off
+            // like on the Nextion; the line of the text starts right below it (landscape font 0, portrait font 2),
+            // centred and cut at the edge of the field
+            const iconBox = portrait ? TILES_TEXT_ICON_BOX_PORTRAIT : TILES_TEXT_ICON_BOX;
+            const font = NEXTION_FONTS[portrait ? TILES_TEXT_FONT_PORTRAIT : TILES_TEXT_FONT];
+            return (
+                <>
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: cell.width,
+                            height: iconBox,
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {this.renderIcon(entity, size, {
+                            position: 'absolute',
+                            top: TILES_TEXT_ICON_TOP + shift,
+                            left,
+                        })}
+                    </div>
+                    {this.renderText(
+                        entity.optionalValue,
+                        {
+                            top: textTop(iconBox + font.capTop, font.fontSize),
+                            left: 0,
+                            width: cell.width,
+                            textAlign: 'center',
+                            overflow: 'hidden',
+                            textOverflow: 'clip',
+                            fontSize: font.fontSize,
+                            fontWeight: font.fontWeight,
+                            // the colour of the bottom value of the same column, like the HMI
+                            color: this.color(
+                                this.props.model.colors?.forecastVal[indicatorTextColorIndex(index, portrait)] ??
+                                    this.props.model.colors?.forecastVal[0],
+                            ),
+                        },
+                        undefined,
+                        'indicator-text',
+                    )}
+                </>
+            );
         };
         return (
             <>
@@ -1721,7 +1775,7 @@ export class Screensaver extends React.Component<CardProps<ScreensaverModel>, Sc
                 })}
                 {areas.indicator.map((entity, i) => {
                     const cell: Box | undefined = geo.indicators[i];
-                    return cell ? this.renderIndicator(entity, i, cell, iconOf(entity, cell)) : null;
+                    return cell ? this.renderIndicator(entity, i, cell, iconOf(entity, cell, i)) : null;
                 })}
                 {this.shownNotify()
                     ? this.renderNotify({

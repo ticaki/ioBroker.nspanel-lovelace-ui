@@ -61,6 +61,8 @@ Ganz oben im Dialog steht die **Beschreibung**, darunter die Vorschau, dann der 
 | **Text-Präfix**, **Text**, **Text-Suffix** | Die zweite Zeile. |
 | **Beschreibung** | Nur für die Übersicht in der Liste – sie wird **nicht** auf dem Panel angezeigt. |
 
+> **Länge und Zeilenumbruch.** Die Überschrift ist einzeilig und fasst höchstens 35 Byte (Umlaute zählen doppelt, Icons dreifach); was nicht passt, wird abgeschnitten. Der Text fasst höchstens etwa 120 Byte. Eigene Umbrüche im Text setzt du aus einem Skript mit `\n`, im Objektbrowser und im Textfeld dieses Dialogs mit `/r/n`; ohne eigene Umbrüche bricht das Panel zeichenweise um. Je nach Bildschirmschoner und Modell sind meist nur zwei Zeilen Text zu sehen – der Rest fehlt, nichts blättert.
+
 **Jedes dieser Felder nimmt entweder einen festen Text oder die ID eines Datenpunkts** – im zweiten Fall zeigt das Panel dessen aktuellen Wert. Zahlen werden dabei wie am Panel formatiert; hat die Überschrift keine eigene Einheit, hängt der Adapter die Einheit (`common.unit`) des Datenpunkts an – auch bei Text-Datenpunkten. Das gilt nur für die Überschrift: die Textzeile hat kein Einheitenfeld und bekommt nie eine Einheit angehängt.
 
 > **Präfix und Suffix des Textes** bleiben gesperrt, solange **Text** leer ist – allein ergeben sie keine Zeile. Was bei gesperrtem Feld schon dort stand, wird beim Übernehmen verworfen.
@@ -172,7 +174,7 @@ Auf dem Panel entsteht daraus eine Überschriftzeile (Symbol + Präfix + Wert/Te
 - **Quittieren wirkt auf mehr als gedacht:** Benachrichtigungen mit derselben **Gruppen-ID** werden gemeinsam ausgeblendet, auch auf anderen Panels.
 - **Ein Wert auf dem Panel hinkt hinterher:** Neuer Inhalt derselben Meldung kommt höchstens alle 30 Sekunden ans Panel, siehe [Wann sich die Meldung am Panel ändert](#wann-sich-die-meldung-am-panel-ändert). Wurde die Meldung weggetippt, erscheint sie erst nach dem nächsten Abdunkeln wieder.
 - **Der Summer bleibt still:** Nachtmodus, `cmd.isBuzzerAllowed` aus – oder die angezeigte Meldung hat gar nicht gewechselt.
-- **Die Überschrift wird falsch umbrochen:** Die Zeichenfolge `<sp!it>` darf im Text nicht vorkommen, der Adapter trennt daran intern die Zeilen. Ein `~` im Text wird durch `-` ersetzt.
+- **Überschrift oder Priorität stimmen nicht:** Die Zeichenfolge `<sp!it>` darf in der Überschrift nicht vorkommen, der Adapter trennt daran intern Überschrift, Priorität und weitere Angaben. Ein `~` im Text wird durch `-` ersetzt.
 - **Eine Änderung taucht auf einem anderen Bildschirmschoner auf:** Die Liste ist gemeinsam – siehe „Auch verwendet von“ in der Zeile. Vor einer abweichenden Fassung erst **Duplizieren**.
 - **Der Hintergrund blinkt nicht:** Das kann erst TFT 6.2.0 (und das Web-Panel), und nur bei einer Benachrichtigung mit Haken **Hintergrund blinkt** – siehe [Hintergrund blinkt](#hintergrund-blinkt).
 
@@ -228,7 +230,7 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'waschmaschine', prio
 | `panel` | Ziel: Name, Anzeigename oder MQTT-Topic des Panels, ein String oder ein Array. **Fehlt es, gilt die Meldung für alle Panels.** |
 | `id` | Kennung der Meldung. **Mit `id`** kommt die Meldung in eine Warteschlange des Panels (siehe unten), **ohne `id`** gilt der alte Weg. |
 | `priority` | Nur mit `id`. Kleiner = wichtiger, Standard **50**. `<= 0` entfernt die Meldung mit dieser `id`, `<= -100` alle Meldungen, deren `id` damit beginnt. |
-| `headline` | Überschrift; `heading` wird ebenso angenommen (`heading` hat beim alten Weg Vorrang, `headline` beim neuen). |
+| `headline` | Überschrift; `heading` wird ebenso angenommen (`heading` hat beim alten Weg Vorrang, `headline` beim neuen). `${icon:name}` darin wird beim Setzen durch das Icon ersetzt (mit und ohne `id`, ebenso im Datenpunkt `cmd.screenSaver.headingNotification`); die Schrift der Schlagzeile zeigt Icons auf allen Modellen. Im `text` wird `${icon:…}` nicht ersetzt. |
 | `text` | Zweite Zeile. |
 | `enabled` | Alter Weg: `true` zeigt die Meldung, fehlt oder `false` schaltet sie aus. Mit `id`: `false` entfernt die Meldung. |
 | `icon` | Nur mit `id`. MDI-Name, steht wie das Symbol der Liste vor der Überschrift. |
@@ -237,6 +239,8 @@ sendTo('nspanel-lovelace-ui.0', 'screensaverNotify', { id: 'waschmaschine', prio
 | `buzzer` | Nur mit `id`. `true` = Standardton, ein String = eigene Tonfolge – wie beim [Summer](#6-summer) der Liste (nicht nachts, nur mit `cmd.isBuzzerAllowed`). |
 | `type` | Nur mit `id`. `acknowledge`: Antippen entfernt die Meldung aus der Warteschlange und nimmt den Tipp wie eine quittierbare Meldung der Liste. `information` (Standard): Antippen wirkt wie bei einer Meldung ohne Quittieren. |
 | `global` | Nur mit `id` und `acknowledge`: Quittieren auf einem Panel entfernt die Meldung auf allen Panels. Standard: ja, wenn die Meldung an mehrere Panels ging. |
+
+**`${icon:…}` im Skript:** In normalen Anführungszeichen (`'…'` oder `"…"`) steht der Ausdruck einfach so, z. B. `headline: 'Haustür ${icon:doorbell}'`. In einem Template-Literal (Backticks) wertet JavaScript `${…}` selbst aus – dort das `$` mit Backslash maskieren: `` headline: `Haustür \${icon:doorbell} – ${zeit}` `` (`${zeit}` setzt JavaScript ein, `\${icon:doorbell}` bleibt für den Adapter stehen).
 
 Felder nur für das Popup (Tasten, `largeIcon`, `iconColor`, `iconBlinkColor`, `textSize`, `alwaysOn`) werden ohne Fehler übergangen.
 

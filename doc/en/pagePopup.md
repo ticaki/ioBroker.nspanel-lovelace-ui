@@ -21,6 +21,7 @@ Contents:
 - [How it looks on the panel](#5-how-it-looks-on-the-panel), [How long it stays](#how-long-it-stays)
 - [Big icon (from TFT 6.2.0)](#6-big-icon-from-tft-620)
 - [Fonts (textSize)](#7-fonts-textsize)
+- [Icons in the texts (`${icon:name}`)](#8-icons-in-the-texts-iconname)
 - [Pitfalls](#pitfalls)
 
 ## 1. Way 1: the states
@@ -36,7 +37,8 @@ Each panel carries a set of fields under
 | `activate` | button | — | Triggers the send. |
 | `priority` | number | 50 | Smaller = further to the front. **≤ 0 deletes** the popup with this `id`, **≤ −100** every popup whose `id` starts with it. |
 | `type` | string | `information` | `information` or `acknowledge`. |
-| `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. |
+| `headline` / `colorHeadline` | string / json | empty / white | Headline and its colour. The headline is a single line; what does not fit is cut off. |
+| `headlineFont` | number | empty | Font of the headline: empty/`0` standard, `1` icons, `2` all characters – TFT 6.4.0 or newer, see [Icons in the texts](#8-icons-in-the-texts-iconname). |
 | `text` / `colorText` | string / json | empty / white | Message text and its colour. |
 | `buttonLeft` / `buttonMid` / `buttonRight` (+ `colorButton…`) | string / json | empty / white | Label and colour of the three buttons. |
 | `icon` / `iconColor` | string / json | empty | Icon to the left of the text; with `largeIcon` the big icon. |
@@ -80,6 +82,7 @@ type PagePopupDataDetails = {
     priority?: number;           // missing → 50
     type?: 'information' | 'acknowledge';   // missing → 'information'
     headline: string;            // missing → 'Missing Headline'
+    headlineFont?: 1 | 2;        // font of the headline: 1 icons, 2 all characters (TFT 6.4.0+); missing → standard
     text: string;                // missing → 'Missing Text'
     panel?: string | string[];   // missing → to every panel
     global?: boolean;            // only false switches global off
@@ -190,13 +193,16 @@ What was pressed ends up in states – **not** below `cmd`:
 
 ## 5. How it looks on the panel
 
-- **Long text rotates.** If the text does not fit into the lines `textSize` allows, the panel pages through
-  it (about 3 seconds per block, shorter when it wraps back to the start).
+- **Line breaks.** From a script (`sendTo`, `setState`) you write `\n` into the text. Typed in the object browser,
+  `\n` is stored as two characters – write `/r/n` there. Without your own line breaks the panel wraps by character,
+  also within a word ([picture](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)); the web panel wraps at
+  word borders.
+- **Long text scrolls.** If the text has more lines than `textSize` shows, the panel moves it on line by line (after
+  3 seconds, then one line every 1.5 seconds) and then starts again from the top. Only lines separated by `\n`
+  count: a single long line is cut off at the bottom – so split long texts with `\n`.
 - **Only an empty icon field stays empty.** An unknown name is passed on to the panel unchanged; the log only gets a *debug* entry.
 - **A tilde becomes a hyphen.** `~` separates the fields in the message to the panel, so the adapter replaces it
   with `-` in **every** field – in the headline, the text and the button labels alike.
-- **The classic popup wraps by character**, also within a word ([picture](../Pictures/pageNotify/popupNotify-04-datenpunkte-text.png)). Set your own
-  line breaks with `\n`.
 - **The popup wakes the display** from the screensaver, even at standby brightness 0, and is lit with the active
   brightness. If the active brightness itself is 0, it stays dark. (A [headline](Screensaver-Notify), by contrast,
   does not wake the display.)
@@ -215,7 +221,7 @@ Leaving the screensaver by touch shows the front message still waiting.
 ## 6. Big icon (from TFT 6.2.0)
 
 For messages you want to recognise from across the room – toilet occupied, severe weather, washing machine done:
-with **`largeIcon: true`** the panel shows the message as a big icon with **one line of text** below it, plus the X
+with **`largeIcon: true`** the panel shows the message as a big icon with one line of text below it (two with `textSize 0`, more on US portrait), plus the X
 and up to two buttons as vertical columns on the left and right; on US portrait they sit side by side along the bottom edge. There is no new interface – it is the fields of
 way 1 and way 2 plus `largeIcon`. **Without `largeIcon` everything stays as before**: `icon` is then the small icon
 to the left of the text.
@@ -232,7 +238,7 @@ classic way.
 | **`largeIcon`** | `true` switches on the look with the big icon. |
 | **`icon`** / **`iconColor`** | The big icon and its colour (default white). The panel only has the icons of the list below; so does a web panel, any other icon only with the instance option **Web panel: allow extensions over the hardware panel** (see [web panel](WebPanel#1-switching-on-and-address)); the option stays greyed out as long as **Enable web panels** is off, and it also applies to the **browser clone** of a hardware panel – that one then shows every icon although the panel itself only has the list below. Without a valid icon the info icon `information-outline` appears. |
 | **`iconBlinkColor`** | Second colour: the icon alternates between `iconColor` and this colour every second (from TFT 6.4.0, web panel). Without it the icon stays steady. |
-| **`text`** / **`colorText`** | The text line. Text that is too long is cut with `...`, it does not page. After the line break a limit of **199 bytes** applies on top – UTF-8 bytes are counted, not characters, so an umlaut counts twice. Anything beyond that the adapter cuts off silently (no log entry). `headline` is not shown here. The classic popup of section 4 does **not** have this limit. |
+| **`text`** / **`colorText`** | The text. The adapter wraps it at word borders; text that is too long is cut with `...`, it does not page. `\n` or `/r/n` only works where there is room for more than one line, otherwise it becomes a space. After the line break a limit of **199 bytes** applies on top – UTF-8 bytes are counted, not characters, so an umlaut counts twice. Anything beyond that the adapter cuts off silently (no log entry). `headline` is not shown here. The classic popup of section 4 takes up to **500 bytes**. |
 | **`textSize`** | `3` (default) = 48 px and `2` (also `1`) = 32 px, **one** line each; `0` = 24 px in **two** lines. `4`, `5` and `8` count as `3`. The upright us-p shows more lines. |
 | **`buttonLeftIcon`** / **`colorButtonLeft`** | Left button: icon and background colour. Acts like the left button of section 4 – **"No / Next"**: feedback in `.buttonLeft`, an `acknowledge` message is **not** acknowledged. Fitting: `close-thick` or `alarm-snooze`. |
 | **`buttonRightIcon`** / **`colorButtonRight`** | Right button: icon and background colour. Acts like the right button of section 4 – **"Yes / OK"**: feedback in `.buttonRight`, the message is acknowledged. Fitting: `check-bold`. |
@@ -326,6 +332,35 @@ HMI and, like any invalid value, count as `3`. The lines apply to the classic po
 - **Missing characters do not appear.** If the font does not have a character, the panel silently leaves it out –
   without a gap. Example: `Größe` with `5` becomes `Gre`.
 - **Icons in the text** (characters from the icon range) are shown only by `1`, `3` and `4`.
+
+## 8. Icons in the texts (`${icon:name}`)
+
+**Headline**, **text** and the **button texts** (`buttonLeft`, `buttonMid`, `buttonRight`) may contain `${icon:name}` – on both ways (states and `sendTo`). The adapter replaces the expression **once, when the notification is set**, by the icon, e.g. `headline: 'Front door ${icon:doorbell}'`. The names are listed in the [icon overview](symbolOverview). An unknown name stays as text. The field `icon` takes only the name as before (without `${…}`).
+
+**`${icon:…}` in a script:** In normal quotes (`'…'` or `"…"`) the expression is written as it is, e.g. `headline: 'Front door ${icon:doorbell}'`. In a template literal (backticks) JavaScript evaluates `${…}` itself – there escape the `$` with a backslash: `` headline: `Front door \${icon:doorbell} – ${time}` `` (JavaScript inserts `${time}`, `\${icon:doorbell}` stays for the adapter).
+
+Whether an icon shows depends on the **font of the field** – only the fonts `1`, `3` and `4` draw icons:
+
+| Field | Font |
+|---|---|
+| Headline | EU, us-p: without icons; us-l: with icons. Free choice with `headlineFont` (see below). |
+| Buttons | EU, us-p: without icons; us-l: with icons. |
+| Text | by `textSize`, see [Fonts](#7-fonts-textsize). **Without `textSize`** (only possible by `sendTo`) it is the small font `0` – **without icons**. The state `textSize` is `3` by default (with icons). |
+| Big icon | Icons in the text only without `textSize` or with `textSize` `3` or higher; `0`, `1` and `2` show no icons. This page shows no headline. |
+
+The web panels follow EU (landscape) or us-p (portrait).
+
+**Font without icons → the icon is removed.** The expression then disappears from the field without replacement, and the log gets a **warning** with panel, notification, field and icon name. An icon character inserted directly (without `${…}`) is left unchanged.
+
+**Font of the headline (`headlineFont`):** state `cmd.pagePopup.headlineFont` or field `headlineFont` of `sendTo`:
+
+| Value | Effect |
+|---|---|
+| empty / `0` | Standard – the headline has the font of the model (see table), nothing extra is sent. |
+| `1` | **Icons** – Latin-1 only: umlauts yes, but no `€`, no Cyrillic, no Polish letters. |
+| `2` | **All characters** – also Cyrillic and Polish, `€` except on us-p; without icons. |
+
+This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 39 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
 
 ## Pitfalls
 

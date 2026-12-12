@@ -29,6 +29,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var pageItem_exports = {};
 __export(pageItem_exports, {
   PageItem: () => PageItem,
+  SCREENSAVER_INDICATOR_TEXT_MAX_BYTES: () => SCREENSAVER_INDICATOR_TEXT_MAX_BYTES,
   timerIconText: () => timerIconText
 });
 module.exports = __toCommonJS(pageItem_exports);
@@ -36,6 +37,7 @@ var import_Color = require("../const/Color");
 var typePageItem = __toESM(require("../types/type-pageItem"));
 var tools = __toESM(require("../const/tools"));
 var import_icon_mapping = require("../const/icon_mapping");
+var import_headline_font = require("../const/headline-font");
 var import_page_item_defaults = require("../const/page-item-defaults");
 var import_screensaver_cycle = require("../const/screensaver-cycle");
 var import_data_item = require("../controller/data-item");
@@ -51,6 +53,9 @@ const panelsWarnedAboutClockTimer = /* @__PURE__ */ new WeakSet();
 function isAlexaSpeaker(x) {
   return !!x && typeof x === "object" && "id" in x && typeof x.id === "string" && "name" in x && typeof x.name === "string";
 }
+function hasMoveMusic(page) {
+  return !!page && typeof page === "object" && "moveMusic" in page && typeof page.moveMusic === "boolean";
+}
 function getMediaDeviceIdent(parent) {
   if (!parent || typeof parent !== "object") {
     return void 0;
@@ -63,6 +68,7 @@ function getMediaDeviceIdent(parent) {
   return "items" in parent && Array.isArray(parent.items) ? getIdent(parent.items[0]) : void 0;
 }
 const MEDIA_TIMER_TEXT_SIZE = 1;
+const SCREENSAVER_INDICATOR_TEXT_MAX_BYTES = 14;
 const TILE_SMALL_FROM_MINUTES = 100;
 const TIMER_ICON_TIMEOUT = "timerIconText";
 function timerIconText(selection) {
@@ -364,10 +370,25 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
    */
   screensaverShowsValue() {
     var _a;
-    return ((_a = this.config) == null ? void 0 : _a.modeScr) !== "indicator";
+    if (((_a = this.config) == null ? void 0 : _a.modeScr) === "indicator") {
+      return this.screensaverShowsIndicatorText();
+    }
+    return true;
+  }
+  /**
+   * true when this indicator shows its value as text below the icon (ScreensaverEntityShowText): only the
+   * screensaver `tiles` (HMI page screensaver5) has this layout - screensaver2 would not draw the value, so it stays
+   * empty there like without the option. The value is built like the one of a bottom item, also for a button
+   * indicator, and the value text of the role `combined` goes into the value field instead of the icon field.
+   *
+   * @returns true for an indicator with the option on screensaver5
+   */
+  screensaverShowsIndicatorText() {
+    var _a;
+    return ((_a = this.config) == null ? void 0 : _a.modeScr) === "indicator" && this.config.screensaverShowText === true && this.parent.card === "screensaver5";
   }
   async getPageItemPayload(skipEnabledCheck = false) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca;
     await this.controller.statesControler.activateTrigger(this);
     this.lastPopupType = void 0;
     if (this.dataItems && this.config) {
@@ -564,9 +585,13 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (value === null) {
               value = true;
             }
+            if (entry.role === "alexa-move-music") {
+              value = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
+            }
             const showIcon = entry.role === "2values" ? true : value;
             const showsName = this.screensaverShowsName();
             const showsValue = this.screensaverShowsValue();
+            const valueAsText = this.screensaverShowsIndicatorText();
             if (showsName) {
               if (entry.role === "text.states") {
                 const key = value ? "true" : "false";
@@ -584,9 +609,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 );
               }
             }
-            if (entry.type === "switch") {
+            if (entry.type === "switch" && !valueAsText) {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
-            } else if (entry.type === "button") {
+            } else if (entry.type === "button" && !valueAsText) {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
               if ((0, import_function_and_const.isCardEntitiesType)(this.parent.card)) {
                 message.optionalValue = (_A = this.library.getTranslation(await tools.getEntryTextOnOff(item.text1, !!value))) != null ? _A : message.optionalValue;
@@ -675,7 +700,12 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               }
               case "combined": {
                 message.icon = (_J = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _J : "";
-                message.icon += (_K = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _K : "";
+                const iconText = (_K = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _K : "";
+                if (valueAsText) {
+                  message.optionalValue = iconText;
+                } else {
+                  message.icon += iconText;
+                }
                 break;
               }
               default: {
@@ -726,13 +756,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 this.confirmClick = "lock";
               }
             }
+            if (valueAsText) {
+              const own = (_S = await tools.getEntryTextOnOff(item.text, true)) != null ? _S : "";
+              if (own !== "") {
+                message.optionalValue = own;
+              }
+            }
             return tools.getPayloadRemoveTilde(
               entry.type,
               message.intNameEntity + additionalId,
               message.icon,
               message.iconColor,
-              showsName ? (_S = message.displayName) != null ? _S : "" : "",
-              showsValue ? message.optionalValue : ""
+              showsName ? (_T = message.displayName) != null ? _T : "" : "",
+              !showsValue ? "" : valueAsText ? (0, import_headline_font.cutToUtf8Bytes)(message.optionalValue, SCREENSAVER_INDICATOR_TEXT_MAX_BYTES) : message.optionalValue
             );
           }
           break;
@@ -740,19 +776,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         case "input_sel": {
           const item = entry.data;
           message.type = "input_sel";
-          let value = (_T = await tools.getValueEntryNumber(item.entityInSel)) != null ? _T : await tools.getValueEntryBoolean(item.entityInSel);
+          let value = (_U = await tools.getValueEntryNumber(item.entityInSel)) != null ? _U : await tools.getValueEntryBoolean(item.entityInSel);
           if (entry.role === "alexa-speaker") {
             value = this.parent.currentItem === this.parent.items[0];
           }
           message.icon = await tools.getIconEntryValue(item.icon, !!(value != null ? value : true), "gesture-tap-button");
-          message.iconColor = (_U = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _U : import_Color.Color.HMIOn;
+          message.iconColor = (_V = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _V : import_Color.Color.HMIOn;
           message.displayName = await tools.getHeadlineText(
             item,
-            (_V = message.displayName) != null ? _V : "",
+            (_W = message.displayName) != null ? _W : "",
             (text) => this.library.getTranslation(text)
           );
           message.optionalValue = this.library.getTranslation(
-            (_W = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _W : "PRESS"
+            (_X = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _X : "PRESS"
           );
           return tools.getItemMesssage(message);
           break;
@@ -762,14 +798,14 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (entry.type === "fan") {
               const item = entry.data;
               message.type = "fan";
-              const value = (_X = await tools.getValueEntryBoolean(item.entity1)) != null ? _X : null;
+              const value = (_Y = await tools.getValueEntryBoolean(item.entity1)) != null ? _Y : null;
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_Y = message.displayName) != null ? _Y : "",
+                (_Z = message.displayName) != null ? _Z : "",
                 (text) => this.library.getTranslation(text)
               );
-              message.icon = (_Z = await tools.getIconEntryValue(item.icon, value, "")) != null ? _Z : "";
-              message.iconColor = (__ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? __ : "";
+              message.icon = (__ = await tools.getIconEntryValue(item.icon, value, "")) != null ? __ : "";
+              message.iconColor = (_$ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? _$ : "";
               return tools.getPayloadRemoveTilde(
                 message.type,
                 message.intNameEntity,
@@ -792,7 +828,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const item = entry.data;
             message.type = "timer";
             const { opt, on } = await this.getTimerListValue(item);
-            const s = ((_$ = this.tempData) == null ? void 0 : _$.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
+            const s = ((_aa = this.tempData) == null ? void 0 : _aa.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
             const v = typeof s === "number" ? s > 1 : on;
             {
               message.iconColor = await tools.getIconEntryColor(item.icon, v, import_Color.Color.White);
@@ -804,11 +840,11 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
               }
               message.optionalValue = this.library.getTranslation(
-                (_aa = await tools.getEntryTextOnOff(item.text, on)) != null ? _aa : opt
+                (_ba = await tools.getEntryTextOnOff(item.text, on)) != null ? _ba : opt
               );
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_ba = message.displayName) != null ? _ba : "",
+                (_ca = message.displayName) != null ? _ca : "",
                 (text) => this.library.getTranslation(text)
               );
               return tools.getPayloadRemoveTilde(
@@ -2713,6 +2749,16 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             }
             break;
           }
+          if (entry.role === "alexa-move-music") {
+            if (hasMoveMusic(this.parent)) {
+              this.parent.moveMusic = !this.parent.moveMusic;
+              this.log.debug(
+                `${this.parent.name}: move music with the speaker: ${this.parent.moveMusic}`
+              );
+              await this.parent.update();
+            }
+            break;
+          }
           if (entry.role === "repeatValue") {
             const v = await ((_f = (_e = entry.data.entity1) == null ? void 0 : _e.value) == null ? void 0 : _f.getString());
             if (v != null && ((_h = (_g = entry.data.entity1) == null ? void 0 : _g.set) == null ? void 0 : _h.writeable)) {
@@ -3492,7 +3538,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
       } else if (entry.role === "alexa-speaker" && sList.list !== void 0 && sList.list[parseInt(value)] !== void 0 && item.entityInSel && item.entityInSel.set) {
         const v2 = parseInt(value);
         const speaker = Array.isArray(this.tempData) ? this.tempData[v2] : void 0;
-        const moveMusic = entry.type !== "input_sel" || entry.moveMusic !== false;
+        const moveMusic = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
         if (moveMusic && ((_a = this.parent.currentItem) == null ? void 0 : _a.ident) && await this.parent.isPlaying()) {
           await this.adapter.setForeignStateAsync(
             `${this.parent.currentItem.ident}.Commands.textCommand`,
@@ -3973,6 +4019,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   PageItem,
+  SCREENSAVER_INDICATOR_TEXT_MAX_BYTES,
   timerIconText
 });
 //# sourceMappingURL=pageItem.js.map

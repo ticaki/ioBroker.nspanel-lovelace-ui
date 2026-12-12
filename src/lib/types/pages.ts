@@ -1,7 +1,7 @@
 import type { RGB } from '../const/Color';
 import type * as dataItem from '../controller/data-item';
 import { type PageItem } from '../pages/pageItem';
-import type { AdminCardTypes, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
+import type { AdminCardTypes, HeadlineFont, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
 import type { NSPanel } from './NSPanel';
 
 export type CardRole = 'AdapterConnection' | 'AdapterStopped' | 'AdapterUpdates' | 'SonosSpeaker' | 'SqueezeboxSpeaker';
@@ -157,6 +157,8 @@ export type DeviceRole =
     | 'spotify-speaker'
     | 'alexa-playlist'
     | 'alexa-speaker'
+    /** toolbar item of an alexa2 media page: switches PageMedia.moveMusic (music moves along with the speaker) */
+    | 'alexa-move-music'
     | 'squeezebox-favorites'
     | 'squeezebox-playlist'
     | '2values'
@@ -219,7 +221,8 @@ export type allCards =
     | 'cardItemSpecial';
 
 export type AlarmButtonEvents = 'A1' | 'A2' | 'A3' | 'A4' | 'D1' | 'D2' | 'D3' | 'D4' | 'U1' | '';
-export type AlarmStates = 'disarmed' | 'armed' | 'arming' | 'pending' | 'triggered';
+/** status of cardAlarm, the number of the status state is the index in this order (5 = triggered, disarm with PIN possible) */
+export type AlarmStates = 'disarmed' | 'armed' | 'arming' | 'pending' | 'triggered' | 'triggeredDisarmable';
 
 export type PageMenuConfig = (
     | cardThermo2DataItemOptions
@@ -292,6 +295,8 @@ export type PageBase = (
       }
     | PageBaseTemplate
 ) & {
+    /** font of the headline chosen in the admin (1 icons, 2 all characters), missing = the font of the page */
+    headlineFont?: HeadlineFont;
     items?:
         | undefined
         | cardEntitiesDataItems
@@ -338,6 +343,8 @@ export type PagePopupDataDetails = {
     id?: string;
     global?: boolean;
     headline: string;
+    /** font of the headline of popupNotify (TFT 6.4.0, suffix `¬<font>`): 1 icons, 2 all characters, missing = standard */
+    headlineFont?: HeadlineFont;
     colorHeadline?: RGB;
     buttonLeft?: string;
     colorButtonLeft?: RGB;
@@ -592,6 +599,11 @@ export type cardMediaDataItemOptions = {
     ident?: string;
     /** automatic headline while the page has no own one, missing = 'title' */
     headlineMode?: MediaHeadlineMode;
+    /**
+     * alexa2 only: start value of PageMedia.moveMusic - the speaker list moves the playing music to the new Echo.
+     * Missing = true
+     */
+    moveMusic?: boolean;
     logo?: NSPanel.PageItemDataItemsOptions | undefined;
     data: ChangeTypeOfKeys<PageMediaBaseConfig, NSPanel.DataItemsOptions | undefined>;
 } & PageMenuBaseConfig;
@@ -960,6 +972,11 @@ export type screensaverMessage = {
     options: Record<NSPanel.ScreenSaverPlaces, string[]>;
     /** per indicator slot of `options.indicator` as sent: true when its indicator has a long press (long press mask) */
     indicatorLongPress?: boolean[];
+    /**
+     * true when an indicator of the text slots shows its value below the icon (screensaver5): the long press mask gets
+     * the text bit (Screensaver indicatorTextBit)
+     */
+    indicatorText?: boolean;
 };
 
 export type PageEntitiesMessage = {

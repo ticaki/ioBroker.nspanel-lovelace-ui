@@ -37,6 +37,7 @@ var import_Color = require("../const/Color");
 var import_library = require("./library");
 var import_function_and_const = require("../types/function-and-const");
 var import_common_states = require("../const/common-states");
+var import_panel_icon_text = require("../const/panel-icon-text");
 var _compiledReadFn, _compiledWriteFn, _frozenCommon, _liveCommon, _mergedCommon, _tokenWarned;
 const statesMissingWarned = /* @__PURE__ */ new Set();
 function hasStatesValue(states) {
@@ -96,6 +97,8 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
             type: "internal",
             dp: "///timeString"
           };
+        } else if (typeof this.options.constVal === "string" && (0, import_panel_icon_text.hasIconExpression)(this.options.constVal)) {
+          this.options.constVal = (0, import_panel_icon_text.resolvePanelIcons)(this.options.constVal);
         }
         break;
       }

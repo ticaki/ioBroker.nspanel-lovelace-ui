@@ -32,6 +32,10 @@ function fakeAdapter(pageConfig: ShareConfig.PageConfig[], logs: LogEntry[]): an
             error: noop,
         },
         library: {},
+        // the headline of an admin page is checked for a state - none exists here
+        getForeignObjectAsync: async (): Promise<null> => Promise.resolve(null),
+        setInterval: (): undefined => undefined,
+        clearInterval: (): undefined => undefined,
         config: { pageConfig, adminOverridesScriptPages: false },
     };
 }

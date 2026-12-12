@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { Icons } from './icon_mapping';
 import type { Dataitem } from '../controller/data-item';
 import {
+    toPanelLineBreaks,
     alignText,
     buildScrollingText,
     deepAssign,
@@ -482,23 +483,36 @@ describe('lib/const/tools', () => {
             }
         });
 
-        it('shortenHeadline ends a longer headline with … at the limit', () => {
+        it('shortenHeadline ends a longer headline with ... (three dots) at the limit', () => {
             const text = 'Living room ground floor west side';
             for (const m of models) {
                 const max = headlineMaxChars(m);
                 const short = shortenHeadline(text, m);
                 if (text.length > max) {
-                    expect(short, m).to.equal(`${text.slice(0, max - 1)}\u2026`);
+                    expect(short, m).to.equal(`${text.slice(0, max - 3)}...`);
                     expect(Array.from(short).length, m).to.equal(max);
                 } else {
                     expect(short, m).to.equal(text);
                 }
             }
-            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.equal('Wohnzimmer E\u2026');
+            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.equal('Wohnzimmer...');
+            expect(shortenHeadline('Wohnzimmer Erdgeschoss', 'us-p')).to.not.contain('\u2026');
+        });
+
+        it('shortenHeadline with maxBytes keeps the bytes, the three dots included', () => {
+            // 28 characters of 2 bytes each: the character limit alone would give 25 + '...' = 53 bytes
+            const umlauts = 'ä'.repeat(30);
+            const short = shortenHeadline(umlauts, 'eu', 39);
+            expect(short).to.equal(`${'ä'.repeat(18)}...`);
+            expect(Buffer.byteLength(short, 'utf8')).to.equal(39);
+            // within the characters but over the bytes: cut as well
+            expect(shortenHeadline('ä'.repeat(20), 'eu', 39)).to.equal(`${'ä'.repeat(18)}...`);
+            // fits both: unchanged
+            expect(shortenHeadline('ä'.repeat(19), 'eu', 39)).to.equal('ä'.repeat(19));
         });
 
         it('shortenHeadline counts a surrogate pair as one character', () => {
-            expect(shortenHeadline(`${'\u{1F600}'.repeat(14)}`, 'us-p')).to.equal(`${'\u{1F600}'.repeat(12)}\u2026`);
+            expect(shortenHeadline(`${'\u{1F600}'.repeat(14)}`, 'us-p')).to.equal(`${'\u{1F600}'.repeat(10)}...`);
         });
 
         it('shortenHeadline returns an empty string for empty and undefined', () => {
@@ -592,6 +606,24 @@ describe('lib/const/tools', () => {
             expect(dropIconFontWithoutGlyphs(battery)).to.equal(battery);
             expect(dropIconFontWithoutGlyphs('¬2')).to.equal('¬2');
             expect(dropIconFontWithoutGlyphs('')).to.equal('');
+        });
+    });
+
+    describe('toPanelLineBreaks', () => {
+        it('makes one CR LF of \\n, \\r\\n and the literal /r/n', () => {
+            expect(toPanelLineBreaks('a\nb')).to.equal('a\r\nb');
+            expect(toPanelLineBreaks('a\r\nb')).to.equal('a\r\nb');
+            expect(toPanelLineBreaks('a/r/nb')).to.equal('a\r\nb');
+        });
+        it('mixed: every break exactly one CR LF, never CR CR LF', () => {
+            const out = toPanelLineBreaks('1\n2\r\n3/r/n4\n\n5');
+            expect(out).to.equal('1\r\n2\r\n3\r\n4\r\n\r\n5');
+            expect(out).to.not.include('\r\r');
+            expect(toPanelLineBreaks(out)).to.equal(out);
+        });
+        it('a text without breaks stays as it is', () => {
+            expect(toPanelLineBreaks('')).to.equal('');
+            expect(toPanelLineBreaks('ohne Umbruch / r n')).to.equal('ohne Umbruch / r n');
         });
     });
 });

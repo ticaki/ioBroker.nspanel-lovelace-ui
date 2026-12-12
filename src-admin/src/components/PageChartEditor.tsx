@@ -37,6 +37,7 @@ import {
     isScriptNavigatedChart,
 } from '../../../src/lib/types/adminShareConfig';
 import { CardTypeBadge } from './CardTypeBadge';
+import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageChartEditorProps {
     entry: ChartEntry;
@@ -317,20 +318,14 @@ export class PageChartEditor extends ConfigGeneric<ConfigGenericProps & PageChar
                 </Box>
 
                 {/* Headline */}
-                <TextField
-                    fullWidth
-                    variant="standard"
-                    type="text"
-                    autoComplete="off"
-                    label={this.getText('headline')}
-                    value={entry.headline ?? ''}
-                    onChange={e => {
-                        this.handleFieldChange('headline', e.target.value);
-                    }}
-                    slotProps={{
-                        input: { sx: { backgroundColor: 'transparent', px: 1, width: '50%' } },
-                    }}
-                    sx={{ mb: 2 }}
+                <PageHeadlineField
+                    value={entry.headline}
+                    font={entry.headlineFont}
+                    onFontChange={v => this.handleFieldChange('headlineFont', v)}
+                    onChange={v => this.handleFieldChange('headline', v)}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
                     disabled={!alive}
                 />
 

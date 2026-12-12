@@ -24,6 +24,11 @@ export interface ScreensaverItemBuildInput {
     kind: ScreensaverStateKind;
     /** null = a new item, all of its fields were entered in the dialog */
     loaded: LoadedScreensaverItem | null;
+    /**
+     * what the state holds whose value is shown, when it is not the item's state (indicator with a state as text below
+     * the icon) - the value fields (unit, factor, decimals, date format, on / off texts) follow it
+     */
+    valueKind?: ScreensaverStateKind;
     /** the template searches its states below an object */
     templateNeedsObject: boolean;
     /** the area has a tap action and a long press */
@@ -93,6 +98,9 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
         if (out.pinned === true) {
             kept.pinned = true;
         }
+        if (out.showText === true) {
+            kept.showText = true;
+        }
         return kept;
     }
     if (!out.state) {
@@ -124,7 +132,7 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
     const newKind =
         kind !== 'unknown' && (loaded?.source !== 'state' || (loaded.kind !== 'unknown' && loaded.kind !== kind));
     if (newKind) {
-        dropFieldsOfOtherKinds(out, kind, colorMode);
+        dropFieldsOfOtherKinds(out, kind, colorMode, input.valueKind ?? kind);
     }
     return out;
 }
@@ -135,11 +143,13 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
  * @param item the item, is changed
  * @param kind what its state holds
  * @param colorMode where its color comes from
+ * @param valueKind what the state holds whose value is shown (the value fields follow it), default the item's state
  */
 function dropFieldsOfOtherKinds(
     item: ScreensaverItemConfig,
     kind: ScreensaverStateKind,
     colorMode: ScreensaverColorMode,
+    valueKind: ScreensaverStateKind = kind,
 ): void {
     if (kind !== 'boolean') {
         // a number has an icon for 0, and with a scale colorOff is the color of the lower end
@@ -149,17 +159,21 @@ function dropFieldsOfOtherKinds(
         if (kind !== 'number' || colorMode !== 'scale') {
             delete item.colorOff;
         }
+    }
+    if (valueKind !== 'boolean') {
         delete item.textOn;
         delete item.textOff;
     }
     if (kind !== 'number') {
-        delete item.unit;
-        delete item.factor;
-        delete item.decimals;
         delete item.colorScale;
         delete item.iconSelect;
     }
-    if (kind !== 'date') {
+    if (valueKind !== 'number') {
+        delete item.unit;
+        delete item.factor;
+        delete item.decimals;
+    }
+    if (valueKind !== 'date') {
         delete item.dateFormat;
     }
 }

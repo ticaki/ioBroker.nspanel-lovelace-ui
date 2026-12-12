@@ -467,6 +467,7 @@ declare namespace ScriptConfig {
         /**
          * Only alexa2. Default true: when the Echo is switched in the speaker list while music plays, the music is
          * moved to the new Echo. false = the playing music is not moved, only the panel switches to the new Echo.
+         * Start value of the item activateDefaultItems.moveMusic, which switches it on the panel.
          */
         speakerMoveMusic?: boolean;
         /**
@@ -520,6 +521,8 @@ declare namespace ScriptConfig {
             volumePresets?: RGB;
             /** alexa2 only, see activateDefaultItems */
             timer?: RGB;
+            /** alexa2 only, see activateDefaultItems */
+            moveMusic?: RGB;
         };
         itemsColorOff?: {
             trackList?: RGB;
@@ -533,6 +536,8 @@ declare namespace ScriptConfig {
             favoriteList?: RGB;
             clock?: RGB;
             volumePresets?: RGB;
+            /** alexa2 only, see activateDefaultItems */
+            moveMusic?: RGB;
         };
         deactivateDefaultItems?: {
             trackList?: boolean;
@@ -559,6 +564,11 @@ declare namespace ScriptConfig {
              * through the speaker list
              */
             timer?: boolean;
+            /**
+             * alexa2: switch on the panel whether the music moves along when the speaker is changed in the speaker
+             * list. Starts with speakerMoveMusic and keeps the switched value until the adapter restarts.
+             */
+            moveMusic?: boolean;
         };
     };
 
@@ -921,6 +931,14 @@ declare namespace ScriptConfig {
          * items skip the slot.
          */
         ScreensaverEntityPinned?: boolean;
+        /**
+         * indicator only: the icon moves up and the value is shown as text below it - formatted like the value of a
+         * bottom item (unit, decimal places, on / off text of a boolean). Only the screensaver `tiles` (HMI page
+         * screensaver5) shows it, on eu / us-l the indicators of the top row (1-5), on us-p all of them.
+         * A non-empty ScreensaverEntityText of a script element is shown instead of the value: a text, or the id of
+         * a state whose value is shown with the unit of its object (at most 14 bytes).
+         */
+        ScreensaverEntityShowText?: boolean;
     } & (
         | ({
               type: 'script';
@@ -1085,6 +1103,7 @@ declare namespace ScriptConfig {
 
     export type WeatherAddDefaultItemsJson = {
         sunriseSet?: boolean; // Sunrise/Sunset
+        forecastToday?: boolean; // Forecast today (pirate-weather, brightsky) - not part of `true`, only when set
         forecastDay1?: boolean; // Forecast Day 1
         forecastDay2?: boolean; // Forecast Day 2
         forecastDay3?: boolean; // Forecast Day 3

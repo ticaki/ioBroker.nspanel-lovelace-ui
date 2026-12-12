@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { Panel } from './panel';
 import type * as Types from '../types/types';
+import { Icons } from '../const/icon_mapping';
 
 /**
  * `cmd.pagePopup.activate` collects the popup details from the state database. The test drives the
@@ -56,6 +57,24 @@ describe('Panel.onStateChange - cmd.pagePopup.activate', () => {
         const { panel, details } = withDb({ 'panels.NSPanel1.cmd.pagePopup.textSize': { val: 5 } });
         await activate(panel);
         expect(details[0].textSize).to.equal('5');
+    });
+
+    it('takes headlineFont 1 / 2 from its state, empty or 0 is standard', async () => {
+        const cases: [unknown, number | undefined][] = [
+            [1, 1],
+            [2, 2],
+            ['2', 2],
+            [0, undefined],
+            [null, undefined],
+        ];
+        for (const [val, expected] of cases) {
+            const { panel, details } = withDb({ 'panels.NSPanel1.cmd.pagePopup.headlineFont': { val } });
+            await activate(panel);
+            expect(details[0].headlineFont, String(val)).to.equal(expected);
+        }
+        const { panel, details } = withDb({});
+        await activate(panel);
+        expect(details[0]).to.not.have.property('headlineFont');
     });
 
     it('fires on every write without ack and resets the button to false with ack', async () => {
@@ -236,4 +255,45 @@ describe('Panel.setBigIcon - cmd/bigIconLeft/Right in a web clone', () => {
             expect(hw.calls).to.deep.equal(['statusIcons', 'writeFromJson:panels.NSPanel1.info']);
         });
     }
+});
+
+describe('Panel - heading of the screensaver notification (Schlagzeile)', () => {
+    const water = Icons.iconMap.get('water');
+
+    /**
+     * @param db state values by id
+     * @returns a panel without constructor with a screensaver
+     */
+    function panelWithSaver(db: Record<string, { val: unknown }> = {}): {
+        panel: Panel;
+        saver: Record<string, unknown>;
+    } {
+        const saver: Record<string, unknown> = { headingNotification: '', sendNotify: (): void => undefined };
+        const panel = Object.create(Panel.prototype) as Panel;
+        Object.assign(panel, {
+            name: 'NSPanel1',
+            options: { kind: 'tasmota' },
+            screenSaver: saver,
+            controller: { panels: [] },
+            library: {
+                readdb: (id: string): { val: unknown } | undefined => db[id],
+                writedp: async (): Promise<void> => Promise.resolve(),
+            },
+        });
+        return { panel, saver };
+    }
+
+    it('state / sendTo (internal cmd/screensaverHeadingNotification): ${icon:name} resolved once when set', async () => {
+        const { panel, saver } = panelWithSaver();
+        const state: Types.nsPanelState = { val: 'Pool ${icon:water}', ack: false, ts: 0, lc: 0, from: '', q: 0 };
+        await panel.handleInternalCommand('NSPanel1/cmd/screensaverHeadingNotification', state);
+        expect(saver.headingNotification).to.equal(`Pool ${water}`);
+    });
+
+    it('a heading without the expression stays as it is', async () => {
+        const { panel, saver } = panelWithSaver();
+        const state: Types.nsPanelState = { val: 'Pool ${icon:nope}', ack: false, ts: 0, lc: 0, from: '', q: 0 };
+        await panel.handleInternalCommand('NSPanel1/cmd/screensaverHeadingNotification', state);
+        expect(saver.headingNotification).to.equal('Pool ${icon:nope}');
+    });
 });

@@ -40,6 +40,8 @@ var import_templateArray = require("../templates/templateArray");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_Color = require("../const/Color");
 var import_enum_list = require("../pages/enum-list");
+var import_headline_font = require("../const/headline-font");
+var import_adminShareConfig = require("../types/adminShareConfig");
 class Page extends import_baseClassPage.BaseClassPage {
   /** a page sends at most one update per this time because of running timers (ms), a little less than 2 ticks */
   static timerListInterval = 1900;
@@ -52,6 +54,8 @@ class Page extends import_baseClassPage.BaseClassPage {
   //protected overridePageItemsDpInit: string | RegExp = '';
   isScreensaver;
   hidden = false;
+  /** font of the headline chosen in the admin (suffix `¬<font>`), undefined = the font of the page */
+  headlineFont;
   /**
    * Direct reference to the parent page,
    * bypassing navigation logic.
@@ -86,13 +90,16 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @param isScreensaver - Whether this page is a screensaver (default: false)
    */
   /**
-   * The headline of the title line, shortened with … to the width of the panel model.
+   * The headline of the title line, shortened with '...' to the width of the panel model, with the font suffix
+   * when a font is chosen for the headline (see withHeadlineFont) - then also to the bytes in front of the suffix,
+   * so the dots are not cut off.
    * All cards use it when they build their entityUpd message; popups have their own widths.
    *
    * @param text headline
    */
   shortHeadline(text) {
-    return (0, import_tools.shortenHeadline)(text, this.basePanel.info.nspanel.model);
+    const maxBytes = this.headlineFont === void 0 ? void 0 : import_headline_font.HEADLINE_FONT_TEXT_MAX_BYTES;
+    return (0, import_headline_font.withHeadlineFont)((0, import_tools.shortenHeadline)(text, this.basePanel.info.nspanel.model, maxBytes), this.headlineFont);
   }
   constructor(card, pageItemsConfig, isScreensaver = false) {
     var _a;
@@ -101,6 +108,7 @@ class Page extends import_baseClassPage.BaseClassPage {
     this.card = card.card;
     this.id = card.id;
     this.hidden = pageItemsConfig && "hidden" in pageItemsConfig ? !!pageItemsConfig.hidden : false;
+    this.headlineFont = (0, import_adminShareConfig.isHeadlineFont)(pageItemsConfig == null ? void 0 : pageItemsConfig.headlineFont) ? pageItemsConfig.headlineFont : void 0;
     this.enums = pageItemsConfig && "enums" in pageItemsConfig && pageItemsConfig.enums ? pageItemsConfig.enums : "";
     this.device = pageItemsConfig && "device" in pageItemsConfig && pageItemsConfig.device ? pageItemsConfig.device : "";
     if (this.device) {

@@ -27,6 +27,9 @@ var import_Color = require("../const/Color");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_tools = require("../const/tools");
 var import_popupNotify3 = require("./popupNotify3");
+var import_notify_icon_text = require("./notify-icon-text");
+var import_headline_font = require("../const/headline-font");
+var import_adminShareConfig = require("../types/adminShareConfig");
 class PagePopup extends import_Page.Page {
   config;
   lastpage = [];
@@ -83,6 +86,7 @@ class PagePopup extends import_Page.Page {
    * @returns Build the view for nspanel.
    */
   async update() {
+    var _a;
     const message = {};
     const items = this.items;
     if (!items || !this.visibility) {
@@ -132,7 +136,10 @@ class PagePopup extends import_Page.Page {
       return String(rgb ? import_Color.Color.rgb_dec565(rgb) : def ? import_Color.Color.rgb_dec565(def) : "");
     };
     this.log.debug("update notification page!");
-    message.headline = details.headline;
+    message.headline = (0, import_headline_font.withHeadlineFont)(
+      (_a = details.headline) != null ? _a : "",
+      (0, import_adminShareConfig.isHeadlineFont)(details.headlineFont) ? details.headlineFont : void 0
+    );
     message.hColor = convertToDec(details.colorHeadline, import_Color.Color.Yellow);
     const blText = details.buttonLeft || (this.detailsArray.length > 1 ? "Next" : "");
     message.blText = this.library.getTranslation(blText);
@@ -145,7 +152,7 @@ class PagePopup extends import_Page.Page {
     message.textColor = convertToDec(details.colorText, import_Color.Color.White);
     message.timeout = details.alwaysOn ? 0 : this.basePanel.timeout;
     if (message.text) {
-      message.text = message.text.replaceAll("\n", "\r\n").replaceAll("/r/n", "\r\n");
+      message.text = (0, import_tools.toPanelLineBreaks)(message.text);
     }
     const textSize = (0, import_tools.popupTextSize)(details.textSize);
     const maxLineCount = (0, import_tools.notifyLines)(textSize != null ? textSize : Number.NaN, this.basePanel.info.nspanel.model);
@@ -383,12 +390,13 @@ ${message.text}`;
         if (details.type === "acknowledge") {
           details.buttonRight = details.buttonRight || "ok";
         }
+        const entry = this.resolveIcons(details);
         if (index !== -1) {
           this.log.debug(`update notification id ${details.id}`);
-          this.detailsArray[index] = { ...details, priority: details.priority || 50 };
+          this.detailsArray[index] = { ...entry, priority: entry.priority || 50 };
         } else {
           this.log.debug(`add notification id ${details.id}`);
-          this.detailsArray.unshift({ ...details, priority: details.priority || 50 });
+          this.detailsArray.unshift({ ...entry, priority: entry.priority || 50 });
         }
         this.detailsArray.sort((a, b) => a.priority - b.priority);
         this.detailsArray.splice(10);
@@ -405,6 +413,25 @@ ${message.text}`;
         }
       }
     }
+  }
+  /**
+   * `${icon:<name>}` in headline, text and button texts of a new entry: resolved once here, removed with a
+   * warning from a field whose font draws no icons on the model of this panel.
+   *
+   * @param details the new entry
+   * @returns the entry with the icons
+   */
+  resolveIcons(details) {
+    const model = this.basePanel.info.nspanel.model;
+    const { details: resolved, removed } = (0, import_notify_icon_text.resolveNotifyIcons)(
+      details,
+      model,
+      this.hmiPageFor(details) === import_popupNotify3.POPUP_NOTIFY3
+    );
+    for (const r of removed) {
+      this.log.warn((0, import_notify_icon_text.removedNotifyIconsWarning)(this.basePanel.name, model, details.id, r));
+    }
+    return resolved;
   }
   showPopup() {
     if (this.detailsArray.length > 0) {

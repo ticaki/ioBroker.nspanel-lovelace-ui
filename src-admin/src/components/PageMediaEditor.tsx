@@ -42,6 +42,9 @@ import ChannelConfigDialog from './ChannelConfigDialog';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { MediaPlayerSelectDialog } from './MediaPlayerSelectDialog';
 import { DocHelp } from './DocHelp';
+import { HeadlineFontSelect } from './HeadlineFontSelect';
+import { PanelTextField } from './PanelTextField';
+import { withIconFont } from '../iconFontFamily';
 import type { DocTopicKey } from '../docTopics';
 import { MEDIA_LOGOS, objectName } from './mediaPlayerShared';
 import icons from '../icons.json';
@@ -106,6 +109,7 @@ const TOOLBAR_ICONS: Record<MediaToolbarItem, string> = {
     repeat: 'repeat-variant',
     crossfade: 'shuffle',
     timer: 'timer',
+    moveMusic: 'music-note',
 };
 
 /** colors of the mock where the adapter takes the color theme of the panel */
@@ -141,6 +145,7 @@ const MEDIA_ITEM_DEFAULT_COLORS: Partial<
     repeat: { on: 'activated', off: 'deactivated' },
     crossfade: { on: 'activated', off: 'deactivated' },
     timer: { on: 'activated' },
+    moveMusic: { on: 'activated', off: 'deactivated' },
 };
 
 /** what a place of the bar shows */
@@ -625,20 +630,26 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                         />
                     )}
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 1 }}>
-                    <TextField
-                        fullWidth
-                        variant="standard"
-                        autoComplete="off"
-                        label={this.getText('media_name')}
-                        value={draft.name ?? ''}
-                        placeholder={this.getText('media_namePlaceholder')}
-                        onChange={e => this.setDraft({ name: e.target.value })}
-                        slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <DocHelp
-                        topic="pages2.mediaHeadline"
-                        sx={{ mt: 2.5 }}
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', flex: '1 1 auto', minWidth: 0 }}>
+                        <PanelTextField
+                            fullWidth
+                            variant="standard"
+                            autoComplete="off"
+                            label={this.getText('media_name')}
+                            value={draft.name ?? ''}
+                            placeholder={this.getText('media_namePlaceholder')}
+                            onChange={v => this.setDraft({ name: v })}
+                            slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                        <DocHelp
+                            topic="pages2.mediaHeadline"
+                            sx={{ mt: 2.5 }}
+                        />
+                    </Box>
+                    <HeadlineFontSelect
+                        value={draft.headlineFont}
+                        onChange={v => this.setDraft({ headlineFont: v })}
                     />
                 </Box>
                 <TextField
@@ -1488,7 +1499,14 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                         { top: '2%', left: '14%', width: '72%', height: '14%', color: '#fff', fontSize: 22 },
                         'media_clickPlayer',
                         'player',
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span
+                            style={{
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                fontFamily: withIconFont('Roboto, sans-serif'),
+                            }}
+                        >
                             {headline}
                         </span>,
                     )}

@@ -32,6 +32,7 @@ import {
     isAlexaTimerConfig,
     normalizeScrollFields,
     screensaverWeatherItemKeys,
+    screensaverWeatherItemInAll,
     thermo2SortOrders,
     type AdminButtonFunction,
     type AdminPageItemConfig,
@@ -48,6 +49,7 @@ import {
     type MediaEntry,
     isMediaHeadlineMode,
     isMediaToolbarItem,
+    isMediaOptInToolbarItem,
     mediaBackendFeatures,
     mediaBackendOf,
     mediaToolbarOrderToStore,
@@ -307,20 +309,6 @@ function colorScaleToAdmin(value: unknown, reason: ConvertSkipReason, where: str
     const g = parseInt(hex.substring(3, 5), 16);
     const b = parseInt(hex.substring(5, 7), 16);
     return { ...scale, color_best: { r, g, b } };
-}
-
-/**
- * Whether a text looks like the id of a state - the script path would read the state while the admin
- * stores a constant.
- *
- * @param text Text of the script.
- */
-function looksLikeStateId(text: string): boolean {
-    if (text === '///timeString') {
-        // the data item resolves this constant to the internal state on both paths
-        return false;
-    }
-    return text.startsWith('///') || /^[a-zA-Z0-9_-]+\.\d+\./.test(text);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -910,9 +898,8 @@ function pageCommon(page: Dict, isSub: boolean): PageCommon {
         // the config manager shows `thermostat` on a cardThermo without heading - the admin entry says so
         heading = 'thermostat';
     }
-    if (looksLikeStateId(heading)) {
-        throw new ConvertError(reason, 'heading: looks like a state id - the admin shows the text itself');
-    }
+    // a heading that is a state id stays as it is: like the script, the admin reads an existing state and
+    // shows anything else as text (both use ConfigManager.getFieldAsDataItemConfig)
     const hidden = bool(page.hiddenByTrigger, reason, 'hiddenByTrigger') ?? false;
     let alwaysOn: PageCommon['alwaysOn'] = 'none';
     const aod = page.alwaysOnDisplay;
@@ -1415,7 +1402,11 @@ function convertMediaPage(
             if (value === undefined || value === null || value === false) {
                 continue;
             }
-            if (value !== true || item === 'volumePresets' || item === 'timer') {
+            if (
+                value !== true ||
+                item === 'volumePresets' ||
+                (isMediaToolbarItem(item) && isMediaOptInToolbarItem(item))
+            ) {
                 throw new ConvertError(reason, `media.deactivateDefaultItems.${item}: not available in the admin`);
             }
             toolbarOf(item, 'media.deactivateDefaultItems').enabled = false;
@@ -1430,7 +1421,7 @@ function convertMediaPage(
             if (value === undefined || value === null || value === false) {
                 continue;
             }
-            if (value !== true || item !== 'timer') {
+            if (value !== true || !isMediaToolbarItem(item) || !isMediaOptInToolbarItem(item)) {
                 throw new ConvertError(reason, `media.activateDefaultItems.${item}: not available in the admin`);
             }
             toolbarOf(item, 'media.activateDefaultItems').enabled = true;
@@ -1534,6 +1525,7 @@ const screensaverStateKeys = [
     'ScreensaverEntityLongPressSwitch',
     'ScreensaverEntityLongPressPopup',
     'ScreensaverEntityLongPressTrigger',
+    'ScreensaverEntityShowText',
     'ScreensaverEntityIconSelect',
     'ScreensaverEntityEnabled',
     'ScreensaverEntityVisibleCondition',
@@ -1557,6 +1549,7 @@ const screensaverTemplateKeys = [
     'ScreensaverEntityLongPressSwitch',
     'ScreensaverEntityLongPressPopup',
     'ScreensaverEntityLongPressTrigger',
+    'ScreensaverEntityShowText',
 ] as const;
 /** keys of a native screensaver element that make it the same as a template element (see convertScreensaverItem) */
 const nativeTemplateKeys: readonly string[] = ['template', 'dpInit', 'modeScr', 'readOptions'];
@@ -1751,6 +1744,9 @@ function convertScreensaverItem(
             if (longPress) {
                 item.longPress = longPress;
             }
+            if (element.ScreensaverEntityShowText === true) {
+                item.showText = true;
+            }
         }
         return item;
     }
@@ -1762,10 +1758,14 @@ function convertScreensaverItem(
         state: str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`) ?? '',
     };
     const headline = str(element.ScreensaverEntityText, reason, `${where}.ScreensaverEntityText`);
-    if (!headline) {
+    // an indicator with the text below the icon keeps an empty text: there it means "the value of the state"
+    const indicatorText = area === 'indicator' && element.ScreensaverEntityShowText === true;
+    if (!headline && !indicatorText) {
         throw new ConvertError(reason, `${where}.ScreensaverEntityText: empty - the admin shows the name of the state`);
     }
-    item.headline = headline;
+    if (headline) {
+        item.headline = headline;
+    }
     const iconOn = str(element.ScreensaverEntityIconOn, reason, `${where}.ScreensaverEntityIconOn`);
     const iconOff = str(element.ScreensaverEntityIconOff, reason, `${where}.ScreensaverEntityIconOff`);
     const iconSelect = element.ScreensaverEntityIconSelect;
@@ -1892,6 +1892,9 @@ function convertScreensaverItem(
         const longPress = convertIndicatorLongPress(element, reason, where);
         if (longPress) {
             item.longPress = longPress;
+        }
+        if (element.ScreensaverEntityShowText === true) {
+            item.showText = true;
         }
     }
     return item;
@@ -2163,14 +2166,14 @@ function convertNotify(element: unknown, where: string, dropped: string[]): Omit
 }
 
 /**
- * The weather items of the script as the admin stores them: `true` means every item (the config manager
- * only adds the ones the weather adapter offers, on both paths).
+ * The weather items of the script as the admin stores them: `true` means every item except the opt-in ones
+ * (forecastToday) - the config manager only adds the ones the weather adapter offers, on both paths.
  *
  * @param value `weatherAddDefaultItems` of the script.
  */
 function weatherItemsOf(value: unknown): ScreensaverWeatherItems | undefined {
     if (value === true) {
-        return Object.fromEntries(screensaverWeatherItemKeys.map(k => [k, true]));
+        return Object.fromEntries(screensaverWeatherItemKeys.filter(screensaverWeatherItemInAll).map(k => [k, true]));
     }
     if (!isDict(value)) {
         return undefined;

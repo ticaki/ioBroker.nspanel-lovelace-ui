@@ -490,7 +490,7 @@ function buildPowerSlotData(slot) {
     autoUnit: { type: "const", constVal: autoUnit }
   };
 }
-function buildPowerPage(entry, adapter, pageName = entry.uniqueName) {
+function buildPowerPage(entry, adapter, pageName = entry.uniqueName, stateHeadline) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E;
   const cfg = adapter.config || {};
   if (!Array.isArray(cfg.pagePowerdata)) {
@@ -574,7 +574,7 @@ function buildPowerPage(entry, adapter, pageName = entry.uniqueName) {
       card: "cardPower",
       index,
       data: {
-        headline: { type: "const", constVal: entry.headline || entry.uniqueName },
+        headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || entry.uniqueName },
         homeIcon: { true: { value: { type: "const", constVal: "home" } }, false: void 0 },
         homeValueTop,
         homeValueBot,

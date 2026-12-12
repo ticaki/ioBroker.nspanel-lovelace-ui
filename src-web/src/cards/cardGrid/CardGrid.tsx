@@ -258,6 +258,7 @@ export class CardGrid extends React.Component<CardProps<CardGridModel>> {
             >
                 <TitleBar
                     title={model.title}
+                    pageType={ctx.pageType}
                     navigation={model.navigation}
                     model={global.model}
                     press={press}

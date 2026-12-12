@@ -26,6 +26,7 @@ Inhalt:
 - [Kacheln](#16-kacheln)
 - [Blinkende Uhrzeit](#17-blinkende-uhrzeit)
 - [Tipp auf das Infoicon](#18-tipp-auf-das-infoicon)
+- [Standby melden](#19-standby-melden)
 - [Fallstricke](#fallstricke)
 
 ## 1. Bildschirmschoner anlegen
@@ -111,7 +112,7 @@ Klick auf einen freien Platz öffnet den Item-Dialog, Klick auf ein belegtes Ite
 
 Der Item-Dialog braucht keinen **Expertenmodus**, alle Felder stehen ohne ihn offen. Bei *Eigenes (JSON)* meldet das Feld unter dem Datumsformat ungültige Eingaben, es gilt dann weiter das letzte gültige Format.
 
-Je nach Platz kommen Felder dazu oder fallen weg: **Unten** hat die **Überschrift (leer = Name des Datenpunkts)**, **Indikatoren** zeigen nur das Symbol und haben dafür die **Aktion beim Drücken** (siehe [Indikatoren](#8-indikatoren-und-tasten)); Wert- und Textfelder entfallen dort.
+Je nach Platz kommen Felder dazu oder fallen weg: **Unten** hat die **Überschrift (leer = Name des Datenpunkts)**, **Indikatoren** zeigen nur das Symbol und haben dafür die **Aktion beim Drücken** (siehe [Indikatoren](#8-indikatoren-und-tasten)); Wert- und Textfelder entfallen dort – außer bei einem Indikator der Version Kacheln mit **Text unter dem Icon anzeigen**, der dazu das Feld **Text (leer = Wert des Datenpunkts)** bekommt (siehe [Kacheln](#text-unter-dem-icon)).
 
 **Item entfernen** links unten löscht das Item vom Platz.
 
@@ -576,8 +577,9 @@ Rechts neben dem Panelbild steht der **Wetter-Adapter** dieses Bildschirmschoner
 ![Wetter](../Pictures/screensaverAdmin/admin-12-wetter.png)
 
 - **Globale Einstellung** – die Wetter-Instanz aus den Instanzeinstellungen (in Klammern genannt), **Kein Wetter**, oder eine der installierten Wetter-Instanzen. Unterstützt werden `accuweather`, `openweathermap`, `pirate-weather` und `brightsky`; ist keine davon installiert, sagt der Editor es.
-- Mit gewähltem Adapter erscheinen Häkchen für seine **Zusatz-Items unten** (Sonnenauf-/untergang, Vorhersage Tag …, Windgeschwindigkeit, Böen, Windrichtung, UV-Index, Solarstrahlung). Sie hängen sich **hinter das letzte eigene Item** im Bereich **Unten**; passt beides nicht mehr auf die Plätze, blättert das Panel sie durch (Rotationszeit hinter dem Knopf **Optionen**) und der Editor zeigt an dieser Stelle eine Scrollleiste mit der Zahl der Items.
+- Mit gewähltem Adapter erscheinen Häkchen für seine **Zusatz-Items unten** (Sonnenauf-/untergang, Vorhersage heute, Vorhersage Tag …, Windgeschwindigkeit, Böen, Windrichtung, UV-Index, Solarstrahlung). Sie hängen sich **hinter das letzte eigene Item** im Bereich **Unten**; passt beides nicht mehr auf die Plätze, blättert das Panel sie durch (Rotationszeit hinter dem Knopf **Optionen**) und der Editor zeigt an dieser Stelle eine Scrollleiste mit der Zahl der Items.
 - Der **Favorit** zeigt das aktuelle Wetter, solange dort kein eigenes Item liegt – ein eigenes Item verdrängt es.
+- **Vorhersage heute** zeigt Symbol, Tiefst- und Höchstwert für den heutigen Tag – gedacht vor allem für den Modus mit Kacheln (screensaver5), der keinen Favoriten-Platz für das aktuelle Wetter hat. Es gibt den Eintrag nur bei `pirate-weather` und `brightsky` (Datenpunkte `daily.00`); bei `accuweather` und `openweathermap` ist der Skript-Schlüssel `forecastDay1` schon der heutige Tag – der Admin beschriftet ihn dort als **Vorhersage heute** und zählt die folgenden Tage ab **Vorhersage Tag 1** (`forecastDay2`); `forecastToday` gibt es bei diesen beiden Adaptern nicht. Der Eintrag ist standardmäßig aus; im Skript kommt er nur mit `weatherAddDefaultItems: { forecastToday: true }`, `weatherAddDefaultItems: true` (alle) fügt ihn **nicht** hinzu.
 - Eine eingetragene, aber nicht mehr installierte Instanz wird gemeldet (*Die Instanz „…“ ist nicht (mehr) installiert.*).
 
 ## 12. Optionen: Rotation und Wischen
@@ -678,7 +680,30 @@ Die Reihenfolge der Items im Bereich **Indikatoren** bestimmt den Platz. Auf `eu
 
 ![Der Bildschirmschoner in der Version Kacheln](../Pictures/screensaver/screensaverTiles.png)
 
-**Indikatoren:** Ein Indikator zeigt nur sein Symbol, ohne Überschrift und ohne Wert; die ganze Kachel ist die Tippfläche. Alles aus [Indikatoren und Tasten](#8-indikatoren-und-tasten) gilt unverändert – die **Aktion beim Drücken**, die **Aktion bei langem Drücken** und die States `panels.<Panel>.buttons.indicator-<n>` und `indicatorLong-<n>`.
+**Indikatoren:** Ein Indikator zeigt nur sein Symbol, ohne Überschrift und ohne Wert (außer mit [Text unter dem Icon](#text-unter-dem-icon)); die ganze Kachel ist die Tippfläche. Alles aus [Indikatoren und Tasten](#8-indikatoren-und-tasten) gilt unverändert – die **Aktion beim Drücken**, die **Aktion bei langem Drücken** und die States `panels.<Panel>.buttons.indicator-<n>` und `indicatorLong-<n>`.
+
+#### Text unter dem Icon
+
+Ein Indikator kann sein Symbol nach **oben** rücken und darunter seinen **Wert als Text** zeigen – etwa `21,5 °C` unter dem Thermometer. Das Symbol behält dabei seine Größe.
+
+- **Einschalten:** im Item-Dialog des Indikators das Häkchen **Text unter dem Icon anzeigen**. Es steht nur in der Version **Kacheln** und nur im Bereich **Indikatoren**, für Datenpunkte und Templates. Ist es an, zeigt der Dialog auch die Felder für den Wert (Einheit, Faktor, Nachkommastellen bzw. **Text bei wahr** / **Text bei falsch**). Im Konfigurationsskript heißt es `ScreensaverEntityShowText: true`.
+- **Welcher Text:** der Wert wie bei einem Item **unten** – mit Einheit und Nachkommastellen, bei Ein/Aus-Datenpunkten der **Text bei wahr** bzw. **Text bei falsch** – nur wenn er gesetzt ist, sonst bleibt die Zeile leer (nie `true`/`false` oder `1`/`0`) –, bei einem Template dessen Wert. Statt des Werts kann ein **eigener Text** stehen, siehe unten. Der Text steht einzeilig und mittig in der Farbe des Werts unten in derselben Spalte. Sichtbar sind auf `eu`/`us-l` etwa 8–9, auf `us-p` etwa 5–6 Zeichen (`21,5 °C` passt, `geschlossen` nicht ganz); den Rest schneidet das Panel am Kachelrand ab. Der Adapter sendet höchstens 14 Byte. Ein leerer Wert lässt die Zeile leer.
+- **Eigener Text:** Bei einem Datenpunkt-Item erscheint unter dem Häkchen das Feld **Text (leer = Wert des Datenpunkts)**. Es nimmt einen festen Text (etwa `Außen`) oder die ID eines Datenpunkts – eintippen oder über **...** wählen. Was unter dem Icon steht und welche Wert-Felder der Dialog zeigt:
+
+  | Feld **Text** | unter dem Icon | Wert-Felder im Dialog |
+  |---|---|---|
+  | leer | der Wert des Indikators selbst; bei wahr/falsch nur ein gesetzter **Text bei wahr/falsch**, sonst nichts | wie bisher nach dessen Typ (Einheit, Faktor, Nachkommastellen bzw. **Text bei wahr/falsch**) |
+  | ID eines Datenpunkts vom Typ Zahl | dessen Wert, z. B. `21,5°C` | Abschnitt **Wert**; er wirkt auf diesen Datenpunkt, leere **Einheit** = Einheit aus dessen Objekt (`common.unit`) |
+  | fester Text | der Text, egal welchen Typ der Datenpunkt des Indikators hat | keine – gespeicherte Werte bleiben erhalten, wirken aber nicht |
+  | ID eines Datenpunkts mit Text oder Datum | dessen Inhalt in der Standard-Darstellung (mit seiner Einheit) | keine (wie oben) |
+  | ID eines Datenpunkts wahr/falsch | nichts – die Zeile bleibt leer | keine (wie oben) |
+
+  Zahlen erscheinen wie die Werte unten: Komma, ohne **Nachkommastellen** höchstens drei (`21.456789` mit `°C` wird zu `21,457°C`). Symbol, Farbe, Farbskala und **Icon je Wert…** folgen immer dem Datenpunkt des Indikators. Der Text-Datenpunkt löst beim Ändern eine Aktualisierung aus; hat er gerade keinen Wert, bleibt die Zeile leer. Eine leere Zeile ändert nichts am Aufbau: Das Symbol steht trotzdem oben. Auch hier gehen höchstens 14 Byte ans Panel, Wert und Einheit zusammen. Bei einem Template gibt es das Feld nicht. Im Konfigurationsskript ist es `ScreensaverEntityText`: Bei einem Indikator mit `ScreensaverEntityShowText: true` steht ein nicht leerer `ScreensaverEntityText` nach denselben Regeln statt des Werts unter dem Icon.
+- **Welche Indikatoren:** auf `eu` und `us-l` nur die obere Reihe, Indikator 1 bis 5 – die Plätze 6 und 7 neben der Uhr zeigen immer das große Symbol. Auf `us-p` alle 8. Im [Web-Panel](WebPanel) entsprechend: `web-l` die obere Reihe, `web-p` alle.
+- **Die ganze Ansicht schaltet um:** Sobald ein Indikator dieser Plätze das Häkchen hat, rücken **alle** Symbole dieser Plätze nach oben – Indikatoren ohne Häkchen zeigen dann ihr Symbol oben ohne Text darunter. So stehen die Symbole einer Reihe immer auf einer Höhe. Bei mehr Indikatoren als Plätzen gilt das je Fenster: Ein Fenster ohne Indikator mit Häkchen zeigt die großen Symbole (siehe [Fenster und Blättern](#7-mehr-items-als-plätze-fenster-und-blättern)).
+- **Aussehen:** auf `eu` und `us-l` Symbol oben und Text in der kleinen Schrift (24 px) dicht darunter; auf `us-p` Text in der größeren Schrift (32 px).
+- Die ganze Kachel bleibt die Tippfläche, Aktionen und langer Druck gelten unverändert.
+- **Voraussetzung: TFT 6.4.0.** Eine ältere TFT zeigt weiter nur das große Symbol – das Häkchen schadet dort nicht.
 
 **Werte unten:** Überschrift, Symbol und Wert wie in den anderen Versionen. Eine Benachrichtigung legt sich über genau diese Zeile (siehe [Benachrichtigungen](#13-benachrichtigungen)).
 
@@ -728,7 +753,7 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 
 ![Das Popup zum eigenen Infoicon am Panel: links die blaue Glocke, daneben der Text aus infoText, oben rechts das Kreuz; unten links der Knopf Next, weil noch eine weitere Meldung ansteht](../Pictures/screensaverAdmin/admin-31-infoicon-popup.png)
 - Das Symbol im Popup hat die Farbe, die das Infoicon gerade auf dem Bildschirmschoner hat (beim Timer orange bzw. rot).
-- Der Text steht in Schrift 2 (32 px) – eine Stufe über der 24-px-Schrift, die das Panel ohne Angabe nimmt – und wird an Wortgrenzen umbrochen, nicht mitten im Wort. Passt er nicht ganz hinein, wechseln die Zeilen alle paar Sekunden wie bei jedem Popup.
+- Der Text steht in Schrift 2 (32 px) – eine Stufe über der 24-px-Schrift, die das Panel ohne Angabe nimmt – und wird an Wortgrenzen umbrochen, nicht mitten im Wort. Passt er nicht ganz hinein, wechseln die Zeilen alle paar Sekunden wie bei jedem Popup. Eigene Zeilenumbrüche: im Datenpunkt `/r/n`, aus einem Skript `\n`.
 
 | Datenpunkt | Bedeutung |
 |---|---|
@@ -738,6 +763,10 @@ Das Infoicon neben der Uhrzeit lässt sich mit der **TFT 6.2.0** antippen – au
 
 - **Bei Standby-Helligkeit 0 weckt der erste Tipp nur auf**, wie bei den Indikatoren: kein Popup, kein State. Erst der zweite Tipp wirkt.
 - `cmd.screenSaver.infoText`, `cmd.screenSaver.infoTextFont` und `cmd.screenSaver.infoColor` werden beim [Export und Import](panelConfigTransfer) zusammen mit dem Infoicon übertragen.
+
+## 19. Standby melden
+
+Der Datenpunkt **`panels.<Panel>.info.standby`** (Wahrheitswert, nur lesbar) zeigt, ob das Display im Bildschirmschoner gedimmt ist. Er wird **true**, sobald der Bildschirmschoner seine Standby-Helligkeit erreicht – das meldet die TFT ab 6.4.0 und das Web-Panel. Er wird **false** bei jeder Berührung des Bildschirmschoners (Hintergrund, Indikatoren, Infoicon – kurz wie lang), beim Wechsel auf eine andere Seite oder in ein Popup, beim Neustart des Displays und wenn das Panel offline geht. Eine ältere TFT meldet die Standby-Helligkeit nie – dort bleibt der Datenpunkt immer false.
 
 ## Fallstricke
 

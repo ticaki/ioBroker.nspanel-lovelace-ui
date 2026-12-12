@@ -1,6 +1,7 @@
 import { Color, type RGB } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
 import { getRGBFromValue } from '../const/tools';
+import { resolvePanelIcons } from '../const/panel-icon-text';
 import { isHexColor, screensaverNotifyDefaultBuzzer, screensaverNotifyLines } from '../types/adminShareConfig';
 
 /**
@@ -166,7 +167,8 @@ export function screensaverNotifyQueueEntry(
 ): ScreensaverNotifyQueueEntry {
     const { heading, text } = screensaverNotifyLines({
         icon: details.icon ? Icons.GetIcon(details.icon) : '',
-        headline: details.headline,
+        // `${icon:<name>}` in the heading (not in the text): resolved once when the entry is set
+        headline: resolvePanelIcons(details.headline),
         text: details.text,
     });
     return {
