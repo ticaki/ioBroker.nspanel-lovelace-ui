@@ -142,7 +142,7 @@ Welche Elemente es gibt, bestimmt der Player. Ohne eigene Reihenfolge kommen sie
 
 | Backend | Standard-Elemente in der Reihenfolge des Adapters |
 |---|---|
-| **Alexa** | Erinnerungen · Offline-Anzeige · Lautsprecher · Playlisten · Equalizer · Uhr · Lautstärke-Voreinstellungen · Wiederholen · Timer |
+| **Alexa** | Erinnerungen · Offline-Anzeige · Lautsprecher · Musik mitnehmen · Playlisten · Equalizer · Uhr · Lautstärke-Voreinstellungen · Wiederholen · Timer |
 | **Sonos** | Offline-Anzeige · Lautsprecher · Favoriten · Playlisten · Uhr · Lautstärke-Voreinstellungen · Titelliste · Wiederholen · Überblenden |
 | **Spotify** | Offline-Anzeige · Lautsprecher · Playlisten · Titelliste · Uhr · Lautstärke-Voreinstellungen · Wiederholen |
 | **MPD** | Offline-Anzeige · Wiederholen · Uhr · Lautstärke-Voreinstellungen · Überblenden |
@@ -172,7 +172,7 @@ Welche Farbfelder erscheinen, hängt am Element und am Backend:
 
 | Element | Farbfelder |
 |---|---|
-| **Offline-Anzeige**, **Lautsprecher**, **Wiederholen** | *Farbe an* und *Farbe aus* |
+| **Offline-Anzeige**, **Lautsprecher**, **Musik mitnehmen**, **Wiederholen** | *Farbe an* und *Farbe aus* |
 | **Überblenden** | *Farbe an* und *Farbe aus* bei Sonos; bei MPD **keine** |
 | **Playlisten**, **Favoriten**, **Equalizer**, **Uhr**, **Lautstärke-Voreinstellungen**, **Timer** | nur *Farbe* |
 | **Erinnerungen** | nur *Farbe aus* |
@@ -182,7 +182,7 @@ Die Hilfstexte der Dialoge beschreiben, was ein Element tut, zum Beispiel *„W�
 
 ### Timer (nur Alexa)
 
-Der **Timer** ist als einziges Standard-Element **standardmäßig aus**: Marke anklicken und **Auf dem Panel anzeigen** einschalten. Er öffnet beim Antippen das [Timer-Popup](popupTimer#7-alexa-timer-alexa2) wie ein Pageitem der Art **Alexa-Timer** – Restzeit des nächsten bzw. klingelnden Timers, Stoppen, neuen Timer stellen. Wecker zeigt er nicht.
+Der **Timer** ist – wie [Musik mitnehmen](#lautsprecher-wechseln-musik-mitnehmen-nur-alexa) – **standardmäßig aus**: Marke anklicken und **Auf dem Panel anzeigen** einschalten. Er öffnet beim Antippen das [Timer-Popup](popupTimer#7-alexa-timer-alexa2) wie ein Pageitem der Art **Alexa-Timer** – Restzeit des nächsten bzw. klingelnden Timers, Stoppen, neuen Timer stellen. Wecker zeigt er nicht.
 
 - **Läuft ein Timer**, steht statt des Symbols die **Restzeit** in der Schrift der Uhr – im Format des Bildschirmschoner-Timers: Minuten mit einer Nachkommastelle, immer aufgerundet (`12.5`, `0.1`), ab 1000 Minuten ganze Minuten (bis `9999`). Farbe ist die Farbe des Elements. Ohne Timer und solange ein Timer klingelt, zeigt er das Symbol. Die Leiste wird nur neu gesendet, wenn sich die angezeigte Zahl ändert (alle 6 Sekunden, ab 1000 Minuten jede Minute); ein Antippen öffnet weiterhin das Timer-Popup. Es ist dieselbe Anzeige wie die Option [Wert statt Icon](popupTimer#wert-statt-icon) eines Timer-Pageitems, hier fest eingeschaltet.
 - Er gehört immer zum Echo-Gerät, das die Seite **gerade steuert**: nach einem Wechsel über die **Lautsprecher**-Liste zeigt und bedient er die Timer des neuen Geräts. Laufende Timer am vorherigen Echo laufen dort weiter.
@@ -202,6 +202,15 @@ Der Hilfstext dazu: *„Läuft Musik, wandert sie beim Wechsel des Echos auf den
 
 - Im Skript heißt das Feld `media.speakerMoveMusic`; nur `false` schaltet das Mitnehmen ab, fehlt es, bleibt es an.
 - Ist das Element *Lautsprecher* ausgeschaltet, ist auch die Option ausgeblendet.
+
+#### Am Panel umschalten: Element „Musik mitnehmen“
+
+Wer je nach Situation mal mitnehmen und mal nicht mitnehmen möchte, kann das optionale Standard-Element **Musik mitnehmen** in die Leiste holen. Es ist **standardmäßig aus**: Marke anklicken und **Auf dem Panel anzeigen** einschalten.
+
+- **Antippen** schaltet um, ob die Lautsprecher-Liste **dieser Seite** die Musik beim nächsten Wechsel mitnimmt. Das Element zeigt den Zustand sofort: an = Notensymbol in *Farbe an*, aus = durchgestrichene Note in *Farbe aus* (Standard: Farben *aktiviert* / *deaktiviert* des Farbthemas).
+- **Startwert** ist die Option **Musik beim Wechsel des Lautsprechers mitnehmen** von oben. Der umgeschaltete Wert gilt nur **bis zum Neustart des Adapters** und wird nirgends gespeichert – es gibt keinen Datenpunkt dafür; danach gilt wieder die Option.
+- Ohne eigene Reihenfolge steht es direkt hinter den *Lautsprechern*; per [Drag-and-drop](#reihenfolge-per-drag-and-drop) lässt es sich verschieben.
+- Im Skript: `media.activateDefaultItems.moveMusic: true`, Farben über `itemsColorOn.moveMusic` / `itemsColorOff.moveMusic`, in `itemsOrder` heißt es `moveMusic`.
 
 > Die **Offline-Anzeige** belegt in der Vorschau keinen Platz: *„Erscheint nur, solange der Player nicht erreichbar ist – sonst belegt es keinen Platz."* Nur als Marke unter der Vorschau ist sie zu sehen.
 

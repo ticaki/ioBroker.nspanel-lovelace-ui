@@ -142,7 +142,7 @@ Which items there are is decided by the player. Without an own order they go int
 
 | Backend | Standard items in the order of the adapter |
 |---|---|
-| **Alexa** | Reminders · Offline indicator · Speakers · Playlists · Equalizer · Clock · Volume presets · Repeat · Timer |
+| **Alexa** | Reminders · Offline indicator · Speakers · Move music along · Playlists · Equalizer · Clock · Volume presets · Repeat · Timer |
 | **Sonos** | Offline indicator · Speakers · Favorites · Playlists · Clock · Volume presets · Track list · Repeat · Crossfade |
 | **Spotify** | Offline indicator · Speakers · Playlists · Track list · Clock · Volume presets · Repeat |
 | **MPD** | Offline indicator · Repeat · Clock · Volume presets · Crossfade |
@@ -172,7 +172,7 @@ Which color fields appear depends on the item and on the backend:
 
 | Item | Color fields |
 |---|---|
-| **Offline indicator**, **Speakers**, **Repeat** | *Color on* and *Color off* |
+| **Offline indicator**, **Speakers**, **Move music along**, **Repeat** | *Color on* and *Color off* |
 | **Crossfade** | *Color on* and *Color off* with Sonos; with MPD **none** |
 | **Playlists**, **Favorites**, **Equalizer**, **Clock**, **Volume presets**, **Timer** | *Color* only |
 | **Reminders** | *Color off* only |
@@ -182,7 +182,7 @@ The help texts of the dialogs describe what an item does, for example *„Select
 
 ### Timer (Alexa only)
 
-The **Timer** is the only standard item that is **off by default**: click its chip and switch on **Show on the panel**. A tap opens the [timer popup](popupTimer#7-alexa-timer-alexa2) like a page item of kind **Alexa timer** – remaining time of the next or ringing timer, stop, set a new timer. It shows no alarms.
+Like [Move music along](#switching-the-speaker-move-the-music-alexa-only), the **Timer** is **off by default**: click its chip and switch on **Show on the panel**. A tap opens the [timer popup](popupTimer#7-alexa-timer-alexa2) like a page item of kind **Alexa timer** – remaining time of the next or ringing timer, stop, set a new timer. It shows no alarms.
 
 - **While a timer runs**, the **remaining time** replaces the icon, in the font of the clock – in the format of the screensaver timer: minutes with one decimal, always rounded up (`12.5`, `0.1`), from 1000 minutes on whole minutes (up to `9999`). Its colour is the colour of the item. Without a timer and while a timer rings it shows the icon. The bar is only sent again when the shown number changes (every 6 seconds, from 1000 minutes on every minute); a tap still opens the timer popup. It is the same display as the option [Value instead of icon](popupTimer#value-instead-of-icon) of a timer page item, switched on for good here.
 - It always belongs to the Echo device the page **currently controls**: after a change through the **Speakers** list it shows and controls the timers of the new device. Timers running on the previous Echo keep running there.
@@ -202,6 +202,15 @@ Its help text: *„While music plays, switching the Echo moves it to the new Ech
 
 - In the script the field is `media.speakerMoveMusic`; only `false` switches the move off, if it is missing it stays on.
 - If the item *Speakers* is switched off, the option is hidden as well.
+
+#### Switching it on the panel: item "Move music along"
+
+If you want to move the music sometimes and sometimes not, add the optional standard item **Move music along** to the bar. It is **off by default**: click its chip and switch on **Show on the panel**.
+
+- A **tap** switches whether the speaker list of **this page** moves the music at the next change. The item shows the state at once: on = note icon in *Color on*, off = crossed-out note in *Color off* (default: the colours *activated* / *deactivated* of the colour theme).
+- The **start value** is the option **Move the music when switching the speaker** above. The switched value only lasts **until the adapter restarts** and is not stored anywhere – there is no datapoint for it; afterwards the option applies again.
+- Without an own order it sits right behind the *Speakers*; it can be moved by [drag and drop](#order-by-drag-and-drop).
+- In the script: `media.activateDefaultItems.moveMusic: true`, colours via `itemsColorOn.moveMusic` / `itemsColorOff.moveMusic`, in `itemsOrder` its name is `moveMusic`.
 
 > The **Offline indicator** takes no place in the preview: *„Only appears while the player is not reachable - it takes no place otherwise."* It can only be seen as a chip below the preview.
 

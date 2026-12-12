@@ -50,6 +50,8 @@ export async function getPageAlexa(
             ...gridItem.config,
             ident: str,
             card: 'cardMedia',
+            // start value of the switch "move the music along" (speaker list, toolbar item moveMusic)
+            moveMusic: page.media.speakerMoveMusic !== false,
             logo: {
                 type: 'button',
                 data: {
@@ -331,8 +333,7 @@ export async function getPageAlexa(
         addMediaToolbarItem(toolbar, 'speakerList', {
             role: 'alexa-speaker',
             type: 'input_sel',
-            // false: switching the Echo does not move the playing music
-            moveMusic: page.media.speakerMoveMusic !== false,
+            // whether switching the Echo moves the playing music: PageMedia.moveMusic
 
             data: {
                 color: {
@@ -387,6 +388,30 @@ export async function getPageAlexa(
                  * setList: {id:Datenpunkt, value: zu setzender Wert}[] bzw. stringify  oder ein String nach dem Muster datenpunkt?Wert|Datenpunkt?Wert {input_sel}
                  */
                 setList: { type: 'const', constVal: '0_userdata.0.test?1|0_userdata.0.test?2' },
+            },
+        });
+    }
+    // switch on the panel: does the speaker list move the music along (opt-in, value only in memory)
+    if (page.media.activateDefaultItems?.moveMusic === true) {
+        addMediaToolbarItem(toolbar, 'moveMusic', {
+            role: 'alexa-move-music',
+            type: 'button',
+            dpInit: '',
+
+            data: {
+                icon: {
+                    true: {
+                        value: { type: 'const', constVal: 'music-note' },
+                        color: await configManager.getIconColor(page.media.itemsColorOn?.moveMusic, Color.activated),
+                    },
+                    false: {
+                        value: { type: 'const', constVal: 'music-note-off' },
+                        color: await configManager.getIconColor(page.media.itemsColorOff?.moveMusic, Color.deactivated),
+                    },
+                    scale: undefined,
+                    maxBri: undefined,
+                    minBri: undefined,
+                },
             },
         });
     }

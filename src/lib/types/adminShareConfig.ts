@@ -3300,7 +3300,8 @@ export type MediaToolbarItem =
     | 'trackList'
     | 'repeat'
     | 'crossfade'
-    | 'timer';
+    | 'timer'
+    | 'moveMusic';
 
 /** all standard items of the bar, see {@link MediaToolbarItem} */
 export const mediaToolbarItemNames: readonly MediaToolbarItem[] = [
@@ -3316,6 +3317,7 @@ export const mediaToolbarItemNames: readonly MediaToolbarItem[] = [
     'repeat',
     'crossfade',
     'timer',
+    'moveMusic',
 ];
 
 /**
@@ -3362,15 +3364,15 @@ export function mediaToolbarOrderToStore(
 }
 
 /** standard items that are off until they are switched on (`activateDefaultItems` of the script) */
-export type MediaOptInToolbarItem = Extract<MediaToolbarItem, 'timer'>;
-export const mediaOptInToolbarItems: readonly MediaOptInToolbarItem[] = ['timer'];
+export type MediaOptInToolbarItem = Extract<MediaToolbarItem, 'timer' | 'moveMusic'>;
+export const mediaOptInToolbarItems: readonly MediaOptInToolbarItem[] = ['timer', 'moveMusic'];
 
 /**
  * @param item standard item of the bar
  * @returns true for the items that are off until switched on ({@link mediaOptInToolbarItems})
  */
 export function isMediaOptInToolbarItem(item: MediaToolbarItem): item is MediaOptInToolbarItem {
-    return item === 'timer';
+    return item === 'timer' || item === 'moveMusic';
 }
 
 /**
@@ -3406,6 +3408,7 @@ export const mediaBackendFeatures: Record<MediaBackend, MediaBackendFeatures> = 
             'reminder',
             'online',
             'speakerList',
+            'moveMusic',
             'playList',
             'equalizer',
             'clock',
@@ -3413,8 +3416,18 @@ export const mediaBackendFeatures: Record<MediaBackend, MediaBackendFeatures> = 
             'repeat',
             'timer',
         ],
-        colorOn: ['online', 'speakerList', 'playList', 'equalizer', 'clock', 'volumePresets', 'repeat', 'timer'],
-        colorOff: ['reminder', 'online', 'speakerList', 'repeat'],
+        colorOn: [
+            'online',
+            'speakerList',
+            'moveMusic',
+            'playList',
+            'equalizer',
+            'clock',
+            'volumePresets',
+            'repeat',
+            'timer',
+        ],
+        colorOff: ['reminder', 'online', 'speakerList', 'moveMusic', 'repeat'],
         titleColor: false,
     },
     sonos: {
@@ -3677,7 +3690,8 @@ export type MediaEntry = {
     speakerList?: string[];
     /**
      * alexa2 only: move the playing music to the new Echo when the speaker is switched. Missing = true (default),
-     * false = only the panel switches to the new Echo
+     * false = only the panel switches to the new Echo. Start value of the opt-in toolbar item `moveMusic`, which
+     * switches it on the panel until the adapter restarts.
      */
     speakerMoveMusic?: boolean;
     playList?: string[];

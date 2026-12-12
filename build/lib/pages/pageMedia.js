@@ -89,6 +89,12 @@ class PageMedia extends import_pageMenu.PageMenu {
    */
   currentPlayer;
   coordinator;
+  /**
+   * alexa2: the speaker list moves the playing music to the new Echo. Starts with the option of the page
+   * (speakerMoveMusic), the toolbar item `alexa-move-music` switches it - kept in memory only, until the adapter
+   * restarts.
+   */
+  moveMusic;
   get logo() {
     var _a;
     return (_a = this.currentItem) == null ? void 0 : _a.logoItem;
@@ -98,6 +104,7 @@ class PageMedia extends import_pageMenu.PageMenu {
     super(config, options);
     this.config = options.config;
     this.currentPlayer = (_a = this.config.ident) != null ? _a : "";
+    this.moveMusic = this.config.moveMusic !== false;
     this.minUpdateInterval = 1800;
   }
   async init() {

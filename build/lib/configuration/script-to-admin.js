@@ -931,7 +931,7 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
       if (value === void 0 || value === null || value === false) {
         continue;
       }
-      if (value !== true || item === "volumePresets" || item === "timer") {
+      if (value !== true || item === "volumePresets" || (0, import_adminShareConfig.isMediaToolbarItem)(item) && (0, import_adminShareConfig.isMediaOptInToolbarItem)(item)) {
         throw new ConvertError(reason, `media.deactivateDefaultItems.${item}: not available in the admin`);
       }
       toolbarOf(item, "media.deactivateDefaultItems").enabled = false;
@@ -946,7 +946,7 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
       if (value === void 0 || value === null || value === false) {
         continue;
       }
-      if (value !== true || item !== "timer") {
+      if (value !== true || !(0, import_adminShareConfig.isMediaToolbarItem)(item) || !(0, import_adminShareConfig.isMediaOptInToolbarItem)(item)) {
         throw new ConvertError(reason, `media.activateDefaultItems.${item}: not available in the admin`);
       }
       toolbarOf(item, "media.activateDefaultItems").enabled = true;

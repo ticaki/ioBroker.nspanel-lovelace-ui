@@ -48,6 +48,7 @@ import {
     type MediaEntry,
     isMediaHeadlineMode,
     isMediaToolbarItem,
+    isMediaOptInToolbarItem,
     mediaBackendFeatures,
     mediaBackendOf,
     mediaToolbarOrderToStore,
@@ -1400,7 +1401,11 @@ function convertMediaPage(
             if (value === undefined || value === null || value === false) {
                 continue;
             }
-            if (value !== true || item === 'volumePresets' || item === 'timer') {
+            if (
+                value !== true ||
+                item === 'volumePresets' ||
+                (isMediaToolbarItem(item) && isMediaOptInToolbarItem(item))
+            ) {
                 throw new ConvertError(reason, `media.deactivateDefaultItems.${item}: not available in the admin`);
             }
             toolbarOf(item, 'media.deactivateDefaultItems').enabled = false;
@@ -1415,7 +1420,7 @@ function convertMediaPage(
             if (value === undefined || value === null || value === false) {
                 continue;
             }
-            if (value !== true || item !== 'timer') {
+            if (value !== true || !isMediaToolbarItem(item) || !isMediaOptInToolbarItem(item)) {
                 throw new ConvertError(reason, `media.activateDefaultItems.${item}: not available in the admin`);
             }
             toolbarOf(item, 'media.activateDefaultItems').enabled = true;

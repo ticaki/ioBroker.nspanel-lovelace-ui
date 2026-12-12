@@ -142,3 +142,47 @@ describe('lib/pages/tools - getPageAlexa itemsOrder', () => {
         ]);
     });
 });
+
+describe('lib/pages/tools - getPageAlexa item "move the music along"', () => {
+    const moveMusicItems = (gridItem: pages.PageBase): unknown[] =>
+        (gridItem.pageItems ?? []).filter(i => !!i && 'role' in i && i.role === 'alexa-move-music');
+
+    it('adds the item only when switched on (opt-in), right after the speaker list', async () => {
+        const { configManager } = createConfigManager(echos);
+        const page = async (extra: Partial<ScriptConfig.PageMediaItem>): Promise<pages.PageBase> =>
+            (
+                await getPageAlexa(
+                    configManager,
+                    createPage('alexa2.1.Echo-Devices.G0KITCHEN', extra),
+                    createGridItem(),
+                    [],
+                )
+            ).gridItem;
+        expect(moveMusicItems(await page({}))).to.have.length(0);
+        expect(moveMusicItems(await page({ activateDefaultItems: { moveMusic: false } }))).to.have.length(0);
+        const on = await page({ activateDefaultItems: { moveMusic: true } });
+        expect(moveMusicItems(on)).to.have.length(1);
+        const roles = (on.pageItems ?? []).map(i => ('role' in i ? i.role : undefined));
+        expect(roles.indexOf('alexa-move-music')).to.equal(roles.indexOf('alexa-speaker') + 1);
+        const item = moveMusicItems(on)[0];
+        expect(item).to.have.property('type', 'button');
+    });
+
+    it('the start value of the page follows speakerMoveMusic (default true)', async () => {
+        const { configManager } = createConfigManager(echos);
+        const start = async (extra: Partial<ScriptConfig.PageMediaItem>): Promise<unknown> => {
+            const config = (
+                await getPageAlexa(
+                    configManager,
+                    createPage('alexa2.1.Echo-Devices.G0KITCHEN', extra),
+                    createGridItem(),
+                    [],
+                )
+            ).gridItem.config;
+            return config && 'moveMusic' in config ? config.moveMusic : undefined;
+        };
+        expect(await start({})).to.equal(true);
+        expect(await start({ speakerMoveMusic: true })).to.equal(true);
+        expect(await start({ speakerMoveMusic: false })).to.equal(false);
+    });
+});

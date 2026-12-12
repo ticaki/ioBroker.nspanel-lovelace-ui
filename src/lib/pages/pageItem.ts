@@ -75,6 +75,16 @@ function isAlexaSpeaker(x: unknown): x is { id: string; name: string } {
 }
 
 /**
+ * Type guard for a page holding the switch "move the music along" (PageMedia.moveMusic).
+ *
+ * @param page page to check
+ * @returns true if the page has a boolean moveMusic
+ */
+function hasMoveMusic(page: unknown): page is { moveMusic: boolean } {
+    return !!page && typeof page === 'object' && 'moveMusic' in page && typeof page.moveMusic === 'boolean';
+}
+
+/**
  * Returns the ident of the current media device of a media page (currentItem, otherwise items[0]).
  *
  * @param parent page to read from
@@ -748,6 +758,10 @@ export class PageItem extends BaseTriggeredPage {
                         }
                         if (value === null) {
                             value = true;
+                        }
+                        if (entry.role === 'alexa-move-music') {
+                            // the switch lives in memory on the media page, not in a state
+                            value = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
                         }
                         // 2values: entity1 / the mean decide the color only - 0 must not switch icon and text to false
                         const showIcon = entry.role === '2values' ? true : value;
@@ -3181,6 +3195,16 @@ export class PageItem extends BaseTriggeredPage {
                         }
                         break;
                     }
+                    if (entry.role === 'alexa-move-music') {
+                        if (hasMoveMusic(this.parent)) {
+                            this.parent.moveMusic = !this.parent.moveMusic;
+                            this.log.debug(
+                                `${this.parent.name}: move music with the speaker: ${this.parent.moveMusic}`,
+                            );
+                            await this.parent.update();
+                        }
+                        break;
+                    }
                     if (entry.role === 'repeatValue') {
                         const v = await entry.data.entity1?.value?.getString();
                         if (v != null && entry.data.entity1?.set?.writeable) {
@@ -4049,8 +4073,8 @@ export class PageItem extends BaseTriggeredPage {
                 const v = parseInt(value);
                 // sList.list is built 1:1 from tempData, so the selected position is the tempData index
                 const speaker: unknown = Array.isArray(this.tempData) ? this.tempData[v] : undefined;
-                // the option only switches the move off with an explicit false
-                const moveMusic = entry.type !== 'input_sel' || entry.moveMusic !== false;
+                // the switch of the page (option speakerMoveMusic, toolbar item alexa-move-music), default true
+                const moveMusic = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
                 if (
                     moveMusic &&
                     (this.parent as PageMedia).currentItem?.ident &&

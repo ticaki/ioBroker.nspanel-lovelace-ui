@@ -467,6 +467,7 @@ declare namespace ScriptConfig {
         /**
          * Only alexa2. Default true: when the Echo is switched in the speaker list while music plays, the music is
          * moved to the new Echo. false = the playing music is not moved, only the panel switches to the new Echo.
+         * Start value of the item activateDefaultItems.moveMusic, which switches it on the panel.
          */
         speakerMoveMusic?: boolean;
         /**
@@ -520,6 +521,8 @@ declare namespace ScriptConfig {
             volumePresets?: RGB;
             /** alexa2 only, see activateDefaultItems */
             timer?: RGB;
+            /** alexa2 only, see activateDefaultItems */
+            moveMusic?: RGB;
         };
         itemsColorOff?: {
             trackList?: RGB;
@@ -533,6 +536,8 @@ declare namespace ScriptConfig {
             favoriteList?: RGB;
             clock?: RGB;
             volumePresets?: RGB;
+            /** alexa2 only, see activateDefaultItems */
+            moveMusic?: RGB;
         };
         deactivateDefaultItems?: {
             trackList?: boolean;
@@ -559,6 +564,11 @@ declare namespace ScriptConfig {
              * through the speaker list
              */
             timer?: boolean;
+            /**
+             * alexa2: switch on the panel whether the music moves along when the speaker is changed in the speaker
+             * list. Starts with speakerMoveMusic and keeps the switched value until the adapter restarts.
+             */
+            moveMusic?: boolean;
         };
     };
 

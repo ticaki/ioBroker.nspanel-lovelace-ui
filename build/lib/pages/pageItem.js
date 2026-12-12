@@ -53,6 +53,9 @@ const panelsWarnedAboutClockTimer = /* @__PURE__ */ new WeakSet();
 function isAlexaSpeaker(x) {
   return !!x && typeof x === "object" && "id" in x && typeof x.id === "string" && "name" in x && typeof x.name === "string";
 }
+function hasMoveMusic(page) {
+  return !!page && typeof page === "object" && "moveMusic" in page && typeof page.moveMusic === "boolean";
+}
 function getMediaDeviceIdent(parent) {
   if (!parent || typeof parent !== "object") {
     return void 0;
@@ -581,6 +584,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             }
             if (value === null) {
               value = true;
+            }
+            if (entry.role === "alexa-move-music") {
+              value = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
             }
             const showIcon = entry.role === "2values" ? true : value;
             const showsName = this.screensaverShowsName();
@@ -2743,6 +2749,16 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             }
             break;
           }
+          if (entry.role === "alexa-move-music") {
+            if (hasMoveMusic(this.parent)) {
+              this.parent.moveMusic = !this.parent.moveMusic;
+              this.log.debug(
+                `${this.parent.name}: move music with the speaker: ${this.parent.moveMusic}`
+              );
+              await this.parent.update();
+            }
+            break;
+          }
           if (entry.role === "repeatValue") {
             const v = await ((_f = (_e = entry.data.entity1) == null ? void 0 : _e.value) == null ? void 0 : _f.getString());
             if (v != null && ((_h = (_g = entry.data.entity1) == null ? void 0 : _g.set) == null ? void 0 : _h.writeable)) {
@@ -3522,7 +3538,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
       } else if (entry.role === "alexa-speaker" && sList.list !== void 0 && sList.list[parseInt(value)] !== void 0 && item.entityInSel && item.entityInSel.set) {
         const v2 = parseInt(value);
         const speaker = Array.isArray(this.tempData) ? this.tempData[v2] : void 0;
-        const moveMusic = entry.type !== "input_sel" || entry.moveMusic !== false;
+        const moveMusic = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
         if (moveMusic && ((_a = this.parent.currentItem) == null ? void 0 : _a.ident) && await this.parent.isPlaying()) {
           await this.adapter.setForeignStateAsync(
             `${this.parent.currentItem.ident}.Commands.textCommand`,

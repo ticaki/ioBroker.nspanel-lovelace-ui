@@ -1378,7 +1378,8 @@ const mediaToolbarItemNames = [
   "trackList",
   "repeat",
   "crossfade",
-  "timer"
+  "timer",
+  "moveMusic"
 ];
 function isMediaToolbarItem(value) {
   return typeof value === "string" && mediaToolbarItemNames.some((item) => item === value);
@@ -1398,9 +1399,9 @@ function mediaToolbarOrderToStore(order, items) {
   const sorted = mediaToolbarOrder(order, items);
   return sorted.every((item, i) => item === items[i]) ? void 0 : sorted;
 }
-const mediaOptInToolbarItems = ["timer"];
+const mediaOptInToolbarItems = ["timer", "moveMusic"];
 function isMediaOptInToolbarItem(item) {
-  return item === "timer";
+  return item === "timer" || item === "moveMusic";
 }
 function isMediaToolbarItemOn(item, config) {
   return isMediaOptInToolbarItem(item) ? (config == null ? void 0 : config.enabled) === true : (config == null ? void 0 : config.enabled) !== false;
@@ -1412,6 +1413,7 @@ const mediaBackendFeatures = {
       "reminder",
       "online",
       "speakerList",
+      "moveMusic",
       "playList",
       "equalizer",
       "clock",
@@ -1419,8 +1421,18 @@ const mediaBackendFeatures = {
       "repeat",
       "timer"
     ],
-    colorOn: ["online", "speakerList", "playList", "equalizer", "clock", "volumePresets", "repeat", "timer"],
-    colorOff: ["reminder", "online", "speakerList", "repeat"],
+    colorOn: [
+      "online",
+      "speakerList",
+      "moveMusic",
+      "playList",
+      "equalizer",
+      "clock",
+      "volumePresets",
+      "repeat",
+      "timer"
+    ],
+    colorOff: ["reminder", "online", "speakerList", "moveMusic", "repeat"],
     titleColor: false
   },
   sonos: {

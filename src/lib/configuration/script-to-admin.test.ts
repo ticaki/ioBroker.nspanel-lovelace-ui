@@ -22,7 +22,7 @@ import { requiredScriptDataPoints } from '../const/config-manager-const';
 import { testScriptConfig } from '../const/test';
 import * as ShareConfig from '../types/adminShareConfig';
 import type { PageBase } from '../types/pages';
-import { AdminConfiguration } from './admin';
+import { AdminConfiguration, buildMediaScriptPage } from './admin';
 import { adminPageItemToScriptItem } from './admin-page-item';
 import { deviceDetailsDeviceName, deviceDetailsRuntimeOf, deviceShortPressOf } from '../types/deviceDetails';
 import { buildDevicePage, devicePageName } from '../pages/device-page';
@@ -2763,6 +2763,37 @@ describe('lib/configuration - planScriptToAdmin: cardThermo2, cardThermo and car
         expect(convert({ activateDefaultItems: { timer: false } })).to.not.have.property('toolbar');
     });
 
+    it('takes over the opt-in item moveMusic of an alexa2 cardMedia page with both colors', () => {
+        const result = plan(
+            baseConfig({
+                subPages: [
+                    page({
+                        type: 'cardMedia',
+                        uniqueName: 'm',
+                        heading: 'M',
+                        items: [],
+                        media: {
+                            id: 'alexa2.0.Echo-Devices.G123',
+                            speakerMoveMusic: false,
+                            activateDefaultItems: { moveMusic: true },
+                            itemsColorOn: { moveMusic: Red },
+                            itemsColorOff: { moveMusic: Red },
+                        },
+                    }),
+                ],
+            }),
+        );
+        expect(result.plan.skipped).to.deep.equal([]);
+        const entry = result.newPages[0] as ShareConfig.MediaEntry;
+        expect(entry.toolbar).to.deep.equal({ moveMusic: { enabled: true, colorOn: '#ff0000', colorOff: '#ff0000' } });
+        expect(entry.speakerMoveMusic).to.equal(false);
+        // and back: the script form of the admin entry is the same again
+        const media = buildMediaScriptPage(entry).media;
+        expect(media.activateDefaultItems).to.deep.equal({ moveMusic: true });
+        expect(media.itemsColorOff).to.deep.equal({ moveMusic: { red: 255, green: 0, blue: 0 } });
+        expect(media.speakerMoveMusic).to.equal(false);
+    });
+
     it('takes over the order of the standard items of a cardMedia page', () => {
         const convert = (itemsOrder: unknown): ShareConfig.MediaEntry => {
             const result = plan(
@@ -2828,6 +2859,10 @@ describe('lib/configuration - planScriptToAdmin: cardThermo2, cardThermo and car
             [
                 { media: { ...media, deactivateDefaultItems: { timer: true } } },
                 'media.deactivateDefaultItems.timer: not available in the admin',
+            ],
+            [
+                { media: { ...media, deactivateDefaultItems: { moveMusic: true } } },
+                'media.deactivateDefaultItems.moveMusic: not available in the admin',
             ],
             [
                 { media: { ...media, itemsColorOff: { timer: Red } } },

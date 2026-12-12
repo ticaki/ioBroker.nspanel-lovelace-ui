@@ -109,6 +109,7 @@ const TOOLBAR_ICONS: Record<MediaToolbarItem, string> = {
     repeat: 'repeat-variant',
     crossfade: 'shuffle',
     timer: 'timer',
+    moveMusic: 'music-note',
 };
 
 /** colors of the mock where the adapter takes the color theme of the panel */
@@ -144,6 +145,7 @@ const MEDIA_ITEM_DEFAULT_COLORS: Partial<
     repeat: { on: 'activated', off: 'deactivated' },
     crossfade: { on: 'activated', off: 'deactivated' },
     timer: { on: 'activated' },
+    moveMusic: { on: 'activated', off: 'deactivated' },
 };
 
 /** what a place of the bar shows */

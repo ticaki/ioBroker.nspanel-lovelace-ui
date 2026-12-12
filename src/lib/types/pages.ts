@@ -157,6 +157,8 @@ export type DeviceRole =
     | 'spotify-speaker'
     | 'alexa-playlist'
     | 'alexa-speaker'
+    /** toolbar item of an alexa2 media page: switches PageMedia.moveMusic (music moves along with the speaker) */
+    | 'alexa-move-music'
     | 'squeezebox-favorites'
     | 'squeezebox-playlist'
     | '2values'
@@ -596,6 +598,11 @@ export type cardMediaDataItemOptions = {
     ident?: string;
     /** automatic headline while the page has no own one, missing = 'title' */
     headlineMode?: MediaHeadlineMode;
+    /**
+     * alexa2 only: start value of PageMedia.moveMusic - the speaker list moves the playing music to the new Echo.
+     * Missing = true
+     */
+    moveMusic?: boolean;
     logo?: NSPanel.PageItemDataItemsOptions | undefined;
     data: ChangeTypeOfKeys<PageMediaBaseConfig, NSPanel.DataItemsOptions | undefined>;
 } & PageMenuBaseConfig;
