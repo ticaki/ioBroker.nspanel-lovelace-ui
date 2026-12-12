@@ -358,6 +358,125 @@ describe('lib/pages/pageAlarm - PIN lockout', () => {
 });
 
 /**
+ * Status 5 (triggeredDisarmable): set from outside like 4, the page looks like armed (button5–8 with D1–D4,
+ * numpad on), only icon and flashing as 4 - disarming with the PIN works like armed, the lockout stays.
+ */
+describe('lib/pages/pageAlarm - status 5 triggered, disarmable', () => {
+    beforeEach(() => {
+        sinon.stub(Page.prototype, 'update').resolves();
+    });
+    afterEach(() => {
+        sinon.restore();
+    });
+
+    function text(value: string): { getTranslatedString: () => Promise<string> } {
+        return { getTranslatedString: async (): Promise<string> => Promise.resolve(value) };
+    }
+
+    function createStatusPage(
+        status: string,
+        approved = false,
+        alarmType: 'alarm' | 'unlock' = 'alarm',
+    ): ReturnType<typeof createLockPage> {
+        const p = createLockPage(alarmType, status);
+        p.page.items.data = {
+            button5: text('Disarm'),
+            button6: text('Night'),
+            approved: { getBoolean: async (): Promise<boolean> => Promise.resolve(approved) },
+        };
+        p.page.setMode = async (): Promise<void> => Promise.resolve();
+        return p;
+    }
+
+    /**
+     * @param msg panel message
+     * @returns the last 12 fields: button1, status1 … status4, icon, color, numpad, flashing
+     */
+    function fields(msg: string): string[] {
+        const parts = msg.split('~');
+        return parts.slice(-12);
+    }
+
+    it('shows the buttons of armed with the icon and flashing of triggered', async () => {
+        const five = createStatusPage('triggeredDisarmable');
+        await five.page.update();
+        const armed = createStatusPage('armed');
+        await armed.page.update();
+        const four = createStatusPage('triggered');
+        await four.page.update();
+
+        const f5 = fields(five.sent.at(-1)!);
+        const fArmed = fields(armed.sent.at(-1)!);
+        const f4 = fields(four.sent.at(-1)!);
+        expect(f5.slice(0, 8)).to.deep.equal(['Disarm', 'D1', 'Night', 'D2', '', '', '', '']);
+        expect(f5.slice(0, 8)).to.deep.equal(fArmed.slice(0, 8));
+        // icon and color like 4, numpad like armed, flashing like 4
+        expect(f5.slice(8, 10)).to.deep.equal(f4.slice(8, 10));
+        expect(f5.slice(8, 10)).to.not.deep.equal(fArmed.slice(8, 10));
+        expect(f5[10]).to.equal('enable');
+        expect(f5[11]).to.equal('enable');
+        expect(fArmed[11]).to.equal('disable');
+        // 4 unchanged: own text, no buttons
+        expect(f4.slice(0, 4)).to.deep.equal(['triggered', '', '', '']);
+    });
+
+    it('PIN + D1 disarms: without approval to 0, with approval to 3 (pending)', async () => {
+        const free = createStatusPage('triggeredDisarmable');
+        await free.page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(free.page.status).to.equal('disarmed');
+
+        const approval = createStatusPage('triggeredDisarmable', true);
+        await approval.page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(approval.page.status).to.equal('pending');
+    });
+
+    it('a wrong PIN locks like armed and the lockout is shown', async () => {
+        const { page, timers, sent } = createStatusPage('triggeredDisarmable');
+
+        await page.onButtonEvent({ action: 'D1', opt: '0000' });
+        expect(page.status).to.equal('triggeredDisarmable');
+        expect(page.pinLock.failCount).to.equal(1);
+        expect(activeTimers(timers).map(t => t.ms)).to.deep.equal([2000]);
+        expect(sent.at(-1)).to.include('locked_for').and.include(' 2 s');
+
+        await page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(page.status, 'correct PIN must not disarm during the lockout').to.equal('triggeredDisarmable');
+        expect(page.pinLock.failCount).to.equal(2);
+    });
+
+    it('status 4 stays locked: correct PIN + D1 changes nothing', async () => {
+        const { page, timers } = createStatusPage('triggered');
+
+        await page.onButtonEvent({ action: 'D1', opt: '1234' });
+        expect(page.status).to.equal('triggered');
+        expect(page.pinLock.failCount).to.equal(0);
+        expect(timers).to.have.length(0);
+    });
+
+    it('an unlock page treats 5 like 4', async () => {
+        const five = createStatusPage('triggeredDisarmable', false, 'unlock');
+        await five.page.update();
+        const four = createStatusPage('triggered', false, 'unlock');
+        await four.page.update();
+        expect(five.sent.at(-1)).to.equal(four.sent.at(-1));
+
+        await five.page.onButtonEvent({ action: 'U1', opt: '1234' });
+        expect(five.page.status).to.equal('triggeredDisarmable');
+    });
+
+    it('takes 5 from the status state, values outside the list still become disarmed', async () => {
+        const { page } = createStatusPage('armed');
+        page.items.data.statusState = { options: { dp: `${NS}.${PATH}.status` } };
+        page.delayUpdate = (): void => undefined;
+
+        await page.onStateChange(`${NS}.${PATH}.status`, { old: {}, new: { val: 5, ack: false } });
+        expect(page.status).to.equal('triggeredDisarmable');
+        await page.onStateChange(`${NS}.${PATH}.status`, { old: {}, new: { val: 6, ack: false } });
+        expect(page.status).to.equal('disarmed');
+    });
+});
+
+/**
  * A page with shared status (isGlobal) on several panels shares one PIN lockout: one counter,
  * one wait time, one timer, no matter which panel the attempt comes from.
  */

@@ -2166,6 +2166,7 @@
     "trash_upload_read_failed": "无法读取文件。",
     "treble": "高音",
     "triggered": "触发",
+    "triggeredDisarmable": "已触发，可解除",
     "tropical": "热带",
     "uniqueName": "页面名称",
     "unique_label": "唯一ID",

@@ -2146,7 +2146,7 @@ const genericStateObjects = {
               name: "StateObjects.alarmstatus",
               type: "number",
               role: "value",
-              states: ["disarmed", "armed", "arming", "pending", "triggered"],
+              states: ["disarmed", "armed", "arming", "pending", "triggered", "triggeredDisarmable"],
               read: true,
               write: true
             },

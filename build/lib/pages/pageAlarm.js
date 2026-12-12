@@ -102,7 +102,8 @@ class PinLock {
     }
   }
 }
-const alarmStates = ["disarmed", "armed", "arming", "pending", "triggered"];
+const triggeredIconColor = String(import_Color.Color.rgb_dec565({ r: 223, g: 76, b: 30 }));
+const alarmStates = ["disarmed", "armed", "arming", "pending", "triggered", "triggeredDisarmable"];
 class PageAlarm extends import_Page.Page {
   status = "armed";
   useStates = true;
@@ -297,7 +298,8 @@ class PageAlarm extends import_Page.Page {
         message.iconColor = String(import_Color.Color.rgb_dec565({ r: 255, g: 0, b: 0 }));
         message.numpad = "disable";
         message.flashing = "enable";
-      } else if (this.status === "armed") {
+      } else if (this.status === "armed" || this.status === "triggeredDisarmable") {
+        const triggered = this.status === "triggeredDisarmable";
         message.button1 = (_b = data.button5 && await data.button5.getTranslatedString()) != null ? _b : "";
         message.status1 = message.button1 ? "D1" : "";
         message.button2 = (_c = data.button6 && await data.button6.getTranslatedString()) != null ? _c : "";
@@ -306,10 +308,10 @@ class PageAlarm extends import_Page.Page {
         message.status3 = message.button3 ? "D3" : "";
         message.button4 = (_e = data.button8 && await data.button8.getTranslatedString()) != null ? _e : "";
         message.status4 = message.button4 ? "D4" : "";
-        message.icon = import_icon_mapping.Icons.GetIcon("shield-home");
-        message.iconColor = "63488";
+        message.icon = import_icon_mapping.Icons.GetIcon(triggered ? "bell-ring" : "shield-home");
+        message.iconColor = triggered ? triggeredIconColor : "63488";
         message.numpad = "enable";
-        message.flashing = "disable";
+        message.flashing = triggered ? "enable" : "disable";
       } else if (this.status === "disarmed") {
         message.button1 = (_f = data.button1 && await data.button1.getTranslatedString()) != null ? _f : "";
         message.status1 = message.button1 ? "A1" : "";
@@ -346,7 +348,7 @@ class PageAlarm extends import_Page.Page {
         message.button4 = "";
         message.status4 = "";
         message.icon = import_icon_mapping.Icons.GetIcon("bell-ring");
-        message.iconColor = String(import_Color.Color.rgb_dec565({ r: 223, g: 76, b: 30 }));
+        message.iconColor = triggeredIconColor;
         message.numpad = "enable";
         message.flashing = "enable";
       }
@@ -364,7 +366,7 @@ class PageAlarm extends import_Page.Page {
         message.iconColor = String(import_Color.Color.rgb_dec565({ r: 255, g: 0, b: 0 }));
         message.numpad = "disable";
         message.flashing = "enable";
-      } else if (this.status == "triggered") {
+      } else if (this.status == "triggered" || this.status == "triggeredDisarmable") {
         message.button1 = this.library.getTranslation("locked");
         message.status1 = "";
         message.button2 = "";
@@ -491,7 +493,7 @@ class PageAlarm extends import_Page.Page {
     const approved = this.items.data && await ((_a = this.items.data.approved) == null ? void 0 : _a.getBoolean());
     if (globals.isAlarmButtonEvent(button)) {
       await this.getStatus();
-      if (this.status === "triggered") {
+      if (this.status === "triggered" || this.status === "triggeredDisarmable" && this.alarmType !== "alarm") {
         return;
       }
       const pinLock = this.pinLock;
@@ -540,7 +542,7 @@ class PageAlarm extends import_Page.Page {
         case "D2":
         case "D3":
         case "D4": {
-          if (this.status === "armed" && approved) {
+          if ((this.status === "armed" || this.status === "triggeredDisarmable") && approved) {
             await this.setStatus("pending");
             await this.setMode(button);
             if (this.unload || this.adapter.unload) {

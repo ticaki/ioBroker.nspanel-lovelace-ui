@@ -221,7 +221,8 @@ export type allCards =
     | 'cardItemSpecial';
 
 export type AlarmButtonEvents = 'A1' | 'A2' | 'A3' | 'A4' | 'D1' | 'D2' | 'D3' | 'D4' | 'U1' | '';
-export type AlarmStates = 'disarmed' | 'armed' | 'arming' | 'pending' | 'triggered';
+/** status of cardAlarm, the number of the status state is the index in this order (5 = triggered, disarm with PIN possible) */
+export type AlarmStates = 'disarmed' | 'armed' | 'arming' | 'pending' | 'triggered' | 'triggeredDisarmable';
 
 export type PageMenuConfig = (
     | cardThermo2DataItemOptions

@@ -101,7 +101,7 @@ Icons and colors of the card are fixed and not adjustable; there is no icon fiel
 
 ## 5. States and what the card shows
 
-The card knows five states. The current one is held by the state `.status`, through which an external system can also dictate the state.
+The card knows six states. The current one is held by the state `.status`, through which an external system can also dictate the state.
 
 | State | What the card shows | Pad |
 |---|---|---|
@@ -110,10 +110,12 @@ The card knows five states. The current one is held by the state `.status`, thro
 | `arming` | a text button with the state name, `shield` in amber, the card flashes | locked |
 | `pending` | the same with `shield-off` — the way back | locked |
 | `triggered` | a text button, bell `bell-ring` in red, the card flashes | visible, but without function |
+| `triggeredDisarmable` | the buttons of the column *Disarm* as with `armed`, but bell `bell-ring` in red, the card flashes | free |
 
 - **The card never sets `triggered` itself.** This state comes from outside only, through `.status` = `4` — meant for the system that reports an alarm.
 - **There is no way out of `triggered` through the panel.** The pad is released, but in this state the adapter discards every button event. The only way back is a new value in `.status`.
-- **On start-up the adapter normalises** `pending` to `armed` and `arming` to `disarmed` — an intermediate state does not survive a restart. `triggered` and the two resting states are kept.
+- **`triggeredDisarmable` (`.status` = `5`) is triggered, but can be disarmed at the panel.** The card never sets this state itself either. It looks like `triggered`, but offers the buttons of the column *Disarm*: PIN plus button works like disarming in the state `armed` — with *Approved* to `pending`, otherwise straight to `disarmed`. The PIN lockout applies unchanged ([section 3](#3-pin)), so trying PINs is slowed down by the wait that doubles with every failed attempt (2^x seconds). Use `5` instead of `4` when a triggered alarm should be disarmable at the panel with the PIN; `4` locks the panel completely.
+- **On start-up the adapter normalises** `pending` to `armed` and `arming` to `disarmed` — an intermediate state does not survive a restart. `triggered`, `triggeredDisarmable` and the two resting states are kept.
 
 > On the panel the states appear as short forms in the language of the adapter — in English "Armed" (`armed`), "Arming" (`arming`), "Disarm" (`disarmed`), "Pend" (`pending`), "Trig" (`triggered`) and "Locked" (`locked`).
 
@@ -161,7 +163,7 @@ The select box below it carries the hint *Optional: NSPanel page to open on unlo
 
 - ⚠️ **The list is not limited to the assigned panel.** If the chosen page is not available on the panel that shows this unlock page, the jump does not happen and the log only says `Dont find navigation target for <name>`. The navigation fields in the right-hand column behave differently — they show the pages of the respective panel only.
 - ⚠️ **Without a target the page is practically ineffective.** The hint text calls the target *optional*; in fact the adapter then only cycles the status states briefly and stays put. No warning is given, neither in the admin nor in the log.
-- An unlock page reacts to `.status` = `4` as well: it then shows "locked", flashes and the pad is dead — permanently, until `.status` is written anew.
+- An unlock page reacts to `.status` = `4` as well (and to `5` the same way): it then shows "locked", flashes and the pad is dead — permanently, until `.status` is written anew.
 
 The unlock page is useful as a **gate page**: you set it as the navigation target in front of a page not everyone should operate, and enter the actual page as its jump target.
 
@@ -171,7 +173,7 @@ For every alarm page the adapter creates states under `panels.<panel>.alarm.<pag
 
 | State | Type | Meaning |
 |---|---|---|
-| `.status` | number, writable | The state, with the plain text list `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4). **Writable from outside** — this is how an external system reports its state to the panel, and how you get out of a stuck state. Values above 4 set `disarmed`. |
+| `.status` | number, writable | The state, with the plain text list `disarmed` (0), `armed` (1), `arming` (2), `pending` (3), `triggered` (4), `triggeredDisarmable` (5). **Writable from outside** — this is how an external system reports its state to the panel, and how you get out of a stuck state. Values above 5 set `disarmed`. |
 | `.mode` | text, read-only | The last button event (`A1`…`A4` when arming, `D1`…`D4` when disarming). **This is the connector for your own alarm system:** a script listens here and switches the system accordingly. Present in the operating mode *Alarm* only. |
 | `.approve` | boolean, writable | The confirmation for [Approved](#6-approved-confirmation-from-outside); set to `false` on start-up. |
 

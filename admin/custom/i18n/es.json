@@ -2166,6 +2166,7 @@
     "trash_upload_read_failed": "No se pudo leer el archivo.",
     "treble": "Triplicar",
     "triggered": "Activada",
+    "triggeredDisarmable": "Activada, desactivable",
     "tropical": "Tropical",
     "uniqueName": "Nombre de la página",
     "unique_label": "Identificación única",
