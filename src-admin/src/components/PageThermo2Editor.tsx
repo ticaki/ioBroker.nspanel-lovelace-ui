@@ -9,6 +9,7 @@
  * when there is more than one, then the buttons the adapter generates from the alias states, then
  * the configured items of the circuit, nine per page in the stored sort order.
  */
+import { DEEP_LINK_OUTLINE } from '../deepLinkHighlight';
 import React from 'react';
 import {
     Alert,
@@ -92,6 +93,8 @@ export interface PageThermo2EditorProps {
     pagesList?: string[];
     /** configured panels - the name of the panel for the file name of an exported item */
     panels?: AdminPanelConfig[];
+    /** item a deep link of the objects tab points to (index in `pageItems`): its circuit and page are shown, marked */
+    highlightIndex?: number;
 }
 
 /** channel roles the adapter accepts for a heat circuit (pageThermo2.ts getPage) */
@@ -371,13 +374,47 @@ export class PageThermo2Editor extends ConfigGeneric<
             console.error('[PageThermo2Editor] Failed to get alive state or subscribe:', error);
             this.setState({ alive: false });
         }
+        this.showHighlightedItem();
         await this.loadObjects();
+        // the automatic items of the circuit are known now - they move the item to another page
+        this.showHighlightedItem();
     }
 
     async componentDidUpdate(prevProps: Readonly<ConfigGenericProps & PageThermo2EditorProps>): Promise<void> {
+        if (
+            prevProps.highlightIndex !== this.props.highlightIndex ||
+            prevProps.entry.uniqueName !== this.props.entry.uniqueName
+        ) {
+            this.showHighlightedItem();
+        }
         if (prevProps.entry !== this.props.entry) {
             await this.loadObjects();
         }
+    }
+
+    /**
+     * Deep link of the objects tab: selects the circuit of the marked item (`filter`) and the page of the slots it is
+     * on - the item dialog stays closed.
+     */
+    private showHighlightedItem(): void {
+        const index = this.props.highlightIndex;
+        const item = index !== undefined ? this.props.entry.pageItems?.[index] : undefined;
+        if (index === undefined || !item) {
+            return;
+        }
+        const tab = typeof item.filter === 'number' ? item.filter : this.state.tab;
+        this.setState({ tab, page: 0 }, () => {
+            const cur = this.current();
+            if (!cur) {
+                return;
+            }
+            const pos = this.visibleContents(cur, this.expanded()).findIndex(
+                c => c.kind === 'item' && c.index === index,
+            );
+            if (pos >= 0) {
+                this.setState({ page: Math.floor(pos / SLOTS) });
+            }
+        });
     }
 
     private onAliveChanged = (_id: string, state: ioBroker.State | null | undefined): void => {
@@ -1722,6 +1759,9 @@ export class PageThermo2Editor extends ConfigGeneric<
                         opacity: dragSource === content.index ? 0.4 : 1,
                         cursor: alive ? (dragSource === content.index ? 'grabbing' : 'grab') : 'default',
                         transition: 'opacity 0.15s, outline 0.1s',
+                        ...(content.index === this.props.highlightIndex && dragOverKey !== itemKey
+                            ? DEEP_LINK_OUTLINE
+                            : {}),
                         '&:hover .t2-actions': { display: 'flex' },
                     }}
                     onClick={alive ? () => this.openItem(content.index) : undefined}

@@ -167,6 +167,10 @@
       "javascript": ">=8.9.2"
     },
     "messagebox": true,
+    "supportedMessages": {
+      "custom": true,
+      "stateUsages": true
+    },
     "tier": 3
   },
   "protectedNative": [

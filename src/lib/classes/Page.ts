@@ -219,7 +219,9 @@ export class Page extends BaseClassPage {
                 this.log.warn(`List item in ${this.name}: no states found in ${where}`);
             }
             for (const hit of hits) {
-                out.push(enumListItemOf(hit, list.list, group, icon, item.filter));
+                const listItem = enumListItemOf(hit, list.list, group, icon, item.filter);
+                // every item of the list points to the admin item it comes from (links of getStateUsages)
+                out.push(item.adminIndex !== undefined ? { ...listItem, adminIndex: item.adminIndex } : listItem);
             }
             group++;
         }

@@ -875,6 +875,39 @@ export class Library extends BaseClass {
         return file;
     }
 
+    /**
+     * A translation function for one language of `admin/i18n` - for answers in the language of a request (e.g.
+     * `getStateUsages`), not the system language. Falls back to English, then to the key.
+     *
+     * @param language language of the request, an unknown one is English
+     * @returns key -> text
+     */
+    async getTranslatorFor(language: string | undefined): Promise<(key: string) => string> {
+        const languages: readonly ioBroker.Languages[] = [
+            'en',
+            'de',
+            'ru',
+            'pt',
+            'nl',
+            'fr',
+            'it',
+            'es',
+            'pl',
+            'uk',
+            'zh-cn',
+        ];
+        const wanted = languages.find(l => l === language) ?? 'en';
+        let file: Record<string, string> = {};
+        let en: Record<string, string> = {};
+        try {
+            en = await this.loadTranslations('en');
+            file = wanted === 'en' ? en : await this.loadTranslations(wanted);
+        } catch {
+            // no translations - the keys are shown
+        }
+        return (key: string): string => file[key] ?? en[key] ?? key;
+    }
+
     async getTranslationObj(key: string): Promise<ioBroker.StringOrTranslated> {
         const language: ioBroker.Languages[] = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
         const result: Partial<Record<ioBroker.Languages, string>> = {};

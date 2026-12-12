@@ -39,7 +39,8 @@ import { PageMenuEditor } from './components/PageMenuEditor';
 import { PagePowerEditor } from './components/PagePowerEditor';
 import { PageQREditor } from './components/PageQREditor';
 import { PageTrashEditor } from './components/PageTrashEditor';
-import { takeRequestedPageConfig } from './pageConfigLink';
+import { takeConfigDeepLink, takeRequestedPageConfig } from './pageConfigLink';
+import { PAGE_CONFIG_TAB } from '../../src/lib/types/stateUsages';
 import { PageChartEditor } from './components/PageChartEditor';
 import { PagePChartEditor } from './components/PagePChartEditor';
 import { PageThermo2Editor } from './components/PageThermo2Editor';
@@ -58,10 +59,17 @@ interface PageConfigManagerState extends ConfigGenericState {
     pagesRetryCount: number;
     /** Enthält navigationNodes pro panelTopic – wird an Kindkomponenten weitergegeben */
     panelPagesMap: Record<string, string[]>;
+    /**
+     * Item of the selected page a deep link of the objects tab ("Used in") points to: marked and scrolled into
+     * view, cleared when another page is selected
+     */
+    highlightIndex?: number;
 }
 
 class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any }, PageConfigManagerState> {
     private pagesRetryTimeout?: NodeJS.Timeout;
+    /** retry of {@link scrollToSelectedPage} */
+    private rowScrollTimeout?: ReturnType<typeof setTimeout>;
     private _subscribedPanelObjectIds = new Set<string>();
 
     constructor(props: ConfigGenericProps & { theme?: any }) {
@@ -71,10 +79,19 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
         // A page requested from the navigation flow is preselected - it may have been deleted
         // meanwhile, then the list opens as usual.
         const requested = takeRequestedPageConfig();
+        // a deep link of the objects tab ("Used in") wins: page and item
+        const link = takeConfigDeepLink(PAGE_CONFIG_TAB);
+        const linked =
+            link?.tab === PAGE_CONFIG_TAB && entries.some(e => e.uniqueName === link.page) ? link : undefined;
         this.state = {
             ...(this.state as ConfigGenericState),
             entries,
-            selected: requested && entries.some(e => e.uniqueName === requested) ? requested : '',
+            selected: linked
+                ? linked.page
+                : requested && entries.some(e => e.uniqueName === requested)
+                  ? requested
+                  : '',
+            highlightIndex: linked?.index,
             selectedCardType: 'all', // Default: alle anzeigen
             pagesList: [],
             alive: false,
@@ -84,6 +101,10 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
     }
 
     componentWillUnmount(): void {
+        window.removeEventListener('hashchange', this.onHashChange);
+        if (this.rowScrollTimeout) {
+            clearTimeout(this.rowScrollTimeout);
+        }
         if (this.pagesRetryTimeout) {
             clearTimeout(this.pagesRetryTimeout);
         }
@@ -104,6 +125,10 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
 
     async componentDidMount(): Promise<void> {
         void super.componentDidMount();
+        window.addEventListener('hashchange', this.onHashChange);
+        if (this.state.highlightIndex !== undefined || this.state.selected) {
+            this.scrollToSelectedPage();
+        }
 
         const instance = this.props.oContext.instance ?? '0';
         const aliveStateId = `system.adapter.${ADAPTER_NAME}.${instance}.alive`;
@@ -502,6 +527,42 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
      *
      * @param selected uniqueName of the page
      */
+    /**
+     * A deep link while the tab is open already (another link of the objects tab).
+     */
+    private onHashChange = (): void => {
+        const link = takeConfigDeepLink(PAGE_CONFIG_TAB);
+        if (link?.tab !== PAGE_CONFIG_TAB || !this.state.entries.some(e => e.uniqueName === link.page)) {
+            return;
+        }
+        this.setState({ selected: link.page, selectedCardType: 'all', highlightIndex: link.index }, () =>
+            this.scrollToSelectedPage(),
+        );
+    };
+
+    /**
+     * Scrolls the page list to the selected page (after a deep link). The list shows its rows only once the
+     * configuration is loaded - tried again for a few seconds until the row is there.
+     *
+     * @param attempt number of the try
+     */
+    private scrollToSelectedPage(attempt = 0): void {
+        const selected = this.state.selected;
+        if (this.rowScrollTimeout) {
+            clearTimeout(this.rowScrollTimeout);
+            this.rowScrollTimeout = undefined;
+        }
+        if (!selected || typeof document === 'undefined') {
+            return;
+        }
+        const row = document.querySelector(`[data-page-row="${CSS.escape(selected)}"]`);
+        if (row) {
+            row.scrollIntoView({ block: 'nearest' });
+        } else if (attempt < 30) {
+            this.rowScrollTimeout = setTimeout(() => this.scrollToSelectedPage(attempt + 1), 300);
+        }
+    }
+
     private handleSelectPage = (selected: string): void => {
         // a page that was just added is not in the state yet - it matches the current filter anyway
         const known = this.state.entries.some(e => e.uniqueName === selected);
@@ -510,7 +571,11 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
             filterEntriesByCardType(this.state.entries, this.state.selectedCardType).some(
                 e => e.uniqueName === selected,
             );
-        this.setState({ selected, ...(visible ? {} : { selectedCardType: 'all' }) } as PageConfigManagerState);
+        if (visible) {
+            this.setState({ selected, highlightIndex: undefined });
+        } else {
+            this.setState({ selected, highlightIndex: undefined, selectedCardType: 'all' });
+        }
     };
 
     private handleCardTypeChange = (cardType: PageCardType): void => {
@@ -602,6 +667,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <PageMenuEditor
                     {...this.props}
                     entry={currentEntry}
+                    highlightIndex={this.state.highlightIndex}
                     onEntryChange={this.handleEntryChange}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}
@@ -684,6 +750,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <PageThermo2Editor
                     {...this.props}
                     entry={currentEntry}
+                    highlightIndex={this.state.highlightIndex}
                     onEntryChange={this.handleEntryChange}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}
@@ -713,6 +780,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <PageMediaEditor
                     {...this.props}
                     entry={currentEntry}
+                    highlightIndex={this.state.highlightIndex}
                     onEntryChange={this.handleEntryChange}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

@@ -841,6 +841,7 @@ export class PageConfigLayout extends React.Component<PageConfigLayoutProps, Pag
                             filteredUniqueNames.map(name => (
                                 <Box
                                     key={name}
+                                    data-page-row={name}
                                     onClick={() => {
                                         onSelectedChange(name);
                                     }}

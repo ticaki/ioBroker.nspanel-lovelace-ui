@@ -64,6 +64,12 @@ class NoPanelsConfiguredError extends Error {
     this.name = "NoPanelsConfiguredError";
   }
 }
+function withAdminIndex(result, item) {
+  if (item.adminIndex !== void 0) {
+    result.adminIndex = item.adminIndex;
+  }
+  return result;
+}
 class ConfigManager extends import_library.BaseClass {
   //private test: ConfigManager.DeviceState;
   //colorOn: RGB = Color.On;
@@ -3851,7 +3857,7 @@ class ConfigManager extends import_library.BaseClass {
         return [];
       }
       const tasks = items.map(
-        (item) => this.getEntityData(item, mode, config).catch((err) => {
+        (item) => this.getEntityData(item, mode, config).then((result) => withAdminIndex(result, item)).catch((err) => {
           const msg = `${errorLabel} - ${String(err)}`;
           messages.push(msg);
           this.log.error(msg);
@@ -3884,7 +3890,7 @@ class ConfigManager extends import_library.BaseClass {
         if (!item) {
           return Promise.resolve(null);
         }
-        return this.getEntityData(item, mode, config).then(async (result) => {
+        return this.getEntityData(item, mode, config).then((result) => withAdminIndex(result, item)).then(async (result) => {
           if (mode === "indicator" && item.ScreensaverEntityPinned === true) {
             result.pinnedSlot = index;
           }

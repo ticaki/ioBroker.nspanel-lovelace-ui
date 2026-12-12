@@ -1024,7 +1024,12 @@ export namespace NSPanel {
             | PageItemFanDataItemsOptions
             | PageItemTimerDataItemsOptions
             | PageItemSeparator
-        ) & { filter?: pages.filterType; dismissibleIDGlobal?: string };
+        ) & {
+            filter?: pages.filterType;
+            dismissibleIDGlobal?: string;
+            /** index of the item in the admin page (`pageItems`), for the links of getStateUsages */
+            adminIndex?: number;
+        };
     type filterType = true | false | number | string;
     type PageItemDataItemsOptions =
         | ({
@@ -1043,6 +1048,8 @@ export namespace NSPanel {
               iconText?: { true?: DataItemsOptions; false?: DataItemsOptions };
               filter?: filterType;
               dismissibleIDGlobal?: string;
+              /** index of the item in the admin page (`pageItems`), for the links of getStateUsages */
+              adminIndex?: number;
           } & Partial<
               Omit<PageItemUnion, 'template' | 'data' | 'type'> &
                   pages.ChangeDeepPartial<

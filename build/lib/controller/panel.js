@@ -70,6 +70,8 @@ var import_page_targets = require("../configuration/page-targets");
 var import_page_states = require("../configuration/page-states");
 var import_default_pages = require("../const/default-pages");
 var import_no_script = require("../configuration/no-script");
+var import_state_usages = require("../tools/state-usages");
+var import_admin_screensaver = require("../configuration/admin-screensaver");
 var import_berry_driver = require("../const/berry-driver");
 var import_popupNotify3 = require("../pages/popupNotify3");
 var import_screensaver_info_icon = require("../pages/screensaver-info-icon");
@@ -3537,6 +3539,79 @@ ${this.info.tasmota.onlineVersion}`;
       out.generated = true;
     }
     return out;
+  }
+  /**
+   * Snapshot of the runtime configuration for `getStateUsages` (column "Used in" of the admin objects tab): the
+   * pages with their configuration and items, the screensaver and the hardware buttons. Pure memory, no I/O.
+   *
+   * @returns the panel, undefined for a web clone (it is the same panel as its hardware panel)
+   */
+  getStateUsageSource() {
+    var _a, _b, _c;
+    if (this.isClone) {
+      return void 0;
+    }
+    const scriptId = this.options.scriptName && this.options.scriptName !== "missing" ? this.options.scriptName : "";
+    const generated = new Set((_a = this.options.generatedPageIds) != null ? _a : []);
+    const originOf = (page) => {
+      const origin = this.pageDumpOrigin(page.name);
+      if (page === this.screenSaver) {
+        const entry = origin === "admin" ? (0, import_admin_screensaver.findScreensaverEntry)(this.adapter.config.screensaverConfig, this.topic).entry : void 0;
+        if (entry) {
+          return { kind: "adminScreensaver", name: entry.name };
+        }
+      } else if (generated.has(page.name)) {
+        return { kind: "generated" };
+      } else if (origin === "admin") {
+        const adminPage = this.getAdminPageName(page.name);
+        if (adminPage) {
+          return { kind: "admin", adminPage };
+        }
+      }
+      if (origin === "global") {
+        return { kind: "global" };
+      }
+      return origin === "script" && scriptId ? { kind: "script", scriptId } : { kind: "none" };
+    };
+    const sourceOf = (page, kind) => {
+      var _a2;
+      return {
+        name: page.name,
+        kind,
+        card: page.card,
+        config: page.config,
+        resolved: "items" in page ? (0, import_state_usages.stateUsagePlain)(page.items) : void 0,
+        items: (_a2 = page.pageItemConfig) != null ? _a2 : [],
+        locked: kind === "page" && this.hideCards && page.hidden,
+        origin: originOf(page)
+      };
+    };
+    const pages = [];
+    if (this.screenSaver && this.pageDumpOrigin(this.screenSaver.name) !== "system") {
+      pages.push(sourceOf(this.screenSaver, "screensaver"));
+    }
+    for (const page of this.pages) {
+      if (page && !page.unload && page !== this.screenSaver && !page.name.startsWith("///") && this.pageDumpOrigin(page.name) !== "system") {
+        pages.push(sourceOf(page, "page"));
+      }
+    }
+    const buttons = [];
+    for (const side of ["left", "right"]) {
+      const action = (_b = this.buttons) == null ? void 0 : _b[side];
+      if (!action || !("state" in action)) {
+        continue;
+      }
+      const id = typeof action.state === "string" ? action.state : action.state.options.type === "state" || action.state.options.type === "triggered" ? (_c = action.state.options.dp) != null ? _c : "" : "";
+      if (id) {
+        buttons.push({ side, id, access: action.mode === "switch" ? ["read", "write"] : ["write"] });
+      }
+    }
+    return {
+      label: this.friendlyName || this.name,
+      name: this.name,
+      pages,
+      buttons
+    };
   }
   async getNavigationArrayForFlow() {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;

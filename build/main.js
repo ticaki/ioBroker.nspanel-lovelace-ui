@@ -50,6 +50,8 @@ var import_panel_buttons = require("./lib/configuration/panel-buttons");
 var import_no_script = require("./lib/configuration/no-script");
 var import_page_dump = require("./lib/configuration/page-dump");
 var import_nspanelts_import_runner = require("./lib/configuration/nspanelts-import-runner");
+var import_stateUsages = require("./lib/types/stateUsages");
+var import_state_usages = require("./lib/tools/state-usages");
 var import_pageDump = require("./lib/types/pageDump");
 var import_script_to_admin_runner = require("./lib/configuration/script-to-admin-runner");
 var import_admin_page_item = require("./lib/configuration/admin-page-item");
@@ -1282,6 +1284,10 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case import_pageDump.SENDTO_PAGE_DUMP_COMMAND: {
           this.answerMessage(obj, await this.pageDump(obj.message));
+          break;
+        }
+        case import_stateUsages.SENDTO_GET_STATE_USAGES_COMMAND: {
+          this.answerMessage(obj, await this.getStateUsages(obj.message));
           break;
         }
         case "getWeatherEntity": {
@@ -2611,6 +2617,81 @@ class NspanelLovelaceUi extends utils.Adapter {
         now: /* @__PURE__ */ new Date()
       })
     };
+  }
+  /**
+   * Admin >= 8.3.28 (column "Used in" of the objects tab): where the panels use states - computed on every request
+   * from the runtime configuration, see `tools/state-usages.ts`.
+   *
+   * @param message the request (`ids`, `lang`)
+   * @returns the answer
+   */
+  async getStateUsages(message) {
+    var _a, _b;
+    const panels = (_b = (_a = this.controller) == null ? void 0 : _a.panels) != null ? _b : [];
+    const ready = panels.filter((p) => p && p.initDone);
+    if (!this.controller || panels.length > 0 && ready.length === 0) {
+      return { usages: [], error: import_stateUsages.STATE_USAGES_STARTING_ERROR };
+    }
+    const started = Date.now();
+    const request = (0, import_stateUsages.toStateUsagesRequest)(message);
+    const translate = await this.library.getTranslatorFor(request.lang);
+    const sources = [];
+    for (const panel of ready) {
+      const source = panel.getStateUsageSource();
+      if (source) {
+        sources.push(source);
+      }
+    }
+    const usages = (0, import_state_usages.collectStateUsages)(sources, {
+      namespace: this.namespace,
+      ids: request.ids,
+      translate,
+      scripts: await this.getPanelScriptSources(sources)
+    });
+    this.log.debug(
+      `getStateUsages: ${usages.length} usages of ${sources.length} panels in ${Date.now() - started} ms`
+    );
+    return { usages };
+  }
+  /**
+   * Source text of the panel scripts for the links of `getStateUsages`: the scripts the panels name and every script
+   * of the instance folder (`script.js.<instance>`), where the global script lives.
+   *
+   * @param panels the panels of the answer
+   * @returns script id -> source, empty when the scripts cannot be read
+   */
+  async getPanelScriptSources(panels) {
+    const out = /* @__PURE__ */ new Map();
+    const wanted = /* @__PURE__ */ new Set();
+    for (const panel of panels) {
+      for (const page of panel.pages) {
+        if (page.origin.kind === "script") {
+          wanted.add(page.origin.scriptId);
+        }
+      }
+    }
+    const add = (obj) => {
+      var _a;
+      const source = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.source;
+      if ((obj == null ? void 0 : obj.type) === "script" && typeof source === "string") {
+        out.set(obj._id, source);
+      }
+    };
+    try {
+      const folder = `script.js.${this.library.cleandp(this.namespace, false, true)}`;
+      const objs = await this.getForeignObjectsAsync(`${folder}.*`, "script");
+      for (const obj of Object.values(objs)) {
+        add(obj);
+      }
+      for (const id of wanted) {
+        if (!out.has(id)) {
+          add(await this.getForeignObjectAsync(id));
+        }
+      }
+    } catch (e) {
+      this.log.debug(`getStateUsages: cannot read the scripts: ${String(e)}`);
+    }
+    return out;
   }
   answerMessage(obj, payload) {
     if (obj.callback) {

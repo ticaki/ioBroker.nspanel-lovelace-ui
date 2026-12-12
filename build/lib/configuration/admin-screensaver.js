@@ -134,9 +134,13 @@ function screensaverNotifyToScript(cfg) {
 }
 function buildScreensaverScriptConfig(entry, panelTopic, states = {}, notifyList = []) {
   var _a, _b, _c;
-  const convert = (item, area) => {
+  const convert = (item, area, index = 0) => {
     var _a2;
-    return item ? (0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : (_a2 = states[item.state]) != null ? _a2 : {}) : void 0;
+    return item ? {
+      ...(0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : (_a2 = states[item.state]) != null ? _a2 : {}),
+      // the place in the admin entry, for the links of getStateUsages
+      adminIndex: index
+    } : void 0;
   };
   const present = (list) => list.filter((e) => !!e);
   const favorit = convert(entry.favorit, "favorit");
@@ -151,12 +155,12 @@ function buildScreensaverScriptConfig(entry, panelTopic, states = {}, notifyList
     // the panel shows one alternate item at a time and rotates through them - gaps carry no position
     // (entries saved before `alternate` became a list hold a single item)
     alternateScreensaverEntity: present(
-      (0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate).map((i) => convert(i, "alternate"))
+      (0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate).map((i, n) => convert(i, "alternate", n))
     ),
     // left and indicator keep their gaps - the panel places them by index
-    leftScreensaverEntity: ((_a = entry.left) != null ? _a : []).map((i) => convert(i, "left")),
-    bottomScreensaverEntity: present(((_b = entry.bottom) != null ? _b : []).map((i) => convert(i, "bottom"))),
-    indicatorScreensaverEntity: ((_c = entry.indicator) != null ? _c : []).map((i) => convert(i, "indicator")),
+    leftScreensaverEntity: ((_a = entry.left) != null ? _a : []).map((i, n) => convert(i, "left", n)),
+    bottomScreensaverEntity: present(((_b = entry.bottom) != null ? _b : []).map((i, n) => convert(i, "bottom", n))),
+    indicatorScreensaverEntity: ((_c = entry.indicator) != null ? _c : []).map((i, n) => convert(i, "indicator", n)),
     mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
     mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),
     notifyScreensaverEntity: (0, import_adminShareConfig.screensaverNotifyOfEntry)(entry, notifyList).map((n) => screensaverNotifyToScript(n)).filter((n) => !!n),

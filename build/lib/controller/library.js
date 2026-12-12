@@ -746,6 +746,41 @@ class Library extends BaseClass {
     this.translationFiles[language] = file;
     return file;
   }
+  /**
+   * A translation function for one language of `admin/i18n` - for answers in the language of a request (e.g.
+   * `getStateUsages`), not the system language. Falls back to English, then to the key.
+   *
+   * @param language language of the request, an unknown one is English
+   * @returns key -> text
+   */
+  async getTranslatorFor(language) {
+    var _a;
+    const languages = [
+      "en",
+      "de",
+      "ru",
+      "pt",
+      "nl",
+      "fr",
+      "it",
+      "es",
+      "pl",
+      "uk",
+      "zh-cn"
+    ];
+    const wanted = (_a = languages.find((l) => l === language)) != null ? _a : "en";
+    let file = {};
+    let en = {};
+    try {
+      en = await this.loadTranslations("en");
+      file = wanted === "en" ? en : await this.loadTranslations(wanted);
+    } catch {
+    }
+    return (key) => {
+      var _a2, _b;
+      return (_b = (_a2 = file[key]) != null ? _a2 : en[key]) != null ? _b : key;
+    };
+  }
   async getTranslationObj(key) {
     const language = ["en", "de", "ru", "pt", "nl", "fr", "it", "es", "pl", "uk", "zh-cn"];
     const result = {};

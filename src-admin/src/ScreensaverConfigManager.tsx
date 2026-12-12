@@ -26,6 +26,9 @@ import {
     emptyScreensaverEntry,
 } from '../../src/lib/types/adminShareConfig';
 
+import { takeConfigDeepLink } from './pageConfigLink';
+import { SCREENSAVER_TAB, type DeepLinkScreensaverArea } from '../../src/lib/types/stateUsages';
+
 interface ScreensaverConfigManagerState extends ConfigGenericState {
     entries: ScreensaverEntry[];
     /** notifications shared by all screensavers (native.screensaverNotify) */
@@ -39,6 +42,8 @@ interface ScreensaverConfigManagerState extends ConfigGenericState {
     weatherEntities?: { value: string; label: string }[];
     /** page item templates of the adapter (item dialog, source "template"), undefined until the adapter answered */
     templates?: PageItemTemplateInfo[];
+    /** item a deep link of the objects tab ("Used in") points to, cleared when another entry is selected */
+    highlight?: { area: DeepLinkScreensaverArea; index: number };
 }
 
 const PAGES_RETRY_MS = 3000;
@@ -65,11 +70,18 @@ class ScreensaverConfigManager extends ConfigGeneric<
         );
         this.notifyMigrated = migrated.changed;
         const entries = migrated.entries;
+        // a deep link of the objects tab ("Used in"): entry and item
+        const link = takeConfigDeepLink(SCREENSAVER_TAB);
+        const linked = link?.tab === SCREENSAVER_TAB && entries.some(e => e.name === link.name) ? link : undefined;
         this.state = {
             ...(this.state as ConfigGenericState),
             entries,
             notifyList: migrated.list,
-            selected: entries[0]?.name ?? '',
+            selected: linked ? linked.name : (entries[0]?.name ?? ''),
+            highlight:
+                linked?.area !== undefined && linked.index !== undefined
+                    ? { area: linked.area, index: linked.index }
+                    : undefined,
             newName: '',
             confirmDeleteName: null,
             alive: false,
@@ -82,8 +94,57 @@ class ScreensaverConfigManager extends ConfigGeneric<
         return `system.adapter.${ADAPTER_NAME}.${instance}.alive`;
     }
 
+    /** retry of {@link scrollToSelected} */
+    private rowScrollTimeout?: ReturnType<typeof setTimeout>;
+
+    /**
+     * Scrolls the list to the selected screensaver (after a deep link) - tried again until the row is rendered.
+     *
+     * @param attempt number of the try
+     */
+    private scrollToSelected(attempt = 0): void {
+        if (this.rowScrollTimeout) {
+            clearTimeout(this.rowScrollTimeout);
+            this.rowScrollTimeout = undefined;
+        }
+        const selected = this.state.selected;
+        if (!selected || typeof document === 'undefined') {
+            return;
+        }
+        const row = document.querySelector(`[data-screensaver-row="${CSS.escape(selected)}"]`);
+        if (row) {
+            row.scrollIntoView({ block: 'nearest' });
+        } else if (attempt < 30) {
+            this.rowScrollTimeout = setTimeout(() => this.scrollToSelected(attempt + 1), 300);
+        }
+    }
+
+    /**
+     * A deep link while the tab is open already (another link of the objects tab).
+     */
+    private onHashChange = (): void => {
+        const link = takeConfigDeepLink(SCREENSAVER_TAB);
+        if (link?.tab !== SCREENSAVER_TAB || !this.state.entries.some(e => e.name === link.name)) {
+            return;
+        }
+        this.setState(
+            {
+                selected: link.name,
+                highlight:
+                    link.area !== undefined && link.index !== undefined
+                        ? { area: link.area, index: link.index }
+                        : undefined,
+            },
+            () => this.scrollToSelected(),
+        );
+    };
+
     async componentDidMount(): Promise<void> {
         void super.componentDidMount();
+        window.addEventListener('hashchange', this.onHashChange);
+        if (this.state.highlight) {
+            this.scrollToSelected();
+        }
         try {
             const state = await this.props.oContext.socket.getState(this.aliveStateId());
             const alive = !!state?.val;
@@ -101,6 +162,10 @@ class ScreensaverConfigManager extends ConfigGeneric<
     }
 
     componentWillUnmount(): void {
+        window.removeEventListener('hashchange', this.onHashChange);
+        if (this.rowScrollTimeout) {
+            clearTimeout(this.rowScrollTimeout);
+        }
         if (this.pagesRetryTimeout) {
             clearTimeout(this.pagesRetryTimeout);
         }
@@ -368,7 +433,8 @@ class ScreensaverConfigManager extends ConfigGeneric<
                         entries.map(e => (
                             <Box
                                 key={e.name}
-                                onClick={() => this.setState({ selected: e.name } as ScreensaverConfigManagerState)}
+                                data-screensaver-row={e.name}
+                                onClick={() => this.setState({ selected: e.name, highlight: undefined })}
                                 sx={{
                                     p: 1,
                                     borderRadius: 1,
@@ -493,6 +559,7 @@ class ScreensaverConfigManager extends ConfigGeneric<
                 pageEntries={Array.isArray(data.pageConfig) ? data.pageConfig : []}
                 weatherEntities={this.state.weatherEntities}
                 templates={this.state.templates}
+                highlight={this.state.highlight}
                 globalWeatherEntity={typeof data.weatherEntity === 'string' ? data.weatherEntity : ''}
             />
         );

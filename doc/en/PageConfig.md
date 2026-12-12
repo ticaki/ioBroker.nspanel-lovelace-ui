@@ -270,6 +270,19 @@ The **unlock page** is not a page type of its own: it is made from an alarm page
 
 Which states the cards expect is listed in the [alias table](ALIAS); the way from an existing configuration script into the admin is described by [Migration](Migration).
 
+## Usage in the objects tab
+
+From **admin 8.3.28 with js-controller 8** the objects tab shows where a state is used (edit object → tab **Used in**, in the object tree the column *Used in*). The adapter reports every state a page, a screensaver or a panel button works with:
+
+- **Pages:** `Headline (page name)` › `Item position: name` › field, e.g. `All roles (eu_alle_rollen) › Item 10: Garage door › Value` (without a name just `Item 2`). Values of the page itself (player, thermostat, headline from a state …) have no position, the circuits of a Thermo2 page appear as `Circuit 1` in their place.
+- **Screensaver:** name of the screensaver › place › field, e.g. `tilesTest6 › Bottom 2 › Value, Value 2`.
+- **Panel buttons:** panel › Left/Right button.
+- If an item uses the same state in several fields it is listed **once**, the last element lists the fields (`Value, Set, Color on`; from five fields shortened with the number).
+- A page shown by several panels counts **once** — the configuration belongs to the page, not to the panel.
+- Icons: *reads*, *writes* (only real write fields such as set, up/down, set value, long press), *triggers on change*. Greyed out are items of locked pages (hidden + *hideCards*) and items whose "Visible while" is fixed to *off*. *Seen at runtime* marks states the adapter builds itself (e.g. Alexa timer, squeezebox group volume).
+- **A click on the entry** opens the page configuration of an admin page exactly on that page and marks the item in orange (Thermo2: the matching circuit, Media: the matching page of the bar); for screensavers the screensaver and the place accordingly. Pages of a script (the global script as well) open the script in the script editor on the line of the item or the page.
+- Constants (texts, PIN, Wi-Fi password) never appear. New devices from templates/enums show up after a restart of the adapter — just like on the panel.
+
 ## Pitfalls
 
 - **Almost nothing works without a running instance.** Creating, deleting and the whole right-hand column are locked, because the admin asks the adapter for the existing page names. The interface gives no hint about it — the fields are simply grey.
