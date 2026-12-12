@@ -421,7 +421,7 @@ export class AdminConfiguration extends BaseClass {
             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
             if (!result.error && result.pageItem) {
                 gridItem.pageItems = gridItem.pageItems ?? [];
-                gridItem.pageItems.push(result.pageItem);
+                gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                     generated.push(result.pageConfig);
                 }
@@ -526,7 +526,7 @@ export class AdminConfiguration extends BaseClass {
             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
             if (!result.error && result.pageItem) {
                 gridItem.pageItems = gridItem.pageItems ?? [];
-                gridItem.pageItems.push(result.pageItem);
+                gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                     generated.push(result.pageConfig);
                 }
@@ -787,7 +787,7 @@ export class AdminConfiguration extends BaseClass {
                             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
                             if (!result.error && result.pageItem) {
                                 newPage.pageItems = newPage.pageItems ?? [];
-                                newPage.pageItems.unshift(result.pageItem);
+                                newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                                 if (result.pageConfig) {
                                     generatedPages.unshift(result.pageConfig);
                                 }
@@ -843,7 +843,7 @@ export class AdminConfiguration extends BaseClass {
                             this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
                             if (!result.error && result.pageItem) {
                                 newPage.pageItems = newPage.pageItems ?? [];
-                                newPage.pageItems.unshift(result.pageItem);
+                                newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                                 if (result.pageConfig) {
                                     generatedPages.unshift(result.pageConfig);
                                 }

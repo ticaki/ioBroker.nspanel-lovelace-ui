@@ -8,6 +8,7 @@
  * icons open small dialogs, the bar below the picture holds the notifications and options buttons. The panels showing this screensaver are chosen here - the
  * model of the first panel decides how many places an area has (ScreenSaverConst of the adapter).
  */
+import { DEEP_LINK_OUTLINE_INSIDE, scrollDeepLinkTarget } from '../deepLinkHighlight';
 import React from 'react';
 import {
     Alert,
@@ -148,6 +149,8 @@ export interface ScreensaverEditorProps {
     globalWeatherEntity?: string;
     /** page item templates the adapter knows (item dialog), undefined while unknown (adapter offline) */
     templates?: PageItemTemplateInfo[];
+    /** item a deep link of the objects tab points to: its window is shown, the item marked and scrolled into view */
+    highlight?: { area: ScreensaverArea; index: number };
 }
 
 type DialogKind = 'mricon1' | 'mricon2' | 'time' | 'date' | 'options';
@@ -780,6 +783,51 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     componentDidMount(): void {
         this.loadObjectNames();
         void this.loadColorTheme();
+        this.showHighlightedItem();
+    }
+
+    /**
+     * Deep link of the objects tab: shows the window of the area with the marked item and scrolls to it - the item
+     * dialog stays closed.
+     */
+    private showHighlightedItem(): void {
+        const target = this.props.highlight;
+        if (!target) {
+            return;
+        }
+        const scroll = (): void => {
+            const el = document.querySelector(`[data-ss="${CSS.escape(this.slotKey(target))}"]`);
+            scrollDeepLinkTarget(el instanceof HTMLElement ? el : null);
+        };
+        const area = target.area;
+        if (!isListArea(area)) {
+            scroll();
+            return;
+        }
+        const limit = this.limit(area);
+        const len = this.shownLength(area) + limit;
+        let pos = -1;
+        for (let v = 0; v < len && pos < 0; v++) {
+            const slot = this.shownSlot(area, v);
+            if (slot.kind === 'slot' && slot.ref.index === target.index) {
+                pos = v;
+            }
+        }
+        if (pos < 0 || limit <= 0) {
+            scroll();
+            return;
+        }
+        const win = Math.floor(pos / limit);
+        this.setState(prev => ({ windows: { ...prev.windows, [area]: win } }), scroll);
+    }
+
+    /**
+     * @param ref a place
+     * @returns true for the place of {@link ScreensaverEditorProps.highlight}
+     */
+    private isHighlighted(ref: SlotRef): boolean {
+        const target = this.props.highlight;
+        return !!target && target.area === ref.area && target.index === ref.index;
     }
 
     private async loadColorTheme(): Promise<void> {
@@ -803,6 +851,9 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             Object.keys(this.state.windows).length
         ) {
             this.setState({ windows: {} });
+        }
+        if (prevProps.highlight !== this.props.highlight || prev.name !== cur.name) {
+            this.showHighlightedItem();
         }
     }
 
@@ -2042,6 +2093,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                         opacity: dragging ? 0.4 : 1,
                         cursor: alive ? (dragging ? 'grabbing' : 'grab') : 'default',
                         transition: 'opacity 0.15s, outline 0.1s',
+                        ...(this.isHighlighted(ref) && !over ? DEEP_LINK_OUTLINE_INSIDE : {}),
                         '&:hover .ss-actions': { display: 'flex' },
                     }}
                     onClick={alive ? () => this.openItem(ref) : undefined}

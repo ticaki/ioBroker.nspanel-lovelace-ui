@@ -925,6 +925,8 @@ declare namespace ScriptConfig {
     };
     export type ScreenSaverElement = {
         type: ScreenSaverType;
+        /** admin only: index of the item in its area of the screensaver entry, for the links of getStateUsages */
+        adminIndex?: number;
         /**
          * indicator only, set by the admin (`pinned` of the item): the item keeps its place in the list
          * `indicatorScreensaverEntity` (empty places included). Hidden it leaves the slot empty, the other

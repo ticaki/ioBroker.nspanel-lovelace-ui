@@ -1327,6 +1327,10 @@ function normalizePage(page: PageBase | undefined): unknown {
                 const c = value as { red: number; green: number; blue: number };
                 return { r: c.red, g: c.green, b: c.blue };
             }
+            // the place of an admin item (links of getStateUsages) - the script has no admin list
+            if (key === 'adminIndex') {
+                return undefined;
+            }
             return value;
         }),
     ) as { uniqueID?: string; config?: Record<string, unknown> };

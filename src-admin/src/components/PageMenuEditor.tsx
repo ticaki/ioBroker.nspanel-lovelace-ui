@@ -1,3 +1,4 @@
+import { DEEP_LINK_OUTLINE, scrollDeepLinkTarget } from '../deepLinkHighlight';
 import React from 'react';
 import type { DeviceDetailsLearned } from '../../../src/lib/types/deviceDetails';
 import {
@@ -106,6 +107,8 @@ export interface PageMenuEditorProps {
     deviceDetailsLearned?: DeviceDetailsLearned;
     /** device with details: a saved item changed the learned ticks */
     onDeviceDetailsLearnedChange?: (learned: DeviceDetailsLearned) => void;
+    /** item a deep link of the objects tab points to (index in `pageItems`): marked and scrolled into view */
+    highlightIndex?: number;
 }
 
 interface PageMenuEditorState extends ConfigGenericState {
@@ -126,6 +129,8 @@ interface PageMenuEditorState extends ConfigGenericState {
 
 export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuEditorProps, PageMenuEditorState> {
     private dialogRef = React.createRef<ChannelConfigDialog>();
+    /** the slot of {@link PageMenuEditorProps.highlightIndex} */
+    private highlightRef = React.createRef<HTMLDivElement>();
     private static iconMap: Map<string, string> | null = null;
     /** Instanzvariable: synchroner Zugriff beim Drop ohne async-setState-Verzögerung */
     private dragSourceIndex: number | null = null;
@@ -464,9 +469,17 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
         if (prevProps.entry.pageItems !== this.props.entry.pageItems) {
             void this.loadChannelNames();
         }
+        if (
+            this.props.highlightIndex !== undefined &&
+            (prevProps.highlightIndex !== this.props.highlightIndex ||
+                prevProps.entry.uniqueName !== this.props.entry.uniqueName)
+        ) {
+            scrollDeepLinkTarget(this.highlightRef.current);
+        }
     }
 
     async componentDidMount(): Promise<void> {
+        scrollDeepLinkTarget(this.highlightRef.current);
         const instance = this.props.oContext.instance ?? '0';
         const aliveStateId = `system.adapter.${ADAPTER_NAME}.${instance}.alive`;
         try {
@@ -795,6 +808,7 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                             outline: isDragOver ? '2px solid' : 'none',
                             outlineColor: 'primary.main',
                             transition: 'opacity 0.15s, outline 0.1s',
+                            ...(index === this.props.highlightIndex && !isDragOver ? DEEP_LINK_OUTLINE : {}),
                             '&:hover': alive ? { backgroundColor: 'action.hover' } : {},
                         }}
                     >
@@ -884,6 +898,7 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                         outline: isDragOver ? '2px solid' : 'none',
                         outlineColor: 'primary.main',
                         transition: 'opacity 0.15s, outline 0.1s',
+                        ...(index === this.props.highlightIndex && !isDragOver ? DEEP_LINK_OUTLINE : {}),
                         '&:hover': alive ? { backgroundColor: 'action.hover' } : {},
                     }}
                 >
@@ -1022,7 +1037,12 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
 
                         const globalIdx = startIdx + localIdx;
                         return (
-                            <Box key={globalIdx}>{this.renderSlot(globalIdx, totalRealSlots, wide, isGridCard)}</Box>
+                            <Box
+                                key={globalIdx}
+                                ref={globalIdx === this.props.highlightIndex ? this.highlightRef : undefined}
+                            >
+                                {this.renderSlot(globalIdx, totalRealSlots, wide, isGridCard)}
+                            </Box>
                         );
                     })}
                 </Box>

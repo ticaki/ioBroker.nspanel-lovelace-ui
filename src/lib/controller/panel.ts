@@ -57,6 +57,14 @@ import { mainPageName } from '../const/default-pages';
 import { isNoScriptPanel } from '../configuration/no-script';
 import type { PanelPageDumpRuntime } from '../configuration/page-dump';
 import type { PageDumpKind } from '../types/pageDump';
+import {
+    stateUsagePlain,
+    type UsageButtonSource,
+    type UsagePageOrigin,
+    type UsagePageSource,
+    type UsagePanelSource,
+} from '../tools/state-usages';
+import { findScreensaverEntry } from '../configuration/admin-screensaver';
 import { buildRule3, hasBerryWatchdog, isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
 import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
@@ -3980,6 +3988,92 @@ export class Panel extends BaseClass {
             out.generated = true;
         }
         return out;
+    }
+
+    /**
+     * Snapshot of the runtime configuration for `getStateUsages` (column "Used in" of the admin objects tab): the
+     * pages with their configuration and items, the screensaver and the hardware buttons. Pure memory, no I/O.
+     *
+     * @returns the panel, undefined for a web clone (it is the same panel as its hardware panel)
+     */
+    getStateUsageSource(): UsagePanelSource | undefined {
+        if (this.isClone) {
+            return undefined;
+        }
+        const scriptId =
+            this.options.scriptName && this.options.scriptName !== 'missing' ? this.options.scriptName : '';
+        const generated = new Set(this.options.generatedPageIds ?? []);
+        const originOf = (page: Page): UsagePageOrigin => {
+            const origin = this.pageDumpOrigin(page.name);
+            if (page === this.screenSaver) {
+                const entry =
+                    origin === 'admin'
+                        ? findScreensaverEntry(this.adapter.config.screensaverConfig, this.topic).entry
+                        : undefined;
+                if (entry) {
+                    return { kind: 'adminScreensaver', name: entry.name };
+                }
+            } else if (generated.has(page.name)) {
+                return { kind: 'generated' };
+            } else if (origin === 'admin') {
+                const adminPage = this.getAdminPageName(page.name);
+                if (adminPage) {
+                    return { kind: 'admin', adminPage };
+                }
+            }
+            if (origin === 'global') {
+                return { kind: 'global' };
+            }
+            return origin === 'script' && scriptId ? { kind: 'script', scriptId } : { kind: 'none' };
+        };
+        const sourceOf = (page: Page, kind: 'page' | 'screensaver'): UsagePageSource => ({
+            name: page.name,
+            kind,
+            card: page.card,
+            config: page.config,
+            resolved: 'items' in page ? stateUsagePlain(page.items) : undefined,
+            items: page.pageItemConfig ?? [],
+            locked: kind === 'page' && this.hideCards && page.hidden,
+            origin: originOf(page),
+        });
+        const pages: UsagePageSource[] = [];
+        if (this.screenSaver && this.pageDumpOrigin(this.screenSaver.name) !== 'system') {
+            pages.push(sourceOf(this.screenSaver, 'screensaver'));
+        }
+        for (const page of this.pages) {
+            // pages of the adapter itself (service pages, placeholders of a panel without script) are no configuration
+            if (
+                page &&
+                !page.unload &&
+                page !== this.screenSaver &&
+                !page.name.startsWith('///') &&
+                this.pageDumpOrigin(page.name) !== 'system'
+            ) {
+                pages.push(sourceOf(page, 'page'));
+            }
+        }
+        const buttons: UsageButtonSource[] = [];
+        for (const side of ['left', 'right'] as const) {
+            const action = this.buttons?.[side];
+            if (!action || !('state' in action)) {
+                continue;
+            }
+            const id =
+                typeof action.state === 'string'
+                    ? action.state
+                    : action.state.options.type === 'state' || action.state.options.type === 'triggered'
+                      ? (action.state.options.dp ?? '')
+                      : '';
+            if (id) {
+                buttons.push({ side, id, access: action.mode === 'switch' ? ['read', 'write'] : ['write'] });
+            }
+        }
+        return {
+            label: this.friendlyName || this.name,
+            name: this.name,
+            pages,
+            buttons,
+        };
     }
 
     async getNavigationArrayForFlow(): Promise<PanelListEntry> {

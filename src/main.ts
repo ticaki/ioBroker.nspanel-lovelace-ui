@@ -72,6 +72,13 @@ import { checkScriptConfigTopics, findPanelEntry, isNoScriptPanel } from './lib/
 import { buildPageDump } from './lib/configuration/page-dump';
 import { NsPanelTsImport, isNsPanelTsConvertRequest } from './lib/configuration/nspanelts-import-runner';
 import {
+    SENDTO_GET_STATE_USAGES_COMMAND,
+    STATE_USAGES_STARTING_ERROR,
+    toStateUsagesRequest,
+    type StateUsagesAnswer,
+} from './lib/types/stateUsages';
+import { collectStateUsages, type UsagePanelSource } from './lib/tools/state-usages';
+import {
     SENDTO_PAGE_DUMP_COMMAND,
     SENDTO_PAGE_DUMP_LIST_COMMAND,
     isPageDumpRequest,
@@ -1554,6 +1561,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
                 case SENDTO_PAGE_DUMP_COMMAND: {
                     this.answerMessage(obj, await this.pageDump(obj.message));
+                    break;
+                }
+                case SENDTO_GET_STATE_USAGES_COMMAND: {
+                    this.answerMessage(obj, await this.getStateUsages(obj.message));
                     break;
                 }
                 case 'getWeatherEntity': {
@@ -3055,6 +3066,81 @@ class NspanelLovelaceUi extends utils.Adapter {
                 now: new Date(),
             }),
         };
+    }
+
+    /**
+     * Admin >= 8.3.28 (column "Used in" of the objects tab): where the panels use states - computed on every request
+     * from the runtime configuration, see `tools/state-usages.ts`.
+     *
+     * @param message the request (`ids`, `lang`)
+     * @returns the answer
+     */
+    private async getStateUsages(message: unknown): Promise<StateUsagesAnswer> {
+        const panels = this.controller?.panels ?? [];
+        const ready = panels.filter(p => p && p.initDone);
+        if (!this.controller || (panels.length > 0 && ready.length === 0)) {
+            return { usages: [], error: STATE_USAGES_STARTING_ERROR };
+        }
+        const started = Date.now();
+        const request = toStateUsagesRequest(message);
+        const translate = await this.library.getTranslatorFor(request.lang);
+        const sources: UsagePanelSource[] = [];
+        for (const panel of ready) {
+            const source = panel.getStateUsageSource();
+            if (source) {
+                sources.push(source);
+            }
+        }
+        const usages = collectStateUsages(sources, {
+            namespace: this.namespace,
+            ids: request.ids,
+            translate,
+            scripts: await this.getPanelScriptSources(sources),
+        });
+        this.log.debug(
+            `getStateUsages: ${usages.length} usages of ${sources.length} panels in ${Date.now() - started} ms`,
+        );
+        return { usages };
+    }
+
+    /**
+     * Source text of the panel scripts for the links of `getStateUsages`: the scripts the panels name and every script
+     * of the instance folder (`script.js.<instance>`), where the global script lives.
+     *
+     * @param panels the panels of the answer
+     * @returns script id -> source, empty when the scripts cannot be read
+     */
+    private async getPanelScriptSources(panels: readonly UsagePanelSource[]): Promise<Map<string, string>> {
+        const out = new Map<string, string>();
+        const wanted = new Set<string>();
+        for (const panel of panels) {
+            for (const page of panel.pages) {
+                if (page.origin.kind === 'script') {
+                    wanted.add(page.origin.scriptId);
+                }
+            }
+        }
+        const add = (obj: ioBroker.Object | null | undefined): void => {
+            const source: unknown = obj?.common?.source;
+            if (obj?.type === 'script' && typeof source === 'string') {
+                out.set(obj._id, source);
+            }
+        };
+        try {
+            const folder = `script.js.${this.library.cleandp(this.namespace, false, true)}`;
+            const objs = await this.getForeignObjectsAsync(`${folder}.*`, 'script');
+            for (const obj of Object.values(objs)) {
+                add(obj);
+            }
+            for (const id of wanted) {
+                if (!out.has(id)) {
+                    add(await this.getForeignObjectAsync(id));
+                }
+            }
+        } catch (e) {
+            this.log.debug(`getStateUsages: cannot read the scripts: ${String(e)}`);
+        }
+        return out;
     }
 
     private answerMessage(obj: ioBroker.Message, payload: Record<string, unknown>): void {

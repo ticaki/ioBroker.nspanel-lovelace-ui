@@ -71,6 +71,23 @@ type ItemNameFields = {
     suffixName?: string;
 };
 
+/**
+ * Keeps the place of an admin screensaver item ({@link ScriptConfig.ScreenSaverElement.adminIndex}) on the runtime item.
+ *
+ * @param result runtime item
+ * @param item script element it was built from
+ * @returns the runtime item
+ */
+function withAdminIndex(
+    result: NSPanel.PageItemDataItemsOptions,
+    item: ScriptConfig.ScreenSaverElement,
+): NSPanel.PageItemDataItemsOptions {
+    if (item.adminIndex !== undefined) {
+        result.adminIndex = item.adminIndex;
+    }
+    return result;
+}
+
 export class ConfigManager extends BaseClass {
     //private test: ConfigManager.DeviceState;
     //colorOn: RGB = Color.On;
@@ -4657,12 +4674,14 @@ export class ConfigManager extends BaseClass {
                 return [];
             }
             const tasks = items.map(item =>
-                this.getEntityData(item, mode, config).catch(err => {
-                    const msg = `${errorLabel} - ${String(err)}`;
-                    messages.push(msg);
-                    this.log.error(msg);
-                    return null;
-                }),
+                this.getEntityData(item, mode, config)
+                    .then(result => withAdminIndex(result, item))
+                    .catch(err => {
+                        const msg = `${errorLabel} - ${String(err)}`;
+                        messages.push(msg);
+                        this.log.error(msg);
+                        return null;
+                    }),
             );
             const res = await Promise.all(tasks);
             return res.filter((r): r is NSPanel.PageItemDataItemsOptions => !!r);
@@ -4700,6 +4719,7 @@ export class ConfigManager extends BaseClass {
                     return Promise.resolve<NSPanel.PageItemDataItemsOptions | null>(null);
                 }
                 return this.getEntityData(item, mode, config)
+                    .then(result => withAdminIndex(result, item))
                     .then(async result => {
                         if (mode === 'indicator' && item.ScreensaverEntityPinned === true) {
                             // the index of the list (empty places included) is the slot - the filter below drops the gaps

@@ -7,6 +7,7 @@
  * The bar at the bottom is filled the way the adapter does it at runtime (pages/tools/get*.ts):
  * first the standard items of the backend, then the own page items, five per page.
  */
+import { DEEP_LINK_OUTLINE } from '../deepLinkHighlight';
 import React from 'react';
 import {
     Alert,
@@ -90,6 +91,8 @@ export interface PageMediaEditorProps {
     pagesList?: string[];
     /** configured panels - the name of the panel for the file name of an exported item */
     panels?: AdminPanelConfig[];
+    /** item a deep link of the objects tab points to (index in `pageItems`): its page of the bar is shown, marked */
+    highlightIndex?: number;
 }
 
 /** places of the bar at the bottom (pageMenu.ts maxItems of cardMedia) */
@@ -303,11 +306,38 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
             console.error('[PageMediaEditor] Failed to get alive state or subscribe:', error);
             this.setState({ alive: false });
         }
+        this.showHighlightedItem();
         await this.loadNames();
         await this.checkPlayer(this.props.entry.mediaId);
+        // the player decides which standard items take places in front of the own ones
+        this.showHighlightedItem();
+    }
+
+    /**
+     * Deep link of the objects tab: shows the page of the bar with the marked item - the item dialog stays closed.
+     */
+    private showHighlightedItem(): void {
+        const index = this.props.highlightIndex;
+        if (index === undefined) {
+            return;
+        }
+        const contents = this.slotContents();
+        const pos = contents.findIndex(c => c.kind === 'item' && c.index === index);
+        if (pos < 0) {
+            return;
+        }
+        const total = contents.length + 1;
+        const perPage = this.props.entry.scrollPresentation === 'arrow' && total > SLOTS ? SLOTS - 1 : SLOTS;
+        this.setState({ page: Math.floor(pos / perPage) });
     }
 
     async componentDidUpdate(prevProps: Readonly<ConfigGenericProps & PageMediaEditorProps>): Promise<void> {
+        if (
+            prevProps.highlightIndex !== this.props.highlightIndex ||
+            prevProps.entry.uniqueName !== this.props.entry.uniqueName
+        ) {
+            this.showHighlightedItem();
+        }
         if (prevProps.entry !== this.props.entry) {
             await this.loadNames();
         }
@@ -1375,6 +1405,9 @@ export class PageMediaEditor extends ConfigGeneric<ConfigGenericProps & PageMedi
                         outline: dragOverKey === key ? '2px solid #4da3ff' : 'none',
                         opacity: dragSource === content.index ? 0.4 : 1,
                         cursor: alive ? 'grab' : 'default',
+                        ...(content.index === this.props.highlightIndex && dragOverKey !== key
+                            ? DEEP_LINK_OUTLINE
+                            : {}),
                         '&:hover .m-actions': { display: 'flex' },
                     }}
                     onClick={alive ? () => this.openItem(content.index) : undefined}

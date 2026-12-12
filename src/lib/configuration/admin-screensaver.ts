@@ -179,8 +179,15 @@ export function buildScreensaverScriptConfig(
     const convert = (
         item: ScreensaverItemConfig | undefined,
         area: ScreensaverScriptArea,
+        index = 0,
     ): ScriptConfig.ScreenSaverElement | undefined =>
-        item ? screensaverItemToScript(item, area, item.raw ? {} : (states[item.state] ?? {})) : undefined;
+        item
+            ? {
+                  ...screensaverItemToScript(item, area, item.raw ? {} : (states[item.state] ?? {})),
+                  // the place in the admin entry, for the links of getStateUsages
+                  adminIndex: index,
+              }
+            : undefined;
     const present = (list: (ScriptConfig.ScreenSaverElement | undefined)[]): ScriptConfig.ScreenSaverElement[] =>
         list.filter((e): e is ScriptConfig.ScreenSaverElement => !!e);
 
@@ -196,12 +203,12 @@ export function buildScreensaverScriptConfig(
         // the panel shows one alternate item at a time and rotates through them - gaps carry no position
         // (entries saved before `alternate` became a list hold a single item)
         alternateScreensaverEntity: present(
-            screensaverAlternateItems(entry.alternate).map(i => convert(i, 'alternate')),
+            screensaverAlternateItems(entry.alternate).map((i, n) => convert(i, 'alternate', n)),
         ),
         // left and indicator keep their gaps - the panel places them by index
-        leftScreensaverEntity: (entry.left ?? []).map(i => convert(i, 'left')),
-        bottomScreensaverEntity: present((entry.bottom ?? []).map(i => convert(i, 'bottom'))),
-        indicatorScreensaverEntity: (entry.indicator ?? []).map(i => convert(i, 'indicator')),
+        leftScreensaverEntity: (entry.left ?? []).map((i, n) => convert(i, 'left', n)),
+        bottomScreensaverEntity: present((entry.bottom ?? []).map((i, n) => convert(i, 'bottom', n))),
+        indicatorScreensaverEntity: (entry.indicator ?? []).map((i, n) => convert(i, 'indicator', n)),
         mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
         mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),
         notifyScreensaverEntity: screensaverNotifyOfEntry(entry, notifyList)

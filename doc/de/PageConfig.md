@@ -270,6 +270,19 @@ Die **Entsperrseite** ist kein eigener Seitentyp: Sie entsteht aus einer Alarm-S
 
 Welche Datenpunkte die Karten erwarten, steht in der [Alias-Tabelle](ALIAS); den Weg aus einem bestehenden Konfigurationsskript in den Admin beschreibt [Migration](Migration).
 
+## Verwendung im Objekte-Tab
+
+Ab **Admin 8.3.28 mit js-controller 8** zeigt der Objekte-Tab, wo ein Datenpunkt verwendet wird (Objekt bearbeiten → Reiter **Verwendung**, im Objektbaum die Spalte *Verwendung*). Der Adapter meldet dort jeden Datenpunkt, mit dem eine Seite, ein Screensaver oder eine Panel-Taste arbeitet:
+
+- **Seiten:** `Überschrift (Seitenname)` › `Element Position: Name` › Feld, z. B. `Alle Rollen (eu_alle_rollen) › Element 10: Garagentor › Wert` (ohne Namen nur `Element 2`). Werte der Seite selbst (Player, Thermostat, Überschrift aus einem Datenpunkt …) haben keine Position, Heizkreise einer Thermo2-Seite stehen als `Heizkreis 1` an deren Stelle.
+- **Screensaver:** Name des Screensavers › Platz › Feld, z. B. `tilesTest6 › Unten 2 › Wert, Wert 2`.
+- **Panel-Tasten:** Panel › Linke/Rechte Taste.
+- Nutzt ein Element denselben Datenpunkt in mehreren Feldern, steht er **einmal** da, das letzte Feld zählt die Felder auf (`Wert, Setzen, Farbe an`; ab fünf Feldern gekürzt mit Anzahl).
+- Eine Seite, die mehrere Panels zeigen, zählt **einmal** — die Konfiguration gehört zur Seite, nicht zum Panel.
+- Symbole: *liest*, *schreibt* (nur echte Schreibfelder wie Setzen, Auf/Ab, Setzwert, Lang drücken), *reagiert auf Änderungen*. Ausgegraut sind Elemente gesperrter Seiten (verborgen + *hideCards*) und Elemente mit „Sichtbar solange“ fest auf *aus*. *Zur Laufzeit gesehen* tragen Datenpunkte, die der Adapter selbst zusammensetzt (z. B. Alexa-Timer, Squeezebox-Gruppenlautstärke).
+- **Ein Klick auf den Eintrag** öffnet bei Admin-Seiten die Seitenkonfiguration genau auf dieser Seite und hebt das Element orange hervor (bei Thermo2 der passende Heizkreis, bei Media die passende Seite der Leiste); bei Screensavern entsprechend den Screensaver und den Platz. Seiten aus einem Skript (auch aus dem globalen Skript) öffnen das Skript im Skript-Editor auf der Zeile des Elements bzw. der Seite.
+- Konstanten (Texte, PIN, WLAN-Passwort) erscheinen nie. Neue Geräte aus Vorlagen/Aufzählungen sieht die Liste erst nach einem Neustart des Adapters — genau wie das Panel.
+
 ## Fallstricke
 
 - **Ohne laufende Instanz geht fast nichts.** Anlegen, Löschen und die ganze rechte Spalte sind gesperrt, weil der Admin die vorhandenen Seitennamen beim Adapter erfragt. Einen Hinweis darauf gibt die Oberfläche nicht — die Felder sind einfach grau.

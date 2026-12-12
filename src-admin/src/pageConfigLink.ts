@@ -1,4 +1,5 @@
 import { ADAPTER_NAME } from '../../src/lib/types/adminShareConfig';
+import { parseConfigDeepLink, stripConfigDeepLink, type ConfigDeepLink } from '../../src/lib/types/stateUsages';
 
 /**
  * Key of the admin page list in `admin/jsonConfig.json5`. The json-config tabs read the active tab
@@ -52,4 +53,26 @@ export function takeRequestedPageConfig(): string | undefined {
         // Storage not available - nothing was requested then
     }
     return undefined;
+}
+
+/**
+ * A deep link of the column "Used in" of the objects tab (`getStateUsages`): the part of the hash after the tab
+ * names the page or screensaver and the item. Read once and removed from the hash, so that a reload or a later
+ * visit of the tab does not jump again (`replaceState`: no hashchange, admin stays on the tab).
+ *
+ * @param tab the tab of the reading component
+ * @returns what to open, undefined when the hash has no link for this tab
+ */
+export function takeConfigDeepLink(tab: ConfigDeepLink['tab']): ConfigDeepLink | undefined {
+    const hash = window.location.hash || '';
+    const link = parseConfigDeepLink(hash);
+    if (!link || link.tab !== tab) {
+        return undefined;
+    }
+    try {
+        window.history.replaceState(window.history.state, '', stripConfigDeepLink(hash));
+    } catch {
+        // the link stays in the hash - it is only followed once more on a reload
+    }
+    return link;
 }
