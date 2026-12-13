@@ -13,9 +13,12 @@
  * - `access` only from fields that are written by definition (`set`, `up`, `setValue1`, ...) - no guessing from
  *   `writeable`.
  */
+import { screensaverWeatherAdapterOf, screensaverWeatherItemLabel } from '../types/adminShareConfig';
 import {
     buildConfigDeepLink,
     isDeepLinkScreensaverArea,
+    isDeepLinkWeatherItem,
+    type DeepLinkWeatherItem,
     PAGE_CONFIG_TAB,
     SCREENSAVER_TAB,
     type StateUsage,
@@ -838,13 +841,14 @@ function scriptTarget(scriptId: string, line: number | undefined): Target {
  * @param item the item: admin index and place on the screensaver
  * @param item.adminIndex index in the admin list
  * @param item.place `modeScr` of a screensaver item
+ * @param item.weather a weather item the adapter added to the screensaver
  * @param script sources of the scripts, page and ids - for the line in a script
  * @returns link and object
  */
 function targetOf(
     origin: UsagePageOrigin,
     namespace: string,
-    item?: { adminIndex?: number; place?: string },
+    item?: { adminIndex?: number; place?: string; weather?: DeepLinkWeatherItem },
     script?: ScriptContext,
 ): Target {
     switch (origin.kind) {
@@ -858,6 +862,15 @@ function targetOf(
             };
         case 'adminScreensaver': {
             const area = item?.place;
+            if (item?.weather !== undefined) {
+                return {
+                    link: buildConfigDeepLink(namespace, {
+                        tab: SCREENSAVER_TAB,
+                        name: origin.name,
+                        weather: item.weather,
+                    }),
+                };
+            }
             return {
                 link: buildConfigDeepLink(
                     namespace,
@@ -891,6 +904,32 @@ function adminIndexOf(item: Record<string, unknown>): number | undefined {
     return typeof item.adminIndex === 'number' && Number.isInteger(item.adminIndex) && item.adminIndex >= 0
         ? item.adminIndex
         : undefined;
+}
+
+/**
+ * @param item runtime item options
+ * @returns the weather item, if the adapter added the item from the weather instance of the screensaver
+ */
+function weatherItemOf(item: Record<string, unknown>): DeepLinkWeatherItem | undefined {
+    return isDeepLinkWeatherItem(item.weatherItem) ? item.weatherItem : undefined;
+}
+
+/**
+ * Name of a weather item the adapter added, as the screensaver editor of the admin calls it.
+ *
+ * @param weather the weather item
+ * @param template template of the item (`text.<weather adapter>.<...>`) - where forecastDay1 is today
+ * @returns label
+ */
+function weatherItemLabel(weather: DeepLinkWeatherItem, template: unknown): Label {
+    if (weather === 'favorit') {
+        return { key: 'importField_favorit' };
+    }
+    const adapter = typeof template === 'string' ? screensaverWeatherAdapterOf(template.split('.')[1]) : undefined;
+    const { label, day } = screensaverWeatherItemLabel(adapter, weather);
+    return day === undefined
+        ? { key: `screensaver_weather_${label}` }
+        : { key: `screensaver_weather_${label}`, arg: String(day) };
 }
 
 /**
@@ -1081,7 +1120,14 @@ export function collectStateUsages(
                 const name = data ? constText(data.headline) : undefined;
                 let label: string;
                 const place = typeof item.modeScr === 'string' ? item.modeScr : undefined;
-                if (page.kind === 'screensaver' && place) {
+                // a weather item the adapter added: screensaver › weather › item (no place number, it is not
+                // configured at a place)
+                const weather = page.kind === 'screensaver' ? weatherItemOf(item) : undefined;
+                let weatherWhere: string | undefined;
+                if (weather !== undefined) {
+                    weatherWhere = t({ key: 'screensaver_weather' });
+                    label = t(weatherItemLabel(weather, item.template));
+                } else if (page.kind === 'screensaver' && place) {
                     placeCount[place] = (placeCount[place] ?? 0) + 1;
                     const pos = adminIndex !== undefined ? adminIndex + 1 : placeCount[place];
                     const placeKey = SCREENSAVER_PLACES[place];
@@ -1092,7 +1138,7 @@ export function collectStateUsages(
                         arg: String(adminIndex !== undefined ? adminIndex + 1 : index + 1),
                     });
                 }
-                if (name) {
+                if (name && weather === undefined) {
                     label = `${label}: ${name}`;
                 }
                 const disabled =
@@ -1111,13 +1157,13 @@ export function collectStateUsages(
                         : targetOf(
                               page.origin,
                               namespace,
-                              { adminIndex, place },
+                              { adminIndex, place, weather },
                               { scripts, pageName: page.name, ids, occurrence },
                           );
                 add(
                     {
                         key: `${pageKey}\u0000i${index}`,
-                        where: [pageLabel, label],
+                        where: weatherWhere !== undefined ? [pageLabel, weatherWhere, label] : [pageLabel, label],
                         active: pageActive && !disabled,
                         target,
                     },

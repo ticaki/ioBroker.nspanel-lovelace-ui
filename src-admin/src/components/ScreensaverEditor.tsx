@@ -150,8 +150,14 @@ export interface ScreensaverEditorProps {
     /** page item templates the adapter knows (item dialog), undefined while unknown (adapter offline) */
     templates?: PageItemTemplateInfo[];
     /** item a deep link of the objects tab points to: its window is shown, the item marked and scrolled into view */
-    highlight?: { area: ScreensaverArea; index: number };
+    highlight?: ScreensaverHighlight;
 }
+
+/**
+ * What a deep link of the objects tab marks: a place of an area or a weather item the adapter appends to bottom
+ * (the current weather on the favorit place is the place `favorit` 0).
+ */
+export type ScreensaverHighlight = { area: ScreensaverArea; index: number } | { weather: ScreensaverWeatherItemKey };
 
 type DialogKind = 'mricon1' | 'mricon2' | 'time' | 'date' | 'options';
 type SlotRef = { area: ScreensaverArea; index: number };
@@ -795,11 +801,13 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         if (!target) {
             return;
         }
+        const dataKey = 'weather' in target ? `weather-slot-${target.weather}` : this.slotKey(target);
         const scroll = (): void => {
-            const el = document.querySelector(`[data-ss="${CSS.escape(this.slotKey(target))}"]`);
+            const el = document.querySelector(`[data-ss="${CSS.escape(dataKey)}"]`);
             scrollDeepLinkTarget(el instanceof HTMLElement ? el : null);
         };
-        const area = target.area;
+        // the weather items of the adapter only stand in bottom
+        const area = 'weather' in target ? 'bottom' : target.area;
         if (!isListArea(area)) {
             scroll();
             return;
@@ -809,7 +817,11 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         let pos = -1;
         for (let v = 0; v < len && pos < 0; v++) {
             const slot = this.shownSlot(area, v);
-            if (slot.kind === 'slot' && slot.ref.index === target.index) {
+            const hit =
+                'weather' in target
+                    ? slot.kind === 'weather' && slot.key === target.weather
+                    : slot.kind === 'slot' && slot.ref.index === target.index;
+            if (hit) {
                 pos = v;
             }
         }
@@ -827,7 +839,16 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      */
     private isHighlighted(ref: SlotRef): boolean {
         const target = this.props.highlight;
-        return !!target && target.area === ref.area && target.index === ref.index;
+        return !!target && !('weather' in target) && target.area === ref.area && target.index === ref.index;
+    }
+
+    /**
+     * @param key weather item of bottom
+     * @returns true for the weather item of {@link ScreensaverEditorProps.highlight}
+     */
+    private isWeatherHighlighted(key: ScreensaverWeatherItemKey): boolean {
+        const target = this.props.highlight;
+        return !!target && 'weather' in target && target.weather === key;
     }
 
     private async loadColorTheme(): Promise<void> {
@@ -2027,6 +2048,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                             backgroundColor: over ? 'rgba(77,163,255,0.15)' : undefined,
                             transition: 'border-color 0.15s, background-color 0.15s',
                             '&:hover': alive ? { borderColor: '#fff', opacity: 1 } : {},
+                            // the current weather of the adapter on the favorit place (deep link)
+                            ...(this.isHighlighted(ref) && !over ? DEEP_LINK_OUTLINE_INSIDE : {}),
                         }}
                         onClick={alive ? () => this.openItem(ref) : undefined}
                         onDragOver={alive ? e => this.onDragOver(ref, e) : undefined}
@@ -2656,6 +2679,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                         border: '1px solid rgba(138,180,248,0.45)',
                         backgroundColor: 'rgba(138,180,248,0.08)',
                         cursor: 'default',
+                        ...(this.isWeatherHighlighted(key) ? DEEP_LINK_OUTLINE_INSIDE : {}),
                     }}
                     data-ss={`weather-slot-${key}`}
                 >

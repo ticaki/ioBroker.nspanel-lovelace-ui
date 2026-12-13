@@ -19,17 +19,20 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var stateUsages_exports = {};
 __export(stateUsages_exports, {
   DEEP_LINK_SCREENSAVER_AREAS: () => DEEP_LINK_SCREENSAVER_AREAS,
+  DEEP_LINK_WEATHER_SEGMENT: () => DEEP_LINK_WEATHER_SEGMENT,
   PAGE_CONFIG_TAB: () => PAGE_CONFIG_TAB,
   SCREENSAVER_TAB: () => SCREENSAVER_TAB,
   SENDTO_GET_STATE_USAGES_COMMAND: () => SENDTO_GET_STATE_USAGES_COMMAND,
   STATE_USAGES_STARTING_ERROR: () => STATE_USAGES_STARTING_ERROR,
   buildConfigDeepLink: () => buildConfigDeepLink,
   isDeepLinkScreensaverArea: () => isDeepLinkScreensaverArea,
+  isDeepLinkWeatherItem: () => isDeepLinkWeatherItem,
   parseConfigDeepLink: () => parseConfigDeepLink,
   stripConfigDeepLink: () => stripConfigDeepLink,
   toStateUsagesRequest: () => toStateUsagesRequest
 });
 module.exports = __toCommonJS(stateUsages_exports);
+var import_adminShareConfig = require("./adminShareConfig");
 const SENDTO_GET_STATE_USAGES_COMMAND = "getStateUsages";
 const STATE_USAGES_STARTING_ERROR = "The instance is still starting";
 function toStateUsagesRequest(value) {
@@ -51,13 +54,17 @@ const DEEP_LINK_SCREENSAVER_AREAS = ["favorit", "alternate", "left", "bottom", "
 function isDeepLinkScreensaverArea(value) {
   return typeof value === "string" && DEEP_LINK_SCREENSAVER_AREAS.some((area) => area === value);
 }
+const DEEP_LINK_WEATHER_SEGMENT = "weather";
+function isDeepLinkWeatherItem(value) {
+  return value === "favorit" || import_adminShareConfig.screensaverWeatherItemKeys.some((key) => key === value);
+}
 function buildConfigDeepLink(instance, link) {
   const base = `#tab-instances/config/system.adapter.${instance}/${link.tab}`;
   if (link.tab === PAGE_CONFIG_TAB) {
     const item2 = link.index !== void 0 ? `/${link.index}` : "";
     return `${base}/${encodeURIComponent(link.page)}${item2}`;
   }
-  const item = link.area !== void 0 && link.index !== void 0 ? `/${link.area}/${link.index}` : "";
+  const item = link.weather !== void 0 ? `/${DEEP_LINK_WEATHER_SEGMENT}/${link.weather}` : link.area !== void 0 && link.index !== void 0 ? `/${link.area}/${link.index}` : "";
   return `${base}/${encodeURIComponent(link.name)}${item}`;
 }
 function toIndex(text) {
@@ -91,6 +98,9 @@ function parseConfigDeepLink(hash) {
   }
   if (parts[3] === SCREENSAVER_TAB) {
     const area = parts[5];
+    if (area === DEEP_LINK_WEATHER_SEGMENT && isDeepLinkWeatherItem(parts[6])) {
+      return { tab: SCREENSAVER_TAB, name, weather: parts[6] };
+    }
     const index = toIndex(parts[6]);
     if (isDeepLinkScreensaverArea(area) && index !== void 0) {
       return { tab: SCREENSAVER_TAB, name, area, index };
@@ -106,12 +116,14 @@ function stripConfigDeepLink(hash) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   DEEP_LINK_SCREENSAVER_AREAS,
+  DEEP_LINK_WEATHER_SEGMENT,
   PAGE_CONFIG_TAB,
   SCREENSAVER_TAB,
   SENDTO_GET_STATE_USAGES_COMMAND,
   STATE_USAGES_STARTING_ERROR,
   buildConfigDeepLink,
   isDeepLinkScreensaverArea,
+  isDeepLinkWeatherItem,
   parseConfigDeepLink,
   stripConfigDeepLink,
   toStateUsagesRequest

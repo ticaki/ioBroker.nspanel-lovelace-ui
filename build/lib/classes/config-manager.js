@@ -3986,6 +3986,7 @@ class ConfigManager extends import_library.BaseClass {
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
           pageItems.push({
             template: "text.accuweather.favorit",
+            weatherItem: "favorit",
             dpInit: `/^accuweather\\.${instance}.+/`,
             modeScr: "favorit"
           });
@@ -3993,6 +3994,7 @@ class ConfigManager extends import_library.BaseClass {
         {
           if (want("sunriseSet")) {
             toAdd.push({
+              weatherItem: "sunriseSet",
               template: "text.accuweather.sunriseset",
               dpInit: `/^accuweather\\.${instance}.Daily.+/`,
               modeScr: "bottom"
@@ -4000,6 +4002,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay1")) {
             toAdd.push({
+              weatherItem: "forecastDay1",
               template: "text.accuweather.bot2values",
               dpInit: `/^accuweather\\.${instance}.+?d1$/g`,
               modeScr: "bottom"
@@ -4007,6 +4010,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay2")) {
             toAdd.push({
+              weatherItem: "forecastDay2",
               template: "text.accuweather.bot2values",
               dpInit: `/^accuweather\\.${instance}.+?d2$/`,
               modeScr: "bottom"
@@ -4014,6 +4018,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay3")) {
             toAdd.push({
+              weatherItem: "forecastDay3",
               template: "text.accuweather.bot2values",
               dpInit: `/^accuweather\\.${instance}.+?d3$/`,
               modeScr: "bottom"
@@ -4021,6 +4026,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay4")) {
             toAdd.push({
+              weatherItem: "forecastDay4",
               template: "text.accuweather.bot2values",
               dpInit: `/^accuweather\\.${instance}.+?d4$/`,
               modeScr: "bottom"
@@ -4028,6 +4034,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay5")) {
             toAdd.push({
+              weatherItem: "forecastDay5",
               template: "text.accuweather.bot2values",
               dpInit: `/^accuweather\\.${instance}.+?d5$/`,
               modeScr: "bottom"
@@ -4035,6 +4042,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windSpeed")) {
             toAdd.push({
+              weatherItem: "windSpeed",
               template: "text.accuweather.windspeed",
               dpInit: `/^accuweather\\.${instance}./`,
               modeScr: "bottom"
@@ -4042,6 +4050,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windGust")) {
             toAdd.push({
+              weatherItem: "windGust",
               template: "text.accuweather.windgust",
               dpInit: `/^accuweather\\.${instance}./`,
               modeScr: "bottom"
@@ -4049,6 +4058,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windDirection")) {
             toAdd.push({
+              weatherItem: "windDirection",
               template: "text.accuweather.winddirection",
               dpInit: `/^accuweather\\.${instance}./`,
               modeScr: "bottom"
@@ -4056,6 +4066,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("uvIndex")) {
             toAdd.push({
+              weatherItem: "uvIndex",
               template: "text.accuweather.uvindex",
               dpInit: `/^accuweather\\.${instance}./`,
               modeScr: "bottom"
@@ -4067,6 +4078,7 @@ class ConfigManager extends import_library.BaseClass {
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
           pageItems.push({
             template: "text.openweathermap.favorit",
+            weatherItem: "favorit",
             dpInit: `/^openweathermap\\.${instance}.+/`,
             modeScr: "favorit"
           });
@@ -4074,6 +4086,7 @@ class ConfigManager extends import_library.BaseClass {
         {
           if (want("sunriseSet")) {
             toAdd.push({
+              weatherItem: "sunriseSet",
               template: "text.openweathermap.sunriseset",
               dpInit: `/^openweathermap\\.${instance}\\.forecast\\.current.+/`,
               modeScr: "bottom"
@@ -4081,6 +4094,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay1")) {
             toAdd.push({
+              weatherItem: "forecastDay1",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day0/`,
               modeScr: "bottom"
@@ -4088,6 +4102,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay2")) {
             toAdd.push({
+              weatherItem: "forecastDay2",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day1/`,
               modeScr: "bottom"
@@ -4095,6 +4110,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay3")) {
             toAdd.push({
+              weatherItem: "forecastDay3",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day2/`,
               modeScr: "bottom"
@@ -4102,6 +4118,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay4")) {
             toAdd.push({
+              weatherItem: "forecastDay4",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day3/`,
               modeScr: "bottom"
@@ -4109,6 +4126,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay5")) {
             toAdd.push({
+              weatherItem: "forecastDay5",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day4/`,
               modeScr: "bottom"
@@ -4116,6 +4134,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay6")) {
             toAdd.push({
+              weatherItem: "forecastDay6",
               template: "text.openweathermap.bot2values",
               dpInit: `/^openweathermap\\.${instance}.+?\\.day5/`,
               modeScr: "bottom"
@@ -4123,6 +4142,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windSpeed")) {
             toAdd.push({
+              weatherItem: "windSpeed",
               template: "text.openweathermap.windspeed",
               dpInit: `/^openweathermap\\.${instance}./`,
               modeScr: "bottom"
@@ -4130,6 +4150,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windGust")) {
             toAdd.push({
+              weatherItem: "windGust",
               template: "text.openweathermap.windgust",
               dpInit: `/^openweathermap\\.${instance}./`,
               modeScr: "bottom"
@@ -4137,6 +4158,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windDirection")) {
             toAdd.push({
+              weatherItem: "windDirection",
               template: "text.openweathermap.winddirection",
               dpInit: `/^openweathermap\\.${instance}./`,
               modeScr: "bottom"
@@ -4148,6 +4170,7 @@ class ConfigManager extends import_library.BaseClass {
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
           pageItems.push({
             template: "text.pirate-weather.favorit",
+            weatherItem: "favorit",
             dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently\\./`,
             modeScr: "favorit"
           });
@@ -4155,6 +4178,7 @@ class ConfigManager extends import_library.BaseClass {
         {
           if (want("sunriseSet")) {
             toAdd.push({
+              weatherItem: "sunriseSet",
               template: "text.pirate-weather.sunriseset",
               dpInit: `/^pirate-weather\\.${instance}\\.weather\\.daily\\.00.+/`,
               modeScr: "bottom"
@@ -4162,6 +4186,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastToday")) {
             toAdd.push({
+              weatherItem: "forecastToday",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
               modeScr: "bottom"
@@ -4169,6 +4194,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay1")) {
             toAdd.push({
+              weatherItem: "forecastDay1",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.01/`,
               modeScr: "bottom"
@@ -4176,6 +4202,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay2")) {
             toAdd.push({
+              weatherItem: "forecastDay2",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.02/`,
               modeScr: "bottom"
@@ -4183,6 +4210,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay3")) {
             toAdd.push({
+              weatherItem: "forecastDay3",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.03/`,
               modeScr: "bottom"
@@ -4190,6 +4218,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay4")) {
             toAdd.push({
+              weatherItem: "forecastDay4",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.04/`,
               modeScr: "bottom"
@@ -4197,6 +4226,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay5")) {
             toAdd.push({
+              weatherItem: "forecastDay5",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.05/`,
               modeScr: "bottom"
@@ -4204,6 +4234,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay6")) {
             toAdd.push({
+              weatherItem: "forecastDay6",
               template: "text.pirate-weather.bot2values",
               dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.06/`,
               modeScr: "bottom"
@@ -4211,6 +4242,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windSpeed")) {
             toAdd.push({
+              weatherItem: "windSpeed",
               template: "text.pirate-weather.windspeed",
               dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
               modeScr: "bottom"
@@ -4218,6 +4250,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windGust")) {
             toAdd.push({
+              weatherItem: "windGust",
               template: "text.pirate-weather.windgust",
               dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
               modeScr: "bottom"
@@ -4225,6 +4258,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windDirection")) {
             toAdd.push({
+              weatherItem: "windDirection",
               template: "text.pirate-weather.winddirection",
               dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
               modeScr: "bottom"
@@ -4232,6 +4266,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("uvIndex")) {
             toAdd.push({
+              weatherItem: "uvIndex",
               template: "text.pirate-weather.uvindex",
               dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
               modeScr: "bottom"
@@ -4243,6 +4278,7 @@ class ConfigManager extends import_library.BaseClass {
         if (pageItems.findIndex((x) => x.modeScr === "favorit") === -1) {
           pageItems.push({
             template: "text.brightsky.favorit",
+            weatherItem: "favorit",
             dpInit: `/^brightsky\\.${instance}\\.current\\./`,
             modeScr: "favorit"
           });
@@ -4250,6 +4286,7 @@ class ConfigManager extends import_library.BaseClass {
         {
           if (want("sunriseSet")) {
             toAdd.push({
+              weatherItem: "sunriseSet",
               template: "text.brightsky.sunriseset",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
               modeScr: "bottom"
@@ -4257,6 +4294,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastToday")) {
             toAdd.push({
+              weatherItem: "forecastToday",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
               modeScr: "bottom"
@@ -4264,6 +4302,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay1")) {
             toAdd.push({
+              weatherItem: "forecastDay1",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.01/`,
               modeScr: "bottom"
@@ -4271,6 +4310,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay2")) {
             toAdd.push({
+              weatherItem: "forecastDay2",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.02/`,
               modeScr: "bottom"
@@ -4278,6 +4318,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay3")) {
             toAdd.push({
+              weatherItem: "forecastDay3",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.03/`,
               modeScr: "bottom"
@@ -4285,6 +4326,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay4")) {
             toAdd.push({
+              weatherItem: "forecastDay4",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.04/`,
               modeScr: "bottom"
@@ -4292,6 +4334,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay5")) {
             toAdd.push({
+              weatherItem: "forecastDay5",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.05/`,
               modeScr: "bottom"
@@ -4299,6 +4342,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("forecastDay6")) {
             toAdd.push({
+              weatherItem: "forecastDay6",
               template: "text.brightsky.bot2values",
               dpInit: `/^brightsky\\.${instance}\\.daily\\.06/`,
               modeScr: "bottom"
@@ -4306,6 +4350,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windSpeed")) {
             toAdd.push({
+              weatherItem: "windSpeed",
               template: "text.brightsky.windspeed",
               dpInit: `/^brightsky\\.${instance}\\.current./`,
               modeScr: "bottom"
@@ -4313,6 +4358,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windGust")) {
             toAdd.push({
+              weatherItem: "windGust",
               template: "text.brightsky.windgust",
               dpInit: `/^brightsky\\.${instance}\\.current./`,
               modeScr: "bottom"
@@ -4320,6 +4366,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("windDirection")) {
             toAdd.push({
+              weatherItem: "windDirection",
               template: "text.brightsky.winddirection",
               dpInit: `/^brightsky\\.${instance}\\.current./`,
               modeScr: "bottom"
@@ -4327,6 +4374,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           if (want("solar")) {
             toAdd.push({
+              weatherItem: "solar",
               template: "text.brightsky.solar",
               dpInit: `/^brightsky\\.${instance}\\.current./`,
               modeScr: "bottom"

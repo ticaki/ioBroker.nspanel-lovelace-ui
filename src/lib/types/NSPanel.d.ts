@@ -2,6 +2,7 @@ import type * as dataItem from '../controller/data-item';
 import type * as typePageItem from './type-pageItem';
 import type * as pages from './pages';
 import type { PageItemTemplateOption, ScreensaverArea } from './adminShareConfig';
+import type { DeepLinkWeatherItem } from './stateUsages';
 import type { DeviceDetailsRuntime } from './deviceDetails';
 import type { EnumListConfig } from './enumList';
 
@@ -1050,6 +1051,8 @@ export namespace NSPanel {
               dismissibleIDGlobal?: string;
               /** index of the item in the admin page (`pageItems`), for the links of getStateUsages */
               adminIndex?: number;
+              /** a weather item the adapter added to the screensaver (weather instance), for getStateUsages */
+              weatherItem?: DeepLinkWeatherItem;
           } & Partial<
               Omit<PageItemUnion, 'template' | 'data' | 'type'> &
                   pages.ChangeDeepPartial<

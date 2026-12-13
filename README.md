@@ -163,6 +163,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) HMI 6.4.1: device page "Control" with 1–3 status columns - wider name and narrower value in the info rows
 - (ticaki) HMI 6.4.1: new icons for robot vacuums (side/main brush, sensor with alert/remove/check), hallway (coat rack) and tank fill levels (0–100 %)
 - (ticaki) admin: hovering a data point field shows "Go to data point" - opens the object in the admin object browser in a new tab
+- (ticaki) objects tab "Used in": weather items of a screensaver are named "Weather › <item>" and the link marks them in the screensaver editor
 
 ### 2.10.1 (2026-12-12)
 - (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (icon in the object tree and tab "Used in") - as page › item › field, screensaver › place › field or panel button; a click opens the page or screensaver editor with the item marked, a script page opens the script on the line of the item

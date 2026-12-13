@@ -32,6 +32,11 @@ const TEXTS: Record<string, string> = {
     importField_indicator: 'Indikator',
     importField_bottom: 'Unten',
     importField_clockTimer: 'Timer',
+    importField_favorit: 'Favorit',
+    screensaver_weather: 'Wetter',
+    screensaver_weather_forecastToday: 'Vorhersage heute',
+    screensaver_weather_forecastDay: 'Vorhersage Tag %s',
+    screensaver_weather_windSpeed: 'Windgeschwindigkeit',
     'StateObjects.buttons.left': 'Linke Taste',
 };
 const translate = (key: string): string => TEXTS[key] ?? key;
@@ -383,6 +388,104 @@ describe('lib/tools/state-usages', () => {
             expect(timer[0].where).to.deep.equal(['Standard', 'Timer']);
         });
 
+        it('screensaver: weather items the adapter added are named and linked by their weather item', () => {
+            const ss = page({
+                name: 'scr-admin',
+                kind: 'screensaver',
+                card: 'screensaver5',
+                config: { card: 'screensaver5' },
+                origin: { kind: 'adminScreensaver', name: 'Kacheln' },
+                items: [
+                    {
+                        type: 'text',
+                        modeScr: 'bottom',
+                        adminIndex: 0,
+                        data: { entity2: { value: triggered('0_userdata.0.own') } },
+                    },
+                    {
+                        template: 'text.accuweather.favorit',
+                        weatherItem: 'favorit',
+                        modeScr: 'favorit',
+                        data: { entity2: { value: triggered('accuweather.0.Current.Temperature') } },
+                    },
+                    {
+                        template: 'text.accuweather.bot2values',
+                        weatherItem: 'forecastDay1',
+                        modeScr: 'bottom',
+                        data: { entity2: { value: triggered('accuweather.0.Summary.TempMax_d1') } },
+                    },
+                    {
+                        template: 'text.pirate-weather.bot2values',
+                        weatherItem: 'forecastDay2',
+                        modeScr: 'bottom',
+                        data: { entity2: { value: triggered('pirate-weather.0.daily.02.temp') } },
+                    },
+                    {
+                        template: 'text.accuweather.windspeed',
+                        weatherItem: 'windSpeed',
+                        modeScr: 'bottom',
+                        data: { entity2: { value: triggered('accuweather.0.Current.WindSpeed') } },
+                    },
+                ],
+            });
+            const usages = collectStateUsages([panel('P', [ss])], OPTIONS);
+            const of = (id: string): { where: string[]; link?: string } | undefined => usages.find(u => u.id === id);
+            const base = '#tab-instances/config/system.adapter.nspanel-lovelace-ui.0/_screensaver/Kacheln';
+            expect(of('0_userdata.0.own')?.where).to.deep.equal(['Kacheln', 'Unten 1', 'Wert 2']);
+            expect(of('0_userdata.0.own')?.link).to.equal(`${base}/bottom/0`);
+            expect(of('accuweather.0.Current.Temperature')?.where).to.deep.equal([
+                'Kacheln',
+                'Wetter',
+                'Favorit',
+                'Wert 2',
+            ]);
+            expect(of('accuweather.0.Current.Temperature')?.link).to.equal(`${base}/weather/favorit`);
+            // accuweather: forecastDay1 is today
+            expect(of('accuweather.0.Summary.TempMax_d1')?.where).to.deep.equal([
+                'Kacheln',
+                'Wetter',
+                'Vorhersage heute',
+                'Wert 2',
+            ]);
+            expect(of('accuweather.0.Summary.TempMax_d1')?.link).to.equal(`${base}/weather/forecastDay1`);
+            expect(of('pirate-weather.0.daily.02.temp')?.where).to.deep.equal([
+                'Kacheln',
+                'Wetter',
+                'Vorhersage Tag 2',
+                'Wert 2',
+            ]);
+            expect(of('accuweather.0.Current.WindSpeed')?.where).to.deep.equal([
+                'Kacheln',
+                'Wetter',
+                'Windgeschwindigkeit',
+                'Wert 2',
+            ]);
+        });
+
+        it('screensaver: admin items of every area link to area and index', () => {
+            const areas = ['favorit', 'alternate', 'left', 'bottom', 'indicator'] as const;
+            const ss = page({
+                name: 'scr-admin',
+                kind: 'screensaver',
+                card: 'screensaver5',
+                config: { card: 'screensaver5' },
+                origin: { kind: 'adminScreensaver', name: 'Kacheln' },
+                items: areas.map((area, n) => ({
+                    type: 'text',
+                    modeScr: area,
+                    adminIndex: area === 'favorit' ? 0 : n,
+                    data: { entity2: { value: triggered(`0_userdata.0.${area}`) } },
+                })),
+            });
+            const usages = collectStateUsages([panel('P', [ss])], OPTIONS);
+            areas.forEach((area, n) => {
+                const usage = usages.find(u => u.id === `0_userdata.0.${area}`);
+                expect(usage?.link, area).to.equal(
+                    `#tab-instances/config/system.adapter.nspanel-lovelace-ui.0/_screensaver/Kacheln/${area}/${area === 'favorit' ? 0 : n}`,
+                );
+            });
+        });
+
         it('the screensaver of a script is named after the script', () => {
             const ss = page({
                 name: 'screensaver',
@@ -643,6 +746,25 @@ describe('lib/tools/state-usages', () => {
                 tab: '_screensaver',
                 name: 'S',
             });
+        });
+        it('build and parse a link to a weather item of a screensaver, unknown items fall back to the entry', () => {
+            const link = buildConfigDeepLink(NS, { tab: '_screensaver', name: 'S 1', weather: 'forecastDay2' });
+            expect(link).to.equal(
+                '#tab-instances/config/system.adapter.nspanel-lovelace-ui.0/_screensaver/S%201/weather/forecastDay2',
+            );
+            expect(parseConfigDeepLink(link)).to.deep.equal({
+                tab: '_screensaver',
+                name: 'S 1',
+                weather: 'forecastDay2',
+            });
+            expect(
+                parseConfigDeepLink(buildConfigDeepLink(NS, { tab: '_screensaver', name: 'S', weather: 'favorit' })),
+            ).to.deep.equal({ tab: '_screensaver', name: 'S', weather: 'favorit' });
+            expect(
+                parseConfigDeepLink(
+                    '#tab-instances/config/system.adapter.nspanel-lovelace-ui.0/_screensaver/S/weather/x',
+                ),
+            ).to.deep.equal({ tab: '_screensaver', name: 'S' });
         });
         it('nothing for a plain tab hash', () => {
             expect(
