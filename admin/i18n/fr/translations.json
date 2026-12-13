@@ -1990,6 +1990,7 @@
     "shutter": "Obturateur",
     "shutterClosedIsZero": "La position de 0 est affichée comme entièrement fermée (étendues au maximum).",
     "speakerList": "Liste des conférenciers",
+    "stateLink_toObject": "Aller au point de données",
     "stateUsage_album": "Album",
     "stateUsage_alexaAlarm": "Réveil Alexa",
     "stateUsage_alexaTimer": "Minuteur Alexa",

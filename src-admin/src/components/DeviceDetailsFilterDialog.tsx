@@ -28,6 +28,8 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import { I18n } from '@iobroker/gui-components';
+import { StateLinkTooltip } from './StateLinkTooltip';
+import type { ObjectLookupSocket } from '../stateLink';
 import {
     deviceDetailEntriesOfRows,
     deviceDetailEntryOfState,
@@ -47,6 +49,8 @@ import {
 export interface DeviceDetailsFilterDialogProps {
     /** the ticked rows in their order */
     onSave: (entries: DeviceDetailEntryConfig[]) => void;
+    /** for "go to data point" at the state of a row */
+    socket: ObjectLookupSocket;
 }
 
 /** a row of the dialog - `key` keeps the row while the rows move */
@@ -397,23 +401,28 @@ export default class DeviceDetailsFilterDialog extends React.Component<
                     sx={{ flex: 1, minWidth: 0 }}
                 >
                     <InputLabel>{I18n.t('deviceDetailsDialog_state')}</InputLabel>
-                    <Select
-                        value={row.id}
-                        sx={{ '& .MuiSelect-select': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
-                        onChange={e => this.exchangeState(row, String(e.target.value))}
+                    <StateLinkTooltip
+                        id={row.id}
+                        socket={this.props.socket}
                     >
-                        <MenuItem value="">
-                            <em>{I18n.t('deviceDetailsDialog_noState')}</em>
-                        </MenuItem>
-                        {states.map(state => (
-                            <MenuItem
-                                key={state.id}
-                                value={state.id}
-                            >
-                                {this.stateLabel(state)}
+                        <Select
+                            value={row.id}
+                            sx={{ '& .MuiSelect-select': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+                            onChange={e => this.exchangeState(row, String(e.target.value))}
+                        >
+                            <MenuItem value="">
+                                <em>{I18n.t('deviceDetailsDialog_noState')}</em>
                             </MenuItem>
-                        ))}
-                    </Select>
+                            {states.map(state => (
+                                <MenuItem
+                                    key={state.id}
+                                    value={state.id}
+                                >
+                                    {this.stateLabel(state)}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </StateLinkTooltip>
                 </FormControl>
             </Box>
         );

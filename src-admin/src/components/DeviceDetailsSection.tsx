@@ -28,6 +28,7 @@ import { I18n, type AdminConnection, type IobTheme, type ThemeType } from '@iobr
 import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
 import DeviceDetailsFilterDialog from './DeviceDetailsFilterDialog';
+import { StateLinkTooltip } from './StateLinkTooltip';
 import DevicePageSection from './DevicePageSection';
 import {
     devicePageOf,
@@ -315,24 +316,29 @@ export default class DeviceDetailsSection extends React.Component<
                 error={stateMissing}
             >
                 <InputLabel>{I18n.t('deviceDetailsDialog_shortStateId')}</InputLabel>
-                <Select
-                    value={stateId}
-                    onChange={e => this.props.onStateChange(String(e.target.value))}
+                <StateLinkTooltip
+                    id={stateId}
+                    socket={this.props.socket}
                 >
-                    <MenuItem value="">
-                        <em>{I18n.t('deviceDetailsDialog_noSwitchState')}</em>
-                    </MenuItem>
-                    {/* the saved state stays selectable while the adapter has not answered */}
-                    {stateId && !known && <MenuItem value={stateId}>{rest(stateId)}</MenuItem>}
-                    {states.map(s => (
-                        <MenuItem
-                            key={s.id}
-                            value={s.id}
-                        >
-                            {s.read ? rest(s.id) : `${rest(s.id)} (${I18n.t('deviceDetailsDialog_pushButton')})`}
+                    <Select
+                        value={stateId}
+                        onChange={e => this.props.onStateChange(String(e.target.value))}
+                    >
+                        <MenuItem value="">
+                            <em>{I18n.t('deviceDetailsDialog_noSwitchState')}</em>
                         </MenuItem>
-                    ))}
-                </Select>
+                        {/* the saved state stays selectable while the adapter has not answered */}
+                        {stateId && !known && <MenuItem value={stateId}>{rest(stateId)}</MenuItem>}
+                        {states.map(s => (
+                            <MenuItem
+                                key={s.id}
+                                value={s.id}
+                            >
+                                {s.read ? rest(s.id) : `${rest(s.id)} (${I18n.t('deviceDetailsDialog_pushButton')})`}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </StateLinkTooltip>
                 {stateMissing && <FormHelperText>{I18n.t('deviceDetailsDialog_stateRequired')}</FormHelperText>}
             </FormControl>
         );
@@ -471,6 +477,7 @@ export default class DeviceDetailsSection extends React.Component<
                 <DeviceDetailsFilterDialog
                     ref={this.filterDialogRef}
                     onSave={this.handleFilterSave}
+                    socket={socket}
                 />
             </Box>
         );

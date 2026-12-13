@@ -3,6 +3,7 @@ import { Box, Typography, TextField, Button } from '@mui/material';
 import { SelectID, type ThemeType } from '@iobroker/gui-components';
 import { convertPanelText, IconCursorKeeper } from '../panelTextInput';
 import { PANEL_TEXT_SX } from '../panelTextSx';
+import { StateLinkTooltip } from './StateLinkTooltip';
 
 interface EntitySelectorProps {
     label: string;
@@ -118,23 +119,28 @@ export class EntitySelector extends React.Component<EntitySelectorProps, EntityS
                 </Typography>
                 {/* with a helper text below the field the button stays next to the field, not centred on both */}
                 <Box sx={{ display: 'flex', gap: 1, alignItems: helperText ? 'flex-start' : 'center' }}>
-                    <TextField
-                        fullWidth
-                        variant="standard"
-                        value={value || ''}
-                        onChange={this.handleTextChange}
-                        inputRef={this.setInput}
-                        sx={panelText ? PANEL_TEXT_SX : undefined}
-                        onBlur={() => onCommit?.(value || '')}
-                        onKeyDown={e => {
-                            if (e.key === 'Enter') {
-                                onCommit?.(value || '');
-                            }
-                        }}
-                        disabled={disabled}
-                        placeholder={placeholder}
-                        helperText={helperText}
-                    />
+                    <StateLinkTooltip
+                        id={value}
+                        socket={socket}
+                    >
+                        <TextField
+                            fullWidth
+                            variant="standard"
+                            value={value || ''}
+                            onChange={this.handleTextChange}
+                            inputRef={this.setInput}
+                            sx={panelText ? PANEL_TEXT_SX : undefined}
+                            onBlur={() => onCommit?.(value || '')}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                    onCommit?.(value || '');
+                                }
+                            }}
+                            disabled={disabled}
+                            placeholder={placeholder}
+                            helperText={helperText}
+                        />
+                    </StateLinkTooltip>
                     <Button
                         variant="outlined"
                         onClick={() => (onOpenDialog ? onOpenDialog() : this.setState({ showSelectDialog: true }))}

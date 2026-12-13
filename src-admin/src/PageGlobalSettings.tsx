@@ -16,6 +16,7 @@ import {
     Tooltip,
 } from '@mui/material';
 import { DocHelp } from './components/DocHelp';
+import { StateLinkTooltip } from './components/StateLinkTooltip';
 
 interface WeatherEntity {
     label: string;
@@ -349,39 +350,44 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
                         >
                             {this.getText('weatherEntityLabel')}
                         </InputLabel>
-                        <Select
-                            labelId="weather-entity-label"
-                            id="weather-entity-select"
-                            value={weatherEntity}
-                            label={this.getText('weatherEntityLabel')}
-                            // the first entry of the list carries the empty value - without displayEmpty MUI
-                            // shows nothing for it, neither as default nor after it has been selected
-                            displayEmpty
-                            onOpen={() => {
-                                // Lade Daten wenn Select geöffnet wird
-                                void this.loadWeatherEntities(true);
-                            }}
-                            onChange={this.handleSelectStringChange('weatherEntity')}
-                            disabled={!alive || this.state.loadingWeather}
+                        <StateLinkTooltip
+                            id={weatherEntity}
+                            socket={this.props.oContext.socket}
                         >
-                            {this.state.loadingWeather && (
-                                <MenuItem
-                                    disabled
-                                    value="__loading__"
-                                >
-                                    <CircularProgress size={16} />
-                                </MenuItem>
-                            )}
-                            {weatherEntities.map(entity => (
-                                <MenuItem
-                                    key={entity.value || entity.label}
-                                    value={entity.value}
-                                >
-                                    {entity.label}
-                                </MenuItem>
-                            ))}
-                            {weatherMissing && <MenuItem value={weatherMissing}>{weatherMissing}</MenuItem>}
-                        </Select>
+                            <Select
+                                labelId="weather-entity-label"
+                                id="weather-entity-select"
+                                value={weatherEntity}
+                                label={this.getText('weatherEntityLabel')}
+                                // the first entry of the list carries the empty value - without displayEmpty MUI
+                                // shows nothing for it, neither as default nor after it has been selected
+                                displayEmpty
+                                onOpen={() => {
+                                    // Lade Daten wenn Select geöffnet wird
+                                    void this.loadWeatherEntities(true);
+                                }}
+                                onChange={this.handleSelectStringChange('weatherEntity')}
+                                disabled={!alive || this.state.loadingWeather}
+                            >
+                                {this.state.loadingWeather && (
+                                    <MenuItem
+                                        disabled
+                                        value="__loading__"
+                                    >
+                                        <CircularProgress size={16} />
+                                    </MenuItem>
+                                )}
+                                {weatherEntities.map(entity => (
+                                    <MenuItem
+                                        key={entity.value || entity.label}
+                                        value={entity.value}
+                                    >
+                                        {entity.label}
+                                    </MenuItem>
+                                ))}
+                                {weatherMissing && <MenuItem value={weatherMissing}>{weatherMissing}</MenuItem>}
+                            </Select>
+                        </StateLinkTooltip>
                     </FormControl>
                 </Box>
 

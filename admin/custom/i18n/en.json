@@ -1990,6 +1990,7 @@
     "shutter": "Shutter",
     "shutterClosedIsZero": "The position of 0 is displayed as fully closed (maximally extended).",
     "speakerList": "Speaker list",
+    "stateLink_toObject": "Go to data point",
     "stateUsage_album": "Album",
     "stateUsage_alexaAlarm": "Alexa alarm",
     "stateUsage_alexaTimer": "Alexa timer",

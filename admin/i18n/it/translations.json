@@ -1990,6 +1990,7 @@
     "shutter": "Otturatore",
     "shutterClosedIsZero": "La posizione di 0 viene visualizzata come completamente chiusa (al massimo esteso).",
     "speakerList": "Elenco degli altoparlanti",
+    "stateLink_toObject": "Vai al datapoint",
     "stateUsage_album": "Album",
     "stateUsage_alexaAlarm": "Sveglia Alexa",
     "stateUsage_alexaTimer": "Timer Alexa",

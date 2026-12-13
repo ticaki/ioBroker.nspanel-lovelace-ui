@@ -1990,6 +1990,7 @@
     "shutter": "Rollladen",
     "shutterClosedIsZero": "Die Position von 0 wird als vollständig geschlossen angezeigt (maximal ausgefahren).",
     "speakerList": "Lautsprecher",
+    "stateLink_toObject": "Zum Datenpunkt",
     "stateUsage_album": "Album",
     "stateUsage_alexaAlarm": "Alexa-Wecker",
     "stateUsage_alexaTimer": "Alexa-Timer",

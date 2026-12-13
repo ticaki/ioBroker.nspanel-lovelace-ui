@@ -1990,6 +1990,7 @@
     "shutter": "Затвор",
     "shutterClosedIsZero": "Положение 0 отображается как полностью закрытое (максимально расширенное).",
     "speakerList": "Список спикеров",
+    "stateLink_toObject": "К точке данных",
     "stateUsage_album": "Альбом",
     "stateUsage_alexaAlarm": "Будильник Alexa",
     "stateUsage_alexaTimer": "Таймер Alexa",
