@@ -28,15 +28,15 @@ function info1(y: number): InfoSlotGeometry {
     return { kind: 'info', icon: box(126, y, 36, 34), name: box(164, y + 4, 164, 26), value: box(330, y + 4, 110, 26) };
 }
 
-/** bytes the HMI copies of the name into set B (`tEntityB1/2`, txt_maxl 15) */
-export const SET_B_NAME_BYTES = 15;
+/** bytes the HMI copies of the name into set B (`tEntityB1/2`, txt_maxl 18 since HMI 6.4.1, before 15) */
+export const SET_B_NAME_BYTES = 18;
 
 /** bytes the HMI copies of the value into set C (`tValueC1/2`, txt_maxl 19) */
 export const SET_C_VALUE_BYTES = 19;
 
 /**
- * An info row of cardDevice1 in set B (stage 1, right of 3 columns of the grid): icon, the name 43 px wide, the value
- * of set A (`tValue1/2`).
+ * An info row of cardDevice1 in set B (stage 1, right of 3 columns of the grid): icon, the name 87 px wide, the value
+ * 66 px up to 440 (`tValueB1/2`, HMI 6.4.1; it gets the whole value of set A, txt_maxl 31).
  *
  * @param y top of the icon
  */
@@ -44,8 +44,8 @@ function info1B(y: number): InfoSlotGeometry {
     return {
         kind: 'info',
         icon: box(247, y, 36, 34),
-        name: { ...box(285, y + 4, 43, 26), maxBytes: SET_B_NAME_BYTES },
-        value: box(330, y + 4, 110, 26),
+        name: { ...box(285, y + 4, 87, 26), maxBytes: SET_B_NAME_BYTES },
+        value: box(374, y + 4, 66, 26),
     };
 }
 

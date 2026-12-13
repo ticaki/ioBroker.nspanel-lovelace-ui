@@ -408,8 +408,8 @@ describe('device page geometry: eu', () => {
             name: { x: 10, y: 244, w: 104, h: 26 },
         });
         expect(DEVICE_GEOMETRY[1].slots.slice(2, 6).map(s => slotBoxes(s)[0].x)).toEqual([10, 118, 226, 334]);
-        // the info rows per stage: set A, B (name 43 px, 15 bytes, the value of A), C (no name, value 81 px, 19
-        // bytes), none
+        // the info rows per stage: set A, B (name 87 px, 18 bytes, own value 66 px - HMI 6.4.1), C (no name, value
+        // 81 px, 19 bytes), none
         const info1 = (stage: DeviceStage): SlotGeometry | undefined => deviceGeometry(1, 'eu', [], stage).slots[0];
         expect(info1(0)).toEqual({
             kind: 'info',
@@ -420,8 +420,8 @@ describe('device page geometry: eu', () => {
         expect(info1(1)).toEqual({
             kind: 'info',
             icon: { x: 247, y: 76, w: 36, h: 34 },
-            name: { x: 285, y: 80, w: 43, h: 26, maxBytes: 15 },
-            value: { x: 330, y: 80, w: 110, h: 26 },
+            name: { x: 285, y: 80, w: 87, h: 26, maxBytes: 18 },
+            value: { x: 374, y: 80, w: 66, h: 26 },
         });
         expect(info1(2)).toEqual({
             kind: 'info',
@@ -651,13 +651,13 @@ describe('device page geometry: web-l', () => {
             name: { x: 164, y: 80, w: 354, h: 26 },
             value: { x: 520, y: 80, w: 110, h: 26 },
         });
-        // set B: the name up to the value, at most 15 bytes; set C: the value from the icon to the right edge, 19
+        // set B: the name up to the value, at most 18 bytes; set C: the value from the icon to the right edge, 19
         // bytes; stage 3: no info rows
         expect(geometry(1, 0, 1).slots[1]).toEqual({
             kind: 'info',
             icon: { x: 247, y: 120, w: 36, h: 34 },
-            name: { x: 285, y: 124, w: 233, h: 26, maxBytes: 15 },
-            value: { x: 520, y: 124, w: 110, h: 26 },
+            name: { x: 285, y: 124, w: 277, h: 26, maxBytes: 18 },
+            value: { x: 564, y: 124, w: 66, h: 26 },
         });
         expect(geometry(1, 0, 2).slots[1]).toEqual({
             kind: 'info',

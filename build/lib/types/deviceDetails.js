@@ -212,9 +212,9 @@ const DEVICE_PAGE_FIELDS = {
     mainName: 110,
     status: 390,
     slots: { info: { name: 164, value: 110 }, button: { name: 104 } },
-    // the status grid right of the big icon: stage 1 set B (icon, name 43 px, the value of set A), stage 2 set C
-    // (icon and value 81 px, no name), stage 3 no info rows
-    slotsByStage: { 1: { info: { name: 43, value: 110 } }, 2: { info: { name: 0, value: 81 } } }
+    // the status grid right of the big icon: stage 1 set B (icon, name 87 px, value 66 px - HMI 6.4.1), stage 2
+    // set C (icon and value 81 px, no name), stage 3 no info rows
+    slotsByStage: { 1: { info: { name: 87, value: 66 } }, 2: { info: { name: 0, value: 81 } } }
   },
   2: {
     mainName: 96,
@@ -262,7 +262,7 @@ const DEVICE_PAGE_FIELDS_WEB_L = {
     mainName: 110,
     status: 580,
     slots: { info: { name: 354, value: 110 }, button: { name: 100 } },
-    slotsByStage: { 1: { info: { name: 233, value: 110 } }, 2: { info: { name: 0, value: 271 } } }
+    slotsByStage: { 1: { info: { name: 277, value: 66 } }, 2: { info: { name: 0, value: 271 } } }
   },
   2: {
     mainName: 96,

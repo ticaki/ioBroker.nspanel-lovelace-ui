@@ -158,6 +158,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) HMI 6.4.1: device page "Control" with 1–3 status columns - wider name and narrower value in the info rows
+
 ### 2.10.1 (2026-12-12)
 - (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (icon in the object tree and tab "Used in") - as page › item › field, screensaver › place › field or panel button; a click opens the page or screensaver editor with the item marked, a script page opens the script on the line of the item
 

@@ -6,6 +6,9 @@ aktuellen Stands `device14` je Stufe unter `doc/Pictures/device-page/next/`; die
 `doc/Pictures/device-page/hmi-cardDevice{1,2,3}.png` (cardDevice1 mit 2×2-Status-Block, ohne:
 `hmi-cardDevice1-plain.png`) zeigen `device12`.
 
+> **Seit HMI 6.4.1** hat Satz B einen breiteren Namen und einen eigenen, schmaleren Wert (Abschnitt
+> [„6.4.1“](#641-satz-b-breiterer-name-schmalerer-wert)).
+>
 > **Aktueller Stand ist `device15`** = `device14` mit `tRelease` 6.3.0 und dem shutter2-Zweig auf us-p cardSchedule
 > (Abschnitt [„device15“](#device15-komplette-kette-trelease-630-us-p-cardschedule-shutter2)); die Geräteseiten sind
 > dieselben wie in `device14` = `device13` mit Satz B/C 6 px weiter rechts (Abschnitt
@@ -101,6 +104,40 @@ Skript-Vergleich aller lebenden Abschnitte `device14` → `device15`: EU und us-
 dazu `cardSchedule` (`m0…m5` `down`, je 58 → 63 Zeilen). `device-page-geometry.json` ist unverändert. Ein zweiter
 Lauf von `schedule_shutter2_fix.py` auf `device15` meldet „nothing to do“. Dateien in `/home/tim/device-page-hmi/`
 und `/mnt/projekte/nextion-vm/`; noch nicht kompiliert.
+
+## 6.4.1: Satz B breiterer Name, schmalerer Wert
+
+Stand 2026-12-13, Tims Vorgabe. cardDevice1 Stufe 1 (Status-Raster mit 1–3 Spalten, Satz B): Der Wert wird 40 %
+schmaler, der Name entsprechend breiter, die rechte Kante und der Abstand Name/Wert (2 px) bleiben.
+
+| Modell | Satz B bis 6.4.0 | Satz B ab 6.4.1 |
+|---|---|---|
+| EU | Icon 247, Name 285 w 43 (txt_maxl 15), Wert = tValue 330 w 110 | Icon 247, Name 285 w **87** (txt_maxl **18**), Wert **tValueB** 374 w **66** (bis 440, txt_maxl 31) |
+| us-l (+15) | Icon 262, Name 300 w 43, Wert 345 w 110 | Icon 262, Name 300 w 87, Wert tValueB 389 w 66 (bis 455) |
+
+us-p hat keinen Satz B (nur `tRelease`). Gebaut mit `HMI/tools/device_info_b_wide_name.py` aus den 6.4.0-Dateien:
+
+```
+for F in nspanel-v6.4 us-l/nspanel-us-l-v6.4 us-p/nspanel-us-p-v6.4; do
+  PYTHONDONTWRITEBYTECODE=1 python3 HMI/tools/device_info_b_wide_name.py HMI/$F.0.HMI HMI/$F.1.HMI
+done
+```
+
+- Neue Objekte `tValueB1/2` hinter `tEntityB1/2` (Kopie von `tValue1/2`, Font 0, rechtsbündig, txt_maxl 31);
+  `tmSerial` kopiert in Stufe 1 `tValue<k>` hinein, blendet `tValue<k>` vor dem Einblenden von Satz B aus und zeigt
+  `tValueB<k>`; Stufe 0, 2 und „Typ 0 / Stufe 3“ blenden `tValueB<k>` mit aus, ebenso `load`. Die Farbschleife über
+  `b[]` in `load` geht bis 61 (vorher 59).
+- Berührung: `tValueB<k>` leitet an `bEntityB<k>` weiter (Drück-Grau, Long-Press, Blinken des Icons wie bisher),
+  `tValue<k>` nur noch an `bEntity<k>` (in Stufe 1 ist es nicht mehr sichtbar).
+- `tEntityB1/2` txt_maxl 15 → 18: 87 px fassen bis zu 17 Zeichen à 5 px (`i`, `l`, `.`, Leerzeichen); 18 = 4k−2
+  braucht denselben Textpuffer (20 Byte) wie 15.
+- RAM-Schätzung cardDevice1 EU/us-l: 3045 → 3131 mit global (+86, davon +8 Rechenartefakt der Schätzformel beim
+  Namenpuffer); gemessen EU vorher 3216 → erwartet etwa 3294–3302 von 3584.
+- Adapter (`DEVICE_PAGE_FIELDS` Stufe 1: Name 87, Wert 66; web-l: Name 277, Wert 66 an der rechten Kante),
+  `device-page-geometry.json` (Satz B mit eigenem Wert `tValueB1/2`), Web-Panel (`geometryHmi.ts`, web-l in
+  `geometryWeb.ts`) sind angeglichen; web-p folgt us-p und bleibt. Keine TFT-Versionsgrenze: Der Adapter kürzt die
+  Felder nicht selbst, die HMI schneidet an der Feldkante.
+- `card_device.py` beschreibt weiter den Satz B von 6.3.0 und nimmt `tRelease` 6.4.1 nicht an.
 
 ## device14: Satz B/C 6 px nach rechts
 

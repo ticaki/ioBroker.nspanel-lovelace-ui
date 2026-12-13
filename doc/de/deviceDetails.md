@@ -649,7 +649,7 @@ Wird ein Element ohne Popup gehalten, blinkt am Hardware-Panel sein Hintergrund 
 
   Der große Wert steht in der großen Schrift: Eine Ziffer braucht dort 33 Pixel, „12:34“ 149 Pixel.
 
-  Neben dem Raster der Status-Icons übernimmt das Panel den Namen einer Info-Zeile mit höchstens **15 Byte** (1–3 Spalten) und den Wert mit höchstens **19 Byte** (4–5 Spalten); das gilt auf allen Modellen.
+  Neben dem Raster der Status-Icons übernimmt das Panel den Namen einer Info-Zeile mit höchstens **18 Byte** (1–3 Spalten, ab TFT 6.4.1; davor 15) und den Wert mit höchstens **19 Byte** (4–5 Spalten); das gilt auf allen Modellen.
 - **Einheiten stehen ohne Leerzeichen am Wert** („80%“, „34m²“, „60°C“). Das ist Absicht und spart Platz.
 - **Der große Wert** hat eine eigene Schrift mit Ziffern, Buchstaben (auch ä, ö, ü) und den Zeichen `: % ° , . - /`. Ein **€** kann sie nicht zeigen.
 - **Die Statuszeile** hat eine Zeile; ihre Breite steht in der Tabelle oben. Längerer Text wechselt in bis zu drei Abschnitten (jeder höchstens 63 Byte), siehe [Bedienung am Panel](#9-bedienung-am-panel).
