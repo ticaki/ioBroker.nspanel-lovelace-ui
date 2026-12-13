@@ -183,7 +183,7 @@ If the visibility state holds a **number** instead of `true`/`false` (also as te
 | `1`, `2`, `3` … | the item stands on place 2, 3, 4 … and **overwrites** what would be there, even a pinned item |
 | `true` / `false` | shown and hidden as usual, the place comes from the list |
 
-**Place 1 cannot be reached with a number.** Use `true`/`false` in the state instead (or no state at all): an indicator at the first position of the list with the checkbox **Pin to this slot** always stands on place 1 – while hidden the place stays **empty**, nothing moves up. In the other areas and without the checkbox an item stands on place 1 as long as no visible item comes before it; while hidden the next visible item moves up.
+**Place 1 cannot be reached with a number.** Use `true`/`false` in the state instead (or no state at all): an indicator or a bottom item at the first position of the list with the checkbox **Pin to this slot** always stands on place 1 – while hidden the place stays **empty**, nothing moves up. In the other areas and without the checkbox an item stands on place 1 as long as no visible item comes before it; while hidden the next visible item moves up.
 
 To only show and hide an item, use a state of type `boolean`. If it is a number, a condition that results in `true` or `false` helps, for example `val > 0` (`val` is the value of this state here) – the number then does not count as a place.
 
@@ -194,7 +194,7 @@ The checkbox **Fill free slots even when hidden** stands right below the conditi
 - **Off (default):** A hidden item stays hidden, even if a place stays empty because of it.
 - **On:** If the area has fewer visible items than places, the hidden item steps in as a gap filler. It shows its normal content – icon, color and text just as usual.
 
-Only as many items step in as there are free places, in the order of the list. A gap filler stands at its own position in the list, not appended at the end. Exception: an indicator with **Pin to this slot** never steps in while hidden – its own place stays empty even with this checkbox, and no other gap filler takes it.
+Only as many items step in as there are free places, in the order of the list. A gap filler stands at its own position in the list, not appended at the end. Exception: an indicator or a bottom item with **Pin to this slot** never steps in while hidden – its own place stays empty even with this checkbox, and no other gap filler takes it.
 
 **Example:** The area **Indicators** has 5 places on an EU panel. It holds 6 items, 3 of them are hidden at the moment, and all 3 have the checkbox. 3 items are visible, so 2 places are free. The first 2 hidden items of the list fill these places, the third one stays away. Without the checkbox, 2 places would stay empty.
 
@@ -314,6 +314,7 @@ The editor draws the list areas **Left**, **Bottom**, **Indicators** and **Alter
 - **Note below the panel picture**: one line per area with more items than places, for example *Bottom: 7 items on 4 places - only visible items (condition met) take places, the panel pages through them. Here the arrows next to the places page.*
 - **Paging on the panel**: The panel changes the window at the beat of the **rotation time** (see [Options](#12-options-rotation-and-swipe)).
 - **Conditional items take no place**: An item whose visibility condition is not met drops out completely – the number of windows on the panel follows the visible items only. Exception: an item with [Filling free slots](#filling-free-slots), as long as the area would otherwise have gaps.
+- **Pin to this slot** (item dialog, areas **Bottom** and **Indicators**): the item stands on its place in the list on every window (empty places before it included); while hidden the place stays empty. The other items fill the free places in their order and page through these only. Only the places of the first window can be pinned – behind them the checkbox is greyed out. Without the checkbox the items move up as usual.
 
 Surplus items are therefore **not an error**. The warning *… item(s) have no place in this version* only concerns areas the chosen version **does not have at all** – indicators after switching from Advanced to Standard, for example.
 

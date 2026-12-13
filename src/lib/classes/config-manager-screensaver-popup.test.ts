@@ -246,7 +246,7 @@ describe('lib/configuration/admin-screensaver-item - long press popup', () => {
     });
 });
 
-describe('lib/classes/config-manager - pinned indicator (admin `pinned`)', () => {
+describe('lib/classes/config-manager - pinned indicator and bottom (admin `pinned`)', () => {
     it('admin list -> script -> page item: the slot is the index of the admin list, empty places included', async () => {
         const entry = {
             ...emptyScreensaverEntry('Pin', 'tiles'),
@@ -264,6 +264,33 @@ describe('lib/classes/config-manager - pinned indicator (admin `pinned`)', () =>
         const indicators = (configArray.pageItems ?? []).filter(i => i.modeScr === 'indicator');
         expect(indicators).to.have.length(3);
         expect(indicators.map(i => i.pinnedSlot)).to.deep.equal([undefined, 2, 4]);
+    });
+
+    it('bottom: the slot is the index of the admin list, the gaps are dropped, no warning about them', async () => {
+        const entry = {
+            ...emptyScreensaverEntry('Pin', 'tiles'),
+            panels: ['NSPanel_1'],
+            bottom: [{ state: `${INFO}.ACTUAL` }, undefined, { state: `${INFO}.ACTUAL`, pinned: true }],
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        const { configArray, messages } = await manager().getScreensaverConfig(config);
+        const bottom = (configArray.pageItems ?? []).filter(i => i.modeScr === 'bottom');
+        expect(bottom).to.have.length(2);
+        expect(bottom.map(i => i.pinnedSlot)).to.deep.equal([undefined, 2]);
+        expect(messages.filter(m => m.includes('bottomScreensaverEntity'))).to.deep.equal([]);
+    });
+
+    it('bottom without a pin: the items move up as before', async () => {
+        const entry = {
+            ...emptyScreensaverEntry('NoPin', 'tiles'),
+            panels: ['NSPanel_1'],
+            bottom: [undefined, { state: `${INFO}.ACTUAL` }, undefined, { state: `${INFO}.ACTUAL` }],
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        const { configArray } = await manager().getScreensaverConfig(config);
+        const bottom = (configArray.pageItems ?? []).filter(i => i.modeScr === 'bottom');
+        expect(bottom).to.have.length(2);
+        expect(bottom.map(i => i.pinnedSlot)).to.deep.equal([undefined, undefined]);
     });
 
     it('an element of the left list never gets a slot', async () => {

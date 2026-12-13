@@ -852,7 +852,7 @@ declare namespace ScriptConfig {
         favoritScreensaverEntity: ScreenSaverElement[];
         alternateScreensaverEntity: ScreenSaverElement[];
         leftScreensaverEntity: ScreenSaverElementWithUndefined[];
-        bottomScreensaverEntity: ScreenSaverElement[];
+        bottomScreensaverEntity: ScreenSaverElementWithUndefined[];
         indicatorScreensaverEntity: ScreenSaverElementWithUndefined[];
         mrIcon1ScreensaverEntity: ScreenSaverMRElement;
         mrIcon2ScreensaverEntity: ScreenSaverMRElement;
@@ -928,9 +928,9 @@ declare namespace ScriptConfig {
         /** admin only: index of the item in its area of the screensaver entry, for the links of getStateUsages */
         adminIndex?: number;
         /**
-         * indicator only, set by the admin (`pinned` of the item): the item keeps its place in the list
-         * `indicatorScreensaverEntity` (empty places included). Hidden it leaves the slot empty, the other
-         * items skip the slot.
+         * indicator and bottom only, set by the admin (`pinned` of the item): the item keeps its place in the list
+         * `indicatorScreensaverEntity` / `bottomScreensaverEntity` (empty places included). Hidden it leaves the
+         * slot empty, the other items skip the slot.
          */
         ScreensaverEntityPinned?: boolean;
         /**

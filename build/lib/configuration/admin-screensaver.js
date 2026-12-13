@@ -157,9 +157,10 @@ function buildScreensaverScriptConfig(entry, panelTopic, states = {}, notifyList
     alternateScreensaverEntity: present(
       (0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate).map((i, n) => convert(i, "alternate", n))
     ),
-    // left and indicator keep their gaps - the panel places them by index
+    // left, bottom and indicator keep their gaps - the panel places left by index, a pinned bottom or
+    // indicator item keeps its index as slot (without pins the gaps are dropped when loading)
     leftScreensaverEntity: ((_a = entry.left) != null ? _a : []).map((i, n) => convert(i, "left", n)),
-    bottomScreensaverEntity: present(((_b = entry.bottom) != null ? _b : []).map((i, n) => convert(i, "bottom", n))),
+    bottomScreensaverEntity: ((_b = entry.bottom) != null ? _b : []).map((i, n) => convert(i, "bottom", n)),
     indicatorScreensaverEntity: ((_c = entry.indicator) != null ? _c : []).map((i, n) => convert(i, "indicator", n)),
     mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
     mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),

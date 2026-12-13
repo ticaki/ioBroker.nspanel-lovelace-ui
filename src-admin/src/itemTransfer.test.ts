@@ -151,7 +151,8 @@ describe('itemTransfer', () => {
             for (const area of ['left', 'favorit', 'alternate'] as const) {
                 expect(keysFor(all, 'indicator', area)).to.deep.equal([...base, ...value].sort());
             }
-            expect(keysFor(all, 'left', 'bottom')).to.deep.equal([...base, ...value, 'headline'].sort());
+            // bottom keeps the pin like the indicator
+            expect(keysFor(all, 'left', 'bottom')).to.deep.equal([...base, ...value, 'headline', 'pinned'].sort());
             expect(keysFor(all, 'bottom', 'indicator')).to.deep.equal([...base, ...indicator].sort());
         });
         it('an indicator with text below the icon keeps the value fields, other areas drop showText', () => {

@@ -183,7 +183,7 @@ Steht im Datenpunkt für die Sichtbarkeit eine **Zahl** statt `true`/`false` (au
 | `1`, `2`, `3` … | das Item steht auf Platz 2, 3, 4 … und **überschreibt**, was dort sonst stünde, auch ein angepinntes Item |
 | `true` / `false` | normal ein- und ausgeblendet, der Platz kommt aus der Liste |
 
-**Platz 1 ist mit einer Zahl nicht erreichbar.** Dafür `true`/`false` im Datenpunkt benutzen (oder keinen angeben): Ein Indikator an erster Stelle der Liste mit dem Häkchen **Platz festpinnen** steht fest auf Platz 1 – ausgeblendet bleibt der Platz **leer**, nichts rückt nach. In den anderen Bereichen und ohne das Häkchen steht ein Item auf Platz 1, solange kein sichtbares Item davor kommt; ausgeblendet rückt das nächste sichtbare Item nach.
+**Platz 1 ist mit einer Zahl nicht erreichbar.** Dafür `true`/`false` im Datenpunkt benutzen (oder keinen angeben): Ein Indikator oder ein Item unten (bottom) an erster Stelle der Liste mit dem Häkchen **Platz festpinnen** steht fest auf Platz 1 – ausgeblendet bleibt der Platz **leer**, nichts rückt nach. In den anderen Bereichen und ohne das Häkchen steht ein Item auf Platz 1, solange kein sichtbares Item davor kommt; ausgeblendet rückt das nächste sichtbare Item nach.
 
 Wer nur ein- und ausblenden will, nimmt einen Datenpunkt vom Typ `boolean`. Ist er eine Zahl, hilft eine Bedingung, die `true` oder `false` ergibt, z. B. `val > 0` (`val` ist hier der Wert dieses Datenpunkts) – dann zählt die Zahl nicht als Platz.
 
@@ -194,7 +194,7 @@ Das Häkchen **Freie Plätze auffüllen, auch wenn ausgeblendet** steht direkt u
 - **Aus (Standard):** Ein ausgeblendetes Item bleibt ausgeblendet, auch wenn dadurch ein Platz leer bleibt.
 - **An:** Hat der Bereich weniger sichtbare Items als Plätze, springt das ausgeblendete Item als Lückenfüller ein. Es zeigt dabei seinen normalen Inhalt – Symbol, Farbe und Text wie sonst auch.
 
-Es springen nur so viele Items ein, wie Plätze frei sind, und zwar in der Reihenfolge der Liste. Ein Lückenfüller steht an seiner eigenen Stelle in der Liste, nicht hinten angehängt. Ausnahme: Ein Indikator mit **Platz festpinnen** springt ausgeblendet nie ein – sein eigener Platz bleibt auch mit diesem Häkchen leer, und kein anderer Lückenfüller nimmt ihn ein.
+Es springen nur so viele Items ein, wie Plätze frei sind, und zwar in der Reihenfolge der Liste. Ein Lückenfüller steht an seiner eigenen Stelle in der Liste, nicht hinten angehängt. Ausnahme: Ein Indikator oder ein Item unten (bottom) mit **Platz festpinnen** springt ausgeblendet nie ein – sein eigener Platz bleibt auch mit diesem Häkchen leer, und kein anderer Lückenfüller nimmt ihn ein.
 
 **Beispiel:** Der Bereich **Indikatoren** hat auf einem EU-Panel 5 Plätze. Darin stehen 6 Items, 3 davon sind gerade ausgeblendet, und alle 3 haben das Häkchen. Sichtbar sind 3 Items, also sind 2 Plätze frei. Die ersten 2 ausgeblendeten Items der Liste füllen diese Plätze, das dritte bleibt weg. Ohne Häkchen blieben 2 Plätze leer.
 
@@ -314,6 +314,7 @@ Die Listenbereiche **Links**, **Unten**, **Indikatoren** und **Alternate** zeich
 - **Hinweis unter dem Panelbild**: Je Bereich mit mehr Items als Plätzen eine Zeile, z. B. *Unten: 7 Items auf 4 Plätzen – nur sichtbare Einträge (Bedingung erfüllt) belegen Plätze, das Panel blättert durch. Hier blättern die Pfeile neben den Plätzen.*
 - **Blättern auf dem Panel**: Das Panel wechselt das Fenster im Takt der **Rotationszeit** (siehe [Optionen](#12-optionen-rotation-und-wischen)).
 - **Bedingte Items belegen keinen Platz**: Ein Item, dessen Sichtbarkeits-Bedingung nicht erfüllt ist, fällt ganz heraus – die Zahl der Fenster auf dem Panel richtet sich nur nach den sichtbaren Items. Ausnahme: ein Item mit [Freie Plätze auffüllen](#freie-plätze-auffüllen), solange der Bereich sonst Lücken hätte.
+- **Platz festpinnen** (Item-Dialog, Bereiche **Unten** und **Indikatoren**): Das Item steht auf jedem Fenster auf seinem Platz in der Liste (leere Plätze davor mitgezählt), ausgeblendet bleibt der Platz leer. Die übrigen Items füllen die freien Plätze der Reihe nach und blättern nur durch diese. Gepinnt werden kann nur auf den Plätzen des ersten Fensters – dahinter ist das Häkchen ausgegraut. Ohne Häkchen rücken die Items wie gewohnt auf.
 
 Überzählige Items sind damit **kein Fehler**. Die Warnung *… Item(s) haben in dieser Version keinen Platz* gilt nur für Bereiche, die die gewählte Version **gar nicht hat** – etwa Indikatoren nach dem Wechsel von Advanced auf Standard.
 

@@ -331,8 +331,10 @@ function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): Screen
         delete out.action;
         delete out.longPress;
     }
-    if (area !== 'indicator') {
+    if (area !== 'indicator' && area !== 'bottom') {
         delete out.pinned;
+    }
+    if (area !== 'indicator') {
         delete out.iconTextSize;
         delete out.showText;
     }

@@ -218,10 +218,10 @@ describe('lib/pages/screensaver - pinned indicators', () => {
         expect(mask).to.deep.equal([true, false, true, false, false, true, false]);
     });
 
-    it('placePinnedIndicators: null without a valid pin', () => {
+    it('placePinnedItems: null without a valid pin', () => {
         const c = [{ idx: 0, payload: 'a', isFiller: false, item: 'a', pinnedSlot: 9 }];
-        expect(Screensaver.placePinnedIndicators(c, 5, [], [])).to.equal(null);
-        expect(Screensaver.placePinnedIndicators([{ ...c[0], pinnedSlot: 2 }], 5, [], [])).to.deep.equal({
+        expect(Screensaver.placePinnedItems(c, 5, [], [])).to.equal(null);
+        expect(Screensaver.placePinnedItems([{ ...c[0], pinnedSlot: 2 }], 5, [], [])).to.deep.equal({
             payloads: ['', '', 'a', '', ''],
             items: [undefined, undefined, 'a', undefined, undefined],
         });

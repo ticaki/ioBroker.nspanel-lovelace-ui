@@ -69,7 +69,7 @@ type TimerSource = { activeId: string; dataId: string; activeVal: unknown; dataV
 
 /**
  * an item that wants a slot of a screensaver place (getData): shown (append), filler (hidden, fills free slots) or
- * hidden pinned indicator (keeps its slot empty)
+ * hidden pinned indicator / bottom item (keeps its slot empty)
  */
 export type ScreensaverSlotCandidate<T = PageItem> = {
     /** order of the item */
@@ -77,9 +77,9 @@ export type ScreensaverSlotCandidate<T = PageItem> = {
     payload: string;
     isFiller: boolean;
     item: T;
-    /** slot of a pinned indicator (page item `pinnedSlot`) */
+    /** slot of a pinned indicator / bottom item (page item `pinnedSlot`) */
     pinnedSlot?: number;
-    /** hidden pinned indicator without filler */
+    /** hidden pinned item without filler */
     hidden?: boolean;
 };
 
@@ -906,9 +906,9 @@ export class Screensaver extends Page {
     }
 
     /**
-     * The indicator slots with pinned items (admin `pinned`, page item `pinnedSlot`): a pinned item stands on its
-     * slot on every window, hidden it leaves the slot empty (no filler takes it). The other items (shown ones, then
-     * fillers up to the free slots) fill the remaining slots in their order and skip every pinned slot - with more
+     * The slots of a place (indicator, bottom) with pinned items (admin `pinned`, page item `pinnedSlot`): a pinned
+     * item stands on its slot on every window, hidden it leaves the slot empty (no filler takes it). The other items
+     * (shown ones, then fillers up to the free slots) fill the remaining slots in their order and skip every pinned slot - with more
      * of them than free slots they page through the free slots (window `step % windows`, windows = ceil(items /
      * free slots)). A numeric `enabled` (overwrite) wins on its slot of every window. A pin outside the slots
      * counts as no pin.
@@ -921,7 +921,7 @@ export class Screensaver extends Page {
      * @returns payloads and page items by slot of the window to send, null without a pin or with an overwrite
      *          outside the slots (the caller works as without pins)
      */
-    static placePinnedIndicators<T>(
+    static placePinnedItems<T>(
         candidates: readonly ScreensaverSlotCandidate<T>[],
         max: number,
         overwrite: readonly string[],
@@ -1051,7 +1051,7 @@ export class Screensaver extends Page {
             item: PageItem;
             pinnedSlot?: number;
         };
-        /** a hidden pinned indicator - keeps its slot empty, nothing else */
+        /** a hidden pinned indicator / bottom item - keeps its slot empty, nothing else */
         type HiddenResult = {
             kind: 'hidden';
             place: NSPanel.ScreenSaverPlaces;
@@ -1095,8 +1095,9 @@ export class Screensaver extends Page {
                     }
                 }
 
-                // indicator pinned to its slot (admin) - checked against the slots in the build below
-                const pinnedSlot = place === 'indicator' ? pageItem.config?.pinnedSlot : undefined;
+                // indicator / bottom item pinned to its slot (admin) - checked against the slots in the build below
+                const pinnedSlot =
+                    place === 'indicator' || place === 'bottom' ? pageItem.config?.pinnedSlot : undefined;
 
                 // Skip via boolean enabled=false
                 const enabledBool = await pageItem.isEnabled();
@@ -1175,7 +1176,7 @@ export class Screensaver extends Page {
 
             // Sort all candidates by original index
             const candidates = combinedByPlace[place].sort((a, b) => a.idx - b.idx);
-            // hidden pinned indicators only keep their slot empty - without the pins they do not exist
+            // hidden pinned items only keep their slot empty - without the pins they do not exist
             const combined = candidates.filter(e => !e.hidden);
             const regularCount = combined.filter(e => !e.isFiller).length;
             // How many fillers are needed to reach max
@@ -1201,7 +1202,7 @@ export class Screensaver extends Page {
             if (place === 'indicator') {
                 Object.assign(slotItems, indicatorOverwrite);
                 // pinned indicators keep their slot on every window, the others page through the free slots
-                const pinned = Screensaver.placePinnedIndicators(
+                const pinned = Screensaver.placePinnedItems(
                     candidates,
                     maxForFill,
                     overwrite.indicator,
@@ -1212,6 +1213,12 @@ export class Screensaver extends Page {
                     message.options.indicator = pinned.payloads;
                     slotItems.length = 0;
                     slotItems.push(...pinned.items);
+                }
+            } else if (place === 'bottom') {
+                // pinned bottom items keep their slot on every window, the others page through the free slots
+                const pinned = Screensaver.placePinnedItems(candidates, maxForFill, overwrite.bottom, [], this.step);
+                if (pinned) {
+                    message.options.bottom = pinned.payloads;
                 }
             }
 

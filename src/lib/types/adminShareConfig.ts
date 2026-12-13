@@ -839,7 +839,7 @@ export type ScreensaverItemConfig = {
      */
     fillIfBelowMin?: boolean;
     /**
-     * indicator area only, state and template items: the item keeps its place in the list (its index, empty
+     * indicator and bottom area only, state and template items: the item keeps its place in the list (its index, empty
      * places before it included). Hidden it leaves the place empty, the other items do not move up onto it
      * (ScreensaverEntityPinned). Not set = the items fill the places from the first one on.
      */

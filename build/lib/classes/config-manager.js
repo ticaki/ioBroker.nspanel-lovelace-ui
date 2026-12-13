@@ -3891,7 +3891,7 @@ class ConfigManager extends import_library.BaseClass {
           return Promise.resolve(null);
         }
         return this.getEntityData(item, mode, config).then((result) => withAdminIndex(result, item)).then(async (result) => {
-          if (mode === "indicator" && item.ScreensaverEntityPinned === true) {
+          if ((mode === "indicator" || mode === "bottom") && item.ScreensaverEntityPinned === true) {
             result.pinnedSlot = index;
           }
           if (mode === "indicator" && item.ScreensaverEntityShowText === true) {
@@ -3935,7 +3935,8 @@ class ConfigManager extends import_library.BaseClass {
       favorit: ((_a = config.favoritScreensaverEntity) == null ? void 0 : _a.length) || 0,
       alternate: ((_b = config.alternateScreensaverEntity) == null ? void 0 : _b.length) || 0,
       left: ((_c = config.leftScreensaverEntity) == null ? void 0 : _c.length) || 0,
-      bottom: ((_d = config.bottomScreensaverEntity) == null ? void 0 : _d.length) || 0,
+      // bottom keeps the empty places of the admin list (pinned slots) - they are no configured items
+      bottom: ((_d = config.bottomScreensaverEntity) == null ? void 0 : _d.filter((e) => !!e).length) || 0,
       indicator: ((_e = config.indicatorScreensaverEntity) == null ? void 0 : _e.length) || 0,
       mrIcon1: config.mrIcon1ScreensaverEntity ? 1 : 0,
       mrIcon2: config.mrIcon2ScreensaverEntity ? 1 : 0,
@@ -3945,7 +3946,7 @@ class ConfigManager extends import_library.BaseClass {
       loadElementSection(config.favoritScreensaverEntity, "favorit", "favoritScreensaverEntity"),
       loadElementSection(config.alternateScreensaverEntity, "alternate", "alternateScreensaverEntity"),
       loadElementSectionUndef(config.leftScreensaverEntity, "left", "leftScreensaverEntity"),
-      loadElementSection(config.bottomScreensaverEntity, "bottom", "bottomScreensaverEntity"),
+      loadElementSectionUndef(config.bottomScreensaverEntity, "bottom", "bottomScreensaverEntity"),
       loadElementSectionUndef(config.indicatorScreensaverEntity, "indicator", "indicatorScreensaverEntity"),
       loadMrIcon(config.mrIcon1ScreensaverEntity, "mrIcon1ScreensaverEntity"),
       loadMrIcon(config.mrIcon2ScreensaverEntity, "mrIcon2ScreensaverEntity"),

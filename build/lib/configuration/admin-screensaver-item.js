@@ -133,7 +133,7 @@ function screensaverItemToScript(item, area, info = {}) {
   return element;
 }
 function setScreensaverPinned(element, item, area) {
-  if (area === "indicator" && item.pinned === true) {
+  if ((area === "indicator" || area === "bottom") && item.pinned === true) {
     element.ScreensaverEntityPinned = true;
   }
 }

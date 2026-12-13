@@ -1607,8 +1607,8 @@ export namespace NSPanel {
          */
         devicePageName?: string;
         /**
-         * screensaver indicator: the item keeps this slot (index in the admin list `indicator`, empty places
-         * included) - hidden it leaves the slot empty, the other items skip it (admin `pinned`, config-manager
+         * screensaver indicator / bottom: the item keeps this slot (index in the admin list `indicator` /
+         * `bottom`, empty places included) - hidden it leaves the slot empty, the other items skip it (admin `pinned`, config-manager
          * getScreensaverConfig, screensaver getData)
          */
         pinnedSlot?: number;

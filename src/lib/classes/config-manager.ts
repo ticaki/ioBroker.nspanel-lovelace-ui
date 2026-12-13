@@ -4667,7 +4667,7 @@ export class ConfigManager extends BaseClass {
 
         const loadElementSection = async (
             items: ScriptConfig.ScreenSaverElement[] | undefined,
-            mode: 'favorit' | 'alternate' | 'bottom',
+            mode: 'favorit' | 'alternate',
             errorLabel: string,
         ): Promise<NSPanel.PageItemDataItemsOptions[]> => {
             if (!items || items.length === 0) {
@@ -4708,7 +4708,7 @@ export class ConfigManager extends BaseClass {
 
         const loadElementSectionUndef = async (
             items: ScriptConfig.ScreenSaverElementWithUndefined[] | undefined,
-            mode: 'left' | 'indicator',
+            mode: 'left' | 'bottom' | 'indicator',
             errorLabel: string,
         ): Promise<NSPanel.PageItemDataItemsOptions[]> => {
             if (!items || items.length === 0) {
@@ -4721,7 +4721,7 @@ export class ConfigManager extends BaseClass {
                 return this.getEntityData(item, mode, config)
                     .then(result => withAdminIndex(result, item))
                     .then(async result => {
-                        if (mode === 'indicator' && item.ScreensaverEntityPinned === true) {
+                        if ((mode === 'indicator' || mode === 'bottom') && item.ScreensaverEntityPinned === true) {
                             // the index of the list (empty places included) is the slot - the filter below drops the gaps
                             result.pinnedSlot = index;
                         }
@@ -4774,7 +4774,8 @@ export class ConfigManager extends BaseClass {
             favorit: config.favoritScreensaverEntity?.length || 0,
             alternate: config.alternateScreensaverEntity?.length || 0,
             left: config.leftScreensaverEntity?.length || 0,
-            bottom: config.bottomScreensaverEntity?.length || 0,
+            // bottom keeps the empty places of the admin list (pinned slots) - they are no configured items
+            bottom: config.bottomScreensaverEntity?.filter(e => !!e).length || 0,
             indicator: config.indicatorScreensaverEntity?.length || 0,
             mrIcon1: config.mrIcon1ScreensaverEntity ? 1 : 0,
             mrIcon2: config.mrIcon2ScreensaverEntity ? 1 : 0,
@@ -4785,7 +4786,7 @@ export class ConfigManager extends BaseClass {
             loadElementSection(config.favoritScreensaverEntity, 'favorit', 'favoritScreensaverEntity'),
             loadElementSection(config.alternateScreensaverEntity, 'alternate', 'alternateScreensaverEntity'),
             loadElementSectionUndef(config.leftScreensaverEntity, 'left', 'leftScreensaverEntity'),
-            loadElementSection(config.bottomScreensaverEntity, 'bottom', 'bottomScreensaverEntity'),
+            loadElementSectionUndef(config.bottomScreensaverEntity, 'bottom', 'bottomScreensaverEntity'),
             loadElementSectionUndef(config.indicatorScreensaverEntity, 'indicator', 'indicatorScreensaverEntity'),
             loadMrIcon(config.mrIcon1ScreensaverEntity, 'mrIcon1ScreensaverEntity'),
             loadMrIcon(config.mrIcon2ScreensaverEntity, 'mrIcon2ScreensaverEntity'),

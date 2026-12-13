@@ -2315,7 +2315,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                                     }
                                 />
                             )}
-                            {area === 'indicator' && (
+                            {(area === 'indicator' || area === 'bottom') && (
                                 <Box data-ss="pinned">
                                     <FormControlLabel
                                         sx={{ display: 'flex' }}

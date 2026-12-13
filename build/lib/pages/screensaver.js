@@ -755,9 +755,9 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
   }
   /**
-   * The indicator slots with pinned items (admin `pinned`, page item `pinnedSlot`): a pinned item stands on its
-   * slot on every window, hidden it leaves the slot empty (no filler takes it). The other items (shown ones, then
-   * fillers up to the free slots) fill the remaining slots in their order and skip every pinned slot - with more
+   * The slots of a place (indicator, bottom) with pinned items (admin `pinned`, page item `pinnedSlot`): a pinned
+   * item stands on its slot on every window, hidden it leaves the slot empty (no filler takes it). The other items
+   * (shown ones, then fillers up to the free slots) fill the remaining slots in their order and skip every pinned slot - with more
    * of them than free slots they page through the free slots (window `step % windows`, windows = ceil(items /
    * free slots)). A numeric `enabled` (overwrite) wins on its slot of every window. A pin outside the slots
    * counts as no pin.
@@ -770,7 +770,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns payloads and page items by slot of the window to send, null without a pin or with an overwrite
    *          outside the slots (the caller works as without pins)
    */
-  static placePinnedIndicators(candidates, max, overwrite, overwriteItems, step = 0) {
+  static placePinnedItems(candidates, max, overwrite, overwriteItems, step = 0) {
     const pins = /* @__PURE__ */ new Map();
     for (const entry of candidates) {
       const slot = entry.pinnedSlot;
@@ -894,7 +894,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
             return null;
           }
         }
-        const pinnedSlot = place === "indicator" ? (_d = pageItem.config) == null ? void 0 : _d.pinnedSlot : void 0;
+        const pinnedSlot = place === "indicator" || place === "bottom" ? (_d = pageItem.config) == null ? void 0 : _d.pinnedSlot : void 0;
         const enabledBool = await pageItem.isEnabled();
         if (enabledBool === false) {
           if ((_e = pageItem.config) == null ? void 0 : _e.fillIfBelowMin) {
@@ -977,7 +977,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       Object.assign(message.options[place], overwrite[place]);
       if (place === "indicator") {
         Object.assign(slotItems, indicatorOverwrite);
-        const pinned = _Screensaver.placePinnedIndicators(
+        const pinned = _Screensaver.placePinnedItems(
           candidates,
           maxForFill,
           overwrite.indicator,
@@ -988,6 +988,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
           message.options.indicator = pinned.payloads;
           slotItems.length = 0;
           slotItems.push(...pinned.items);
+        }
+      } else if (place === "bottom") {
+        const pinned = _Screensaver.placePinnedItems(candidates, maxForFill, overwrite.bottom, [], this.step);
+        if (pinned) {
+          message.options.bottom = pinned.payloads;
         }
       }
       let max = Definition.ScreenSaverConst[layout][place].maxEntries[model];
