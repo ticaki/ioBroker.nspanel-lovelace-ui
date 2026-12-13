@@ -12,8 +12,9 @@ at the top of every script in this folder are the detailed reference.
 - Run Python with `PYTHONDONTWRITEBYTECODE=1` from the repository root.
 - After building: `Hmi(out).check()` (checksums) and `Page(page.bytes())` (round trip) – every existing script does
   this; a wrong checksum makes the editor refuse the file (“Wrong resource file or resource file has been damaged”).
-- You cannot compile a TFT. The Nextion Editor (Windows) compiles; the maintainer opens the HMI, compiles, reports the
-  page RAM values and tests on the panel. Hand over the HMI and say what to check.
+- Compiling a TFT needs the Nextion Editor (Windows). Your main memory may give you access to it (e.g. a VM with a
+  compile script) – then compile and check the page RAM yourself. Otherwise hand over the HMI: the maintainer compiles,
+  reports the page RAM values and tests on the panel; say what to check.
 - Three models, each its own HMI: EU (`HMI/nspanel-v<ver>.HMI`, 480×320), `HMI/us-l/…` (landscape), `HMI/us-p/…`
   (portrait). A feature normally has to be done for all three (separate script or a model switch in the script).
 - Version: `pageStartup.tRelease` holds the release text (`event,startup,<tVersion>,<model>,<tRelease>`). A new

@@ -2700,6 +2700,14 @@ The 6.4.0 files are the published 6.3.0 files after `power_value_tiles.py` (card
 `screensaver_standby_event.py` (standby message of the screensavers) and `notify3_icon_blink.py` (blinking icon of
 popupNotify and popupNotify3, `tRelease` 6.4.0).
 
+The 6.4.1 files are the 6.4.0 files after `device_info_b_wide_name.py` (`tRelease` 6.4.1): on cardDevice1 in stage 1
+(status grid with 1–3 columns, set B of the info rows) the name is wider and the value narrower - eu name x 285 w 87,
+value x 374 w 66 (new objects `tValueB1/2`, the value of set A `tValue1/2` keeps its box), us-l the same 15 px to the
+right; us-p has no set B. No protocol change.
+The icon fonts 1, 3 and 4 of the 6.4.1 files have 12 own icons more (U+FD4A–U+FD55: robot vacuum brushes and
+sensor, `hallway`, `tank-0` … `tank-100`; `HMI/tools/build_hmi.py` with `script/icons.json`, existing glyphs unchanged),
+see `doc/Pictures/icons-6.4.1/README.md`.
+
 `entityUpd~heading~navigation~main~[slot]*~info`
 
 `devIcons~[type~internalName~icon~iconColor]*` (cardDevice1: 16 cells, cardDevice3: 8 cells)

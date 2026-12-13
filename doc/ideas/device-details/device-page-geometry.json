@@ -28,8 +28,8 @@
             "sets": {
               "B": {
                 "icon": {"object": "bEntityB1", "x": 247, "y": 76, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
-                "name": {"object": "tEntityB1", "x": 285, "y": 80, "w": 43, "h": 26, "font": 0, "align": "left", "maxBytes": 15},
-                "value": {"object": "tValue1", "x": 330, "y": 80, "w": 110, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
+                "name": {"object": "tEntityB1", "x": 285, "y": 80, "w": 87, "h": 26, "font": 0, "align": "left", "maxBytes": 18},
+                "value": {"object": "tValueB1", "x": 374, "y": 80, "w": 66, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
               },
               "C": {
                 "icon": {"object": "bEntityC1", "x": 321, "y": 76, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
@@ -46,8 +46,8 @@
             "sets": {
               "B": {
                 "icon": {"object": "bEntityB2", "x": 247, "y": 120, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
-                "name": {"object": "tEntityB2", "x": 285, "y": 124, "w": 43, "h": 26, "font": 0, "align": "left", "maxBytes": 15},
-                "value": {"object": "tValue2", "x": 330, "y": 124, "w": 110, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
+                "name": {"object": "tEntityB2", "x": 285, "y": 124, "w": 87, "h": 26, "font": 0, "align": "left", "maxBytes": 18},
+                "value": {"object": "tValueB2", "x": 374, "y": 124, "w": 66, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
               },
               "C": {
                 "icon": {"object": "bEntityC2", "x": 321, "y": 120, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
@@ -334,8 +334,8 @@
             "sets": {
               "B": {
                 "icon": {"object": "bEntityB1", "x": 262, "y": 76, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
-                "name": {"object": "tEntityB1", "x": 300, "y": 80, "w": 43, "h": 26, "font": 0, "align": "left", "maxBytes": 15},
-                "value": {"object": "tValue1", "x": 345, "y": 80, "w": 110, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
+                "name": {"object": "tEntityB1", "x": 300, "y": 80, "w": 87, "h": 26, "font": 0, "align": "left", "maxBytes": 18},
+                "value": {"object": "tValueB1", "x": 389, "y": 80, "w": 66, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
               },
               "C": {
                 "icon": {"object": "bEntityC1", "x": 336, "y": 76, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
@@ -352,8 +352,8 @@
             "sets": {
               "B": {
                 "icon": {"object": "bEntityB2", "x": 262, "y": 120, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},
-                "name": {"object": "tEntityB2", "x": 300, "y": 124, "w": 43, "h": 26, "font": 0, "align": "left", "maxBytes": 15},
-                "value": {"object": "tValue2", "x": 345, "y": 124, "w": 110, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
+                "name": {"object": "tEntityB2", "x": 300, "y": 124, "w": 87, "h": 26, "font": 0, "align": "left", "maxBytes": 18},
+                "value": {"object": "tValueB2", "x": 389, "y": 124, "w": 66, "h": 26, "font": 0, "align": "right", "maxBytes": 31}
               },
               "C": {
                 "icon": {"object": "bEntityC2", "x": 336, "y": 120, "w": 36, "h": 34, "font": 1, "align": "center", "maxBytes": 7},

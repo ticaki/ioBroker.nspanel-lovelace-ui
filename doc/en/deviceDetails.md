@@ -651,7 +651,7 @@ If an element without a popup is held, its background blinks green and grey afte
 
   The large value is drawn in the big font: a digit needs 33 pixels there, "12:34" 149 pixels.
 
-  Next to the grid of the status icons the panel takes the name of an info line with at most **15 bytes** (1–3 columns) and the value with at most **19 bytes** (4–5 columns); this is the same on all models.
+  Next to the grid of the status icons the panel takes the name of an info line with at most **18 bytes** (1–3 columns, from TFT 6.4.1; before 15) and the value with at most **19 bytes** (4–5 columns); this is the same on all models.
 - **Units stand at the value without a space** ("80%", "34m²", "60°C"). This is intended and saves room.
 - **The large value** has a font of its own with digits, letters (also ä, ö, ü) and the characters `: % ° , . - /`. It cannot show a **€**.
 - **The status line** has one line; its width is in the table above. Longer text alternates in up to three parts (each at most 63 bytes), see [Operation on the panel](#9-operation-on-the-panel).
