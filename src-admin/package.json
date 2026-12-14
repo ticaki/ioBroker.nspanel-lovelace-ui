@@ -18,7 +18,7 @@
         "@iobroker/gui-components": "^10.4.6",
         "@iobroker/json-config": "^10.1.22",
         "@module-federation/runtime": "^2.9.3",
-        "@module-federation/vite": "^1.23.11",
+        "@module-federation/vite": "^1.25.3",
         "@mui/icons-material": "^9.3.1",
         "@mui/material": "^9.5.0",
         "@originjs/vite-plugin-federation": "^1.4.1",
