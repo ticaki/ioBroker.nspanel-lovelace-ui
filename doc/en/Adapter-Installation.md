@@ -70,7 +70,7 @@ Clicking the button brings up a confirmation; only **Start** sets the update goi
 
 <img alt="Confirmation before updating the NSPanel configuration" src="../Pictures/Installation/install-04-rueckfrage-aktualisieren.png" width="100%"/>
 
-The update runs **the same three steps** as the first setup ([4. What the initialisation does](#4-what-the-initialisation-does)): transfer the MQTT credentials, transfer the basic settings including the NSPanel template and the time zone, reinstall the Berry driver and the TFT firmware and create the scripts. It therefore takes just as long — about ten minutes, even though the text of the confirmation only mentions about 40 seconds. The admin reports the same three milestones. ⚠️ **Here too, only "save" in the dialog at the end puts the result into the configuration.**
+The update runs **the same three steps** as the first setup ([4. What the initialisation does](#4-what-the-initialisation-does)): transfer the MQTT credentials, transfer the basic settings including the NSPanel template and the time zone, reinstall the Berry driver and the TFT firmware and create the scripts. It therefore takes just as long — about ten minutes. The roughly 40 seconds in the confirmation are the time the adapter is locked, not the duration of the whole update. The admin reports the same three milestones. ⚠️ **Here too, only "save" in the dialog at the end puts the result into the configuration.**
 
 What the update is needed for:
 

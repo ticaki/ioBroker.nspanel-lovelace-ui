@@ -70,7 +70,7 @@ Nach dem Klick auf den Knopf kommt eine Rückfrage; erst **Starten** setzt die A
 
 <img alt="Rückfrage vor dem Aktualisieren der NSPanelkonfiguration" src="../Pictures/Installation/install-04-rueckfrage-aktualisieren.png" width="100%"/>
 
-Die Aktualisierung läuft **dieselben drei Schritte** wie die Ersteinrichtung ([4. Was die Initialisierung tut](#4-was-die-initialisierung-tut)): MQTT-Zugang übertragen, Grundeinstellungen samt NSPanel-Template und Zeitzone übertragen, Berry-Treiber und TFT-Firmware neu aufspielen und die Skripte anlegen. Sie dauert deshalb genauso lange — rund zehn Minuten, auch wenn der Text der Rückfrage nur etwa 40 Sekunden nennt. Der Admin meldet dieselben drei Meilensteine. ⚠️ **Auch hier übernimmt erst „Speichern" im Dialog am Ende das Ergebnis in die Konfiguration.**
+Die Aktualisierung läuft **dieselben drei Schritte** wie die Ersteinrichtung ([4. Was die Initialisierung tut](#4-was-die-initialisierung-tut)): MQTT-Zugang übertragen, Grundeinstellungen samt NSPanel-Template und Zeitzone übertragen, Berry-Treiber und TFT-Firmware neu aufspielen und die Skripte anlegen. Sie dauert deshalb genauso lange — rund zehn Minuten. Die etwa 40 Sekunden in der Rückfrage sind die Zeit, in der der Adapter gesperrt ist, nicht die Dauer der ganzen Aktualisierung. Der Admin meldet dieselben drei Meilensteine. ⚠️ **Auch hier übernimmt erst „Speichern" im Dialog am Ende das Ergebnis in die Konfiguration.**
 
 Wofür man die Aktualisierung braucht:
 
