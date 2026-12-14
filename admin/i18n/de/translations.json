@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Vorhersage heute",
     "screensaver_weather_global": "Globale Einstellung (%s)",
     "screensaver_weather_global_none": "keine",
-    "screensaver_weather_hint": "Der Favorit zeigt das aktuelle Wetter, solange dort kein eigenes Item liegt. Ein Haken hängt das Wetter-Item hinter das letzte Item von „Unten“ – dort lässt es sich wie jedes Item verschieben und löschen; Haken weg entfernt es.",
+    "screensaver_weather_hint": "Der Favorit zeigt das aktuelle Wetter, solange dort kein eigenes Item liegt. Ein Haken setzt das Wetter-Item auf den ersten freien Platz von „Unten“, ohne freien Platz hinter das letzte Item – dort lässt es sich wie jedes Item verschieben und löschen; Haken weg entfernt es.",
     "screensaver_weather_itemHint": "Ein Wetter-Item des Wetter-Adapters. Verschieben per Ziehen auf einen anderen Platz von „Unten“; in einen anderen Bereich kann es nicht.",
     "screensaver_weather_items": "Zusatz-Items unten",
     "screensaver_weather_missing": "Die Instanz „%s“ ist nicht (mehr) installiert.",

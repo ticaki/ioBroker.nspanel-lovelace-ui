@@ -88,7 +88,7 @@ import {
     screensaverWeatherAdapterOf,
     screensaverWeatherItemLabel,
     screensaverWeatherItemsOfAdapter,
-    screensaverAddWeatherItems,
+    screensaverPlaceWeatherItems,
     screensaverBottomWeatherKeys,
     screensaverRemoveWeatherItem,
     screensaverWeatherKeyOf,
@@ -2512,8 +2512,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     /**
-     * Checkbox of a weather item: on appends the item behind the last item of the bottom list, off removes it
-     * wherever it stands.
+     * Checkbox of a weather item: on puts the item on the first empty place of the bottom list (behind the last
+     * item when there is none), off removes it wherever it stands.
      *
      * @param key weather item
      * @param on checked
@@ -2521,7 +2521,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     private toggleWeatherItem(key: ScreensaverWeatherItemKey, on: boolean): void {
         const { entry } = this.props;
         const bottom = on
-            ? screensaverAddWeatherItems(entry.bottom, [key])
+            ? screensaverPlaceWeatherItems(entry.bottom, [key])
             : screensaverRemoveWeatherItem(entry.bottom, key);
         const open = this.state.editingWeather;
         if (!on && open && screensaverWeatherKeyOf(this.item(open)) === key) {

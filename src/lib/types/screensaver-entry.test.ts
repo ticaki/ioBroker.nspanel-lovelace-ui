@@ -30,6 +30,7 @@ import {
     screensaverWeatherItemsOfAdapter,
     screensaverWeatherItemsOn,
     screensaverAddWeatherItems,
+    screensaverPlaceWeatherItems,
     screensaverBottomWeatherKeys,
     screensaverRemoveWeatherItem,
 } from './adminShareConfig';
@@ -402,11 +403,48 @@ describe('lib/types - screensaver weather (admin tab)', () => {
         expect(empty.bottom ?? []).to.deep.equal([]);
     });
 
-    it('checkbox of a weather item: adds behind the last item once, removes it wherever it stands', () => {
-        const bottom = [{ state: 'b0' }, undefined, undefined];
-        const added = screensaverAddWeatherItems(bottom, ['solar']);
+    it('migration / script: adds behind the last item once, also when the list has empty places', () => {
+        const bottom = [undefined, { state: 'b1' }, undefined, { state: 'b3' }, undefined];
+        expect(screensaverAddWeatherItems(bottom, ['solar', 'uvIndex'])).to.deep.equal([
+            undefined,
+            { state: 'b1' },
+            undefined,
+            { state: 'b3' },
+            { state: '', weather: 'solar' },
+            { state: '', weather: 'uvIndex' },
+        ]);
+    });
+
+    it('checkbox of a weather item: fills the first empty place, else behind the last item', () => {
+        const w = (weather: 'solar' | 'uvIndex' | 'windSpeed'): ScreensaverItemConfig => ({ state: '', weather });
+        // empty place in front and in the middle: the smallest index first, several keys in their order
+        const gaps = [undefined, { state: 'b1' }, undefined, { state: 'b3' }];
+        expect(screensaverPlaceWeatherItems(gaps, ['solar'])).to.deep.equal([
+            w('solar'),
+            { state: 'b1' },
+            undefined,
+            { state: 'b3' },
+        ]);
+        expect(screensaverPlaceWeatherItems(gaps, ['solar', 'uvIndex', 'windSpeed'])).to.deep.equal([
+            w('solar'),
+            { state: 'b1' },
+            w('uvIndex'),
+            { state: 'b3' },
+            w('windSpeed'),
+        ]);
+        // no empty place: behind the last item, trailing empty places do not count
+        expect(screensaverPlaceWeatherItems([{ state: 'b0' }, undefined, undefined], ['solar'])).to.deep.equal([
+            { state: 'b0' },
+            w('solar'),
+        ]);
+        expect(screensaverPlaceWeatherItems(undefined, ['solar'])).to.deep.equal([w('solar')]);
+    });
+
+    it('checkbox of a weather item: each key once, removed wherever it stands', () => {
+        const added = screensaverPlaceWeatherItems([{ state: 'b0' }], ['solar']);
         expect(added).to.deep.equal([{ state: 'b0' }, { state: '', weather: 'solar' }]);
         // a key in the list already is not added a second time
+        expect(screensaverPlaceWeatherItems([undefined, ...added], ['solar'])).to.deep.equal([undefined, ...added]);
         expect(screensaverAddWeatherItems(added, ['solar'])).to.deep.equal(added);
         const moved = [{ state: '', weather: 'solar' as const }, { state: 'b0' }, { state: 'b1' }];
         expect(screensaverBottomWeatherKeys(moved)).to.deep.equal(['solar']);

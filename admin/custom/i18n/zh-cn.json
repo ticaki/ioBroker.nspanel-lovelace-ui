@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "今日预报",
     "screensaver_weather_global": "全局设置（%s）",
     "screensaver_weather_global_none": "无",
-    "screensaver_weather_hint": "只要收藏位置没有自己的项目，就显示当前天气。勾选会把天气项目追加到底部区域最后一个项目之后——在那里可以像其他项目一样移动和删除；取消勾选会将其移除。",
+    "screensaver_weather_hint": "只要收藏位置没有自己的项目，就显示当前天气。勾选会把天气项目放到底部区域的第一个空位，没有空位时放在最后一个项目之后——在那里可以像其他项目一样移动和删除；取消勾选会将其移除。",
     "screensaver_weather_itemHint": "来自天气适配器的天气项目。拖动到底部区域的其他位置即可移动；不能移到其他区域。",
     "screensaver_weather_items": "底部附加项目",
     "screensaver_weather_missing": "实例“%s”未安装（或已卸载）。",
