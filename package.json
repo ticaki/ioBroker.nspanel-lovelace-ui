@@ -38,7 +38,7 @@
     "aedes-server-factory": "^0.2.1",
     "colord": "^2.13.0",
     "level": "^10.0.0",
-    "mqtt": "^5.16.1",
+    "mqtt": "^5.17.0",
     "node-forge": "^1.4.3",
     "node-ical": "^0.27.6",
     "source-map-support": "^0.5.21",
