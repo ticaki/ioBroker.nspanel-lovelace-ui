@@ -140,7 +140,7 @@ function runtime(page: Partial<DevicePageRuntime>): { details: DeviceDetailsRunt
         shortPress: 'state',
         ...page,
     };
-    return { details: { deviceId: DEV, entries: [ref('power')], devicePage: p }, page: p };
+    return { details: { deviceId: DEV, entries: [ref('power')], longPress: 'devicePage', devicePage: p }, page: p };
 }
 
 /** what {@link devicePageElements} gives: the page built and its page items as elements */
@@ -365,7 +365,7 @@ describe('lib/types/deviceDetails - device page configuration', () => {
         ).to.equal(false);
         expect(devicePageHasStatusIcons({ layout: 2, statusStage: 1, statusSlots: [ref('door')] })).to.equal(false);
         expect(devicePageSlotFields(1, 'info', 0)).to.deep.equal({ name: 164, value: 110 });
-        expect(devicePageSlotFields(1, 'info', 1)).to.deep.equal({ name: 43, value: 110 });
+        expect(devicePageSlotFields(1, 'info', 1)).to.deep.equal({ name: 87, value: 66 });
         expect(devicePageSlotFields(1, 'info', 2)).to.deep.equal({ name: 0, value: 81 });
         expect(devicePageSlotFields(1, 'button', 1)).to.deep.equal({ name: 104 });
         expect(devicePageSlotFields(1, 'status', 1)).to.equal(undefined);
@@ -469,7 +469,7 @@ describe('lib/types/deviceDetails - device page configuration', () => {
         });
         expect(pending?.devicePage).to.not.have.property('status');
         const without = deviceDetailsRuntimeOf({ deviceId: DEV, entries: [ref('power')] });
-        expect(without).to.deep.equal({ deviceId: DEV, entries: [ref('power')] });
+        expect(without).to.deep.equal({ deviceId: DEV, entries: [ref('power')], longPress: 'details' });
         const info = deviceDetailsRuntimeOf({ deviceId: DEV, entries: [ref('power')], devicePage: { layout: 1 } });
         expect(info?.devicePage?.showInfo).to.equal(true);
         expect(info?.devicePage?.shortPress).to.equal('state');
@@ -1205,7 +1205,7 @@ describe('lib/pages/device-page - main', () => {
         expect(main.type).to.equal('switch');
         expect(main.data.icon.true.value.constVal).to.equal('washing-machine-alert');
         expect(main.data.icon.false.color.constVal).to.equal('off');
-        expect(main.deviceDetails).to.deep.equal({ deviceId: DEV, entries: details.entries });
+        expect(main.deviceDetails).to.deep.equal({ deviceId: DEV, entries: details.entries, longPress: 'details' });
         // the source is not changed
         expect(sourceSwitch.data.icon.true.value.constVal).to.equal('washing-machine');
         expect(sourceSwitch.data.text.true.constVal).to.equal('WM');

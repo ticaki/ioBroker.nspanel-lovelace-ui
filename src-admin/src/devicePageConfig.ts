@@ -24,8 +24,11 @@ import {
     devicePageSlotTakesTextSize,
     devicePageSlotTargetOf,
     deviceShortPressOf,
+    deviceLongPressOf,
+    isDeviceLongPress,
     fitDevicePageSlots,
     type DeviceDetailsConfig,
+    type DeviceLongPress,
     type DevicePageConfig,
     type DevicePageLayout,
     type DevicePageSlotKind,
@@ -43,7 +46,6 @@ import {
     screensaverTargetPage,
     type AdminPageItemConfig,
 } from '../../src/lib/types/adminShareConfig';
-import { switchOption, type OptionStash } from './itemOptionStash';
 
 /**
  * The device page of a device item in the page item dialog (doc/ideas/device-details/README.md, section Geräteseite):
@@ -52,63 +54,74 @@ import { switchOption, type OptionStash } from './itemOptionStash';
  */
 
 /** what a long press on a device item opens */
-export type LongPressTarget = 'details' | 'devicePage';
+export type LongPressTarget = DeviceLongPress;
 
 /**
  * @param value a value of the radio group
  * @returns true for a target of the long press
  */
 export function isLongPressTarget(value: string): value is LongPressTarget {
-    return value === 'details' || value === 'devicePage';
+    return isDeviceLongPress(value);
 }
 
 /**
- * @param device the device configuration of the item
- * @returns what its long press opens: the device page when it has one, else the detail page
- */
-export function longPressTargetOf(device: Pick<DeviceDetailsConfig, 'devicePage'>): LongPressTarget {
-    return device.devicePage ? 'devicePage' : 'details';
-}
-
-/** the kept device page of the option not chosen right now (itemOptionStash) */
-export type LongPressStash = OptionStash<LongPressTarget, DevicePageConfig | undefined>;
-
-/**
- * Switches what the long press opens. The device page left is kept in the stash and comes back with the option; a
- * device page chosen for the first time is the suggestion of {@link defaultDevicePageConfig} from the ticked rows.
+ * The choice of the long press in the dialog: the field `longPress` when it is set, else (configurations from before
+ * the choice) the device page when there is one - {@link deviceLongPressOf}.
  *
  * @param device the device configuration of the item
- * @param stash the kept device page
- * @param to the new target
- * @returns the device configuration (`devicePage` only with the device page) and the new stash
+ * @returns what its long press opens
  */
-export function switchLongPressTarget(
-    device: DeviceDetailsConfig,
-    stash: LongPressStash,
-    to: LongPressTarget,
-): { device: DeviceDetailsConfig; stash: LongPressStash } {
-    const from = longPressTargetOf(device);
-    if (from === to) {
-        return { device, stash };
-    }
-    const switched = switchOption(stash, from, device.devicePage, to, target =>
-        target === 'devicePage' ? defaultDevicePageConfig(device.entries) : undefined,
-    );
-    const { devicePage: _left, ...rest } = device;
-    return {
-        device: switched.fields ? { ...rest, devicePage: switched.fields } : rest,
-        stash: switched.stash,
+export function longPressTargetOf(device: Pick<DeviceDetailsConfig, 'longPress' | 'devicePage'>): LongPressTarget {
+    return isDeviceLongPress(device.longPress) ? device.longPress : deviceLongPressOf(device);
+}
+
+/**
+ * The device page of a device item in the dialog: always shown - the stored one, else the suggestion of
+ * {@link defaultDevicePageConfig} from the ticked rows (it follows the rows until it is changed).
+ *
+ * @param device the device configuration of the item
+ * @returns the device page
+ */
+export function devicePageOf(device: Pick<DeviceDetailsConfig, 'devicePage' | 'entries'>): DevicePageConfig {
+    return device.devicePage ?? defaultDevicePageConfig(device.entries);
+}
+
+/**
+ * The device configuration of a stored item for the dialog: a copy, the device page normalized, the long press
+ * explicit (a configuration from before the choice keeps what its long press opened).
+ *
+ * @param stored the stored device configuration
+ * @returns the copy
+ */
+export function deviceOfStored(stored: DeviceDetailsConfig): DeviceDetailsConfig {
+    const { devicePage: rawPage, longPress: _longPress, ...rest } = stored;
+    const devicePage = devicePageConfigOf(rawPage);
+    const device: DeviceDetailsConfig = {
+        ...rest,
+        entries: [...stored.entries],
+        longPress: deviceLongPressOf({ longPress: stored.longPress, devicePage }),
     };
+    return devicePage ? { ...device, devicePage } : device;
 }
 
 /**
- * The device page as it is saved: normalized ({@link devicePageConfigOf}), only with the device page as target.
+ * The device page as it is saved: always (also while neither the long press nor the short tap opens it), normalized
+ * ({@link devicePageConfigOf}).
  *
  * @param device the device configuration of the item
- * @returns the device page to save, undefined = the long press opens the detail page
+ * @returns the device page to save
  */
-export function devicePageToSave(device: Pick<DeviceDetailsConfig, 'devicePage'>): DevicePageConfig | undefined {
-    return device.devicePage ? devicePageConfigOf(device.devicePage) : undefined;
+export function devicePageToSave(device: Pick<DeviceDetailsConfig, 'devicePage' | 'entries'>): DevicePageConfig {
+    const page = devicePageOf(device);
+    return devicePageConfigOf(page) ?? page;
+}
+
+/**
+ * @param device the device configuration of the item
+ * @returns what the long press is saved as - always written, the device page is saved also when it does not open
+ */
+export function longPressToSave(device: Pick<DeviceDetailsConfig, 'longPress' | 'devicePage'>): DeviceLongPress {
+    return longPressTargetOf(device);
 }
 
 /**
@@ -159,15 +172,11 @@ export function devicePageExtraSlots(config: Pick<DevicePageConfig, 'layout' | '
 }
 
 /**
- * What the short tap of a device item is saved as: `devicePage` (the tap opens the device page) needs a device page -
- * without one it is `none`.
- *
  * @param device the device configuration of the item
- * @returns the short tap to save
+ * @returns the short tap to save (the device page is always saved, so `devicePage` stays)
  */
-export function shortPressToSave(device: Pick<DeviceDetailsConfig, 'shortPress' | 'devicePage'>): DeviceShortPress {
-    const shortPress = deviceShortPressOf(device);
-    return shortPress === 'devicePage' && !device.devicePage ? 'none' : shortPress;
+export function shortPressToSave(device: Pick<DeviceDetailsConfig, 'shortPress'>): DeviceShortPress {
+    return deviceShortPressOf(device);
 }
 
 /**

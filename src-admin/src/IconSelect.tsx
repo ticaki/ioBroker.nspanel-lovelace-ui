@@ -6,6 +6,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { I18n, SelectID, type IobTheme } from '@iobroker/gui-components';
 import { isDarkTheme } from './themeUtils';
+import { StateLinkTooltip } from './components/StateLinkTooltip';
 
 /** an entry of the icon list */
 interface IconOption {
@@ -287,11 +288,16 @@ class IconSelect extends ConfigGeneric<IconSelectProps, IconSelectState> {
                                         input: {
                                             ...params.slotProps.input,
                                             startAdornment: isStateId ? (
-                                                <Tooltip title={I18n.t('iconSelect_stateIdValue')}>
+                                                // the value tooltip also offers "go to data point"
+                                                <StateLinkTooltip
+                                                    id={this.state.iconValue}
+                                                    socket={this.props.oContext?.socket}
+                                                    title={I18n.t('iconSelect_stateIdValue')}
+                                                >
                                                     <DataObjectIcon
                                                         sx={{ width: 24, height: 24, mr: 1, color: iconColor }}
                                                     />
-                                                </Tooltip>
+                                                </StateLinkTooltip>
                                             ) : selectedIcon ? (
                                                 <span
                                                     style={{

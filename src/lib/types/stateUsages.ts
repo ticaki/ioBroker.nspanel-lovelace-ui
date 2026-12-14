@@ -6,6 +6,8 @@
  * for the message yet - replace the local ones once it has.
  */
 
+import { screensaverWeatherItemKeys, type ScreensaverWeatherItemKey } from './adminShareConfig';
+
 /** sendTo command of admin */
 export const SENDTO_GET_STATE_USAGES_COMMAND = 'getStateUsages';
 
@@ -83,6 +85,23 @@ export function isDeepLinkScreensaverArea(value: unknown): value is DeepLinkScre
     return typeof value === 'string' && DEEP_LINK_SCREENSAVER_AREAS.some(area => area === value);
 }
 
+/** segment of a deep link to a weather item of a screensaver: `.../_screensaver/<name>/weather/<item>` */
+export const DEEP_LINK_WEATHER_SEGMENT = 'weather';
+
+/**
+ * A weather item the adapter adds to a screensaver from the weather instance: one of the default items of the bottom
+ * area (`weatherAddDefaultItems`) or the current weather on the favorit place.
+ */
+export type DeepLinkWeatherItem = ScreensaverWeatherItemKey | 'favorit';
+
+/**
+ * @param value any value
+ * @returns true for a weather item of {@link DeepLinkWeatherItem}
+ */
+export function isDeepLinkWeatherItem(value: unknown): value is DeepLinkWeatherItem {
+    return value === 'favorit' || screensaverWeatherItemKeys.some(key => key === value);
+}
+
 /** what a deep link into the instance configuration opens */
 export type ConfigDeepLink =
     | {
@@ -99,6 +118,8 @@ export type ConfigDeepLink =
           /** the item: area and index in the list of the area */
           area?: DeepLinkScreensaverArea;
           index?: number;
+          /** a weather item the adapter added (instead of area and index) */
+          weather?: DeepLinkWeatherItem;
       };
 
 /**
@@ -115,7 +136,12 @@ export function buildConfigDeepLink(instance: string, link: ConfigDeepLink): str
         const item = link.index !== undefined ? `/${link.index}` : '';
         return `${base}/${encodeURIComponent(link.page)}${item}`;
     }
-    const item = link.area !== undefined && link.index !== undefined ? `/${link.area}/${link.index}` : '';
+    const item =
+        link.weather !== undefined
+            ? `/${DEEP_LINK_WEATHER_SEGMENT}/${link.weather}`
+            : link.area !== undefined && link.index !== undefined
+              ? `/${link.area}/${link.index}`
+              : '';
     return `${base}/${encodeURIComponent(link.name)}${item}`;
 }
 
@@ -167,6 +193,9 @@ export function parseConfigDeepLink(hash: string): ConfigDeepLink | undefined {
     }
     if (parts[3] === SCREENSAVER_TAB) {
         const area = parts[5];
+        if (area === DEEP_LINK_WEATHER_SEGMENT && isDeepLinkWeatherItem(parts[6])) {
+            return { tab: SCREENSAVER_TAB, name, weather: parts[6] };
+        }
         const index = toIndex(parts[6]);
         if (isDeepLinkScreensaverArea(area) && index !== undefined) {
             return { tab: SCREENSAVER_TAB, name, area, index };

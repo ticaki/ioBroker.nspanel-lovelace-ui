@@ -30,6 +30,7 @@ __export(state_usages_exports, {
   stateUsagePlain: () => stateUsagePlain
 });
 module.exports = __toCommonJS(state_usages_exports);
+var import_adminShareConfig = require("../types/adminShareConfig");
 var import_stateUsages = require("../types/stateUsages");
 const ACCESS_ORDER = ["read", "write", "trigger"];
 const WRITE_ONLY_KEYS = /* @__PURE__ */ new Set([
@@ -554,6 +555,15 @@ function targetOf(origin, namespace, item, script) {
       };
     case "adminScreensaver": {
       const area = item == null ? void 0 : item.place;
+      if ((item == null ? void 0 : item.weather) !== void 0 && item.adminIndex === void 0) {
+        return {
+          link: (0, import_stateUsages.buildConfigDeepLink)(namespace, {
+            tab: import_stateUsages.SCREENSAVER_TAB,
+            name: origin.name,
+            weather: item.weather
+          })
+        };
+      }
       return {
         link: (0, import_stateUsages.buildConfigDeepLink)(
           namespace,
@@ -576,6 +586,17 @@ function targetOf(origin, namespace, item, script) {
 }
 function adminIndexOf(item) {
   return typeof item.adminIndex === "number" && Number.isInteger(item.adminIndex) && item.adminIndex >= 0 ? item.adminIndex : void 0;
+}
+function weatherItemOf(item) {
+  return (0, import_stateUsages.isDeepLinkWeatherItem)(item.weatherItem) ? item.weatherItem : void 0;
+}
+function weatherItemLabel(weather, template) {
+  if (weather === "favorit") {
+    return { key: "importField_favorit" };
+  }
+  const adapter = typeof template === "string" ? (0, import_adminShareConfig.screensaverWeatherAdapterOf)(template.split(".")[1]) : void 0;
+  const { label, day } = (0, import_adminShareConfig.screensaverWeatherItemLabel)(adapter, weather);
+  return day === void 0 ? { key: `screensaver_weather_${label}` } : { key: `screensaver_weather_${label}`, arg: String(day) };
 }
 function generatedTarget(panel, page, namespace, scripts) {
   for (const other of panel.pages) {
@@ -714,7 +735,12 @@ function collectStateUsages(panels, options) {
         const name = data ? constText(data.headline) : void 0;
         let label;
         const place = typeof item.modeScr === "string" ? item.modeScr : void 0;
-        if (page.kind === "screensaver" && place) {
+        const weather = page.kind === "screensaver" ? weatherItemOf(item) : void 0;
+        let weatherWhere;
+        if (weather !== void 0) {
+          weatherWhere = t({ key: "screensaver_weather" });
+          label = t(weatherItemLabel(weather, item.template));
+        } else if (page.kind === "screensaver" && place) {
           placeCount[place] = ((_a2 = placeCount[place]) != null ? _a2 : 0) + 1;
           const pos = adminIndex !== void 0 ? adminIndex + 1 : placeCount[place];
           const placeKey = SCREENSAVER_PLACES[place];
@@ -725,7 +751,7 @@ function collectStateUsages(panels, options) {
             arg: String(adminIndex !== void 0 ? adminIndex + 1 : index + 1)
           });
         }
-        if (name) {
+        if (name && weather === void 0) {
           label = `${label}: ${name}`;
         }
         const disabled = data !== void 0 && isRecord(data.enabled) && data.enabled.type === "const" ? data.enabled.constVal === false : false;
@@ -738,13 +764,13 @@ function collectStateUsages(panels, options) {
         const target = page.origin.kind === "generated" ? pageTarget : targetOf(
           page.origin,
           namespace,
-          { adminIndex, place },
+          { adminIndex, place, weather },
           { scripts, pageName: page.name, ids, occurrence }
         );
         add(
           {
             key: `${pageKey}\0i${index}`,
-            where: [pageLabel, label],
+            where: weatherWhere !== void 0 ? [pageLabel, weatherWhere, label] : [pageLabel, label],
             active: pageActive && !disabled,
             target
           },

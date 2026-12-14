@@ -118,6 +118,24 @@ describe('itemTransfer', () => {
         expect(proto).to.deep.equal({ ok: true, item: { item: ssItem, from: 'left' } });
     });
 
+    it('a weather item: bottom only, skipped when its key is in the list already, nothing else is taken', () => {
+        const text = ssText({ state: 'x.0.y', weather: 'windSpeed', iconOn: 'home' }, 'bottom');
+        expect(parseScreensaverItemFile(text, 'bottom', undefined)).to.deep.equal({
+            ok: true,
+            item: { item: { state: '', weather: 'windSpeed' }, from: 'bottom' },
+        });
+        for (const area of ['favorit', 'alternate', 'left', 'indicator'] as const) {
+            const r = parseScreensaverItemFile(text, area, undefined);
+            expect(r.ok ? undefined : r.error, area).to.deep.equal({ key: 'itemTransfer_errorWeatherArea' });
+        }
+        const twice = parseScreensaverItemFile(text, 'bottom', undefined, ['sunriseSet', 'windSpeed']);
+        expect(twice.ok ? undefined : twice.error).to.deep.equal({ key: 'itemTransfer_errorWeatherInList' });
+        // an unknown key is no weather item
+        expect(
+            parseScreensaverItemFile(ssText({ state: '', weather: 'rain' }, 'bottom'), 'bottom', undefined).ok,
+        ).to.equal(false);
+    });
+
     it('refuses the other kind', () => {
         expect(pageError(ssText(ssItem))).to.deep.equal({ key: 'itemTransfer_errorIsScreensaverItem' });
         expect(ssError(pageText(pageItem))).to.deep.equal({ key: 'itemTransfer_errorIsPageItem' });
@@ -151,7 +169,8 @@ describe('itemTransfer', () => {
             for (const area of ['left', 'favorit', 'alternate'] as const) {
                 expect(keysFor(all, 'indicator', area)).to.deep.equal([...base, ...value].sort());
             }
-            expect(keysFor(all, 'left', 'bottom')).to.deep.equal([...base, ...value, 'headline'].sort());
+            // bottom keeps the pin like the indicator
+            expect(keysFor(all, 'left', 'bottom')).to.deep.equal([...base, ...value, 'headline', 'pinned'].sort());
             expect(keysFor(all, 'bottom', 'indicator')).to.deep.equal([...base, ...indicator].sort());
         });
         it('an indicator with text below the icon keeps the value fields, other areas drop showText', () => {
@@ -252,6 +271,7 @@ describe('itemTransfer', () => {
             const device: DeviceDetailsConfig = {
                 deviceId: 'shelly.0.x',
                 shortPress: 'devicePage',
+                longPress: 'details',
                 entries: [
                     { key: 'power', id: 'shelly.0.x.p', subName: 'P' },
                     { key: '', id: 'shelly.0.x.q' },
@@ -326,6 +346,7 @@ describe('itemTransfer', () => {
                 { deviceId: 'a', entries: [1] },
                 { deviceId: 'a', entries: [], shortPress: 1 },
                 { deviceId: 'a', entries: [], devicePage: 1 },
+                { deviceId: 'a', entries: [], longPress: 'x' },
             ],
         };
         for (const [field, values] of Object.entries(wrong)) {

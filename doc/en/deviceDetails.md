@@ -2,7 +2,7 @@
 
 Many devices deliver more values than fit on a tile: temperature, Wi-Fi signal, battery, power, firmware … A page item of the kind **Device with details** shows any device from the object tree without an alias for every single value. A short tap switches the device (or does what you set), a long press opens a **detail page** with the values you ticked.
 
-Instead of the detail page the long press can open a **device page**: a page of its own for exactly this device, with a big icon, fixed places for values, buttons, switches or a progress bar, and a status line. That suits a robot vacuum, a washing machine, a lawn mower or a car, for example.
+The item can also open a **device page** – by long press, by short tap or both, e.g. short tap → device page, long press → detail page. The device page is a page of its own for exactly this device, with a big icon, fixed places for values, buttons, switches or a progress bar, and a status line. That suits a robot vacuum, a washing machine, a lawn mower or a car, for example.
 
 Both exist **only in the admin** (tab PageConfig), not in the configuration script.
 
@@ -54,7 +54,7 @@ This is what a device page looks like (layout "Control" on the EU panel):
 3. **Choose the device.** Type the ID or pick it in the object tree through **…**. – *Result: below the field stand the name of the device and how many entries are ticked, e.g. "Robbi - 14 entries ticked".*
 4. Set the **Short tap**: if a tap should switch the device, **A state of the device (on/off or button)** stays; otherwise **None (details only)**.
 5. Open the **Filter list** and tick what the detail page should show. Change the order by dragging. **Apply.**
-6. **Long press opens** stays at **Detail page**.
+6. **Long press opens** stays at **Detail page**. You do not need the area of the device page further down for this.
 7. **Apply** and then **Save** in the tab. – *Result: the adapter restarts.*
 8. **Try it on the panel:** long press the item on a grid page, on an entities page tap the icon or the name on the left (this needs a current TFT, see [Limits](#10-limits)). – *Result: the detail page appears, its heading is the name of the device.*
 
@@ -64,14 +64,14 @@ This is what a device page looks like (layout "Control" on the EU panel):
 
 Requirement: an item of the kind **Device with details** as in the quick start above. On a hardware panel the device page also needs a current TFT version, see [Limits](#10-limits).
 
-1. Open the item in the tab **Page configuration** and choose **Device page** at **Long press opens**. – *Result: the area of the device page appears below; the info places are already filled with the first ticked entries of the filter list.*
+1. Open the item in the tab **Page configuration** and choose **Device page** at **Long press opens** – or **Open the device page** at **Short tap**, or both. – *Result: the info places in the area of the device page are already filled with the first ticked entries of the filter list.*
 2. Choose the **Layout**: **1 – Control**, **2 – Progress** or **3 – Values**. The small pictures show where which slot sits; the numbers belong to the rows below.
 3. Choose the **Main icon**, e.g. `robot-vacuum`. Empty = the icon of the item.
 4. **Status line**: choose the value that should stand at the bottom as text, e.g. the status of the device.
 5. **Status icons** (layouts 1 and 3 only, optional): choose how much room the small status icons get and fill the **Status icon places** below, see [Status icons](#status-icons). Default: **No status icons**.
 6. Fill the **Slots**: pick a value of the device per row. Only what fits the kind of the slot is offered.
 7. **Apply** and then **Save** in the tab. – *Result: the adapter restarts.*
-8. **Try it on the panel:** long press the item. – *Result: the device page appears. The "i" at the bottom right opens the detail page.*
+8. **Try it on the panel:** long press or tap the item, depending on your choice in step 1. – *Result: the device page appears. The "i" at the bottom right opens the detail page.*
 
 ![The area of the device page in the dialog (layout 3 – Values): layout choice with preview, main icon, status line, the choice Status icons, the slots, Web panel elements and Show i icon](../Pictures/device-page-stages/layout3-stage0.png)
 
@@ -156,7 +156,7 @@ What a short tap on the item does:
 | **None (details only)** | The short tap does nothing. Default when the device has nothing to switch. |
 | **Navigation to a page** | The short tap opens a **Target page**. |
 | **Popup of an alias channel (e.g. light)** | The short tap operates an alias channel like a standard item, e.g. with the light popup. The channel is chosen only in this case. |
-| **Open the device page** | The short tap already opens the device page (the long press still does as well). Only selectable when **Device page** is chosen at **Long press opens**; if you switch back to **Detail page** there, the short tap jumps to **None**. |
+| **Open the device page** | The short tap already opens the device page – whatever is chosen at **Long press opens**. So e.g. short tap → device page, long press → detail page is possible. |
 
 ![Short tap with the choice Open the device page, below it the button Filter list and Long press opens: Device page](../Pictures/device-page/admin-shortpress.png)
 
@@ -203,9 +203,9 @@ A battery level in percent shows a battery icon that follows the level in steps 
 | Choice | Effect |
 |---|---|
 | **Detail page** | Default. The long press (grid pages) or the tap on icon or name (entities page) opens the detail page. |
-| **Device page** | It opens the device page. The detail page is then reached through the "i" of the device page, if it is shown. The settings of [section 5](#5-setting-up-the-device-page) appear below. |
+| **Device page** | It opens the device page. The detail page is then reached through the "i" of the device page, if it is shown. |
 
-Here too nothing is lost when switching as long as the dialog is open. The device page is only saved when **Device page** is chosen at **Apply**.
+In the dialog **Long press opens** stands right below the **Short tap**, below it the filter list and the area of the device page ([section 5](#5-setting-up-the-device-page)). Short tap and long press choose independently of each other. The area of the device page is always shown and always saved. If neither the short tap nor the long press opens the device page, the adapter does not build it – its settings are kept for later.
 
 ## 5. Setting up the device page
 
@@ -651,7 +651,7 @@ If an element without a popup is held, its background blinks green and grey afte
 
   The large value is drawn in the big font: a digit needs 33 pixels there, "12:34" 149 pixels.
 
-  Next to the grid of the status icons the panel takes the name of an info line with at most **15 bytes** (1–3 columns) and the value with at most **19 bytes** (4–5 columns); this is the same on all models.
+  Next to the grid of the status icons the panel takes the name of an info line with at most **18 bytes** (1–3 columns, from TFT 6.4.1; before 15) and the value with at most **19 bytes** (4–5 columns); this is the same on all models.
 - **Units stand at the value without a space** ("80%", "34m²", "60°C"). This is intended and saves room.
 - **The large value** has a font of its own with digits, letters (also ä, ö, ü) and the characters `: % ° , . - /`. It cannot show a **€**.
 - **The status line** has one line; its width is in the table above. Longer text alternates in up to three parts (each at most 63 bytes), see [Operation on the panel](#9-operation-on-the-panel).

@@ -88,7 +88,10 @@ import {
     screensaverWeatherAdapterOf,
     screensaverWeatherItemLabel,
     screensaverWeatherItemsOfAdapter,
-    screensaverWeatherItemsOn,
+    screensaverAddWeatherItems,
+    screensaverBottomWeatherKeys,
+    screensaverRemoveWeatherItem,
+    screensaverWeatherKeyOf,
     normalizeWeatherEntity,
 } from '../../../src/lib/types/adminShareConfig';
 
@@ -150,15 +153,19 @@ export interface ScreensaverEditorProps {
     /** page item templates the adapter knows (item dialog), undefined while unknown (adapter offline) */
     templates?: PageItemTemplateInfo[];
     /** item a deep link of the objects tab points to: its window is shown, the item marked and scrolled into view */
-    highlight?: { area: ScreensaverArea; index: number };
+    highlight?: ScreensaverHighlight;
 }
+
+/**
+ * What a deep link of the objects tab marks: a place of an area or a weather item of the bottom list (links of older
+ * versions, the item is looked up in the list; the current weather on the favorit place is the place `favorit` 0).
+ */
+export type ScreensaverHighlight = { area: ScreensaverArea; index: number } | { weather: ScreensaverWeatherItemKey };
 
 type DialogKind = 'mricon1' | 'mricon2' | 'time' | 'date' | 'options';
 type SlotRef = { area: ScreensaverArea; index: number };
 /** areas holding a list of items - the panel pages through them window by window */
 type ListArea = Exclude<ScreensaverArea, 'favorit'>;
-/** one place of the shown sequence of an area: a stored place or a weather item the adapter appends */
-type ShownSlot = { kind: 'slot'; ref: SlotRef } | { kind: 'weather'; key: ScreensaverWeatherItemKey };
 
 /**
  * Whether an area holds a list of items (only favorit holds one item).
@@ -723,6 +730,8 @@ interface ScreensaverEditorState {
     timerItemChannels: Record<string, ClockTimerChannelInfo>;
     /** place the item dialog belongs to */
     editing: SlotRef | null;
+    /** place of the weather item whose dialog is open */
+    editingWeather: SlotRef | null;
     dragSource: SlotRef | null;
     dragOverKey: string | null;
     /** shown window of places per list area (window k = indices k*limit ... k*limit+limit-1), see windowOf */
@@ -743,6 +752,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             draftTimerPatterns: null,
             timerItemChannels: {},
             editing: null,
+            editingWeather: null,
             dragSource: null,
             dragOverKey: null,
             windows: {},
@@ -791,7 +801,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * dialog stays closed.
      */
     private showHighlightedItem(): void {
-        const target = this.props.highlight;
+        const target = this.highlightRef();
         if (!target) {
             return;
         }
@@ -800,25 +810,32 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             scrollDeepLinkTarget(el instanceof HTMLElement ? el : null);
         };
         const area = target.area;
-        if (!isListArea(area)) {
-            scroll();
-            return;
-        }
         const limit = this.limit(area);
-        const len = this.shownLength(area) + limit;
-        let pos = -1;
-        for (let v = 0; v < len && pos < 0; v++) {
-            const slot = this.shownSlot(area, v);
-            if (slot.kind === 'slot' && slot.ref.index === target.index) {
-                pos = v;
-            }
-        }
-        if (pos < 0 || limit <= 0) {
+        if (!isListArea(area) || limit <= 0) {
             scroll();
             return;
         }
-        const win = Math.floor(pos / limit);
+        const win = Math.floor(target.index / limit);
         this.setState(prev => ({ windows: { ...prev.windows, [area]: win } }), scroll);
+    }
+
+    /**
+     * The place of {@link ScreensaverEditorProps.highlight} - a weather item is looked up in the bottom list.
+     *
+     * @returns the place, null without a highlight or for a weather item that is not in the list
+     */
+    private highlightRef(): SlotRef | null {
+        const target = this.props.highlight;
+        if (!target) {
+            return null;
+        }
+        if ('weather' in target) {
+            const index = (this.props.entry.bottom ?? []).findIndex(
+                it => screensaverWeatherKeyOf(it) === target.weather,
+            );
+            return index < 0 ? null : { area: 'bottom', index };
+        }
+        return target;
     }
 
     /**
@@ -826,7 +843,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * @returns true for the place of {@link ScreensaverEditorProps.highlight}
      */
     private isHighlighted(ref: SlotRef): boolean {
-        const target = this.props.highlight;
+        const target = this.highlightRef();
         return !!target && target.area === ref.area && target.index === ref.index;
     }
 
@@ -932,37 +949,12 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     /**
-     * Length of the shown sequence of a list area: its stored places; in bottom the weather items the
-     * adapter appends behind the last own item count as well (see shownSlot).
+     * Length of a list area: its stored places (the weather items of bottom are places of the list as well).
      *
      * @param area list area
      */
     private shownLength(area: ListArea): number {
-        if (area === 'bottom') {
-            return this.lastOwnBottom() + this.weatherKeys().length;
-        }
         return (this.props.entry[area] ?? []).length;
-    }
-
-    /**
-     * Place `v` of the shown sequence of a list area. In bottom the adapter appends the weather items
-     * behind the last own item (getScreensaverConfig) and pages through all of them: places before the
-     * last own item map to the same bottom index (gaps stay free places), then the weather items follow,
-     * the free places behind them map to the bottom indices after the last own item.
-     *
-     * @param area list area
-     * @param v index in the shown sequence (over all windows)
-     */
-    private shownSlot(area: ListArea, v: number): ShownSlot {
-        if (area === 'bottom') {
-            const weather = this.weatherKeys();
-            const last = this.lastOwnBottom();
-            if (v >= last && v < last + weather.length) {
-                return { kind: 'weather', key: weather[v - last] };
-            }
-            return { kind: 'slot', ref: { area, index: v < last ? v : v - weather.length } };
-        }
-        return { kind: 'slot', ref: { area, index: v } };
     }
 
     /**
@@ -981,8 +973,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         if (len > 0 && len % limit === 0) {
             let full = true;
             for (let v = len - limit; v < len && full; v++) {
-                const slot = this.shownSlot(area, v);
-                full = slot.kind === 'weather' || !!this.item(slot.ref);
+                full = !!this.item({ area, index: v });
             }
             if (full) {
                 count++;
@@ -1058,6 +1049,11 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     private openItem(ref: SlotRef): void {
+        // a weather item has its own small dialog: name and delete
+        if (screensaverWeatherKeyOf(this.item(ref))) {
+            this.setState({ editingWeather: ref });
+            return;
+        }
         this.setState({ editing: ref });
     }
 
@@ -1073,6 +1069,9 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     private deleteItem(ref: SlotRef): void {
         if (this.state.editing && this.slotKey(this.state.editing) === this.slotKey(ref)) {
             this.setState({ editing: null });
+        }
+        if (this.state.editingWeather && this.slotKey(this.state.editingWeather) === this.slotKey(ref)) {
+            this.setState({ editingWeather: null });
         }
         this.props.onEntryChange(this.withItem(ref, undefined));
     }
@@ -1099,7 +1098,27 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         }
     };
 
+    /**
+     * Whether a drop of the dragged place on `target` is allowed: a weather item only stands in bottom, so it does
+     * not move into another area (neither the dragged one nor the one it changes places with).
+     *
+     * @param src dragged place
+     * @param target place dropped on
+     */
+    private canDrop(src: SlotRef | null, target: SlotRef): boolean {
+        if (!src) {
+            return true;
+        }
+        const leaves = (from: SlotRef, to: SlotRef): boolean =>
+            to.area !== 'bottom' && !!screensaverWeatherKeyOf(this.item(from));
+        return !leaves(src, target) && !leaves(target, src);
+    }
+
     private onDragOver(ref: SlotRef, e: React.DragEvent): void {
+        if (!this.canDrop(this.state.dragSource, ref)) {
+            e.dataTransfer.dropEffect = 'none';
+            return;
+        }
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         const key = this.slotKey(ref);
@@ -1127,7 +1146,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         e.preventDefault();
         const src = this.state.dragSource ?? parseSlotKey(e.dataTransfer.getData('text/plain'));
         this.onDragEnd();
-        if (!src || this.slotKey(src) === this.slotKey(target)) {
+        if (!src || this.slotKey(src) === this.slotKey(target) || !this.canDrop(src, target)) {
             return;
         }
         const a = this.item(src);
@@ -2027,6 +2046,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                             backgroundColor: over ? 'rgba(77,163,255,0.15)' : undefined,
                             transition: 'border-color 0.15s, background-color 0.15s',
                             '&:hover': alive ? { borderColor: '#fff', opacity: 1 } : {},
+                            // the current weather of the adapter on the favorit place (deep link)
+                            ...(this.isHighlighted(ref) && !over ? DEEP_LINK_OUTLINE_INSIDE : {}),
                         }}
                         onClick={alive ? () => this.openItem(ref) : undefined}
                         onDragOver={alive ? e => this.onDragOver(ref, e) : undefined}
@@ -2049,6 +2070,10 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     </Box>
                 </Tooltip>
             );
+        }
+        const weatherKey = screensaverWeatherKeyOf(item);
+        if (weatherKey) {
+            return this.renderWeatherSlot(ref, weatherKey);
         }
         const icon = itemIcon(item);
         const src = iconSrc(icon);
@@ -2205,8 +2230,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
 
     /**
      * an item area with its places - a list area (all but favorit) shows one window of `limit` places at
-     * a time and arrows next to it to page (like the panel pages through the items); in bottom the
-     * weather items the adapter appends are part of the windows (shownSlot)
+     * a time and arrows next to it to page (like the panel pages through the items)
      *
      * @param area area
      * @param box position and direction
@@ -2222,14 +2246,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         const inline = this.inlineSlot(area, box);
         const slots: React.JSX.Element[] = [];
         for (let i = 0; i < count; i++) {
-            if (!isListArea(area)) {
-                slots.push(this.renderSlot({ area, index: offset + i }, area === 'favorit', inline));
-                continue;
-            }
-            const slot = this.shownSlot(area, offset + i);
-            slots.push(
-                slot.kind === 'weather' ? this.renderWeatherSlot(slot.key) : this.renderSlot(slot.ref, false, inline),
-            );
+            slots.push(this.renderSlot({ area, index: offset + i }, area === 'favorit', inline));
         }
         const cells = box.cells;
         const placed = cells
@@ -2448,25 +2465,28 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         );
     }
 
-    /** weather items the adapter appends to the bottom area, in its order */
+    /** the weather items of the bottom list, in the order of the list */
     private weatherKeys(): ScreensaverWeatherItemKey[] {
-        return screensaverWeatherItemsOn(this.props.entry.weatherAddDefaultItems, this.weatherEntity());
-    }
-
-    /** number of bottom places up to and including the last own item (over all windows) */
-    private lastOwnBottom(): number {
-        return (this.props.entry.bottom ?? []).reduce((n, it, i) => (it ? i + 1 : n), 0);
+        return screensaverBottomWeatherKeys(this.props.entry.bottom);
     }
 
     /**
-     * Number of places of an area over all windows (title of the item dialog) - in bottom without the
-     * places the weather items take.
+     * Whether the weather instance that applies offers a weather item - the panel leaves the others out.
+     *
+     * @param key weather item
+     */
+    private weatherAvailable(key: ScreensaverWeatherItemKey): boolean {
+        const adapter = screensaverWeatherAdapterOf(this.weatherEntity());
+        return !!adapter && screensaverWeatherItemsOfAdapter[adapter].includes(key);
+    }
+
+    /**
+     * Number of places of an area over all windows (title of the item dialog).
      *
      * @param area area
      */
     private placeCount(area: ScreensaverArea): number {
-        const all = this.limit(area) * this.windowCount(area);
-        return area === 'bottom' ? Math.max(all - this.weatherKeys().length, 0) : all;
+        return this.limit(area) * this.windowCount(area);
     }
 
     /** the favorit place shows the current weather: adapter known and no own item */
@@ -2491,20 +2511,23 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         this.props.onEntryChange(out);
     }
 
+    /**
+     * Checkbox of a weather item: on appends the item behind the last item of the bottom list, off removes it
+     * wherever it stands.
+     *
+     * @param key weather item
+     * @param on checked
+     */
     private toggleWeatherItem(key: ScreensaverWeatherItemKey, on: boolean): void {
-        const out = { ...this.props.entry };
-        const items = { ...(out.weatherAddDefaultItems ?? {}) };
-        if (on) {
-            items[key] = true;
-        } else {
-            delete items[key];
+        const { entry } = this.props;
+        const bottom = on
+            ? screensaverAddWeatherItems(entry.bottom, [key])
+            : screensaverRemoveWeatherItem(entry.bottom, key);
+        const open = this.state.editingWeather;
+        if (!on && open && screensaverWeatherKeyOf(this.item(open)) === key) {
+            this.setState({ editingWeather: null });
         }
-        if (Object.keys(items).length) {
-            out.weatherAddDefaultItems = items;
-        } else {
-            delete out.weatherAddDefaultItems;
-        }
-        this.props.onEntryChange(out);
+        this.props.onEntryChange({ ...entry, bottom });
     }
 
     /** the weather settings next to the panel: instance and the extra items of the bottom area */
@@ -2516,7 +2539,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         const adapter = screensaverWeatherAdapterOf(effective);
         const installed = weatherEntities ?? [];
         const missing = own && !installed.some(e => e.value === own) ? own : '';
-        const chosen = entry.weatherAddDefaultItems ?? {};
+        const chosen = this.weatherKeys();
         return (
             <Box
                 sx={{ flex: '1 1 260px', minWidth: 240, maxWidth: 380 }}
@@ -2610,7 +2633,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                                     control={
                                         <Checkbox
                                             size="small"
-                                            checked={chosen[key] === true}
+                                            checked={chosen.includes(key)}
                                             onChange={e => this.toggleWeatherItem(key, e.target.checked)}
                                         />
                                     }
@@ -2627,16 +2650,25 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     /**
-     * a weather item of the bottom area as the adapter appends it - not editable here
+     * a weather item of the bottom list: moves and is deleted like any item, a click opens its small dialog. One the
+     * weather instance does not offer is shown greyed out (the panel leaves it out).
      *
-     * @param key item
+     * @param ref place of the item
+     * @param key the weather item
      */
-    private renderWeatherSlot(key: ScreensaverWeatherItemKey): React.JSX.Element {
+    private renderWeatherSlot(ref: SlotRef, key: ScreensaverWeatherItemKey): React.JSX.Element {
+        const { alive } = this.props;
+        const { dragOverKey, dragSource } = this.state;
+        const slotKey = this.slotKey(ref);
+        const over = dragOverKey === slotKey;
+        const dragging = !!dragSource && this.slotKey(dragSource) === slotKey;
+        const available = this.weatherAvailable(key);
         const src = iconSrc(WEATHER_ICONS[key.startsWith('forecast') ? 'forecastDay' : key]);
+        const name = `${this.getText('screensaver_weather')}: ${this.weatherLabel(key)}`;
         return (
             <Tooltip
-                key={`weather-${key}`}
-                title={`${this.getText('screensaver_weather')}: ${this.weatherLabel(key)}`}
+                key={slotKey}
+                title={available ? name : `${name} · ${this.getText('screensaver_weather_unavailable')}`}
             >
                 <Box
                     sx={{
@@ -2651,13 +2683,27 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                         borderRadius: 1,
                         fontSize: 11,
                         color: '#bbb',
+                        position: 'relative',
                         boxSizing: 'border-box',
                         overflow: 'hidden',
-                        border: '1px solid rgba(138,180,248,0.45)',
+                        border: available ? '2px solid rgba(138,180,248,0.6)' : '2px dashed rgba(255,255,255,0.35)',
                         backgroundColor: 'rgba(138,180,248,0.08)',
-                        cursor: 'default',
+                        outline: over ? '2px solid #4da3ff' : 'none',
+                        opacity: dragging ? 0.4 : available ? 1 : 0.5,
+                        cursor: alive ? (dragging ? 'grabbing' : 'grab') : 'default',
+                        transition: 'opacity 0.15s, outline 0.1s',
+                        ...(this.isHighlighted(ref) && !over ? DEEP_LINK_OUTLINE_INSIDE : {}),
+                        '&:hover .ss-actions': { display: 'flex' },
                     }}
-                    data-ss={`weather-slot-${key}`}
+                    onClick={alive ? () => this.openItem(ref) : undefined}
+                    draggable={alive}
+                    onDragStart={alive ? e => this.onDragStart(ref, e) : undefined}
+                    onDragEnd={this.onDragEnd}
+                    onDragOver={alive ? e => this.onDragOver(ref, e) : undefined}
+                    onDragLeave={this.onDragLeave}
+                    onDrop={alive ? e => this.onDrop(ref, e) : undefined}
+                    data-ss={slotKey}
+                    data-weather={key}
                 >
                     {src ? ScreensaverItemDialog.coloredIcon(src, 22, WEATHER_COLOR) : null}
                     <Box
@@ -2667,12 +2713,88 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
+                            textDecoration: available ? undefined : 'line-through',
                         }}
                     >
                         {this.weatherLabel(key, true)}
                     </Box>
+                    <Box
+                        className="ss-actions"
+                        sx={{
+                            position: 'absolute',
+                            top: 0,
+                            right: 0,
+                            display: 'none',
+                            backgroundColor: 'rgba(0,0,0,0.7)',
+                            borderRadius: 1,
+                        }}
+                    >
+                        <Tooltip title={this.getText('screensaver_slot_delete')}>
+                            <IconButton
+                                size="small"
+                                sx={{ color: '#f66', p: 0.25 }}
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    this.deleteItem(ref);
+                                }}
+                            >
+                                <DeleteIcon sx={{ fontSize: 14 }} />
+                            </IconButton>
+                        </Tooltip>
+                    </Box>
                 </Box>
             </Tooltip>
+        );
+    }
+
+    /** the dialog of a weather item: its name, whether the weather instance offers it, and delete */
+    private renderWeatherDialog(): React.JSX.Element | null {
+        const ref = this.state.editingWeather;
+        const key = ref ? screensaverWeatherKeyOf(this.item(ref)) : undefined;
+        if (!ref || !key) {
+            return null;
+        }
+        const close = (): void => this.setState({ editingWeather: null });
+        return (
+            <Dialog
+                open
+                onClose={close}
+                maxWidth="xs"
+                fullWidth
+            >
+                <DialogTitle>
+                    {this.getText('screensaver_weather')}: {this.weatherLabel(key)}
+                    <DocHelp topic="screensaver.weather" />
+                </DialogTitle>
+                <DialogContent>
+                    <Typography
+                        variant="body2"
+                        color="text.secondary"
+                    >
+                        {this.getText('screensaver_weather_itemHint')}
+                    </Typography>
+                    {!this.weatherAvailable(key) && (
+                        <Alert
+                            severity="warning"
+                            sx={{ mt: 1.5 }}
+                            data-ss="weather-unavailable"
+                        >
+                            {this.getText('screensaver_weather_unavailable')}
+                        </Alert>
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button
+                        color="error"
+                        startIcon={<DeleteIcon />}
+                        onClick={() => this.deleteItem(ref)}
+                    >
+                        {this.getText('screensaver_slot_delete')}
+                    </Button>
+                    <Box sx={{ flex: 1 }} />
+                    <Button onClick={close}>{this.getText('importClose')}</Button>
+                </DialogActions>
+            </Dialog>
         );
     }
 
@@ -2980,8 +3102,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
     }
 
     /**
-     * a hint per list area with more items than places (in bottom the appended weather items count as
-     * well): the panel pages through the visible ones
+     * a hint per list area with more items than places (in bottom the weather items count as well): the panel
+     * pages through the visible ones
      */
     private renderPagingHints(): React.JSX.Element[] {
         const out: React.JSX.Element[] = [];
@@ -2991,23 +3113,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             }
             const limit = this.limit(area);
             const own = this.ownCount(area);
-            const weather = area === 'bottom' ? this.weatherKeys().length : 0;
-            if (limit > 0 && weather > 0 && own + weather > limit) {
-                out.push(
-                    <Typography
-                        key={area}
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: 'block', mt: 0.5 }}
-                        data-ss={`area-${area}-hint`}
-                    >
-                        {this.getText('screensaver_weather_pagingHint')
-                            .replace('%s', String(own + weather))
-                            .replace('%s', String(limit))}
-                        <DocHelp topic="screensaver.paging" />
-                    </Typography>,
-                );
-            } else if (limit > 0 && own > limit) {
+            if (limit > 0 && own > limit) {
                 out.push(
                     <Typography
                         key={area}
@@ -3072,6 +3178,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                 </Alert>
 
                 {this.renderDialog()}
+                {this.renderWeatherDialog()}
 
                 <ScreensaverNotifyListDialog
                     ref={this.notifyRef}
@@ -3128,6 +3235,11 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     pagesList={this.props.pagesList ?? []}
                     templates={this.props.templates}
                     trashPages={trashPageNames(this.props.pageEntries ?? [])}
+                    weatherInList={screensaverBottomWeatherKeys(
+                        (this.props.entry.bottom ?? []).filter(
+                            (_, i) => editing?.area !== 'bottom' || i !== editing.index,
+                        ),
+                    )}
                 />
             </Box>
         );

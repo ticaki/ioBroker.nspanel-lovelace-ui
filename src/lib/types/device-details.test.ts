@@ -24,6 +24,8 @@ import {
     deviceDetailsDeviceName,
     deviceDetailsLearnedKey,
     deviceShortPressOf,
+    deviceLongPressOf,
+    deviceDevicePageUsed,
     isDeviceShortPressState,
     exchangeDeviceDetailRowState,
     tickDeviceDetailRow,
@@ -724,10 +726,57 @@ describe('lib/types/deviceDetails', () => {
                         { key: 'switch', id: '' },
                     ],
                 }),
-            ).to.deep.equal({ deviceId: SHELLY, entries: [{ key: 'power', id: `${SHELLY}.Relay0.Power` }] });
+            ).to.deep.equal({
+                deviceId: SHELLY,
+                longPress: 'details',
+                entries: [{ key: 'power', id: `${SHELLY}.Relay0.Power` }],
+            });
             expect(deviceDetailsRuntimeOf(undefined)).to.equal(undefined);
             expect(deviceDetailsRuntimeOf({ deviceId: '', entries: [] })).to.equal(undefined);
             expect(deviceDetailsRuntimeOf({ deviceId: SHELLY, entries: [{ key: 1 }] })).to.equal(undefined);
+        });
+    });
+    describe('long press of a device item', () => {
+        const page = { layout: 1, slots: [], showInfo: true };
+        it('the field when there is a device page, missing = the device page (older configurations)', () => {
+            expect(deviceLongPressOf({})).to.equal('details');
+            expect(deviceLongPressOf({ devicePage: page })).to.equal('devicePage');
+            expect(deviceLongPressOf({ devicePage: page, longPress: 'details' })).to.equal('details');
+            expect(deviceLongPressOf({ devicePage: page, longPress: 'devicePage' })).to.equal('devicePage');
+            expect(deviceLongPressOf({ devicePage: page, longPress: 'foo' })).to.equal('devicePage');
+            // devicePage without a device page = the detail page
+            expect(deviceLongPressOf({ longPress: 'devicePage' })).to.equal('details');
+        });
+        it('the device page is used when the short tap or the long press opens it', () => {
+            expect(deviceDevicePageUsed({ devicePage: page })).to.equal(true);
+            expect(deviceDevicePageUsed({ devicePage: page, longPress: 'details' })).to.equal(false);
+            expect(deviceDevicePageUsed({ devicePage: page, longPress: 'details', shortPress: 'devicePage' })).to.equal(
+                true,
+            );
+            expect(deviceDevicePageUsed({ shortPress: 'devicePage', longPress: 'devicePage' })).to.equal(false);
+        });
+        it('runtime: the resolved long press, the device page only while it is used', () => {
+            const entries = [{ key: 'power', id: `${SHELLY}.Relay0.Power` }];
+            const shortOnly = deviceDetailsRuntimeOf({
+                deviceId: SHELLY,
+                shortPress: 'devicePage',
+                longPress: 'details',
+                entries,
+                devicePage: page,
+            });
+            expect(shortOnly?.longPress).to.equal('details');
+            expect(shortOnly?.devicePage?.shortPress).to.equal('devicePage');
+            const unused = deviceDetailsRuntimeOf({
+                deviceId: SHELLY,
+                shortPress: 'none',
+                longPress: 'details',
+                entries,
+                devicePage: page,
+            });
+            expect(unused).to.deep.equal({ deviceId: SHELLY, longPress: 'details', entries });
+            const older = deviceDetailsRuntimeOf({ deviceId: SHELLY, entries, devicePage: page });
+            expect(older?.longPress).to.equal('devicePage');
+            expect(older?.devicePage).to.not.equal(undefined);
         });
     });
     describe('short tap of a device item', () => {

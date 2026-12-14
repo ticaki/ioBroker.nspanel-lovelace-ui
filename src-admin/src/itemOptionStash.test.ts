@@ -55,7 +55,7 @@ describe('itemOptionStash - radio buttons of the page item dialog', () => {
 
         it('a kind chosen for the first time starts like before: a device item switches a state', () => {
             expect(freshKindFields<string>('device', '')).to.deep.equal({
-                device: { deviceId: '', shortPress: 'state', entries: [] },
+                device: { deviceId: '', shortPress: 'state', longPress: 'details', entries: [] },
                 deviceError: undefined,
                 alexaTimer: null,
                 enumList: null,

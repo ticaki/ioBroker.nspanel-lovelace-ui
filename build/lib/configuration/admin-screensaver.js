@@ -132,15 +132,23 @@ function screensaverNotifyToScript(cfg) {
   }
   return element;
 }
-function buildScreensaverScriptConfig(entry, panelTopic, states = {}, notifyList = []) {
+function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyList = []) {
   var _a, _b, _c;
+  const entry = (0, import_adminShareConfig.normalizeScreensaverEntry)(stored);
   const convert = (item, area, index = 0) => {
     var _a2;
-    return item ? {
-      ...(0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : (_a2 = states[item.state]) != null ? _a2 : {}),
-      // the place in the admin entry, for the links of getStateUsages
-      adminIndex: index
-    } : void 0;
+    return (
+      // a weather item stands in bottom only (convertBottom)
+      item && !(0, import_adminShareConfig.screensaverWeatherKeyOf)(item) ? {
+        ...(0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : (_a2 = states[item.state]) != null ? _a2 : {}),
+        // the place in the admin entry, for the links of getStateUsages
+        adminIndex: index
+      } : void 0
+    );
+  };
+  const convertBottom = (item, index) => {
+    const weather = (0, import_adminShareConfig.screensaverWeatherKeyOf)(item);
+    return weather ? { type: "weather", weatherItem: weather, adminIndex: index } : convert(item, "bottom", index);
   };
   const present = (list) => list.filter((e) => !!e);
   const favorit = convert(entry.favorit, "favorit");
@@ -150,16 +158,17 @@ function buildScreensaverScriptConfig(entry, panelTopic, states = {}, notifyList
     panelName: void 0,
     panelTopic,
     weatherEntity: entry.weatherEntity,
-    weatherAddDefaultItems: entry.weatherAddDefaultItems,
     favoritScreensaverEntity: favorit ? [favorit] : [],
     // the panel shows one alternate item at a time and rotates through them - gaps carry no position
     // (entries saved before `alternate` became a list hold a single item)
     alternateScreensaverEntity: present(
       (0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate).map((i, n) => convert(i, "alternate", n))
     ),
-    // left and indicator keep their gaps - the panel places them by index
+    // left, bottom and indicator keep their gaps - the panel places left by index, a pinned bottom or
+    // indicator item keeps its index as slot (without pins the gaps are dropped when loading)
     leftScreensaverEntity: ((_a = entry.left) != null ? _a : []).map((i, n) => convert(i, "left", n)),
-    bottomScreensaverEntity: present(((_b = entry.bottom) != null ? _b : []).map((i, n) => convert(i, "bottom", n))),
+    // the weather items of the admin stand at their place of the list
+    bottomScreensaverEntity: ((_b = entry.bottom) != null ? _b : []).map((i, n) => convertBottom(i, n)),
     indicatorScreensaverEntity: ((_c = entry.indicator) != null ? _c : []).map((i, n) => convert(i, "indicator", n)),
     mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
     mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),

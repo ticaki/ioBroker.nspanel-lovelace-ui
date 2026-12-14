@@ -28,8 +28,10 @@ import { I18n, type AdminConnection, type IobTheme, type ThemeType } from '@iobr
 import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
 import DeviceDetailsFilterDialog from './DeviceDetailsFilterDialog';
+import { StateLinkTooltip } from './StateLinkTooltip';
 import DevicePageSection from './DevicePageSection';
 import {
+    devicePageOf,
     isLongPressTarget,
     longPressTargetOf,
     type DevicePageSlotItemOptions,
@@ -314,24 +316,29 @@ export default class DeviceDetailsSection extends React.Component<
                 error={stateMissing}
             >
                 <InputLabel>{I18n.t('deviceDetailsDialog_shortStateId')}</InputLabel>
-                <Select
-                    value={stateId}
-                    onChange={e => this.props.onStateChange(String(e.target.value))}
+                <StateLinkTooltip
+                    id={stateId}
+                    socket={this.props.socket}
                 >
-                    <MenuItem value="">
-                        <em>{I18n.t('deviceDetailsDialog_noSwitchState')}</em>
-                    </MenuItem>
-                    {/* the saved state stays selectable while the adapter has not answered */}
-                    {stateId && !known && <MenuItem value={stateId}>{rest(stateId)}</MenuItem>}
-                    {states.map(s => (
-                        <MenuItem
-                            key={s.id}
-                            value={s.id}
-                        >
-                            {s.read ? rest(s.id) : `${rest(s.id)} (${I18n.t('deviceDetailsDialog_pushButton')})`}
+                    <Select
+                        value={stateId}
+                        onChange={e => this.props.onStateChange(String(e.target.value))}
+                    >
+                        <MenuItem value="">
+                            <em>{I18n.t('deviceDetailsDialog_noSwitchState')}</em>
                         </MenuItem>
-                    ))}
-                </Select>
+                        {/* the saved state stays selectable while the adapter has not answered */}
+                        {stateId && !known && <MenuItem value={stateId}>{rest(stateId)}</MenuItem>}
+                        {states.map(s => (
+                            <MenuItem
+                                key={s.id}
+                                value={s.id}
+                            >
+                                {s.read ? rest(s.id) : `${rest(s.id)} (${I18n.t('deviceDetailsDialog_pushButton')})`}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </StateLinkTooltip>
                 {stateMissing && <FormHelperText>{I18n.t('deviceDetailsDialog_stateRequired')}</FormHelperText>}
             </FormControl>
         );
@@ -341,6 +348,7 @@ export default class DeviceDetailsSection extends React.Component<
         const { value, socket, theme, themeType } = this.props;
         const { info } = this.state;
         const shortPress = deviceShortPressOf(value);
+        const longPress = longPressTargetOf(value);
         return (
             <Box
                 sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
@@ -395,8 +403,6 @@ export default class DeviceDetailsSection extends React.Component<
                         />
                         <FormControlLabel
                             value="devicePage"
-                            // only with a device page: it is what the tap opens
-                            disabled={!value.devicePage}
                             control={<Radio size="small" />}
                             label={I18n.t('deviceDetailsDialog_shortDevicePage')}
                         />
@@ -405,34 +411,11 @@ export default class DeviceDetailsSection extends React.Component<
                 {shortPress === 'state' && this.renderStateSelect()}
                 {shortPress === 'navigation' && this.props.navigationTargetSelector}
                 {shortPress === 'popup' && this.props.popupChannelSelector}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<FilterListIcon />}
-                        disabled={!info?.ok}
-                        color={value.entries.length > 0 ? 'success' : 'primary'}
-                        onClick={this.openFilter}
-                    >
-                        {I18n.t('deviceDetailsDialog_filterList')}
-                    </Button>
-                    <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ whiteSpace: 'pre-line' }}
-                    >
-                        {I18n.t(
-                            longPressTargetOf(value) === 'devicePage'
-                                ? 'deviceDetailsDialog_longPressHintDevicePage'
-                                : 'deviceDetailsDialog_longPressHint',
-                        )}
-                    </Typography>
-                </Box>
                 <FormControl>
                     <FormLabel sx={{ fontSize: '0.875rem' }}>{I18n.t('deviceDetailsDialog_longPress')}</FormLabel>
                     <RadioGroup
                         row
-                        value={longPressTargetOf(value)}
+                        value={longPress}
                         onChange={e => {
                             if (isLongPressTarget(e.target.value)) {
                                 this.props.onLongPressTargetChange(e.target.value);
@@ -451,28 +434,50 @@ export default class DeviceDetailsSection extends React.Component<
                         />
                     </RadioGroup>
                 </FormControl>
-                {value.devicePage && (
-                    <DevicePageSection
-                        deviceId={value.deviceId.trim()}
-                        entries={value.entries}
-                        value={value.devicePage}
-                        states={info?.ok ? info.states : null}
-                        onChange={this.props.onDevicePageChange}
-                        socket={socket}
-                        theme={theme}
-                        themeType={themeType}
-                        iconSelector={this.props.devicePageIconSelector}
-                        iconSelect={this.props.devicePageIconSelect}
-                        targetSelect={this.props.devicePageTargetSelect}
-                        targetProblem={this.props.devicePageTargetProblem}
-                        slotItemDialog={this.props.devicePageSlotItemDialog}
-                        adapterName={this.props.adapterName}
-                        instance={Number(this.props.instance) || 0}
-                    />
-                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<FilterListIcon />}
+                        disabled={!info?.ok}
+                        color={value.entries.length > 0 ? 'success' : 'primary'}
+                        onClick={this.openFilter}
+                    >
+                        {I18n.t('deviceDetailsDialog_filterList')}
+                    </Button>
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line' }}
+                    >
+                        {I18n.t(
+                            longPress === 'devicePage'
+                                ? 'deviceDetailsDialog_longPressHintDevicePage'
+                                : 'deviceDetailsDialog_longPressHint',
+                        )}
+                    </Typography>
+                </Box>
+                <DevicePageSection
+                    deviceId={value.deviceId.trim()}
+                    entries={value.entries}
+                    value={devicePageOf(value)}
+                    states={info?.ok ? info.states : null}
+                    onChange={this.props.onDevicePageChange}
+                    socket={socket}
+                    theme={theme}
+                    themeType={themeType}
+                    iconSelector={this.props.devicePageIconSelector}
+                    iconSelect={this.props.devicePageIconSelect}
+                    targetSelect={this.props.devicePageTargetSelect}
+                    targetProblem={this.props.devicePageTargetProblem}
+                    slotItemDialog={this.props.devicePageSlotItemDialog}
+                    adapterName={this.props.adapterName}
+                    instance={Number(this.props.instance) || 0}
+                />
                 <DeviceDetailsFilterDialog
                     ref={this.filterDialogRef}
                     onSave={this.handleFilterSave}
+                    socket={socket}
                 />
             </Box>
         );

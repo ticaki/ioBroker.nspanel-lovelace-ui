@@ -345,7 +345,7 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         expect(element.ScreensaverEntityIconSelect).to.deep.equal({ 1: 'a' });
     });
 
-    it('builds the script configuration with gaps kept on left and indicator, bottom compacted', () => {
+    it('builds the script configuration with gaps kept on left, bottom and indicator', () => {
         const entry: ScreensaverEntry = {
             ...emptyScreensaverEntry('Wohnzimmer', 'advanced'),
             mrIcon2: undefined,
@@ -365,14 +365,22 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         expect(config.panelTopic).to.equal('NSPanel_1');
         expect(config.scriptName).to.equal('admin.screensaver.Wohnzimmer');
         expect(config.weatherEntity).to.equal('pirate-weather.0');
-        expect(config.weatherAddDefaultItems).to.deep.equal({ sunriseSet: true, forecastToday: true });
+        // the legacy weather items of the entry became weather elements behind the last bottom item
+        expect(config.weatherAddDefaultItems).to.equal(undefined);
         expect(config.favoritScreensaverEntity).to.have.length(1);
         expect(config.alternateScreensaverEntity).to.deep.equal([]);
         expect(config.leftScreensaverEntity).to.have.length(2);
         expect(config.leftScreensaverEntity[0]).to.equal(undefined);
+        // bottom keeps its gaps like indicator (the slot of a pinned item) - loading drops them
         expect(
-            config.bottomScreensaverEntity.map(e => (e as { ScreensaverEntity: string }).ScreensaverEntity),
-        ).to.deep.equal(['b1', 'b3']);
+            config.bottomScreensaverEntity.map(
+                e => (e as { ScreensaverEntity: string } | undefined)?.ScreensaverEntity,
+            ),
+        ).to.deep.equal(['b1', undefined, 'b3', undefined, undefined]);
+        expect(config.bottomScreensaverEntity.slice(3)).to.deep.equal([
+            { type: 'weather', weatherItem: 'sunriseSet', adminIndex: 3 },
+            { type: 'weather', weatherItem: 'forecastToday', adminIndex: 4 },
+        ]);
         expect((config.bottomScreensaverEntity[0] as { ScreensaverEntityText: string }).ScreensaverEntityText).to.equal(
             'Unten eins',
         );
@@ -677,7 +685,7 @@ describe('lib/configuration - admin screensaver: own text below the icon (headli
 });
 
 describe('lib/configuration - admin screensaver: pinned indicator', () => {
-    it('pinned becomes ScreensaverEntityPinned on the indicator only, for state and template items, not raw items', () => {
+    it('pinned becomes ScreensaverEntityPinned on indicator and bottom only, for state and template items, not raw items', () => {
         expect(screensaverItemToScript({ state: 'a.0.b', pinned: true }, 'indicator').ScreensaverEntityPinned).to.equal(
             true,
         );
@@ -689,6 +697,14 @@ describe('lib/configuration - admin screensaver: pinned indicator', () => {
         expect(screensaverItemToScript({ state: 'a.0.b', pinned: true }, 'left')).to.not.have.property(
             'ScreensaverEntityPinned',
         );
+        expect(screensaverItemToScript({ state: 'a.0.b', pinned: true }, 'bottom').ScreensaverEntityPinned).to.equal(
+            true,
+        );
+        for (const area of ['favorit', 'alternate'] as const) {
+            expect(screensaverItemToScript({ state: 'a.0.b', pinned: true }, area), area).to.not.have.property(
+                'ScreensaverEntityPinned',
+            );
+        }
         expect(screensaverItemToScript({ state: 'a.0.b' }, 'indicator')).to.not.have.property(
             'ScreensaverEntityPinned',
         );
@@ -715,6 +731,19 @@ describe('lib/configuration - admin screensaver: pinned indicator', () => {
         expect(list[2]).to.equal(undefined);
         expect(list[1]).to.not.have.property('ScreensaverEntityPinned');
         expect(list[3]).to.include({ ScreensaverEntity: 'i3', ScreensaverEntityPinned: true });
+    });
+
+    it('the bottom list keeps its gaps as well, so the pinned element stays on the index of the admin list', () => {
+        const entry: ScreensaverEntry = {
+            ...emptyScreensaverEntry('Pin', 'tiles'),
+            panels: ['NSPanel_1'],
+            bottom: [{ state: 'b0' }, undefined, { state: 'b2', pinned: true }],
+        };
+        const list = buildScreensaverScriptConfig(entry, 'NSPanel_1').bottomScreensaverEntity;
+        expect(list).to.have.length(3);
+        expect(list[1]).to.equal(undefined);
+        expect(list[0]).to.not.have.property('ScreensaverEntityPinned');
+        expect(list[2]).to.include({ ScreensaverEntity: 'b2', ScreensaverEntityPinned: true });
     });
 });
 

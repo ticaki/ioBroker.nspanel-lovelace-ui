@@ -1669,9 +1669,10 @@ function convertScreensaver(input) {
     if (!input.instanceWeatherEntity) {
       entry.weatherEntity = typeof raw.weatherEntity === "string" ? (0, import_adminShareConfig.normalizeWeatherEntity)(raw.weatherEntity) : "";
     }
-    const weatherItems = weatherItemsOf(raw.weatherAddDefaultItems);
-    if (weatherItems) {
-      entry.weatherAddDefaultItems = weatherItems;
+    const weatherEntity = input.instanceWeatherEntity ? input.instanceWeatherEntity : typeof raw.weatherEntity === "string" ? raw.weatherEntity : "";
+    const weatherKeys = (0, import_adminShareConfig.screensaverWeatherItemsOn)(weatherItemsOf(raw.weatherAddDefaultItems), weatherEntity);
+    if (weatherKeys.length) {
+      entry.bottom = (0, import_adminShareConfig.screensaverAddWeatherItems)(entry.bottom, weatherKeys);
     }
     return { entry, notify, rawItems, dropped };
   } catch (error) {

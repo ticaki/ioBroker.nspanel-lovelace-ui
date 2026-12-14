@@ -452,7 +452,7 @@ describe('cardDevice status icon grid rendering', () => {
         expect(cell).not.toContain('opacity:0.6');
     });
 
-    it('the info rows in the set of the stage: A, B (name cut to 15 bytes), C (no name), none', () => {
+    it('the info rows in the set of the stage: A, B (name cut to 18 bytes), C (no name), none', () => {
         const a = html('cardDevice1', 0, 0);
         expect(tag(a, 'slot-1')).toContain('left:126px;top:76px');
         expect(a).toContain('Name 1<');

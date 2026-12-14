@@ -8,7 +8,7 @@ import { Box, Button, Divider, IconButton, Paper, TextField, Tooltip, Typography
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import ConfirmDialog from './components/ConfirmDialog';
-import { ScreensaverEditor } from './components/ScreensaverEditor';
+import { ScreensaverEditor, type ScreensaverHighlight } from './components/ScreensaverEditor';
 import { DocButton, DocHelp } from './components/DocHelp';
 import type {
     AdminPanelConfig,
@@ -27,7 +27,7 @@ import {
 } from '../../src/lib/types/adminShareConfig';
 
 import { takeConfigDeepLink } from './pageConfigLink';
-import { SCREENSAVER_TAB, type DeepLinkScreensaverArea } from '../../src/lib/types/stateUsages';
+import { SCREENSAVER_TAB, type ConfigDeepLink } from '../../src/lib/types/stateUsages';
 
 interface ScreensaverConfigManagerState extends ConfigGenericState {
     entries: ScreensaverEntry[];
@@ -43,10 +43,27 @@ interface ScreensaverConfigManagerState extends ConfigGenericState {
     /** page item templates of the adapter (item dialog, source "template"), undefined until the adapter answered */
     templates?: PageItemTemplateInfo[];
     /** item a deep link of the objects tab ("Used in") points to, cleared when another entry is selected */
-    highlight?: { area: DeepLinkScreensaverArea; index: number };
+    highlight?: ScreensaverHighlight;
 }
 
 const PAGES_RETRY_MS = 3000;
+
+/**
+ * What the screensaver editor marks for a deep link of the objects tab ("Used in").
+ *
+ * @param link the link to a screensaver entry
+ * @returns the place or weather item, undefined for a link to the entry only
+ */
+function highlightOf(link: ConfigDeepLink): ScreensaverHighlight | undefined {
+    if (link.tab !== SCREENSAVER_TAB) {
+        return undefined;
+    }
+    if (link.weather !== undefined) {
+        // the current weather of the adapter stands on the favorit place
+        return link.weather === 'favorit' ? { area: 'favorit', index: 0 } : { weather: link.weather };
+    }
+    return link.area !== undefined && link.index !== undefined ? { area: link.area, index: link.index } : undefined;
+}
 
 /** attribute of the shared notification list in native */
 const NOTIFY_ATTR = 'screensaverNotify';
@@ -78,10 +95,7 @@ class ScreensaverConfigManager extends ConfigGeneric<
             entries,
             notifyList: migrated.list,
             selected: linked ? linked.name : (entries[0]?.name ?? ''),
-            highlight:
-                linked?.area !== undefined && linked.index !== undefined
-                    ? { area: linked.area, index: linked.index }
-                    : undefined,
+            highlight: linked ? highlightOf(linked) : undefined,
             newName: '',
             confirmDeleteName: null,
             alive: false,
@@ -130,10 +144,7 @@ class ScreensaverConfigManager extends ConfigGeneric<
         this.setState(
             {
                 selected: link.name,
-                highlight:
-                    link.area !== undefined && link.index !== undefined
-                        ? { area: link.area, index: link.index }
-                        : undefined,
+                highlight: highlightOf(link),
             },
             () => this.scrollToSelected(),
         );

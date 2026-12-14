@@ -127,8 +127,11 @@ export function spread(count: number, width: number, left = LEFT, right = RIGHT)
     return Array.from({ length: count }, (_, i) => Math.round(left + i * (width + gap)));
 }
 
-/** web-l cardDevice1: the info rows end at the right edge, the value of sets A and B takes the last 110 px (eu) */
+/** web-l cardDevice1: the info rows end at the right edge, the value of set A takes the last 110 px (eu) */
 const VALUE_L = 520;
+
+/** web-l cardDevice1 set B: the value takes the last 66 px (eu since HMI 6.4.1: 40 % narrower than in set A) */
+const VALUE_B_L = RIGHT - 66;
 
 /**
  * An info row of web-l cardDevice1 in the set of the stage: the icon where eu has it (5 px right of the grid of the
@@ -144,8 +147,8 @@ function info1L(y: number, stage: DeviceStage): InfoSlotGeometry {
             return {
                 kind: 'info',
                 icon: box(247, y, 36, 34),
-                name: { ...box(285, y + 4, VALUE_L - 2 - 285, 26), maxBytes: SET_B_NAME_BYTES },
-                value: box(VALUE_L, y + 4, RIGHT - VALUE_L, 26),
+                name: { ...box(285, y + 4, VALUE_B_L - 2 - 285, 26), maxBytes: SET_B_NAME_BYTES },
+                value: box(VALUE_B_L, y + 4, RIGHT - VALUE_B_L, 26),
             };
         case 2:
             return {

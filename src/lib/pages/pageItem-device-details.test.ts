@@ -96,10 +96,68 @@ function dataitem(
 
 describe('lib/pages/pageItem - device with details', () => {
     it('a long press opens the detail page before any other long press of the item', async () => {
-        const details = { deviceId: 'shelly.0.x', entries: [] };
+        const details = { deviceId: 'shelly.0.x', entries: [], longPress: 'details' };
         const { item, calls } = makeItem({ type: 'switch', deviceDetails: details, data: { longPress: {} } });
         expect(await item.onCommandLongPress('button', '')).to.equal(true);
         expect(calls.opened).to.deep.equal([details]);
+    });
+    it('long press detail page: the detail page also when the item has a device page (short tap device page)', async () => {
+        const details = {
+            deviceId: 'shelly.0.x',
+            entries: [],
+            longPress: 'details',
+            devicePage: { layout: 1, slots: [], showInfo: true, shortPress: 'devicePage' },
+        };
+        const { item, calls } = makeItem({ type: 'button', deviceDetails: details });
+        const devicePages: unknown[] = [];
+        Object.assign(item, {
+            openDeviceOf: async (d: unknown): Promise<void> => {
+                devicePages.push(d);
+                return Promise.resolve();
+            },
+        });
+        expect(await item.onCommandLongPress('button', '')).to.equal(true);
+        expect(calls.opened).to.deep.equal([details]);
+        expect(devicePages).to.deep.equal([]);
+    });
+    it('long press device page: the device page', async () => {
+        const details = {
+            deviceId: 'shelly.0.x',
+            entries: [],
+            longPress: 'devicePage',
+            devicePage: { layout: 1, slots: [], showInfo: true, shortPress: 'state' },
+        };
+        const { item, calls } = makeItem({ type: 'switch', deviceDetails: details });
+        const devicePages: unknown[] = [];
+        Object.assign(item, {
+            openDeviceOf: async (d: unknown): Promise<void> => {
+                devicePages.push(d);
+                return Promise.resolve();
+            },
+        });
+        expect(await item.onCommandLongPress('button', '')).to.equal(true);
+        expect(devicePages).to.deep.equal([details]);
+        expect(calls.opened).to.deep.equal([]);
+    });
+    it('short tap device page with long press detail page: the tap opens the device page', async () => {
+        const details = {
+            deviceId: 'shelly.0.x',
+            entries: [],
+            longPress: 'details',
+            devicePage: { layout: 1, slots: [], showInfo: true, shortPress: 'devicePage' },
+        };
+        const { item, calls } = makeItem({ type: 'button', deviceDetails: details });
+        const devicePages: unknown[] = [];
+        Object.assign(item, {
+            devicePageTargetOf: async (): Promise<string> => Promise.resolve(''),
+            openDeviceOf: async (d: unknown): Promise<void> => {
+                devicePages.push(d);
+                return Promise.resolve();
+            },
+        });
+        await item.onCommand('button', '');
+        expect(devicePages).to.deep.equal([details]);
+        expect(calls.opened).to.deep.equal([]);
     });
     it('an item without device keeps its old long press behaviour', async () => {
         const { item, calls } = makeItem({ type: 'switch' });

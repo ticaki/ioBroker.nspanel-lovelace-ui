@@ -839,7 +839,7 @@ export type ScreensaverItemConfig = {
      */
     fillIfBelowMin?: boolean;
     /**
-     * indicator area only, state and template items: the item keeps its place in the list (its index, empty
+     * indicator and bottom area only, state and template items: the item keeps its place in the list (its index, empty
      * places before it included). Hidden it leaves the place empty, the other items do not move up onto it
      * (ScreensaverEntityPinned). Not set = the items fill the places from the first one on.
      */
@@ -856,6 +856,13 @@ export type ScreensaverItemConfig = {
      * for the indicators of the top row ({@link screensaverItemHasShowText}).
      */
     showText?: boolean;
+    /**
+     * weather item, bottom area only: the default weather item with this key of the weather instance that applies
+     * ({@link screensaverWeatherItemsOfAdapter}); `state` stays empty and every other field is ignored. Added and
+     * removed with the checkboxes of the weather box, each key at most once in the list. A key the adapter does not
+     * offer is left out by the panel (the other items move up).
+     */
+    weather?: ScreensaverWeatherItemKey;
     /**
      * raw item: the item is taken from this configuration as entered (dialog "raw data"), every other field
      * is ignored then. The area of the item is where it is placed in the admin: `modeScr` of a template
@@ -1240,7 +1247,11 @@ export type ScreensaverEntry = {
      * is placed there, the chosen items are appended to the bottom area (config-manager getScreensaverConfig).
      */
     weatherEntity?: string;
-    /** default weather items appended to the bottom area (ScriptConfig.weatherAddDefaultItems), only keys set to true count */
+    /**
+     * legacy: default weather items appended to the bottom area (ScriptConfig.weatherAddDefaultItems). Since the
+     * weather items are items of the bottom list ({@link ScreensaverItemConfig.weather}),
+     * {@link normalizeScreensaverEntry} turns it into those items and removes it.
+     */
     weatherAddDefaultItems?: ScreensaverWeatherItems;
     /** seconds between the pages of an area with more items than places, 0 = off */
     rotationTime?: number;
@@ -1839,7 +1850,8 @@ export function screensaverAlternateItems(value: unknown): (ScreensaverItemConfi
 }
 
 /**
- * A stored screensaver entry in the current form: a legacy single `alternate` item becomes a list.
+ * A stored screensaver entry in the current form: a legacy single `alternate` item becomes a list, the legacy
+ * `weatherAddDefaultItems` become weather items of the bottom list ({@link screensaverMigrateWeatherItems}).
  * The entry itself is returned when nothing had to change.
  *
  * @param entry stored entry
@@ -1847,15 +1859,112 @@ export function screensaverAlternateItems(value: unknown): (ScreensaverItemConfi
  */
 export function normalizeScreensaverEntry(entry: ScreensaverEntry): ScreensaverEntry {
     const raw: unknown = entry.alternate;
-    if (raw === undefined || Array.isArray(raw)) {
+    let out = entry;
+    if (raw !== undefined && !Array.isArray(raw)) {
+        out = { ...entry };
+        const list = screensaverAlternateItems(raw);
+        if (list.length) {
+            out.alternate = list;
+        } else {
+            delete out.alternate;
+        }
+    }
+    return screensaverMigrateWeatherItems(out);
+}
+
+/**
+ * The key of a weather item ({@link ScreensaverItemConfig.weather}).
+ *
+ * @param item an item of an area, undefined for an empty place
+ * @returns the key, undefined for any other item
+ */
+export function screensaverWeatherKeyOf(
+    item: ScreensaverItemConfig | null | undefined,
+): ScreensaverWeatherItemKey | undefined {
+    const key: unknown = item?.weather;
+    return screensaverWeatherItemKeys.find(k => k === key);
+}
+
+/**
+ * The keys of the weather items of a bottom list, in the order of the list.
+ *
+ * @param bottom the bottom list of an entry
+ * @returns the keys
+ */
+export function screensaverBottomWeatherKeys(
+    bottom: readonly (ScreensaverItemConfig | null | undefined)[] | undefined,
+): ScreensaverWeatherItemKey[] {
+    const keys: ScreensaverWeatherItemKey[] = [];
+    for (const item of bottom ?? []) {
+        const key = screensaverWeatherKeyOf(item);
+        if (key) {
+            keys.push(key);
+        }
+    }
+    return keys;
+}
+
+/**
+ * A bottom list with the weather items `keys` placed directly behind the last item of the list (empty places
+ * behind it are dropped). A key that is in the list already is not added a second time.
+ *
+ * @param bottom the bottom list of an entry
+ * @param keys the weather items to add, in this order
+ * @returns the new list (the list itself when nothing was added)
+ */
+export function screensaverAddWeatherItems(
+    bottom: readonly (ScreensaverItemConfig | undefined)[] | undefined,
+    keys: readonly ScreensaverWeatherItemKey[],
+): (ScreensaverItemConfig | undefined)[] {
+    const list = [...(bottom ?? [])];
+    const present = new Set(screensaverBottomWeatherKeys(list));
+    const add = keys.filter((k, i) => !present.has(k) && keys.indexOf(k) === i);
+    if (!add.length) {
+        return list;
+    }
+    while (list.length && !list[list.length - 1]) {
+        list.pop();
+    }
+    return [...list, ...add.map(weather => ({ state: '', weather }))];
+}
+
+/**
+ * A bottom list without the weather item `key`, wherever it stands; its place becomes an empty place (trailing
+ * empty places are dropped).
+ *
+ * @param bottom the bottom list of an entry
+ * @param key the weather item to remove
+ * @returns the new list
+ */
+export function screensaverRemoveWeatherItem(
+    bottom: readonly (ScreensaverItemConfig | undefined)[] | undefined,
+    key: ScreensaverWeatherItemKey,
+): (ScreensaverItemConfig | undefined)[] {
+    const list = (bottom ?? []).map(item => (screensaverWeatherKeyOf(item) === key ? undefined : item));
+    while (list.length && !list[list.length - 1]) {
+        list.pop();
+    }
+    return list;
+}
+
+/**
+ * Migration of the legacy `weatherAddDefaultItems` of an entry: the chosen weather items become items of the bottom
+ * list behind its last item, in the order the adapter appended them - so the panel shows the same as before. The
+ * field is removed. An entry without the field is returned as it is.
+ *
+ * @param entry stored entry
+ * @returns the entry without `weatherAddDefaultItems`
+ */
+export function screensaverMigrateWeatherItems(entry: ScreensaverEntry): ScreensaverEntry {
+    if (!('weatherAddDefaultItems' in entry)) {
         return entry;
     }
     const out: ScreensaverEntry = { ...entry };
-    const list = screensaverAlternateItems(raw);
-    if (list.length) {
-        out.alternate = list;
-    } else {
-        delete out.alternate;
+    const chosen = out.weatherAddDefaultItems;
+    delete out.weatherAddDefaultItems;
+    const keys = chosen && typeof chosen === 'object' ? screensaverWeatherItemKeys.filter(k => chosen[k] === true) : [];
+    if (keys.length) {
+        out.bottom = screensaverAddWeatherItems(out.bottom, keys);
     }
     return out;
 }

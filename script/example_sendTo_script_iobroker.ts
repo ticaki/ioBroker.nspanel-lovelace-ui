@@ -686,7 +686,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.21.17';
+const version = '0.21.18';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -5646,6 +5646,7 @@ declare namespace ScriptConfig {
         | 'hair-dryer'
         | 'hair-dryer-outline'
         | 'halloween'
+        | 'hallway'
         | 'hamburger'
         | 'hamburger-check'
         | 'hamburger-minus'
@@ -7785,11 +7786,17 @@ declare namespace ScriptConfig {
         | 'robot-industrial-outline'
         | 'robot-love'
         | 'robot-love-outline'
+        | 'robot-main-brush'
         | 'robot-mower'
         | 'robot-mower-outline'
         | 'robot-off'
         | 'robot-off-outline'
         | 'robot-outline'
+        | 'robot-sensor'
+        | 'robot-sensor-alert'
+        | 'robot-sensor-check'
+        | 'robot-sensor-remove'
+        | 'robot-side-brush'
         | 'robot-vacuum'
         | 'robot-vacuum-alert'
         | 'robot-vacuum-off'
@@ -8654,6 +8661,11 @@ declare namespace ScriptConfig {
         | 'tally-mark-5'
         | 'tangram'
         | 'tank'
+        | 'tank-0'
+        | 'tank-100'
+        | 'tank-25'
+        | 'tank-50'
+        | 'tank-75'
         | 'tanker-truck'
         | 'tape-drive'
         | 'tape-measure'

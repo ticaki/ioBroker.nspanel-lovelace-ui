@@ -26,6 +26,10 @@ die Abschnitte 1–10 sind die Analyse davor und an den markierten Stellen über
 Abstand der Raster-Icons hinter dem Raster und sah aus wie eine weitere Spalte. Name B 49 → **43 px**, Wert C 87 →
 **81 px**, rechte Kante unverändert (Abschnitt „Info-Zeilen je Stufe“; [device-page-hmi.md, „device14“](device-page-hmi.md#device14-satz-bc-6-px-nach-rechts)).
 
+**HMI 6.4.1 (2026-12-13):** In Satz B (Stufe 1) ist der Wert 40 % schmaler und der Name entsprechend breiter: Wert
+110 → **66 px** (rechte Kante 440 bleibt), Name 43 → **87 px** – mit eigenen Wertobjekten `tValueB1/2` (Abschnitt
+„Info-Zeilen je Stufe“; [device-page-hmi.md, „6.4.1“](device-page-hmi.md#641-satz-b-breiterer-name-schmalerer-wert)).
+
 ## Umsetzung in der HMI: device13 (2026-11-28)
 
 Umgesetzt mit `HMI/tools/card_device.py` in `/home/tim/device-page-hmi/nspanel-*v6.2.0.device13.HMI` (EU, us-l, us-p),
@@ -184,10 +188,16 @@ Icon 204, Name 242 –, das sah aus wie eine weitere Spalte), der Text 2 px hint
 | Stufe | Rasterende | Icon x (w 36) | Name x / w | Wert x / w | EU-Objekte |
 |---|---|---|---|---|---|
 | A | – | 126 | 164 / 164 | 330 / 110 | bEntity1/2, tEntity1/2, tValue1/2 (heute) |
-| B | 236 (Spalte 3) | 247 | 285 / **43** | 330 / 110 | neu: Icon + Name; **Wert = tValue1/2** (deckungsgleich mit A) |
+| B | 236 (Spalte 3) | 247 | 285 / **87** | 374 / **66** (bis 440) | Icon + Name + eigener Wert `tValueB1/2` (seit 6.4.1; bis 6.4.0 Name 43, Wert = tValue1/2 330 / 110) |
 | C (neu, 4–5 Spalten) | 310 (Spalte 5) | 321 | – | 359 / **81** (bis 440) | neu: Icon + Wert |
 | C′ (Variante, nicht umgesetzt) | 310 | 321 | – | 359 / **90** (bis 449, Rand des Sichtbaren) | wie C |
 | D (6–8 Spalten) | 347 / 384 / 421 | – | – | – | alles aus |
+
+Seit HMI 6.4.1 hat Satz B einen eigenen Wert: `x`/`w` lassen sich zur Laufzeit nicht ändern, also ist `tValueB1/2` eine
+Kopie von `tValue1/2` (Font 0, rechtsbündig, txt_maxl 31) an der neuen Stelle; der Parser kopiert `tValue<k>` hinein wie
+bei Satz C. Der Abstand zwischen Name und Wert bleibt 2 px (Name bis 372, Wert ab 374). Der Name-Puffer `tEntityB1/2`
+wächst 15 → 18 Byte (87 px fassen bis zu 17 schmale Zeichen à 5 px; 18 = 4k−2 kostet dasselbe RAM wie 15). `tValue1/2`
+gehört nur noch zu Satz A und leitet Berührungen nur an `bEntity1/2` weiter.
 
 Die frühere Stufe C mit 4–6 Spalten hatte Icon 352 und Wert 390/50 bzw. 387/53 und ist entfallen. Ein gemeinsames
 Wertfeld mit A/B (tValue1/2 bei 330) geht in C nicht: Zwischen der Rasterkante 310 und x 330 sind nur 20 px frei, das Icon

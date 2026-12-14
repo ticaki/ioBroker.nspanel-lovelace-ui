@@ -2,6 +2,7 @@ import type * as dataItem from '../controller/data-item';
 import type * as typePageItem from './type-pageItem';
 import type * as pages from './pages';
 import type { PageItemTemplateOption, ScreensaverArea } from './adminShareConfig';
+import type { DeepLinkWeatherItem } from './stateUsages';
 import type { DeviceDetailsRuntime } from './deviceDetails';
 import type { EnumListConfig } from './enumList';
 
@@ -1050,6 +1051,8 @@ export namespace NSPanel {
               dismissibleIDGlobal?: string;
               /** index of the item in the admin page (`pageItems`), for the links of getStateUsages */
               adminIndex?: number;
+              /** a weather item the adapter added to the screensaver (weather instance), for getStateUsages */
+              weatherItem?: DeepLinkWeatherItem;
           } & Partial<
               Omit<PageItemUnion, 'template' | 'data' | 'type'> &
                   pages.ChangeDeepPartial<
@@ -1599,13 +1602,13 @@ export namespace NSPanel {
          */
         deviceDetails?: DeviceDetailsRuntime;
         /**
-         * device with details: unique name of its device page (device-page.ts devicePageName) - the long press
-         * navigates there when the panel can show it
+         * device with details: unique name of its device page (device-page.ts devicePageName) - the long press or the
+         * short tap `devicePage` navigates there when the panel can show it
          */
         devicePageName?: string;
         /**
-         * screensaver indicator: the item keeps this slot (index in the admin list `indicator`, empty places
-         * included) - hidden it leaves the slot empty, the other items skip it (admin `pinned`, config-manager
+         * screensaver indicator / bottom: the item keeps this slot (index in the admin list `indicator` /
+         * `bottom`, empty places included) - hidden it leaves the slot empty, the other items skip it (admin `pinned`, config-manager
          * getScreensaverConfig, screensaver getData)
          */
         pinnedSlot?: number;

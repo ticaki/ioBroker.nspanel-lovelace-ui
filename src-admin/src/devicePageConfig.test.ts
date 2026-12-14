@@ -23,7 +23,9 @@ import {
     devicePageToSave,
     isLongPressTarget,
     longPressTargetOf,
-    switchLongPressTarget,
+    longPressToSave,
+    deviceOfStored,
+    devicePageOf,
     withDevicePageIcon,
     withDevicePageLayout,
     withDevicePageSlot,
@@ -45,7 +47,6 @@ import {
     devicePageTargetProblem,
     isDevicePageCustomSource,
     withDevicePageSlotNavigation,
-    type LongPressStash,
 } from './devicePageConfig';
 import { screensaverTargetPage, type AdminPageItemConfig } from '../../src/lib/types/adminShareConfig';
 import {
@@ -85,19 +86,32 @@ function device(extra: Partial<DeviceDetailsConfig> = {}): DeviceDetailsConfig {
 }
 
 describe('devicePageConfig - device page of the page item dialog', () => {
-    it('isLongPressTarget / longPressTargetOf', () => {
+    it('isLongPressTarget / longPressTargetOf: the field, else (older configurations) the device page if there is one', () => {
+        const page: DevicePageConfig = { layout: 1, slots: [], showInfo: true };
         expect(isLongPressTarget('details')).to.equal(true);
         expect(isLongPressTarget('devicePage')).to.equal(true);
         expect(isLongPressTarget('other')).to.equal(false);
         expect(longPressTargetOf(device())).to.equal('details');
-        expect(longPressTargetOf(device({ devicePage: { layout: 1, slots: [], showInfo: true } }))).to.equal(
-            'devicePage',
-        );
+        expect(longPressTargetOf(device({ devicePage: page }))).to.equal('devicePage');
+        expect(longPressTargetOf(device({ devicePage: page, longPress: 'details' }))).to.equal('details');
+        expect(longPressTargetOf(device({ longPress: 'devicePage' }))).to.equal('devicePage');
     });
 
-    it('a device page chosen for the first time is the suggestion from the ticked rows', () => {
-        const r = switchLongPressTarget(device(), {}, 'devicePage');
-        expect(r.device.devicePage).to.deep.equal({
+    it('deviceOfStored: the long press becomes explicit, older configurations keep their behavior', () => {
+        const page: DevicePageConfig = { layout: 1, slots: [], showInfo: true };
+        // before the choice: a device page = the long press opens it
+        expect(deviceOfStored(device({ devicePage: page })).longPress).to.equal('devicePage');
+        expect(deviceOfStored(device()).longPress).to.equal('details');
+        // devicePage without a device page = the detail page
+        expect(deviceOfStored(device({ longPress: 'devicePage' })).longPress).to.equal('details');
+        const both = deviceOfStored(device({ devicePage: page, shortPress: 'devicePage', longPress: 'details' }));
+        expect(both.longPress).to.equal('details');
+        expect(both.shortPress).to.equal('devicePage');
+        expect(both.devicePage?.slots).to.have.length(6);
+    });
+
+    it('devicePageOf: without a stored device page the suggestion from the ticked rows', () => {
+        expect(devicePageOf(device())).to.deep.equal({
             layout: 1,
             slots: [
                 { key: 'power', id: `${DEV}.Relay0.Power` },
@@ -109,38 +123,26 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             ],
             showInfo: true,
         });
-        expect(r.stash).to.deep.equal({ details: undefined });
+        const page: DevicePageConfig = { layout: 2, slots: [], showInfo: false };
+        expect(devicePageOf(device({ devicePage: page }))).to.equal(page);
     });
 
-    it('switching back to the detail page removes devicePage and brings the kept one back', () => {
-        const page: DevicePageConfig = {
-            layout: 3,
-            slots: [null, null, null, null, null, null, { key: '', id: `${DEV}.Relay0.Switch` }, null],
-            showInfo: false,
-            icon: 'washing-machine',
-        };
-        let stash: LongPressStash = {};
-        let r = switchLongPressTarget(device({ devicePage: page }), stash, 'details');
-        expect(r.device).to.not.have.property('devicePage');
-        expect(r.device.entries).to.have.length(2);
-        stash = r.stash;
-        r = switchLongPressTarget(r.device, stash, 'devicePage');
-        expect(r.device.devicePage).to.deep.equal(page);
-    });
-
-    it('the same target changes nothing', () => {
-        const d = device();
-        const r = switchLongPressTarget(d, {}, 'details');
-        expect(r.device).to.equal(d);
-    });
-
-    it('devicePageToSave normalizes and is undefined for the detail page', () => {
-        expect(devicePageToSave(device())).to.equal(undefined);
+    it('devicePageToSave / longPressToSave: the device page and the long press are always saved', () => {
+        const saved = devicePageToSave(device({ longPress: 'details' }));
+        expect(saved.layout).to.equal(1);
+        expect(saved.slots[0]).to.deep.equal({ key: 'power', id: `${DEV}.Relay0.Power` });
         expect(
             devicePageToSave({
+                entries: [],
                 devicePage: { layout: 2, slots: [{ key: '', id: '' }], showInfo: true, icon: ' ' },
             }),
         ).to.deep.equal({ layout: 2, slots: [null, null, null, null, null, null], showInfo: true });
+        const page: DevicePageConfig = { layout: 1, slots: [], showInfo: true };
+        expect(longPressToSave(device())).to.equal('details');
+        expect(longPressToSave(device({ devicePage: page }))).to.equal('devicePage');
+        expect(longPressToSave(device({ devicePage: page, longPress: 'details', shortPress: 'devicePage' }))).to.equal(
+            'details',
+        );
     });
 
     it('withDevicePageLayout keeps the slots by position', () => {
@@ -198,14 +200,18 @@ describe('devicePageConfig - device page of the page item dialog', () => {
         const pending = withDevicePageStatus(page, devicePageStatusOf(DEVICE_PAGE_CUSTOM_STATUS, options, [], null));
         expect(pending.status).to.deep.equal({ key: '', id: '', custom: true });
         expect(devicePageStatusSelectValue(pending.status)).to.equal(DEVICE_PAGE_CUSTOM_STATUS);
-        expect(devicePageToSave({ devicePage: pending })?.status).to.deep.equal({ key: '', id: '', custom: true });
+        expect(devicePageToSave({ entries: [], devicePage: pending })?.status).to.deep.equal({
+            key: '',
+            id: '',
+            custom: true,
+        });
 
         // an id outside the device
         const own = withDevicePageStatus(pending, customDevicePageStatus('0_userdata.0.msg'));
         expect(own.status).to.deep.equal({ key: '', id: '0_userdata.0.msg', custom: true });
         expect(devicePageStatusSelectValue(own.status)).to.equal(DEVICE_PAGE_CUSTOM_STATUS);
         expect(isCustomDevicePageStatus(own.status)).to.equal(true);
-        expect(devicePageToSave({ devicePage: own })?.status).to.deep.equal(own.status);
+        expect(devicePageToSave({ entries: [], devicePage: own })?.status).to.deep.equal(own.status);
         // choosing "own data point" again keeps the id
         expect(devicePageStatusOf(DEVICE_PAGE_CUSTOM_STATUS, options, [], own.status)).to.deep.equal(own.status);
 
@@ -271,7 +277,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             trueColor: '#010203',
             scale,
         });
-        expect(devicePageToSave({ devicePage: info })?.slots[0]).to.deep.equal(info.slots[0]);
+        expect(devicePageToSave({ entries: [], devicePage: info })?.slots[0]).to.deep.equal(info.slots[0]);
         // the older icon never on another kind
         expect(withDevicePageSlot(page, 0, { key: '', id: 'x.p', icon: 'filter' }).slots[0]).to.deep.equal({
             key: '',
@@ -286,7 +292,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
         expect(named.slots[0]).to.deep.equal({ key: 'temperature', id: 'x.t', name: 'Kühlschrank' });
         expect(devicePageSlotHasLook(named.slots[0])).to.equal(true);
         expect(devicePageSlotDialogValue(named.slots[0] ?? { key: '', id: '' })).to.deep.equal({ name: 'Kühlschrank' });
-        expect(devicePageToSave({ devicePage: named })?.slots[0]).to.deep.equal(named.slots[0]);
+        expect(devicePageToSave({ entries: [], devicePage: named })?.slots[0]).to.deep.equal(named.slots[0]);
         // empty: the automatic name again
         expect(withDevicePageSlotLook(named, 0, { name: '   ' }).slots[0]).to.deep.equal({
             key: 'temperature',
@@ -302,7 +308,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             1,
             { name: 'Lamp' },
         );
-        expect(devicePageToSave({ devicePage: channel })?.slots[1]).to.deep.equal({
+        expect(devicePageToSave({ entries: [], devicePage: channel })?.slots[1]).to.deep.equal({
             key: '',
             id: 'alias.0.l',
             custom: 'channel',
@@ -381,7 +387,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             isNavigation: true,
             targetPage: 'rooms',
         });
-        expect(devicePageToSave({ devicePage: stored })?.slots[2]).to.deep.equal(stored.slots[2]);
+        expect(devicePageToSave({ entries: [], devicePage: stored })?.slots[2]).to.deep.equal(stored.slots[2]);
         // opened again: the same fields
         expect(devicePageSlotDialogItem(stored.slots[2] ?? { key: '', id: '' })).to.deep.include({
             name: 'Licht',
@@ -413,7 +419,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
         const pending = devicePageSlotOf(DEVICE_PAGE_CUSTOM, options, [], null);
         expect(pending).to.deep.equal({ key: '', id: '', custom: 'state' });
         expect(devicePageSlotSelectValue(pending)).to.equal(DEVICE_PAGE_CUSTOM);
-        const saved = devicePageToSave({ devicePage: withDevicePageSlot(page, 0, pending) });
+        const saved = devicePageToSave({ entries: [], devicePage: withDevicePageSlot(page, 0, pending) });
         expect(saved?.slots[0]).to.deep.equal({ key: '', id: '', custom: 'state' });
         // a channel, chosen again: kept
         const channel = customDevicePageSlot('channel', 'alias.0.light');
@@ -467,7 +473,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             targetPage: 'rooms',
             trueIcon: 'map',
         });
-        expect(devicePageToSave({ devicePage: nav })?.slots[s]).to.deep.equal(nav.slots[s]);
+        expect(devicePageToSave({ entries: [], devicePage: nav })?.slots[s]).to.deep.equal(nav.slots[s]);
     });
 
     it('navigation slot: offered where icon and name are enough, target at the slot, text in the dialog', () => {
@@ -505,7 +511,7 @@ describe('devicePageConfig - device page of the page item dialog', () => {
             trueIcon: 'floor-plan',
             trueColor: '#00ff00',
         });
-        expect(devicePageToSave({ devicePage: look })?.slots[b]).to.deep.equal(look.slots[b]);
+        expect(devicePageToSave({ entries: [], devicePage: look })?.slots[b]).to.deep.equal(look.slots[b]);
         // "user defined" chosen again: nothing is lost
         expect(devicePageSlotOf(DEVICE_PAGE_CUSTOM, [], [], look.slots[b])).to.deep.equal(look.slots[b]);
         // the dialog starts with the text
@@ -591,10 +597,8 @@ describe('devicePageConfig - device page of the page item dialog', () => {
         expect(devicePageCustomProblem('info', channel, { type: 'channel', role: 'media' })).to.equal('unfit');
     });
 
-    it('short tap devicePage is saved only with a device page', () => {
-        const devicePage: DevicePageConfig = { layout: 1, slots: [], showInfo: true };
-        expect(shortPressToSave({ shortPress: 'devicePage', devicePage })).to.equal('devicePage');
-        expect(shortPressToSave({ shortPress: 'devicePage' })).to.equal('none');
+    it('short tap devicePage is always saved (the device page is always saved as well)', () => {
+        expect(shortPressToSave({ shortPress: 'devicePage' })).to.equal('devicePage');
         expect(shortPressToSave({ shortPress: 'popup' })).to.equal('popup');
         expect(shortPressToSave({})).to.equal('state');
     });
@@ -896,17 +900,17 @@ describe('devicePageConfig - extra slots of the web panels (web-l / web-p)', () 
         expect(two.slots).to.deep.equal(new Array<null>(N).fill(null));
         expect(two.statusStage).to.equal(3);
         expect(two.statusSlots).to.deep.equal([{ key: '', id: 'x.s' }]);
-        expect(devicePageToSave({ devicePage: two })).to.deep.equal(two);
+        expect(devicePageToSave({ entries: [], devicePage: two })).to.deep.equal(two);
     });
 
     it('saved as it is: with the option and the extra slots, also unticked; old pages unchanged', () => {
         const on = withDevicePageSlot(withDevicePageWebExtras(page, true), N, { key: '', id: 'x.i' });
-        expect(devicePageToSave({ devicePage: on })).to.deep.equal(on);
+        expect(devicePageToSave({ entries: [], devicePage: on })).to.deep.equal(on);
         expect(devicePageConfigOf(on)).to.deep.equal(on);
         const off = withDevicePageWebExtras(on, false);
-        expect(devicePageToSave({ devicePage: off })).to.deep.equal(off);
-        expect(devicePageToSave({ devicePage: off })?.slots).to.have.length(N + E);
-        expect(devicePageToSave({ devicePage: page })).to.deep.equal(page);
+        expect(devicePageToSave({ entries: [], devicePage: off })).to.deep.equal(off);
+        expect(devicePageToSave({ entries: [], devicePage: off })?.slots).to.have.length(N + E);
+        expect(devicePageToSave({ entries: [], devicePage: page })).to.deep.equal(page);
     });
 });
 

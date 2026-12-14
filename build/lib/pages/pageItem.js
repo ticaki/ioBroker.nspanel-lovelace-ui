@@ -2485,7 +2485,12 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
       return false;
     }
     if (action === "button" && ((_a = this.config) == null ? void 0 : _a.deviceDetails)) {
-      await this.openDeviceOf(this.config.deviceDetails);
+      const details = this.config.deviceDetails;
+      if (details.longPress === "devicePage") {
+        await this.openDeviceOf(details);
+      } else {
+        await this.openDeviceDetails(details);
+      }
       return true;
     }
     const entry = this.dataItems;
@@ -2519,8 +2524,8 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     return done;
   }
   /**
-   * What the long press of a device item opens (and its short tap `devicePage`): the device page when the item has
-   * one and the panel can show it, else the detail page. The device page is a page of the panel (built at the start
+   * Opens the device page of a device item (its long press `devicePage`, its short tap `devicePage`): the device
+   * page when the item has one and the panel can show it, else the detail page. The device page is a page of the panel (built at the start
    * like every other page): the navigation opens it, back leads to the page of the item (its parent).
    *
    * @param details the device part of the item

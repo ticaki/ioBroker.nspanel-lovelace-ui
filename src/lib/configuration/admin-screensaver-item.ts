@@ -171,8 +171,8 @@ export function screensaverItemToScript(
 }
 
 /**
- * The pin of an indicator as the field of the element - the config manager turns it into the slot of the item
- * (its index in `indicatorScreensaverEntity`, empty places included)
+ * The pin of an indicator or bottom item as the field of the element - the config manager turns it into the slot
+ * of the item (its index in `indicatorScreensaverEntity` / `bottomScreensaverEntity`, empty places included)
  *
  * @param element script or template element, gets the field
  * @param item stored item
@@ -183,7 +183,7 @@ function setScreensaverPinned(
     item: ScreensaverItemConfig,
     area: ScreensaverScriptArea,
 ): void {
-    if (area === 'indicator' && item.pinned === true) {
+    if ((area === 'indicator' || area === 'bottom') && item.pinned === true) {
         element.ScreensaverEntityPinned = true;
     }
 }
