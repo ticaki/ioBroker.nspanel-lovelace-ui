@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "Встановіть програмне забезпечення TFT",
     "tftInstallSendToMQTT": "TFT-UPDATE",
     "tftInstallSendToMQTTHelp": "Оновіть прошивку TFT на панелі.",
-    "tftInstallSendToMQTTText": "Бажаєте встановити мікропрограму TFT на цю панель?\n\nПанель перезапуститься і буде недоступна приблизно 40 секунд.",
+    "tftInstallSendToMQTTText": "Бажаєте встановити мікропрограму TFT на цю панель?\n\nПанель перезапуститься і залежно від з'єднання буде недоступна приблизно 4–20 хвилин.",
     "tftTool": "Встановіть програмне забезпечення TFT",
     "thermo2_actualState": "Поточна температура",
     "thermo2_addCircuit": "Додати контур",

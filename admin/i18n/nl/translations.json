@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "Installeer TFT -firmware",
     "tftInstallSendToMQTT": "Tft-update",
     "tftInstallSendToMQTTHelp": "Update TFT -firmware op het paneel.",
-    "tftInstallSendToMQTTText": "Wil je de TFT firmware op dit paneel installeren?\n\nHet paneel wordt opnieuw opgestart en is ongeveer 40 seconden niet beschikbaar.",
+    "tftInstallSendToMQTTText": "Wil je de TFT firmware op dit paneel installeren?\n\nHet paneel wordt opnieuw opgestart en is, afhankelijk van de verbinding, ongeveer 4–20 minuten niet beschikbaar.",
     "tftTool": "Installeer TFT -firmware",
     "thermo2_actualState": "Werkelijke temperatuur",
     "thermo2_addCircuit": "Verwarmingskring toevoegen",

@@ -167,6 +167,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) screensaver admin: the weather items are normal items of the bottom list - a tick appends one behind the last item, then it can be moved and deleted like any item (removing the tick deletes it); ticks of older entries are turned into such items when the entry is opened, scripts keep `weatherAddDefaultItems`
 - (ticaki) screensaver admin: a ticked weather item fills the first empty place of the bottom area instead of always going behind the last item (no extra page any more)
 - (ticaki) objects tab "Used in": weather items of a screensaver are named "Weather › <item>" and the link marks them in the screensaver editor
+- (ticaki) maintenance tab: the update hints for Tasmota and TFT show the offered version; the order is now Tasmota, Berry, TFT, script; corrected TFT update duration hint (4–20 min)
 
 ### 2.10.1 (2026-12-12)
 - (ticaki) admin 8.3.28 / js-controller 8: the objects tab shows where the adapter uses a state (icon in the object tree and tab "Used in") - as page › item › field, screensaver › place › field or panel button; a click opens the page or screensaver editor with the item marked, a script page opens the script on the line of the item

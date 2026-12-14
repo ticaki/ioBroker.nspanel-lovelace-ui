@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "TFT Firmware installieren",
     "tftInstallSendToMQTT": "TFT UPDATE",
     "tftInstallSendToMQTTHelp": "Aktualisiert die TFT-Firmware im Panel.",
-    "tftInstallSendToMQTTText": "Möchten Sie die TFT-Firmware auf diesem Panel installieren?\n\nDas Panel wird neu gestartet und ist für ca. 40 Sekunden nicht erreichbar.",
+    "tftInstallSendToMQTTText": "Möchten Sie die TFT-Firmware auf diesem Panel installieren?\n\nDas Panel wird neu gestartet und ist je nach Verbindung etwa 4–20 Minuten nicht erreichbar.",
     "tftTool": "TFT Firmware installieren",
     "thermo2_actualState": "Ist-Temperatur",
     "thermo2_addCircuit": "Heizkreis hinzufügen",

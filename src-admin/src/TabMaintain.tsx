@@ -958,54 +958,6 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                                             </Box>
                                         )}
 
-                                        {/* TFT */}
-                                        {isWebPanel ? null : (
-                                            <Box
-                                                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
-                                            >
-                                                <DocTooltip
-                                                    topic="maintain.versionFields"
-                                                    sx={{ flex: '1 1 250px', minWidth: 200, maxWidth: 300 }}
-                                                >
-                                                    <TextField
-                                                        label={this.getText('vTFT')}
-                                                        value={panel._tftVersion}
-                                                        slotProps={{ input: { readOnly: true } }}
-                                                        size="small"
-                                                        fullWidth
-                                                    />
-                                                </DocTooltip>
-                                                <DocTooltip
-                                                    topic={this.buttonTopics('maintain.tftUpdate', tftDisabled)}
-                                                    sx={{ flex: '0 0 auto' }}
-                                                >
-                                                    <Button
-                                                        variant="contained"
-                                                        onClick={() => this.handleTftInstall(panel)}
-                                                        disabled={tftDisabled}
-                                                        size="small"
-                                                        sx={{
-                                                            flex: '0 0 auto',
-                                                            minWidth: 200,
-                                                            ...(cardStyle.buttonTftColor !== 'primary' && {
-                                                                backgroundColor: cardStyle.buttonTftColor,
-                                                                '&:hover': {
-                                                                    backgroundColor: cardStyle.buttonTftColor,
-                                                                    filter: 'brightness(0.9)',
-                                                                },
-                                                            }),
-                                                        }}
-                                                    >
-                                                        {processingPanel === panel._name ? (
-                                                            <CircularProgress size={20} />
-                                                        ) : (
-                                                            this.getText('tftInstallSendToMQTT')
-                                                        )}
-                                                    </Button>
-                                                </DocTooltip>
-                                            </Box>
-                                        )}
-
                                         {/* Berry driver - not for web panels; the emulator has none */}
                                         {isWebPanel || (panel._noBerry && !panel._isEmulator) ? null : (
                                             <Box
@@ -1052,6 +1004,54 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                                                             <CircularProgress size={20} />
                                                         ) : (
                                                             this.getText('berryUpdate')
+                                                        )}
+                                                    </Button>
+                                                </DocTooltip>
+                                            </Box>
+                                        )}
+
+                                        {/* TFT */}
+                                        {isWebPanel ? null : (
+                                            <Box
+                                                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+                                            >
+                                                <DocTooltip
+                                                    topic="maintain.versionFields"
+                                                    sx={{ flex: '1 1 250px', minWidth: 200, maxWidth: 300 }}
+                                                >
+                                                    <TextField
+                                                        label={this.getText('vTFT')}
+                                                        value={panel._tftVersion}
+                                                        slotProps={{ input: { readOnly: true } }}
+                                                        size="small"
+                                                        fullWidth
+                                                    />
+                                                </DocTooltip>
+                                                <DocTooltip
+                                                    topic={this.buttonTopics('maintain.tftUpdate', tftDisabled)}
+                                                    sx={{ flex: '0 0 auto' }}
+                                                >
+                                                    <Button
+                                                        variant="contained"
+                                                        onClick={() => this.handleTftInstall(panel)}
+                                                        disabled={tftDisabled}
+                                                        size="small"
+                                                        sx={{
+                                                            flex: '0 0 auto',
+                                                            minWidth: 200,
+                                                            ...(cardStyle.buttonTftColor !== 'primary' && {
+                                                                backgroundColor: cardStyle.buttonTftColor,
+                                                                '&:hover': {
+                                                                    backgroundColor: cardStyle.buttonTftColor,
+                                                                    filter: 'brightness(0.9)',
+                                                                },
+                                                            }),
+                                                        }}
+                                                    >
+                                                        {processingPanel === panel._name ? (
+                                                            <CircularProgress size={20} />
+                                                        ) : (
+                                                            this.getText('tftInstallSendToMQTT')
                                                         )}
                                                     </Button>
                                                 </DocTooltip>
