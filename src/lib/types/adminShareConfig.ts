@@ -1906,7 +1906,8 @@ export function screensaverBottomWeatherKeys(
 
 /**
  * A bottom list with the weather items `keys` placed directly behind the last item of the list (empty places
- * behind it are dropped). A key that is in the list already is not added a second time.
+ * behind it are dropped) - the panel shows them where `weatherAddDefaultItems` appended them (migration of an entry,
+ * conversion of a script). A key that is in the list already is not added a second time.
  *
  * @param bottom the bottom list of an entry
  * @param keys the weather items to add, in this order
@@ -1926,6 +1927,35 @@ export function screensaverAddWeatherItems(
         list.pop();
     }
     return [...list, ...add.map(weather => ({ state: '', weather }))];
+}
+
+/**
+ * A bottom list with the weather items `keys` on its first empty places (smallest index first, in the order of
+ * `keys`); the ones left over come behind the last item of the list. The checkbox of a weather item in the admin.
+ * A key that is in the list already is not added a second time.
+ *
+ * @param bottom the bottom list of an entry
+ * @param keys the weather items to add, in this order
+ * @returns the new list (the list itself when nothing was added)
+ */
+export function screensaverPlaceWeatherItems(
+    bottom: readonly (ScreensaverItemConfig | undefined)[] | undefined,
+    keys: readonly ScreensaverWeatherItemKey[],
+): (ScreensaverItemConfig | undefined)[] {
+    const list = [...(bottom ?? [])];
+    while (list.length && !list[list.length - 1]) {
+        list.pop();
+    }
+    const present = new Set(screensaverBottomWeatherKeys(list));
+    const add = keys.filter((k, i) => !present.has(k) && keys.indexOf(k) === i);
+    let gap = 0;
+    for (const weather of add) {
+        while (gap < list.length && list[gap]) {
+            gap++;
+        }
+        list[gap] = { state: '', weather };
+    }
+    return list;
 }
 
 /**

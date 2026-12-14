@@ -165,6 +165,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) admin: hovering a data point field shows "Go to data point" - opens the object in the admin object browser in a new tab
 - (ticaki) screensaver: bottom items can be pinned to their slot like the indicators
 - (ticaki) screensaver admin: the weather items are normal items of the bottom list - a tick appends one behind the last item, then it can be moved and deleted like any item (removing the tick deletes it); ticks of older entries are turned into such items when the entry is opened, scripts keep `weatherAddDefaultItems`
+- (ticaki) screensaver admin: a ticked weather item fills the first empty place of the bottom area instead of always going behind the last item (no extra page any more)
 - (ticaki) objects tab "Used in": weather items of a screensaver are named "Weather › <item>" and the link marks them in the screensaver editor
 
 ### 2.10.1 (2026-12-12)

@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Prévision aujourd'hui",
     "screensaver_weather_global": "Réglage global (%s)",
     "screensaver_weather_global_none": "aucun",
-    "screensaver_weather_hint": "Le favori affiche la météo actuelle tant qu'aucun élément personnel n'y est placé. Une coche ajoute l'élément météo après le dernier élément de la zone inférieure – il s'y déplace et se supprime comme tout élément ; décocher le retire.",
+    "screensaver_weather_hint": "Le favori affiche la météo actuelle tant qu'aucun élément personnel n'y est placé. Une coche place l'élément météo sur la première place libre de la zone inférieure, à défaut après le dernier élément – il s'y déplace et se supprime comme tout élément ; décocher le retire.",
     "screensaver_weather_itemHint": "Un élément météo de l'adaptateur météo. Déplacez-le en le faisant glisser vers une autre place de la zone inférieure ; il ne peut pas aller dans une autre zone.",
     "screensaver_weather_items": "Éléments supplémentaires en bas",
     "screensaver_weather_missing": "L'instance « %s » n'est pas (plus) installée.",

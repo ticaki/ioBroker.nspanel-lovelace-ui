@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Forecast today",
     "screensaver_weather_global": "Global setting (%s)",
     "screensaver_weather_global_none": "none",
-    "screensaver_weather_hint": "The favorite shows the current weather as long as no own item is placed there. A tick appends the weather item behind the last item of the bottom area - there it moves and is deleted like any item; removing the tick removes it.",
+    "screensaver_weather_hint": "The favorite shows the current weather as long as no own item is placed there. A tick puts the weather item on the first empty place of the bottom area, without one behind the last item - there it moves and is deleted like any item; removing the tick removes it.",
     "screensaver_weather_itemHint": "A weather item of the weather adapter. Move it by dragging it to another place of the bottom area; it cannot go into another area.",
     "screensaver_weather_items": "Extra items at the bottom",
     "screensaver_weather_missing": "The instance \"%s\" is not installed (anymore).",
