@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Previsão hoje",
     "screensaver_weather_global": "Configuração global (%s)",
     "screensaver_weather_global_none": "nenhum",
-    "screensaver_weather_hint": "O favorito mostra o tempo atual enquanto não houver um item próprio lá. Uma marca acrescenta o item do tempo após o último item da área inferior – lá move-se e apaga-se como qualquer item; desmarcar remove-o.",
+    "screensaver_weather_hint": "O favorito mostra o tempo atual enquanto não houver um item próprio lá. Uma marca coloca o item do tempo no primeiro lugar livre da área inferior, sem lugar livre após o último item – lá move-se e apaga-se como qualquer item; desmarcar remove-o.",
     "screensaver_weather_itemHint": "Um item do tempo do adaptador meteorológico. Mova-o arrastando-o para outro lugar da área inferior; não pode ir para outra área.",
     "screensaver_weather_items": "Itens adicionais embaixo",
     "screensaver_weather_missing": "A instância \"%s\" não está (mais) instalada.",

@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Prognoza na dziś",
     "screensaver_weather_global": "Ustawienie globalne (%s)",
     "screensaver_weather_global_none": "brak",
-    "screensaver_weather_hint": "Ulubione pokazuje aktualną pogodę, dopóki nie ma tam własnego elementu. Zaznaczenie dodaje element pogody za ostatnim elementem obszaru dolnego – tam przesuwa się go i usuwa jak każdy element; odznaczenie go usuwa.",
+    "screensaver_weather_hint": "Ulubione pokazuje aktualną pogodę, dopóki nie ma tam własnego elementu. Zaznaczenie umieszcza element pogody na pierwszym wolnym miejscu obszaru dolnego, a bez wolnego miejsca za ostatnim elementem – tam przesuwa się go i usuwa jak każdy element; odznaczenie go usuwa.",
     "screensaver_weather_itemHint": "Element pogody z adaptera pogodowego. Przesuń go, przeciągając na inne miejsce obszaru dolnego; nie może trafić do innego obszaru.",
     "screensaver_weather_items": "Elementy dodatkowe na dole",
     "screensaver_weather_missing": "Instancja „%s” nie jest (już) zainstalowana.",

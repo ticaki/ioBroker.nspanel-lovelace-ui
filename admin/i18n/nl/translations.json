@@ -1915,7 +1915,7 @@
     "screensaver_weather_forecastToday": "Voorspelling vandaag",
     "screensaver_weather_global": "Globale instelling (%s)",
     "screensaver_weather_global_none": "geen",
-    "screensaver_weather_hint": "De favoriet toont het actuele weer zolang daar geen eigen item staat. Een vinkje voegt het weer-item toe achter het laatste item van het onderste gebied – daar verplaats en verwijder je het zoals elk item; het vinkje weghalen verwijdert het.",
+    "screensaver_weather_hint": "De favoriet toont het actuele weer zolang daar geen eigen item staat. Een vinkje zet het weer-item op de eerste vrije plek van het onderste gebied, zonder vrije plek achter het laatste item – daar verplaats en verwijder je het zoals elk item; het vinkje weghalen verwijdert het.",
     "screensaver_weather_itemHint": "Een weer-item van de weeradapter. Verplaats het door het naar een andere plek in het onderste gebied te slepen; naar een ander gebied kan het niet.",
     "screensaver_weather_items": "Extra items onderaan",
     "screensaver_weather_missing": "De instantie \"%s\" is niet (meer) geïnstalleerd.",

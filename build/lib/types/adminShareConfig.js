@@ -185,6 +185,7 @@ __export(adminShareConfig_exports, {
   screensaverNotifyDefaultBuzzer: () => screensaverNotifyDefaultBuzzer,
   screensaverNotifyLines: () => screensaverNotifyLines,
   screensaverNotifyOfEntry: () => screensaverNotifyOfEntry,
+  screensaverPlaceWeatherItems: () => screensaverPlaceWeatherItems,
   screensaverRemoveWeatherItem: () => screensaverRemoveWeatherItem,
   screensaverSlotLimits: () => screensaverSlotLimits,
   screensaverTargetPage: () => screensaverTargetPage,
@@ -878,6 +879,22 @@ function screensaverAddWeatherItems(bottom, keys) {
     list.pop();
   }
   return [...list, ...add.map((weather) => ({ state: "", weather }))];
+}
+function screensaverPlaceWeatherItems(bottom, keys) {
+  const list = [...bottom != null ? bottom : []];
+  while (list.length && !list[list.length - 1]) {
+    list.pop();
+  }
+  const present = new Set(screensaverBottomWeatherKeys(list));
+  const add = keys.filter((k, i) => !present.has(k) && keys.indexOf(k) === i);
+  let gap = 0;
+  for (const weather of add) {
+    while (gap < list.length && list[gap]) {
+      gap++;
+    }
+    list[gap] = { state: "", weather };
+  }
+  return list;
 }
 function screensaverRemoveWeatherItem(bottom, key) {
   const list = (bottom != null ? bottom : []).map((item) => screensaverWeatherKeyOf(item) === key ? void 0 : item);
@@ -2669,6 +2686,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverNotifyDefaultBuzzer,
   screensaverNotifyLines,
   screensaverNotifyOfEntry,
+  screensaverPlaceWeatherItems,
   screensaverRemoveWeatherItem,
   screensaverSlotLimits,
   screensaverTargetPage,
