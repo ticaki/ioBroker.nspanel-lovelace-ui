@@ -52,7 +52,7 @@ Ein ausgeschaltetes Panel kennt der Adapter nicht mehr: Die Karte bleibt, die Ve
 
 ## 3. Tasmota, TFT und Berry-Treiber aktualisieren
 
-Drei Knöpfe, ein Muster: Jeder fragt vorher nach — bei Tasmota und TFT mit den rund **40 Sekunden**, in denen das Panel nicht erreichbar ist, beim Berry-Treiber mit Panel und gemeldeter Generation. Alle Befehle gehen nur an Panels, die der Adapter gerade betreibt; die Versionsfelder aktualisieren sich von selbst, sobald das Panel sich wieder meldet. Dieselben Werkzeuge gibt es — zusätzlich zum Neustart — im Tab [Tasmota-Tools](tasmotatools), dort über die IP statt über die Panel-Karte. Das **?** in der Rückfrage jedes Knopfs führt zu seinem Abschnitt hier.
+Drei Knöpfe, ein Muster: Jeder fragt vorher nach — bei Tasmota mit den rund **40 Sekunden**, beim TFT mit den je nach Verbindung etwa **4–20 Minuten**, in denen das Panel nicht erreichbar ist, beim Berry-Treiber mit Panel und gemeldeter Generation. Alle Befehle gehen nur an Panels, die der Adapter gerade betreibt; die Versionsfelder aktualisieren sich von selbst, sobald das Panel sich wieder meldet. Dieselben Werkzeuge gibt es — zusätzlich zum Neustart — im Tab [Tasmota-Tools](tasmotatools), dort über die IP statt über die Panel-Karte. Das **?** in der Rückfrage jedes Knopfs führt zu seinem Abschnitt hier.
 
 ![Die Rückfrage vor TFT UPDATE mit dem Hilfe-Fragezeichen im Titel](../Pictures/maintain/maintain-04-rueckfrage.png)
 

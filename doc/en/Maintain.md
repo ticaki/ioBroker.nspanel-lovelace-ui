@@ -52,7 +52,7 @@ A panel switched off is no longer known to the adapter: the card stays, but the 
 
 ## 3. Updating Tasmota, TFT and Berry driver
 
-Three buttons, one pattern: each asks for confirmation first — with Tasmota and TFT mentioning the roughly **40 seconds** in which the panel is unreachable, with the Berry driver naming the panel and the reported generation. All commands only go to panels the adapter is currently operating; the version fields refresh by themselves as soon as the panel reports back. The same tools — plus the restart — are available in the [Tasmota tools](tasmotatools) tab, there via the IP instead of via the panel card. The **?** in the confirmation of each button leads to its section here.
+Three buttons, one pattern: each asks for confirmation first — with Tasmota mentioning the roughly **40 seconds** and TFT the roughly **4–20 minutes** (depending on the connection) in which the panel is unreachable, with the Berry driver naming the panel and the reported generation. All commands only go to panels the adapter is currently operating; the version fields refresh by themselves as soon as the panel reports back. The same tools — plus the restart — are available in the [Tasmota tools](tasmotatools) tab, there via the IP instead of via the panel card. The **?** in the confirmation of each button leads to its section here.
 
 ![The confirmation before TFT UPDATE with the help question mark in the title](../Pictures/maintain/maintain-04-rueckfrage.png)
 

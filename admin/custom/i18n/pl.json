@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "Zainstaluj oprogramowanie układowe TFT",
     "tftInstallSendToMQTT": "TFT-update",
     "tftInstallSendToMQTTHelp": "Zaktualizuj oprogramowanie układowe TFT na panelu.",
-    "tftInstallSendToMQTTText": "Czy chcesz zainstalować oprogramowanie sprzętowe TFT na tym panelu?\n\nPanel uruchomi się ponownie i będzie niedostępny przez około 40 sekund.",
+    "tftInstallSendToMQTTText": "Czy chcesz zainstalować oprogramowanie sprzętowe TFT na tym panelu?\n\nPanel uruchomi się ponownie i w zależności od połączenia będzie niedostępny przez około 4–20 minut.",
     "tftTool": "Zainstaluj oprogramowanie układowe TFT",
     "thermo2_actualState": "Temperatura rzeczywista",
     "thermo2_addCircuit": "Dodaj obieg",

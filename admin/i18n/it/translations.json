@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "Installa il firmware TFT",
     "tftInstallSendToMQTT": "Tft-update",
     "tftInstallSendToMQTTHelp": "Aggiorna il firmware TFT sul pannello.",
-    "tftInstallSendToMQTTText": "Vuoi installare il firmware TFT su questo pannello?\n\nIl pannello si riavvierà e non sarà disponibile per circa 40 secondi.",
+    "tftInstallSendToMQTTText": "Vuoi installare il firmware TFT su questo pannello?\n\nIl pannello si riavvierà e non sarà disponibile per circa 4–20 minuti, a seconda della connessione.",
     "tftTool": "Installa il firmware TFT",
     "thermo2_actualState": "Temperatura attuale",
     "thermo2_addCircuit": "Aggiungi circuito",

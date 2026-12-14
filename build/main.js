@@ -1999,11 +1999,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                   if (temp2 && temp2[1]) {
                     const cmp = compareSemver(temp2[1], tv);
                     if (cmp > 0) {
-                      tv += ` (${updateText})`;
+                      tv += ` (${updateText}: v${temp2[1]})`;
                       check = true;
                       check_tasmota = true;
                     } else if (cmp < 0) {
-                      tv += ` (${downgradeText})`;
+                      tv += ` (${downgradeText}: v${temp2[1]})`;
                       check_tasmota = true;
                     }
                   }
@@ -2024,11 +2024,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                       check = true;
                       check_tft = true;
                     } else if (cmp > 0) {
-                      nv += ` (${updateText})`;
+                      nv += ` (${updateText}: v${temp2[1]})`;
                       check = true;
                       check_tft = true;
                     } else if (cmp < 0) {
-                      nv += ` (${downgradeText})`;
+                      nv += ` (${downgradeText}: v${temp2[1]})`;
                       check = true;
                       check_tft = true;
                     }

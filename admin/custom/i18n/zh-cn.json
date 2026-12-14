@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "安装TFT固件",
     "tftInstallSendToMQTT": "tft-update",
     "tftInstallSendToMQTTHelp": "在面板上更新TFT固件。",
-    "tftInstallSendToMQTTText": "您想在此面板上安装 TFT 固件吗？\n\n面板将重新启动，并在大约 40 秒内不可用。",
+    "tftInstallSendToMQTTText": "您想在此面板上安装 TFT 固件吗？\n\n面板将重新启动，并视连接情况在大约 4–20 分钟内不可用。",
     "tftTool": "安装TFT固件",
     "thermo2_actualState": "当前温度",
     "thermo2_addCircuit": "添加回路",

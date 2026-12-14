@@ -2074,7 +2074,7 @@
     "tftInstallSendTo": "Установите прошивку TFT",
     "tftInstallSendToMQTT": "Tft-update",
     "tftInstallSendToMQTTHelp": "Обновите прошивку TFT на панели.",
-    "tftInstallSendToMQTTText": "Хотите установить прошивку TFT на эту панель?\n\nПанель перезагрузится и будет недоступна около 40 секунд.",
+    "tftInstallSendToMQTTText": "Хотите установить прошивку TFT на эту панель?\n\nПанель перезагрузится и в зависимости от соединения будет недоступна около 4–20 минут.",
     "tftTool": "Установите прошивку TFT",
     "thermo2_actualState": "Текущая температура",
     "thermo2_addCircuit": "Добавить контур",
