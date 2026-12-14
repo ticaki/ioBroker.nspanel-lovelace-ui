@@ -31,6 +31,22 @@ const config = {
         target: 'chrome89',
         outDir: './build',
         chunkSizeWarningLimit: 5000,
+        rolldownOptions: {
+            onwarn(
+                warning: { code?: string; id?: string; message: string },
+                defaultHandler: (warning: { code?: string; id?: string; message: string }) => void,
+            ): void {
+                // react-compiler-runtime (pulled in by @xyflow/react 13) starts with "use no memo" -
+                // only a hint for the React Compiler, which does not run here
+                if (
+                    warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
+                    (warning.id ?? warning.message).includes('react-compiler-runtime')
+                ) {
+                    return;
+                }
+                defaultHandler(warning);
+            },
+        },
         /*rollupOptions: {
             output: {
                 manualChunks: (id: string): string | undefined => {

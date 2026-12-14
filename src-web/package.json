@@ -20,7 +20,7 @@
     "devDependencies": {
         "@iobroker/eslint-config": "^2.3.4",
         "@mdi/svg": "^7.4.47",
-        "@types/node": "^25.9.4",
+        "@types/node": "^25.9.12",
         "@types/react": "^19.2.18",
         "@types/react-dom": "^19.2.4",
         "@vitejs/plugin-react": "^6.0.5",
