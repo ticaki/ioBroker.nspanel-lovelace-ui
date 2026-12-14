@@ -6,6 +6,7 @@ Inhalt:
 - [1. Voraussetzungen](#1-voraussetzungen)
 - [2. MQTT-Verbindung einstellen](#2-mqtt-verbindung-einstellen)
 - [3. Panel anlegen und initialisieren](#3-panel-anlegen-und-initialisieren)
+  - [3.1 Panel aktualisieren](#31-panel-aktualisieren)
 - [4. Was die Initialisierung tut](#4-was-die-initialisierung-tut)
 - [5. Nach der Initialisierung](#5-nach-der-initialisierung)
 - [6. Wenn es klemmt](#6-wenn-es-klemmt)
@@ -59,6 +60,28 @@ Im Bereich **NSPanel-Initialisierung** ausfüllen:
 
 Dann den Knopf **NSPanel-Initialisierung** drücken und die Rückfrage bestätigen. ⚠️ **Am Ende erscheint ein Dialog mit „Speichern" und „Stornieren" — erst „Speichern" übernimmt das Panel in die Konfiguration.** Danach erscheint es als Karte in der Liste darunter — mit Verbindungsstatus, MAC-Adresse, IP, Topic und Modell, dazu ein Stift zum Bearbeiten, ein Papierkorb zum Löschen und **Tasmota-Konsole öffnen** für den direkten Sprung in die Weboberfläche des Panels.
 
+### 3.1 Panel aktualisieren
+
+Ein bereits angelegtes Panel lässt sich jederzeit neu übertragen. Dazu auf der Panelkachel den **Stift** drücken: IP, Panelname, Topic und Modell werden nach oben ins Formular kopiert, der Rahmen blinkt kurz. Weil es das Topic schon gibt, heißt der Knopf jetzt **NSPanelkonfiguration aktualisieren**.
+
+<img alt="Panelkachel mit Stift und das per Stift gefüllte Formular mit dem Knopf NSPanelkonfiguration aktualisieren" src="../Pictures/Installation/install-03-panel-aktualisieren.png" width="100%"/>
+
+Nach dem Klick auf den Knopf kommt eine Rückfrage; erst **Starten** setzt die Aktualisierung in Gang, **Abbrechen** lässt alles, wie es ist.
+
+<img alt="Rückfrage vor dem Aktualisieren der NSPanelkonfiguration" src="../Pictures/Installation/install-04-rueckfrage-aktualisieren.png" width="100%"/>
+
+Die Aktualisierung läuft **dieselben drei Schritte** wie die Ersteinrichtung ([4. Was die Initialisierung tut](#4-was-die-initialisierung-tut)): MQTT-Zugang übertragen, Grundeinstellungen samt NSPanel-Template und Zeitzone übertragen, Berry-Treiber und TFT-Firmware neu aufspielen und die Skripte anlegen. Sie dauert deshalb genauso lange — rund zehn Minuten, auch wenn der Text der Rückfrage nur etwa 40 Sekunden nennt. Der Admin meldet dieselben drei Meilensteine. ⚠️ **Auch hier übernimmt erst „Speichern" im Dialog am Ende das Ergebnis in die Konfiguration.**
+
+Wofür man die Aktualisierung braucht:
+
+- **neue MQTT-Zugangsdaten** oder ein **anderer Broker** (Tab *MQTT-Server Einstellungen* ändern, speichern, dann aktualisieren),
+- eine **neue Zeitzone** — sie geht nur beim Einrichten oder Aktualisieren an das Panel,
+- nach dem **Wiederherstellen eines Backups**,
+- das Panel wurde **umbenannt** oder hat eine **neue IP** (im Formular ändern, das Topic bleibt),
+- das **Display bleibt schwarz, weil Tasmota das NSPanel-Template verloren hat** — die Aktualisierung setzt Template und `Module 0` neu (siehe [Fallstricke](#fallstricke)).
+
+Was das Formular, der Stift und die Rückfrage im Einzelnen tun, steht unter [NSPanel-Einstellungen → Panel anlegen oder aktualisieren](NSPanelsetting#2-panel-anlegen-oder-aktualisieren).
+
 ## 4. Was die Initialisierung tut
 
 Der Admin meldet den Fortschritt in **drei Schritten**, der ganze Durchlauf dauert **rund zehn Minuten** — das meiste davon entfällt auf die TFT-Firmware.
@@ -66,7 +89,7 @@ Der Admin meldet den Fortschritt in **drei Schritten**, der ganze Durchlauf daue
 | Meldung | Was dahinter passiert |
 |---|---|
 | **Schritt 1 von 3 erledigt: MQTT-Zugang übertragen, das Panel ist neu gestartet** | Der Adapter schreibt die MQTT-Zugangsdaten in das Tasmota und startet es neu. |
-| **Schritt 2 von 3 erledigt: Grundeinstellungen und Zeitzone übertragen** | Die übrigen Tasmota-Optionen und die gewählte Zeitzone gehen auf das Panel. |
+| **Schritt 2 von 3 erledigt: Grundeinstellungen und Zeitzone übertragen** | Die übrigen Tasmota-Optionen, das **NSPanel-Template** und die gewählte Zeitzone gehen auf das Panel, danach startet Tasmota neu. Gesendet wird ein Backlog mit `template {"NAME":"<Panelname>","GPIO":[0,0,0,0,3872,…],"FLAG":0,"BASE":1}; Module 0; <Zeitzone>; restart 1`. Die `3872` an fünfter Stelle setzt **GPIO4 auf „Output Lo"** — dieser Ausgang schaltet den **Strom für das Display** ein. `Module 0` macht das Template aktiv. |
 | **Panel wurde erfolgreich initialisiert** (Schritt 3) | Der lange Schritt: Versionsliste holen, **Internetzugang des Panels prüfen** (es muss `raw.githubusercontent.com` erreichen), **Berry-Treiber installieren** (die vorhandene `autoexec.be` wird als `autoexec.old` gesichert, Tasmota lädt die passende Version per `UrlFetch` selbst herunter, danach Neustart), **TFT-Firmware aufspielen** (`FlashNextionAdv0` mit der zum Modell passenden `.tft`-Datei), **Skripte anlegen und starten**, Panel aktivieren. |
 
 Im **Log** der Instanz lässt sich jeder Teilschritt mitlesen. Ist alles durch, zeigt das Panel den Bildschirmschoner.
@@ -92,10 +115,15 @@ Im **Log** der Instanz lässt sich jeder Teilschritt mitlesen. Ist alles durch, 
 | Der Adapter kommt nicht an die Tasmota-Oberfläche | Im Tab *MQTT-Server Einstellungen* **Tasmota WebUI-Passwort verwenden** einschalten und das Passwort hinterlegen. |
 | TFT-Firmware soll eine Testversion sein | Im Tab *Globale Einstellungen* gibt es den Schalter für die **Beta-TFT**. Nur für Tests, im Normalbetrieb aus lassen. |
 | Versionen im Tab *Wartung* bleiben auf `???` | Das Panel antwortet nicht über MQTT — Verbindung, Topic und Stromversorgung prüfen. Nach einem Adapterstart dauert es einen Moment, bis die Werte da sind. |
+| Tasmota läuft, aber das **Display bleibt schwarz** | Meist hat Tasmota das NSPanel-Template verloren (`Module 1` statt `0`, GPIO4 nicht „Output Lo") → **NSPanelkonfiguration aktualisieren** ([3.1](#31-panel-aktualisieren)) oder den Backlog-Befehl aus der Logmeldung in die Tasmota-Konsole eingeben. Details unter [Fallstricke](#fallstricke). |
 | Ein Panel soll ganz weg | Papierkorb auf der Panel-Karte entfernt den Eintrag aus der Konfiguration. Das Gerät selbst behält seine Tasmota-Einstellungen — soll es wirklich leer sein, hilft nur der Werksreset aus den *tasmotaTools* (Expertenmodus). |
 
 ## Fallstricke
 
 - **HTTP API nach dem Flashen einschalten.** Tasmota liefert sie seit 15.4.0.2 ausgeschaltet aus; der Adapter kommt dann gar nicht erst an das Panel. Die Fehlermeldung (*fetch failed*) sagt das nicht — sie sieht aus wie ein Netzwerkproblem. Abhilfe: `SetOption128 1` oder Haken bei „HTTP API enable" unter *Configuration → Configure Other*.
+- **Display bleibt schwarz, obwohl Tasmota läuft.** Tasmota ist erreichbar, die Weboberfläche geht, aber das Display zeigt nichts. Ursache ist meist, dass Tasmota das **NSPanel-Template verloren** hat und auf `Module 1` (ESP32-DevKit) steht. Dann ist GPIO4 nicht „Output Lo" und das Display bekommt **keinen Strom**. Ein häufiger Auslöser ist der **Boot-Loop-Schutz** von Tasmota: Nach mehreren schnellen Neustarts hintereinander (Stromausfall, Wackelkontakt) setzt Tasmota Einstellungen zurück; im Tasmota-Log steht danach `FRC: Some settings have been reset`.
+  - *Erkennen:* auf der Tasmota-Konsole `Module` eingeben — die Antwort muss `0` sein (`{"Module":{"0":"…"}}`). `Gpio 255` zeigt alle GPIOs; bei GPIO4 muss `"Output Lo":3872` stehen. Der Adapter prüft das selbst: Antwortet das Display rund eine Minute lang nicht, fragt er Tasmota ab und schreibt bei falscher Konfiguration eine **Fehlermeldung ins Log** — sinngemäß: *Tasmota ist online, aber das Display antwortet seit … s nicht. Falsche Tasmota-Konfiguration: Module ist 1 (ESP32-DevKit) statt 0 (NSPanel-Template); GPIO4 ist „None" statt „Output Lo" (3872). Ohne GPIO4 = „Output Lo" bekommt das Display keinen Strom und bleibt schwarz.* Dahinter steht der passende Befehl `Backlog template {…}; Module 0` zum Kopieren. Stimmt die Tasmota-Konfiguration, meldet der Adapter stattdessen, dass TFT-Firmware, Verbindung zwischen ESP32 und Display oder die Stromversorgung zu prüfen sind.
+  - *Abhilfe:* **NSPanelkonfiguration aktualisieren** laufen lassen ([3.1](#31-panel-aktualisieren)) — das setzt Template und `Module 0` neu. Alternativ den Backlog-Befehl aus der Logmeldung in die Tasmota-Konsole eingeben; Tasmota startet neu, danach sollte das Display angehen.
+  - *Sonderfall Safeboot:* Steht Tasmota im **Safeboot** (die Version enthält „safeboot", jeder Befehl antwortet `Command: Unknown`), hilft beides nicht. Erst das normale Tasmota per OTA aufspielen — in der Tasmota-Weboberfläche unter **Firmware-Upgrade** oder auf der Konsole mit `OtaUrl <Adresse>` und `Upgrade 1` — und danach aktualisieren. Auch diesen Zustand meldet der Adapter im Log.
 
 Bei Fragen: [ioBroker-Forum](https://forum.iobroker.net/topic/80055/alphatest-nspanel-lovelace-ui-v0-1-1) oder [GitHub Issues](https://github.com/ticaki/ioBroker.nspanel-lovelace-ui/issues).
