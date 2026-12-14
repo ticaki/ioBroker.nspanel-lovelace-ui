@@ -219,19 +219,12 @@ import type {
     EdgeProps,
     EdgeTypes,
     FinalConnectionState,
+    NodeChangeset,
     NodeTypes,
     OnConnectEnd,
     OnReconnect,
 } from '@xyflow/react';
-import {
-    ReactFlow,
-    Background,
-    Controls,
-    ConnectionMode,
-    applyNodeChanges,
-    getBezierPath,
-    useUpdateNodeInternals,
-} from '@xyflow/react';
+import { ReactFlow, Background, Controls, ConnectionMode, getBezierPath, useUpdateNodeInternals } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { SelectChangeEvent } from '@mui/material';
 import {
@@ -1864,16 +1857,16 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
         this.checkStaleOverrides(found);
     }
 
-    onNodesChange(changes: any[]): void {
-        if (changes.some(change => change.type === 'position')) {
+    onNodesChange(changes: NodeChangeset<FlowNode>): void {
+        const positionChanges = changes.getByType('position');
+        if (positionChanges.length > 0) {
             // Show info panel for the moved node(s) (use first position change)
-            const posChange = changes.find(c => c.type === 'position');
-            const movedId = posChange?.id;
+            const movedId = positionChanges[0]?.id;
             this.setState(state => {
-                const newNodes = applyNodeChanges(changes, state.nodes);
+                const newNodes = changes.applyTo(state.nodes);
                 const moved = newNodes.find(n => n.id === movedId);
                 // A node moved by hand has its position for good
-                const movedIds = changes.filter(c => c.type === 'position').map(c => String(c.id));
+                const movedIds = positionChanges.map(c => String(c.id));
                 const unplaced = movedIds.some(id => state.unplaced.has(id))
                     ? new Set([...state.unplaced].filter(id => !movedIds.includes(id)))
                     : state.unplaced;
@@ -1894,7 +1887,7 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
             }
         } else {
             this.setState(state => ({
-                nodes: applyNodeChanges(changes, state.nodes),
+                nodes: changes.applyTo(state.nodes),
             }));
         }
     }
@@ -3228,6 +3221,8 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
                                 nodes={visibleNodes}
                                 fitView
                                 minZoom={0.1}
+                                // v12 rendered light by default; the dark theme is set via ThemeVarsProvider
+                                forceColorMode="light"
                                 nodesDraggable={true}
                                 nodesConnectable={editing}
                                 onNodesChange={this.onNodesChange}
