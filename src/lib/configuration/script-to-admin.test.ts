@@ -1342,6 +1342,24 @@ function normalizePage(page: PageBase | undefined): unknown {
 }
 
 /**
+ * The items of a normalized screensaver page grouped by their place, the order within a place kept - the screensaver
+ * sends each place on its own. The weather items of the admin stand in the bottom list, the ones of a script
+ * (`weatherAddDefaultItems`) are appended behind all items: only the order across the places differs.
+ *
+ * @param page normalized page
+ * @returns the page with the grouped items
+ */
+function itemsByPlace(page: unknown): unknown {
+    const copy = page as { pageItems?: { modeScr?: string }[] };
+    if (Array.isArray(copy.pageItems)) {
+        const items = copy.pageItems;
+        const places = [...new Set(items.map(item => item?.modeScr ?? ''))].sort();
+        copy.pageItems = places.flatMap(place => items.filter(item => (item?.modeScr ?? '') === place));
+    }
+    return copy;
+}
+
+/**
  * Paths at which two JSON values differ - readable failure output of the equivalence tests.
  *
  * @param a First value.
@@ -1411,7 +1429,7 @@ async function expectEquivalent(
         // deliberate difference: a script element without ScreensaverEntityFillIfBelowMin fills free places with
         // hidden items (runtime default true), the admin item without the option keeps them hidden
         expect(
-            differences(normalizePage(adminPage), normalizePage(scriptPage)).filter(
+            differences(itemsByPlace(normalizePage(adminPage)), itemsByPlace(normalizePage(scriptPage))).filter(
                 d => !/\.fillIfBelowMin: false vs true$/.test(d),
             ),
             'screensaver (admin vs script)',
@@ -3037,16 +3055,54 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         );
         expect(result.screensaverEntry).to.deep.include({
             mode: 'standard',
-            weatherAddDefaultItems: { sunriseSet: true },
             screensaverSwipe: true,
         });
         expect(result.screensaverEntry).to.not.have.property('weatherEntity');
+        expect(result.screensaverEntry).to.not.have.property('weatherAddDefaultItems');
+        const weatherOf = (entry: ShareConfig.ScreensaverEntry | undefined): (string | undefined)[] =>
+            (entry?.bottom ?? []).map(i => i?.weather);
+        // the weather items become items of the bottom list, behind its last item
+        const bottom = result.screensaverEntry!.bottom ?? [];
+        expect(bottom[bottom.length - 1]).to.deep.equal({ state: '', weather: 'sunriseSet' });
+        expect(weatherOf(result.screensaverEntry).filter(k => !!k)).to.deep.equal(['sunriseSet']);
+        // `true`: the items of the adapter (pirate-weather of the script) without the opt-in forecastToday
         const all = plan({ ...templateConfig(), weatherAddDefaultItems: true });
-        expect(Object.keys(all.screensaverEntry!.weatherAddDefaultItems!)).to.have.length(12);
-        // forecastToday is opt-in: `true` (all) leaves it out, set on its own it stays
-        expect(all.screensaverEntry!.weatherAddDefaultItems).to.not.have.property('forecastToday');
+        expect(weatherOf(all.screensaverEntry).filter(k => !!k)).to.deep.equal(
+            ShareConfig.screensaverWeatherItemsOfAdapter['pirate-weather'].filter(k => k !== 'forecastToday'),
+        );
+        // forecastToday is opt-in: set on its own it stays
         const today = plan({ ...templateConfig(), weatherAddDefaultItems: { forecastToday: true } });
-        expect(today.screensaverEntry!.weatherAddDefaultItems).to.deep.equal({ forecastToday: true });
+        expect(weatherOf(today.screensaverEntry).filter(k => !!k)).to.deep.equal(['forecastToday']);
+        // only the keys the adapter that applies offers: the instance replaces the script (accuweather has no solar)
+        const accu = plan(
+            { ...templateConfig(), weatherAddDefaultItems: { solar: true, uvIndex: true } },
+            { instanceWeatherEntity: 'accuweather.0' },
+        );
+        expect(weatherOf(accu.screensaverEntry).filter(k => !!k)).to.deep.equal(['uvIndex']);
+        // no weather adapter: no weather items
+        const none = plan({ ...templateConfig(), weatherEntity: '', weatherAddDefaultItems: true });
+        expect(weatherOf(none.screensaverEntry).filter(k => !!k)).to.deep.equal([]);
+    });
+
+    it('appends the weather items behind the last bottom item of the script', () => {
+        const item = templateConfig().indicatorScreensaverEntity[0] as Extract<
+            ScriptConfig.ScreenSaverElement,
+            { type: 'script' }
+        >;
+        const result = plan(
+            baseConfig({
+                weatherEntity: 'brightsky.0.',
+                weatherAddDefaultItems: { windSpeed: true, sunriseSet: true },
+                bottomScreensaverEntity: [item, { ...item, ScreensaverEntity: 'alias.0.Other.ACTUAL' }],
+            }),
+        );
+        const bottom = result.screensaverEntry!.bottom ?? [];
+        expect(bottom.map(i => i?.weather ?? i?.state)).to.deep.equal([
+            item.ScreensaverEntity,
+            'alias.0.Other.ACTUAL',
+            'sunriseSet',
+            'windSpeed',
+        ]);
     });
 
     it('ignores the removed option screensaverIndicatorButtons of an older script and does not write it back', () => {

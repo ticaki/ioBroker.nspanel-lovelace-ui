@@ -2,6 +2,7 @@ import {
     isHexColor,
     normalizeScreensaverEntry,
     screensaverAlternateItems,
+    screensaverWeatherKeyOf,
     screensaverCardOfMode,
     screensaverNotifyOfEntry,
 } from '../types/adminShareConfig';
@@ -165,29 +166,39 @@ export function screensaverNotifyToScript(
  * `weatherEntity` keeps the meaning of the entry: undefined = global setting of the instance (the
  * config manager applies `adapter.config.weatherEntity`), '' = no weather, otherwise the instance.
  *
- * @param entry screensaver entry of the admin
+ * @param stored screensaver entry of the admin (legacy forms are normalized, {@link normalizeScreensaverEntry})
  * @param panelTopic topic of the panel the configuration is built for
  * @param states name and role of the states of the items ({@link screensaverStateIds})
  * @param notifyList shared notification list (`native.screensaverNotify`), the entry uses some of them by id
  */
 export function buildScreensaverScriptConfig(
-    entry: ScreensaverEntry,
+    stored: ScreensaverEntry,
     panelTopic: string,
     states: Record<string, ScreensaverStateInfo> = {},
     notifyList: readonly ScreensaverNotifyConfig[] = [],
 ): ScriptConfig.Config {
+    // an entry saved before the weather items became items of the bottom list
+    const entry = normalizeScreensaverEntry(stored);
     const convert = (
         item: ScreensaverItemConfig | undefined,
         area: ScreensaverScriptArea,
         index = 0,
     ): ScriptConfig.ScreenSaverElement | undefined =>
-        item
+        // a weather item stands in bottom only (convertBottom)
+        item && !screensaverWeatherKeyOf(item)
             ? {
                   ...screensaverItemToScript(item, area, item.raw ? {} : (states[item.state] ?? {})),
                   // the place in the admin entry, for the links of getStateUsages
                   adminIndex: index,
               }
             : undefined;
+    const convertBottom = (
+        item: ScreensaverItemConfig | undefined,
+        index: number,
+    ): ScriptConfig.ScreenSaverElement | ScriptConfig.ScreenSaverWeatherElement | undefined => {
+        const weather = screensaverWeatherKeyOf(item);
+        return weather ? { type: 'weather', weatherItem: weather, adminIndex: index } : convert(item, 'bottom', index);
+    };
     const present = (list: (ScriptConfig.ScreenSaverElement | undefined)[]): ScriptConfig.ScreenSaverElement[] =>
         list.filter((e): e is ScriptConfig.ScreenSaverElement => !!e);
 
@@ -198,7 +209,6 @@ export function buildScreensaverScriptConfig(
         panelName: undefined,
         panelTopic,
         weatherEntity: entry.weatherEntity as string,
-        weatherAddDefaultItems: entry.weatherAddDefaultItems,
         favoritScreensaverEntity: favorit ? [favorit] : [],
         // the panel shows one alternate item at a time and rotates through them - gaps carry no position
         // (entries saved before `alternate` became a list hold a single item)
@@ -208,7 +218,8 @@ export function buildScreensaverScriptConfig(
         // left, bottom and indicator keep their gaps - the panel places left by index, a pinned bottom or
         // indicator item keeps its index as slot (without pins the gaps are dropped when loading)
         leftScreensaverEntity: (entry.left ?? []).map((i, n) => convert(i, 'left', n)),
-        bottomScreensaverEntity: (entry.bottom ?? []).map((i, n) => convert(i, 'bottom', n)),
+        // the weather items of the admin stand at their place of the list
+        bottomScreensaverEntity: (entry.bottom ?? []).map((i, n) => convertBottom(i, n)),
         indicatorScreensaverEntity: (entry.indicator ?? []).map((i, n) => convert(i, 'indicator', n)),
         mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
         mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),

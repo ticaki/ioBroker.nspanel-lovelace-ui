@@ -30,7 +30,14 @@ import {
     isScriptNavigatedPower,
     screensaverChannelIdOf,
     screensaverWeatherItemInAll,
+    screensaverWeatherItemsOfAdapter,
 } from '../types/adminShareConfig';
+import {
+    screensaverWeatherBottomItem,
+    screensaverWeatherFavoritItem,
+    screensaverWeatherInstanceOf,
+    type ScreensaverWeatherInstance,
+} from './screensaver-weather-items';
 import { getStringOrArray } from '../tools/readme';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
 import type * as pages from '../types/pages';
@@ -4653,6 +4660,32 @@ export class ConfigManager extends BaseClass {
         return { itemConfig: undefined, messages };
     }
 
+    /**
+     * The page item of a weather item of the admin (bottom list, `type: 'weather'`) at its place.
+     *
+     * @param element the element of the list
+     * @param mode area of the list - weather items stand in bottom only
+     * @param weather weather instance that applies, undefined for none
+     * @returns the page item, null in another area, without weather instance or when the adapter does not offer it
+     */
+    static screensaverWeatherElementItem(
+        element: ScriptConfig.ScreenSaverWeatherElement,
+        mode: NSPanel.ScreenSaverPlaces,
+        weather: ScreensaverWeatherInstance | undefined,
+    ): NSPanel.PageItemDataItemsOptions | null {
+        if (mode !== 'bottom' || !weather) {
+            return null;
+        }
+        const item = screensaverWeatherBottomItem(weather, element.weatherItem);
+        if (!item) {
+            return null;
+        }
+        if (typeof element.adminIndex === 'number') {
+            item.adminIndex = element.adminIndex;
+        }
+        return item;
+    }
+
     async getScreensaverConfig(
         config: ScriptConfig.Config,
         messages: string[] = [],
@@ -4664,6 +4697,15 @@ export class ConfigManager extends BaseClass {
         let pageItems: NSPanel.PageItemDataItemsOptions[] = [];
         /** indicator -> the page item whose popup its long press opens (getScreensaverIndicatorPopup) */
         const indicatorPopups = new Map<NSPanel.PageItemDataItemsOptions, NSPanel.PageItemDataItemsOptions>();
+
+        // the weather instance that applies: the global one of the instance replaces the one of the script
+        if (this.adapter.config.weatherEntity && !options.weatherEntityFixed) {
+            config.weatherEntity = this.adapter.config.weatherEntity;
+        }
+        if (config.weatherEntity) {
+            config.weatherEntity = `${config.weatherEntity.split('.').slice(0, 2).join('.')}.`;
+        }
+        const weather = screensaverWeatherInstanceOf(config.weatherEntity);
 
         const loadElementSection = async (
             items: ScriptConfig.ScreenSaverElement[] | undefined,
@@ -4707,7 +4749,9 @@ export class ConfigManager extends BaseClass {
         };
 
         const loadElementSectionUndef = async (
-            items: ScriptConfig.ScreenSaverElementWithUndefined[] | undefined,
+            items:
+                | (ScriptConfig.ScreenSaverElementWithUndefined | ScriptConfig.ScreenSaverWeatherElement)[]
+                | undefined,
             mode: 'left' | 'bottom' | 'indicator',
             errorLabel: string,
         ): Promise<NSPanel.PageItemDataItemsOptions[]> => {
@@ -4717,6 +4761,10 @@ export class ConfigManager extends BaseClass {
             const tasks = items.map((item, index) => {
                 if (!item) {
                     return Promise.resolve<NSPanel.PageItemDataItemsOptions | null>(null);
+                }
+                if (item.type === 'weather') {
+                    // a weather item of the admin at its place - left out while the adapter does not offer it
+                    return Promise.resolve(ConfigManager.screensaverWeatherElementItem(item, mode, weather));
                 }
                 return this.getEntityData(item, mode, config)
                     .then(result => withAdminIndex(result, item))
@@ -4774,8 +4822,14 @@ export class ConfigManager extends BaseClass {
             favorit: config.favoritScreensaverEntity?.length || 0,
             alternate: config.alternateScreensaverEntity?.length || 0,
             left: config.leftScreensaverEntity?.length || 0,
-            // bottom keeps the empty places of the admin list (pinned slots) - they are no configured items
-            bottom: config.bottomScreensaverEntity?.filter(e => !!e).length || 0,
+            // bottom keeps the empty places of the admin list (pinned slots) - they are no configured items, nor
+            // is a weather item the adapter does not offer
+            bottom:
+                config.bottomScreensaverEntity?.filter(
+                    e =>
+                        !!e &&
+                        (e.type !== 'weather' || !!ConfigManager.screensaverWeatherElementItem(e, 'bottom', weather)),
+                ).length || 0,
             indicator: config.indicatorScreensaverEntity?.length || 0,
             mrIcon1: config.mrIcon1ScreensaverEntity ? 1 : 0,
             mrIcon2: config.mrIcon2ScreensaverEntity ? 1 : 0,
@@ -4815,13 +4869,11 @@ export class ConfigManager extends BaseClass {
             }
             pageItems.push(...arr);
         }
-        // if weatherEntity is set, add alot weather data to screensaver :)
-        if (this.adapter.config.weatherEntity && !options.weatherEntityFixed) {
-            config.weatherEntity = this.adapter.config.weatherEntity;
-        }
-        if (config.weatherEntity) {
-            config.weatherEntity = `${config.weatherEntity.split('.').slice(0, 2).join('.')}.`;
-            const toAdd: typeof pageItems = [];
+        if (weather) {
+            if (pageItems.findIndex(x => x.modeScr === 'favorit') === -1) {
+                pageItems.push(screensaverWeatherFavoritItem(weather));
+            }
+            // the default items of a script: appended behind the own items, in the order of the adapter
             const add = config.weatherAddDefaultItems;
             const addAll = add === true;
             // `true` adds every item except the opt-in ones (forecastToday)
@@ -4831,428 +4883,18 @@ export class ConfigManager extends BaseClass {
                     typeof add === 'object' &&
                     (add as Record<string, boolean | undefined>)[k] !== undefined &&
                     (add as Record<string, boolean | undefined>)[k] === true);
-
-            if (config.weatherEntity.startsWith('accuweather.') && config.weatherEntity.endsWith('.')) {
-                const instance = config.weatherEntity.split('.')[1];
-                if (pageItems.findIndex(x => x.modeScr === 'favorit') === -1) {
-                    pageItems.push({
-                        template: 'text.accuweather.favorit',
-                        weatherItem: 'favorit',
-                        dpInit: `/^accuweather\\.${instance}.+/`,
-                        modeScr: 'favorit',
-                    });
-                }
-
-                {
-                    if (want('sunriseSet')) {
-                        toAdd.push({
-                            weatherItem: 'sunriseSet',
-                            template: 'text.accuweather.sunriseset',
-                            dpInit: `/^accuweather\\.${instance}.Daily.+/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay1')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay1',
-                            template: 'text.accuweather.bot2values',
-                            dpInit: `/^accuweather\\.${instance}.+?d1$/g`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay2')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay2',
-                            template: 'text.accuweather.bot2values',
-                            dpInit: `/^accuweather\\.${instance}.+?d2$/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay3')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay3',
-                            template: 'text.accuweather.bot2values',
-                            dpInit: `/^accuweather\\.${instance}.+?d3$/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay4')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay4',
-                            template: 'text.accuweather.bot2values',
-                            dpInit: `/^accuweather\\.${instance}.+?d4$/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay5')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay5',
-                            template: 'text.accuweather.bot2values',
-                            dpInit: `/^accuweather\\.${instance}.+?d5$/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windSpeed')) {
-                        toAdd.push({
-                            weatherItem: 'windSpeed',
-                            template: 'text.accuweather.windspeed',
-                            dpInit: `/^accuweather\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windGust')) {
-                        toAdd.push({
-                            weatherItem: 'windGust',
-                            template: 'text.accuweather.windgust',
-                            dpInit: `/^accuweather\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windDirection')) {
-                        toAdd.push({
-                            weatherItem: 'windDirection',
-                            template: 'text.accuweather.winddirection',
-                            dpInit: `/^accuweather\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('uvIndex')) {
-                        toAdd.push({
-                            weatherItem: 'uvIndex',
-                            template: 'text.accuweather.uvindex',
-                            dpInit: `/^accuweather\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                }
-            } else if (config.weatherEntity.startsWith('openweathermap.') && config.weatherEntity.endsWith('.')) {
-                const instance = config.weatherEntity.split('.')[1];
-                if (pageItems.findIndex(x => x.modeScr === 'favorit') === -1) {
-                    pageItems.push({
-                        template: 'text.openweathermap.favorit',
-                        weatherItem: 'favorit',
-                        dpInit: `/^openweathermap\\.${instance}.+/`,
-                        modeScr: 'favorit',
-                    });
-                }
-
-                {
-                    if (want('sunriseSet')) {
-                        toAdd.push({
-                            weatherItem: 'sunriseSet',
-                            template: 'text.openweathermap.sunriseset',
-                            dpInit: `/^openweathermap\\.${instance}\\.forecast\\.current.+/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay1')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay1',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day0/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay2')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay2',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day1/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay3')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay3',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day2/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay4')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay4',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day3/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay5')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay5',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day4/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay6')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay6',
-                            template: 'text.openweathermap.bot2values',
-                            dpInit: `/^openweathermap\\.${instance}.+?\\.day5/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windSpeed')) {
-                        toAdd.push({
-                            weatherItem: 'windSpeed',
-                            template: 'text.openweathermap.windspeed',
-                            dpInit: `/^openweathermap\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windGust')) {
-                        toAdd.push({
-                            weatherItem: 'windGust',
-                            template: 'text.openweathermap.windgust',
-                            dpInit: `/^openweathermap\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windDirection')) {
-                        toAdd.push({
-                            weatherItem: 'windDirection',
-                            template: 'text.openweathermap.winddirection',
-                            dpInit: `/^openweathermap\\.${instance}./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                }
-            } else if (config.weatherEntity.startsWith('pirate-weather.') && config.weatherEntity.endsWith('.')) {
-                const instance = config.weatherEntity.split('.')[1];
-                if (pageItems.findIndex(x => x.modeScr === 'favorit') === -1) {
-                    pageItems.push({
-                        template: 'text.pirate-weather.favorit',
-                        weatherItem: 'favorit',
-                        dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently\\./`,
-                        modeScr: 'favorit',
-                    });
-                }
-
-                {
-                    if (want('sunriseSet')) {
-                        toAdd.push({
-                            weatherItem: 'sunriseSet',
-                            template: 'text.pirate-weather.sunriseset',
-                            dpInit: `/^pirate-weather\\.${instance}\\.weather\\.daily\\.00.+/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastToday')) {
-                        toAdd.push({
-                            weatherItem: 'forecastToday',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.00/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay1')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay1',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.01/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay2')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay2',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.02/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay3')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay3',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.03/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay4')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay4',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.04/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay5')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay5',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.05/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay6')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay6',
-                            template: 'text.pirate-weather.bot2values',
-                            dpInit: `/^pirate-weather\\.${instance}.+?\\.daily\\.06/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windSpeed')) {
-                        toAdd.push({
-                            weatherItem: 'windSpeed',
-                            template: 'text.pirate-weather.windspeed',
-                            dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windGust')) {
-                        toAdd.push({
-                            weatherItem: 'windGust',
-                            template: 'text.pirate-weather.windgust',
-                            dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windDirection')) {
-                        toAdd.push({
-                            weatherItem: 'windDirection',
-                            template: 'text.pirate-weather.winddirection',
-                            dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('uvIndex')) {
-                        toAdd.push({
-                            weatherItem: 'uvIndex',
-                            template: 'text.pirate-weather.uvindex',
-                            dpInit: `/^pirate-weather\\.${instance}\\.weather\\.currently./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                }
-            } else if (config.weatherEntity.startsWith('brightsky.') && config.weatherEntity.endsWith('.')) {
-                const instance = config.weatherEntity.split('.')[1];
-                if (pageItems.findIndex(x => x.modeScr === 'favorit') === -1) {
-                    pageItems.push({
-                        template: 'text.brightsky.favorit',
-                        weatherItem: 'favorit',
-                        dpInit: `/^brightsky\\.${instance}\\.current\\./`,
-                        modeScr: 'favorit',
-                    });
-                }
-
-                {
-                    if (want('sunriseSet')) {
-                        toAdd.push({
-                            weatherItem: 'sunriseSet',
-                            template: 'text.brightsky.sunriseset',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.0[01]\\..+/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastToday')) {
-                        toAdd.push({
-                            weatherItem: 'forecastToday',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.00/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay1')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay1',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.01/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay2')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay2',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.02/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay3')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay3',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.03/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay4')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay4',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.04/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay5')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay5',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.05/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('forecastDay6')) {
-                        toAdd.push({
-                            weatherItem: 'forecastDay6',
-                            template: 'text.brightsky.bot2values',
-                            dpInit: `/^brightsky\\.${instance}\\.daily\\.06/`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windSpeed')) {
-                        toAdd.push({
-                            weatherItem: 'windSpeed',
-                            template: 'text.brightsky.windspeed',
-                            dpInit: `/^brightsky\\.${instance}\\.current./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windGust')) {
-                        toAdd.push({
-                            weatherItem: 'windGust',
-                            template: 'text.brightsky.windgust',
-                            dpInit: `/^brightsky\\.${instance}\\.current./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('windDirection')) {
-                        toAdd.push({
-                            weatherItem: 'windDirection',
-                            template: 'text.brightsky.winddirection',
-                            dpInit: `/^brightsky\\.${instance}\\.current./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                    if (want('solar')) {
-                        toAdd.push({
-                            weatherItem: 'solar',
-                            template: 'text.brightsky.solar',
-                            dpInit: `/^brightsky\\.${instance}\\.current./`,
-                            modeScr: 'bottom',
-                        });
-                    }
-                }
-            } else {
-                // Check for unsupported weather adapter
-                const adapterPrefix = config.weatherEntity.split('.')[0];
-                if (
-                    adapterPrefix !== 'accuweather' &&
-                    adapterPrefix !== 'openweathermap' &&
-                    adapterPrefix !== 'pirate-weather' &&
-                    adapterPrefix !== 'brightsky'
-                ) {
-                    const msg = `Weather adapter '${adapterPrefix}' is not supported. Supported adapters: accuweather, openweathermap, pirate-weather, brightsky`;
-                    messages.push(msg);
-                    this.log.warn(msg);
+            for (const key of screensaverWeatherItemsOfAdapter[weather.adapter]) {
+                const item = want(key) ? screensaverWeatherBottomItem(weather, key) : undefined;
+                if (item) {
+                    pageItems.push(item);
                 }
             }
-            if (toAdd.length) {
-                pageItems = pageItems.concat(toAdd);
-            }
+        } else if (config.weatherEntity) {
+            // Check for unsupported weather adapter
+            const adapterPrefix = config.weatherEntity.split('.')[0];
+            const msg = `Weather adapter '${adapterPrefix}' is not supported. Supported adapters: accuweather, openweathermap, pirate-weather, brightsky`;
+            messages.push(msg);
+            this.log.warn(msg);
         }
 
         this.log.debug(`Screensaver pageItems count: ${pageItems.length}`);

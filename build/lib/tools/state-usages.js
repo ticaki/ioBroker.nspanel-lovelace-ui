@@ -555,7 +555,7 @@ function targetOf(origin, namespace, item, script) {
       };
     case "adminScreensaver": {
       const area = item == null ? void 0 : item.place;
-      if ((item == null ? void 0 : item.weather) !== void 0) {
+      if ((item == null ? void 0 : item.weather) !== void 0 && item.adminIndex === void 0) {
         return {
           link: (0, import_stateUsages.buildConfigDeepLink)(namespace, {
             tab: import_stateUsages.SCREENSAVER_TAB,

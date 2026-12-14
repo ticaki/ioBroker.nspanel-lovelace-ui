@@ -1,6 +1,4 @@
 import { expect } from 'chai';
-import fs from 'node:fs';
-import path from 'node:path';
 import {
     conditionExpressionText,
     conditionValueText,
@@ -31,8 +29,12 @@ import {
     screensaverWeatherItemLabel,
     screensaverWeatherItemsOfAdapter,
     screensaverWeatherItemsOn,
+    screensaverAddWeatherItems,
+    screensaverBottomWeatherKeys,
+    screensaverRemoveWeatherItem,
 } from './adminShareConfig';
 import { ScreenSaverConst, weatherEntities } from '../const/definition';
+import { screensaverWeatherItemSources } from '../classes/screensaver-weather-items';
 import type { NSpanelModel, ScreensaverModeType } from './types';
 import type {
     ScreensaverEntry,
@@ -363,33 +365,57 @@ describe('lib/types - screensaver weather (admin tab)', () => {
     });
 
     it('offers per adapter exactly the items getScreensaverConfig appends, in its order', () => {
-        // The admin bundle cannot import the config-manager, so the table is copied - this reads the
-        // weather block of getScreensaverConfig and compares the want('key') calls of every branch.
-        const src = fs.readFileSync(path.resolve('src/lib/classes/config-manager.ts'), 'utf8');
-        const start = src.indexOf('if (config.weatherEntity) {');
-        const end = src.indexOf('// Check for unsupported weather adapter', start);
-        expect(start).to.be.greaterThan(-1);
-        expect(end).to.be.greaterThan(start);
-        const block = src.slice(start, end);
-        const re = /startsWith\('([a-z-]+)\.'\)|want\('([A-Za-z0-9]+)'\)/g;
-        const found: Record<string, string[]> = {};
-        let current = '';
-        let m: RegExpExecArray | null;
-        while ((m = re.exec(block))) {
-            if (m[1]) {
-                current = m[1];
-                found[current] = [];
-            } else if (current) {
-                found[current].push(m[2]);
-            }
-        }
-        expect(Object.keys(found).sort()).to.deep.equal([...screensaverWeatherAdapters].sort());
+        // the admin bundle cannot import the item sources of the config manager, so the key list is a copy
+        expect(Object.keys(screensaverWeatherItemSources).sort()).to.deep.equal([...screensaverWeatherAdapters].sort());
         for (const adapter of screensaverWeatherAdapters) {
-            expect(found[adapter], adapter).to.deep.equal([...screensaverWeatherItemsOfAdapter[adapter]]);
-            for (const key of found[adapter]) {
+            expect(Object.keys(screensaverWeatherItemSources[adapter].bottom), adapter).to.deep.equal([
+                ...screensaverWeatherItemsOfAdapter[adapter],
+            ]);
+            for (const key of screensaverWeatherItemsOfAdapter[adapter]) {
                 expect(screensaverWeatherItemKeys, `${adapter}/${key}`).to.include(key);
             }
         }
+    });
+
+    it('migration: the legacy weatherAddDefaultItems become bottom items behind the last item, field removed', () => {
+        const entry: ScreensaverEntry = {
+            ...emptyScreensaverEntry('Alt', 'standard'),
+            bottom: [{ state: 'b0' }, undefined, { state: 'b2' }, undefined],
+            weatherAddDefaultItems: { windSpeed: true, sunriseSet: true, uvIndex: false, forecastDay1: true },
+        };
+        const out = normalizeScreensaverEntry(entry);
+        expect(out).to.not.have.property('weatherAddDefaultItems');
+        // in the order the adapter appended them, directly behind the last own item
+        expect(out.bottom).to.deep.equal([
+            { state: 'b0' },
+            undefined,
+            { state: 'b2' },
+            { state: '', weather: 'sunriseSet' },
+            { state: '', weather: 'forecastDay1' },
+            { state: '', weather: 'windSpeed' },
+        ]);
+        // already current: returned as it is, a second run changes nothing
+        expect(normalizeScreensaverEntry(out)).to.equal(out);
+        // nothing chosen: only the field goes
+        const empty = normalizeScreensaverEntry({ ...emptyScreensaverEntry('Leer'), weatherAddDefaultItems: {} });
+        expect(empty).to.not.have.property('weatherAddDefaultItems');
+        expect(empty.bottom ?? []).to.deep.equal([]);
+    });
+
+    it('checkbox of a weather item: adds behind the last item once, removes it wherever it stands', () => {
+        const bottom = [{ state: 'b0' }, undefined, undefined];
+        const added = screensaverAddWeatherItems(bottom, ['solar']);
+        expect(added).to.deep.equal([{ state: 'b0' }, { state: '', weather: 'solar' }]);
+        // a key in the list already is not added a second time
+        expect(screensaverAddWeatherItems(added, ['solar'])).to.deep.equal(added);
+        const moved = [{ state: '', weather: 'solar' as const }, { state: 'b0' }, { state: 'b1' }];
+        expect(screensaverBottomWeatherKeys(moved)).to.deep.equal(['solar']);
+        expect(screensaverRemoveWeatherItem(moved, 'solar')).to.deep.equal([
+            undefined,
+            { state: 'b0' },
+            { state: 'b1' },
+        ]);
+        expect(screensaverRemoveWeatherItem(added, 'solar')).to.deep.equal([{ state: 'b0' }]);
     });
 
     it('lists the chosen items in adapter order and drops keys the adapter has not', () => {

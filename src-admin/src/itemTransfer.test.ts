@@ -118,6 +118,24 @@ describe('itemTransfer', () => {
         expect(proto).to.deep.equal({ ok: true, item: { item: ssItem, from: 'left' } });
     });
 
+    it('a weather item: bottom only, skipped when its key is in the list already, nothing else is taken', () => {
+        const text = ssText({ state: 'x.0.y', weather: 'windSpeed', iconOn: 'home' }, 'bottom');
+        expect(parseScreensaverItemFile(text, 'bottom', undefined)).to.deep.equal({
+            ok: true,
+            item: { item: { state: '', weather: 'windSpeed' }, from: 'bottom' },
+        });
+        for (const area of ['favorit', 'alternate', 'left', 'indicator'] as const) {
+            const r = parseScreensaverItemFile(text, area, undefined);
+            expect(r.ok ? undefined : r.error, area).to.deep.equal({ key: 'itemTransfer_errorWeatherArea' });
+        }
+        const twice = parseScreensaverItemFile(text, 'bottom', undefined, ['sunriseSet', 'windSpeed']);
+        expect(twice.ok ? undefined : twice.error).to.deep.equal({ key: 'itemTransfer_errorWeatherInList' });
+        // an unknown key is no weather item
+        expect(
+            parseScreensaverItemFile(ssText({ state: '', weather: 'rain' }, 'bottom'), 'bottom', undefined).ok,
+        ).to.equal(false);
+    });
+
     it('refuses the other kind', () => {
         expect(pageError(ssText(ssItem))).to.deep.equal({ key: 'itemTransfer_errorIsScreensaverItem' });
         expect(ssError(pageText(pageItem))).to.deep.equal({ key: 'itemTransfer_errorIsPageItem' });

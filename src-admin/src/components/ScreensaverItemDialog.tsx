@@ -62,6 +62,7 @@ import icons from '../icons.json';
 import {
     type ScreensaverArea,
     type ScreensaverMode,
+    type ScreensaverWeatherItemKey,
     type ScreensaverItemAction,
     type ScreensaverItemConfig,
     type ScreensaverItemLongPressAction,
@@ -121,6 +122,8 @@ export interface ScreensaverItemDialogProps {
     templates?: PageItemTemplateInfo[];
     /** unique ids of the trash pages of the configuration */
     trashPages?: readonly string[];
+    /** keys of the weather items of the bottom list on the other places - an imported one of them is skipped */
+    weatherInList?: readonly ScreensaverWeatherItemKey[];
 }
 
 interface ScreensaverItemDialogState {
@@ -869,9 +872,14 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         if (!this.props.open) {
             return;
         }
-        const result = parseScreensaverItemFile(text, this.props.area, this.props.templates);
+        const result = parseScreensaverItemFile(text, this.props.area, this.props.templates, this.props.weatherInList);
         if (!result.ok) {
             this.setState({ importError: itemTransferErrorText(result.error, key => this.getText(key)) });
+            return;
+        }
+        if (result.item.item.weather) {
+            // a weather item has nothing to edit: it takes the place as it is
+            this.props.onSave(result.item.item);
             return;
         }
         if (this.props.item || !isEmptyScreensaverItem(this.state.draft)) {

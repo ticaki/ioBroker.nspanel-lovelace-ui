@@ -862,7 +862,9 @@ function targetOf(
             };
         case 'adminScreensaver': {
             const area = item?.place;
-            if (item?.weather !== undefined) {
+            // a weather item placed in the bottom list of the admin links to its place like any item, only the
+            // ones the adapter adds (the current weather on the favorit place) link to the weather item
+            if (item?.weather !== undefined && item.adminIndex === undefined) {
                 return {
                     link: buildConfigDeepLink(namespace, {
                         tab: SCREENSAVER_TAB,

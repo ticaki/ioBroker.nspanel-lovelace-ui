@@ -852,7 +852,7 @@ declare namespace ScriptConfig {
         favoritScreensaverEntity: ScreenSaverElement[];
         alternateScreensaverEntity: ScreenSaverElement[];
         leftScreensaverEntity: ScreenSaverElementWithUndefined[];
-        bottomScreensaverEntity: ScreenSaverElementWithUndefined[];
+        bottomScreensaverEntity: (ScreenSaverElementWithUndefined | ScreenSaverWeatherElement)[];
         indicatorScreensaverEntity: ScreenSaverElementWithUndefined[];
         mrIcon1ScreensaverEntity: ScreenSaverMRElement;
         mrIcon2ScreensaverEntity: ScreenSaverMRElement;
@@ -888,6 +888,17 @@ declare namespace ScriptConfig {
     };
 
     export type ScreenSaverElementWithUndefined = null | undefined | ScreenSaverElement;
+    /**
+     * admin only, bottom list: a default weather item at its place in the list (the admin item with `weather`) -
+     * the weather instance that applies gives template and data points, an item the adapter does not offer is left
+     * out (the other items move up). `weatherAddDefaultItems` appends the same items behind the list instead.
+     */
+    export type ScreenSaverWeatherElement = {
+        type: 'weather';
+        weatherItem: keyof WeatherAddDefaultItemsJson;
+        /** index of the item in the bottom list of the admin entry, for the links of getStateUsages */
+        adminIndex?: number;
+    };
     /** what an element does when tapped - indicator place only, the first of button, switch, cycle and page counts */
     export type ScreenSaverIndicatorAction = {
         ScreensaverEntityNaviToPage?: string | null;

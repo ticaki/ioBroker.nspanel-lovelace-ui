@@ -365,7 +365,8 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         expect(config.panelTopic).to.equal('NSPanel_1');
         expect(config.scriptName).to.equal('admin.screensaver.Wohnzimmer');
         expect(config.weatherEntity).to.equal('pirate-weather.0');
-        expect(config.weatherAddDefaultItems).to.deep.equal({ sunriseSet: true, forecastToday: true });
+        // the legacy weather items of the entry became weather elements behind the last bottom item
+        expect(config.weatherAddDefaultItems).to.equal(undefined);
         expect(config.favoritScreensaverEntity).to.have.length(1);
         expect(config.alternateScreensaverEntity).to.deep.equal([]);
         expect(config.leftScreensaverEntity).to.have.length(2);
@@ -375,7 +376,11 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
             config.bottomScreensaverEntity.map(
                 e => (e as { ScreensaverEntity: string } | undefined)?.ScreensaverEntity,
             ),
-        ).to.deep.equal(['b1', undefined, 'b3']);
+        ).to.deep.equal(['b1', undefined, 'b3', undefined, undefined]);
+        expect(config.bottomScreensaverEntity.slice(3)).to.deep.equal([
+            { type: 'weather', weatherItem: 'sunriseSet', adminIndex: 3 },
+            { type: 'weather', weatherItem: 'forecastToday', adminIndex: 4 },
+        ]);
         expect((config.bottomScreensaverEntity[0] as { ScreensaverEntityText: string }).ScreensaverEntityText).to.equal(
             'Unten eins',
         );

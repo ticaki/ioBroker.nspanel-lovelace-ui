@@ -167,8 +167,10 @@ __export(adminShareConfig_exports, {
   resolvePageLinks: () => resolvePageLinks,
   resolveRange: () => resolveRange,
   reversePanelStatusStates: () => reversePanelStatusStates,
+  screensaverAddWeatherItems: () => screensaverAddWeatherItems,
   screensaverAlternateItems: () => screensaverAlternateItems,
   screensaverAreas: () => screensaverAreas,
+  screensaverBottomWeatherKeys: () => screensaverBottomWeatherKeys,
   screensaverCardOfMode: () => screensaverCardOfMode,
   screensaverChannelIdOf: () => screensaverChannelIdOf,
   screensaverDateFormats: () => screensaverDateFormats,
@@ -178,10 +180,12 @@ __export(adminShareConfig_exports, {
   screensaverItemHasShowText: () => screensaverItemHasShowText,
   screensaverItemSource: () => screensaverItemSource,
   screensaverMaxEntries: () => screensaverMaxEntries,
+  screensaverMigrateWeatherItems: () => screensaverMigrateWeatherItems,
   screensaverModes: () => screensaverModes,
   screensaverNotifyDefaultBuzzer: () => screensaverNotifyDefaultBuzzer,
   screensaverNotifyLines: () => screensaverNotifyLines,
   screensaverNotifyOfEntry: () => screensaverNotifyOfEntry,
+  screensaverRemoveWeatherItem: () => screensaverRemoveWeatherItem,
   screensaverSlotLimits: () => screensaverSlotLimits,
   screensaverTargetPage: () => screensaverTargetPage,
   screensaverWeatherAdapterOf: () => screensaverWeatherAdapterOf,
@@ -191,6 +195,7 @@ __export(adminShareConfig_exports, {
   screensaverWeatherItemLabel: () => screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter: () => screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn: () => screensaverWeatherItemsOn,
+  screensaverWeatherKeyOf: () => screensaverWeatherKeyOf,
   screensaverWeatherOptInKeys: () => screensaverWeatherOptInKeys,
   scrollAutoTimingDefault: () => scrollAutoTimingDefault,
   scrollCards: () => scrollCards,
@@ -836,15 +841,61 @@ function screensaverAlternateItems(value) {
 }
 function normalizeScreensaverEntry(entry) {
   const raw = entry.alternate;
-  if (raw === void 0 || Array.isArray(raw)) {
+  let out = entry;
+  if (raw !== void 0 && !Array.isArray(raw)) {
+    out = { ...entry };
+    const list = screensaverAlternateItems(raw);
+    if (list.length) {
+      out.alternate = list;
+    } else {
+      delete out.alternate;
+    }
+  }
+  return screensaverMigrateWeatherItems(out);
+}
+function screensaverWeatherKeyOf(item) {
+  const key = item == null ? void 0 : item.weather;
+  return screensaverWeatherItemKeys.find((k) => k === key);
+}
+function screensaverBottomWeatherKeys(bottom) {
+  const keys = [];
+  for (const item of bottom != null ? bottom : []) {
+    const key = screensaverWeatherKeyOf(item);
+    if (key) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+function screensaverAddWeatherItems(bottom, keys) {
+  const list = [...bottom != null ? bottom : []];
+  const present = new Set(screensaverBottomWeatherKeys(list));
+  const add = keys.filter((k, i) => !present.has(k) && keys.indexOf(k) === i);
+  if (!add.length) {
+    return list;
+  }
+  while (list.length && !list[list.length - 1]) {
+    list.pop();
+  }
+  return [...list, ...add.map((weather) => ({ state: "", weather }))];
+}
+function screensaverRemoveWeatherItem(bottom, key) {
+  const list = (bottom != null ? bottom : []).map((item) => screensaverWeatherKeyOf(item) === key ? void 0 : item);
+  while (list.length && !list[list.length - 1]) {
+    list.pop();
+  }
+  return list;
+}
+function screensaverMigrateWeatherItems(entry) {
+  if (!("weatherAddDefaultItems" in entry)) {
     return entry;
   }
   const out = { ...entry };
-  const list = screensaverAlternateItems(raw);
-  if (list.length) {
-    out.alternate = list;
-  } else {
-    delete out.alternate;
+  const chosen = out.weatherAddDefaultItems;
+  delete out.weatherAddDefaultItems;
+  const keys = chosen && typeof chosen === "object" ? screensaverWeatherItemKeys.filter((k) => chosen[k] === true) : [];
+  if (keys.length) {
+    out.bottom = screensaverAddWeatherItems(out.bottom, keys);
   }
   return out;
 }
@@ -2600,8 +2651,10 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   resolvePageLinks,
   resolveRange,
   reversePanelStatusStates,
+  screensaverAddWeatherItems,
   screensaverAlternateItems,
   screensaverAreas,
+  screensaverBottomWeatherKeys,
   screensaverCardOfMode,
   screensaverChannelIdOf,
   screensaverDateFormats,
@@ -2611,10 +2664,12 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverItemHasShowText,
   screensaverItemSource,
   screensaverMaxEntries,
+  screensaverMigrateWeatherItems,
   screensaverModes,
   screensaverNotifyDefaultBuzzer,
   screensaverNotifyLines,
   screensaverNotifyOfEntry,
+  screensaverRemoveWeatherItem,
   screensaverSlotLimits,
   screensaverTargetPage,
   screensaverWeatherAdapterOf,
@@ -2624,6 +2679,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   screensaverWeatherItemLabel,
   screensaverWeatherItemsOfAdapter,
   screensaverWeatherItemsOn,
+  screensaverWeatherKeyOf,
   screensaverWeatherOptInKeys,
   scrollAutoTimingDefault,
   scrollCards,

@@ -6,11 +6,14 @@ import {
     isRawItemObject,
     normalizeChannelId,
     screensaverItemFields,
+    screensaverWeatherItemKeys,
+    screensaverWeatherKeyOf,
     type AdminPageItemConfig,
     type AdminPanelConfig,
     type PageItemTemplateInfo,
     type ScreensaverArea,
     type ScreensaverItemConfig,
+    type ScreensaverWeatherItemKey,
 } from '../../src/lib/types/adminShareConfig';
 import { Color } from '../../src/lib/const/Color';
 import { isDateFormatOptions } from './dateFormatOptions';
@@ -40,7 +43,14 @@ export type ItemTransferFile =
 /** why a file cannot be imported: translation key and what its %s stand for */
 export type ItemTransferError =
     | { key: 'importErrorJson' | 'importErrorVersion' | 'importErrorStructure'; detail: string }
-    | { key: 'itemTransfer_errorFormat' | 'itemTransfer_errorIsPageItem' | 'itemTransfer_errorIsScreensaverItem' }
+    | {
+          key:
+              | 'itemTransfer_errorFormat'
+              | 'itemTransfer_errorIsPageItem'
+              | 'itemTransfer_errorIsScreensaverItem'
+              | 'itemTransfer_errorWeatherArea'
+              | 'itemTransfer_errorWeatherInList';
+      }
     | { key: 'itemTransfer_errorTemplateArea'; template: string; area: ScreensaverArea };
 
 export type ItemTransferResult<T> = { ok: true; item: T } | { ok: false; error: ItemTransferError };
@@ -169,6 +179,7 @@ const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
     pinned: isBoolean,
     iconTextSize: isHmiTextSize,
     showText: isBoolean,
+    weather: oneOf(...screensaverWeatherItemKeys),
     raw: value => isRawItemObject(value) && oneOf('script', 'native')(value.format) && isRawItemObject(value.config),
 };
 
@@ -345,15 +356,19 @@ function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): Screen
  * Checks a file for the screensaver item dialog. An item of another area fits as well, without the fields this area
  * does not have - only a template that is known not to be made for the area is refused.
  *
+ * A weather item fits the bottom area only, and only while its key is not in the list yet (it is skipped then).
+ *
  * @param text content of the file
  * @param area area of the open place
  * @param templates templates of the adapter, undefined while unknown (adapter offline)
+ * @param weatherInList keys of the weather items in the bottom list (other places than the open one)
  * @returns the item or why it cannot be imported
  */
 export function parseScreensaverItemFile(
     text: string,
     area: ScreensaverArea,
     templates: readonly PageItemTemplateInfo[] | undefined,
+    weatherInList: readonly ScreensaverWeatherItemKey[] = [],
 ): ItemTransferResult<ScreensaverItemTransfer> {
     const parsed = parseEnvelope(text);
     if (!parsed.ok) {
@@ -367,6 +382,17 @@ export function parseScreensaverItemFile(
     if (!isScreensaverItem(item)) {
         const field = wrongField(item, screensaverItemChecks, 'state') ?? '';
         return { ok: false, error: { key: 'importErrorStructure', detail: `item.${field}` } };
+    }
+    const weather = screensaverWeatherKeyOf(item);
+    if (weather) {
+        if (area !== 'bottom') {
+            return { ok: false, error: { key: 'itemTransfer_errorWeatherArea' } };
+        }
+        if (weatherInList.includes(weather)) {
+            return { ok: false, error: { key: 'itemTransfer_errorWeatherInList' } };
+        }
+        // nothing else counts on a weather item
+        return { ok: true, item: { item: { state: '', weather }, from } };
     }
     const template = item.raw ? undefined : templates?.find(t => t.name === item.template);
     if (template && !template.areas.includes(area)) {

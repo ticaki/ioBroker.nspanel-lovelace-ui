@@ -462,6 +462,30 @@ describe('lib/tools/state-usages', () => {
             ]);
         });
 
+        it('screensaver: a weather item of the admin bottom list links to its place, named as weather item', () => {
+            const ss = page({
+                name: 'scr-admin',
+                kind: 'screensaver',
+                card: 'screensaver5',
+                config: { card: 'screensaver5' },
+                origin: { kind: 'adminScreensaver', name: 'Kacheln' },
+                items: [
+                    {
+                        template: 'text.accuweather.windspeed',
+                        weatherItem: 'windSpeed',
+                        modeScr: 'bottom',
+                        adminIndex: 3,
+                        data: { entity2: { value: triggered('accuweather.0.Current.WindSpeed') } },
+                    },
+                ],
+            });
+            const usages = collectStateUsages([panel('P', [ss])], OPTIONS);
+            const hit = usages.find(u => u.id === 'accuweather.0.Current.WindSpeed');
+            const base = '#tab-instances/config/system.adapter.nspanel-lovelace-ui.0/_screensaver/Kacheln';
+            expect(hit?.where).to.deep.equal(['Kacheln', 'Wetter', 'Windgeschwindigkeit', 'Wert 2']);
+            expect(hit?.link).to.equal(`${base}/bottom/3`);
+        });
+
         it('screensaver: admin items of every area link to area and index', () => {
             const areas = ['favorit', 'alternate', 'left', 'bottom', 'indicator'] as const;
             const ss = page({

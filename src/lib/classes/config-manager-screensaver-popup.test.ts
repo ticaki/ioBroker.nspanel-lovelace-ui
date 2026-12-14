@@ -7,7 +7,7 @@ import { expect } from 'chai';
 import { StatesControler } from '../controller/states-controller';
 import { ConfigManager } from './config-manager';
 import { screensaverItemToScript } from '../configuration/admin-screensaver-item';
-import { emptyScreensaverEntry, isScreensaverPopupChannelRole } from '../types/adminShareConfig';
+import { emptyScreensaverEntry, isScreensaverPopupChannelRole, type ScreensaverEntry } from '../types/adminShareConfig';
 import { buildScreensaverScriptConfig } from '../configuration/admin-screensaver';
 
 type ObjectDB = Record<string, ioBroker.Object>;
@@ -303,6 +303,104 @@ describe('lib/classes/config-manager - pinned indicator and bottom (admin `pinne
         const left = (configArray.pageItems ?? []).filter(i => i.modeScr === 'left');
         expect(left).to.have.length(1);
         expect(left[0].pinnedSlot).to.equal(undefined);
+    });
+});
+
+describe('lib/classes/config-manager - weather items of the bottom list (admin `weather`)', () => {
+    const bottomOf = async (
+        bottom: ScreensaverEntry['bottom'],
+        weatherEntity: string,
+        extra: Partial<ScreensaverEntry> = {},
+    ): Promise<{ items: any[]; messages: string[] }> => {
+        const entry = {
+            ...emptyScreensaverEntry('Wetter', 'tiles'),
+            panels: ['NSPanel_1'],
+            bottom,
+            weatherEntity,
+            ...extra,
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        const { configArray, messages } = await manager().getScreensaverConfig(config, [], {
+            weatherEntityFixed: true,
+        });
+        return { items: (configArray.pageItems ?? []).filter(i => i.modeScr === 'bottom'), messages };
+    };
+
+    it('a weather item stands at its place of the list, around a pinned item, nothing is appended', async () => {
+        const { items } = await bottomOf(
+            [
+                { state: '', weather: 'windSpeed' },
+                { state: `${INFO}.ACTUAL`, pinned: true },
+                { state: '', weather: 'sunriseSet' },
+            ],
+            'brightsky.0',
+        );
+        expect(items.map(i => i.weatherItem ?? 'own')).to.deep.equal(['windSpeed', 'own', 'sunriseSet']);
+        expect(items.map(i => i.adminIndex)).to.deep.equal([0, 1, 2]);
+        expect(items.map(i => i.pinnedSlot)).to.deep.equal([undefined, 1, undefined]);
+        expect(items[0]).to.deep.include({
+            template: 'text.brightsky.windspeed',
+            dpInit: '/^brightsky\\.0\\.current./',
+        });
+    });
+
+    it('a weather item is never pinned', async () => {
+        const { items } = await bottomOf([undefined, { state: '', weather: 'windSpeed', pinned: true }], 'brightsky.0');
+        expect(items).to.have.length(1);
+        expect(items[0].pinnedSlot).to.equal(undefined);
+    });
+
+    it('a key the weather adapter does not offer is left out without a warning, the others move up', async () => {
+        const { items, messages } = await bottomOf(
+            [
+                { state: '', weather: 'solar' },
+                { state: '', weather: 'uvIndex' },
+            ],
+            'accuweather.0',
+        );
+        expect(items.map(i => i.weatherItem)).to.deep.equal(['uvIndex']);
+        expect(messages.filter(m => m.includes('bottomScreensaverEntity'))).to.deep.equal([]);
+        const none = await bottomOf([{ state: '', weather: 'uvIndex' }], '');
+        expect(none.items).to.deep.equal([]);
+    });
+
+    it('a weather item in another area than bottom is ignored', async () => {
+        const entry = {
+            ...emptyScreensaverEntry('Wetter', 'advanced'),
+            panels: ['NSPanel_1'],
+            left: [{ state: '', weather: 'windSpeed' as const }],
+            weatherEntity: 'brightsky.0',
+        };
+        const config = buildScreensaverScriptConfig(entry, 'NSPanel_1');
+        expect(config.leftScreensaverEntity).to.deep.equal([undefined]);
+    });
+
+    it('legacy entry: the weather items of weatherAddDefaultItems come behind the last own item as before', async () => {
+        const { items } = await bottomOf([{ state: `${INFO}.ACTUAL` }, undefined], 'brightsky.0', {
+            weatherAddDefaultItems: { windSpeed: true, sunriseSet: true },
+        });
+        expect(items.map(i => i.weatherItem ?? 'own')).to.deep.equal(['own', 'sunriseSet', 'windSpeed']);
+    });
+
+    it('script: weatherAddDefaultItems still appends the items behind all items', async () => {
+        const { configArray } = await manager().getScreensaverConfig(
+            {
+                weatherEntity: 'brightsky.0.',
+                weatherAddDefaultItems: { windSpeed: true, sunriseSet: true },
+                bottomScreensaverEntity: [script({ ScreensaverEntity: `${INFO}.ACTUAL` })],
+                indicatorScreensaverEntity: [script({ ScreensaverEntity: `${INFO}.ACTUAL` })],
+            } as unknown as ScriptConfig.Config,
+            [],
+            { weatherEntityFixed: true },
+        );
+        const items: any[] = (configArray.pageItems ?? []).filter(i => i.modeScr !== 'time' && i.modeScr !== 'date');
+        expect(items.map(i => `${i.modeScr}:${i.weatherItem ?? 'own'}`)).to.deep.equal([
+            'bottom:own',
+            'indicator:own',
+            'favorit:favorit',
+            'bottom:sunriseSet',
+            'bottom:windSpeed',
+        ]);
     });
 });
 

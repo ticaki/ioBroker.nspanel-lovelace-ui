@@ -33,6 +33,8 @@ import {
     normalizeScrollFields,
     screensaverWeatherItemKeys,
     screensaverWeatherItemInAll,
+    screensaverWeatherItemsOn,
+    screensaverAddWeatherItems,
     thermo2SortOrders,
     type AdminButtonFunction,
     type AdminPageItemConfig,
@@ -2166,8 +2168,7 @@ function convertNotify(element: unknown, where: string, dropped: string[]): Omit
 }
 
 /**
- * The weather items of the script as the admin stores them: `true` means every item except the opt-in ones
- * (forecastToday) - the config manager only adds the ones the weather adapter offers, on both paths.
+ * The weather items of the script: `true` means every item except the opt-in ones (forecastToday).
  *
  * @param value `weatherAddDefaultItems` of the script.
  */
@@ -2341,9 +2342,16 @@ function convertScreensaver(input: ScriptToAdminInput): ScreensaverResult {
             entry.weatherEntity =
                 typeof raw.weatherEntity === 'string' ? normalizeWeatherEntity(raw.weatherEntity) : '';
         }
-        const weatherItems = weatherItemsOf(raw.weatherAddDefaultItems);
-        if (weatherItems) {
-            entry.weatherAddDefaultItems = weatherItems;
+        // the weather items become items of the bottom list behind its last item - only the ones the weather
+        // adapter that applies offers (the global instance replaces the one of the script), none without one
+        const weatherEntity = input.instanceWeatherEntity
+            ? input.instanceWeatherEntity
+            : typeof raw.weatherEntity === 'string'
+              ? raw.weatherEntity
+              : '';
+        const weatherKeys = screensaverWeatherItemsOn(weatherItemsOf(raw.weatherAddDefaultItems), weatherEntity);
+        if (weatherKeys.length) {
+            entry.bottom = screensaverAddWeatherItems(entry.bottom, weatherKeys);
         }
         return { entry, notify, rawItems, dropped };
     } catch (error) {
