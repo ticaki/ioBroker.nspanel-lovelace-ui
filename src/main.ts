@@ -130,6 +130,12 @@ import {
     SCRIPT_END_STOP_TOKEN,
 } from './lib/tools/panel-setup';
 
+/**
+ * Tasmota-Kommando, das den gespeicherten MQTT-TLS-Fingerprint löscht (20 Null-Bytes).
+ * Tasmota übernimmt dann beim nächsten Verbinden den Fingerprint des Servers.
+ */
+const TASMOTA_RELEARN_FINGERPRINT_COMMAND = `MqttFingerprint1 ${Array(20).fill('00').join(' ')}`;
+
 /** Zwischenstand einer laufenden Panel-Einrichtung, siehe `nsPanelInitStep1` */
 interface NsPanelInitSession {
     /** der Panel-Eintrag der Adapterkonfiguration, in Schritt 2 gefüllt */
@@ -2266,6 +2272,37 @@ class NspanelLovelaceUi extends utils.Adapter {
                     }
                     break;
                 }
+                case 'tasmotaRelearnFingerprint': {
+                    if (obj.message) {
+                        if (obj.message.tasmotaIP) {
+                            try {
+                                const url = this.getTasmotaCommandUrl(
+                                    obj.message.tasmotaIP,
+                                    `Backlog${encodeURIComponent(` ${TASMOTA_RELEARN_FINGERPRINT_COMMAND}; Restart 1`)}`,
+                                );
+                                this.log.info(
+                                    `Resetting the MQTT TLS fingerprint and restarting tasmota with IP ${obj.message.tasmotaIP}`,
+                                );
+                                this.log.debug(redactSecretsInText(url));
+                                await this.fetch(url);
+
+                                if (obj.callback) {
+                                    this.sendTo(obj.from, obj.command, [], obj.callback);
+                                }
+                            } catch (e: unknown) {
+                                this.log.error(`Error: ${formatErrorForLog(e)}`);
+                                if (obj.callback) {
+                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail13' }, obj.callback);
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    if (obj.callback) {
+                        this.sendTo(obj.from, obj.command, { error: 'sendToAnyError' }, obj.callback);
+                    }
+                    break;
+                }
                 case 'resetTasmota': {
                     if (obj.message) {
                         if (obj.message.tasmotaIP /*&& obj.message.internalServerIp*/) {
@@ -3284,7 +3321,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 ` FullTopic ${`${topic}/%prefix%/`.replaceAll('//', '/')};` +
                 ` MqttRetry 10; FriendlyName1 ${msg.tasmotaName}; Hostname ${msg.tasmotaName.replaceAll(/[^a-zA-Z0-9_-]/g, '_')};` +
                 ` MqttClient ${mqttClientId};` +
-                ` ${msg.mqttServer ? 'SetOption132 1; SetOption103 1 ' : 'SetOption132 0; SetOption103 0'}; Restart 1`;
+                ` ${msg.mqttServer ? `SetOption132 1; SetOption103 1; ${TASMOTA_RELEARN_FINGERPRINT_COMMAND}` : 'SetOption132 0; SetOption103 0'}; Restart 1`;
             u = new URL(this.getTasmotaCommandUrl(msg.tasmotaIP, `Backlog${encodeURIComponent(url)}`));
             this.log.debug(
                 `Sending mqtt config & base config to tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}.`,

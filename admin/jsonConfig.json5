@@ -1059,6 +1059,26 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "_tasmotaRelearnFingerprintSendTo": {
+                    "type": "sendTo",
+                    "label": "jc_tasmota_relearnFingerprint",
+                    "jsonData": "{ \"tasmotaIP\": \"${data._selectIpForTools}\"}",
+                    "showProcess": true,
+                    "command": "tasmotaRelearnFingerprint",
+                    "disabled": "!data._selectIpForTools || data._selectIpForTools.search(/^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$/g) === -1",
+                    "variant": "outlined",
+                    "confirm": {
+                        "title": "tasmotaRelearnFingerprintConfirmTitle",
+                        "text": "tasmotaRelearnFingerprintConfirmText",
+                        "ok": "jc_tasmota_relearnFingerprint",
+                        "cancel": "Cancel"
+                    },
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "_openLinkToTasmota": {
                     "type": "sendTo",
                     "label": "openLinkToTasmota",

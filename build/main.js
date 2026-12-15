@@ -69,6 +69,7 @@ var import_node_ical = __toESM(require("node-ical"));
 var import_tools = require("./lib/const/tools");
 var import_berry_driver = require("./lib/const/berry-driver");
 var import_panel_setup = require("./lib/tools/panel-setup");
+const TASMOTA_RELEARN_FINGERPRINT_COMMAND = `MqttFingerprint1 ${Array(20).fill("00").join(" ")}`;
 const NS_PANEL_INIT_SESSION_TTL = 6e5;
 class NspanelLovelaceUi extends utils.Adapter {
   library;
@@ -1887,6 +1888,36 @@ class NspanelLovelaceUi extends utils.Adapter {
           }
           break;
         }
+        case "tasmotaRelearnFingerprint": {
+          if (obj.message) {
+            if (obj.message.tasmotaIP) {
+              try {
+                const url = this.getTasmotaCommandUrl(
+                  obj.message.tasmotaIP,
+                  `Backlog${encodeURIComponent(` ${TASMOTA_RELEARN_FINGERPRINT_COMMAND}; Restart 1`)}`
+                );
+                this.log.info(
+                  `Resetting the MQTT TLS fingerprint and restarting tasmota with IP ${obj.message.tasmotaIP}`
+                );
+                this.log.debug((0, import_redact.redactSecretsInText)(url));
+                await this.fetch(url);
+                if (obj.callback) {
+                  this.sendTo(obj.from, obj.command, [], obj.callback);
+                }
+              } catch (e) {
+                this.log.error(`Error: ${(0, import_error_format.formatErrorForLog)(e)}`);
+                if (obj.callback) {
+                  this.sendTo(obj.from, obj.command, { error: "sendToRequestFail13" }, obj.callback);
+                }
+              }
+              break;
+            }
+          }
+          if (obj.callback) {
+            this.sendTo(obj.from, obj.command, { error: "sendToAnyError" }, obj.callback);
+          }
+          break;
+        }
         case "resetTasmota": {
           if (obj.message) {
             if (obj.message.tasmotaIP) {
@@ -2805,7 +2836,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       }
       const appendix = r.StatusNET.Mac.replace(/:/g, "").slice(-6);
       const mqttClientId = `${this.library.cleandp(msg.tasmotaName)}-${appendix}`;
-      const url = ` MqttHost ${msg.mqttServer ? msg.internalServerIp : msg.mqttIp}; MqttPort ${msg.mqttPort}; MqttUser ${msg.mqttUsername}; MqttPassword ${msg.mqttPassword}; FullTopic ${`${topic}/%prefix%/`.replaceAll("//", "/")}; MqttRetry 10; FriendlyName1 ${msg.tasmotaName}; Hostname ${msg.tasmotaName.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}; MqttClient ${mqttClientId}; ${msg.mqttServer ? "SetOption132 1; SetOption103 1 " : "SetOption132 0; SetOption103 0"}; Restart 1`;
+      const url = ` MqttHost ${msg.mqttServer ? msg.internalServerIp : msg.mqttIp}; MqttPort ${msg.mqttPort}; MqttUser ${msg.mqttUsername}; MqttPassword ${msg.mqttPassword}; FullTopic ${`${topic}/%prefix%/`.replaceAll("//", "/")}; MqttRetry 10; FriendlyName1 ${msg.tasmotaName}; Hostname ${msg.tasmotaName.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}; MqttClient ${mqttClientId}; ${msg.mqttServer ? `SetOption132 1; SetOption103 1; ${TASMOTA_RELEARN_FINGERPRINT_COMMAND}` : "SetOption132 0; SetOption103 0"}; Restart 1`;
       u = new import_node_url.URL(this.getTasmotaCommandUrl(msg.tasmotaIP, `Backlog${encodeURIComponent(url)}`));
       this.log.debug(
         `Sending mqtt config & base config to tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}.`
