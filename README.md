@@ -158,7 +158,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.11.0 (2026-12-15)
 - (ticaki) MQTT: random credentials keep the port of the running internal server; panel initialization and update are blocked while admin changes are unsaved
 - (ticaki) Tasmota tools: new button to relearn the MQTT TLS fingerprint (fixes "TLS connection error" e.g. after reinstalling the adapter); panel initialization relearns it too
 - (ticaki) Panels: new state info.unreachable (role indicator.maintenance.unreach) for typedetector/vis/iot; info.isOnline stays
@@ -209,18 +209,6 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) device with details: masks for icloud, matter, sonos, alexa2, homepilot20, nuki-extended, tuya and wled - a matter device is the folder of its node, homepilot20 takes the device name from the state `name`, alexa2 has separate masks for Echo and smart home devices
 - (ticaki) cardThermo2: the heating circuit of an item is respected for state, navigation, raw and device items and for empty slots - before they showed up for every circuit and caused extra pages
 - (ticaki) screensaver: indicators, favorite and left items no longer send texts the display does not show - fewer display updates
-
-### 2.8.0 (2026-12-04)
-- (ticaki) screensaver items: the date format "Custom (JSON)" can now be selected, works without expert mode and reports invalid input
-- (ticaki) adapter crash fixed when several panels changed pages at the same time
-- (ticaki) web panel: heating circuits of cardThermo2 can be selected
-- (ticaki) web panel: tapping the mode text of cardThermo2 no longer sets the maximum temperature
-- (ticaki) cardThermo2: headline of a circuit with a multilingual channel name
-- (ticaki) cardThermo2: automatic items of a circuit no longer appear under the previous circuit after a circuit made of single states
-- (@GermanBluefox) the used ports (MQTT server, web panels) are reported to js-controller 8, which warns when a port is used twice
-- (ticaki) cardThermo2: default heating circuit per page, a page link can open another circuit
-- (ticaki) screensaver: values computed by a read function (e.g. date calculations) are now refreshed at least every hour
-- (ticaki) optimizations
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
