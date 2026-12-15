@@ -159,6 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) Panels: new state info.unreachable (role indicator.maintenance.unreach) for typedetector/vis/iot; info.isOnline stays
 - (ticaki) Device item: the device page settings are always shown; short tap and long press choose independently whether they open it (e.g. short tap device page, long press detail page)
 - (ticaki) HMI 6.4.1: device page "Control" with 1–3 status columns - wider name and narrower value in the info rows
 - (ticaki) HMI 6.4.1: new icons for robot vacuums (side/main brush, sensor with alert/remove/check), hallway (coat rack) and tank fill levels (0–100 %)

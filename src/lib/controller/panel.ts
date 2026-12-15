@@ -10,6 +10,7 @@ import { SCREENSAVER_INFO_FONT_DEFAULT } from '../const/screensaver-info-font';
 import { PanelSend } from './panel-message';
 import { LatestValueQueue } from '../tools/latest-value-queue';
 import { getWifiPowerSaveBacklog, parseTasmotaWifiSleep } from '../tools/tasmota-wifi';
+import { writePanelOnline } from '../tools/panel-online';
 
 import { Screensaver, type ScreensaverExitTap } from '../pages/screensaver';
 import type * as Types from '../types/types';
@@ -1504,11 +1505,7 @@ export class Panel extends BaseClass {
         }
         if (s !== this._isOnline) {
             if (!this.isClone) {
-                void this.library.writedp(
-                    `panels.${this.name}.info.isOnline`,
-                    s,
-                    definition.genericStateObjects.panel.panels.info.isOnline,
-                );
+                void writePanelOnline(this.library, `panels.${this.name}.info`, s);
             }
             if (s) {
                 this._isOnline = s;
@@ -2587,11 +2584,7 @@ export class Panel extends BaseClass {
             this.adapter.clearTimeout(this.loopTimeout);
         }
         if (!this.isClone) {
-            await this.library.writedp(
-                `panels.${this.name}.info.isOnline`,
-                false,
-                definition.genericStateObjects.panel.panels.info.isOnline,
-            );
+            await writePanelOnline(this.library, `panels.${this.name}.info`, false);
         }
         await this.navigation.delete();
         await this.screenSaver?.delete();

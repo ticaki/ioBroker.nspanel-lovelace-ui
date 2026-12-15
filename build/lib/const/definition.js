@@ -1377,6 +1377,18 @@ const genericStateObjects = {
           },
           native: {}
         },
+        unreachable: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.unreachable",
+            type: "boolean",
+            role: "indicator.maintenance.unreach",
+            read: true,
+            write: false
+          },
+          native: {}
+        },
         standby: {
           _id: "",
           type: "state",

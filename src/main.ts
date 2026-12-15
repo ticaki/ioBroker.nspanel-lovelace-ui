@@ -40,6 +40,7 @@ import { generateAliasDocumentation } from './lib/tools/readme';
 import { TftServer, isUsableServerIp, parseTftChunkMessage, parseTftStartMessage } from './lib/tools/tft-server';
 import { redactSecretsInText, stringifyForLog } from './lib/tools/redact';
 import { formatErrorForLog } from './lib/tools/error-format';
+import { writePanelOnline } from './lib/tools/panel-online';
 import {
     getBerryCommitCommand,
     findBerryInstallTopic,
@@ -825,10 +826,10 @@ class NspanelLovelaceUi extends utils.Adapter {
             await this.onMqttConnect();
             // 1 ms: only gives the event loop some air, no need to wait longer
             await this.delay(1);
-            // set all .info.nspanel.isOnline to false
+            // set all .info.nspanel.isOnline to false (and .info.unreachable to true)
             for (const id in states) {
                 if (id.endsWith('.info.isOnline') && !legacyWebPanelTree(id.replace(`${this.namespace}.`, ''))) {
-                    await this.library.writedp(id, false, definition.genericStateObjects.panel.panels.info.isOnline);
+                    await writePanelOnline(this.library, id.slice(0, -'.isOnline'.length), false);
                 }
             }
             this.log.debug('Check configuration!');

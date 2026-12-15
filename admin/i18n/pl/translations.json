@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Postęp aktualizacji oprogramowania sprzętowego",
     "StateObjects.firmwareversion": "Wersja oprogramowania układowego",
     "StateObjects.isOnline": "Jest online",
+    "StateObjects.unreachable": "Nieosiągalny",
     "StateObjects.mainNavigationPoint": "Strona główna",
     "StateObjects.model": "Model panelu",
     "StateObjects.mqttClientId": "Identyfikator klienta MQTT",

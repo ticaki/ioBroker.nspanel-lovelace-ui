@@ -534,6 +534,8 @@ export type STATUS0 = {
 
 export type PanelInfo = {
     isOnline?: boolean;
+    /** inverted `isOnline` with role `indicator.maintenance.unreach` for the typedetector */
+    unreachable?: boolean;
     /** true while a screensaver shows its standby brightness - reported by TFT 6.4.0 and the web panel */
     standby?: boolean;
     nspanel: {

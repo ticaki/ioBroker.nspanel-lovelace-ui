@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Хід оновлення мікропрограми",
     "StateObjects.firmwareversion": "Версія прошивки",
     "StateObjects.isOnline": "Є в Інтернеті",
+    "StateObjects.unreachable": "Недоступний",
     "StateObjects.mainNavigationPoint": "Головна сторінка",
     "StateObjects.model": "Модель панелі",
     "StateObjects.mqttClientId": "Ідентифікатор клієнта MQTT",

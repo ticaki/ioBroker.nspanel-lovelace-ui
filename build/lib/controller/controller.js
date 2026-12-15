@@ -47,6 +47,7 @@ var import_panel_setup = require("../tools/panel-setup");
 var import_panel_target = require("./panel-target");
 var import_screensaver_notify_queue = require("../pages/screensaver-notify-queue");
 var import_alexa_timer = require("../classes/alexa-timer");
+var import_panel_online = require("../tools/panel-online");
 class Controller extends Library.BaseClass {
   mqttClient;
   statesControler;
@@ -550,11 +551,7 @@ class Controller extends Library.BaseClass {
       adminShareConfig.reversePanelStatusStates("deactivated"),
       definition.genericStateObjects.panel.panels.status
     );
-    await this.library.writedp(
-      `panels.${panelId}.info.isOnline`,
-      false,
-      definition.genericStateObjects.panel.panels.info.isOnline
-    );
+    await (0, import_panel_online.writePanelOnline)(this.library, `panels.${panelId}.info`, false);
   };
   addPanel = async (panel) => {
     var _a;
