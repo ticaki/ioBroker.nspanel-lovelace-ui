@@ -157,6 +157,49 @@ function isInitStepAnswer(value: unknown): value is InitStepAnswer {
     return !!value && typeof value === 'object';
 }
 
+/**
+ * JSON text of a value with the keys of every object sorted, so that two configurations with the same
+ * content but a different key order compare equal.
+ *
+ * @param value - any JSON-like value
+ * @returns the canonical JSON text
+ */
+function canonicalJson(value: unknown): string {
+    if (Array.isArray(value)) {
+        return `[${value.map(v => canonicalJson(v)).join(',')}]`;
+    }
+    if (value && typeof value === 'object') {
+        const entries = Object.entries(value)
+            .filter(([, v]) => v !== undefined)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+        return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+    }
+    return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * Whether the admin form differs from the saved instance configuration. Top-level attributes starting
+ * with `_` are never saved (form helpers such as `_tasmotaIP`) and are ignored.
+ *
+ * @param data - current form data
+ * @param originalData - saved configuration as the admin knows it
+ * @returns `true` when there are unsaved changes
+ */
+function hasUnsavedNativeChanges(data: unknown, originalData: unknown): boolean {
+    const saved = (value: unknown): Record<string, unknown> => {
+        const result: Record<string, unknown> = {};
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+            for (const [key, v] of Object.entries(value)) {
+                if (!key.startsWith('_')) {
+                    result[key] = v;
+                }
+            }
+        }
+        return result;
+    };
+    return canonicalJson(saved(data)) !== canonicalJson(saved(originalData));
+}
+
 interface PagePanelOverviewState extends ConfigGenericState {
     /** host, port, https, PIN of the web panel server of the instance (see `loadWebLinkSettings`) */
     webLink: WebLinkSettings;
@@ -889,16 +932,23 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         return panels.findIndex((panel: any) => panel.topic === this.state.localTasmotaTopic) !== -1;
     }
     /**
-     * Whether the panel table differs from the saved instance configuration. The save at the end
-     * of the setup replaces the whole table with the state the adapter knows - such changes are lost.
+     * Whether the admin has unsaved changes. The adapter works with the saved configuration while the setup
+     * sends the form values to Tasmota, and the save at the end of the setup replaces the whole panel table
+     * with the state the adapter knows - so a setup is blocked until everything is saved.
      *
-     * @returns `true` when the panel table has unsaved changes.
+     * `changed` of json-config is not reset after a save (only by the next change), so the form is
+     * compared with `originalData` as well, which is updated by the save.
+     *
+     * @returns `true` when there are unsaved changes.
      */
-    private hasUnsavedPanels(): boolean {
-        return JSON.stringify(this.props.data?.panels ?? []) !== JSON.stringify(this.props.originalData?.panels ?? []);
+    private hasUnsavedChanges(): boolean {
+        return !!this.props.changed && hasUnsavedNativeChanges(this.props.data, this.props.originalData);
     }
     // Öffnet den Bestätigungsdialog für die Initialisierung
     private handleInitClick = (): void => {
+        if (this.hasUnsavedChanges()) {
+            return;
+        }
         // Lokale State-Werte nach props.data synchronisieren, damit handleConfirmStart
         // immer die aktuellsten Werte aus dem Formular übergibt.
         this.props.data._tasmotaIP = this.state.localTasmotaIP;
@@ -1448,6 +1498,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         // Lade Werte aus this.props.data (hier werden die Config-Werte gespeichert)
         const data = this.props.data || {};
         const isUpdate = this.isPanelAlreadyConfigured();
+        const unsavedChanges = this.hasUnsavedChanges();
         const panels: PanelConfig[] = data.panels || [];
         const {
             alive,
@@ -1671,7 +1722,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     <Button
                         variant="contained"
                         onClick={this.handleInitClick}
-                        disabled={!alive || !this.isFormValid() || processing}
+                        disabled={!alive || !this.isFormValid() || processing || unsavedChanges}
                         sx={{ flex: '1 1 0', minWidth: 200 }}
                     >
                         {processing ? (
@@ -1701,6 +1752,16 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                         </DocTooltip>
                     ) : null}
                 </Box>
+
+                {/* setup and update use the saved configuration - unsaved changes block them */}
+                {unsavedChanges && !processing ? (
+                    <Alert
+                        severity="warning"
+                        sx={{ mt: 1 }}
+                    >
+                        {this.getText('nsPanelInitUnsavedChanges')}
+                    </Alert>
+                ) : null}
 
                 {/* Meilenstein des laufenden Einrichtungsschritts */}
                 {processing && progressMessage && (
@@ -2012,14 +2073,6 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                 ? this.getText('NSPanel_configuration_update_text')
                                 : this.getText('NSPanel_configuration_text')}
                         </DialogContentText>
-                        {this.hasUnsavedPanels() ? (
-                            <Alert
-                                severity="warning"
-                                sx={{ mt: 2 }}
-                            >
-                                {this.getText('nsPanelInitUnsavedPanelsWarning')}
-                            </Alert>
-                        ) : null}
                     </DialogContent>
                     <DialogActions>
                         <Button onClick={this.handleConfirmClose}>{this.getText('Cancel')}</Button>
