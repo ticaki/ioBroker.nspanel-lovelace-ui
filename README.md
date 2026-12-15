@@ -163,12 +163,11 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Tasmota tools: new button to relearn the MQTT TLS fingerprint (fixes "TLS connection error" e.g. after reinstalling the adapter); panel initialization relearns it too
 - (ticaki) Panels: new state info.unreachable (role indicator.maintenance.unreach) for typedetector/vis/iot; info.isOnline stays
 - (ticaki) Device item: the device page settings are always shown; short tap and long press choose independently whether they open it (e.g. short tap device page, long press detail page)
-- (ticaki) HMI 6.4.1: device page "Control" with 1–3 status columns - wider name and narrower value in the info rows
-- (ticaki) HMI 6.4.1: new icons for robot vacuums (side/main brush, sensor with alert/remove/check), hallway (coat rack) and tank fill levels (0–100 %)
+- (ticaki) HMI 6.4.1 (comes later): device page "Control" with 1–3 status columns - wider name and narrower value in the info rows
+- (ticaki) HMI 6.4.1 (comes later): new icons for robot vacuums (side/main brush, sensor with alert/remove/check), hallway (coat rack) and tank fill levels (0–100 %)
 - (ticaki) admin: hovering a data point field shows "Go to data point" - opens the object in the admin object browser in a new tab
 - (ticaki) screensaver: bottom items can be pinned to their slot like the indicators
-- (ticaki) screensaver admin: the weather items are normal items of the bottom list - a tick appends one behind the last item, then it can be moved and deleted like any item (removing the tick deletes it); ticks of older entries are turned into such items when the entry is opened, scripts keep `weatherAddDefaultItems`
-- (ticaki) screensaver admin: a ticked weather item fills the first empty place of the bottom area instead of always going behind the last item (no extra page any more)
+- (ticaki) screensaver admin: the weather items are normal items of the bottom list - a tick puts one on the first empty place (or behind the last item), then it can be moved and deleted like any item (removing the tick deletes it); ticks of older entries are turned into such items when the entry is opened, scripts keep `weatherAddDefaultItems`
 - (ticaki) objects tab "Used in": weather items of a screensaver are named "Weather › <item>" and the link marks them in the screensaver editor
 - (ticaki) maintenance tab: the update hints for Tasmota and TFT show the offered version; the order is now Tasmota, Berry, TFT, script; corrected TFT update duration hint (4–20 min)
 - (ticaki) docs: installation page with current screenshots, panel update described, black display (lost Tasmota template) in pitfalls
