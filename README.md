@@ -159,6 +159,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) MQTT: random credentials keep the port of the running internal server; panel initialization and update are blocked while admin changes are unsaved
 - (ticaki) Tasmota tools: new button to relearn the MQTT TLS fingerprint (fixes "TLS connection error" e.g. after reinstalling the adapter); panel initialization relearns it too
 - (ticaki) Panels: new state info.unreachable (role indicator.maintenance.unreach) for typedetector/vis/iot; info.isOnline stays
 - (ticaki) Device item: the device page settings are always shown; short tap and long press choose independently whether they open it (e.g. short tap device page, long press detail page)

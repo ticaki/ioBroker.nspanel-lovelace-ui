@@ -32,7 +32,7 @@ Instanz-Einstellungen → Tab **MQTT-Server Einstellungen**.
 
 <img alt="MQTT-Server Einstellungen" src="../Pictures/Installation/install-01-mqtt-server.png" width="100%"/>
 
-- **Eigener MQTT-Server des Adapters** (empfohlen): Haken setzen und auf **Fülle automatisch MQTT-Anmeldeinformationen und Port aus** klicken. Der Adapter sucht einen freien Port, damit es keinen Streit mit anderen Adaptern gibt (Shelly, Sonoff …). Bei der späteren Initialisierung werden **alle** MQTT-Einstellungen im Tasmota überschrieben und auf diesen Server gezogen.
+- **Eigener MQTT-Server des Adapters** (empfohlen): Haken setzen und auf **Fülle automatisch MQTT-Anmeldeinformationen und Port aus** klicken. Der Adapter sucht einen freien Port, damit es keinen Streit mit anderen Adaptern gibt (Shelly, Sonoff …); läuft sein eigener Server schon, behält er dessen Port. Bei der späteren Initialisierung werden **alle** MQTT-Einstellungen im Tasmota überschrieben und auf diesen Server gezogen.
 - **Externer Broker** (Mosquitto oder MQTT-Adapter): die vier Felder selbst ausfüllen.
   - *IP zum externen MQTT-Server* — beim MQTT-Adapter die IP des ioBroker-Hosts.
   - *MQTT-Port* — der Port, auf dem der externe Broker lauscht: bei Mosquitto in der Regel 1883, beim MQTT-Adapter der dort eingestellte Port.

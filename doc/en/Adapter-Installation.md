@@ -32,7 +32,7 @@ Instance settings → tab **MQTT server settings**.
 
 <img alt="MQTT server settings" src="../Pictures/Installation/install-01-mqtt-server.png" width="100%"/>
 
-- **The adapter's own MQTT server** (recommended): tick the box and press **fill in the MQTT credentials and port automatically**. The adapter picks a free port so it does not clash with other adapters (Shelly, Sonoff …). During the later initialisation **all** MQTT settings in Tasmota are overwritten and pointed at this server.
+- **The adapter's own MQTT server** (recommended): tick the box and press **fill in the MQTT credentials and port automatically**. The adapter picks a free port so it does not clash with other adapters (Shelly, Sonoff …); if its own server is already running, it keeps that port. During the later initialisation **all** MQTT settings in Tasmota are overwritten and pointed at this server.
 - **External broker** (Mosquitto or the MQTT adapter): fill in the four fields yourself.
   - *IP of the external MQTT server* — with the MQTT adapter, the IP of the ioBroker host.
   - *MQTT port* — the port the external broker listens on: usually 1883 with Mosquitto, or whatever is configured in the MQTT adapter.

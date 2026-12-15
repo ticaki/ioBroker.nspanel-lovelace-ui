@@ -2226,11 +2226,18 @@ class NspanelLovelaceUi extends utils.Adapter {
                             return result;
                         };
 
+                        // The own broker already listens on its port - getPortAsync would report it as busy
+                        // and suggest the next one, which the running server does not use.
+                        const ownBrokerRunning = !!this.config.mqttServer && !!this.mqttServer?.ready;
+                        const mqttPort =
+                            ownBrokerRunning && this.config.mqttPort
+                                ? this.config.mqttPort
+                                : await this.getPortAsync(8883);
                         const result = {
                             native: {
                                 mqttUsername: getString(allowedCharsUser, usernameLength),
                                 mqttPassword: getString(allowedChars, passwordLength),
-                                mqttPort: await this.getPortAsync(8883),
+                                mqttPort,
                                 saveConfig: true,
                             },
                         };
