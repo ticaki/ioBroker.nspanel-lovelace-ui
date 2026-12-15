@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "固件更新进度",
     "StateObjects.firmwareversion": "固件版本",
     "StateObjects.isOnline": "在线",
+    "StateObjects.unreachable": "无法访问",
     "StateObjects.mainNavigationPoint": "主页",
     "StateObjects.model": "面板型号",
     "StateObjects.mqttClientId": "MQTT客户端ID",

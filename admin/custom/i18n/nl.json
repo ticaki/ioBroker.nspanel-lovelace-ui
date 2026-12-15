@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Voortgang firmware-update",
     "StateObjects.firmwareversion": "Firmwareversie",
     "StateObjects.isOnline": "Is online",
+    "StateObjects.unreachable": "Onbereikbaar",
     "StateObjects.mainNavigationPoint": "Hoofdpagina",
     "StateObjects.model": "Paneelmodel",
     "StateObjects.mqttClientId": "MQTT -client -ID",

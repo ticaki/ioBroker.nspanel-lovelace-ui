@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Progression de la mise à jour du micrologiciel",
     "StateObjects.firmwareversion": "Version du firmware",
     "StateObjects.isOnline": "Est en ligne",
+    "StateObjects.unreachable": "Injoignable",
     "StateObjects.mainNavigationPoint": "Page principale",
     "StateObjects.model": "Modèle de panneau",
     "StateObjects.mqttClientId": "ID client MQTT",

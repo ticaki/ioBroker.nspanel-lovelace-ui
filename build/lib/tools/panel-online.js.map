@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/lib/tools/panel-online.ts"],
+  "sourcesContent": ["import type { Library } from '../controller/library';\nimport * as definition from '../const/definition';\n\n/**\n * Writes the online status of a panel: `info.isOnline` and the inverted `info.unreachable`\n * (role `indicator.maintenance.unreach` for the typedetector) are always written together.\n *\n * @param library - library of the adapter\n * @param infoPath - id of the panel's info channel, e.g. `panels.<id>.info` (with or without the instance namespace)\n * @param online - true if the panel is online\n */\nexport async function writePanelOnline(library: Library, infoPath: string, online: boolean): Promise<void> {\n    await library.writedp(`${infoPath}.isOnline`, online, definition.genericStateObjects.panel.panels.info.isOnline);\n    await library.writedp(\n        `${infoPath}.unreachable`,\n        !online,\n        definition.genericStateObjects.panel.panels.info.unreachable,\n    );\n}\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AACA,iBAA4B;AAU5B,eAAsB,iBAAiB,SAAkB,UAAkB,QAAgC;AACvG,QAAM,QAAQ,QAAQ,GAAG,QAAQ,aAAa,QAAQ,WAAW,oBAAoB,MAAM,OAAO,KAAK,QAAQ;AAC/G,QAAM,QAAQ;AAAA,IACV,GAAG,QAAQ;AAAA,IACX,CAAC;AAAA,IACD,WAAW,oBAAoB,MAAM,OAAO,KAAK;AAAA,EACrD;AACJ;",
+  "names": []
+}

@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Ход обновления прошивки",
     "StateObjects.firmwareversion": "Версия прошивки",
     "StateObjects.isOnline": "Онлайн",
+    "StateObjects.unreachable": "Недоступен",
     "StateObjects.mainNavigationPoint": "Главная страница",
     "StateObjects.model": "Панельная модель",
     "StateObjects.mqttClientId": "MQTT -идентификатор клиента",

@@ -36,6 +36,7 @@ var import_screensaver_info_font = require("../const/screensaver-info-font");
 var import_panel_message = require("./panel-message");
 var import_latest_value_queue = require("../tools/latest-value-queue");
 var import_tasmota_wifi = require("../tools/tasmota-wifi");
+var import_panel_online = require("../tools/panel-online");
 var import_screensaver = require("../pages/screensaver");
 var globals = __toESM(require("../types/function-and-const"));
 var import_library = require("./library");
@@ -1266,11 +1267,7 @@ class Panel extends import_library.BaseClass {
     }
     if (s !== this._isOnline) {
       if (!this.isClone) {
-        void this.library.writedp(
-          `panels.${this.name}.info.isOnline`,
-          s,
-          definition.genericStateObjects.panel.panels.info.isOnline
-        );
+        void (0, import_panel_online.writePanelOnline)(this.library, `panels.${this.name}.info`, s);
       }
       if (s) {
         this._isOnline = s;
@@ -2231,11 +2228,7 @@ class Panel extends import_library.BaseClass {
       this.adapter.clearTimeout(this.loopTimeout);
     }
     if (!this.isClone) {
-      await this.library.writedp(
-        `panels.${this.name}.info.isOnline`,
-        false,
-        definition.genericStateObjects.panel.panels.info.isOnline
-      );
+      await (0, import_panel_online.writePanelOnline)(this.library, `panels.${this.name}.info`, false);
     }
     await this.navigation.delete();
     await ((_a = this.screenSaver) == null ? void 0 : _a.delete());

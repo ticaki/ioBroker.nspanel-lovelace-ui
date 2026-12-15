@@ -29,6 +29,7 @@ import { duplicatePanelIdIndexes, panelIndexForMqttClient } from '../tools/panel
 import { resolvePanelTargets, uniquePanelNames } from './panel-target';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
 import { AlexaTimerRegistry } from '../classes/alexa-timer';
+import { writePanelOnline } from '../tools/panel-online';
 
 export type ControllerOptions = {
     mqttClient: MQTT.MQTTClientClass;
@@ -590,11 +591,7 @@ export class Controller extends Library.BaseClass {
             adminShareConfig.reversePanelStatusStates('deactivated'),
             definition.genericStateObjects.panel.panels.status,
         );
-        await this.library.writedp(
-            `panels.${panelId}.info.isOnline`,
-            false,
-            definition.genericStateObjects.panel.panels.info.isOnline,
-        );
+        await writePanelOnline(this.library, `panels.${panelId}.info`, false);
     };
 
     addPanel = async (panel: Partial<Panel.panelConfigPartial>): Promise<boolean> => {

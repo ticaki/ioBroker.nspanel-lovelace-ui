@@ -108,6 +108,7 @@
     "StateObjects.firmwareUpdate": "Fortschritt der Firmware-Aktualisierung",
     "StateObjects.firmwareversion": "Firmwareversion",
     "StateObjects.isOnline": "Ist online",
+    "StateObjects.unreachable": "Nicht erreichbar",
     "StateObjects.mainNavigationPoint": "Hauptseite",
     "StateObjects.model": "Panelmodell",
     "StateObjects.mqttClientId": "MQTT Client ID",

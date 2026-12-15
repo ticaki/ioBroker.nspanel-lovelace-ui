@@ -40,6 +40,7 @@ var import_readme = require("./lib/tools/readme");
 var import_tft_server = require("./lib/tools/tft-server");
 var import_redact = require("./lib/tools/redact");
 var import_error_format = require("./lib/tools/error-format");
+var import_panel_online = require("./lib/tools/panel-online");
 var import_berry_install = require("./lib/tools/berry-install");
 var import_test_states = require("./lib/tools/test-states");
 var import_credentials = require("./lib/credentials");
@@ -641,7 +642,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       await this.delay(1);
       for (const id in states) {
         if (id.endsWith(".info.isOnline") && !(0, import_virtual_panel_manager.legacyWebPanelTree)(id.replace(`${this.namespace}.`, ""))) {
-          await this.library.writedp(id, false, definition.genericStateObjects.panel.panels.info.isOnline);
+          await (0, import_panel_online.writePanelOnline)(this.library, id.slice(0, -".isOnline".length), false);
         }
       }
       this.log.debug("Check configuration!");
