@@ -161,6 +161,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 ### **WORK IN PROGRESS**
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1)
 - (ticaki) Panel initialization/update: the TFT is only flashed if the display has no or an older version
+- (ticaki) js-controller 8: the adapter answers the message help with a description of its messages and states for AI agents and scripts
 
 ### 2.11.0 (2026-12-15)
 - (ticaki) MQTT: random credentials keep the port of the running internal server; panel initialization and update are blocked while admin changes are unsaved

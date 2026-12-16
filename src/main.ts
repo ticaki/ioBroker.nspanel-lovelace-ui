@@ -72,6 +72,7 @@ import {
 import { applyAdminButtons } from './lib/configuration/panel-buttons';
 import { checkScriptConfigTopics, findPanelEntry, isNoScriptPanel } from './lib/configuration/no-script';
 import { buildPageDump } from './lib/configuration/page-dump';
+import { SENDTO_HELP_COMMAND, buildHelpAnswer } from './lib/const/help-text';
 import { NsPanelTsImport, isNsPanelTsConvertRequest } from './lib/configuration/nspanelts-import-runner';
 import {
     SENDTO_GET_STATE_USAGES_COMMAND,
@@ -1582,6 +1583,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
                 case SENDTO_GET_STATE_USAGES_COMMAND: {
                     this.answerMessage(obj, await this.getStateUsages(obj.message));
+                    break;
+                }
+                case SENDTO_HELP_COMMAND: {
+                    this.answerMessage(obj, buildHelpAnswer());
                     break;
                 }
                 case 'getWeatherEntity': {
@@ -3193,7 +3198,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         return out;
     }
 
-    private answerMessage(obj: ioBroker.Message, payload: Record<string, unknown>): void {
+    private answerMessage(obj: ioBroker.Message, payload: Record<string, unknown> | ioBroker.HelpAnswer): void {
         if (obj.callback) {
             this.sendTo(obj.from, obj.command, payload, obj.callback);
         }

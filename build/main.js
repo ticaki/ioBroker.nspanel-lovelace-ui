@@ -51,6 +51,7 @@ var import_navigation_overrides = require("./lib/configuration/navigation-overri
 var import_panel_buttons = require("./lib/configuration/panel-buttons");
 var import_no_script = require("./lib/configuration/no-script");
 var import_page_dump = require("./lib/configuration/page-dump");
+var import_help_text = require("./lib/const/help-text");
 var import_nspanelts_import_runner = require("./lib/configuration/nspanelts-import-runner");
 var import_stateUsages = require("./lib/types/stateUsages");
 var import_state_usages = require("./lib/tools/state-usages");
@@ -1294,6 +1295,10 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case import_stateUsages.SENDTO_GET_STATE_USAGES_COMMAND: {
           this.answerMessage(obj, await this.getStateUsages(obj.message));
+          break;
+        }
+        case import_help_text.SENDTO_HELP_COMMAND: {
+          this.answerMessage(obj, (0, import_help_text.buildHelpAnswer)());
           break;
         }
         case "getWeatherEntity": {
