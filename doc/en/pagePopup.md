@@ -120,7 +120,9 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', message);
 
 The colour fields take an `{r,g,b}` object **or** a string such as `#ff0000`. An unusable value silently
 falls back to the default colour. If **no panel is online**, the adapter says so in the callback
-(`{ error: 'No Panels Online' }`); a panel name that does not exist ends up as an error in the log.
+(`{ error: 'No Panels Online' }`) – that is the only error answer. Otherwise the callback always gets `[]`, also
+when a panel given in `panel` does not exist (that only ends up as an error in the log) or the message cannot be read.
+`panel` takes the id, the name or the MQTT topic of a panel, or an array of them.
 
 What is missing the adapter fills in. On the left a message without any field (only `panel`), on the right one with
 three buttons, a small icon and `textSize: 3`:

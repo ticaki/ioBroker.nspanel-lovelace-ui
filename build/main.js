@@ -296,17 +296,25 @@ class NspanelLovelaceUi extends utils.Adapter {
    * Applies the hardware button actions of the admin (`native.panels[].buttonLeft/buttonRight`)
    * to the configuration of one panel, before the panel is created from it. A side configured in
    * the admin wins over the configuration script, an untouched side keeps the script value.
+   * The double press (`buttonLeftDouble/buttonRightDouble`) comes from the admin alone.
    *
    * @param panelConfig Converted configuration of the panel - changed in place.
    * @param item Panel entry of the admin table.
    */
   applyAdminButtonsTo(panelConfig, item) {
-    var _a;
+    var _a, _b;
     const result = (0, import_panel_buttons.applyAdminButtons)(panelConfig.buttons, item);
     panelConfig.buttons = result.buttons;
     for (const side of result.invalid) {
       this.log.warn(
         `The ${side} hardware button of ${(_a = item == null ? void 0 : item.topic) != null ? _a : "?"} is configured wrongly in the admin - the configuration script decides`
+      );
+    }
+    const double = (0, import_panel_buttons.adminDoubleButtons)(item);
+    panelConfig.buttonsDouble = double.buttons;
+    for (const side of double.invalid) {
+      this.log.warn(
+        `The double press of the ${side} hardware button of ${(_b = item == null ? void 0 : item.topic) != null ? _b : "?"} is configured wrongly in the admin - no double press`
       );
     }
   }

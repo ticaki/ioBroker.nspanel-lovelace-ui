@@ -119,7 +119,9 @@ A hardware button of the NSPanel switches **its relay** out of the box and does 
 The decoupling survives adapter restarts (the adapter reads the state back when the panel starts), the default is **coupled**. Two side effects are useful to know:
 
 - For every decoupled side the state `panels.<ID>.cmd.buttons.left` respectively `.right` is created. Writing it triggers the configured action as if the button had been pressed. Once both sides are coupled again, the whole branch disappears.
-- Every press of a decoupled button additionally writes `panels.<ID>.buttons.left` respectively `.right` to `true` — regardless of whether an action is configured. That makes the button usable in your own scripts or scenes as well.
+- Every press of a decoupled button additionally writes `panels.<ID>.buttons.left` respectively `.right` to `true` — regardless of whether an action is configured. That makes the button usable in your own scripts or scenes as well. Like every `button.press` state ("button as sensor") it is updated with `true` on every press and never reset: trigger on updates, not on value changes (`change: 'ne'` fires only once).
+
+> **Tasmota `SetOption13 1`:** without it, a double press on the decoupled **left** button still switches **relay 2** (Tasmota's own double-press function). The panel setup sets `SetOption13 1` from adapter **> 2.11.0** on. Existing panels get it only by running **NSPanel configuration update** again with such an adapter version — or by entering `SetOption13 1` in the Tasmota console. With adapter ≤ 2.11.0 running the update does not help, only the Tasmota console does.
 
 ## 8. The action types
 
@@ -146,6 +148,20 @@ Depending on the choice, the matching fields appear:
   - **The screensaver is active:** it is never left, there is no navigation. If a popup lies on top of it (the popup of an indicator after a long press, a notification), the press closes it like its close button and the screensaver is shown again. Without a popup nothing happens. The state `buttons.left` or `buttons.right` is still set, as for every action.
 - **Datapoint** — chosen from the object tree; only **writable** states are offered.
 - **Delay (s)** — only for the four delay types. Empty means **0.25 s**; allowed are 0.001 to 2,147,483 seconds. A value outside those limits disables *Save*; should an unusable value reach the panel all the same, it computes with 250 ms. Pressing the button again during the delay restarts the running time.
+
+### Double press
+
+Below the action the dialog offers a second select, **Double press**, for the same button. It is configured in the admin only — the configuration script has no double press.
+
+| Double press | What happens |
+|---|---|
+| **None** (default) | Everything as before: every press acts **at once**, there is no waiting. The state `buttons.leftDouble` / `.rightDouble` does not exist (it is removed). |
+| **Only datapoint** | A double press only writes `panels.<ID>.buttons.leftDouble` respectively `.rightDouble` to `true`. |
+| one of the actions above | A double press writes the state and runs the action, with the same fields and rules as above. |
+
+With a double press configured, the adapter waits **500 ms** after the first press: if no second press follows, it is a single press as before (`buttons.left`/`.right` and the action above). If a second press follows in time, it is a double press: only `buttons.leftDouble`/`.rightDouble` and the double press action — **no** single press. A third press starts over. The single press therefore comes 500 ms later as soon as a double press is configured. Like `buttons.left`, the double state is updated with `true` on every double press and never reset. This applies to presses on the panel, in the web panel and through `cmd.buttons.left`/`.right`; presses through `cmd.buttons.*` and presses on the display are counted separately.
+
+On an NSPanel the double press only works cleanly with **`SetOption13 1`** in Tasmota — otherwise a double press on the left button also switches relay 2, see section *7. Decoupling the relay*.
 
 ## 9. Colour of the buttons on the card
 

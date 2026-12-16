@@ -2,7 +2,7 @@
 
 import {NSpanelModel} from "./types/types";
 import type { DeviceDetailsLearned } from "./types/deviceDetails";
-import type { AdminButtonFunction, NavigationOverride, PageLinkEntry, PChartEntry, ScreensaverEntry, ScreensaverNotifyConfig } from "./types/adminShareConfig";
+import type { AdminButtonDoubleFunction, AdminButtonFunction, NavigationOverride, PageLinkEntry, PChartEntry, ScreensaverEntry, ScreensaverNotifyConfig } from "./types/adminShareConfig";
 
 // Augment the globally declared type ioBroker.AdapterConfig
 declare global {
@@ -85,6 +85,10 @@ declare global {
                 buttonLeft?: AdminButtonFunction,
                 /** action of the right hardware button, configured in the panel tile; missing = the configuration script decides */
                 buttonRight?: AdminButtonFunction,
+                /** double press of the left hardware button (admin only); missing/null = none, a press acts at once */
+                buttonLeftDouble?: AdminButtonDoubleFunction | null,
+                /** double press of the right hardware button (admin only); missing/null = none, a press acts at once */
+                buttonRightDouble?: AdminButtonDoubleFunction | null,
                 /**
                  * "panel uses no script": the panel is configured in the admin (+ global script) only - a local
                  * panel script is rejected, its version is not checked and no script update is offered

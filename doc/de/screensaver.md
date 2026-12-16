@@ -735,7 +735,7 @@ Zwei Wege schalten es ein und aus:
 | Weg | Wert |
 |---|---|
 | **Datenpunkt** | `panels.<Panel>.cmd.screenSaver.clockBlink` (Rolle `switch`, beschreibbar): `true` blinkt, `false` beendet es. Der Wert bleibt über einen Neustart des Adapters erhalten. |
-| **`sendTo`** | `sendTo('nspanel-lovelace-ui.0', 'screensaverClockBlink', { panel: '<Topic des Panels>', enabled: true });` – `enabled: false` beendet es. Das Panel wird über sein MQTT-Topic gefunden, wie bei `screensaverNotify`. |
+| **`sendTo`** | `sendTo('nspanel-lovelace-ui.0', 'screensaverClockBlink', { panel: '<Topic des Panels>', enabled: true });` – `enabled: false` beendet es. Das Panel wird **nur über sein MQTT-Topic** gefunden (eine einzelne Zeichenkette) – anders als bei `screensaverNotify` und `setPopupNotification`, die auch die ID oder den Namen des Panels nehmen, auch als Array. |
 
 - Es gilt für die Versionen Standard, Alternate, Advanced, Easyview und Kacheln und braucht die **TFT 6.2.0**; ältere TFTs bekommen den Befehl nicht und blinken nicht. Das [Web-Panel](WebPanel) blinkt ebenfalls.
 - **Der lange Druck hat Vorrang:** Hält man in Advanced oder Kacheln einen Indikator mit langem Druck, blinkt die Uhrzeit wie gewohnt gelb und grün. Nach dem Loslassen blinkt sie wieder rot und weiß, solange der Datenpunkt an ist.

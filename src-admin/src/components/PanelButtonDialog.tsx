@@ -26,15 +26,22 @@ import {
     ADMIN_BUTTON_STATE_MODES,
     BUTTON_NAVIGATION_TARGETS,
     isButtonNavigationTarget,
+    type AdminButtonDoubleFunction,
     type AdminButtonFunction,
     type ButtonNavigationTarget,
 } from '../../../src/lib/types/adminShareConfig';
 import {
     buildPanelButtonAction,
+    buildPanelButtonDoubleAction,
     isDelayMode,
     isPanelButtonDialogMode,
+    isPanelButtonDoubleDialogMode,
+    panelButtonFieldsOf,
     type PanelButtonActionResult,
     type PanelButtonDialogMode,
+    type PanelButtonDoubleActionResult,
+    type PanelButtonDoubleFields,
+    type PanelButtonFields,
 } from '../panelButtonAction';
 import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
@@ -49,6 +56,8 @@ export interface PanelButtonDialogPanel {
     kind?: 'tasmota' | 'web';
     buttonLeft?: AdminButtonFunction;
     buttonRight?: AdminButtonFunction;
+    buttonLeftDouble?: AdminButtonDoubleFunction | null;
+    buttonRightDouble?: AdminButtonDoubleFunction | null;
     /** "panel uses no script": without an admin action the button has no function */
     noScript?: boolean;
 }
@@ -61,12 +70,23 @@ export interface PanelButtonDialogProps {
     instance: string | number;
     /** true while the instance is running - only then the decoupling and the page list can be read */
     alive: boolean;
-    /** Hands the finished action back; `undefined` = not configured in the admin (the script decides) */
-    onSave: (panelId: string, side: PanelButtonSide, action: AdminButtonFunction | undefined) => void;
+    /**
+     * Hands the finished actions back; `action` undefined = not configured in the admin (the script decides),
+     * `double` undefined = no double press
+     */
+    onSave: (
+        panelId: string,
+        side: PanelButtonSide,
+        action: AdminButtonFunction | undefined,
+        double: AdminButtonDoubleFunction | undefined,
+    ) => void;
 }
 
-/** `none` = the admin configures nothing, the configuration script keeps its value */
-type DialogMode = PanelButtonDialogMode;
+/** Which press of the button a field belongs to. */
+type PressSide = 'single' | 'double';
+
+/** The fields both presses share - everything but the mode. */
+type CommonFields = Omit<PanelButtonFields, 'mode'>;
 
 interface PanelButtonDialogState {
     open: boolean;
@@ -77,15 +97,10 @@ interface PanelButtonDialogState {
     isWebPanel: boolean;
     /** "panel uses no script" - there is no script that could decide for the button */
     noScript: boolean;
-    mode: DialogMode;
-    /** target of mode 'page' */
-    page: string;
-    /** target of mode 'navigation' */
-    target: ButtonNavigationTarget;
-    /** datapoint of the datapoint modes */
-    stateId: string;
-    /** delay of the delay modes in seconds, as typed; empty = the default of the adapter */
-    delay: string;
+    /** fields of the single press */
+    single: PanelButtonFields;
+    /** fields of the double press, mode `none` = no double press */
+    double: PanelButtonDoubleFields;
     /** navigation points of this panel, empty = unknown (instance not running) */
     pages: string[];
     /** `cmd.detachLeft`/`cmd.detachRight` of the panel; null = could not be read */
@@ -97,11 +112,8 @@ interface PanelButtonDialogState {
 const closedState: Omit<PanelButtonDialogState, 'side' | 'panelId' | 'panelName' | 'isWebPanel'> = {
     open: false,
     noScript: false,
-    mode: 'none',
-    page: '',
-    target: 'next',
-    stateId: '',
-    delay: '',
+    single: { mode: 'none', page: '', target: 'next', stateId: '', delay: '' },
+    double: { mode: 'none', page: '', target: 'next', stateId: '', delay: '' },
     pages: [],
     detached: null,
     detachBusy: false,
@@ -144,8 +156,8 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
      * @param side Which of the two hardware buttons.
      */
     public openWith(panel: PanelButtonDialogPanel, side: PanelButtonSide): void {
-        const action = side === 'left' ? panel.buttonLeft : panel.buttonRight;
-        const mode: DialogMode = action ? action.mode : 'none';
+        const single = panelButtonFieldsOf(side === 'left' ? panel.buttonLeft : panel.buttonRight);
+        const double = panelButtonFieldsOf(side === 'left' ? panel.buttonLeftDouble : panel.buttonRightDouble);
         const panelId = panel.id ?? '';
         this.loadSequence++;
         this.setState(
@@ -157,14 +169,8 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                 panelName: panel.name ?? '',
                 isWebPanel: panel.kind === 'web',
                 noScript: panel.noScript === true,
-                mode,
-                page: action && action.mode === 'page' ? action.page : '',
-                target: action && action.mode === 'navigation' ? action.target : 'next',
-                stateId: action && 'state' in action ? action.state : '',
-                delay:
-                    action && 'delay' in action && typeof action.delay === 'number' && !isNaN(action.delay)
-                        ? String(action.delay)
-                        : '',
+                single: { ...single, mode: isPanelButtonDialogMode(single.mode) ? single.mode : 'none' },
+                double,
             },
             () => {
                 void this.loadPages();
@@ -273,40 +279,50 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
             .catch(() => this.setState({ detached: null, detachBusy: false }));
     };
 
-    private handleModeChange = (event: SelectChangeEvent<DialogMode>): void => {
+    /**
+     * Changes fields both presses share.
+     *
+     * @param press which press
+     * @param patch the changed fields
+     */
+    private setFields(press: PressSide, patch: Partial<CommonFields>): void {
+        if (press === 'single') {
+            this.setState(prev => ({ single: { ...prev.single, ...patch } }));
+        } else {
+            this.setState(prev => ({ double: { ...prev.double, ...patch } }));
+        }
+    }
+
+    private handleModeChange = (event: SelectChangeEvent<PanelButtonDialogMode>): void => {
         const mode = event.target.value;
         if (isPanelButtonDialogMode(mode)) {
-            this.setState({ mode });
+            this.setState(prev => ({ single: { ...prev.single, mode } }));
         }
     };
 
-    private handleTargetChange = (event: SelectChangeEvent<ButtonNavigationTarget>): void => {
-        const target = event.target.value;
-        if (isButtonNavigationTarget(target)) {
-            this.setState({ target });
+    private handleDoubleModeChange = (event: SelectChangeEvent<PanelButtonDoubleFields['mode']>): void => {
+        const mode = event.target.value;
+        if (isPanelButtonDoubleDialogMode(mode)) {
+            this.setState(prev => ({ double: { ...prev.double, mode } }));
         }
     };
 
-    private handlePageSelect = (event: SelectChangeEvent<string>): void => {
-        this.setState({ page: event.target.value });
-    };
-
-    private handlePageText = (event: React.ChangeEvent<HTMLInputElement>): void => {
-        this.setState({ page: event.target.value });
-    };
-
-    private handleStateChange = (value: string): void => {
-        this.setState({ stateId: value });
-    };
-
-    private handleDelayChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
-        this.setState({ delay: event.target.value });
-    };
-
-    /** Everything the dialog needs for a save, or `ok: false` while something is missing. */
+    /** Everything the dialog needs for a save of the single press, or `ok: false` while something is missing. */
     private buildAction(): PanelButtonActionResult {
-        const { mode, page, target, stateId, delay } = this.state;
-        return buildPanelButtonAction({ mode, page, target, stateId, delay });
+        return buildPanelButtonAction(this.state.single);
+    }
+
+    /** The double press to save, or `ok: false` while something is missing. */
+    private buildDoubleAction(): PanelButtonDoubleActionResult {
+        return buildPanelButtonDoubleAction(this.state.double);
+    }
+
+    /**
+     * @param press which press
+     * @returns the fields of that press
+     */
+    private fieldsOf(press: PressSide): CommonFields & { mode: PanelButtonDoubleFields['mode'] } {
+        return press === 'single' ? this.state.single : this.state.double;
     }
 
     /**
@@ -333,10 +349,11 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
             return;
         }
         const result = this.buildAction();
-        if (!result.ok) {
+        const double = this.buildDoubleAction();
+        if (!result.ok || !double.ok) {
             return;
         }
-        this.props.onSave(this.state.panelId, this.state.side, result.action);
+        this.props.onSave(this.state.panelId, this.state.side, result.action, double.action);
         this.closeDialog();
     };
 
@@ -349,9 +366,15 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
         return I18n.t(this.state.side === 'left' ? 'panelButtonDialog_sideLeft' : 'panelButtonDialog_sideRight');
     }
 
-    /** The target of mode 'page': a list of the navigation points, a text field without them. */
-    private renderPageField(): React.JSX.Element {
-        const { page, pages } = this.state;
+    /**
+     * The target of mode 'page': a list of the navigation points, a text field without them.
+     *
+     * @param press which press
+     */
+    private renderPageField(press: PressSide): React.JSX.Element {
+        const { pages } = this.state;
+        const { page } = this.fieldsOf(press);
+        const labelId = `panelButtonDialogPageLabel-${press}`;
         // a stored target the panel does not report (any more) stays visible instead of looking unset
         const options = !page || pages.includes(page) ? pages : [page, ...pages];
         if (pages.length === 0) {
@@ -360,7 +383,9 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                     variant="outlined"
                     label={I18n.t('panelButtonDialog_page')}
                     value={page}
-                    onChange={this.handlePageText}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
+                        this.setFields(press, { page: event.target.value })
+                    }
                     helperText={I18n.t('panelButtonDialog_pageUnknown')}
                     fullWidth
                 />
@@ -368,12 +393,14 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
         }
         return (
             <FormControl fullWidth>
-                <InputLabel id="panelButtonDialogPageLabel">{I18n.t('panelButtonDialog_page')}</InputLabel>
+                <InputLabel id={labelId}>{I18n.t('panelButtonDialog_page')}</InputLabel>
                 <Select
-                    labelId="panelButtonDialogPageLabel"
+                    labelId={labelId}
                     label={I18n.t('panelButtonDialog_page')}
                     value={options.includes(page) ? page : ''}
-                    onChange={this.handlePageSelect}
+                    onChange={(event: SelectChangeEvent<string>): void =>
+                        this.setFields(press, { page: event.target.value })
+                    }
                 >
                     {options.map(entry => (
                         <MenuItem
@@ -388,18 +415,28 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
         );
     }
 
-    /** The target of mode 'navigation': which navigation arrow of the page shown the button presses. */
-    private renderNavigationField(): React.JSX.Element {
-        const { target } = this.state;
+    /**
+     * The target of mode 'navigation': which navigation arrow of the page shown the button presses.
+     *
+     * @param press which press
+     */
+    private renderNavigationField(press: PressSide): React.JSX.Element {
+        const { target } = this.fieldsOf(press);
+        const labelId = `panelButtonDialogTargetLabel-${press}`;
         return (
             <Box>
                 <FormControl fullWidth>
-                    <InputLabel id="panelButtonDialogTargetLabel">{I18n.t('panelButtonDialog_target')}</InputLabel>
+                    <InputLabel id={labelId}>{I18n.t('panelButtonDialog_target')}</InputLabel>
                     <Select<ButtonNavigationTarget>
-                        labelId="panelButtonDialogTargetLabel"
+                        labelId={labelId}
                         label={I18n.t('panelButtonDialog_target')}
                         value={target}
-                        onChange={this.handleTargetChange}
+                        onChange={(event: SelectChangeEvent<ButtonNavigationTarget>): void => {
+                            const value = event.target.value;
+                            if (isButtonNavigationTarget(value)) {
+                                this.setFields(press, { target: value });
+                            }
+                        }}
                     >
                         {BUTTON_NAVIGATION_TARGETS.map(entry => (
                             <MenuItem
@@ -421,22 +458,26 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
         );
     }
 
-    /** Datapoint and, for the delay modes, the delay. */
-    private renderStateFields(): React.JSX.Element {
+    /**
+     * Datapoint and, for the delay modes, the delay.
+     *
+     * @param press which press
+     */
+    private renderStateFields(press: PressSide): React.JSX.Element {
         const { socket, theme, themeType } = this.props;
-        const { mode, stateId, delay } = this.state;
-        const showDelay = isDelayMode(mode);
+        const { mode, stateId, delay } = this.fieldsOf(press);
+        const showDelay = mode !== 'stateOnly' && isDelayMode(mode);
         return (
             <>
                 <Box>
                     <EntitySelector
                         label={I18n.t('panelButtonDialog_state')}
                         value={stateId}
-                        onChange={this.handleStateChange}
+                        onChange={(value: string): void => this.setFields(press, { stateId: value })}
                         socket={socket}
                         theme={theme}
                         themeType={themeType ?? 'light'}
-                        dialogName="panelButtonDialogState"
+                        dialogName={press === 'single' ? 'panelButtonDialogState' : 'panelButtonDialogStateDouble'}
                         filterFunc={(obj: ioBroker.Object): boolean =>
                             obj?.type === 'state' && obj.common?.write !== false
                         }
@@ -454,7 +495,9 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                         type="number"
                         label={I18n.t('panelButtonDialog_delay')}
                         value={delay}
-                        onChange={this.handleDelayChange}
+                        onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
+                            this.setFields(press, { delay: event.target.value })
+                        }
                         helperText={I18n.t(
                             'panelButtonDialog_delayHint',
                             String(ADMIN_BUTTON_DEFAULT_DELAY),
@@ -471,12 +514,90 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
         );
     }
 
+    /**
+     * The fields a mode needs: page, navigation target, the screensaver hint or datapoint and delay.
+     *
+     * @param press which press
+     */
+    private renderTargetFields(press: PressSide): React.JSX.Element {
+        const { mode } = this.fieldsOf(press);
+        return (
+            <>
+                {mode === 'page' && this.renderPageField(press)}
+                {mode === 'navigation' && this.renderNavigationField(press)}
+                {mode === 'screensaver' && (
+                    <Typography
+                        variant="caption"
+                        sx={{ color: 'text.secondary' }}
+                    >
+                        {I18n.t('panelButtonDialog_screensaverHint')}
+                    </Typography>
+                )}
+                {ADMIN_BUTTON_STATE_MODES.some(m => m === mode) && this.renderStateFields(press)}
+            </>
+        );
+    }
+
+    /** The double press: none (a press acts at once), only the state `buttons.<side>Double` or an action. */
+    private renderDoublePress(): React.JSX.Element {
+        const { double, isWebPanel, side } = this.state;
+        const stateName = side === 'left' ? 'buttons.leftDouble' : 'buttons.rightDouble';
+        return (
+            <>
+                <Typography
+                    variant="subtitle1"
+                    sx={{ mt: 1 }}
+                >
+                    {I18n.t('panelButtonDialog_doubleTitle')}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <FormControl fullWidth>
+                        <InputLabel id="panelButtonDialogDoubleModeLabel">
+                            {I18n.t('panelButtonDialog_doubleMode')}
+                        </InputLabel>
+                        <Select<PanelButtonDoubleFields['mode']>
+                            labelId="panelButtonDialogDoubleModeLabel"
+                            label={I18n.t('panelButtonDialog_doubleMode')}
+                            value={double.mode}
+                            onChange={this.handleDoubleModeChange}
+                        >
+                            <MenuItem value="none">{I18n.t('panelButtonDialog_doubleNone')}</MenuItem>
+                            <MenuItem value="stateOnly">{I18n.t('panelButtonDialog_doubleStateOnly')}</MenuItem>
+                            {ADMIN_BUTTON_MODES.map(entry => (
+                                <MenuItem
+                                    key={entry}
+                                    value={entry}
+                                >
+                                    {I18n.t(`panelButtonDialog_mode_${entry}`)}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                    <DocHelp topic="dialogs.hwButtonDouble" />
+                </Box>
+                <Typography
+                    variant="caption"
+                    sx={{ color: 'text.secondary' }}
+                >
+                    {double.mode === 'none'
+                        ? I18n.t('panelButtonDialog_doubleNoneHint')
+                        : I18n.t('panelButtonDialog_doubleHint', stateName)}
+                </Typography>
+                {double.mode !== 'none' && !isWebPanel && (
+                    <Alert severity="info">{I18n.t('panelButtonDialog_doubleSetOption13')}</Alert>
+                )}
+                {this.renderTargetFields('double')}
+            </>
+        );
+    }
+
     render(): React.JSX.Element {
         const { alive } = this.props;
-        const { open, panelName, isWebPanel, mode, detached, detachBusy } = this.state;
+        const { open, panelName, isWebPanel, single, double, detached, detachBusy } = this.state;
+        const mode = single.mode;
         const showAction = this.showAction();
         // an action stored for this button is kept while it is coupled - it works again after decoupling
-        const keptAction = !showAction && mode !== 'none';
+        const keptAction = !showAction && (mode !== 'none' || double.mode !== 'none');
 
         return (
             <Dialog
@@ -574,17 +695,8 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                                         )}
                                     </Typography>
                                 )}
-                                {mode === 'page' && this.renderPageField()}
-                                {mode === 'navigation' && this.renderNavigationField()}
-                                {mode === 'screensaver' && (
-                                    <Typography
-                                        variant="caption"
-                                        sx={{ color: 'text.secondary' }}
-                                    >
-                                        {I18n.t('panelButtonDialog_screensaverHint')}
-                                    </Typography>
-                                )}
-                                {ADMIN_BUTTON_STATE_MODES.some(m => m === mode) && this.renderStateFields()}
+                                {this.renderTargetFields('single')}
+                                {this.renderDoublePress()}
                             </>
                         )}
                     </Box>
@@ -595,7 +707,7 @@ class PanelButtonDialog extends React.Component<PanelButtonDialogProps, PanelBut
                         variant="contained"
                         color="primary"
                         onClick={this.handleSave}
-                        disabled={showAction && !this.buildAction().ok}
+                        disabled={showAction && (!this.buildAction().ok || !this.buildDoubleAction().ok)}
                     >
                         {I18n.t('Save')}
                     </Button>

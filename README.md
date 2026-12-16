@@ -115,24 +115,28 @@ setState('nspanel-lovelace-ui.0.panels.Panel1.cmd.buzzer', '2,3,5'); // 5 beeps
 #### 2. SendTo Interface
 
 ```javascript
-// Basic buzzer command
+// Basic buzzer command - panel = MQTT topic of the panel
 sendTo('nspanel-lovelace-ui.0', 'buzzer', {
-    panel: 'panelTopic',
+    panel: 'nspanel/kitchen',
     command: '1,2,3,0xF54',
 });
 
 // Button feedback sound
 sendTo('nspanel-lovelace-ui.0', 'buzzer', {
-    panel: 'kitchen_panel',
+    panel: 'nspanel/kitchen',
     command: '1',
 });
 
 // Urgent notification
 sendTo('nspanel-lovelace-ui.0', 'buzzer', {
-    panel: 'living_room',
+    panel: 'nspanel/livingroom',
     command: '3,5,10,0x800', // High-pitched, multiple beeps
 });
 ```
+
+`panel` must be the **MQTT topic** of the panel (a single string) – not its id or name and no array. The callback
+always gets `[]`, also when the panel is not found or the command is empty (only a warning in the log). The `sendTo`
+does not check `cmd.isBuzzerAllowed` – that switch only covers the buzzer of notifications and popups.
 
 ### Buzzer Command Format
 
@@ -159,9 +163,10 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1)
+- (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)
 - (ticaki) Panel initialization/update: the TFT is only flashed if the display has no or an older version
 - (ticaki) js-controller 8: the adapter answers the message help with a description of its messages and states for AI agents and scripts
+- (ticaki) Hardware buttons: optional double press per button (admin), with the states buttons.leftDouble/rightDouble; without it a press acts immediately as before
 
 ### 2.11.0 (2026-12-15)
 - (ticaki) MQTT: random credentials keep the port of the running internal server; panel initialization and update are blocked while admin changes are unsaved

@@ -735,7 +735,7 @@ Two ways switch it on and off:
 | Way | Value |
 |---|---|
 | **Datapoint** | `panels.<panel>.cmd.screenSaver.clockBlink` (role `switch`, writable): `true` blinks, `false` ends it. The value survives a restart of the adapter. |
-| **`sendTo`** | `sendTo('nspanel-lovelace-ui.0', 'screensaverClockBlink', { panel: '<topic of the panel>', enabled: true });` – `enabled: false` ends it. The panel is found by its MQTT topic, as with `screensaverNotify`. |
+| **`sendTo`** | `sendTo('nspanel-lovelace-ui.0', 'screensaverClockBlink', { panel: '<topic of the panel>', enabled: true });` – `enabled: false` ends it. The panel is found **only by its MQTT topic** (a single string) – unlike `screensaverNotify` and `setPopupNotification`, which also take the id or the name of the panel, or an array of them. |
 
 - It works for the versions Standard, Alternate, Advanced, Easyview and Tiles and needs the **TFT 6.2.0**; older TFTs do not get the command and do not blink. The [web panel](WebPanel) blinks as well.
 - **The long press has priority:** While an indicator with a long press is held in Advanced or Tiles, the clock blinks yellow and green as usual. After releasing it, it blinks red and white again as long as the datapoint is on.

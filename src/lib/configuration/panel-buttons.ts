@@ -1,5 +1,5 @@
 import { isButton } from '../const/config-manager-const';
-import type { AdminButtonFunction } from '../types/adminShareConfig';
+import type { AdminButtonDoubleFunction, AdminButtonFunction } from '../types/adminShareConfig';
 import type { ConfigButtonFunction } from '../types/types';
 
 /** The two hardware buttons of a panel. */
@@ -12,6 +12,29 @@ export type PanelButtons = {
 export interface AdminPanelButtons {
     buttonLeft?: AdminButtonFunction;
     buttonRight?: AdminButtonFunction;
+    buttonLeftDouble?: AdminButtonDoubleFunction | null;
+    buttonRightDouble?: AdminButtonDoubleFunction | null;
+}
+
+/**
+ * Double press of one hardware button as the panel uses it: `action` runs after the state
+ * `buttons.<side>Double` was written, `null` = only the state ("only datapoint" in the admin).
+ */
+export interface PanelDoubleButton {
+    action: ConfigButtonFunction;
+}
+
+/** Double press of both hardware buttons, `null` = no double press - a press acts at once. */
+export type PanelDoubleButtons = {
+    left: PanelDoubleButton | null;
+    right: PanelDoubleButton | null;
+};
+
+/** Result of {@link adminDoubleButtons}. */
+export interface AdminDoubleButtonsResult {
+    buttons: PanelDoubleButtons;
+    /** Sides whose admin entry is not a valid double press - they get none. */
+    invalid: ('left' | 'right')[];
 }
 
 /** Result of {@link applyAdminButtons}. */
@@ -56,6 +79,36 @@ export function applyAdminButtons(
         }
         if (isButton(action)) {
             buttons[side] = action;
+        } else {
+            invalid.push(side);
+        }
+    }
+    return { buttons, invalid };
+}
+
+/**
+ * Reads the double press of the hardware buttons from the admin (`buttonLeftDouble`/`buttonRightDouble`).
+ * The configuration script has no double press - missing or `null` means none. An entry that is neither
+ * `stateOnly` nor a valid action of the single press is reported in `invalid` and counts as none.
+ *
+ * @param admin Panel entry of the admin table, only its two double press fields are read.
+ * @returns The double press of both sides and the sides whose entry was rejected.
+ */
+export function adminDoubleButtons(admin: AdminPanelButtons | undefined): AdminDoubleButtonsResult {
+    const buttons: PanelDoubleButtons = { left: null, right: null };
+    const invalid: ('left' | 'right')[] = [];
+    const sides: ['left' | 'right', unknown][] = [
+        ['left', admin?.buttonLeftDouble],
+        ['right', admin?.buttonRightDouble],
+    ];
+    for (const [side, entry] of sides) {
+        if (entry === undefined || entry === null) {
+            continue;
+        }
+        if (typeof entry === 'object' && 'mode' in entry && entry.mode === 'stateOnly') {
+            buttons[side] = { action: null };
+        } else if (isButton(entry)) {
+            buttons[side] = { action: entry };
         } else {
             invalid.push(side);
         }

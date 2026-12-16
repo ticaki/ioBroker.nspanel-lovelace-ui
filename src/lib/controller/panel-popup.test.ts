@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { Panel } from './panel';
 import type * as Types from '../types/types';
 import { Icons } from '../const/icon_mapping';
+import { DoublePressDetector } from './double-press';
 
 /**
  * `cmd.pagePopup.activate` collects the popup details from the state database. The test drives the
@@ -36,6 +37,11 @@ function withDb(db: Record<string, { val: unknown } | undefined>): {
             },
         },
         controller: { panels: [] },
+        buttonsDouble: { left: null, right: null },
+        doublePress: new DoublePressDetector<string, number>(
+            { setTimeout: (): number => 0, clearTimeout: (): void => undefined },
+            (): void => undefined,
+        ),
     });
     return { panel, details, writes };
 }
@@ -117,16 +123,36 @@ describe('Panel.onDetachButtonEvent - web clone of a hardware panel', () => {
     /**
      * @param clone a web clone (kind web with sourceTopic) or the hardware panel
      * @param left the configuration of the left button
+     * @param leftDouble the double press of the left button, null = none
      * @returns the panel and what it did, in order
      */
-    function button(clone: boolean, left: Record<string, unknown>): { panel: Panel; calls: string[] } {
+    function button(
+        clone: boolean,
+        left: Record<string, unknown>,
+        leftDouble: { action: Record<string, unknown> | null } | null = null,
+    ): { panel: Panel; calls: string[]; pressTimers: (() => void)[] } {
         const calls: string[] = [];
         const panel = Object.create(Panel.prototype) as Panel;
         const timers: (() => Promise<void>)[] = [];
+        // timers of the double press detection, run by the test; a cleared one becomes a no-op
+        const pressTimers: (() => void)[] = [];
+        const onTimeout: (key: string) => void = Reflect.get(Panel.prototype, 'onSinglePressTimeout');
+        const doublePress = new DoublePressDetector<string, number>(
+            {
+                setTimeout: (fn: () => void): number => pressTimers.push(fn) - 1,
+                clearTimeout: (handle: number): void => {
+                    pressTimers[handle] = (): void => undefined;
+                },
+            },
+            key => onTimeout.call(panel, key),
+        );
         Object.assign(panel, {
             name: 'NSPanel1',
             options: clone ? { kind: 'web', sourceTopic: 'nspanel1' } : { kind: 'tasmota' },
             buttons: { left, right: null },
+            buttonsDouble: { left: leftDouble, right: null },
+            doublePress,
+            unload: false,
             buttonBackFlipTimeout: { left: undefined, right: undefined },
             log: { error: (m: string): void => void calls.push(`error:${m}`) },
             adapter: {
@@ -155,7 +181,7 @@ describe('Panel.onDetachButtonEvent - web clone of a hardware panel', () => {
                 return Promise.resolve();
             },
         });
-        return { panel, calls };
+        return { panel, calls, pressTimers };
     }
     const state = (calls: string[]): Record<string, unknown> => ({
         setStateTrue: async (): Promise<void> => void calls.push('setStateTrue'),
@@ -204,6 +230,67 @@ describe('Panel.onDetachButtonEvent - web clone of a hardware panel', () => {
             await press(p.panel);
             expect(p.calls).to.include('navigate:next');
         }
+    });
+
+    /** lets the single press started by a timer finish */
+    const settle = (): Promise<void> => new Promise(resolve => setImmediate(resolve));
+
+    it('double press configured: one press acts as single press only after the timer', async () => {
+        const p = button(false, { mode: 'page', page: 'kitchen' }, { action: { mode: 'page', page: 'bath' } });
+        await p.panel.onDetachButtonEvent('left');
+        expect(p.calls).to.deep.equal([]);
+        expect(p.pressTimers).to.have.length(1);
+        p.pressTimers[0]();
+        await settle();
+        expect(p.calls).to.deep.equal(['write:panels.NSPanel1.buttons.left=true', 'page:kitchen']);
+    });
+
+    it('double press configured: two presses run only the double press', async () => {
+        const p = button(false, { mode: 'page', page: 'kitchen' }, { action: { mode: 'page', page: 'bath' } });
+        await p.panel.onDetachButtonEvent('left');
+        await p.panel.onDetachButtonEvent('left');
+        expect(p.calls).to.deep.equal(['write:panels.NSPanel1.buttons.leftDouble=true', 'page:bath']);
+        p.pressTimers.forEach(fn => fn());
+        await settle();
+        expect(p.calls).to.have.length(2);
+    });
+
+    it('double press "only datapoint": two presses write only buttons.leftDouble', async () => {
+        const p = button(false, { mode: 'page', page: 'kitchen' }, { action: null });
+        await p.panel.onDetachButtonEvent('left');
+        await p.panel.onDetachButtonEvent('left');
+        expect(p.calls).to.deep.equal(['write:panels.NSPanel1.buttons.leftDouble=true']);
+    });
+
+    it('no double press configured: a press acts at once, no timer', async () => {
+        const p = button(false, { mode: 'page', page: 'kitchen' });
+        await p.panel.onDetachButtonEvent('left');
+        expect(p.calls).to.deep.equal(['write:panels.NSPanel1.buttons.left=true', 'page:kitchen']);
+        expect(p.pressTimers).to.have.length(0);
+    });
+
+    it('double press through cmd.buttons.left: the clone follows only with its own display', async () => {
+        const hw = button(false, { mode: 'page', page: 'kitchen' }, { action: { mode: 'switch', state: {} } });
+        Object.assign(hw.panel.buttonsDouble.left!.action!, { state: state(hw.calls) });
+        await press(hw.panel);
+        await press(hw.panel);
+        expect(hw.calls).to.include('write:panels.NSPanel1.buttons.leftDouble=true');
+        expect(hw.calls).to.include('setStateFlip');
+        expect(hw.calls).to.not.include('page:kitchen');
+
+        const web = button(true, { mode: 'page', page: 'kitchen' }, { action: { mode: 'switch', state: {} } });
+        Object.assign(web.panel.buttonsDouble.left!.action!, { state: state(web.calls) });
+        await press(web.panel);
+        await press(web.panel);
+        expect(web.calls).to.deep.equal([
+            'write:panels.NSPanel1.cmd.buttons.left=false',
+            'write:panels.NSPanel1.cmd.buttons.left=false',
+        ]);
+
+        const webPage = button(true, { mode: 'switch', state: {} }, { action: { mode: 'page', page: 'bath' } });
+        await press(webPage.panel);
+        await press(webPage.panel);
+        expect(webPage.calls).to.include('page:bath');
     });
 });
 

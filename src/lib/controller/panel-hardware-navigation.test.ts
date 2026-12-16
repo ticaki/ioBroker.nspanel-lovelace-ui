@@ -8,6 +8,7 @@ import { Panel } from './panel';
 import { Navigation } from '../classes/navigation';
 import { Page } from '../classes/Page';
 import { PagePopup } from '../pages/pagePopup';
+import { DoublePressDetector } from './double-press';
 import type { ButtonNavigationTarget } from '../types/adminShareConfig';
 import type * as Types from '../types/types';
 
@@ -54,6 +55,9 @@ function setup(left: Links, right: Links): Setup {
     Object.assign(panel, {
         name: 'A0',
         log,
+        // no double press configured: every press acts at once, the timers are never used
+        buttonsDouble: { left: null, right: null },
+        doublePress: new DoublePressDetector<string, number>({ setTimeout: () => 0, clearTimeout: noop }, noop),
         navigation: nav,
         screenSaver: screensaver,
         _activePage: undefined,

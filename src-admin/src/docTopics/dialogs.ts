@@ -94,4 +94,9 @@ export const dialogsTopics = {
         de: '8. Die Funktionsarten',
         en: '8. The action types',
     },
+    'dialogs.hwButtonDouble': {
+        page: 'NSPanelsetting',
+        de: 'Doppelklick',
+        en: 'Double press',
+    },
 } satisfies Record<`dialogs.${string}`, DocTopic>;

@@ -99,7 +99,8 @@ cmd.power1 / cmd.power2: boolean - the two relays. cmd.detachLeft / detachRight:
 cmd.buttons.left / buttons.right: button - acts like a press of the hardware button. cmd.buzzer: string as the message buzzer. cmd.isBuzzerAllowed: boolean (buzzer of notifications and popups).
 cmd.hideCards: boolean - pages marked hidden are skipped and locked. cmd.TasmotaRestart: button.
 cmd.pagePopup.*: the fields of setPopupNotification as states, sent by writing cmd.pagePopup.activate (id must not be empty; empty id deletes all popups).
-Events (read only, ack true): buttons.left / buttons.right (hardware button pressed while handled by the adapter), buttons.indicator / indicatorLong / infoIcon (screensaver taps), buttons.screensaverGesture,
+Events (read only, ack true): buttons.left / buttons.right (hardware button pressed while handled by the adapter; like every button.press state ("button as sensor") updated with true on every press and never reset - listen to updates, not to value changes (change: 'ne')),
+buttons.leftDouble / buttons.rightDouble (double press, same behaviour; only present while a double press is configured in the admin - then a single press arrives 500 ms later), buttons.indicator / indicatorLong / infoIcon (screensaver taps), buttons.screensaverGesture,
 pagePopup.id / buttonLeft / buttonMid / buttonRight (popup feedback). With global popups also nspanel-lovelace-ui.0.pagePopup.*.
 `;
 function buildHelpAnswer() {

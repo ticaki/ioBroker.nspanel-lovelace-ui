@@ -55,6 +55,12 @@ describe('lib/const/help-text', () => {
         expect(readOnly).to.have.members([SENDTO_HELP_COMMAND, SENDTO_GET_STATE_USAGES_COMMAND]);
     });
 
+    it('describes the hardware button events with the double press', () => {
+        const { help } = buildHelpAnswer();
+        expect(help).to.contain('buttons.leftDouble / buttons.rightDouble');
+        expect(help).to.contain("change: 'ne'");
+    });
+
     it('returns a fresh command list each time', () => {
         const first = buildHelpAnswer();
         first.commands?.push({ command: 'x', write: true });

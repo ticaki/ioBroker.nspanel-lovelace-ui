@@ -5139,6 +5139,18 @@ export const ADMIN_BUTTON_MIN_DELAY = 0.001;
 /** Largest delay the adapter accepts, in seconds (2^31-1 ms). */
 export const ADMIN_BUTTON_MAX_DELAY = 2_147_483;
 
+/**
+ * Double press of a hardware button, admin only (`native.panels[].buttonLeftDouble` / `buttonRightDouble`):
+ * one of the actions of the single press, or `stateOnly` - only the state `buttons.<side>Double` is written.
+ *
+ * `undefined`/`null` (field missing) = no double press: a press acts at once as before. With a double press
+ * configured the adapter waits {@link BUTTON_DOUBLE_PRESS_WINDOW_MS} after the first press for a second one.
+ */
+export type AdminButtonDoubleFunction = NonNullable<AdminButtonFunction> | { mode: 'stateOnly' };
+
+/** Time a second press of a hardware button may follow the first one to count as double press, in ms. */
+export const BUTTON_DOUBLE_PRESS_WINDOW_MS = 500;
+
 /* ---------------------------------------------------------------------------------------------
  * Conversion of a configuration script into the admin configuration (sendTo `convertScriptToAdmin`)
  * ------------------------------------------------------------------------------------------- */
