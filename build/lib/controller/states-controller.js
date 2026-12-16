@@ -24,6 +24,9 @@ module.exports = __toCommonJS(states_controller_exports);
 var import_data_item = require("./data-item");
 var import_library = require("./library");
 var import_tools = require("../const/tools");
+function hasCommon(obj) {
+  return obj != null && typeof obj.common === "object" && obj.common !== null;
+}
 class StatesControler extends import_library.BaseClass {
   triggerDB = {};
   /**
@@ -1220,9 +1223,15 @@ class StatesControler extends import_library.BaseClass {
     }
     const temp = await this.adapter.getEnumsAsync(["rooms", "functions"]);
     tempObjectDB.enums = { ...temp["enum.rooms"], ...temp["enum.functions"] };
-    tempObjectDB.keys = Object.keys(data);
+    const objects = {};
+    for (const [id, obj] of Object.entries(data)) {
+      if (hasCommon(obj)) {
+        objects[id] = obj;
+      }
+    }
+    tempObjectDB.keys = Object.keys(objects);
     tempObjectDB.hits = void 0;
-    tempObjectDB.data = data;
+    tempObjectDB.data = objects;
   }
   /**
    * Filterfunktion umso genauer die Filter um so weniger Ressourcen werden verbraucht.

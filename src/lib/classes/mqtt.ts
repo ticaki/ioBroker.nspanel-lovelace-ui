@@ -536,6 +536,22 @@ export class MQTTClientClass extends BaseClass {
     }
 }
 
+/**
+ * Reads a file of the ioBroker file storage as text.
+ *
+ * @param adapter the adapter
+ * @param metaId id of the meta object
+ * @param fileName name of the file
+ * @returns the content
+ */
+async function readTextFile(adapter: AdapterClassDefinition, metaId: string, fileName: string): Promise<string> {
+    const { file } = await adapter.readFileAsync(metaId, fileName);
+    if (file == null) {
+        throw new Error(`${metaId}/${fileName} is empty`);
+    }
+    return file.toString();
+}
+
 export class MQTTServerClass extends BaseClass {
     aedes: Aedes;
     server: Server;
@@ -561,15 +577,9 @@ export class MQTTServerClass extends BaseClass {
             (await adapter.fileExistsAsync(adapter.namespace, 'keys/certificate.pem'))
         ) {
             try {
-                const privateKey = (
-                    await adapter.readFileAsync(adapter.namespace, 'keys/private-key.pem')
-                ).file.toString();
-                const publicKey = (
-                    await adapter.readFileAsync(adapter.namespace, 'keys/public-key.pem')
-                ).file.toString();
-                const certificate = (
-                    await adapter.readFileAsync(adapter.namespace, 'keys/certificate.pem')
-                ).file.toString();
+                const privateKey = await readTextFile(adapter, adapter.namespace, 'keys/private-key.pem');
+                const publicKey = await readTextFile(adapter, adapter.namespace, 'keys/public-key.pem');
+                const certificate = await readTextFile(adapter, adapter.namespace, 'keys/certificate.pem');
 
                 await adapter.writeFileAsync(`${adapter.namespace}.keys`, 'private-key.pem', privateKey);
                 await adapter.writeFileAsync(`${adapter.namespace}.keys`, 'public-key.pem', publicKey);
@@ -590,15 +600,9 @@ export class MQTTServerClass extends BaseClass {
         ) {
             try {
                 mqttKeys = { privateKey: '', publicKey: '', certPem: '' };
-                mqttKeys.privateKey = (
-                    await adapter.readFileAsync(`${adapter.namespace}.keys`, 'private-key.pem')
-                ).file.toString();
-                mqttKeys.publicKey = (
-                    await adapter.readFileAsync(`${adapter.namespace}.keys`, 'public-key.pem')
-                ).file.toString();
-                mqttKeys.certPem = (
-                    await adapter.readFileAsync(`${adapter.namespace}.keys`, 'certificate.pem')
-                ).file.toString();
+                mqttKeys.privateKey = await readTextFile(adapter, `${adapter.namespace}.keys`, 'private-key.pem');
+                mqttKeys.publicKey = await readTextFile(adapter, `${adapter.namespace}.keys`, 'public-key.pem');
+                mqttKeys.certPem = await readTextFile(adapter, `${adapter.namespace}.keys`, 'certificate.pem');
                 await adapter.extendObject(`${adapter.namespace}`, {
                     type: 'meta',
                     native: {

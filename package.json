@@ -31,7 +31,7 @@
     "url": "git@github.com:ticaki/ioBroker.nspanel-lovelace-ui.git"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.4.3",
+    "@iobroker/adapter-core": "^3.5.0",
     "@simplewebauthn/server": "^14.1.0",
     "aedes": "^1.2.0",
     "aedes-persistence-level": "^9.2.0",
@@ -53,6 +53,7 @@
     "@iobroker/dev-server": "^0.9.2",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.4",
+    "@iobroker/types": "^8.0.2",
     "@tsconfig/node22": "^22.0.7",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^22.20.7",

@@ -21,6 +21,15 @@ type getInternalFunctionType = (
 /** listener of {@link StatesControler.subscribePattern} */
 export type StatePatternListener = (id: string, state: nsPanelState | ioBroker.State | null) => void;
 
+/**
+ * true for an object with `common` - everything but null entries and design objects without common
+ *
+ * @param obj an entry of getForeignObjects
+ */
+function hasCommon(obj: ioBroker.AnyObject | null): obj is ioBroker.Object {
+    return obj != null && typeof obj.common === 'object' && obj.common !== null;
+}
+
 export class StatesControler extends BaseClass {
     private triggerDB: {
         [key: string]: {
@@ -1463,9 +1472,16 @@ export class StatesControler extends BaseClass {
         }
         const temp = await this.adapter.getEnumsAsync(['rooms', 'functions']);
         tempObjectDB.enums = { ...temp['enum.rooms'], ...temp['enum.functions'] };
-        tempObjectDB.keys = Object.keys(data);
+        // @iobroker/types 8: entries may be null, design objects may lack common - nothing to search in both
+        const objects: Record<string, ioBroker.Object> = {};
+        for (const [id, obj] of Object.entries(data)) {
+            if (hasCommon(obj)) {
+                objects[id] = obj;
+            }
+        }
+        tempObjectDB.keys = Object.keys(objects);
         tempObjectDB.hits = undefined;
-        tempObjectDB.data = data;
+        tempObjectDB.data = objects;
     }
 
     /**
