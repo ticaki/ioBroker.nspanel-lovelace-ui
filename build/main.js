@@ -41,6 +41,7 @@ var import_tft_server = require("./lib/tools/tft-server");
 var import_redact = require("./lib/tools/redact");
 var import_error_format = require("./lib/tools/error-format");
 var import_panel_online = require("./lib/tools/panel-online");
+var import_tft_version = require("./lib/tools/tft-version");
 var import_berry_install = require("./lib/tools/berry-install");
 var import_test_states = require("./lib/tools/test-states");
 var import_credentials = require("./lib/credentials");
@@ -2901,7 +2902,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         this.getTasmotaCommandUrl(
           msg.tasmotaIP,
           `Backlog${encodeURIComponent(
-            ` WebLog 2;SetOption111 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1}; Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ""}; restart 1`
+            ` WebLog 2;SetOption111 1;SetOption13 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1}; Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ""}; restart 1`
           )}`
         )
       );
@@ -3006,13 +3007,13 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         try {
           await this.delay(1500);
-          const cmnd = await this.getTFTVersionOnline(
+          const target = await this.getTFTFlashTarget(
             msg.model,
             msg.useBetaTFT,
             this.config.forceTFTVersion,
             versionsJson
           );
-          if (!cmnd) {
+          if (!target) {
             this.log.error("No version found!");
             this.answerMessage(obj, { error: "sendToRequestFail2" });
             if (panel) {
@@ -3021,12 +3022,21 @@ class NspanelLovelaceUi extends utils.Adapter {
             return;
           }
           if (this.mqttClient) {
-            await this.markTftFlashStarting(session.item.id);
-            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${cmnd}`);
-            await this.delay(100);
-            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+            const display = await this.mqttClient.requestDisplayStartup(topic, 8e3);
+            if (!(0, import_tft_version.shouldFlashTft)(display, target)) {
+              this.log.info(
+                `TFT on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} is up to date (display ${display == null ? void 0 : display.version}, target ${target.version}) - not flashed.`
+              );
+            } else {
+              await this.markTftFlashStarting(session.item.id);
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${target.cmnd}`);
+              await this.delay(100);
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+              this.log.info(
+                `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} (display: ${display ? display.version || "no version" : "no answer"}).`
+              );
+            }
           }
-          this.log.info(`Installing tft on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}.`);
         } catch (e) {
           this.log.error(`Error: ${String(e)}`);
           this.answerMessage(obj, { error: "sendToRequestFail3" });
@@ -3317,6 +3327,19 @@ class NspanelLovelaceUi extends utils.Adapter {
     }
   }
   async getTFTVersionOnline(model, beta, alpha, result) {
+    const target = await this.getTFTFlashTarget(model, beta, alpha, result);
+    return target ? target.cmnd : null;
+  }
+  /**
+   * Selects the TFT to flash (pinned alpha, beta or default version) for the model.
+   *
+   * @param model panel model, unknown or missing models get the eu firmware
+   * @param beta use the beta version if there is one
+   * @param alpha pinned version (`forceTFTVersion`), wins over beta and default
+   * @param result versions json, loaded if missing
+   * @returns version, model and the flash command, null if no version was found
+   */
+  async getTFTFlashTarget(model, beta, alpha, result) {
     const m = (0, import_adminShareConfig.isHardwarePanelModel)(model) ? model : "eu";
     if (!result) {
       result = await this.getVersionsJson();
@@ -3350,7 +3373,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       this.log.warn(`\u26A0\uFE0F  Installing pinned ${alpha} TFT firmware \u2013 for testing only.`);
     }
     this.log.debug(cmnd);
-    return cmnd;
+    return { version, model: m, cmnd };
   }
   /**
    * Sets `firmwareUpdate` to 0 right before a TFT flash is sent: the panel reports its first

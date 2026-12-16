@@ -44,6 +44,7 @@ var import_aedes = require("aedes");
 var import_node_crypto = require("node:crypto");
 var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
+var import_tft_version = require("../tools/tft-version");
 var import_used_resources = require("../tools/used-resources");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
@@ -243,6 +244,44 @@ class MQTTClientClass extends import_library.BaseClass {
         return true;
       });
     });
+  }
+  /**
+   * Asks the display for its startup event (`CustomSend pageType~pageStartup`) and waits for
+   * `{"CustomRecv":"event,startup,..."}` on `tele/RESULT`. The listener is removed afterwards,
+   * also on timeout.
+   *
+   * @param _topic panel topic
+   * @param timeout ms to wait for the answer
+   * @returns model and version of the display, null without an answer within the timeout
+   */
+  async requestDisplayStartup(_topic, timeout) {
+    const topic = `${_topic}/tele/RESULT`;
+    this.log.debug(`Request display startup on: ${_topic}`);
+    let done = () => {
+    };
+    const result = new Promise((resolve) => {
+      done = resolve;
+    });
+    const timer = {};
+    const listener = async (_t, message) => {
+      const info = (0, import_tft_version.parseDisplayStartup)(message);
+      if (!info) {
+        return false;
+      }
+      if (timer.ref) {
+        this.adapter.clearTimeout(timer.ref);
+      }
+      this.log.debug(`Display startup detected: ${_t} with message: ${message}`);
+      done(info);
+      return true;
+    };
+    await this.subscribe(topic, listener);
+    timer.ref = this.adapter.setTimeout(() => {
+      this.removeByFunction(listener);
+      done(null);
+    }, timeout);
+    await this.publish(`${_topic}/cmnd/CustomSend`, "pageType~pageStartup");
+    return result;
   }
   async waitTasmotaHasInternet(_topic, timeout, hostname) {
     return new Promise((resolve, reject) => {

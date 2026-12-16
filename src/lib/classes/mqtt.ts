@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import * as forge from 'node-forge';
 import type { Controller } from '../controller/controller';
 import { parseUrlFetchResult } from '../tools/berry-install';
+import { parseDisplayStartup, type DisplayStartupInfo } from '../tools/tft-version';
 import { registerUsedResource } from '../tools/used-resources';
 
 /**
@@ -302,6 +303,44 @@ export class MQTTClientClass extends BaseClass {
             });
         });
     }
+    /**
+     * Asks the display for its startup event (`CustomSend pageType~pageStartup`) and waits for
+     * `{"CustomRecv":"event,startup,..."}` on `tele/RESULT`. The listener is removed afterwards,
+     * also on timeout.
+     *
+     * @param _topic panel topic
+     * @param timeout ms to wait for the answer
+     * @returns model and version of the display, null without an answer within the timeout
+     */
+    async requestDisplayStartup(_topic: string, timeout: number): Promise<DisplayStartupInfo | null> {
+        const topic = `${_topic}/tele/RESULT`;
+        this.log.debug(`Request display startup on: ${_topic}`);
+        let done: (info: DisplayStartupInfo | null) => void = () => {};
+        const result = new Promise<DisplayStartupInfo | null>(resolve => {
+            done = resolve;
+        });
+        const timer: { ref?: ioBroker.Timeout } = {};
+        const listener: callbackMessageType = async (_t, message) => {
+            const info = parseDisplayStartup(message);
+            if (!info) {
+                return false; // keep listener, another message of the display or Tasmota
+            }
+            if (timer.ref) {
+                this.adapter.clearTimeout(timer.ref);
+            }
+            this.log.debug(`Display startup detected: ${_t} with message: ${message}`);
+            done(info);
+            return true; // remove this one-shot listener
+        };
+        await this.subscribe(topic, listener);
+        timer.ref = this.adapter.setTimeout(() => {
+            this.removeByFunction(listener);
+            done(null);
+        }, timeout);
+        await this.publish(`${_topic}/cmnd/CustomSend`, 'pageType~pageStartup');
+        return result;
+    }
+
     async waitTasmotaHasInternet(_topic: string, timeout: number, hostname: string): Promise<void> {
         return new Promise((resolve, reject) => {
             const topic = `${_topic}/tele/RESULT`;
