@@ -1090,6 +1090,8 @@ export class AdminConfiguration extends BaseClass {
      * 5. Handle remaining groups (prevTarget is a pending page not reached from any root).
      * 6. For pages that only declare `next` (no prev), splice before next target,
      *    inheriting the target's old left pointer.
+     * 7. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
+     *    back to the page that names it. A `prev` only fills an empty `next` of its target.
      *
      * @param option - Panel configuration partial
      * @param pendingNavs - Pending navigation entries collected in phase 1
@@ -1215,6 +1217,24 @@ export class AdminConfiguration extends BaseClass {
                 if (oldLeftEntry?.right?.single === pending.next) {
                     oldLeftEntry.right = { ...(oldLeftEntry.right ?? {}), single: pending.pageId };
                 }
+            }
+        }
+
+        // Step 6: Between admin pages an explicit `next` sets the back link of its target, also over a `prev`
+        // the target names itself. Done last, the chains above write the left pointers of their members.
+        // Script pages are no pending pages, this rule does not apply to them. When several pages name the
+        // same `next`, the target keeps the one it already leads back to, else the first one counts.
+        for (const pending of pendingNavs) {
+            if (pending.next === undefined || pending.next === pending.pageId || !pendingMap.has(pending.next)) {
+                continue;
+            }
+            const nextEntry = option.navigation.find(b => b?.name === pending.next);
+            if (!nextEntry) {
+                continue;
+            }
+            const current = nextEntry.left?.single;
+            if (current === undefined || pendingMap.get(current)?.next !== pending.next) {
+                nextEntry.left = { ...(nextEntry.left ?? {}), single: pending.pageId };
             }
         }
 

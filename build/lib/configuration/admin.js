@@ -906,12 +906,14 @@ Stack: ${stack}`
    * 5. Handle remaining groups (prevTarget is a pending page not reached from any root).
    * 6. For pages that only declare `next` (no prev), splice before next target,
    *    inheriting the target's old left pointer.
+   * 7. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
+   *    back to the page that names it. A `prev` only fills an empty `next` of its target.
    *
    * @param option - Panel configuration partial
    * @param pendingNavs - Pending navigation entries collected in phase 1
    */
   applyPendingNavigations(option, pendingNavs) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     if (!pendingNavs.length) {
       return;
     }
@@ -997,6 +999,19 @@ Stack: ${stack}`
         if (((_j = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _j.single) === pending.next) {
           oldLeftEntry.right = { ...(_k = oldLeftEntry.right) != null ? _k : {}, single: pending.pageId };
         }
+      }
+    }
+    for (const pending of pendingNavs) {
+      if (pending.next === void 0 || pending.next === pending.pageId || !pendingMap.has(pending.next)) {
+        continue;
+      }
+      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
+      if (!nextEntry) {
+        continue;
+      }
+      const current = (_l = nextEntry.left) == null ? void 0 : _l.single;
+      if (current === void 0 || ((_m = pendingMap.get(current)) == null ? void 0 : _m.next) !== pending.next) {
+        nextEntry.left = { ...(_n = nextEntry.left) != null ? _n : {}, single: pending.pageId };
       }
     }
     for (const pending of pendingNavs) {

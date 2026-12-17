@@ -198,6 +198,68 @@ describe('lib/configuration - explicit next of a chain root', () => {
     });
 });
 
+describe('lib/configuration - next wins over the prev of its target', () => {
+    type Links = ShareConfig.NavigationAssignmentList[number]['navigation'];
+    const own = (navigation: Links): ShareConfig.NavigationAssignmentList => [{ topic: panelTopic, navigation }];
+    const all = (navigation: Links): ShareConfig.NavigationAssignmentList => [
+        { topic: ALL_PANELS_SPECIAL_ID, navigation },
+    ];
+
+    it('links back to a page with prev and next although the target has a next of its own', async () => {
+        const pages = [
+            grid('p2', false, all({ prev: 'main' })),
+            grid('p3A', false, own({ prev: 'p2', next: 'p4' })),
+            grid('p3B', false, [{ topic: 'nspanel/other', navigation: { prev: 'p2', next: 'p4' } }]),
+            grid('p4', false, all({ next: 'p5' })),
+            grid('p5', false, all({})),
+        ];
+        for (const config of [pages, [...pages].reverse()]) {
+            const navigation = await runPreInit(config);
+            expect(navigation.some(n => n?.name === 'p3B')).to.equal(false);
+            expect(node(navigation, 'p2').right?.single).to.equal('p3A');
+            expect(node(navigation, 'p4').left?.single).to.equal('p3A');
+            expect(node(navigation, 'p4').right?.single).to.equal('p5');
+            expect(node(navigation, 'p5').left?.single).to.equal('p4');
+            expect(brokenRingLinks(navigation)).to.deep.equal([]);
+        }
+    });
+
+    it('overwrites a prev the target names itself, that prev still fills an empty next', async () => {
+        const navigation = await runPreInit([
+            grid('a', false, own({ prev: 'main', next: 'b' })),
+            grid('x', false, own({ home: 'main' })),
+            grid('b', false, own({ prev: 'x' })),
+        ]);
+        expect(node(navigation, 'a').right?.single).to.equal('b');
+        expect(node(navigation, 'b').left?.single).to.equal('a');
+        expect(node(navigation, 'x').right?.single).to.equal('b');
+    });
+
+    it('a prev leaves the explicit next of its target alone', async () => {
+        const navigation = await runPreInit([
+            grid('x', false, own({ prev: 'main', next: 'y' })),
+            grid('y', false, own({ next: 'z' })),
+            grid('z', false, own({})),
+            grid('b', false, own({ prev: 'x' })),
+        ]);
+        expect(node(navigation, 'x').right?.single).to.equal('y');
+        expect(node(navigation, 'y').left?.single).to.equal('x');
+        expect(node(navigation, 'b').left?.single).to.equal('x');
+    });
+
+    it('several pages with the same next: the target keeps the one it names, else the first one', async () => {
+        const build = (links: Links): Promise<NavigationItemConfig[]> =>
+            runPreInit([
+                grid('a1', false, own({ prev: 'main', next: 'b' })),
+                grid('a2', false, own({ prev: 'a1', next: 'b' })),
+                grid('b', false, own(links)),
+                grid('c', false, own({})),
+            ]);
+        expect(node(await build({ prev: 'a2' }), 'b').left?.single).to.equal('a2');
+        expect(node(await build({ next: 'c' }), 'b').left?.single).to.equal('a1');
+    });
+});
+
 describe('lib/configuration - screensaver as navigation target', () => {
     const target = '///screensaver';
 
