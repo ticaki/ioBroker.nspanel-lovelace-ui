@@ -999,10 +999,10 @@ Stack: ${stack}`
       if (!pageEntry) {
         continue;
       }
-      const oldLeft = (_f = nextEntry.left) == null ? void 0 : _f.single;
-      if (oldLeft !== void 0 && oldLeft !== pending.pageId && ((_g = pendingMap.get(oldLeft)) == null ? void 0 : _g.next) === pending.next) {
+      if (((_f = pageEntry.right) == null ? void 0 : _f.single) !== pending.next) {
         continue;
       }
+      const oldLeft = (_g = nextEntry.left) == null ? void 0 : _g.single;
       nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
       if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_i = pageEntry.left) == null ? void 0 : _i.single)) {
         pageEntry.left = { ...(_j = pageEntry.left) != null ? _j : {}, single: oldLeft };

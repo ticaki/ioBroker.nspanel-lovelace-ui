@@ -1212,14 +1212,14 @@ export class AdminConfiguration extends BaseClass {
             if (!pageEntry) {
                 continue;
             }
+            // Another page was already lined up between this one and the target: the page has its place,
+            // lining it up again would close a loop without the target.
+            if (pageEntry.right?.single !== pending.next) {
+                continue;
+            }
 
             // Save old left of the next target before overwriting
             const oldLeft = nextEntry.left?.single;
-            // Another page already names the same `next`: its link is entered as well, the page is not
-            // spliced in between and the target keeps leading back to the other page.
-            if (oldLeft !== undefined && oldLeft !== pending.pageId && pendingMap.get(oldLeft)?.next === pending.next) {
-                continue;
-            }
             nextEntry.left = { ...(nextEntry.left ?? {}), single: pending.pageId };
 
             // Splice: inherit the old left so no new loose end is created

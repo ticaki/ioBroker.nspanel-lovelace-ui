@@ -291,6 +291,36 @@ describe('lib/configuration - screensaver as navigation target', () => {
     });
 });
 
+describe('lib/configuration - pages with only the same next', () => {
+    it('line up one after another before their target', async () => {
+        const next: ShareConfig.NavigationAssignmentList = [{ topic: panelTopic, navigation: { next: 'a' } }];
+        const navigation = await runPreInit([
+            grid('a', false, [{ topic: panelTopic, navigation: {} }]),
+            grid('b', false, next),
+            grid('c', false, next),
+        ]);
+        expect(node(navigation, 'b').right?.single).to.equal('c');
+        expect(node(navigation, 'c').left?.single).to.equal('b');
+        expect(node(navigation, 'c').right?.single).to.equal('a');
+        expect(node(navigation, 'a').left?.single).to.equal('c');
+    });
+
+    it('are lined up only once, also when the target names one of them as prev', async () => {
+        const nav = (links: { prev?: string; next?: string }): ShareConfig.NavigationAssignmentList => [
+            { topic: panelTopic, navigation: links },
+        ];
+        const navigation = await runPreInit([
+            grid('a', false, nav({ next: 'd' })),
+            grid('d', false, nav({ prev: 'f' })),
+            grid('f', false, nav({ next: 'd' })),
+        ]);
+        expect(node(navigation, 'f').right?.single).to.equal('a');
+        expect(node(navigation, 'a').right?.single).to.equal('d');
+        expect(node(navigation, 'd').left?.single).to.equal('a');
+        expect(node(navigation, 'a').left?.single).to.equal('f');
+    });
+});
+
 describe('lib/configuration - chains without a page leading to them', () => {
     it('keeps the page behind a member of the group, whatever the order of the page list', async () => {
         const nav = (navigation: { prev?: string; next?: string }): ShareConfig.NavigationAssignmentList => [
@@ -332,7 +362,7 @@ describe('lib/configuration - rules of prev and next for every combination of ad
 
     /**
      * Checks the navigation the adapter builds against the rules, independent of how it is built:
-     * - an entered `next` is kept
+     * - an entered `next` is kept; pages with only a `next` may be lined up in between (b -> c -> a)
      * - the target of a `next` leads back to a page naming it - to the one it names as `prev`, if that is one
      * - a `prev` nobody overrides is kept, pages sharing it are chained behind it
      * - a `prev` fills an empty `next` of its target - directly or over pages spliced in before the page
@@ -361,7 +391,14 @@ describe('lib/configuration - rules of prev and next for every combination of ad
             if (back === page || forward === page) {
                 result.push(`${page}: leads to itself`);
             }
-            if (next && forward !== next) {
+            // a page without a `prev` lines up before its `next`, behind pages already leading there
+            const linedUp = (name: string | undefined): name is string =>
+                !!name && name !== page && !setup[name]?.prev && !!setup[name]?.next;
+            let ahead = forward;
+            for (let i = 0; next && i < pages.length && ahead !== next && linedUp(ahead); i++) {
+                ahead = right(ahead);
+            }
+            if (next && ahead !== next) {
                 result.push(`${page}: entered next ${next} became ${forward}`);
             }
             // pages with only a `next` are spliced in before their target: follow the entered links over them
@@ -378,7 +415,7 @@ describe('lib/configuration - rules of prev and next for every combination of ad
             if (namedAsNext.length) {
                 if (!namedAsNext.includes(back ?? '')) {
                     result.push(`${page}: no way back to ${namedAsNext.join('/')} but ${back}`);
-                } else if (prev && namedAsNext.includes(prev) && back !== prev) {
+                } else if (prev && namedAsNext.includes(prev) && back !== prev && !linedUp(back)) {
                     result.push(`${page}: entered prev ${prev} became ${back}`);
                 }
             } else if (prev && pages.filter(p => setup[p].prev === prev).length === 1 && back !== prev) {

@@ -168,7 +168,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) js-controller 8: the adapter answers the message help with a description of its messages and states for AI agents and scripts
 - (ticaki) Hardware buttons: optional double press per button (admin), with the states buttons.leftDouble/rightDouble; without it a press acts immediately as before
 - (ticaki) Alexa media page: the speaker list no longer references the non-existent datapoint 0_userdata.0.test (reported by the admin as missing object)
-- (ticaki) Admin pages: the way back was missing when a page with prev and next leads to a page with a next of its own; between admin pages next now always sets the way back of its target (also over a prev entered there), prev only fills an empty next; several pages with the same next all keep it, and no page drops out of a chain whose first page has no prev
+- (ticaki) Admin pages: the way back was missing when a page with prev and next leads to a page with a next of its own; between admin pages next now always sets the way back of its target (also over a prev entered there), prev only fills an empty next; no page drops out of a chain whose first page has no prev or when several pages share the same next
 
 ### 2.11.0 (2026-12-15)
 - (ticaki) MQTT: random credentials keep the port of the running internal server; panel initialization and update are blocked while admin changes are unsaved
