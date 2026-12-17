@@ -13,6 +13,7 @@ import {
     ALL_PANELS_SPECIAL_ID,
     isPageLinkEntry,
     normalizeScreensaverEntry,
+    type AdminButtonDoubleFunction,
     type AdminButtonFunction,
     type NavigationLinks,
     type NavigationOverride,
@@ -73,6 +74,9 @@ export type ExportedMiscGroup = {
     /** missing = the configuration script decides, null = explicitly no action */
     buttonLeft?: AdminButtonFunction;
     buttonRight?: AdminButtonFunction;
+    /** double press of the hardware buttons (admin only), missing = none */
+    buttonLeftDouble?: AdminButtonDoubleFunction;
+    buttonRightDouble?: AdminButtonDoubleFunction;
     noScript?: boolean;
     navigationOverrides: ExportedNavigationOverride[];
     /** values of the settings states, key = id below `panels.<id>.cmd.` (see {@link panelSettingStates}) */
@@ -115,6 +119,8 @@ export type ExportPanel = {
     kind?: 'tasmota' | 'web';
     buttonLeft?: AdminButtonFunction;
     buttonRight?: AdminButtonFunction;
+    buttonLeftDouble?: AdminButtonDoubleFunction | null;
+    buttonRightDouble?: AdminButtonDoubleFunction | null;
     noScript?: boolean;
 };
 
@@ -352,6 +358,13 @@ export function exportMiscOfPanel(
     }
     if (panel.buttonRight !== undefined) {
         out.buttonRight = structuredClone(panel.buttonRight);
+    }
+    // no double press (missing or null) is left out
+    if (panel.buttonLeftDouble) {
+        out.buttonLeftDouble = structuredClone(panel.buttonLeftDouble);
+    }
+    if (panel.buttonRightDouble) {
+        out.buttonRightDouble = structuredClone(panel.buttonRightDouble);
     }
     if (panel.noScript) {
         out.noScript = true;

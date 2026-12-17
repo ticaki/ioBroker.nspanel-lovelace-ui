@@ -299,6 +299,20 @@ describe('lib/types/panelConfigExport', () => {
             expect(json).to.have.property('buttonLeft', null);
             expect(json).to.not.have.property('buttonRight');
         });
+        it('takes the double press, leaves none (missing or null) out', () => {
+            const misc = exportMiscOfPanel(
+                {},
+                {
+                    topic: TOPIC,
+                    buttonLeftDouble: { mode: 'page', page: 'p' },
+                    buttonRightDouble: null,
+                },
+                {},
+            );
+            expect(misc).to.have.deep.property('buttonLeftDouble', { mode: 'page', page: 'p' });
+            expect(misc).to.not.have.property('buttonRightDouble');
+            expect(exportMiscOfPanel({}, { topic: TOPIC }, {})).to.not.have.property('buttonLeftDouble');
+        });
         it('noScript false is left out', () => {
             expect(exportMiscOfPanel({}, { topic: TOPIC }, {})).to.not.have.property('noScript');
         });

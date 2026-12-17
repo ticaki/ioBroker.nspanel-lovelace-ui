@@ -33,6 +33,7 @@ import {
     newItemId,
     newScreensaverNotifyId,
     normalizeScreensaverEntry,
+    type AdminButtonDoubleFunction,
     type AdminButtonFunction,
     type AdminPageItemConfig,
     type NavigationAssignment,
@@ -192,7 +193,7 @@ function miscGroupProblem(value: unknown): string | undefined {
     if (!isDict(value) || !Array.isArray(value.navigationOverrides) || !isDict(value.states)) {
         return 'groups.misc';
     }
-    for (const key of ['buttonLeft', 'buttonRight']) {
+    for (const key of ['buttonLeft', 'buttonRight', 'buttonLeftDouble', 'buttonRightDouble']) {
         if (key in value && value[key] !== undefined && !isButtonFunction(value[key])) {
             return `groups.misc.${key}`;
         }
@@ -439,7 +440,12 @@ export function panelConfiguredGroups(
     }
     const panel = (native.panels ?? []).find(p => p && p.topic === topic);
     if (
-        (panel && (panel.buttonLeft !== undefined || panel.buttonRight !== undefined || !!panel.noScript)) ||
+        (panel &&
+            (panel.buttonLeft !== undefined ||
+                panel.buttonRight !== undefined ||
+                !!panel.buttonLeftDouble ||
+                !!panel.buttonRightDouble ||
+                !!panel.noScript)) ||
         (native.navigationOverrides ?? []).some(o => o && o.panelTopic === topic) ||
         Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== undefined && states[id] !== def)
     ) {
@@ -797,6 +803,21 @@ function remapButton(
         return { ...action, page: map.get(action.page) ?? action.page };
     }
     return action === undefined ? undefined : structuredClone(action);
+}
+
+/**
+ * @param action double press of a hardware button
+ * @param map page renames
+ * @returns a copy with the page renamed
+ */
+function remapDoubleButton(
+    action: AdminButtonDoubleFunction,
+    map: ReadonlyMap<string, string>,
+): AdminButtonDoubleFunction {
+    if (action.mode === 'page' && map.has(action.page)) {
+        return { ...action, page: map.get(action.page) ?? action.page };
+    }
+    return structuredClone(action);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1529,6 +1550,15 @@ export function applyPanelImport(input: PanelImportInput, plan: PanelImportPlan)
                         delete panel[key];
                     }
                 }
+                // the double press like the buttons: missing (or null) in the file = none on the target
+                for (const key of ['buttonLeftDouble', 'buttonRightDouble'] as const) {
+                    const double = miscFile[key];
+                    if (double) {
+                        panel[key] = remapDoubleButton(double, renames);
+                    } else {
+                        delete panel[key];
+                    }
+                }
             }
             // the panel script belongs to the target - overwrite switches it off, merge leaves it as it is
             if (overwrite) {
@@ -1732,7 +1762,13 @@ export function panelImportChanges(
     if (plan.groups.includes('misc') || plan.mode === 'overwrite') {
         const panelView = (panels: readonly ExportPanel[] | undefined): unknown => {
             const p = (panels ?? []).find(x => x && x.topic === topic);
-            return { buttonLeft: p?.buttonLeft, buttonRight: p?.buttonRight, noScript: !!p?.noScript };
+            return {
+                buttonLeft: p?.buttonLeft,
+                buttonRight: p?.buttonRight,
+                buttonLeftDouble: p?.buttonLeftDouble ?? undefined,
+                buttonRightDouble: p?.buttonRightDouble ?? undefined,
+                noScript: !!p?.noScript,
+            };
         };
         const overrides = (list: readonly NavigationOverride[] | undefined): unknown =>
             (list ?? [])

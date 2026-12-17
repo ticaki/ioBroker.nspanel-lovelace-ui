@@ -126,13 +126,7 @@ class SystemNotifications extends import_library.BaseClass {
           this.adapter.setTimeout(() => {
             resolve({ result: {} });
           }, 1e3);
-          return resolve(
-            this.adapter.sendToHostAsync(
-              host,
-              "getNotifications",
-              {}
-            )
-          );
+          return resolve(this.adapter.sendToHostAsync(host, "getNotifications", {}));
         });
       };
       const { result: notifications } = await _helper();
