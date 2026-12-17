@@ -913,7 +913,7 @@ Stack: ${stack}`
    * @param pendingNavs - Pending navigation entries collected in phase 1
    */
   applyPendingNavigations(option, pendingNavs) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     if (!pendingNavs.length) {
       return;
     }
@@ -970,7 +970,15 @@ Stack: ${stack}`
         this.spliceChainAfter(prevTarget, fullChain, pendingMap, option);
       }
     }
-    for (const [prevTarget] of byPrev) {
+    const remaining = [...byPrev.keys()];
+    const isChainStart = (pageId) => {
+      var _a2;
+      return ((_a2 = pendingMap.get(pageId)) == null ? void 0 : _a2.prev) === void 0;
+    };
+    for (const prevTarget of [
+      ...remaining.filter(isChainStart),
+      ...remaining.filter((pageId) => !isChainStart(pageId))
+    ]) {
       if (processedGroups.has(prevTarget)) {
         continue;
       }
@@ -992,12 +1000,15 @@ Stack: ${stack}`
         continue;
       }
       const oldLeft = (_f = nextEntry.left) == null ? void 0 : _f.single;
-      nextEntry.left = { ...(_g = nextEntry.left) != null ? _g : {}, single: pending.pageId };
-      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_h = pageEntry.left) == null ? void 0 : _h.single)) {
-        pageEntry.left = { ...(_i = pageEntry.left) != null ? _i : {}, single: oldLeft };
+      if (oldLeft !== void 0 && oldLeft !== pending.pageId && ((_g = pendingMap.get(oldLeft)) == null ? void 0 : _g.next) === pending.next) {
+        continue;
+      }
+      nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
+      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_i = pageEntry.left) == null ? void 0 : _i.single)) {
+        pageEntry.left = { ...(_j = pageEntry.left) != null ? _j : {}, single: oldLeft };
         const oldLeftEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === oldLeft);
-        if (((_j = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _j.single) === pending.next) {
-          oldLeftEntry.right = { ...(_k = oldLeftEntry.right) != null ? _k : {}, single: pending.pageId };
+        if (((_k = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _k.single) === pending.next) {
+          oldLeftEntry.right = { ...(_l = oldLeftEntry.right) != null ? _l : {}, single: pending.pageId };
         }
       }
     }
@@ -1009,9 +1020,9 @@ Stack: ${stack}`
       if (!nextEntry) {
         continue;
       }
-      const current = (_l = nextEntry.left) == null ? void 0 : _l.single;
-      if (current === void 0 || ((_m = pendingMap.get(current)) == null ? void 0 : _m.next) !== pending.next) {
-        nextEntry.left = { ...(_n = nextEntry.left) != null ? _n : {}, single: pending.pageId };
+      const current = (_m = nextEntry.left) == null ? void 0 : _m.single;
+      if (current === void 0 || ((_n = pendingMap.get(current)) == null ? void 0 : _n.next) !== pending.next) {
+        nextEntry.left = { ...(_o = nextEntry.left) != null ? _o : {}, single: pending.pageId };
       }
     }
     for (const pending of pendingNavs) {

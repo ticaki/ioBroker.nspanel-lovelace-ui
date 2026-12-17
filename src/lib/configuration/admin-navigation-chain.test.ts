@@ -290,3 +290,160 @@ describe('lib/configuration - screensaver as navigation target', () => {
         expect(node(navigation, 'a').left?.double).to.equal(target);
     });
 });
+
+describe('lib/configuration - chains without a page leading to them', () => {
+    it('keeps the page behind a member of the group, whatever the order of the page list', async () => {
+        const nav = (navigation: { prev?: string; next?: string }): ShareConfig.NavigationAssignmentList => [
+            { topic: panelTopic, navigation },
+        ];
+        const pages = [
+            grid('a', false, nav({ prev: 'd' })),
+            grid('b', false, nav({ next: 'main' })),
+            grid('d', false, nav({ prev: 'b' })),
+            grid('e', false, nav({ prev: 'b' })),
+        ];
+        for (const config of [pages, [pages[1], pages[2], pages[0], pages[3]]]) {
+            const navigation = await runPreInit(config);
+            expect(node(navigation, 'd').right?.single).to.equal('a');
+            expect(node(navigation, 'a').left?.single).to.equal('d');
+            expect(node(navigation, 'a').right?.single).to.equal('e');
+        }
+    });
+});
+
+describe('lib/configuration - rules of prev and next for every combination of admin pages', () => {
+    type Links = { prev?: string; next?: string };
+    type Setup = Record<string, Links>;
+
+    /**
+     * @param setup The links entered per page.
+     * @param page Page to start from.
+     * @returns True when the entered `prev` links from this page end in a circle instead of at a start.
+     */
+    function endsInPrevCircle(setup: Setup, page: string): boolean {
+        const seen = new Set<string>();
+        let current: string | undefined = page;
+        while (current && !seen.has(current)) {
+            seen.add(current);
+            current = setup[current]?.prev;
+        }
+        return current !== undefined;
+    }
+
+    /**
+     * Checks the navigation the adapter builds against the rules, independent of how it is built:
+     * - an entered `next` is kept
+     * - the target of a `next` leads back to a page naming it - to the one it names as `prev`, if that is one
+     * - a `prev` nobody overrides is kept, pages sharing it are chained behind it
+     * - a `prev` fills an empty `next` of its target - directly or over pages spliced in before the page
+     *   by their own `next`; pages naming each other as `prev` in a circle have no start, there it only
+     *   has to lead anywhere
+     *
+     * @param setup The links entered per page, in the order of the page list.
+     * @param navigation The navigation built from it.
+     * @returns Violated rules.
+     */
+    function violations(setup: Setup, navigation: NavigationItemConfig[]): string[] {
+        const result: string[] = [];
+        const pages = Object.keys(setup);
+        const left = (name: string): string | undefined => node(navigation, name).left?.single;
+        const right = (name: string): string | undefined => node(navigation, name).right?.single;
+        for (const page of [...pages, mainPageName]) {
+            const { prev, next }: Links = setup[page] ?? {};
+            const namedAsNext = pages.filter(p => setup[p].next === page);
+            const namedAsPrev = pages.filter(p => setup[p].prev === page);
+            const back = left(page);
+            const forward = right(page);
+
+            if (navigation.filter(n => n?.name === page).length !== 1) {
+                result.push(`${page}: not exactly one node`);
+            }
+            if (back === page || forward === page) {
+                result.push(`${page}: leads to itself`);
+            }
+            if (next && forward !== next) {
+                result.push(`${page}: entered next ${next} became ${forward}`);
+            }
+            // pages with only a `next` are spliced in before their target: follow the entered links over them
+            const allowed = endsInPrevCircle(setup, page) ? [...pages, mainPageName] : namedAsPrev;
+            let reached = forward;
+            const seen = new Set<string>();
+            while (reached && !allowed.includes(reached) && setup[reached]?.next && !seen.has(reached)) {
+                seen.add(reached);
+                reached = setup[reached].next;
+            }
+            if (!next && namedAsPrev.length && !allowed.includes(reached ?? '')) {
+                result.push(`${page}: empty next not filled by ${namedAsPrev.join('/')} but ${forward}`);
+            }
+            if (namedAsNext.length) {
+                if (!namedAsNext.includes(back ?? '')) {
+                    result.push(`${page}: no way back to ${namedAsNext.join('/')} but ${back}`);
+                } else if (prev && namedAsNext.includes(prev) && back !== prev) {
+                    result.push(`${page}: entered prev ${prev} became ${back}`);
+                }
+            } else if (prev && pages.filter(p => setup[p].prev === prev).length === 1 && back !== prev) {
+                result.push(`${page}: entered prev ${prev} became ${back}`);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Builds the navigation of a setup and checks it.
+     *
+     * @param setup The links entered per page.
+     * @returns Violated rules.
+     */
+    async function check(setup: Setup): Promise<string[]> {
+        const navigation = await runPreInit(
+            Object.entries(setup).map(([name, navigation]) => grid(name, false, [{ topic: panelTopic, navigation }])),
+        );
+        return violations(setup, navigation);
+    }
+
+    it('three pages: every combination', async function () {
+        this.timeout(60_000);
+        const pages = ['a', 'b', 'c'];
+        const choices = pages.map(page => {
+            const targets = [undefined, mainPageName, ...pages.filter(p => p !== page)];
+            return targets.flatMap(prev => targets.map((next): Links => ({ prev, next })));
+        });
+        const failed: string[] = [];
+        for (const a of choices[0]) {
+            for (const b of choices[1]) {
+                for (const c of choices[2]) {
+                    const found = await check({ a, b, c });
+                    if (found.length) {
+                        failed.push(`${JSON.stringify({ a, b, c })}: ${found.join('; ')}`);
+                    }
+                }
+            }
+        }
+        expect(failed.slice(0, 5), `${failed.length} combinations`).to.deep.equal([]);
+    });
+
+    it('six pages: 3000 reproducible random setups', async function () {
+        this.timeout(60_000);
+        // fixed start value: every run checks the same setups
+        let seed = 20_261_217;
+        const random = (max: number): number => {
+            seed = (Math.imul(seed, 1_103_515_245) + 12_345) & 0x7f_ff_ff_ff;
+            return (seed >>> 8) % max;
+        };
+        const pages = ['a', 'b', 'c', 'd', 'e', 'f'];
+        const failed: string[] = [];
+        for (let run = 0; run < 3000; run++) {
+            const setup: Setup = {};
+            for (const page of pages) {
+                const targets = [mainPageName, ...pages.filter(p => p !== page)];
+                const pick = (): string | undefined => (random(3) === 0 ? undefined : targets[random(targets.length)]);
+                setup[page] = { prev: pick(), next: pick() };
+            }
+            const found = await check(setup);
+            if (found.length) {
+                failed.push(`${JSON.stringify(setup)}: ${found.join('; ')}`);
+            }
+        }
+        expect(failed.slice(0, 5), `${failed.length} setups`).to.deep.equal([]);
+    });
+});

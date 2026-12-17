@@ -1181,8 +1181,15 @@ export class AdminConfiguration extends BaseClass {
         }
 
         // Step 4: Handle remaining groups whose prevTarget is a pending page
-        // not reached from any root (e.g. disconnected sub-chains)
-        for (const [prevTarget] of byPrev) {
+        // not reached from any root (e.g. disconnected sub-chains). Pages without a `prev` of their own
+        // come first: they are the start of their chain. Starting in the middle would build a part of it
+        // that the rest overwrites later. What is left then are pages naming each other in a circle.
+        const remaining = [...byPrev.keys()];
+        const isChainStart = (pageId: string): boolean => pendingMap.get(pageId)?.prev === undefined;
+        for (const prevTarget of [
+            ...remaining.filter(isChainStart),
+            ...remaining.filter(pageId => !isChainStart(pageId)),
+        ]) {
             if (processedGroups.has(prevTarget)) {
                 continue;
             }
@@ -1208,6 +1215,11 @@ export class AdminConfiguration extends BaseClass {
 
             // Save old left of the next target before overwriting
             const oldLeft = nextEntry.left?.single;
+            // Another page already names the same `next`: its link is entered as well, the page is not
+            // spliced in between and the target keeps leading back to the other page.
+            if (oldLeft !== undefined && oldLeft !== pending.pageId && pendingMap.get(oldLeft)?.next === pending.next) {
+                continue;
+            }
             nextEntry.left = { ...(nextEntry.left ?? {}), single: pending.pageId };
 
             // Splice: inherit the old left so no new loose end is created
