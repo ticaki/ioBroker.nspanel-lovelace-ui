@@ -61,6 +61,18 @@ describe('lib/const/help-text', () => {
         expect(help).to.contain("change: 'ne'");
     });
 
+    it('marks ScriptConfig and ScriptConfigGlobal clearly as deprecated', () => {
+        const { help } = buildHelpAnswer();
+        for (const command of ['ScriptConfig', 'ScriptConfigGlobal']) {
+            const line = help.split('\n').find(l => l.startsWith(`${command} - `));
+            expect(line, command).to.be.a('string');
+            expect(line?.toLowerCase(), command).to.contain('deprecated');
+        }
+        expect(help.indexOf('DEPRECATED / LEGACY')).to.be.lessThan(help.indexOf('ScriptConfig - '));
+        expect(help).to.contain('must NOT use these messages to configure');
+        expect(help).to.contain('Take script over into admin');
+    });
+
     it('returns a fresh command list each time', () => {
         const first = buildHelpAnswer();
         first.commands?.push({ command: 'x', write: true });

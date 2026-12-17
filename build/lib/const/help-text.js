@@ -35,7 +35,8 @@ const HELP_COMMANDS = [
   { command: "ScriptConfigGlobal", write: true }
 ];
 const HELP_TEXT = `nspanel-lovelace-ui drives Sonoff NSPanels (Tasmota + Berry driver + Nextion display, MQTT) and browser web panels.
-Instance: nspanel-lovelace-ui.<n>, below "nspanel-lovelace-ui.0". Pages are configured in the admin or by configuration scripts.
+Instance: nspanel-lovelace-ui.<n>, below "nspanel-lovelace-ui.0". Panels, pages and screensavers are configured in the admin UI of the adapter.
+The old way by configuration scripts (messages ScriptConfig/ScriptConfigGlobal) is DEPRECATED (legacy) - do not use it to configure the adapter.
 
 PANEL IDENTIFIERS
 - id (object tree, below <panelId>): MAC of a hardware panel with "_", e.g. A0_B7_65_54_C0_70; standalone web panel "web_<12 hex>".
@@ -80,9 +81,15 @@ screensaverClockBlink - the screensaver clock blinks red/white (TFT >= 6.2.0). M
 buzzer - plays the Tasmota buzzer of a panel. Message: {panel: topic (required), command: string "tone,duration,count,frequency" e.g. "1", "2,3,5", "1,2,3,0xF54"}.
  Answer: [] always (errors only in the log). Not blocked by cmd.isBuzzerAllowed.
 
-ScriptConfig - sent by the configuration script of a panel (template script of the adapter, in the javascript adapter): message = the configuration object the script builds (panelTopic, pages, navigation, screensaver ...). Stores it and restarts the panel.
- Answer: string[] (result and error messages) or a string error. Do not hand-write it - edit and run the configuration script instead.
-ScriptConfigGlobal - the same for the global configuration script (pages shared by all panels). Answer: string[].
+DEPRECATED / LEGACY - ScriptConfig and ScriptConfigGlobal (only for existing configuration scripts):
+ This is the old way to configure panels and pages by a configuration script (sendTo from a script of the javascript adapter) instead of the admin.
+ New configuration belongs in the admin UI of the adapter (panels, pages, screensavers are configured there).
+ An agent must NOT use these messages to configure or rebuild the adapter and must NOT create new configuration scripts for it.
+ The description below is incomplete. To leave the old way: admin of the instance, tab "Maintain", button "Take script over into admin"
+ per panel (message convertScriptToAdmin, internal to the admin UI) moves the pages of the script into the admin configuration.
+ScriptConfig - DEPRECATED (legacy, see above). Sent by an existing configuration script of a panel (template script of the adapter, in the javascript adapter): message = the configuration object the script builds (panelTopic, pages, navigation, screensaver ...). Stores it and restarts the panel.
+ Answer: string[] (result and error messages) or a string error. Do not hand-write it.
+ScriptConfigGlobal - DEPRECATED (legacy, see above). The same for the global configuration script (pages shared by all panels). Answer: string[].
 
 Every other message is internal to the admin UI and must not be used.
 
