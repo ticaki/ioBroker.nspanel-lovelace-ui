@@ -904,10 +904,10 @@ Stack: ${stack}`
    * 4. Splice each full chain after its prevTarget: if prevTarget had an existing
    *    right pointer, it is moved to the end of the chain (preserving the topology).
    * 5. Handle remaining groups (prevTarget is a pending page not reached from any root).
-   * 6. For pages that only declare `next` (no prev), splice before next target,
-   *    inheriting the target's old left pointer.
-   * 7. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
+   * 6. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
    *    back to the page that names it. A `prev` only fills an empty `next` of its target.
+   * 7. For pages that only declare `next` (no prev), splice before next target,
+   *    inheriting the target's old left pointer.
    *
    * @param option - Panel configuration partial
    * @param pendingNavs - Pending navigation entries collected in phase 1
@@ -988,6 +988,19 @@ Stack: ${stack}`
       }
     }
     for (const pending of pendingNavs) {
+      if (pending.next === void 0 || pending.prev === void 0 || !pendingMap.has(pending.next)) {
+        continue;
+      }
+      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
+      if (!nextEntry || pending.next === pending.pageId) {
+        continue;
+      }
+      const current = pendingMap.get((_g = (_f = nextEntry.left) == null ? void 0 : _f.single) != null ? _g : "");
+      if ((current == null ? void 0 : current.prev) === void 0 || current.next !== pending.next) {
+        nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
+      }
+    }
+    for (const pending of pendingNavs) {
       if (pending.next === void 0 || pending.prev !== void 0) {
         continue;
       }
@@ -999,30 +1012,17 @@ Stack: ${stack}`
       if (!pageEntry) {
         continue;
       }
-      if (((_f = pageEntry.right) == null ? void 0 : _f.single) !== pending.next) {
+      if (((_i = pageEntry.right) == null ? void 0 : _i.single) !== pending.next) {
         continue;
       }
-      const oldLeft = (_g = nextEntry.left) == null ? void 0 : _g.single;
-      nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
-      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_i = pageEntry.left) == null ? void 0 : _i.single)) {
-        pageEntry.left = { ...(_j = pageEntry.left) != null ? _j : {}, single: oldLeft };
+      const oldLeft = (_j = nextEntry.left) == null ? void 0 : _j.single;
+      nextEntry.left = { ...(_k = nextEntry.left) != null ? _k : {}, single: pending.pageId };
+      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_l = pageEntry.left) == null ? void 0 : _l.single)) {
+        pageEntry.left = { ...(_m = pageEntry.left) != null ? _m : {}, single: oldLeft };
         const oldLeftEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === oldLeft);
-        if (((_k = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _k.single) === pending.next) {
-          oldLeftEntry.right = { ...(_l = oldLeftEntry.right) != null ? _l : {}, single: pending.pageId };
+        if (((_n = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _n.single) === pending.next) {
+          oldLeftEntry.right = { ...(_o = oldLeftEntry.right) != null ? _o : {}, single: pending.pageId };
         }
-      }
-    }
-    for (const pending of pendingNavs) {
-      if (pending.next === void 0 || pending.next === pending.pageId || !pendingMap.has(pending.next)) {
-        continue;
-      }
-      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
-      if (!nextEntry) {
-        continue;
-      }
-      const current = (_m = nextEntry.left) == null ? void 0 : _m.single;
-      if (current === void 0 || ((_n = pendingMap.get(current)) == null ? void 0 : _n.next) !== pending.next) {
-        nextEntry.left = { ...(_o = nextEntry.left) != null ? _o : {}, single: pending.pageId };
       }
     }
     for (const pending of pendingNavs) {

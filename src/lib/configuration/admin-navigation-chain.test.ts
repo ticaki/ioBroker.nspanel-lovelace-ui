@@ -305,6 +305,33 @@ describe('lib/configuration - pages with only the same next', () => {
         expect(node(navigation, 'a').left?.single).to.equal('c');
     });
 
+    it('line up behind the page with a prev, whatever links the target has of its own', async () => {
+        const nav = (links: { prev?: string; next?: string }): ShareConfig.NavigationAssignmentList => [
+            { topic: panelTopic, navigation: links },
+        ];
+        for (const target of [
+            {},
+            { next: 'f' },
+            { prev: 'a', next: 'f' },
+            { prev: 'b', next: 'f' },
+            { prev: 'c', next: 'f' },
+        ]) {
+            const navigation = await runPreInit([
+                grid('a', false, nav({ prev: 'main', next: 'e' })),
+                grid('b', false, nav({ next: 'e' })),
+                grid('c', false, nav({ next: 'e' })),
+                grid('e', false, nav(target)),
+                grid('f', false, nav({ prev: 'e' })),
+            ]);
+            const ring = [mainPageName, 'a', 'b', 'c', 'e', 'f'];
+            for (let i = 1; i < ring.length; i++) {
+                const hint = `target ${JSON.stringify(target)}, ${ring[i - 1]} - ${ring[i]}`;
+                expect(node(navigation, ring[i - 1]).right?.single, hint).to.equal(ring[i]);
+                expect(node(navigation, ring[i]).left?.single, hint).to.equal(ring[i - 1]);
+            }
+        }
+    });
+
     it('are lined up only once, also when the target names one of them as prev', async () => {
         const nav = (links: { prev?: string; next?: string }): ShareConfig.NavigationAssignmentList => [
             { topic: panelTopic, navigation: links },
@@ -363,6 +390,8 @@ describe('lib/configuration - rules of prev and next for every combination of ad
     /**
      * Checks the navigation the adapter builds against the rules, independent of how it is built:
      * - an entered `next` is kept; pages with only a `next` may be lined up in between (b -> c -> a)
+     * - a page with only a `next` is lined up behind a page with a `prev` and the same `next`, it never drops
+     *   out of the way forward
      * - the target of a `next` leads back to a page naming it - to the one it names as `prev`, if that is one
      * - a `prev` nobody overrides is kept, pages sharing it are chained behind it
      * - a `prev` fills an empty `next` of its target - directly or over pages spliced in before the page
@@ -385,6 +414,14 @@ describe('lib/configuration - rules of prev and next for every combination of ad
             const back = left(page);
             const forward = right(page);
 
+            if (
+                next &&
+                !prev &&
+                pages.some(p => p !== page && setup[p].next === next && setup[p].prev) &&
+                ![...pages, mainPageName].some(p => right(p) === page)
+            ) {
+                result.push(`${page}: dropped out of the way to ${next}`);
+            }
             if (navigation.filter(n => n?.name === page).length !== 1) {
                 result.push(`${page}: not exactly one node`);
             }
