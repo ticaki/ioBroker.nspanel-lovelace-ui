@@ -343,11 +343,7 @@ const cardTemplates = {
           /**
            * valueList string[]/stringify oder string?string?string?string stelle korreliert mit setList  {input_sel}
            */
-          valueList: { type: "const", constVal: "home?butter" },
-          /**
-           * setList: {id:Datenpunkt, value: zu setzender Wert}[] bzw. stringify  oder ein String nach dem Muster datenpunkt?Wert|Datenpunkt?Wert {input_sel}
-           */
-          setList: { type: "const", constVal: "0_userdata.0.test?1|0_userdata.0.test?2" }
+          valueList: { type: "const", constVal: "home?butter" }
         }
       },
       {
@@ -837,11 +833,7 @@ const cardTemplates = {
           /**
            * valueList string[]/stringify oder string?string?string?string stelle korreliert mit setList  {input_sel}
            */
-          valueList: { type: "const", constVal: "home?butter" },
-          /**
-           * setList: {id:Datenpunkt, value: zu setzender Wert}[] bzw. stringify  oder ein String nach dem Muster datenpunkt?Wert|Datenpunkt?Wert {input_sel}
-           */
-          setList: { type: "const", constVal: "0_userdata.0.test?1|0_userdata.0.test?2" }
+          valueList: { type: "const", constVal: "home?butter" }
         }
       },
       {
