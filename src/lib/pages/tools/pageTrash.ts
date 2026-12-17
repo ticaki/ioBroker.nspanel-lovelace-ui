@@ -101,7 +101,11 @@ export async function getTrashDataFromFile(
         // Lese Datei
         let fileData: any;
         try {
-            fileData = (await adapter.readFileAsync(adapter.namespace, trashFile)).file.toString('utf-8');
+            const { file } = await adapter.readFileAsync(adapter.namespace, trashFile);
+            if (file == null) {
+                throw new Error(`${trashFile} is empty`);
+            }
+            fileData = file.toString('utf-8');
         } catch (readError) {
             console.error(`Error reading ${trashFile} from ioBroker files:`, readError);
             return { messages: items, error: readError };

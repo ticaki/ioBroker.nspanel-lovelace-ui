@@ -169,7 +169,8 @@
     "messagebox": true,
     "supportedMessages": {
       "custom": true,
-      "stateUsages": true
+      "stateUsages": true,
+      "help": true
     },
     "tier": 3
   },

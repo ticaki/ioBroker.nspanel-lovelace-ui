@@ -4367,7 +4367,7 @@ describe('lib/configuration - planScriptToAdmin: navigation of the panel stays t
         const after = await ringAfter(config);
         expect(after.s1).to.deep.equal(before.s1);
         // a page with `next` only is spliced before its target by the admin and inherits the old
-        // predecessor of the target (applyPendingNavigations step 5) - the double-press link stays away
+        // predecessor of the target (applyPendingNavigations step 6) - the double-press link stays away
         expect(after.s2).to.deep.equal({ prev: 'a', next: 'b' });
         expect(after.s3).to.deep.equal(before.s3);
     });

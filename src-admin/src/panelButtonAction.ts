@@ -3,6 +3,7 @@ import {
     ADMIN_BUTTON_MAX_DELAY,
     ADMIN_BUTTON_MIN_DELAY,
     ADMIN_BUTTON_MODES,
+    type AdminButtonDoubleFunction,
     type AdminButtonFunction,
     type AdminButtonMode,
     type ButtonNavigationTarget,
@@ -93,4 +94,62 @@ export function buildPanelButtonAction(fields: PanelButtonFields): PanelButtonAc
         return { ok: false };
     }
     return { ok: true, action: delay === undefined ? { mode, state: id } : { mode, state: id, delay } };
+}
+
+/** Modes of the double press select: `none` = no double press (a press acts at once), `stateOnly` = only the state */
+export type PanelButtonDoubleDialogMode = PanelButtonDialogMode | 'stateOnly';
+
+/** The fields of the double press in the hardware button dialog - the same as those of the single press. */
+export interface PanelButtonDoubleFields extends Omit<PanelButtonFields, 'mode'> {
+    mode: PanelButtonDoubleDialogMode;
+}
+
+/** Result of {@link buildPanelButtonDoubleAction}: the double press to store, or `ok: false` while something is missing. */
+export type PanelButtonDoubleActionResult = { ok: true; action: AdminButtonDoubleFunction | undefined } | { ok: false };
+
+/**
+ * @param value a value of the double press mode select
+ * @returns true for a mode the double press select offers
+ */
+export function isPanelButtonDoubleDialogMode(value: unknown): value is PanelButtonDoubleDialogMode {
+    return value === 'stateOnly' || isPanelButtonDialogMode(value);
+}
+
+/**
+ * Builds the double press of a hardware button from the dialog fields, with the rules of the single press.
+ *
+ * @param fields the dialog fields of the double press
+ * @returns the double press (undefined = none), `ok: false` while something is missing
+ */
+export function buildPanelButtonDoubleAction(fields: PanelButtonDoubleFields): PanelButtonDoubleActionResult {
+    const { mode } = fields;
+    if (mode === 'stateOnly') {
+        return { ok: true, action: { mode: 'stateOnly' } };
+    }
+    const result = buildPanelButtonAction({ ...fields, mode });
+    if (!result.ok) {
+        return result;
+    }
+    return { ok: true, action: result.action ?? undefined };
+}
+
+/**
+ * The dialog fields of a stored action (single or double press).
+ *
+ * @param action the stored action, undefined/null = nothing stored
+ * @returns the fields, mode `none` without an action
+ */
+export function panelButtonFieldsOf(
+    action: AdminButtonDoubleFunction | null | undefined,
+): Omit<PanelButtonFields, 'mode'> & { mode: PanelButtonDoubleDialogMode } {
+    return {
+        mode: action ? action.mode : 'none',
+        page: action && action.mode === 'page' ? action.page : '',
+        target: action && action.mode === 'navigation' ? action.target : 'next',
+        stateId: action && 'state' in action ? action.state : '',
+        delay:
+            action && 'delay' in action && typeof action.delay === 'number' && !isNaN(action.delay)
+                ? String(action.delay)
+                : '',
+    };
 }

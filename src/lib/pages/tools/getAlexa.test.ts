@@ -186,3 +186,19 @@ describe('lib/pages/tools - getPageAlexa item "move the music along"', () => {
         expect(await start({ speakerMoveMusic: false })).to.equal(false);
     });
 });
+
+describe('lib/pages/tools - getPageAlexa speaker list', () => {
+    it('references no placeholder datapoint (reported as missing object by the usages of the admin)', async () => {
+        const { configManager } = createConfigManager(echos);
+        const res = await getPageAlexa(
+            configManager,
+            createPage('alexa2.1.Echo-Devices.G0KITCHEN', { speakerList: ['Küche', 'Wohnzimmer'] }),
+            createGridItem(),
+            [],
+        );
+        const speaker = (res.gridItem.pageItems ?? []).find(i => 'role' in i && i.role === 'alexa-speaker');
+        expect(speaker).to.not.equal(undefined);
+        expect(speaker).to.not.have.nested.property('data.setList');
+        expect(JSON.stringify(res.gridItem)).to.not.contain('0_userdata.0');
+    });
+});

@@ -119,7 +119,9 @@ Ein Hardware-Taster des NSPanels schaltet von Haus aus **sein Relais** und melde
 Die Entkopplung bleibt über Adapterneustarts erhalten (der Adapter liest den Datenpunkt beim Panelstart zurück), Standard ist **gekoppelt**. Zwei Nebenwirkungen sind nützlich zu wissen:
 
 - Für jede entkoppelte Seite entsteht der Datenpunkt `panels.<ID>.cmd.buttons.left` bzw. `.right`. Wer ihn schreibt, löst die eingestellte Aktion aus, als wäre die Taste gedrückt worden. Sind beide Seiten wieder gekoppelt, verschwindet der ganze Zweig.
-- Jeder Druck einer entkoppelten Taste schreibt zusätzlich `panels.<ID>.buttons.left` bzw. `.right` auf `true` — unabhängig davon, ob eine Aktion eingestellt ist. Damit lässt sich die Taste auch in eigenen Skripten oder Szenen auswerten.
+- Jeder Druck einer entkoppelten Taste schreibt zusätzlich `panels.<ID>.buttons.left` bzw. `.right` auf `true` — unabhängig davon, ob eine Aktion eingestellt ist. Damit lässt sich die Taste auch in eigenen Skripten oder Szenen auswerten. Wie jeder `button.press`-Datenpunkt („Taster als Sensor") wird er bei jedem Druck mit `true` aktualisiert und nie zurückgesetzt: auf Aktualisierungen triggern, nicht auf Wertänderungen (`change: 'ne'` löst nur einmal aus).
+
+> **Tasmota `SetOption13 1`:** Ohne diese Einstellung schaltet ein Doppelklick auf die entkoppelte **linke** Taste weiterhin **Relais 2** (Tasmotas eigene Doppelklick-Funktion). Die Panel-Einrichtung setzt `SetOption13 1` ab Adapter **> 2.11.0**. Bestehende Panels bekommen es nur, wenn **NSPanelkonfiguration aktualisieren** mit einer solchen Adapterversion noch einmal läuft — oder wenn man in der Tasmota-Konsole `SetOption13 1` eingibt. Mit Adapter ≤ 2.11.0 hilft das erneute Aktualisieren nicht, dann nur die Tasmota-Konsole.
 
 ## 8. Die Funktionsarten
 
@@ -146,6 +148,20 @@ Je nach Auswahl erscheinen die passenden Felder:
   - **Der Bildschirmschoner ist aktiv:** Er wird nie verlassen, es wird nicht navigiert. Liegt ein Popup über ihm (das Popup eines Indikators nach langem Druck, eine Benachrichtigung), schließt der Druck es wie dessen Schließen-Knopf, und der Bildschirmschoner ist wieder zu sehen. Ohne Popup passiert nichts. Der Datenpunkt `buttons.left` bzw. `buttons.right` wird wie bei jeder Aktion trotzdem gesetzt.
 - **Datenpunkt** — Auswahl über den Objektbaum; angeboten werden nur **beschreibbare** Datenpunkte.
 - **Verzögerung (s)** — nur bei den vier Verzögerungsarten. Leer bedeutet **0,25 s**; erlaubt sind 0,001 bis 2 147 483 Sekunden. Ein Wert außerhalb dieser Grenzen sperrt *Speichern*; käme am Panel trotzdem ein unbrauchbarer Wert an, rechnet es mit 250 ms. Ein erneuter Tastendruck während der Verzögerung setzt die laufende Zeit neu.
+
+### Doppelklick
+
+Unter der Aktion bietet der Dialog eine zweite Auswahl **Doppelklick** für dieselbe Taste. Sie wird nur im Admin eingestellt — das Konfigurationsskript kennt keinen Doppelklick.
+
+| Doppelklick | Was passiert |
+|---|---|
+| **Keiner** (Vorgabe) | Alles wie bisher: Jeder Druck wirkt **sofort**, es wird nicht gewartet. Den Datenpunkt `buttons.leftDouble` / `.rightDouble` gibt es nicht (er wird entfernt). |
+| **Nur Datenpunkt** | Ein Doppelklick schreibt nur `panels.<ID>.buttons.leftDouble` bzw. `.rightDouble` auf `true`. |
+| eine der Aktionen oben | Ein Doppelklick schreibt den Datenpunkt und führt die Aktion aus, mit denselben Feldern und Regeln wie oben. |
+
+Ist ein Doppelklick eingestellt, wartet der Adapter nach dem ersten Druck **500 ms**: Kommt kein zweiter Druck, ist es ein Einfachklick wie bisher (`buttons.left`/`.right` und die Aktion oben). Kommt der zweite Druck rechtzeitig, ist es ein Doppelklick: nur `buttons.leftDouble`/`.rightDouble` und die Doppelklick-Aktion — **kein** Einfachklick. Ein dritter Druck beginnt von vorn. Der Einfachklick kommt also 500 ms später, sobald ein Doppelklick eingestellt ist. Wie `buttons.left` wird der Doppelklick-Datenpunkt bei jedem Doppelklick mit `true` aktualisiert und nie zurückgesetzt. Das gilt für Drücke am Panel, im Web-Panel und über `cmd.buttons.left`/`.right`; Drücke über `cmd.buttons.*` und Drücke am Display werden getrennt gezählt.
+
+Am NSPanel funktioniert der Doppelklick nur mit **`SetOption13 1`** in Tasmota sauber — sonst schaltet ein Doppelklick auf die linke Taste zusätzlich Relais 2, siehe Abschnitt *7. Relais entkoppeln*.
 
 ## 9. Farbe der Knöpfe in der Kachel
 

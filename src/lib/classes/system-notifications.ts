@@ -111,13 +111,7 @@ export class SystemNotifications extends BaseClass {
                     this.adapter.setTimeout(() => {
                         resolve({ result: {} });
                     }, 1000);
-                    return resolve(
-                        this.adapter.sendToHostAsync(
-                            host,
-                            'getNotifications',
-                            {},
-                        ) as unknown as GetNotificationsResponse,
-                    );
+                    return resolve(this.adapter.sendToHostAsync(host, 'getNotifications', {}));
                 });
             };
             const { result: notifications } = await _helper();

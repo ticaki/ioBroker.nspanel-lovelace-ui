@@ -382,11 +382,7 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
         valueList: {
           type: "const",
           constVal: JSON.stringify(page.media.speakerList || [])
-        },
-        /**
-         * setList: {id:Datenpunkt, value: zu setzender Wert}[] bzw. stringify  oder ein String nach dem Muster datenpunkt?Wert|Datenpunkt?Wert {input_sel}
-         */
-        setList: { type: "const", constVal: "0_userdata.0.test?1|0_userdata.0.test?2" }
+        }
       }
     });
   }

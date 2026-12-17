@@ -1088,7 +1088,9 @@ export class AdminConfiguration extends BaseClass {
      * 4. Splice each full chain after its prevTarget: if prevTarget had an existing
      *    right pointer, it is moved to the end of the chain (preserving the topology).
      * 5. Handle remaining groups (prevTarget is a pending page not reached from any root).
-     * 6. For pages that only declare `next` (no prev), splice before next target,
+     * 6. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
+     *    back to the page that names it. A `prev` only fills an empty `next` of its target.
+     * 7. For pages that only declare `next` (no prev), splice before next target,
      *    inheriting the target's old left pointer.
      *
      * @param option - Panel configuration partial
@@ -1137,7 +1139,7 @@ export class AdminConfiguration extends BaseClass {
                 // so the back link is set here, but only when the successor still points at the root of
                 // the chain (or at nothing / a system node): a page used as a shortcut to a successor
                 // somewhere else in the ring leaves the successor's own predecessor in place. Pages with
-                // `next` only are handled in step 5.
+                // `next` only are handled in step 6.
                 if (pending.prev !== undefined && !pendingMap.has(pending.next)) {
                     const nextEntry = option.navigation.find(b => b?.name === pending.next);
                     const current = nextEntry?.left?.single;
@@ -1179,8 +1181,15 @@ export class AdminConfiguration extends BaseClass {
         }
 
         // Step 4: Handle remaining groups whose prevTarget is a pending page
-        // not reached from any root (e.g. disconnected sub-chains)
-        for (const [prevTarget] of byPrev) {
+        // not reached from any root (e.g. disconnected sub-chains). Pages without a `prev` of their own
+        // come first: they are the start of their chain. Starting in the middle would build a part of it
+        // that the rest overwrites later. What is left then are pages naming each other in a circle.
+        const remaining = [...byPrev.keys()];
+        const isChainStart = (pageId: string): boolean => pendingMap.get(pageId)?.prev === undefined;
+        for (const prevTarget of [
+            ...remaining.filter(isChainStart),
+            ...remaining.filter(pageId => !isChainStart(pageId)),
+        ]) {
             if (processedGroups.has(prevTarget)) {
                 continue;
             }
@@ -1190,7 +1199,26 @@ export class AdminConfiguration extends BaseClass {
             }
         }
 
-        // Step 5: For pages with only `next` declared (no prev), splice before next target
+        // Step 5: Between admin pages an explicit `next` sets the back link of its target, also over a `prev`
+        // the target names itself. Done after the chains, they write the left pointers of their members.
+        // Script pages are no pending pages, this rule does not apply to them. When several pages with a
+        // `prev` name the same `next`, the target keeps the one it already leads back to, else the first
+        // one counts. Pages with `next` only are lined up behind it in step 6.
+        for (const pending of pendingNavs) {
+            if (pending.next === undefined || pending.prev === undefined || !pendingMap.has(pending.next)) {
+                continue;
+            }
+            const nextEntry = option.navigation.find(b => b?.name === pending.next);
+            if (!nextEntry || pending.next === pending.pageId) {
+                continue;
+            }
+            const current = pendingMap.get(nextEntry.left?.single ?? '');
+            if (current?.prev === undefined || current.next !== pending.next) {
+                nextEntry.left = { ...(nextEntry.left ?? {}), single: pending.pageId };
+            }
+        }
+
+        // Step 6: For pages with only `next` declared (no prev), splice before next target
         for (const pending of pendingNavs) {
             if (pending.next === undefined || pending.prev !== undefined) {
                 continue;
@@ -1201,6 +1229,11 @@ export class AdminConfiguration extends BaseClass {
             }
             const pageEntry = option.navigation.find(b => b?.name === pending.pageId);
             if (!pageEntry) {
+                continue;
+            }
+            // Another page was already lined up between this one and the target: the page has its place,
+            // lining it up again would close a loop without the target.
+            if (pageEntry.right?.single !== pending.next) {
                 continue;
             }
 

@@ -41,6 +41,7 @@ var import_tft_server = require("./lib/tools/tft-server");
 var import_redact = require("./lib/tools/redact");
 var import_error_format = require("./lib/tools/error-format");
 var import_panel_online = require("./lib/tools/panel-online");
+var import_tft_version = require("./lib/tools/tft-version");
 var import_berry_install = require("./lib/tools/berry-install");
 var import_test_states = require("./lib/tools/test-states");
 var import_credentials = require("./lib/credentials");
@@ -50,6 +51,7 @@ var import_navigation_overrides = require("./lib/configuration/navigation-overri
 var import_panel_buttons = require("./lib/configuration/panel-buttons");
 var import_no_script = require("./lib/configuration/no-script");
 var import_page_dump = require("./lib/configuration/page-dump");
+var import_help_text = require("./lib/const/help-text");
 var import_nspanelts_import_runner = require("./lib/configuration/nspanelts-import-runner");
 var import_stateUsages = require("./lib/types/stateUsages");
 var import_state_usages = require("./lib/tools/state-usages");
@@ -294,17 +296,25 @@ class NspanelLovelaceUi extends utils.Adapter {
    * Applies the hardware button actions of the admin (`native.panels[].buttonLeft/buttonRight`)
    * to the configuration of one panel, before the panel is created from it. A side configured in
    * the admin wins over the configuration script, an untouched side keeps the script value.
+   * The double press (`buttonLeftDouble/buttonRightDouble`) comes from the admin alone.
    *
    * @param panelConfig Converted configuration of the panel - changed in place.
    * @param item Panel entry of the admin table.
    */
   applyAdminButtonsTo(panelConfig, item) {
-    var _a;
+    var _a, _b;
     const result = (0, import_panel_buttons.applyAdminButtons)(panelConfig.buttons, item);
     panelConfig.buttons = result.buttons;
     for (const side of result.invalid) {
       this.log.warn(
         `The ${side} hardware button of ${(_a = item == null ? void 0 : item.topic) != null ? _a : "?"} is configured wrongly in the admin - the configuration script decides`
+      );
+    }
+    const double = (0, import_panel_buttons.adminDoubleButtons)(item);
+    panelConfig.buttonsDouble = double.buttons;
+    for (const side of double.invalid) {
+      this.log.warn(
+        `The double press of the ${side} hardware button of ${(_b = item == null ? void 0 : item.topic) != null ? _b : "?"} is configured wrongly in the admin - no double press`
       );
     }
   }
@@ -1293,6 +1303,10 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case import_stateUsages.SENDTO_GET_STATE_USAGES_COMMAND: {
           this.answerMessage(obj, await this.getStateUsages(obj.message));
+          break;
+        }
+        case import_help_text.SENDTO_HELP_COMMAND: {
+          this.answerMessage(obj, (0, import_help_text.buildHelpAnswer)());
           break;
         }
         case "getWeatherEntity": {
@@ -2901,7 +2915,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         this.getTasmotaCommandUrl(
           msg.tasmotaIP,
           `Backlog${encodeURIComponent(
-            ` WebLog 2;SetOption111 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1}; Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ""}; restart 1`
+            ` WebLog 2;SetOption111 1;SetOption13 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1}; Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ""}; restart 1`
           )}`
         )
       );
@@ -3006,13 +3020,13 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         try {
           await this.delay(1500);
-          const cmnd = await this.getTFTVersionOnline(
+          const target = await this.getTFTFlashTarget(
             msg.model,
             msg.useBetaTFT,
             this.config.forceTFTVersion,
             versionsJson
           );
-          if (!cmnd) {
+          if (!target) {
             this.log.error("No version found!");
             this.answerMessage(obj, { error: "sendToRequestFail2" });
             if (panel) {
@@ -3021,12 +3035,21 @@ class NspanelLovelaceUi extends utils.Adapter {
             return;
           }
           if (this.mqttClient) {
-            await this.markTftFlashStarting(session.item.id);
-            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${cmnd}`);
-            await this.delay(100);
-            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+            const display = await this.mqttClient.requestDisplayStartup(topic, 8e3);
+            if (!(0, import_tft_version.shouldFlashTft)(display, target)) {
+              this.log.info(
+                `TFT on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} is up to date (display ${display == null ? void 0 : display.version}, target ${target.version}) - not flashed.`
+              );
+            } else {
+              await this.markTftFlashStarting(session.item.id);
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${target.cmnd}`);
+              await this.delay(100);
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+              this.log.info(
+                `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} (display: ${display ? display.version || "no version" : "no answer"}).`
+              );
+            }
           }
-          this.log.info(`Installing tft on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}.`);
         } catch (e) {
           this.log.error(`Error: ${String(e)}`);
           this.answerMessage(obj, { error: "sendToRequestFail3" });
@@ -3317,6 +3340,19 @@ class NspanelLovelaceUi extends utils.Adapter {
     }
   }
   async getTFTVersionOnline(model, beta, alpha, result) {
+    const target = await this.getTFTFlashTarget(model, beta, alpha, result);
+    return target ? target.cmnd : null;
+  }
+  /**
+   * Selects the TFT to flash (pinned alpha, beta or default version) for the model.
+   *
+   * @param model panel model, unknown or missing models get the eu firmware
+   * @param beta use the beta version if there is one
+   * @param alpha pinned version (`forceTFTVersion`), wins over beta and default
+   * @param result versions json, loaded if missing
+   * @returns version, model and the flash command, null if no version was found
+   */
+  async getTFTFlashTarget(model, beta, alpha, result) {
     const m = (0, import_adminShareConfig.isHardwarePanelModel)(model) ? model : "eu";
     if (!result) {
       result = await this.getVersionsJson();
@@ -3350,7 +3386,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       this.log.warn(`\u26A0\uFE0F  Installing pinned ${alpha} TFT firmware \u2013 for testing only.`);
     }
     this.log.debug(cmnd);
-    return cmnd;
+    return { version, model: m, cmnd };
   }
   /**
    * Sets `firmwareUpdate` to 0 right before a TFT flash is sent: the panel reports its first

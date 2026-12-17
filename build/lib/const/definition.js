@@ -223,6 +223,32 @@ const genericStateObjects = {
           },
           native: {}
         },
+        leftDouble: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.buttons.leftDouble",
+            type: "boolean",
+            role: "button.press",
+            read: true,
+            write: false,
+            def: false
+          },
+          native: {}
+        },
+        rightDouble: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.buttons.rightDouble",
+            type: "boolean",
+            role: "button.press",
+            read: true,
+            write: false,
+            def: false
+          },
+          native: {}
+        },
         indicator: {
           _id: "",
           type: "state",

@@ -41,6 +41,7 @@ import { TftServer, isUsableServerIp, parseTftChunkMessage, parseTftStartMessage
 import { redactSecretsInText, stringifyForLog } from './lib/tools/redact';
 import { formatErrorForLog } from './lib/tools/error-format';
 import { writePanelOnline } from './lib/tools/panel-online';
+import { shouldFlashTft, type TftFlashTarget } from './lib/tools/tft-version';
 import {
     getBerryCommitCommand,
     findBerryInstallTopic,
@@ -68,9 +69,10 @@ import {
     applyNavigationOverrides,
     scriptLinksByPage,
 } from './lib/configuration/navigation-overrides';
-import { applyAdminButtons } from './lib/configuration/panel-buttons';
+import { adminDoubleButtons, applyAdminButtons } from './lib/configuration/panel-buttons';
 import { checkScriptConfigTopics, findPanelEntry, isNoScriptPanel } from './lib/configuration/no-script';
 import { buildPageDump } from './lib/configuration/page-dump';
+import { SENDTO_HELP_COMMAND, buildHelpAnswer } from './lib/const/help-text';
 import { NsPanelTsImport, isNsPanelTsConvertRequest } from './lib/configuration/nspanelts-import-runner';
 import {
     SENDTO_GET_STATE_USAGES_COMMAND,
@@ -417,6 +419,7 @@ class NspanelLovelaceUi extends utils.Adapter {
      * Applies the hardware button actions of the admin (`native.panels[].buttonLeft/buttonRight`)
      * to the configuration of one panel, before the panel is created from it. A side configured in
      * the admin wins over the configuration script, an untouched side keeps the script value.
+     * The double press (`buttonLeftDouble/buttonRightDouble`) comes from the admin alone.
      *
      * @param panelConfig Converted configuration of the panel - changed in place.
      * @param item Panel entry of the admin table.
@@ -430,6 +433,13 @@ class NspanelLovelaceUi extends utils.Adapter {
         for (const side of result.invalid) {
             this.log.warn(
                 `The ${side} hardware button of ${item?.topic ?? '?'} is configured wrongly in the admin - the configuration script decides`,
+            );
+        }
+        const double = adminDoubleButtons(item);
+        panelConfig.buttonsDouble = double.buttons;
+        for (const side of double.invalid) {
+            this.log.warn(
+                `The double press of the ${side} hardware button of ${item?.topic ?? '?'} is configured wrongly in the admin - no double press`,
             );
         }
     }
@@ -1581,6 +1591,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
                 case SENDTO_GET_STATE_USAGES_COMMAND: {
                     this.answerMessage(obj, await this.getStateUsages(obj.message));
+                    break;
+                }
+                case SENDTO_HELP_COMMAND: {
+                    this.answerMessage(obj, buildHelpAnswer());
                     break;
                 }
                 case 'getWeatherEntity': {
@@ -3192,7 +3206,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         return out;
     }
 
-    private answerMessage(obj: ioBroker.Message, payload: Record<string, unknown>): void {
+    private answerMessage(obj: ioBroker.Message, payload: Record<string, unknown> | ioBroker.HelpAnswer): void {
         if (obj.callback) {
             this.sendTo(obj.from, obj.command, payload, obj.callback);
         }
@@ -3396,11 +3410,14 @@ class NspanelLovelaceUi extends utils.Adapter {
         const msg = obj.message;
         const panel = this.controller?.panels.find(a => a.topic === session.panelTopic);
         try {
+            // SetOption13 1: single press only, executed at once. With detached hardware buttons
+            // (Rule3 `ON Button1#state do Publish …`) Tasmota's multi press logic would still switch
+            // relay 2 on a double press of button 1 - with SetOption13 it becomes two single presses.
             let u = new URL(
                 this.getTasmotaCommandUrl(
                     msg.tasmotaIP,
                     `Backlog${encodeURIComponent(
-                        ` WebLog 2;SetOption111 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1};` +
+                        ` WebLog 2;SetOption111 1;SetOption13 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1};` +
                             ` Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ''}; restart 1`,
                     )}`,
                 ),
@@ -3518,13 +3535,13 @@ class NspanelLovelaceUi extends utils.Adapter {
 
                 try {
                     await this.delay(1500);
-                    const cmnd = await this.getTFTVersionOnline(
+                    const target = await this.getTFTFlashTarget(
                         msg.model,
                         msg.useBetaTFT,
                         this.config.forceTFTVersion,
                         versionsJson,
                     );
-                    if (!cmnd) {
+                    if (!target) {
                         this.log.error('No version found!');
                         this.answerMessage(obj, { error: 'sendToRequestFail2' });
                         if (panel) {
@@ -3533,12 +3550,25 @@ class NspanelLovelaceUi extends utils.Adapter {
                         return;
                     }
                     if (this.mqttClient) {
-                        await this.markTftFlashStarting(session.item.id);
-                        await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${cmnd}`);
-                        await this.delay(100);
-                        await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+                        // flash only upwards: ask the display for its version first. No answer (e.g. the
+                        // original Sonoff TFT), another model or an older version: flash as before
+                        const display = await this.mqttClient.requestDisplayStartup(topic, 8000);
+                        if (!shouldFlashTft(display, target)) {
+                            this.log.info(
+                                `TFT on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} is up to date ` +
+                                    `(display ${display?.version}, target ${target.version}) - not flashed.`,
+                            );
+                        } else {
+                            await this.markTftFlashStarting(session.item.id);
+                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${target.cmnd}`);
+                            await this.delay(100);
+                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+                            this.log.info(
+                                `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}` +
+                                    ` (display: ${display ? display.version || 'no version' : 'no answer'}).`,
+                            );
+                        }
                     }
-                    this.log.info(`Installing tft on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}.`);
                 } catch (e: unknown) {
                     this.log.error(`Error: ${String(e)}`);
                     this.answerMessage(obj, { error: 'sendToRequestFail3' });
@@ -3860,6 +3890,24 @@ class NspanelLovelaceUi extends utils.Adapter {
         alpha: string,
         result?: Record<string, string>,
     ): Promise<string | null> {
+        const target = await this.getTFTFlashTarget(model, beta, alpha, result);
+        return target ? target.cmnd : null;
+    }
+    /**
+     * Selects the TFT to flash (pinned alpha, beta or default version) for the model.
+     *
+     * @param model panel model, unknown or missing models get the eu firmware
+     * @param beta use the beta version if there is one
+     * @param alpha pinned version (`forceTFTVersion`), wins over beta and default
+     * @param result versions json, loaded if missing
+     * @returns version, model and the flash command, null if no version was found
+     */
+    private async getTFTFlashTarget(
+        model: unknown,
+        beta: boolean,
+        alpha: string,
+        result?: Record<string, string>,
+    ): Promise<(TftFlashTarget & { cmnd: string }) | null> {
         // unknown or missing models (undefined, "undefined", '', web models) get the eu firmware
         const m: PanelModel = isHardwarePanelModel(model) ? model : 'eu';
         if (!result) {
@@ -3901,7 +3949,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
 
         this.log.debug(cmnd);
-        return cmnd;
+        return { version, model: m, cmnd };
     }
     /**
      * Sets `firmwareUpdate` to 0 right before a TFT flash is sent: the panel reports its first

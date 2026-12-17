@@ -114,7 +114,7 @@ function miscGroupProblem(value) {
   if (!isDict(value) || !Array.isArray(value.navigationOverrides) || !isDict(value.states)) {
     return "groups.misc";
   }
-  for (const key of ["buttonLeft", "buttonRight"]) {
+  for (const key of ["buttonLeft", "buttonRight", "buttonLeftDouble", "buttonRightDouble"]) {
     if (key in value && value[key] !== void 0 && !isButtonFunction(value[key])) {
       return `groups.misc.${key}`;
     }
@@ -278,7 +278,7 @@ function panelConfiguredGroups(native, topic, states) {
     out.push("screensaver");
   }
   const panel = ((_c = native.panels) != null ? _c : []).find((p) => p && p.topic === topic);
-  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.noScript) || ((_d = native.navigationOverrides) != null ? _d : []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
+  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.buttonLeftDouble || !!panel.buttonRightDouble || !!panel.noScript) || ((_d = native.navigationOverrides) != null ? _d : []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
     out.push("misc");
   }
   return out;
@@ -501,6 +501,13 @@ function remapButton(action, map) {
     return { ...action, page: (_a = map.get(action.page)) != null ? _a : action.page };
   }
   return action === void 0 ? void 0 : structuredClone(action);
+}
+function remapDoubleButton(action, map) {
+  var _a;
+  if (action.mode === "page" && map.has(action.page)) {
+    return { ...action, page: (_a = map.get(action.page)) != null ? _a : action.page };
+  }
+  return structuredClone(action);
 }
 function targetNoScript(native, topic) {
   var _a;
@@ -990,6 +997,14 @@ function applyPanelImport(input, plan) {
             delete panel[key];
           }
         }
+        for (const key of ["buttonLeftDouble", "buttonRightDouble"]) {
+          const double = miscFile[key];
+          if (double) {
+            panel[key] = remapDoubleButton(double, renames);
+          } else {
+            delete panel[key];
+          }
+        }
       }
       if (overwrite) {
         report.scriptDisabled = panel.noScript !== true;
@@ -1113,8 +1128,15 @@ function panelImportChanges(input, plan, targetStates) {
   }
   if (plan.groups.includes("misc") || plan.mode === "overwrite") {
     const panelView = (panels) => {
+      var _a2, _b2;
       const p = (panels != null ? panels : []).find((x) => x && x.topic === topic);
-      return { buttonLeft: p == null ? void 0 : p.buttonLeft, buttonRight: p == null ? void 0 : p.buttonRight, noScript: !!(p == null ? void 0 : p.noScript) };
+      return {
+        buttonLeft: p == null ? void 0 : p.buttonLeft,
+        buttonRight: p == null ? void 0 : p.buttonRight,
+        buttonLeftDouble: (_a2 = p == null ? void 0 : p.buttonLeftDouble) != null ? _a2 : void 0,
+        buttonRightDouble: (_b2 = p == null ? void 0 : p.buttonRightDouble) != null ? _b2 : void 0,
+        noScript: !!(p == null ? void 0 : p.noScript)
+      };
     };
     const overrides = (list) => (list != null ? list : []).filter((o) => o && o.panelTopic === topic).map((o) => ({ page: o.page, navigation: o.navigation, scriptLinks: o.scriptLinks })).sort((a, b) => a.page.localeCompare(b.page));
     if (after.panels && !sameConfig(panelView(native.panels), panelView(after.panels)) || after.navigationOverrides && !sameConfig(overrides(native.navigationOverrides), overrides(after.navigationOverrides)) || Object.entries(result.states).some(([id, val]) => targetStates[id] !== val)) {

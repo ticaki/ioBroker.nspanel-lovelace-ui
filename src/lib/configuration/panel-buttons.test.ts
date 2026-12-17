@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { applyAdminButtons, type PanelButtons } from './panel-buttons';
+import { adminDoubleButtons, applyAdminButtons, type PanelButtons } from './panel-buttons';
 
 /** Buttons as a configuration script delivers them. */
 function scriptButtons(): PanelButtons {
@@ -73,5 +73,48 @@ describe('lib/configuration - applyAdminButtons', () => {
         const result = applyAdminButtons(scriptButtons(), { buttonLeft: null });
         expect(result.buttons).to.deep.equal({ left: null, right: { mode: 'button', state: 'alias.0.scriptRight' } });
         expect(result.invalid).to.deep.equal([]);
+    });
+});
+
+describe('lib/configuration - adminDoubleButtons', () => {
+    it('has no double press without an admin entry', () => {
+        expect(adminDoubleButtons(undefined)).to.deep.equal({ buttons: { left: null, right: null }, invalid: [] });
+        expect(adminDoubleButtons({ buttonLeftDouble: null })).to.deep.equal({
+            buttons: { left: null, right: null },
+            invalid: [],
+        });
+    });
+
+    it('reads "only datapoint" as a double press without action', () => {
+        expect(adminDoubleButtons({ buttonRightDouble: { mode: 'stateOnly' } }).buttons).to.deep.equal({
+            left: null,
+            right: { action: null },
+        });
+    });
+
+    it('takes the actions of the single press', () => {
+        const result = adminDoubleButtons({
+            buttonLeftDouble: { mode: 'navigation', target: 'home' },
+            buttonRightDouble: { mode: 'buttonDelayOff', state: 'alias.0.x', delay: 2 },
+        });
+        expect(result.buttons).to.deep.equal({
+            left: { action: { mode: 'navigation', target: 'home' } },
+            right: { action: { mode: 'buttonDelayOff', state: 'alias.0.x', delay: 2 } },
+        });
+        expect(result.invalid).to.deep.equal([]);
+    });
+
+    it('rejects an invalid entry - no double press for that side', () => {
+        const result = adminDoubleButtons({
+            buttonLeftDouble: { mode: 'switch', state: 'alias.0.' },
+            buttonRightDouble: { mode: 'page', page: 'main' },
+        });
+        expect(result.buttons).to.deep.equal({ left: null, right: { action: { mode: 'page', page: 'main' } } });
+        expect(result.invalid).to.deep.equal(['left']);
+    });
+
+    it('leaves the single press alone', () => {
+        const result = applyAdminButtons(scriptButtons(), { buttonLeftDouble: { mode: 'stateOnly' } });
+        expect(result.buttons).to.deep.equal(scriptButtons());
     });
 });

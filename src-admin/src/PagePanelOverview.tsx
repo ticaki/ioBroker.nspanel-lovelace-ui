@@ -42,7 +42,7 @@ import {
 } from './webPanelUrl';
 import ConfigIP from './components/ConfigIP';
 import PanelButtonDialog, { type PanelButtonSide } from './components/PanelButtonDialog';
-import type { AdminButtonFunction, PanelModel } from '../../src/lib/types/adminShareConfig';
+import type { AdminButtonDoubleFunction, AdminButtonFunction, PanelModel } from '../../src/lib/types/adminShareConfig';
 import {
     hardwarePanelModels,
     isPanelModel,
@@ -78,6 +78,10 @@ interface PanelConfig {
     buttonLeft?: AdminButtonFunction;
     /** action of the right hardware button; missing = the configuration script decides */
     buttonRight?: AdminButtonFunction;
+    /** double press of the left hardware button (admin only); missing = none */
+    buttonLeftDouble?: AdminButtonDoubleFunction | null;
+    /** double press of the right hardware button (admin only); missing = none */
+    buttonRightDouble?: AdminButtonDoubleFunction | null;
     /** "panel uses no script": configured in the admin (+ global script) only, a local panel script is rejected */
     noScript?: boolean;
     /** web panel only: show the two hardware buttons below the display; missing = default of the model */
@@ -1434,11 +1438,13 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
      * @param panelId Id of the panel.
      * @param side Which of the two buttons below the display.
      * @param action The action, undefined = not configured in the admin.
+     * @param double The double press, undefined = none (the field is removed).
      */
     private handleButtonConfigSave = (
         panelId: string,
         side: PanelButtonSide,
         action: AdminButtonFunction | undefined,
+        double: AdminButtonDoubleFunction | undefined,
     ): void => {
         const panels: PanelConfig[] = this.props.data.panels || [];
         const updatedPanels = panels.map((panel: PanelConfig) => {
@@ -1456,6 +1462,17 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 delete next.buttonRight;
             } else {
                 next.buttonRight = action;
+            }
+            if (side === 'left') {
+                if (double === undefined) {
+                    delete next.buttonLeftDouble;
+                } else {
+                    next.buttonLeftDouble = double;
+                }
+            } else if (double === undefined) {
+                delete next.buttonRightDouble;
+            } else {
+                next.buttonRightDouble = double;
             }
             return next;
         });

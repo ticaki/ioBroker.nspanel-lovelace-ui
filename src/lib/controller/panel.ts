@@ -8,6 +8,8 @@ import type {
 } from '../types/adminShareConfig';
 import { SCREENSAVER_INFO_FONT_DEFAULT } from '../const/screensaver-info-font';
 import { PanelSend } from './panel-message';
+import { DoublePressDetector } from './double-press';
+import type { PanelDoubleButtons } from '../configuration/panel-buttons';
 import { LatestValueQueue } from '../tools/latest-value-queue';
 import { getWifiPowerSaveBacklog, parseTasmotaWifiSleep } from '../tools/tasmota-wifi';
 import { writePanelOnline } from '../tools/panel-online';
@@ -85,6 +87,9 @@ import {
     parseInfo1Version,
 } from './display-diagnosis';
 
+/** Key of the double press detection: the button, `:shared` for presses through the state `cmd.buttons.<side>`. */
+type HardwarePressKey = 'left' | 'right' | 'left:shared' | 'right:shared';
+
 export interface panelConfigPartial extends Partial<panelConfigTop> {
     format?: Partial<Intl.DateTimeFormatOptions>;
     controller: Controller;
@@ -95,6 +100,8 @@ export interface panelConfigPartial extends Partial<panelConfigTop> {
         left: Types.ConfigButtonFunction;
         right: Types.ConfigButtonFunction;
     } | null;
+    /** Double press of the hardware buttons, admin only - missing = none on both sides. Set by `main.ts`. */
+    buttonsDouble?: PanelDoubleButtons;
     friendlyName?: string;
     pages: PageConfigAll[];
     navigation: NavigationConfig['navigationConfig'];
@@ -215,6 +222,11 @@ export class Panel extends BaseClass {
     private _status: adminShareConfig.PanelStatus = 'offline';
     private _statusUpdateQueue: Promise<void> = Promise.resolve();
     private buttonBackFlipTimeout: { left?: ioBroker.Timeout | undefined; right?: ioBroker.Timeout | undefined } = {};
+    /**
+     * Tells single from double presses of the hardware buttons, keyed by button and source: presses through the
+     * shared state `cmd.buttons.<side>` (`:shared`) and presses on the display/in the browser are detected apart.
+     */
+    private readonly doublePress: DoublePressDetector<HardwarePressKey, ioBroker.Timeout | undefined>;
 
     public blockTouchEventsForMs: number = 200; // ms
     public blockScreensaverTouchEventsForMs: number = 500; // ms
@@ -247,6 +259,8 @@ export class Panel extends BaseClass {
     public overrideLightPopup: boolean = true; //  Override light popup config type.
     public hideCards: boolean = false;
     readonly buttons: panelConfigPartial['buttons'];
+    /** Double press of the hardware buttons (admin only), `null` on a side = none: a press acts at once. */
+    readonly buttonsDouble: PanelDoubleButtons;
     navigation!: Navigation;
     readonly format: Partial<Intl.DateTimeFormatOptions>;
     readonly controller: Controller;
@@ -505,6 +519,19 @@ export class Panel extends BaseClass {
         this.options = options;
         this.timeout = options.timeout || 15;
         this.buttons = options.buttons;
+        // own copies: the datapoint of an action becomes a Dataitem in init, the configuration stays plain
+        const double = options.buttonsDouble;
+        this.buttonsDouble = {
+            left: double?.left ? { action: double.left.action ? { ...double.left.action } : null } : null,
+            right: double?.right ? { action: double.right.action ? { ...double.right.action } : null } : null,
+        };
+        this.doublePress = new DoublePressDetector<HardwarePressKey, ioBroker.Timeout | undefined>(
+            {
+                setTimeout: (callback, ms) => this.adapter.setTimeout(callback, ms),
+                clearTimeout: handle => this.adapter.clearTimeout(handle),
+            },
+            key => this.onSinglePressTimeout(key),
+        );
         this.CustomFormat = options.CustomFormat ?? '';
         this.format = { ...DefaultOptions.format, ...(options.format as any) };
         this.controller = options.controller;
@@ -843,6 +870,7 @@ export class Panel extends BaseClass {
             undefined,
             definition.genericStateObjects.panel.panels.buttons.right,
         );
+        await this.handleDoubleButtonStates();
         const keys = Object.keys(this.dim);
         for (const key of keys) {
             if (!definition.isDimConfigKey(key)) {
@@ -1148,50 +1176,28 @@ export class Panel extends BaseClass {
         );
 
         if (this.buttons && this.screenSaver) {
-            const entries = Object.entries(this.buttons) as [
-                keyof typeof this.buttons,
-                (typeof this.buttons)[keyof typeof this.buttons],
-            ][];
-
+            const buttons = this.buttons;
+            await Promise.all([
+                this.resolveButtonAction(buttons.left).then(action => {
+                    buttons.left = action;
+                }),
+                this.resolveButtonAction(buttons.right).then(action => {
+                    buttons.right = action;
+                }),
+            ]);
+        }
+        if (this.screenSaver) {
             const inits: Promise<void>[] = [];
-
-            for (const [key, button] of entries) {
-                if (!button) {
-                    continue;
-                }
-
-                switch (button.mode) {
-                    case 'page':
-                        break;
-
-                    case 'switch':
-                    case 'buttonOnDelayOff':
-                    case 'buttonOffDelayOn':
-                    case 'buttonDelayOn':
-                    case 'buttonDelayOff':
-                    case 'button': {
-                        if (typeof button.state === 'string') {
-                            const dp = button.state;
-                            inits.push(
-                                Dataitem.create(
-                                    this.adapter,
-                                    { type: 'state', dp },
-                                    this.screenSaver,
-                                    this.statesControler,
-                                ).then(di => {
-                                    if (di !== null) {
-                                        button.state = di;
-                                    } else if (this.buttons) {
-                                        this.buttons[key] = null;
-                                    }
-                                }),
-                            );
-                        }
-                        break;
-                    }
+            for (const double of [this.buttonsDouble.left, this.buttonsDouble.right]) {
+                if (double && double.action) {
+                    inits.push(
+                        this.resolveButtonAction(double.action).then(action => {
+                            // an unknown datapoint leaves the double press with its state only
+                            double.action = action;
+                        }),
+                    );
                 }
             }
-
             await Promise.all(inits);
         }
         await this.setStatus('connecting');
@@ -1428,6 +1434,53 @@ export class Panel extends BaseClass {
             throw new Error(`No active page here panel ${this.friendlyName}, check code!`);
         }
         return this._activePage;
+    }
+
+    /**
+     * `buttons.leftDouble` / `buttons.rightDouble` exist only while a double press is configured for the button
+     * (admin) - without one the state is removed. A clone leaves the tree of the hardware panel alone.
+     */
+    private async handleDoubleButtonStates(): Promise<void> {
+        if (this.isClone) {
+            return;
+        }
+        for (const side of ['left', 'right'] as const) {
+            const id = `panels.${this.name}.buttons.${side}Double`;
+            if (this.buttonsDouble[side]) {
+                await this.library.writedp(
+                    id,
+                    undefined,
+                    side === 'left'
+                        ? definition.genericStateObjects.panel.panels.buttons.leftDouble
+                        : definition.genericStateObjects.panel.panels.buttons.rightDouble,
+                );
+            } else {
+                await this.library.cleanUpTree([], [id], 5);
+            }
+        }
+    }
+
+    /**
+     * Resolves the datapoint of a hardware button action into a Dataitem (in place).
+     *
+     * @param action the action of a button
+     * @returns the action, `null` when its datapoint does not exist
+     */
+    private async resolveButtonAction(action: Types.ConfigButtonFunction): Promise<Types.ConfigButtonFunction> {
+        if (!action || !this.screenSaver || !('state' in action) || typeof action.state !== 'string') {
+            return action;
+        }
+        const di = await Dataitem.create(
+            this.adapter,
+            { type: 'state', dp: action.state },
+            this.screenSaver,
+            this.statesControler,
+        );
+        if (di === null) {
+            return null;
+        }
+        action.state = di;
+        return action;
     }
 
     async handleButtonsForDetach(): Promise<void> {
@@ -2571,6 +2624,7 @@ export class Panel extends BaseClass {
                 this.adapter.clearTimeout(this.buttonBackFlipTimeout[button]);
             }
         }
+        this.doublePress.clear();
         if (this.blockStartup) {
             this.adapter.clearTimeout(this.blockStartup);
             this.blockStartup = null;
@@ -3035,18 +3089,64 @@ export class Panel extends BaseClass {
      * left to the hardware panel, else the action would run twice. A press in the browser reaches only the clone and
      * runs in full.
      *
+     * With a double press configured for the button (admin) the first press waits 500 ms for a second one: none =
+     * single press (state `buttons.<side>` + its action), a second one = double press (state `buttons.<side>Double`
+     * + its action) instead. Without one a press acts at once. Presses through `cmd.buttons.<side>` and presses on the
+     * display/in the browser are detected apart.
+     *
      * @param button which button
      * @param shared the press comes from the state `cmd.buttons.<side>` that every panel of this name gets
      */
     async onDetachButtonEvent(button: 'left' | 'right', shared: boolean = false): Promise<void> {
-        const action: Types.ConfigButtonFunction = this.buttons
-            ? button === 'left'
-                ? this.buttons.left
-                : this.buttons.right
-            : null;
+        const double = this.buttonsDouble[button];
+        const kind = this.doublePress.press(shared ? `${button}:shared` : button, double !== null);
+        if (kind === 'single') {
+            await this.runButtonPress(button, shared, false);
+        } else if (kind === 'double') {
+            await this.runButtonPress(button, shared, true);
+        }
+    }
+
+    /**
+     * No second press followed the first one in time: the single press of the button runs now.
+     *
+     * @param key button and source of the press
+     */
+    private onSinglePressTimeout(key: HardwarePressKey): void {
+        if (this.unload || this.adapter.unload) {
+            return;
+        }
+        const shared = key.endsWith(':shared');
+        const button = key.startsWith('left') ? 'left' : 'right';
+        this.runButtonPress(button, shared, false).catch((error: unknown) => {
+            this.log.error(`Hardware button ${button}: ${String(error)}`);
+        });
+    }
+
+    /**
+     * A single or double press of a hardware button: writes the state `buttons.<side>` / `buttons.<side>Double`
+     * and runs the action configured for it. See {@link onDetachButtonEvent} for a shared press on a clone.
+     *
+     * @param button which button
+     * @param shared the press comes from the state `cmd.buttons.<side>`
+     * @param double true for the double press
+     */
+    private async runButtonPress(button: 'left' | 'right', shared: boolean, double: boolean): Promise<void> {
+        let action: Types.ConfigButtonFunction;
+        if (double) {
+            action = this.buttonsDouble[button]?.action ?? null;
+        } else {
+            action = this.buttons ? (button === 'left' ? this.buttons.left : this.buttons.right) : null;
+        }
         const ownDisplayOnly = shared && this.isClone;
         if (!ownDisplayOnly) {
-            await this.library.writedp(`panels.${this.name}.buttons.${button}`, true, null, true, true);
+            await this.library.writedp(
+                `panels.${this.name}.buttons.${button}${double ? 'Double' : ''}`,
+                true,
+                null,
+                true,
+                true,
+            );
         }
         if (action) {
             if (

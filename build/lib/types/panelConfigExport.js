@@ -187,6 +187,12 @@ function exportMiscOfPanel(native, panel, states) {
   if (panel.buttonRight !== void 0) {
     out.buttonRight = structuredClone(panel.buttonRight);
   }
+  if (panel.buttonLeftDouble) {
+    out.buttonLeftDouble = structuredClone(panel.buttonLeftDouble);
+  }
+  if (panel.buttonRightDouble) {
+    out.buttonRightDouble = structuredClone(panel.buttonRightDouble);
+  }
   if (panel.noScript) {
     out.noScript = true;
   }

@@ -95,6 +95,8 @@ export const genericStateObjects: {
             buttons: customChannelType & {
                 left: ioBroker.StateObject;
                 right: ioBroker.StateObject;
+                leftDouble: ioBroker.StateObject;
+                rightDouble: ioBroker.StateObject;
                 indicator: ioBroker.StateObject;
                 indicatorLong: ioBroker.StateObject;
                 infoIcon: ioBroker.StateObject;
@@ -296,6 +298,32 @@ export const genericStateObjects: {
                     type: 'state',
                     common: {
                         name: 'StateObjects.buttons.right',
+                        type: 'boolean',
+                        role: 'button.press',
+                        read: true,
+                        write: false,
+                        def: false,
+                    },
+                    native: {},
+                },
+                leftDouble: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.buttons.leftDouble',
+                        type: 'boolean',
+                        role: 'button.press',
+                        read: true,
+                        write: false,
+                        def: false,
+                    },
+                    native: {},
+                },
+                rightDouble: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.buttons.rightDouble',
                         type: 'boolean',
                         role: 'button.press',
                         read: true,

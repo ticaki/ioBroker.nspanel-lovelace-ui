@@ -904,14 +904,16 @@ Stack: ${stack}`
    * 4. Splice each full chain after its prevTarget: if prevTarget had an existing
    *    right pointer, it is moved to the end of the chain (preserving the topology).
    * 5. Handle remaining groups (prevTarget is a pending page not reached from any root).
-   * 6. For pages that only declare `next` (no prev), splice before next target,
+   * 6. Between admin pages an explicit `next` wins over the `prev` of its target: the target leads
+   *    back to the page that names it. A `prev` only fills an empty `next` of its target.
+   * 7. For pages that only declare `next` (no prev), splice before next target,
    *    inheriting the target's old left pointer.
    *
    * @param option - Panel configuration partial
    * @param pendingNavs - Pending navigation entries collected in phase 1
    */
   applyPendingNavigations(option, pendingNavs) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     if (!pendingNavs.length) {
       return;
     }
@@ -968,13 +970,34 @@ Stack: ${stack}`
         this.spliceChainAfter(prevTarget, fullChain, pendingMap, option);
       }
     }
-    for (const [prevTarget] of byPrev) {
+    const remaining = [...byPrev.keys()];
+    const isChainStart = (pageId) => {
+      var _a2;
+      return ((_a2 = pendingMap.get(pageId)) == null ? void 0 : _a2.prev) === void 0;
+    };
+    for (const prevTarget of [
+      ...remaining.filter(isChainStart),
+      ...remaining.filter((pageId) => !isChainStart(pageId))
+    ]) {
       if (processedGroups.has(prevTarget)) {
         continue;
       }
       const fullChain = this.buildFullChain(prevTarget, byPrev, pendingMap, processedGroups);
       if (fullChain.length) {
         this.spliceChainAfter(prevTarget, fullChain, pendingMap, option);
+      }
+    }
+    for (const pending of pendingNavs) {
+      if (pending.next === void 0 || pending.prev === void 0 || !pendingMap.has(pending.next)) {
+        continue;
+      }
+      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
+      if (!nextEntry || pending.next === pending.pageId) {
+        continue;
+      }
+      const current = pendingMap.get((_g = (_f = nextEntry.left) == null ? void 0 : _f.single) != null ? _g : "");
+      if ((current == null ? void 0 : current.prev) === void 0 || current.next !== pending.next) {
+        nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
       }
     }
     for (const pending of pendingNavs) {
@@ -989,13 +1012,16 @@ Stack: ${stack}`
       if (!pageEntry) {
         continue;
       }
-      const oldLeft = (_f = nextEntry.left) == null ? void 0 : _f.single;
-      nextEntry.left = { ...(_g = nextEntry.left) != null ? _g : {}, single: pending.pageId };
-      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_h = pageEntry.left) == null ? void 0 : _h.single)) {
-        pageEntry.left = { ...(_i = pageEntry.left) != null ? _i : {}, single: oldLeft };
+      if (((_i = pageEntry.right) == null ? void 0 : _i.single) !== pending.next) {
+        continue;
+      }
+      const oldLeft = (_j = nextEntry.left) == null ? void 0 : _j.single;
+      nextEntry.left = { ...(_k = nextEntry.left) != null ? _k : {}, single: pending.pageId };
+      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_l = pageEntry.left) == null ? void 0 : _l.single)) {
+        pageEntry.left = { ...(_m = pageEntry.left) != null ? _m : {}, single: oldLeft };
         const oldLeftEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === oldLeft);
-        if (((_j = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _j.single) === pending.next) {
-          oldLeftEntry.right = { ...(_k = oldLeftEntry.right) != null ? _k : {}, single: pending.pageId };
+        if (((_n = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _n.single) === pending.next) {
+          oldLeftEntry.right = { ...(_o = oldLeftEntry.right) != null ? _o : {}, single: pending.pageId };
         }
       }
     }

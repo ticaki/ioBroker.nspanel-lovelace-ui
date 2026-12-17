@@ -121,7 +121,9 @@ sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', message);
 
 Die Farbfelder nehmen ein `{r,g,b}`-Objekt **oder** eine Zeichenkette wie `#ff0000`. Ein unbrauchbarer
 Wert fällt stillschweigend auf die Standardfarbe zurück. Ist **kein Panel online**, meldet der Adapter das
-im Rückruf (`{ error: 'No Panels Online' }`); ein Panelname, den es nicht gibt, landet als Fehler im Log.
+im Rückruf (`{ error: 'No Panels Online' }`) – das ist die einzige Fehler-Antwort. Sonst bekommt der Rückruf immer `[]`,
+auch wenn ein unter `panel` angegebenes Panel nicht existiert (das landet nur als Fehler im Log) oder die Meldung
+nicht lesbar ist. `panel` nimmt die ID, den Namen oder das MQTT-Topic eines Panels, auch als Array.
 
 Was fehlt, ersetzt der Adapter. Links eine Meldung ohne jede Angabe (nur `panel`), rechts eine mit drei Knöpfen,
 kleinem Symbol und `textSize: 3`:

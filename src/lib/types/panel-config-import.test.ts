@@ -175,6 +175,12 @@ describe('lib/types/panelConfigImport', () => {
             const r = parsePanelConfigImport(JSON.stringify(data));
             expect(r.ok ? '' : r.error.detail).to.equal('groups.misc.states.timeout');
         });
+        it('broken double press names the place', () => {
+            const data = valid();
+            (data.groups as { misc: Record<string, unknown> }).misc.buttonRightDouble = 'stateOnly';
+            const r = parsePanelConfigImport(JSON.stringify(data));
+            expect(r.ok ? '' : r.error.detail).to.equal('groups.misc.buttonRightDouble');
+        });
         it('a missing group is fine and reported as missing', () => {
             const data = valid();
             delete (data.groups as Record<string, unknown>).screensaver;
@@ -212,6 +218,12 @@ describe('lib/types/panelConfigImport', () => {
             expect(panelConfiguredGroups({ panels: [{ topic: DST, buttonLeft: null }] }, DST, {})).to.deep.equal([
                 'misc',
             ]);
+            expect(
+                panelConfiguredGroups({ panels: [{ topic: DST, buttonRightDouble: { mode: 'stateOnly' } }] }, DST, {}),
+            ).to.deep.equal(['misc']);
+            expect(panelConfiguredGroups({ panels: [{ topic: DST, buttonRightDouble: null }] }, DST, {})).to.deep.equal(
+                [],
+            );
             expect(
                 panelConfiguredGroups(
                     { navigationOverrides: [{ panelTopic: DST, page: 'x', navigation: {}, scriptLinks: {} }] },
@@ -453,7 +465,15 @@ describe('lib/types/panelConfigImport', () => {
 
     describe('conflicts', () => {
         const source: ImportNative = {
-            panels: [{ ...panels[0], buttonRight: { mode: 'page', page: 'a' } }, panels[1], panels[2]],
+            panels: [
+                {
+                    ...panels[0],
+                    buttonRight: { mode: 'page', page: 'a' },
+                    buttonLeftDouble: { mode: 'page', page: 'a' },
+                },
+                panels[1],
+                panels[2],
+            ],
             pageConfig: [
                 menu('a', [{ topic: SRC, navigation: { next: 'b' } }], { headline: 'Source A' }),
                 menu('b', [{ topic: SRC, navigation: { prev: 'a' } }], {
@@ -512,6 +532,7 @@ describe('lib/types/panelConfigImport', () => {
             expect(ss?.panels).to.deep.equal([DST]);
             expect(ss?.indicator[0]?.action?.page).to.equal('a_dst');
             expect(r.native.panels?.[1].buttonRight).to.deep.equal({ mode: 'page', page: 'a_dst' });
+            expect(r.native.panels?.[1].buttonLeftDouble).to.deep.equal({ mode: 'page', page: 'a_dst' });
             expect(r.native.navigationOverrides).to.equal(undefined);
             // overwrite takes the overrides of the file, renamed as well
             const ow = { ...input(target, file), mode: 'overwrite' as const };
@@ -766,6 +787,25 @@ describe('lib/types/panelConfigImport', () => {
             expect(r.native.navigationOverrides).to.equal(undefined);
             expect(r.report.scriptDisabled).to.equal(false);
             expect(r.states).to.deep.equal({ 'screenSaver.timeout': 40, mainNavigationPoint: 'main' });
+        });
+        it('merge: the double press exactly like the buttons - taken over, missing removes it', () => {
+            const source: ImportNative = {
+                panels: [{ ...panels[0], buttonLeftDouble: { mode: 'stateOnly' } }],
+            };
+            const file = exportOf(source);
+            const target: ImportNative = {
+                panels: [
+                    panels[0],
+                    { ...panels[1], buttonRightDouble: { mode: 'switch', state: 'a.0.x' } },
+                    { ...panels[2], buttonRightDouble: { mode: 'stateOnly' } },
+                ],
+            };
+            const r = applyPanelImport(input(target, file), planPanelImport(input(target, file)));
+            const dst = r.native.panels?.[1];
+            expect(dst).to.have.deep.property('buttonLeftDouble', { mode: 'stateOnly' });
+            expect(dst).to.not.have.property('buttonRightDouble');
+            // other panels untouched
+            expect(r.native.panels?.[2]).to.have.deep.property('buttonRightDouble', { mode: 'stateOnly' });
         });
         it('only selected groups are touched', () => {
             const source: ImportNative = { panels, pageConfig: [menu('a', [{ topic: SRC }])] };
