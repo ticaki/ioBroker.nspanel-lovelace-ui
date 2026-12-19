@@ -8,6 +8,7 @@ import TabMaintain from './TabMaintain';
 import TabPanelinfo from './TabPanelinfo';
 import PageMQTTSetting from './PageMQTTSetting';
 import PagePanelOverview from './PagePanelOverview';
+import MqttAccess from './MqttAccess';
 import WebFidoKeys from './WebFidoKeys';
 import CustomTftUpload from './CustomTftUpload';
 import PageDump from './PageDump';
@@ -30,6 +31,7 @@ export default {
     TabMaintain: withDocLanguage(TabMaintain),
     TabPanelinfo: withDocLanguage(TabPanelinfo),
     PageMQTTSetting: withDocLanguage(PageMQTTSetting),
+    MqttAccess: withDocLanguage(MqttAccess),
     PagePanelOverview: withDocLanguage(PagePanelOverview),
     WebFidoKeys: withDocLanguage(WebFidoKeys),
     CustomTftUpload: withDocLanguage(CustomTftUpload),

@@ -10,6 +10,7 @@ export const SENDTO_HELP_COMMAND = 'help';
 export const HELP_COMMANDS: { command: string; write: boolean }[] = [
     { command: SENDTO_HELP_COMMAND, write: false },
     { command: 'getStateUsages', write: false },
+    { command: 'getMqttAccess', write: true },
     { command: 'setPopupNotification', write: true },
     { command: 'screensaverNotify', write: true },
     { command: 'screensaverClockBlink', write: true },
@@ -34,6 +35,12 @@ help - this text. Message: none. Answer: {help, commands:[{command, write}]}.
 
 getStateUsages - where the adapter reads/writes foreign states (read only). Message: {ids?: string[] (only these ids), lang?: string (language of "where")}.
  Answer: {usages: [{id, where: string[], access?: ("read"|"write"|"trigger")[], objectId?, link?, pattern?: true (id is a glob), active?: false (page locked/item disabled), runtime?: true}], error?: string ("The instance is still starting")}.
+
+getMqttAccess - own login to the internal MQTT server of this instance, only for the topics nlui-ble/# (subscribe and publish) and <panel topic>/tele/LWT (subscribe only).
+ The user must allow it first: button in the admin of the instance, tab with the MQTT server settings; valid for one request within 3 minutes.
+ Message: {iam: string (required) - who asks, becomes the user name; 1-64 characters A-Z a-z 0-9 . _ -, e.g. "espresense.0"}. A known name gets a new password, the old one becomes invalid.
+ Answer: {ok: true, host, hosts: string[] (IPv4 addresses of the host), port, tls: true, rejectUnauthorized: false (self-signed certificate), username, password, topics: string[]}
+ or {error: "noInternalBroker"|"invalidName"|"noAddress"|"locked"|"saveFailed", message}. The password is only sent once - store it encrypted.
 
 setPopupNotification - shows a notification popup page on the panels (queue of at most 10 per panel, sorted by priority ascending).
  Message (object or JSON string), all optional:

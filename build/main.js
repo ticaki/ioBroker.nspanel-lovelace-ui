@@ -31,6 +31,7 @@ var import_virtual_panel_manager = require("./lib/web/virtual-panel-manager");
 var import_web_server = require("./lib/web/web-server");
 var import_fido = require("./lib/web/fido");
 var import_fido_store = require("./lib/web/fido-store");
+var import_mqtt_access = require("./lib/classes/mqtt-access");
 var import_icon_mapping = require("./lib/const/icon_mapping");
 var definition = __toESM(require("./lib/const/definition"));
 var import_config_manager = require("./lib/classes/config-manager");
@@ -82,6 +83,8 @@ class NspanelLovelaceUi extends utils.Adapter {
   webServer;
   /** registered FIDO2 keys of the web panels (loaded on demand) */
   fidoStore;
+  /** guest logins to the internal MQTT server (created on demand) */
+  mqttAccess;
   /** upload and short-lived HTTP server for a custom TFT (admin tab developer), created on demand */
   tftServer;
   unload = false;
@@ -610,13 +613,20 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         return;
       }
+      const { store: guests } = this.getMqttAccess();
+      try {
+        await guests.load();
+      } catch (e) {
+        this.log.warn(`Cannot read the guests of the MQTT server: ${String(e)}`);
+      }
       this.mqttServer = await MQTT.MQTTServerClass.createMQTTServer(
         this,
         this.config.mqttPort,
         this.config.mqttUsername,
         this.config.mqttPassword,
         "./mqtt",
-        this.config.testCase
+        this.config.testCase,
+        guests
       );
       this.config.mqttIp = "127.0.0.1";
     }
@@ -839,6 +849,29 @@ class NspanelLovelaceUi extends utils.Adapter {
     return this.fidoStore;
   }
   /**
+   * The guest access to the internal MQTT server, created on first use.
+   *
+   * @returns the guest access
+   */
+  getMqttAccess() {
+    var _a;
+    (_a = this.mqttAccess) != null ? _a : this.mqttAccess = new import_mqtt_access.MqttAccess({
+      adapter: this,
+      isBrokerActive: () => {
+        var _a2;
+        return !!this.config.mqttServer && !!((_a2 = this.mqttServer) == null ? void 0 : _a2.ready);
+      },
+      disconnectGuest: (name) => {
+        var _a2;
+        return (_a2 = this.mqttServer) == null ? void 0 : _a2.disconnectGuest(name);
+      },
+      mainUsername: this.config.mqttUsername,
+      port: Number(this.config.mqttPort),
+      addresses: () => (0, import_mqtt_access.hostAddresses)(this.config.internalServerIp)
+    });
+    return this.mqttAccess;
+  }
+  /**
    * Load the ioBroker certificates (`system.certificates`) selected for the web panels.
    *
    * @returns key, cert and chain - undefined (with an error log) if they are missing or empty
@@ -954,6 +987,7 @@ class NspanelLovelaceUi extends utils.Adapter {
    * @param callback Callback so the adapter can finish what it has to do.
    */
   async onUnload(callback) {
+    var _a;
     try {
       this.unload = true;
       this.nsPanelInitSessions.clear();
@@ -962,6 +996,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         this.credentialCheckTimer = void 0;
       }
       this.pendingCredentialChecks.clear();
+      (_a = this.mqttAccess) == null ? void 0 : _a.gate.close();
       this.scriptIndexCache.clear();
       for (const id of this.watchedCredentials.keys()) {
         try {
@@ -1632,6 +1667,44 @@ class NspanelLovelaceUi extends utils.Adapter {
             if (obj.callback) {
               this.sendTo(obj.from, obj.command, { error: String(e) }, obj.callback);
             }
+          }
+          break;
+        }
+        case import_mqtt_access.SENDTO_GET_MQTT_ACCESS_COMMAND: {
+          if (obj.callback) {
+            this.answerMessage(obj, await this.getMqttAccess().request(obj.message));
+          }
+          break;
+        }
+        case "mqttAccessUnlock": {
+          if (!(0, import_mqtt_access.isAdminSender)(obj.from)) {
+            this.answerMessage(obj, { error: "Only allowed in the admin" });
+            break;
+          }
+          try {
+            this.answerMessage(obj, await this.getMqttAccess().unlock());
+          } catch (e) {
+            this.answerMessage(obj, { error: String(e) });
+          }
+          break;
+        }
+        case "mqttAccessList": {
+          try {
+            this.answerMessage(obj, await this.getMqttAccess().list());
+          } catch (e) {
+            this.answerMessage(obj, { error: String(e) });
+          }
+          break;
+        }
+        case "mqttAccessDelete": {
+          if (!(0, import_mqtt_access.isAdminSender)(obj.from)) {
+            this.answerMessage(obj, { error: "Only allowed in the admin" });
+            break;
+          }
+          try {
+            this.answerMessage(obj, await this.getMqttAccess().remove(obj.message));
+          } catch (e) {
+            this.answerMessage(obj, { error: String(e) });
           }
           break;
         }

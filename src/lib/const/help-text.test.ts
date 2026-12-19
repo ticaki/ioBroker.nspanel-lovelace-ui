@@ -3,11 +3,13 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { HELP_COMMANDS, SENDTO_HELP_COMMAND, buildHelpAnswer } from './help-text';
 import { SENDTO_GET_STATE_USAGES_COMMAND } from '../types/stateUsages';
+import { SENDTO_GET_MQTT_ACCESS_COMMAND } from '../classes/mqtt-access';
 
 /** the constants used as case labels in the message switch of main.ts */
 const caseConstants: Record<string, string> = {
     SENDTO_HELP_COMMAND,
     SENDTO_GET_STATE_USAGES_COMMAND,
+    SENDTO_GET_MQTT_ACCESS_COMMAND,
 };
 
 /**

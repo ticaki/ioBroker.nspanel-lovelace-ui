@@ -46,6 +46,7 @@ var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
 var import_tft_version = require("../tools/tft-version");
 var import_used_resources = require("../tools/used-resources");
+var import_mqtt_access = require("./mqtt-access");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
   const t = topic.split("/");
@@ -461,7 +462,17 @@ class MQTTServerClass extends import_library.BaseClass {
   callbacks = {};
   ready = false;
   test = void 0;
-  static async createMQTTServer(adapter, port, username, password, path, testCase = false) {
+  /** guest name of a client; clients without an entry logged in with the main user */
+  guestNames = /* @__PURE__ */ new WeakMap();
+  /** guests that announced a last will outside of their topics */
+  forbiddenWills = /* @__PURE__ */ new WeakSet();
+  /** clients that passed the login but are not registered in the broker yet */
+  pendingClients = /* @__PURE__ */ new Set();
+  /** pending guests to close as soon as they are registered */
+  revokedClients = /* @__PURE__ */ new WeakSet();
+  /** registered clients by client id */
+  activeClients = /* @__PURE__ */ new Map();
+  static async createMQTTServer(adapter, port, username, password, path, testCase = false, guests) {
     var _a;
     let mqttKeys;
     if (await adapter.fileExistsAsync(adapter.namespace, "keys/private-key.pem") && await adapter.fileExistsAsync(adapter.namespace, "keys/public-key.pem") && await adapter.fileExistsAsync(adapter.namespace, "keys/certificate.pem")) {
@@ -532,11 +543,11 @@ class MQTTServerClass extends import_library.BaseClass {
         }
       });
     }
-    const instance = new MQTTServerClass(adapter, port, username, password, path, mqttKeys, testCase);
+    const instance = new MQTTServerClass(adapter, port, username, password, path, mqttKeys, testCase, guests);
     await instance.start(port);
     return instance;
   }
-  constructor(adapter, port, username, password, path, keyPair, testCase = false) {
+  constructor(adapter, port, username, password, path, keyPair, testCase = false, guests) {
     super(adapter, "mqttServer");
     const persistence = (0, import_aedes_persistence_level.default)(new import_level.Level(path));
     this.aedes = new import_aedes.Aedes({ persistence });
@@ -553,15 +564,76 @@ class MQTTServerClass extends import_library.BaseClass {
       this.log.error(`MQTT server error on port ${port}: ${String(err)}`);
     });
     this.aedes.authenticate = (client, un, pw, callback) => {
+      if (guests && un !== void 0 && un !== username && pw !== void 0) {
+        void this.confirmGuest(guests, client, un, pw).then((confirmed) => callback(null, confirmed));
+        return;
+      }
       const confirm = username === un && password === (pw == null ? void 0 : pw.toString());
       if (!confirm) {
         this.log.warn(`Login denied: client="${client.id}", username="${un != null ? un : "undefined"}"`);
       } else {
         this.log.debug(`Client "${client.id}" login successful (user="${un != null ? un : "undefined"}").`);
+        if (!client.closed) {
+          this.displacePendingGuests(client.id);
+          this.pendingClients.add(client);
+        }
       }
       callback(null, confirm);
     };
+    this.aedes.preConnect = (client, packet, callback) => {
+      if (packet.username !== username) {
+        packet.clean = true;
+        if (packet.will && !(0, import_mqtt_access.guestMayPublish)(packet.will.topic)) {
+          this.forbiddenWills.add(client);
+        }
+      }
+      callback(null, true);
+    };
+    const defaultAuthorizePublish = this.aedes.authorizePublish;
+    this.aedes.authorizePublish = (client, packet, callback) => {
+      const guest = client ? this.guestNames.get(client) : void 0;
+      const isOldWill = "brokerId" in packet && packet.brokerId !== this.aedes.id;
+      if (guest === void 0 || isOldWill) {
+        defaultAuthorizePublish(client, packet, callback);
+        return;
+      }
+      if ((0, import_mqtt_access.guestMayPublish)(packet.topic)) {
+        callback(null);
+        return;
+      }
+      this.log.warn(`Publish denied: guest="${guest}", topic="${packet.topic}"`);
+      callback(new Error("topic not allowed"));
+    };
+    const defaultAuthorizeSubscribe = this.aedes.authorizeSubscribe;
+    this.aedes.authorizeSubscribe = (client, subscription, callback) => {
+      const guest = this.guestNames.get(client);
+      if (guest === void 0) {
+        defaultAuthorizeSubscribe(client, subscription, callback);
+        return;
+      }
+      if ((0, import_mqtt_access.guestMaySubscribe)(subscription.topic)) {
+        callback(null, subscription);
+        return;
+      }
+      this.log.warn(`Subscribe denied: guest="${guest}", topic="${subscription.topic}"`);
+      callback(null, null);
+    };
+    const defaultAuthorizeForward = this.aedes.authorizeForward;
+    this.aedes.authorizeForward = (client, packet) => this.guestNames.has(client) && !(0, import_mqtt_access.guestMaySubscribe)(packet.topic) ? null : defaultAuthorizeForward(client, packet);
+    this.aedes.on("clientDisconnect", (client) => {
+      if (this.activeClients.get(client.id) === client) {
+        this.activeClients.delete(client.id);
+      }
+    });
     this.aedes.on("client", (client) => {
+      this.pendingClients.delete(client);
+      this.activeClients.set(client.id, client);
+      if (this.guestNames.has(client)) {
+        if (this.revokedClients.has(client)) {
+          client.close();
+        }
+        return;
+      }
       for (const key in this.callbacks) {
         if (this.callbacks[key]) {
           if (client.id.startsWith(key)) {
@@ -602,6 +674,85 @@ class MQTTServerClass extends import_library.BaseClass {
       );
       this.intervals.push(interval);
     });
+  }
+  /**
+   * Closes all connections of a guest (deleted or new password).
+   *
+   * @param name name of the guest
+   */
+  disconnectGuest(name) {
+    for (const client of this.pendingClients) {
+      if (this.guestNames.get(client) === name) {
+        this.revokedClients.add(client);
+      }
+    }
+    for (const client of [...this.activeClients.values()]) {
+      if (this.guestNames.get(client) === name) {
+        client.close();
+      }
+    }
+  }
+  /**
+   * Login of a guest.
+   *
+   * @param guests the known guests
+   * @param client the connecting client
+   * @param name user name
+   * @param password password as received
+   * @returns true if the client may connect
+   */
+  async confirmGuest(guests, client, name, password) {
+    let reason = "";
+    try {
+      if (!await guests.verify(name, password)) {
+        reason = "wrong user or password";
+      } else if (this.forbiddenWills.has(client)) {
+        reason = "topic of the last will not allowed";
+      } else if (this.isClientIdTaken(client.id, name)) {
+        reason = "client id is used by another client";
+      }
+    } catch (e) {
+      reason = String(e);
+    }
+    if (client.closed) {
+      return false;
+    }
+    if (reason) {
+      this.log.warn(`Login denied: client="${client.id}", username="${name}" (${reason})`);
+      return false;
+    }
+    this.guestNames.set(client, name);
+    this.pendingClients.add(client);
+    this.log.debug(`Client "${client.id}" login successful (guest="${name}").`);
+    return true;
+  }
+  /**
+   * Would a guest with this client id throw out somebody else? The broker closes the older connection with the
+   * same id. Only a guest's own older connection may be replaced.
+   *
+   * @param id client id
+   * @param name name of the guest
+   * @returns true if the id is in use by the main user or another guest
+   */
+  isClientIdTaken(id, name) {
+    const active = this.activeClients.get(id);
+    return [...this.pendingClients, ...active && !active.closed ? [active] : []].some(
+      (c) => c.id === id && this.guestNames.get(c) !== name
+    );
+  }
+  /**
+   * The main user takes a client id that a guest is just about to register: the guest would come second and
+   * throw the panel out, so it gets another id and is closed.
+   *
+   * @param id client id
+   */
+  displacePendingGuests(id) {
+    for (const client of this.pendingClients) {
+      if (client.id === id && this.guestNames.has(client)) {
+        client.id = `displaced_${(0, import_node_crypto.randomUUID)()}`;
+        this.revokedClients.add(client);
+      }
+    }
   }
   async start(port) {
     await this.aedes.listen();

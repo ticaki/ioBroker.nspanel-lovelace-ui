@@ -1186,6 +1186,17 @@
                     "bundlerType": "module",
                     "xs": 12
                     //"label": "test"
+                },
+                "_mqttAccess": {
+                    "type": "custom",
+                    "guiApi": 2,
+                    "i18n": true,
+                    "url": "custom/customComponents.js",
+                    "name": "AdminComponentTemplateSet/Components/MqttAccess",
+                    "bundlerType": "module",
+                    "hidden": "!data.mqttServer",
+                    "newLine": true,
+                    "xs": 12
                 }
             }
         },
