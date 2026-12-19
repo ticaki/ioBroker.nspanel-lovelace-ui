@@ -14,6 +14,7 @@ import { parseUrlFetchResult } from '../tools/berry-install';
 import { parseDisplayStartup, type DisplayStartupInfo } from '../tools/tft-version';
 import { registerUsedResource } from '../tools/used-resources';
 import { guestMayPublish, guestMaySubscribe, type MqttGuestStore } from './mqtt-access';
+import { storeRetainedInBackground } from './retained-queue';
 
 /**
  * Callback invoked when an MQTT message arrives on a subscribed topic.
@@ -694,6 +695,9 @@ export class MQTTServerClass extends BaseClass {
     ) {
         super(adapter, 'mqttServer');
         const persistence = aedesPersistencelevel(new Level(path));
+        storeRetainedInBackground(persistence, (topic, e) =>
+            this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`),
+        );
 
         this.aedes = new Aedes({ persistence: persistence });
         if (testCase) {

@@ -47,6 +47,7 @@ var import_berry_install = require("../tools/berry-install");
 var import_tft_version = require("../tools/tft-version");
 var import_used_resources = require("../tools/used-resources");
 var import_mqtt_access = require("./mqtt-access");
+var import_retained_queue = require("./retained-queue");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
   const t = topic.split("/");
@@ -550,6 +551,10 @@ class MQTTServerClass extends import_library.BaseClass {
   constructor(adapter, port, username, password, path, keyPair, testCase = false, guests) {
     super(adapter, "mqttServer");
     const persistence = (0, import_aedes_persistence_level.default)(new import_level.Level(path));
+    (0, import_retained_queue.storeRetainedInBackground)(
+      persistence,
+      (topic, e) => this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`)
+    );
     this.aedes = new import_aedes.Aedes({ persistence });
     if (testCase) {
     }

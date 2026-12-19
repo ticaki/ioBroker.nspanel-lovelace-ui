@@ -165,6 +165,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 ### **WORK IN PROGRESS**
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)
 - (ticaki) Panel initialization/update: the TFT is only flashed if the display has no or an older version
+- (ticaki) Internal MQTT server: retained messages always reach connected clients, also next to other traffic
 - (ticaki) Internal MQTT server: other adapters and scripts can request their own login via sendTo `getMqttAccess`, limited to the topics nlui-ble/# and (read only) the LWT of the panels; allowed for 3 minutes per button in the admin, which also lists and deletes the logins
 - (ticaki) js-controller 8: the adapter answers the message help with a description of its messages and states for AI agents and scripts
 - (ticaki) Hardware buttons: optional double press per button (admin), with the states buttons.leftDouble/rightDouble; without it a press acts immediately as before
