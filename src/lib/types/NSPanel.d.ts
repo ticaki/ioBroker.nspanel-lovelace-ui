@@ -96,6 +96,8 @@ export namespace NSPanel {
         | 'text.fahrplan.departure'
         | 'text.trash.next'
         | 'text.trash.afterNext'
+        | 'text.espresense.room'
+        | 'text.espresense.device'
         | ''
         | 'button.humidity'
         | 'text.temperature'

@@ -163,6 +163,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) New page item templates text.espresense.room and text.espresense.device: room of a device from the ESPresense adapter as icon and text (screensaver bottom/indicator/left, cardGrid, cardEntities)
 - (ticaki) Panel start: the first initialization of the display is no longer lost when the display answers before Tasmota has confirmed the startup page (the panel stayed on the startup page for about 13 s)
 
 ### 2.12.0 (2026-12-23)

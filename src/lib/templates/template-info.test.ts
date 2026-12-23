@@ -78,7 +78,7 @@ describe('lib/templates - template info (screensaver item dialog)', () => {
             expect(info.areas, info.name).to.deep.equal(['favorit', 'alternate']);
         }
         expect(infos.filter(i => i.areas.length > 0 && i.areas.length < screensaverAreas.length)).to.have.length(
-            favorit.length + 2, // the two trash templates, see below
+            favorit.length + 4, // the trash and the ESPresense templates, see below
         );
     });
 
@@ -91,10 +91,19 @@ describe('lib/templates - template info (screensaver item dialog)', () => {
         }
     });
 
-    it('gives only the trash templates a display name', () => {
+    it('offers the ESPresense templates on left, bottom and indicator, below a device', () => {
+        for (const name of ['text.espresense.room', 'text.espresense.device']) {
+            expect(byName.get(name), name).to.include({ need: 'channel', type: 'text', adapter: 'espresense' });
+            expect(byName.get(name)?.areas, name).to.deep.equal(['left', 'bottom', 'indicator']);
+        }
+    });
+
+    it('gives only the trash and the ESPresense templates a display name', () => {
         expect(infos.filter(i => i.label !== undefined).map(i => [i.name, i.label])).to.have.deep.members([
             ['text.trash.next', 'screensaver_template_trashNext'],
             ['text.trash.afterNext', 'screensaver_template_trashAfterNext'],
+            ['text.espresense.room', 'screensaver_template_espresenseRoom'],
+            ['text.espresense.device', 'screensaver_template_espresenseDevice'],
         ]);
         expect(byName.get('text.clock')).to.not.have.property('label');
     });

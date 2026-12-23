@@ -6,6 +6,7 @@ import * as tools from '../const/tools';
 import type { nsPanelState, PopupType } from '../types/types';
 import { Icons } from '../const/icon_mapping';
 import { cutToUtf8Bytes } from '../const/headline-font';
+import { ESPRESENSE_NOT_HOME, getEspresenseDeviceIcon, getRoomIcon } from '../const/room-icon';
 import { SHUTTER_POSITION_ICON } from '../const/page-item-defaults';
 import { cycleValueToState, nextCycleIndex } from '../const/screensaver-cycle';
 import { isDataItem, type Dataitem } from '../controller/data-item';
@@ -15,6 +16,7 @@ import type { Screensaver } from './screensaver';
 import { BaseTriggeredPage } from '../classes/baseClassPage';
 import type { PageMedia } from './pageMedia';
 import { findAlexaPlaylistState } from '../types/adminShareConfig';
+import { deviceDetailsDeviceName } from '../types/deviceDetails';
 import type { NSPanel } from '../types/NSPanel';
 import {
     DEVICE_DETAIL_ROW_ROLE,
@@ -517,6 +519,51 @@ export class PageItem extends BaseTriggeredPage {
         );
     }
 
+    /**
+     * Icon and texts of the templates `text.espresense.*`: the device is the object above the state of entity1
+     * (`espresense.<n>.devices.<id>.presense`), entity3 is the id of its room enum, entity4 the name of the room. A
+     * text that is not set (`text` of espresense.room, `text1` of espresense.device) is the name of the device. Names
+     * are shown as they are, only the text for "not at home" is translated.
+     *
+     * @param role room: icon of the room, device: icon of the device
+     * @param item data items of the page item
+     * @returns `text` is the first text, `text1` the additional one, `icon` counts at home only
+     */
+    private async getEspresenseContent(
+        role: 'espresense.room' | 'espresense.device',
+        item: NSPanel.PageItemButtonDataItems['data'],
+    ): Promise<{ home: boolean; icon: string; text: string; text1: string }> {
+        const roomId = (await item.entity3?.value?.getString()) ?? '';
+        const home = !!(await tools.getValueEntryBoolean(item.entity1)) && roomId !== ESPRESENSE_NOT_HOME;
+
+        const stateId = item.entity1?.value?.options.dp ?? '';
+        const deviceId = stateId.slice(0, Math.max(stateId.lastIndexOf('.'), 0));
+        const deviceName = deviceId
+            ? await deviceDetailsDeviceName(
+                  deviceId,
+                  await this.controller.statesControler.getObjectAsync(deviceId),
+                  id => this.controller.statesControler.getStateVal(id),
+                  this.library.getLocalLanguage(),
+              )
+            : '';
+        const textOf = async (text: typeof item.text): Promise<string> => {
+            if (!text) {
+                return deviceName;
+            }
+            const value = (await tools.getEntryTextOnOff(text, home)) ?? '';
+            return home ? value : this.library.getTranslation(value);
+        };
+        return {
+            home,
+            icon:
+                role === 'espresense.room'
+                    ? getRoomIcon(roomId, await item.entity4?.value?.getString())
+                    : getEspresenseDeviceIcon(deviceId.split('.').pop() ?? '', deviceName),
+            text: await textOf(item.text),
+            text1: await textOf(item.text1),
+        };
+    }
+
     async getPageItemPayload(skipEnabledCheck: boolean = false): Promise<string> {
         await this.controller.statesControler.activateTrigger(this);
         this.lastPopupType = undefined;
@@ -763,6 +810,13 @@ export class PageItem extends BaseTriggeredPage {
                             // the switch lives in memory on the media page, not in a state
                             value = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
                         }
+                        const espresense =
+                            entry.role === 'espresense.room' || entry.role === 'espresense.device'
+                                ? await this.getEspresenseContent(entry.role, item)
+                                : undefined;
+                        if (espresense) {
+                            value = espresense.home;
+                        }
                         // 2values: entity1 / the mean decide the color only - 0 must not switch icon and text to false
                         const showIcon = entry.role === '2values' ? true : value;
                         // the screensaver does not show name / value everywhere: not built, sent empty (see below)
@@ -772,7 +826,9 @@ export class PageItem extends BaseTriggeredPage {
                         const valueAsText = this.screensaverShowsIndicatorText();
                         // the block has no effect on value
                         if (showsName) {
-                            if (entry.role === 'text.states') {
+                            if (espresense) {
+                                message.displayName = espresense.text;
+                            } else if (entry.role === 'text.states') {
                                 const key = value ? 'true' : 'false';
                                 const dataitem = item.text?.[key]
                                     ? isDataItem(item.text[key])
@@ -792,7 +848,10 @@ export class PageItem extends BaseTriggeredPage {
                                 );
                             }
                         }
-                        if (entry.type === 'switch' && !valueAsText) {
+                        if (espresense) {
+                            // a place without a name shows the first text as its value
+                            message.optionalValue = showsName ? espresense.text1 : espresense.text;
+                        } else if (entry.type === 'switch' && !valueAsText) {
                             message.optionalValue = (value ?? true) ? '1' : '0';
                         } else if (entry.type === 'button' && !valueAsText) {
                             message.optionalValue = (value ?? true) ? '1' : '0';
@@ -916,6 +975,16 @@ export class PageItem extends BaseTriggeredPage {
                                 message.iconColor = await tools.getBatteryPowerColor(item.icon, power);
                                 break;
                             }
+                            case 'espresense.room':
+                            case 'espresense.device': {
+                                // the icon of the room / device stands in for a missing icon.true
+                                message.icon = await tools.getIconEntryValue(
+                                    item.icon,
+                                    !!value,
+                                    espresense?.icon ?? '',
+                                );
+                                break;
+                            }
                             case 'combined': {
                                 message.icon =
                                     (await tools.getIconEntryValue(item.icon, showIcon, '', null, false)) ?? '';
@@ -988,7 +1057,7 @@ export class PageItem extends BaseTriggeredPage {
                                 this.confirmClick = 'lock';
                             }
                         }
-                        if (valueAsText) {
+                        if (valueAsText && !espresense) {
                             // own fixed text of the indicator (ScreensaverEntityText that is no state, config manager
                             // data.text) instead of the value; a state as text is the value itself (entity2)
                             const own = (await tools.getEntryTextOnOff(item.text, true)) ?? '';

@@ -168,6 +168,10 @@ export type DeviceRole =
     | 'battery'
     /** battery whose power (entity3) decides: negative = charging (icon true), color charging / discharging / neither */
     | 'battery.power'
+    /** room of a device of the ESPresense adapter: icon and texts of the room (first) and the device, see pageItem.ts */
+    | 'espresense.room'
+    /** like espresense.room with icon and first text swapped: icon of the device, first text the room */
+    | 'espresense.device'
     | 'blind'
     | 'button'
     | 'buttonSensor'

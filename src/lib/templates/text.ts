@@ -182,6 +182,54 @@ function trashTemplate(index: number, adminLabel: string): NSPanel.PageItemOptio
     };
 }
 
+/**
+ * Room of a device of the ESPresense adapter; the object is the device (`espresense.0.devices.<id>`).
+ *
+ * entity1: at home, entity3: id of the room enum, entity4: name of the room. The roles `espresense.*` (PageItem) make
+ * icon and texts of them: icon.true.value and the text that is not set here follow the room or the device, the own
+ * icon or text of a config wins. The regexps leave out the states of the receivers below the device.
+ *
+ * @param role `espresense.room`: icon of the room, first text the device; `espresense.device`: the other way round
+ * @param adminLabel i18n key of the display name in the admin
+ * @returns the template
+ */
+function espresenseTemplate(
+    role: 'espresense.room' | 'espresense.device',
+    adminLabel: string,
+): NSPanel.PageItemOptionsTemplate {
+    const state = (regexp: RegExp): NSPanel.DataItemsOptions => ({
+        type: 'triggered',
+        mode: 'auto',
+        role: '',
+        regexp,
+        dp: '',
+    });
+    const roomText = {
+        true: state(/\.devices\.[^.]+\.roomName$/),
+        false: { type: 'const', constVal: 'espresenseNotHome' },
+    } as const;
+    return {
+        role,
+        type: 'text',
+        adapter: 'espresense',
+        screensaverAreas: ['left', 'bottom', 'indicator'],
+        adminLabel,
+        data: {
+            icon: {
+                true: { color: { type: 'const', constVal: Color.foreground } },
+                false: {
+                    value: { type: 'const', constVal: 'home-off-outline' },
+                    color: { type: 'const', constVal: Color.Gray },
+                },
+            },
+            entity1: { value: state(/\.devices\.[^.]+\.presense$/) },
+            entity3: { value: state(/\.devices\.[^.]+\.roomId$/) },
+            entity4: { value: state(/\.devices\.[^.]+\.roomName$/) },
+            ...(role === 'espresense.room' ? { text1: roomText } : { text: roomText }),
+        },
+    };
+}
+
 export const textTemplates: TemplateItems = {
     'text.clock': {
         role: 'text',
@@ -4303,4 +4351,6 @@ ${BATTERY_ICON_READ}`,
     },
     'text.trash.next': trashTemplate(0, trashTemplateLabels['text.trash.next']),
     'text.trash.afterNext': trashTemplate(1, trashTemplateLabels['text.trash.afterNext']),
+    'text.espresense.room': espresenseTemplate('espresense.room', 'screensaver_template_espresenseRoom'),
+    'text.espresense.device': espresenseTemplate('espresense.device', 'screensaver_template_espresenseDevice'),
 };

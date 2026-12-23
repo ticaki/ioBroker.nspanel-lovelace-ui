@@ -95,6 +95,8 @@ export type TemplateIdent =
     | 'text.fahrplan.departure'
     | 'text.trash.next'
     | 'text.trash.afterNext'
+    | 'text.espresense.room'
+    | 'text.espresense.device'
     | ''
     | 'button.humidity'
     | 'text.temperature'

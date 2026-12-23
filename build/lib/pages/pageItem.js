@@ -38,6 +38,7 @@ var typePageItem = __toESM(require("../types/type-pageItem"));
 var tools = __toESM(require("../const/tools"));
 var import_icon_mapping = require("../const/icon_mapping");
 var import_headline_font = require("../const/headline-font");
+var import_room_icon = require("../const/room-icon");
 var import_page_item_defaults = require("../const/page-item-defaults");
 var import_screensaver_cycle = require("../const/screensaver-cycle");
 var import_data_item = require("../controller/data-item");
@@ -45,6 +46,7 @@ var import_function_and_const = require("../types/function-and-const");
 var import_baseClassPage = require("../classes/baseClassPage");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_deviceDetails = require("../types/deviceDetails");
+var import_deviceDetails2 = require("../types/deviceDetails");
 var import_device_details = require("./device-details");
 var import_device_page = require("./device-page");
 var import_screensaver_timer = require("./screensaver-timer");
@@ -387,8 +389,45 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     var _a;
     return ((_a = this.config) == null ? void 0 : _a.modeScr) === "indicator" && this.config.screensaverShowText === true && this.parent.card === "screensaver5";
   }
+  /**
+   * Icon and texts of the templates `text.espresense.*`: the device is the object above the state of entity1
+   * (`espresense.<n>.devices.<id>.presense`), entity3 is the id of its room enum, entity4 the name of the room. A
+   * text that is not set (`text` of espresense.room, `text1` of espresense.device) is the name of the device. Names
+   * are shown as they are, only the text for "not at home" is translated.
+   *
+   * @param role room: icon of the room, device: icon of the device
+   * @param item data items of the page item
+   * @returns `text` is the first text, `text1` the additional one, `icon` counts at home only
+   */
+  async getEspresenseContent(role, item) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+    const roomId = (_c = await ((_b = (_a = item.entity3) == null ? void 0 : _a.value) == null ? void 0 : _b.getString())) != null ? _c : "";
+    const home = !!await tools.getValueEntryBoolean(item.entity1) && roomId !== import_room_icon.ESPRESENSE_NOT_HOME;
+    const stateId = (_f = (_e = (_d = item.entity1) == null ? void 0 : _d.value) == null ? void 0 : _e.options.dp) != null ? _f : "";
+    const deviceId = stateId.slice(0, Math.max(stateId.lastIndexOf("."), 0));
+    const deviceName = deviceId ? await (0, import_deviceDetails.deviceDetailsDeviceName)(
+      deviceId,
+      await this.controller.statesControler.getObjectAsync(deviceId),
+      (id) => this.controller.statesControler.getStateVal(id),
+      this.library.getLocalLanguage()
+    ) : "";
+    const textOf = async (text) => {
+      var _a2;
+      if (!text) {
+        return deviceName;
+      }
+      const value = (_a2 = await tools.getEntryTextOnOff(text, home)) != null ? _a2 : "";
+      return home ? value : this.library.getTranslation(value);
+    };
+    return {
+      home,
+      icon: role === "espresense.room" ? (0, import_room_icon.getRoomIcon)(roomId, await ((_h = (_g = item.entity4) == null ? void 0 : _g.value) == null ? void 0 : _h.getString())) : (0, import_room_icon.getEspresenseDeviceIcon)((_i = deviceId.split(".").pop()) != null ? _i : "", deviceName),
+      text: await textOf(item.text),
+      text1: await textOf(item.text1)
+    };
+  }
   async getPageItemPayload(skipEnabledCheck = false) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da;
     await this.controller.statesControler.activateTrigger(this);
     this.lastPopupType = void 0;
     if (this.dataItems && this.config) {
@@ -588,12 +627,18 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (entry.role === "alexa-move-music") {
               value = hasMoveMusic(this.parent) ? this.parent.moveMusic : true;
             }
+            const espresense = entry.role === "espresense.room" || entry.role === "espresense.device" ? await this.getEspresenseContent(entry.role, item) : void 0;
+            if (espresense) {
+              value = espresense.home;
+            }
             const showIcon = entry.role === "2values" ? true : value;
             const showsName = this.screensaverShowsName();
             const showsValue = this.screensaverShowsValue();
             const valueAsText = this.screensaverShowsIndicatorText();
             if (showsName) {
-              if (entry.role === "text.states") {
+              if (espresense) {
+                message.displayName = espresense.text;
+              } else if (entry.role === "text.states") {
                 const key = value ? "true" : "false";
                 const dataitem = ((_x = item.text) == null ? void 0 : _x[key]) ? (0, import_data_item.isDataItem)(item.text[key]) ? item.text[key] : item.text[key].value : null;
                 const states = dataitem ? await dataitem.getCommonStates() : null;
@@ -609,7 +654,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 );
               }
             }
-            if (entry.type === "switch" && !valueAsText) {
+            if (espresense) {
+              message.optionalValue = showsName ? espresense.text1 : espresense.text;
+            } else if (entry.type === "switch" && !valueAsText) {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
             } else if (entry.type === "button" && !valueAsText) {
               message.optionalValue = (value != null ? value : true) ? "1" : "0";
@@ -654,10 +701,10 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                   }
                   break;
                 }
-                case import_deviceDetails.DEVICE_PAGE_PROGRESS_ROLE: {
+                case import_deviceDetails2.DEVICE_PAGE_PROGRESS_ROLE: {
                   const progress = (_B = item.entity2) == null ? void 0 : _B.value;
                   message.optionalValue = String(
-                    (0, import_deviceDetails.devicePageProgressPercent)(
+                    (0, import_deviceDetails2.devicePageProgressPercent)(
                       progress ? await progress.getNumber() : null,
                       progress == null ? void 0 : progress.common.min,
                       progress == null ? void 0 : progress.common.max
@@ -698,9 +745,18 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 message.iconColor = await tools.getBatteryPowerColor(item.icon, power);
                 break;
               }
+              case "espresense.room":
+              case "espresense.device": {
+                message.icon = await tools.getIconEntryValue(
+                  item.icon,
+                  !!value,
+                  (_J = espresense == null ? void 0 : espresense.icon) != null ? _J : ""
+                );
+                break;
+              }
               case "combined": {
-                message.icon = (_J = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _J : "";
-                const iconText = (_K = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _K : "";
+                message.icon = (_K = await tools.getIconEntryValue(item.icon, showIcon, "", null, false)) != null ? _K : "";
+                const iconText = (_L = await tools.getIconEntryValue(item.icon, showIcon, "", null, true)) != null ? _L : "";
                 if (valueAsText) {
                   message.optionalValue = iconText;
                 } else {
@@ -709,21 +765,21 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 break;
               }
               default: {
-                const positionIcon = typeof showIcon === "number" && await ((_N = (_M = (_L = item.icon) == null ? void 0 : _L.true) == null ? void 0 : _M.value) == null ? void 0 : _N.getString()) === import_page_item_defaults.SHUTTER_POSITION_ICON;
-                message.icon = (_P = await tools.getIconEntryValue(
+                const positionIcon = typeof showIcon === "number" && await ((_O = (_N = (_M = item.icon) == null ? void 0 : _M.true) == null ? void 0 : _N.value) == null ? void 0 : _O.getString()) === import_page_item_defaults.SHUTTER_POSITION_ICON;
+                message.icon = (_Q = await tools.getIconEntryValue(
                   item.icon,
                   positionIcon ? showIcon : !!showIcon,
                   "",
                   null,
-                  (_O = !(0, import_function_and_const.isCardEntitiesType)(this.parent.card) && !this.parent.card.startsWith("screens")) != null ? _O : false
-                )) != null ? _P : "";
+                  (_P = !(0, import_function_and_const.isCardEntitiesType)(this.parent.card) && !this.parent.card.startsWith("screens")) != null ? _P : false
+                )) != null ? _Q : "";
               }
             }
             const additionalId = entry.data.additionalId ? await entry.data.additionalId.getString() : "";
-            (_Q = message.iconColor) != null ? _Q : message.iconColor = await tools.getIconEntryColor(item.icon, value != null ? value : true, import_Color.Color.HMIOn);
+            (_R = message.iconColor) != null ? _R : message.iconColor = await tools.getIconEntryColor(item.icon, value != null ? value : true, import_Color.Color.HMIOn);
             if (entry.type === "button" && entry.data.confirm) {
               if (this.confirmClick === "unlock") {
-                const newValue = (_R = await entry.data.confirm.getObject()) != null ? _R : await entry.data.confirm.getString();
+                const newValue = (_S = await entry.data.confirm.getObject()) != null ? _S : await entry.data.confirm.getString();
                 if (newValue) {
                   const text = typeof newValue === "object" ? newValue.text : newValue;
                   if ((0, import_function_and_const.isCardEntitiesType)(this.parent.card)) {
@@ -756,8 +812,8 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 this.confirmClick = "lock";
               }
             }
-            if (valueAsText) {
-              const own = (_S = await tools.getEntryTextOnOff(item.text, true)) != null ? _S : "";
+            if (valueAsText && !espresense) {
+              const own = (_T = await tools.getEntryTextOnOff(item.text, true)) != null ? _T : "";
               if (own !== "") {
                 message.optionalValue = own;
               }
@@ -767,7 +823,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               message.intNameEntity + additionalId,
               message.icon,
               message.iconColor,
-              showsName ? (_T = message.displayName) != null ? _T : "" : "",
+              showsName ? (_U = message.displayName) != null ? _U : "" : "",
               !showsValue ? "" : valueAsText ? (0, import_headline_font.cutToUtf8Bytes)(message.optionalValue, SCREENSAVER_INDICATOR_TEXT_MAX_BYTES) : message.optionalValue
             );
           }
@@ -776,19 +832,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         case "input_sel": {
           const item = entry.data;
           message.type = "input_sel";
-          let value = (_U = await tools.getValueEntryNumber(item.entityInSel)) != null ? _U : await tools.getValueEntryBoolean(item.entityInSel);
+          let value = (_V = await tools.getValueEntryNumber(item.entityInSel)) != null ? _V : await tools.getValueEntryBoolean(item.entityInSel);
           if (entry.role === "alexa-speaker") {
             value = this.parent.currentItem === this.parent.items[0];
           }
           message.icon = await tools.getIconEntryValue(item.icon, !!(value != null ? value : true), "gesture-tap-button");
-          message.iconColor = (_V = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _V : import_Color.Color.HMIOn;
+          message.iconColor = (_W = await tools.getIconEntryColor(item.icon, !!(value != null ? value : true), import_Color.Color.HMIOff)) != null ? _W : import_Color.Color.HMIOn;
           message.displayName = await tools.getHeadlineText(
             item,
-            (_W = message.displayName) != null ? _W : "",
+            (_X = message.displayName) != null ? _X : "",
             (text) => this.library.getTranslation(text)
           );
           message.optionalValue = this.library.getTranslation(
-            (_X = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _X : "PRESS"
+            (_Y = await tools.getEntryTextOnOff(item.text, !!(value != null ? value : true), true)) != null ? _Y : "PRESS"
           );
           return tools.getItemMesssage(message);
           break;
@@ -798,14 +854,14 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             if (entry.type === "fan") {
               const item = entry.data;
               message.type = "fan";
-              const value = (_Y = await tools.getValueEntryBoolean(item.entity1)) != null ? _Y : null;
+              const value = (_Z = await tools.getValueEntryBoolean(item.entity1)) != null ? _Z : null;
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_Z = message.displayName) != null ? _Z : "",
+                (__ = message.displayName) != null ? __ : "",
                 (text) => this.library.getTranslation(text)
               );
-              message.icon = (__ = await tools.getIconEntryValue(item.icon, value, "")) != null ? __ : "";
-              message.iconColor = (_$ = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? _$ : "";
+              message.icon = (_$ = await tools.getIconEntryValue(item.icon, value, "")) != null ? _$ : "";
+              message.iconColor = (_aa = await tools.getIconEntryColor(item.icon, value, import_Color.Color.HMIOn)) != null ? _aa : "";
               return tools.getPayloadRemoveTilde(
                 message.type,
                 message.intNameEntity,
@@ -828,7 +884,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const item = entry.data;
             message.type = "timer";
             const { opt, on } = await this.getTimerListValue(item);
-            const s = ((_aa = this.tempData) == null ? void 0 : _aa.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
+            const s = ((_ba = this.tempData) == null ? void 0 : _ba.role) !== "ss-timer" && item.setValue2 && await item.setValue2.getNumber();
             const v = typeof s === "number" ? s > 1 : on;
             {
               message.iconColor = await tools.getIconEntryColor(item.icon, v, import_Color.Color.White);
@@ -840,11 +896,11 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
               }
               message.optionalValue = this.library.getTranslation(
-                (_ba = await tools.getEntryTextOnOff(item.text, on)) != null ? _ba : opt
+                (_ca = await tools.getEntryTextOnOff(item.text, on)) != null ? _ca : opt
               );
               message.displayName = await tools.getHeadlineText(
                 item,
-                (_ca = message.displayName) != null ? _ca : "",
+                (_da = message.displayName) != null ? _da : "",
                 (text) => this.library.getTranslation(text)
               );
               return tools.getPayloadRemoveTilde(
@@ -2721,7 +2777,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           await this.navigateFromDevicePage(devicePageTarget);
           break;
         }
-        if (entry.role === import_deviceDetails.DEVICE_DETAIL_ROW_ROLE) {
+        if (entry.role === import_deviceDetails2.DEVICE_DETAIL_ROW_ROLE) {
           await this.onDeviceDetailTap();
           break;
         }
@@ -2729,7 +2785,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
           await this.openDeviceOf(this.config.deviceDetails);
           break;
         }
-        if (entry.role === import_deviceDetails.DEVICE_PAGE_INFO_ROLE) {
+        if (entry.role === import_deviceDetails2.DEVICE_PAGE_INFO_ROLE) {
           if ((_d = this.config) == null ? void 0 : _d.deviceDetails) {
             await this.openDeviceDetails(this.config.deviceDetails);
           }
