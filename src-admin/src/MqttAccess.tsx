@@ -16,6 +16,10 @@ import { Delete as DeleteIcon, LockOpen as LockOpenIcon } from '@mui/icons-mater
 
 /** While a request is allowed the list is read again every n seconds */
 const RELOAD_SECONDS = 3;
+/** Otherwise the list is read again after this time, someone else may have changed it */
+const REFRESH_MS = 15_000;
+/** Longest wait for an answer; `sendTo` itself waits forever if the instance is stopped */
+const REQUEST_TIMEOUT_MS = 8_000;
 
 /** One guest as the adapter reports it (`mqttAccessList`) */
 interface MqttGuest {
@@ -78,12 +82,16 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
     private readonly instance = this.props.oContext.instance ?? '0';
     private readonly adapterName = this.props.oContext.adapterName;
     private mounted = false;
+    /** countdown, only while a request is allowed */
     private timer: ReturnType<typeof setInterval> | undefined;
+    private refreshTimer: ReturnType<typeof setInterval> | undefined;
     /** end of the permission in the clock of the browser */
     private endsAt = 0;
     private ticks = 0;
     /** number of the last request; answers of older ones are ignored */
     private requestNo = 0;
+    /** the last request has neither an answer nor timed out */
+    private pending = false;
 
     constructor(props: ConfigGenericProps) {
         super(props);
@@ -101,13 +109,67 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
     async componentDidMount(): Promise<void> {
         void super.componentDidMount();
         this.mounted = true;
-        await this.send('mqttAccessList');
+        this.refreshTimer = setInterval(this.onRefresh, REFRESH_MS);
+        await this.reload();
+    }
+
+    componentDidUpdate(prevProps: ConfigGenericProps): void {
+        if (this.props.alive && !prevProps.alive) {
+            void this.reload();
+        }
     }
 
     componentWillUnmount(): void {
         this.mounted = false;
         this.stopTimer();
+        clearInterval(this.refreshTimer);
+        this.refreshTimer = undefined;
         super.componentWillUnmount();
+    }
+
+    /** Reads the list, if the instance can answer */
+    private async reload(): Promise<void> {
+        if (this.props.alive) {
+            await this.send('mqttAccessList');
+        }
+    }
+
+    private readonly onRefresh = (): void => {
+        if (!this.pending) {
+            void this.reload();
+        }
+    };
+
+    /**
+     * Sends a command of the user, which locks the buttons until the answer.
+     *
+     * @param command sendTo command
+     * @param message its message
+     */
+    private act(command: 'mqttAccessUnlock' | 'mqttAccessDelete', message?: Record<string, string>): void {
+        if (!this.props.alive) {
+            this.setState({ error: this.getText('mqttAccessLoadError') });
+            return;
+        }
+        this.setState({ busy: true, error: '' });
+        void this.send(command, message);
+    }
+
+    /**
+     * `sendTo` with a time limit; an answer after that is ignored.
+     *
+     * @param command sendTo command
+     * @param message its message
+     * @returns the answer, rejects after the time limit
+     */
+    private request(command: string, message: Record<string, string>): Promise<unknown> {
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('timeout')), REQUEST_TIMEOUT_MS);
+            this.props.oContext.socket
+                .sendTo(`${this.adapterName}.${this.instance}`, command, message)
+                .then(resolve, reject)
+                .finally(() => clearTimeout(timeout));
+        });
     }
 
     /**
@@ -121,20 +183,17 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
         message: Record<string, string> = {},
     ): Promise<void> {
         const no = ++this.requestNo;
+        this.pending = true;
         let parsed: MqttAccessListResult | undefined;
         try {
-            const result: unknown = await this.props.oContext.socket.sendTo(
-                `${this.adapterName}.${this.instance}`,
-                command,
-                message,
-            );
-            parsed = parseListResult(result);
+            parsed = parseListResult(await this.request(command, message));
         } catch {
             parsed = undefined;
         }
         if (!this.mounted || no !== this.requestNo) {
             return;
         }
+        this.pending = false;
         if (!parsed) {
             this.setState({ busy: false, error: this.getText('mqttAccessLoadError') });
             return;
@@ -161,8 +220,8 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
         if (secondsLeft === 0) {
             this.stopTimer();
         }
-        if (!this.state.busy && (secondsLeft === 0 || ++this.ticks % RELOAD_SECONDS === 0)) {
-            void this.send('mqttAccessList');
+        if (!this.pending && (secondsLeft === 0 || ++this.ticks % RELOAD_SECONDS === 0)) {
+            void this.reload();
         }
     };
 
@@ -174,16 +233,14 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
     }
 
     private readonly unlock = (): void => {
-        this.setState({ busy: true, error: '' });
-        void this.send('mqttAccessUnlock');
+        this.act('mqttAccessUnlock');
     };
 
     private remove(guest: MqttGuest): void {
         if (!window.confirm(`${this.getText('mqttAccessDeleteConfirm')} "${guest.name}"`)) {
             return;
         }
-        this.setState({ busy: true, error: '' });
-        void this.send('mqttAccessDelete', { name: guest.name });
+        this.act('mqttAccessDelete', { name: guest.name });
     }
 
     private renderCountdown(): string {
