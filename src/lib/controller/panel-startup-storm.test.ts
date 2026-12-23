@@ -5,9 +5,13 @@
  * - before initDone the loop offers no startup page; a startup event that arrives meanwhile is remembered
  *   (only the latest) and handled exactly once by markInitDone
  * - after initDone without a startup the loop offers the startup page as before
+ * - an offered startup page that is not acknowledged yet does not take the messages of the startup with it
  */
 import { expect } from 'chai';
+import sinon from 'sinon';
 import { Panel } from './panel';
+import { PanelSend } from './panel-message';
+import { panelFrameCrc } from '../tools/crc16';
 import type * as Types from '../types/types';
 
 const noop = (): void => undefined;
@@ -258,7 +262,7 @@ describe('lib/controller/panel - a slow startup runs once', () => {
             startupInProgress: null,
             startupRepeat: null,
             info: { nspanel: { model: 'eu' }, tasmota: { safeboot: false } },
-            panelSend: { displayAck: false },
+            panelSend: { displayAck: false, onStartupAccepted: noop },
             log: { silly: noop, debug: noop, info: noop, warn: noop, error: noop },
             adapter: {
                 unload: false,
@@ -421,5 +425,206 @@ describe('lib/controller/panel - a slow startup runs once', () => {
         f.release();
         await third;
         expect(f.panel['hardwareStartupRunning']).to.equal(false);
+    });
+});
+
+/**
+ * The loop offers `pageType~pageStartup` while the panel is offline. The display answers the first one while the
+ * second one still waits for its 'Done' - the real startup and the real send queue run together here.
+ */
+describe('lib/controller/panel - startup while an offered startup page is not acknowledged', () => {
+    const PAGE_STARTUP = 'pageType~pageStartup';
+    const DIMMODE = 'dimmode~10~100';
+    const TIMEOUT = 'timeout~20';
+    let clock: sinon.SinonFakeTimers;
+    let panel: Panel;
+    let send: PanelSend;
+    let published: string[];
+
+    const done = async (): Promise<void> => {
+        await send.onMessage('nspanel/p1/stat/RESULT', '{"CustomSend":"Done"}');
+    };
+    const offer = (): void => panel['offerStartupPage']();
+
+    function create(kind: 'web' | 'nspanel'): void {
+        published = [];
+        panel = barePanel();
+        const adapter: any = {
+            unload: false,
+            config: { debugLogMqtt: false, additionalLog: false },
+            log: { silly: noop, debug: noop, info: noop, warn: noop, error: noop },
+            setTimeout: (cb: () => void, ms: number) => setTimeout(cb, ms),
+            clearTimeout: (t: ReturnType<typeof setTimeout>) => clearTimeout(t),
+            delay: async (): Promise<void> => Promise.resolve(),
+        };
+        const channel: any = {
+            hasReceiver: (): boolean => true,
+            subscribe: async (): Promise<void> => Promise.resolve(),
+            unsubscribe: noop,
+            publish: async (_topic: string, payload: string): Promise<void> => {
+                published.push(payload);
+                return Promise.resolve();
+            },
+        };
+        send = new PanelSend(adapter, { name: 'p1', channel, topic: 'nspanel/p1', panel });
+        Object.assign(panel, {
+            name: 'p1',
+            topic: 'nspanel/p1',
+            options: { kind },
+            _initDone: true,
+            pendingStartup: null,
+            _isOnline: false,
+            unload: false,
+            flashing: false,
+            pages: [],
+            screenSaver: {},
+            blockStartup: null,
+            hardwareStartupRunning: false,
+            startupInProgress: null,
+            startupRepeat: null,
+            info: { nspanel: { model: 'eu' }, tasmota: { safeboot: false } },
+            channel,
+            panelSend: send,
+            sendToPanel: send.addMessage,
+            _sendtempOffsetToPanel: noop,
+            log: adapter.log,
+            adapter,
+            library: { readdb: (): undefined => undefined, writedp: async (): Promise<void> => Promise.resolve() },
+            resetDisplayDiagnosis: noop,
+            setSafeboot: (): boolean => false,
+            setStandby: async (): Promise<void> => Promise.resolve(),
+            setStatus: async (): Promise<void> => Promise.resolve(),
+            requestStatusTasmota: noop,
+            sendToTasmota: noop,
+            sendRules: noop,
+            writeInfo: async (): Promise<void> => Promise.resolve(),
+            sendDimmode: (): void => {
+                send.addMessage(DIMMODE, false);
+                send.addMessage(TIMEOUT, false);
+            },
+            navigation: { resetPosition: noop, getCurrentMainPage: (): undefined => undefined },
+        });
+    }
+
+    beforeEach(() => {
+        clock = sinon.useFakeTimers();
+    });
+    afterEach(async () => {
+        await send.delete();
+        clock.restore();
+    });
+
+    for (const kind of ['nspanel', 'web'] as const) {
+        it(`${kind}: the late Done of the startup page does not drop the messages of the startup`, async () => {
+            create(kind);
+            offer();
+            await clock.tickAsync(400);
+            offer();
+            await clock.tickAsync(300);
+            expect(published).to.deep.equal([PAGE_STARTUP, PAGE_STARTUP]);
+            // the answer of the display to the first one
+            await panel.HandleIncomingMessage(event('startup', '55'));
+            await clock.tickAsync(280);
+            expect(published).to.deep.equal([PAGE_STARTUP, PAGE_STARTUP]);
+            await done();
+            await clock.tickAsync(300);
+            expect(published.slice(2)).to.deep.equal([DIMMODE]);
+            await done();
+            await clock.tickAsync(300);
+            expect(published.slice(2)).to.deep.equal([DIMMODE, TIMEOUT]);
+        });
+    }
+
+    it('without a Done the startup page is not sent again, the messages of the startup follow', async () => {
+        create('nspanel');
+        offer();
+        await clock.tickAsync(100);
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        await clock.tickAsync(3000);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
+        await done();
+        await clock.tickAsync(300);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE, TIMEOUT]);
+    });
+
+    it('display ack mode on before the startup: Done received, the display ack still missing', async () => {
+        create('nspanel');
+        send.displayAck = true;
+        offer();
+        await clock.tickAsync(100);
+        await done();
+        // switches the mode off - no further Done will come for the startup page
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        await clock.tickAsync(300);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
+        await done();
+        await clock.tickAsync(300);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE, TIMEOUT]);
+    });
+
+    it('display ack mode switched on after the startup: the ack of the startup page keeps the messages', async () => {
+        create('nspanel');
+        offer();
+        await clock.tickAsync(100);
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        send.displayAck = true;
+        await panel.HandleIncomingMessage(event('ack', '', String(panelFrameCrc(PAGE_STARTUP))));
+        await clock.tickAsync(20);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
+        // the late Done belongs to the startup page
+        await done();
+        await clock.tickAsync(600);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
+        await panel.HandleIncomingMessage(event('ack', '', String(panelFrameCrc(DIMMODE))));
+        await clock.tickAsync(20);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE, TIMEOUT]);
+    });
+
+    it('display ack mode switched on after the startup: Done without a display ack keeps the messages', async () => {
+        create('nspanel');
+        offer();
+        await clock.tickAsync(100);
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        send.displayAck = true;
+        await done();
+        await clock.tickAsync(520);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
+    });
+
+    it('a dropped startup event (10 s block) leaves the offered startup page as it is', async () => {
+        create('nspanel');
+        panel['armBlockStartup']();
+        offer();
+        await clock.tickAsync(100);
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        await clock.tickAsync(3000);
+        // no answer - sent again as before
+        expect(published).to.deep.equal([PAGE_STARTUP, PAGE_STARTUP]);
+    });
+
+    for (const displayAck of [false, true]) {
+        it(`without a startup the ack of the startup page empties the queue (display ack mode ${displayAck ? 'on' : 'off'})`, async () => {
+            create('nspanel');
+            send.displayAck = displayAck;
+            offer();
+            panel['_isOnline'] = true;
+            send.addMessage(DIMMODE, false);
+            await clock.tickAsync(20);
+            await done();
+            await clock.tickAsync(1000);
+            expect(published).to.deep.equal([PAGE_STARTUP]);
+        });
+    }
+
+    it('messages queued before the startup are still dropped', async () => {
+        create('nspanel');
+        offer();
+        panel['_isOnline'] = true;
+        send.addMessage('time~old', false);
+        await clock.tickAsync(20);
+        await panel.HandleIncomingMessage(event('startup', '55'));
+        await done();
+        await clock.tickAsync(300);
+        expect(published).to.deep.equal([PAGE_STARTUP, DIMMODE]);
     });
 });
