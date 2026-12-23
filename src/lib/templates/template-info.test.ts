@@ -114,6 +114,11 @@ describe('lib/templates - template info (screensaver item dialog)', () => {
             { key: 'max', type: 'number', label: 'screensaver_item_option_socMax' },
         ]);
         expect(byName.get('text.battery')?.options).to.deep.equal([]);
+        for (const name of ['text.espresense.room', 'text.espresense.device']) {
+            expect(byName.get(name)?.options, name).to.deep.equal([
+                { key: 'removeText', type: 'text', label: 'screensaver_item_option_removeText' },
+            ]);
+        }
     });
 
     it('has the label of every option and template in all translations', () => {

@@ -1,6 +1,14 @@
 import { expect } from 'chai';
 import { Icons } from './icon_mapping';
-import { getEspresenseDeviceIcon, getRoomIcon, ROOM_ICON_DEFAULT, roomIconsById, roomIconsByName } from './room-icon';
+import {
+    getEspresenseDeviceIcon,
+    getRoomIcon,
+    ROOM_ICON_DEFAULT,
+    ROOM_NAME_READ,
+    roomIconsById,
+    roomIconsByName,
+    shortenRoomName,
+} from './room-icon';
 
 describe('lib/const/room-icon', () => {
     it('uses icons of the panel only', () => {
@@ -80,6 +88,35 @@ describe('lib/const/room-icon', () => {
 
     it('survives missing values', () => {
         expect(getRoomIcon(null, undefined)).to.equal(ROOM_ICON_DEFAULT);
+    });
+
+    const shortened: [name: string, removeText: string | number | undefined, result: string][] = [
+        ['Wohnzimmer', 'zimmer', 'Wohn'],
+        ['Schlafzimmer', 'ZIMMER', 'Schlaf'],
+        ['Zimmer Tim', 'zimmer', 'Tim'],
+        ['Zimmer 1 / Zimmer 2', 'zimmer ', '1 / 2'],
+        ['Küche', 'zimmer', 'Küche'],
+        ['Wohnzimmer', '', 'Wohnzimmer'],
+        ['Wohnzimmer', undefined, 'Wohnzimmer'],
+        ['Zimmer', 'zimmer', 'Zimmer'],
+        ['Zimmer zimmer', 'zimmer', 'Zimmer zimmer'],
+        ['Büro (EG)', '(eg)', 'Büro'],
+        ['Wohnzimmer', '.', 'Wohnzimmer'],
+        ['a{b}$c\\d[e]', '{B}$C\\D[', 'ae]'],
+        ['Raum 2', 2, 'Raum'],
+        ['', 'zimmer', ''],
+    ];
+    const read = new Function('val', 'Color', 'language', 'lc', 'options', ROOM_NAME_READ);
+    for (const [name, removeText, result] of shortened) {
+        it(`room name '${name}' without '${removeText}' -> '${result}', the read script gives the same`, () => {
+            expect(shortenRoomName(name, removeText)).to.equal(result);
+            expect(read(name, undefined, 'de', 0, { removeText })).to.equal(result);
+        });
+    }
+
+    it('the read script leaves the value alone without options or without a text', () => {
+        expect(read('Wohnzimmer', undefined, 'de', 0, undefined)).to.equal('Wohnzimmer');
+        expect(read(null, undefined, 'de', 0, { removeText: 'zimmer' })).to.equal(null);
     });
 
     const devices: [id: string, name: string, icon: string][] = [

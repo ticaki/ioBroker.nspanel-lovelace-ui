@@ -93,6 +93,34 @@ export function getRoomIcon(roomId: string | null | undefined, roomName: string 
     return roomIconsByName.find(([keywords]) => keywords.test(name))?.[1] ?? ROOM_ICON_DEFAULT;
 }
 
+/**
+ * Room name without a text the user does not want to see (`zimmer`: Wohnzimmer -> Wohn) - plain text, upper and lower
+ * case are the same, every occurrence. The full name stays when nothing would be left of it.
+ *
+ * @param roomName name of the room
+ * @param removeText text to remove, empty or missing = the name stays as it is
+ * @returns name to show
+ */
+export function shortenRoomName(roomName: string, removeText: string | number | null | undefined): string {
+    const text = String(removeText ?? '');
+    if (text === '') {
+        return roomName;
+    }
+    const pattern = new RegExp(text.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'), 'gi');
+    return roomName.replace(pattern, '').trim() || roomName;
+}
+
+/**
+ * {@link shortenRoomName} as the read script of a data item (Dataitem `read`: `val` = the name, `options` = the
+ * `readOptions` of the page item) - a read script cannot call imported functions, the test compares both.
+ */
+export const ROOM_NAME_READ = String.raw`const text = String(options?.removeText ?? '');
+if (typeof val !== 'string' || text === '') {
+    return val;
+}
+const pattern = new RegExp(text.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'), 'gi');
+return val.replace(pattern, '').trim() || val;`;
+
 /** keywords of a device, the first match counts: the id of a phone may start with `iBeacon`, that of a tablet with `phone` */
 const deviceIcons: readonly (readonly [RegExp, AllIcons])[] = [
     // `tab` only at the end of a word: not `table`

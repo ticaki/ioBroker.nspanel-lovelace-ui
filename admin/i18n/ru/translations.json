@@ -1752,6 +1752,7 @@
     "screensaver_item_longPress_trigger": "Только активировать состояние",
     "screensaver_item_looksFor": "ищет под объектом: %s",
     "screensaver_item_notState": "%s не является состоянием (тип объекта: %s) – выберите состояние",
+    "screensaver_item_option_removeText": "Удалить текст из названия комнаты",
     "screensaver_item_option_socMax": "Верхний предел SOC (%)",
     "screensaver_item_option_socMin": "Нижний предел SOC (%)",
     "screensaver_item_pickState": "выберите состояние — поля зависят от его типа",

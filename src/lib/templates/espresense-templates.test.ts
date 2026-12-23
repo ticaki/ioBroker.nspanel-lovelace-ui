@@ -66,6 +66,7 @@ function deviceObjects(): Record<string, ioBroker.Object> {
  * @param place place of the screensaver, undefined = item of a card
  * @param card card of the page
  * @param extra what a config adds to the page item
+ * @param readOptions options of the template as the admin item stores them
  * @returns icon, color, name and value of the payload
  */
 async function show(
@@ -74,6 +75,7 @@ async function show(
     place: Place,
     card = 'screensaver2',
     extra: Record<string, unknown> = {},
+    readOptions?: Record<string, string>,
 ): Promise<string[]> {
     resetObjectCache();
     const objects = deviceObjects();
@@ -123,8 +125,8 @@ async function show(
     adapter.controller = { statesControler };
     // a place of the screensaver gets the element the admin item becomes
     const options: any = place
-        ? { ...screensaverItemToScript({ state: DEVICE, template }, place), type: undefined }
-        : { template, dpInit: DEVICE };
+        ? { ...screensaverItemToScript({ state: DEVICE, template, readOptions }, place), type: undefined }
+        : { template, dpInit: DEVICE, readOptions };
     const merged: any = await Page.prototype.getItemFromTemplate.call(
         { log: adapter.log, dpInit: '', getItemFromTemplate: Page.prototype.getItemFromTemplate },
         { ...options, ...extra },
@@ -211,6 +213,43 @@ describe('lib/templates - text.espresense.*', () => {
             }
         });
     }
+
+    describe('option removeText', () => {
+        const removeText = (text: string): Record<string, string> => ({ removeText: text });
+
+        for (const place of ['bottom', undefined] as const) {
+            const card = place ? 'screensaver2' : 'cardGrid';
+            it(`${card}: shortens the room name, the icon stays`, async () => {
+                expect(await show('text.espresense.room', HOME, place, card, {}, removeText('zimmer'))).to.deep.equal([
+                    icon('youtube-tv'),
+                    on,
+                    'Iphone Tim',
+                    'Wohn',
+                ]);
+                expect(await show('text.espresense.device', HOME, place, card, {}, removeText('zimmer'))).to.deep.equal(
+                    [icon('cellphone'), on, 'Wohn', 'Iphone Tim'],
+                );
+            });
+        }
+
+        it('the icon by the name follows the full name', async () => {
+            expect(
+                await show('text.espresense.room', OWN_ROOM, 'bottom', 'screensaver2', {}, removeText('ankleide')),
+            ).to.deep.equal([icon('tshirt-v-outline'), on, 'Iphone Tim', 'zimmer']);
+        });
+
+        it('leaves away and the name of the device alone', async () => {
+            expect(
+                await show('text.espresense.room', AWAY, 'bottom', 'screensaver2', {}, removeText('abwesend')),
+            ).to.deep.equal([icon('home-off-outline'), off, 'Iphone Tim', 'abwesend']);
+            expect(
+                await show('text.espresense.device', AWAY, 'bottom', 'screensaver2', {}, removeText('wesen')),
+            ).to.deep.equal([icon('home-off-outline'), off, 'abwesend', 'Iphone Tim']);
+            expect(
+                await show('text.espresense.device', HOME, 'bottom', 'screensaver2', {}, removeText('tim')),
+            ).to.deep.equal([icon('cellphone'), on, 'Wohnzimmer', 'Iphone Tim']);
+        });
+    });
 
     it('counts as away with presense false or room id not_home', async () => {
         const away = [icon('home-off-outline'), off, 'Iphone Tim', 'abwesend'];

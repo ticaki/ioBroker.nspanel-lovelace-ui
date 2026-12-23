@@ -25,6 +25,7 @@ __export(text_exports, {
 module.exports = __toCommonJS(text_exports);
 var import_Color = require("../const/Color");
 var import_definition = require("../const/definition");
+var import_room_icon = require("../const/room-icon");
 var import_adminShareConfig = require("../types/adminShareConfig");
 const BATTERY_ICON_READ = `const v = Math.round(val / 10)
 switch (v) {
@@ -173,7 +174,7 @@ function espresenseTemplate(role, adminLabel) {
     dp: ""
   });
   const roomText = {
-    true: state(/\.devices\.[^.]+\.roomName$/),
+    true: { ...state(/\.devices\.[^.]+\.roomName$/), read: import_room_icon.ROOM_NAME_READ },
     false: { type: "const", constVal: "espresenseNotHome" }
   };
   return {
@@ -182,6 +183,7 @@ function espresenseTemplate(role, adminLabel) {
     adapter: "espresense",
     screensaverAreas: ["left", "bottom", "indicator"],
     adminLabel,
+    adminOptions: [{ key: "removeText", type: "text", label: "screensaver_item_option_removeText" }],
     data: {
       icon: {
         true: { color: { type: "const", constVal: import_Color.Color.foreground } },

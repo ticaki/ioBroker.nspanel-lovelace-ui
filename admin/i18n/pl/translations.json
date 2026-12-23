@@ -1752,6 +1752,7 @@
     "screensaver_item_longPress_trigger": "Tylko wyzwól stan",
     "screensaver_item_looksFor": "szuka pod obiektem: %s",
     "screensaver_item_notState": "%s nie jest punktem danych (typ obiektu: %s) – wybierz punkt danych",
+    "screensaver_item_option_removeText": "Usuń tekst z nazwy pokoju",
     "screensaver_item_option_socMax": "Górna granica SOC (%)",
     "screensaver_item_option_socMin": "Dolna granica SOC (%)",
     "screensaver_item_pickState": "wybierz stan – pola zależą od jego typu",

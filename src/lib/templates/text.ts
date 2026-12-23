@@ -1,5 +1,6 @@
 import { Color } from '../const/Color';
 import { trashPagesState } from '../const/definition';
+import { ROOM_NAME_READ } from '../const/room-icon';
 import { trashTemplateLabels } from '../types/adminShareConfig';
 import type { NSPanel } from '../types/NSPanel';
 import type { TemplateItems } from '../types/types';
@@ -188,6 +189,7 @@ function trashTemplate(index: number, adminLabel: string): NSPanel.PageItemOptio
  * entity1: at home, entity3: id of the room enum, entity4: name of the room. The roles `espresense.*` (PageItem) make
  * icon and texts of them: icon.true.value and the text that is not set here follow the room or the device, the own
  * icon or text of a config wins. The regexps leave out the states of the receivers below the device.
+ * The option `removeText` shortens the room name that is shown, the icon follows the full name (entity4).
  *
  * @param role `espresense.room`: icon of the room, first text the device; `espresense.device`: the other way round
  * @param adminLabel i18n key of the display name in the admin
@@ -205,7 +207,7 @@ function espresenseTemplate(
         dp: '',
     });
     const roomText = {
-        true: state(/\.devices\.[^.]+\.roomName$/),
+        true: { ...state(/\.devices\.[^.]+\.roomName$/), read: ROOM_NAME_READ },
         false: { type: 'const', constVal: 'espresenseNotHome' },
     } as const;
     return {
@@ -214,6 +216,7 @@ function espresenseTemplate(
         adapter: 'espresense',
         screensaverAreas: ['left', 'bottom', 'indicator'],
         adminLabel,
+        adminOptions: [{ key: 'removeText', type: 'text', label: 'screensaver_item_option_removeText' }],
         data: {
             icon: {
                 true: { color: { type: 'const', constVal: Color.foreground } },
