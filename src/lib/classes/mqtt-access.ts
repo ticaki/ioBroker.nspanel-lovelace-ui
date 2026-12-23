@@ -58,6 +58,8 @@ export type MqttAccessListResult = {
     /** time left for a request, 0 = locked */
     remainingMs: number;
     guests: MqttGuestSummary[];
+    /** the admin shows the access: a panel with Bluetooth, a guest or a running permission exists */
+    relevant: boolean;
 };
 
 /** The adapter functions the store needs */
@@ -348,6 +350,8 @@ export type MqttAccessOptions = {
     adapter: MqttGuestStoreAdapter & MqttAccessGateAdapter & { log: Pick<ioBroker.Log, 'info' | 'warn' | 'error'> };
     /** the internal broker is configured and running */
     isBrokerActive: () => boolean;
+    /** at least one panel runs the Tasmota image with Bluetooth */
+    hasBlePanel: () => boolean;
     /** closes all connections of a guest */
     disconnectGuest: (name: string) => void;
     mainUsername: string;
@@ -443,10 +447,13 @@ export class MqttAccess {
      */
     async list(): Promise<MqttAccessListResult> {
         await this.store.load();
+        const remainingMs = this.gate.remainingMs;
+        const guests = this.store.summaries();
         return {
             active: this.options.isBrokerActive(),
-            remainingMs: this.gate.remainingMs,
-            guests: this.store.summaries(),
+            remainingMs,
+            guests,
+            relevant: remainingMs > 0 || guests.length > 0 || this.options.hasBlePanel(),
         };
     }
 

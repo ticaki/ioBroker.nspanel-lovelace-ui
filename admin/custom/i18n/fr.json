@@ -2082,6 +2082,7 @@
     "switchForWifi": "Passer pour activer WLAN",
     "tasmotaAddTableSendTo": "Ajouter un panneau à la liste",
     "tasmotaAdminPassword": "Mot de passe tasmota webui",
+    "tasmotaBleNoUpdate": "Ce panneau utilise l'image Tasmota avec Bluetooth. Il n'existe pas encore de mise à jour via l'adaptateur pour celle-ci.",
     "tasmotaDeviceTools": "Outils de l'appareil Tasmota",
     "tasmotaRelearnFingerprintConfirmText": "Supprimer l'empreinte MQTT TLS enregistrée sur Tasmota et redémarrer l'appareil ? À la prochaine connexion, Tasmota reprend l'empreinte du serveur MQTT interne. Nécessaire lorsque le journal Tasmota affiche « TLS connection error », p. ex. après une réinstallation de l'adaptateur.",
     "tasmotaRelearnFingerprintConfirmTitle": "Réapprendre l'empreinte TLS MQTT",

@@ -13,7 +13,9 @@ const FW_DP = 'panels.A0.info.nspanel.firmwareUpdate';
 function setup(
     firmwareUpdate: number | undefined,
     clone = false,
-): { panel: Panel; writes: Array<[string, unknown]>; removed: string[] } {
+    firmwareversion = '',
+): { panel: Panel; writes: Array<[string, unknown]>; removed: string[]; sent: Array<[string, string]> } {
+    const sent: Array<[string, string]> = [];
     const writes: Array<[string, unknown]> = [];
     const removed: string[] = [];
     const noop = (): void => undefined;
@@ -27,7 +29,8 @@ function setup(
         screenSaver: {},
         panelSend: {},
         options: clone ? { kind: 'web', sourceTopic: 'nspanel/A0' } : { kind: 'nspanel' },
-        info: { nspanel: { model: 'eu' }, tasmota: { safeboot: false } },
+        info: { nspanel: { model: 'eu' }, tasmota: { safeboot: false, firmwareversion } },
+        sendToTasmota: (topic: string, payload: string): void => void sent.push([topic, payload]),
         resetDisplayDiagnosis: noop,
         setSafeboot: (): boolean => false,
         setStatus: async (): Promise<void> => Promise.resolve(),
@@ -57,7 +60,7 @@ function setup(
             clearTimeout: noop,
         },
     });
-    return { panel, writes, removed };
+    return { panel, writes, removed, sent };
 }
 
 /**
@@ -94,5 +97,59 @@ describe('lib/controller/panel - firmwareUpdate after startup', () => {
         const { panel, writes } = setup(0, true);
         await panel.HandleIncomingMessage(startup(panel));
         expect(writes).to.deep.equal([]);
+    });
+});
+
+describe('lib/controller/panel - Tasmota image with Bluetooth', () => {
+    const BLE = '16.1.0.1(nspanel-ble)';
+    const NORMAL = '15.3.0(release-nspanel)';
+    const RESUME = [['nspanel/A0/cmnd/NluiBlePause', '0']];
+
+    it('scan goes on after an aborted flash, only with Bluetooth', async () => {
+        for (const [value, version, expected] of [
+            [0, BLE, RESUME],
+            [100, BLE, []],
+            [0, NORMAL, []],
+            [0, '', []],
+        ] as const) {
+            const { panel, sent } = setup(value, false, version);
+            await panel.HandleIncomingMessage(startup(panel));
+            expect(sent, `${value} ${version}`).to.deep.equal(expected);
+        }
+    });
+
+    it('scan goes on after "Flashing: done", not during the flash', async () => {
+        for (const [complete, version, expected] of [
+            ['done', BLE, RESUME],
+            ['50', BLE, []],
+            ['done', NORMAL, []],
+        ] as const) {
+            const { panel, sent, writes } = setup(0, false, version);
+            Object.assign(panel, { _isOnline: false });
+            await (panel as any).handleFlashing(complete);
+            expect(sent, `${complete} ${version}`).to.deep.equal(expected);
+            expect(writes).to.deep.equal([[FW_DP, complete === 'done' ? 100 : complete]]);
+        }
+    });
+
+    it('online version fits the image, whatever is known first', () => {
+        const { panel } = setup(100);
+        const online = { availableTasmotaFirmwareVersion: '', availableTasmotaBleVersion: '' };
+        Object.assign(panel.controller, { globalPanelInfo: online });
+        const update = (): string => {
+            panel.updateTasmotaOnlineVersion();
+            return panel.info.tasmota.onlineVersion;
+        };
+        // versions first, firmware later
+        online.availableTasmotaFirmwareVersion = '15.3.0';
+        expect(update()).to.equal('15.3.0');
+        panel.info.tasmota.firmwareversion = BLE;
+        expect(panel.hasBleImage).to.equal(true);
+        expect(update()).to.equal('');
+        // firmware first, versions later
+        online.availableTasmotaBleVersion = '16.1.0.2';
+        expect(update()).to.equal('16.1.0.2');
+        panel.info.tasmota.firmwareversion = NORMAL;
+        expect(update()).to.equal('15.3.0');
     });
 });

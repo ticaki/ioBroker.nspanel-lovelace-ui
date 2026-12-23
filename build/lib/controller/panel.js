@@ -72,6 +72,7 @@ var import_page_targets = require("../configuration/page-targets");
 var import_page_states = require("../configuration/page-states");
 var import_default_pages = require("../const/default-pages");
 var import_no_script = require("../configuration/no-script");
+var import_tasmota_ble = require("../tools/tasmota-ble");
 var import_state_usages = require("../tools/state-usages");
 var import_admin_screensaver = require("../configuration/admin-screensaver");
 var import_berry_driver = require("../const/berry-driver");
@@ -447,7 +448,7 @@ class Panel extends import_library.BaseClass {
       }
     }
     this.info.nspanel.scriptVersion = (0, import_no_script.isNoScriptPanel)(this.adapter.config.panels, this.topic) ? "none" : options.scriptVersion || "unknown";
-    this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+    this.updateTasmotaOnlineVersion();
     this.statesControler = options.controller.statesControler;
     this.statesControler.clearObjectDatabase();
   }
@@ -1373,22 +1374,7 @@ class Panel extends import_library.BaseClass {
           return;
         }
         if ("Flashing" in msg) {
-          if (this.isOnline) {
-            this.log.info(`Going offline for flashing!`);
-          }
-          this.isOnline = false;
-          this.flashing = msg.Flashing.complete !== "done";
-          this.log.info(`Flashing: ${msg.Flashing.complete}${this.flashing ? "%" : ""}`);
-          await this.library.writedp(
-            `panels.${this.name}.info.nspanel.firmwareUpdate`,
-            !this.flashing ? 100 : msg.Flashing.complete,
-            definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate
-          );
-          if (this.flashing) {
-            await this.setStatus("flashing");
-          } else {
-            await this.setStatus("offline");
-          }
+          await this.handleFlashing(msg.Flashing.complete);
           return;
         } else if ("TempOffset" in msg || "tempOffset" in msg) {
           const offset = readTempOffset(msg);
@@ -1503,6 +1489,7 @@ class Panel extends import_library.BaseClass {
             this.info.tasmota.mqttClient = data.StatusMQT.MqttClient;
             this.info.tasmota.net = data.StatusNET;
             this.info.tasmota.firmwareversion = data.StatusFWR.Version;
+            this.updateTasmotaOnlineVersion();
             this.setSafeboot((0, import_display_diagnosis.isSafebootVersion)(data.StatusFWR.Version), data.StatusFWR.Version);
             this.info.tasmota.uptime = data.StatusSTS.Uptime;
             this.info.tasmota.sts = data.StatusSTS;
@@ -2318,6 +2305,48 @@ class Panel extends import_library.BaseClass {
     }
     return this.pages.findIndex((a) => a && a.name && a.name === uniqueID);
   }
+  /** The panel runs the Tasmota image with Bluetooth; false as long as its firmware version is unknown */
+  get hasBleImage() {
+    return (0, import_tasmota_ble.isBleImageVersion)(this.info.tasmota.firmwareversion);
+  }
+  /** Takes over the online version that belongs to the Tasmota image of this panel */
+  updateTasmotaOnlineVersion() {
+    const { availableTasmotaFirmwareVersion: tasmota, availableTasmotaBleVersion: ble } = this.controller.globalPanelInfo;
+    this.info.tasmota.onlineVersion = (0, import_tasmota_ble.selectTasmotaOnlineVersion)(this.info.tasmota.firmwareversion, {
+      tasmota,
+      ble
+    });
+  }
+  /**
+   * Progress of a TFT flash as reported by the Berry driver.
+   *
+   * @param complete percent or `done`
+   */
+  async handleFlashing(complete) {
+    if (this.isOnline) {
+      this.log.info(`Going offline for flashing!`);
+    }
+    this.isOnline = false;
+    this.flashing = complete !== "done";
+    this.log.info(`Flashing: ${complete}${this.flashing ? "%" : ""}`);
+    await this.library.writedp(
+      `panels.${this.name}.info.nspanel.firmwareUpdate`,
+      !this.flashing ? 100 : complete,
+      definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate
+    );
+    if (this.flashing) {
+      await this.setStatus("flashing");
+    } else {
+      this.resumeBleScan();
+      await this.setStatus("offline");
+    }
+  }
+  /** Ends the pause of the Bluetooth scan that was sent with the TFT flash */
+  resumeBleScan() {
+    if (this.hasBleImage) {
+      this.sendToTasmota(`${this.topic}/cmnd/${import_tasmota_ble.BLE_RESUME_COMMAND}`, import_tasmota_ble.BLE_RESUME_PAYLOAD);
+    }
+  }
   async writeInfo() {
     var _a;
     if (this.isVirtual) {
@@ -2336,7 +2365,7 @@ class Panel extends import_library.BaseClass {
       );
       return;
     }
-    this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+    this.updateTasmotaOnlineVersion();
     const modelSuffix = this.info.nspanel.model == "eu" ? "" : `-${this.info.nspanel.model}`;
     const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
     this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
@@ -2453,6 +2482,7 @@ class Panel extends import_library.BaseClass {
           100,
           definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate
         );
+        this.resumeBleScan();
       }
     }
     this.info.nspanel.displayVersion = event.opt;

@@ -29,6 +29,8 @@ interface MqttAccessListResult {
     active: boolean;
     /** time left for a request, 0 = locked */
     remainingMs: number;
+    /** someone needs this access, otherwise nothing is shown */
+    relevant: boolean;
 }
 
 interface MqttAccessState extends ConfigGenericState {
@@ -40,6 +42,8 @@ interface MqttAccessState extends ConfigGenericState {
     active: boolean | undefined;
     /** seconds left for a request, 0 = locked */
     secondsLeft: number;
+    /** last known answer of the instance, false as long as there is none */
+    relevant: boolean;
 }
 
 function isGuest(value: unknown): value is MqttGuest {
@@ -61,12 +65,14 @@ function parseListResult(value: unknown): MqttAccessListResult | undefined {
         guests: value.guests.filter(isGuest),
         active: 'active' in value && value.active === true,
         remainingMs: 'remainingMs' in value && typeof value.remainingMs === 'number' ? value.remainingMs : 0,
+        relevant: 'relevant' in value && value.relevant === true,
     };
 }
 
 /**
  * Access of other adapters to the internal MQTT server: button that allows one request
  * (`getMqttAccess`) for 3 minutes, and the list of the created logins with delete buttons.
+ * Renders nothing until the instance reports that the access is relevant.
  */
 class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
     private readonly instance = this.props.oContext.instance ?? '0';
@@ -88,6 +94,7 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
             error: '',
             active: undefined,
             secondsLeft: 0,
+            relevant: false,
         };
     }
 
@@ -138,6 +145,7 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
             error: '',
             guests: parsed.guests,
             active: parsed.active,
+            relevant: parsed.relevant,
             secondsLeft: Math.ceil(parsed.remainingMs / 1000),
         });
         if (parsed.remainingMs > 0) {
@@ -184,8 +192,11 @@ class MqttAccess extends ConfigGeneric<ConfigGenericProps, MqttAccessState> {
         return `${this.getText('mqttAccessUnlocked')} ${Math.floor(secondsLeft / 60)}:${seconds}`;
     }
 
-    renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element {
-        const { guests, busy, error, active, secondsLeft } = this.state;
+    renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element | null {
+        const { guests, busy, error, active, secondsLeft, relevant } = this.state;
+        if (!relevant) {
+            return null;
+        }
         return (
             <Box sx={{ mt: 1, p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <Typography variant="subtitle1">{this.getText('mqttAccessTitle')}</Typography>

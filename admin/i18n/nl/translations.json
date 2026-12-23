@@ -2082,6 +2082,7 @@
     "switchForWifi": "Schakel over om WLAN te activeren",
     "tasmotaAddTableSendTo": "Paneel toevoegen aan lijst",
     "tasmotaAdminPassword": "Tasmota Webui -wachtwoord",
+    "tasmotaBleNoUpdate": "Op dit paneel draait de Tasmota-image met Bluetooth. Daarvoor is er nog geen update via de adapter.",
     "tasmotaDeviceTools": "Tasmota Device Tools",
     "tasmotaRelearnFingerprintConfirmText": "De opgeslagen MQTT-TLS-fingerprint op Tasmota wissen en het apparaat herstarten? Bij de volgende verbinding neemt Tasmota de fingerprint van de interne MQTT-server over. Nodig als het Tasmota-log \"TLS connection error\" toont, bijv. na een herinstallatie van de adapter.",
     "tasmotaRelearnFingerprintConfirmTitle": "MQTT-TLS-fingerprint opnieuw leren",

@@ -2082,6 +2082,7 @@
     "switchForWifi": "Mudar para ativar a WLAN",
     "tasmotaAddTableSendTo": "Adicionar painel à lista",
     "tasmotaAdminPassword": "Senha do Tasmota Webui",
+    "tasmotaBleNoUpdate": "Este painel utiliza a imagem do Tasmota com Bluetooth. Ainda não há uma atualização para ela através do adaptador.",
     "tasmotaDeviceTools": "Tasmota Disposited Tools",
     "tasmotaRelearnFingerprintConfirmText": "Apagar a impressão digital MQTT TLS guardada no Tasmota e reiniciar o dispositivo? Na próxima ligação, o Tasmota adota a impressão digital do servidor MQTT interno. Necessário quando o log do Tasmota mostra \"TLS connection error\", p. ex. após reinstalar o adaptador.",
     "tasmotaRelearnFingerprintConfirmTitle": "Reaprender impressão digital TLS do MQTT",

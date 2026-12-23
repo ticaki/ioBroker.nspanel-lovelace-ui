@@ -2082,6 +2082,7 @@
     "switchForWifi": "Переключить, чтобы активировать WLAN",
     "tasmotaAddTableSendTo": "Добавить панель в список",
     "tasmotaAdminPassword": "TASMOTA WEBUI Пароль",
+    "tasmotaBleNoUpdate": "На этой панели работает образ Tasmota с Bluetooth. Обновления для него через адаптер пока нет.",
     "tasmotaDeviceTools": "Инструменты устройства TASMOTA",
     "tasmotaRelearnFingerprintConfirmText": "Удалить сохранённый отпечаток MQTT TLS на Tasmota и перезапустить устройство? При следующем подключении Tasmota примет отпечаток внутреннего MQTT-сервера. Нужно, если в журнале Tasmota появляется «TLS connection error», например после переустановки адаптера.",
     "tasmotaRelearnFingerprintConfirmTitle": "Заново изучить отпечаток MQTT TLS",

@@ -58,6 +58,12 @@ import { collectNavigationTargets } from '../configuration/page-targets';
 import { collectPageStates, emptyStateNode, mergeStateInfo, type PageStateNode } from '../configuration/page-states';
 import { mainPageName } from '../const/default-pages';
 import { isNoScriptPanel } from '../configuration/no-script';
+import {
+    BLE_RESUME_COMMAND,
+    BLE_RESUME_PAYLOAD,
+    isBleImageVersion,
+    selectTasmotaOnlineVersion,
+} from '../tools/tasmota-ble';
 import type { PanelPageDumpRuntime } from '../configuration/page-dump';
 import type { PageDumpKind } from '../types/pageDump';
 import {
@@ -560,7 +566,7 @@ export class Panel extends BaseClass {
         this.info.nspanel.scriptVersion = isNoScriptPanel(this.adapter.config.panels, this.topic)
             ? 'none'
             : options.scriptVersion || 'unknown';
-        this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+        this.updateTasmotaOnlineVersion();
         //this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion;
         // remove unused pages except screensaver - pages must be in navigation
 
@@ -1618,22 +1624,7 @@ export class Panel extends BaseClass {
                     return;
                 }
                 if ('Flashing' in msg) {
-                    if (this.isOnline) {
-                        this.log.info(`Going offline for flashing!`);
-                    }
-                    this.isOnline = false;
-                    this.flashing = msg.Flashing.complete !== 'done';
-                    this.log.info(`Flashing: ${msg.Flashing.complete}${this.flashing ? '%' : ''}`);
-                    await this.library.writedp(
-                        `panels.${this.name}.info.nspanel.firmwareUpdate`,
-                        !this.flashing ? 100 : msg.Flashing.complete,
-                        definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate,
-                    );
-                    if (this.flashing) {
-                        await this.setStatus('flashing');
-                    } else {
-                        await this.setStatus('offline');
-                    }
+                    await this.handleFlashing(msg.Flashing.complete);
                     return;
                 } else if ('TempOffset' in msg || 'tempOffset' in msg) {
                     // Tasmota answers with `{"TempOffset":5.0}`, the lower case key is accepted as well
@@ -1790,6 +1781,7 @@ export class Panel extends BaseClass {
                         this.info.tasmota.mqttClient = data.StatusMQT.MqttClient;
                         this.info.tasmota.net = data.StatusNET;
                         this.info.tasmota.firmwareversion = data.StatusFWR.Version;
+                        this.updateTasmotaOnlineVersion();
                         this.setSafeboot(isSafebootVersion(data.StatusFWR.Version), data.StatusFWR.Version);
                         this.info.tasmota.uptime = data.StatusSTS.Uptime;
                         this.info.tasmota.sts = data.StatusSTS;
@@ -2679,6 +2671,53 @@ export class Panel extends BaseClass {
         return this.pages.findIndex(a => a && a.name && a.name === uniqueID);
     }
 
+    /** The panel runs the Tasmota image with Bluetooth; false as long as its firmware version is unknown */
+    get hasBleImage(): boolean {
+        return isBleImageVersion(this.info.tasmota.firmwareversion);
+    }
+
+    /** Takes over the online version that belongs to the Tasmota image of this panel */
+    updateTasmotaOnlineVersion(): void {
+        const { availableTasmotaFirmwareVersion: tasmota, availableTasmotaBleVersion: ble } =
+            this.controller.globalPanelInfo;
+        this.info.tasmota.onlineVersion = selectTasmotaOnlineVersion(this.info.tasmota.firmwareversion, {
+            tasmota,
+            ble,
+        });
+    }
+
+    /**
+     * Progress of a TFT flash as reported by the Berry driver.
+     *
+     * @param complete percent or `done`
+     */
+    private async handleFlashing(complete: string | number): Promise<void> {
+        if (this.isOnline) {
+            this.log.info(`Going offline for flashing!`);
+        }
+        this.isOnline = false;
+        this.flashing = complete !== 'done';
+        this.log.info(`Flashing: ${complete}${this.flashing ? '%' : ''}`);
+        await this.library.writedp(
+            `panels.${this.name}.info.nspanel.firmwareUpdate`,
+            !this.flashing ? 100 : complete,
+            definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate,
+        );
+        if (this.flashing) {
+            await this.setStatus('flashing');
+        } else {
+            this.resumeBleScan();
+            await this.setStatus('offline');
+        }
+    }
+
+    /** Ends the pause of the Bluetooth scan that was sent with the TFT flash */
+    private resumeBleScan(): void {
+        if (this.hasBleImage) {
+            this.sendToTasmota(`${this.topic}/cmnd/${BLE_RESUME_COMMAND}`, BLE_RESUME_PAYLOAD);
+        }
+    }
+
     async writeInfo(): Promise<void> {
         if (this.isVirtual) {
             // a web panel has no firmware to update
@@ -2699,7 +2738,7 @@ export class Panel extends BaseClass {
             );
             return;
         }
-        this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+        this.updateTasmotaOnlineVersion();
         const modelSuffix = this.info.nspanel.model == 'eu' ? '' : `-${this.info.nspanel.model}`;
         const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
         this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
@@ -2823,6 +2862,7 @@ export class Panel extends BaseClass {
                     100,
                     definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate,
                 );
+                this.resumeBleScan();
             }
         }
         this.info.nspanel.displayVersion = event.opt;

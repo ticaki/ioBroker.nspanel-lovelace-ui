@@ -69,7 +69,7 @@ var import_node_path = __toESM(require("node:path"));
 var import_test = require("./lib/const/test");
 var import_function_and_const = require("./lib/types/function-and-const");
 var import_node_ical = __toESM(require("node-ical"));
-var import_tools = require("./lib/const/tools");
+var import_tasmota_ble = require("./lib/tools/tasmota-ble");
 var import_berry_driver = require("./lib/const/berry-driver");
 var import_panel_setup = require("./lib/tools/panel-setup");
 const TASMOTA_RELEARN_FINGERPRINT_COMMAND = `MqttFingerprint1 ${Array(20).fill("00").join(" ")}`;
@@ -861,6 +861,10 @@ class NspanelLovelaceUi extends utils.Adapter {
         var _a2;
         return !!this.config.mqttServer && !!((_a2 = this.mqttServer) == null ? void 0 : _a2.ready);
       },
+      hasBlePanel: () => {
+        var _a2;
+        return !!((_a2 = this.controller) == null ? void 0 : _a2.panels.some((p) => p.hasBleImage));
+      },
       disconnectGuest: (name) => {
         var _a2;
         return (_a2 = this.mqttServer) == null ? void 0 : _a2.disconnectGuest(name);
@@ -1202,7 +1206,7 @@ class NspanelLovelaceUi extends utils.Adapter {
   //  * Using this method requires "common.messagebox" property to be set to true in io-package.json
   //  */
   async onMessage(obj) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S;
     if (typeof obj === "object" && obj.message !== void 0 && obj.command) {
       this.log.debug((0, import_redact.stringifyForLog)(obj));
       if (obj.command === "tftInstallSendToMQTT") {
@@ -1839,10 +1843,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                   }
                   break;
                 }
-                const url = `http://${obj.message.tasmotaIP}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Backlog ${cmnd}`;
+                const ble = await this.runsBleImage(
+                  (_m = this.controller) == null ? void 0 : _m.panels.find((p) => p.topic === (configPanel == null ? void 0 : configPanel.topic)),
+                  obj.message.tasmotaIP
+                );
+                const url = `http://${obj.message.tasmotaIP}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Backlog ${(0, import_tasmota_ble.getTftFlashBacklog)(cmnd, ble)}`;
                 this.log.debug((0, import_redact.redactSecretsInText)(url));
                 await this.markTftFlashStarting(
-                  (_m = this.config.panels.find((p) => p && p.ip === obj.message.tasmotaIP)) == null ? void 0 : _m.id
+                  (_n = this.config.panels.find((p) => p && p.ip === obj.message.tasmotaIP)) == null ? void 0 : _n.id
                 );
                 await this.fetch(url);
                 if (obj.callback) {
@@ -1883,14 +1891,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                   }
                   break;
                 }
-                if ((_n = this.controller) == null ? void 0 : _n.panels) {
+                if ((_o = this.controller) == null ? void 0 : _o.panels) {
                   const index = this.controller.panels.findIndex((a) => a.topic === obj.message.topic);
                   if (index !== -1) {
                     const panel = this.controller.panels[index];
-                    await this.markTftFlashStarting(panel.name);
-                    panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-                    await this.delay(100);
-                    panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, ``);
+                    await this.sendTftFlash(panel, cmnd);
                   }
                 }
                 if (obj.callback) {
@@ -1933,7 +1938,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               }
               return result2;
             };
-            const ownBrokerRunning = !!this.config.mqttServer && !!((_o = this.mqttServer) == null ? void 0 : _o.ready);
+            const ownBrokerRunning = !!this.config.mqttServer && !!((_p = this.mqttServer) == null ? void 0 : _p.ready);
             const mqttPort = ownBrokerRunning && this.config.mqttPort ? this.config.mqttPort : await this.getPortAsync(8883);
             const result = {
               native: {
@@ -2069,14 +2074,14 @@ class NspanelLovelaceUi extends utils.Adapter {
             return 0;
           };
           let berryOnline = 0;
-          if ((_p = this.controller) == null ? void 0 : _p.panels.some((a) => !a.isVirtual)) {
+          if ((_q = this.controller) == null ? void 0 : _q.panels.some((a) => !a.isVirtual)) {
             const versions = await this.getVersionsJson();
-            const useBeta = typeof ((_q = obj.message) == null ? void 0 : _q.useBetaTFT) === "boolean" ? obj.message.useBetaTFT : !!this.config.useBetaTFT;
+            const useBeta = typeof ((_r = obj.message) == null ? void 0 : _r.useBetaTFT) === "boolean" ? obj.message.useBetaTFT : !!this.config.useBetaTFT;
             const entry = versions ? useBeta ? versions["berry-beta"] : versions.berry : void 0;
             const parsed = entry ? parseInt(String(entry).split("_")[0]) : NaN;
             berryOnline = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
           }
-          if ((_r = this.controller) == null ? void 0 : _r.panels) {
+          if ((_s = this.controller) == null ? void 0 : _s.panels) {
             const updateText = this.library.getTranslation("updateAvailable");
             const downgradeText = this.library.getTranslation("downgradeAvailable");
             const checkText = this.library.getTranslation("check!");
@@ -2099,7 +2104,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               const o = await this.getForeignObjectAsync(scriptId);
               const noScript = (0, import_no_script.isNoScriptPanel)(this.config.panels, a.topic);
               if (o && !noScript) {
-                const temp2 = (_t = (_s = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _s[1]) != null ? _t : "";
+                const temp2 = (_u = (_t = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _t[1]) != null ? _u : "";
                 if (temp2 !== version) {
                   check = true;
                   check_script = true;
@@ -2109,34 +2114,23 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
               }
               if (a.info) {
-                if ((_u = a.info.tasmota) == null ? void 0 : _u.firmwareversion) {
-                  const temp2 = a.info.tasmota.firmwareversion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
-                  if (temp2 && temp2[1]) {
-                    tv = `${temp2[1]}`;
-                  }
+                const tasmota = (0, import_tasmota_ble.describeTasmotaVersion)(
+                  (_v = a.info.tasmota) == null ? void 0 : _v.firmwareversion,
+                  (_w = a.info.tasmota) == null ? void 0 : _w.onlineVersion,
+                  { update: updateText, downgrade: downgradeText }
+                );
+                tv = tasmota.text;
+                check_tasmota = tasmota.hint !== "none";
+                if (tasmota.hint === "newer") {
+                  check = true;
                 }
-                if (((_v = a.info.tasmota) == null ? void 0 : _v.onlineVersion) && tv) {
-                  const temp2 = a.info.tasmota.onlineVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
-                  if (temp2 && temp2[1]) {
-                    const cmp = compareSemver(temp2[1], tv);
-                    if (cmp > 0) {
-                      tv += ` (${updateText}: v${temp2[1]})`;
-                      check = true;
-                      check_tasmota = true;
-                    } else if (cmp < 0) {
-                      tv += ` (${downgradeText}: v${temp2[1]})`;
-                      check_tasmota = true;
-                    }
-                  }
-                }
-                tv = tv ? `v${tv}` : "";
-                if ((_w = a.info.nspanel) == null ? void 0 : _w.displayVersion) {
+                if ((_x = a.info.nspanel) == null ? void 0 : _x.displayVersion) {
                   const temp2 = a.info.nspanel.displayVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     nv = `${temp2[1]}`;
                   }
                 }
-                if (((_x = a.info.nspanel) == null ? void 0 : _x.onlineVersion) && nv) {
+                if (((_y = a.info.nspanel) == null ? void 0 : _y.onlineVersion) && nv) {
                   const temp2 = a.info.nspanel.onlineVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                   if (temp2 && temp2[1]) {
                     const cmp = compareSemver(temp2[1], nv);
@@ -2157,7 +2151,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
                 nv = nv ? `v${nv}` : "";
               }
-              const bv = (0, import_berry_driver.parseDriverVersion)((_z = (_y = a.info) == null ? void 0 : _y.nspanel) == null ? void 0 : _z.berryDriverVersion);
+              const bv = (0, import_berry_driver.parseDriverVersion)((_A = (_z = a.info) == null ? void 0 : _z.nspanel) == null ? void 0 : _A.berryDriverVersion);
               const isEmulator = (0, import_berry_driver.isEmulatorDriverVersion)(bv);
               const noBerry = a.isVirtual || isEmulator;
               let check_berry = false;
@@ -2184,11 +2178,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                 _check_berry: check_berry,
                 _Headline: `${a.friendlyName} (${ft ? ft : `${check ? checkText : `${a.isOnline ? "online" : a.flashing ? `flashing` : "offline"}`}`})`,
                 _name: a.friendlyName,
-                _ip: a.isVirtual ? "" : ((_C = (_B = (_A = a.info) == null ? void 0 : _A.tasmota) == null ? void 0 : _B.net) == null ? void 0 : _C.IPAddress) ? a.info.tasmota.net.IPAddress : "offline - waiting",
+                _ip: a.isVirtual ? "" : ((_D = (_C = (_B = a.info) == null ? void 0 : _B.tasmota) == null ? void 0 : _C.net) == null ? void 0 : _D.IPAddress) ? a.info.tasmota.net.IPAddress : "offline - waiting",
                 _online: a.isOnline && a.initDone ? "yes" : "no",
                 _flashing: a.flashing,
                 _topic: a.topic,
-                _id: ((_F = (_E = (_D = a.info) == null ? void 0 : _D.tasmota) == null ? void 0 : _E.net) == null ? void 0 : _F.Mac) ? a.info.tasmota.net.Mac : "",
+                _id: ((_G = (_F = (_E = a.info) == null ? void 0 : _E.tasmota) == null ? void 0 : _F.net) == null ? void 0 : _G.Mac) ? a.info.tasmota.net.Mac : "",
                 _tftVersion: nv ? nv : "???",
                 _tasmotaVersion: tv ? tv : "???",
                 _berryVersion: bvText,
@@ -2196,7 +2190,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 _isEmulator: isEmulator,
                 _ScriptVersion: noScript ? "---" : sv ? `v${sv}` : "???",
                 _noScript: noScript,
-                _nsPanelModel: a.isVirtual ? a.info.nspanel.model : ((_H = (_G = a.info) == null ? void 0 : _G.nspanel) == null ? void 0 : _H.model) ? a.info.nspanel.model == "eu" ? "" : a.info.nspanel.model : ""
+                _nsPanelModel: a.isVirtual ? a.info.nspanel.model : ((_I = (_H = a.info) == null ? void 0 : _H.nspanel) == null ? void 0 : _I.model) ? a.info.nspanel.model == "eu" ? "" : a.info.nspanel.model : ""
               });
             }
             result = result.concat(temp);
@@ -2215,7 +2209,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               );
               const o = await this.getForeignObjectAsync(scriptId);
               if (o) {
-                const temp3 = (_J = (_I = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _I[1]) != null ? _J : "";
+                const temp3 = (_K = (_J = o.common.source.match(/const.version.+'(\d+\.\d+\.\d+)';/)) == null ? void 0 : _J[1]) != null ? _K : "";
                 if (temp3 !== version) {
                   sv = temp3 ? temp3 : version;
                 }
@@ -2252,7 +2246,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           break;
         }
         case "createScript": {
-          if ((0, import_no_script.isNoScriptPanel)(this.config.panels, (_K = obj.message) == null ? void 0 : _K.topic)) {
+          if ((0, import_no_script.isNoScriptPanel)(this.config.panels, (_L = obj.message) == null ? void 0 : _L.topic)) {
             const panel = (0, import_no_script.findPanelEntry)(this.config.panels, obj.message.topic);
             const text = `Panel ${(panel == null ? void 0 : panel.name) || obj.message.topic} uses no script - no panel script is created or updated`;
             this.log.warn(text);
@@ -2318,19 +2312,21 @@ class NspanelLovelaceUi extends utils.Adapter {
           const result = await this.getVersionsJson();
           const msg = obj.message;
           const msgBeta = msg && typeof msg === "object" && "useBetaTFT" in msg && typeof msg.useBetaTFT === "boolean" ? msg.useBetaTFT : void 0;
-          const tasmotaVersion = (0, import_tools.getTasmotaVersionFromJson)(
+          const panel = (_M = this.controller) == null ? void 0 : _M.panels.find((a) => a.topic === obj.message.topic);
+          const update = (0, import_tasmota_ble.getTasmotaUpdateBacklog)(
+            panel == null ? void 0 : panel.info.tasmota.firmwareversion,
             result,
+            language,
             msgBeta != null ? msgBeta : this.config.useBetaTFT === true
           );
-          if (tasmotaVersion) {
-            const cmnd = `OtaUrl http://ota.tasmota.com/tasmota32/release-${tasmotaVersion}/tasmota32-${language.toUpperCase()}.bin; Upgrade 1`;
-            if ((_L = this.controller) == null ? void 0 : _L.panels) {
-              const index = this.controller.panels.findIndex((a) => a.topic === obj.message.topic);
-              if (index !== -1) {
-                const panel = this.controller.panels[index];
-                panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-              }
-            }
+          if ("cmnd" in update) {
+            panel == null ? void 0 : panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, update.cmnd);
+          } else if (update.error === "tasmotaBleNoUpdate") {
+            this.log.info(
+              `No Tasmota update sent to ${panel == null ? void 0 : panel.topic}: it runs the image with Bluetooth and no update is available for it.`
+            );
+            this.answerMessage(obj, { error: update.error });
+            break;
           } else {
             this.log.warn(`Error getting Tasmota version!`);
           }
@@ -2344,7 +2340,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           let error = "sendToAnyError";
           if (chunk) {
             try {
-              (_M = this.tftServer) != null ? _M : this.tftServer = new import_tft_server.TftServer(this);
+              (_N = this.tftServer) != null ? _N : this.tftServer = new import_tft_server.TftServer(this);
               error = await this.tftServer.addChunk(chunk);
             } catch (e) {
               this.log.warn(`Custom TFT: upload failed: ${String(e)}`);
@@ -2395,7 +2391,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverNotify": {
           let notifySent = false;
-          if ((_N = this.controller) == null ? void 0 : _N.panels) {
+          if ((_O = this.controller) == null ? void 0 : _O.panels) {
             notifySent = await this.controller.screensaverNotify(obj.message);
           } else {
             this.log.warn(`screensaverNotify: ${JSON.stringify(obj.message)} - controller not ready!`);
@@ -2405,7 +2401,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverClockBlink": {
           let blinkSent = false;
-          if (((_O = obj.message) == null ? void 0 : _O.panel) && ((_P = this.controller) == null ? void 0 : _P.panels)) {
+          if (((_P = obj.message) == null ? void 0 : _P.panel) && ((_Q = this.controller) == null ? void 0 : _Q.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel == null ? void 0 : panel.screenSaver) {
               await panel.statesControler.setInternalState(
@@ -2426,7 +2422,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           break;
         }
         case "buzzer": {
-          if (((_Q = obj.message) == null ? void 0 : _Q.panel) && ((_R = this.controller) == null ? void 0 : _R.panels)) {
+          if (((_R = obj.message) == null ? void 0 : _R.panel) && ((_S = this.controller) == null ? void 0 : _S.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel && typeof obj.message.command === "string" && obj.message.command.trim()) {
               await panel.statesControler.setInternalState(
@@ -2662,10 +2658,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       const cmnd = `FlashNextionAdv0 http://${serverIp}:${served.port}${served.urlPath}`;
       for (const panel of panels) {
         this.log.info(`Custom TFT: sending '${cmnd}' to ${panel.topic}`);
-        await this.markTftFlashStarting(panel.name);
-        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-        await this.delay(100);
-        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, ``);
+        await this.sendTftFlash(panel, cmnd);
       }
       this.answerMessage(obj, { result: "ok", count: panels.length });
     } catch (e) {
@@ -3114,10 +3107,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                 `TFT on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} is up to date (display ${display == null ? void 0 : display.version}, target ${target.version}) - not flashed.`
               );
             } else {
+              const ble = await this.runsBleImage(void 0, msg.tasmotaIP);
               await this.markTftFlashStarting(session.item.id);
-              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${target.cmnd}`);
-              await this.delay(100);
-              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+              for (const [i, payload] of (0, import_tasmota_ble.getTftFlashPayloads)(target.cmnd, ble).entries()) {
+                if (i > 0) {
+                  await this.delay(100);
+                }
+                await this.mqttClient.publish(`${topic}/cmnd/Backlog`, payload);
+              }
               this.log.info(
                 `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} (display: ${display ? display.version || "no version" : "no answer"}).`
               );
@@ -3478,6 +3475,50 @@ class NspanelLovelaceUi extends utils.Adapter {
       0,
       definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate
     );
+  }
+  /**
+   * Sends the TFT flash to a running panel.
+   *
+   * @param panel the panel
+   * @param flash the flash command with its address
+   */
+  async sendTftFlash(panel, flash) {
+    var _a;
+    const ble = await this.runsBleImage(panel, (_a = this.config.panels.find((p) => p && p.id === panel.name)) == null ? void 0 : _a.ip);
+    await this.markTftFlashStarting(panel.name);
+    for (const [i, payload] of (0, import_tasmota_ble.getTftFlashPayloads)(flash, ble).entries()) {
+      if (i > 0) {
+        await this.delay(100);
+      }
+      panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, payload);
+    }
+  }
+  /**
+   * Does a device run the Tasmota image with Bluetooth? Asks the device only if the panel does not know
+   * its firmware version yet.
+   *
+   * @param panel the running panel, if there is one
+   * @param tasmotaIP ip of the Tasmota device
+   * @returns false also if the device does not answer
+   */
+  async runsBleImage(panel, tasmotaIP) {
+    if (panel == null ? void 0 : panel.info.tasmota.firmwareversion) {
+      return panel.hasBleImage;
+    }
+    if (!tasmotaIP) {
+      return false;
+    }
+    try {
+      const status = await this.fetch(
+        (0, import_berry_install.getTasmotaCommandUrl)(tasmotaIP, "Status 2", this.getTasmotaLogin()),
+        void 0,
+        5e3
+      );
+      return (0, import_tasmota_ble.isBleImageVersion)((0, import_tasmota_ble.parseStatusFirmwareVersion)(status));
+    } catch (e) {
+      this.log.debug(`Tasmota with ip ${tasmotaIP}: firmware version query failed: ${(0, import_error_format.formatErrorForLog)(e)}`);
+      return false;
+    }
   }
   /** @returns login of the Tasmota web interface from the adapter config */
   getTasmotaLogin() {

@@ -124,7 +124,14 @@ import { isTasmotaStatusNet } from './lib/types/function-and-const';
 import type { oldQRType } from './lib/types/types';
 import iCal from 'node-ical';
 import type { NSPanel } from './lib/types/NSPanel';
-import { getTasmotaVersionFromJson } from './lib/const/tools';
+import {
+    describeTasmotaVersion,
+    getTasmotaUpdateBacklog,
+    getTftFlashBacklog,
+    getTftFlashPayloads,
+    isBleImageVersion,
+    parseStatusFirmwareVersion,
+} from './lib/tools/tasmota-ble';
 import { driverGeneration, isEmulatorDriverVersion, parseDriverVersion } from './lib/const/berry-driver';
 import {
     matchPanelForSetup,
@@ -1103,6 +1110,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         this.mqttAccess ??= new MqttAccess({
             adapter: this,
             isBrokerActive: () => !!this.config.mqttServer && !!this.mqttServer?.ready,
+            hasBlePanel: () => !!this.controller?.panels.some(p => p.hasBleImage),
             disconnectGuest: name => this.mqttServer?.disconnectGuest(name),
             mainUsername: this.config.mqttUsername,
             port: Number(this.config.mqttPort),
@@ -2206,10 +2214,14 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     }
                                     break;
                                 }
+                                const ble = await this.runsBleImage(
+                                    this.controller?.panels.find(p => p.topic === configPanel?.topic),
+                                    obj.message.tasmotaIP,
+                                );
                                 const url =
                                     `http://${obj.message.tasmotaIP}/cm?` +
                                     `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
-                                    `&cmnd=Backlog ${cmnd}`;
+                                    `&cmnd=Backlog ${getTftFlashBacklog(cmnd, ble)}`;
                                 this.log.debug(redactSecretsInText(url));
                                 await this.markTftFlashStarting(
                                     this.config.panels.find(p => p && p.ip === obj.message.tasmotaIP)?.id,
@@ -2259,10 +2271,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     const index = this.controller.panels.findIndex(a => a.topic === obj.message.topic);
                                     if (index !== -1) {
                                         const panel = this.controller.panels[index];
-                                        await this.markTftFlashStarting(panel.name);
-                                        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-                                        await this.delay(100);
-                                        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, ``);
+                                        await this.sendTftFlash(panel, cmnd);
                                     }
                                 }
 
@@ -2509,27 +2518,16 @@ class NspanelLovelaceUi extends utils.Adapter {
                                 }
                             }
                             if (a.info) {
-                                if (a.info.tasmota?.firmwareversion) {
-                                    const temp = a.info.tasmota.firmwareversion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
-                                    if (temp && temp[1]) {
-                                        tv = `${temp[1]}`;
-                                    }
+                                const tasmota = describeTasmotaVersion(
+                                    a.info.tasmota?.firmwareversion,
+                                    a.info.tasmota?.onlineVersion,
+                                    { update: updateText, downgrade: downgradeText },
+                                );
+                                tv = tasmota.text;
+                                check_tasmota = tasmota.hint !== 'none';
+                                if (tasmota.hint === 'newer') {
+                                    check = true;
                                 }
-                                if (a.info.tasmota?.onlineVersion && tv) {
-                                    const temp = a.info.tasmota.onlineVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
-                                    if (temp && temp[1]) {
-                                        const cmp = compareSemver(temp[1], tv);
-                                        if (cmp > 0) {
-                                            tv += ` (${updateText}: v${temp[1]})`;
-                                            check = true;
-                                            check_tasmota = true;
-                                        } else if (cmp < 0) {
-                                            tv += ` (${downgradeText}: v${temp[1]})`;
-                                            check_tasmota = true;
-                                        }
-                                    }
-                                }
-                                tv = tv ? `v${tv}` : '';
                                 if (a.info.nspanel?.displayVersion) {
                                     const temp = a.info.nspanel.displayVersion.match(/([0-9]+\.[0-9]+\.[0-9]+)/);
                                     if (temp && temp[1]) {
@@ -2750,20 +2748,21 @@ class NspanelLovelaceUi extends utils.Adapter {
                         msg && typeof msg === 'object' && 'useBetaTFT' in msg && typeof msg.useBetaTFT === 'boolean'
                             ? msg.useBetaTFT
                             : undefined;
-                    const tasmotaVersion = getTasmotaVersionFromJson(
+                    const panel = this.controller?.panels.find(a => a.topic === obj.message.topic);
+                    const update = getTasmotaUpdateBacklog(
+                        panel?.info.tasmota.firmwareversion,
                         result,
+                        language,
                         msgBeta ?? this.config.useBetaTFT === true,
                     );
-                    if (tasmotaVersion) {
-                        const cmnd = `OtaUrl http://ota.tasmota.com/tasmota32/release-${tasmotaVersion}/tasmota32-${language.toUpperCase()}.bin; Upgrade 1`;
-
-                        if (this.controller?.panels) {
-                            const index = this.controller.panels.findIndex(a => a.topic === obj.message.topic);
-                            if (index !== -1) {
-                                const panel = this.controller.panels[index];
-                                panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-                            }
-                        }
+                    if ('cmnd' in update) {
+                        panel?.sendToTasmota(`${panel.topic}/cmnd/Backlog`, update.cmnd);
+                    } else if (update.error === 'tasmotaBleNoUpdate') {
+                        this.log.info(
+                            `No Tasmota update sent to ${panel?.topic}: it runs the image with Bluetooth and no update is available for it.`,
+                        );
+                        this.answerMessage(obj, { error: update.error });
+                        break;
                     } else {
                         this.log.warn(`Error getting Tasmota version!`);
                     }
@@ -3122,10 +3121,7 @@ class NspanelLovelaceUi extends utils.Adapter {
             const cmnd = `FlashNextionAdv0 http://${serverIp}:${served.port}${served.urlPath}`;
             for (const panel of panels) {
                 this.log.info(`Custom TFT: sending '${cmnd}' to ${panel.topic}`);
-                await this.markTftFlashStarting(panel.name);
-                panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, cmnd);
-                await this.delay(100);
-                panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, ``);
+                await this.sendTftFlash(panel, cmnd);
             }
             this.answerMessage(obj, { result: 'ok', count: panels.length });
         } catch (e) {
@@ -3626,10 +3622,15 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     `(display ${display?.version}, target ${target.version}) - not flashed.`,
                             );
                         } else {
+                            // asked again: the image may have been changed since the running panel saw its status
+                            const ble = await this.runsBleImage(undefined, msg.tasmotaIP);
                             await this.markTftFlashStarting(session.item.id);
-                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, `${target.cmnd}`);
-                            await this.delay(100);
-                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, ``);
+                            for (const [i, payload] of getTftFlashPayloads(target.cmnd, ble).entries()) {
+                                if (i > 0) {
+                                    await this.delay(100);
+                                }
+                                await this.mqttClient.publish(`${topic}/cmnd/Backlog`, payload);
+                            }
                             this.log.info(
                                 `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}` +
                                     ` (display: ${display ? display.version || 'no version' : 'no answer'}).`,
@@ -4035,6 +4036,49 @@ class NspanelLovelaceUi extends utils.Adapter {
             0,
             definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate,
         );
+    }
+    /**
+     * Sends the TFT flash to a running panel.
+     *
+     * @param panel the panel
+     * @param flash the flash command with its address
+     */
+    private async sendTftFlash(panel: Panel, flash: string): Promise<void> {
+        const ble = await this.runsBleImage(panel, this.config.panels.find(p => p && p.id === panel.name)?.ip);
+        await this.markTftFlashStarting(panel.name);
+        for (const [i, payload] of getTftFlashPayloads(flash, ble).entries()) {
+            if (i > 0) {
+                await this.delay(100);
+            }
+            panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, payload);
+        }
+    }
+    /**
+     * Does a device run the Tasmota image with Bluetooth? Asks the device only if the panel does not know
+     * its firmware version yet.
+     *
+     * @param panel the running panel, if there is one
+     * @param tasmotaIP ip of the Tasmota device
+     * @returns false also if the device does not answer
+     */
+    private async runsBleImage(panel: Panel | undefined, tasmotaIP: string | undefined): Promise<boolean> {
+        if (panel?.info.tasmota.firmwareversion) {
+            return panel.hasBleImage;
+        }
+        if (!tasmotaIP) {
+            return false;
+        }
+        try {
+            const status = await this.fetch(
+                getTasmotaCommandUrl(tasmotaIP, 'Status 2', this.getTasmotaLogin()),
+                undefined,
+                5000,
+            );
+            return isBleImageVersion(parseStatusFirmwareVersion(status));
+        } catch (e) {
+            this.log.debug(`Tasmota with ip ${tasmotaIP}: firmware version query failed: ${formatErrorForLog(e)}`);
+            return false;
+        }
     }
     /** @returns login of the Tasmota web interface from the adapter config */
     private getTasmotaLogin(): TasmotaLogin {

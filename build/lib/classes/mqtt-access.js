@@ -313,10 +313,13 @@ class MqttAccess {
    */
   async list() {
     await this.store.load();
+    const remainingMs = this.gate.remainingMs;
+    const guests = this.store.summaries();
     return {
       active: this.options.isBrokerActive(),
-      remainingMs: this.gate.remainingMs,
-      guests: this.store.summaries()
+      remainingMs,
+      guests,
+      relevant: remainingMs > 0 || guests.length > 0 || this.options.hasBlePanel()
     };
   }
   /**

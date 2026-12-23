@@ -5,6 +5,7 @@ import * as Panel from './panel';
 import { genericStateObjects } from '../const/definition';
 import { SystemNotifications } from '../classes/system-notifications';
 import { getInternalDefaults, getRGBFromValue, getTasmotaVersionFromJson, isWebModel } from '../const/tools';
+import { getBleVersionFromJson } from '../tools/tasmota-ble';
 import type { nsPanelState, nsPanelStateVal } from '../types/types';
 import type { ColorThemenInterface, RGB } from '../const/Color';
 import { Color } from '../const/Color';
@@ -63,9 +64,12 @@ export class Controller extends Library.BaseClass {
     public globalPanelInfo: {
         availableTftFirmwareVersion: { [key: string]: string };
         availableTasmotaFirmwareVersion: string;
+        /** Tasmota image with Bluetooth, '' if none is offered */
+        availableTasmotaBleVersion: string;
     } = {
         availableTftFirmwareVersion: {},
         availableTasmotaFirmwareVersion: '',
+        availableTasmotaBleVersion: '',
     };
 
     systemNotification: SystemNotifications;
@@ -1040,6 +1044,7 @@ export class Controller extends Library.BaseClass {
                 result,
                 this.adapter.config.useBetaTFT === true,
             );
+            this.globalPanelInfo.availableTasmotaBleVersion = getBleVersionFromJson(result);
 
             for (const panel of this.panels) {
                 await panel.writeInfo();
@@ -1059,8 +1064,9 @@ export class Controller extends Library.BaseClass {
             const TasmotaVersionOnline = getTasmotaVersionFromJson(result, this.adapter.config.useBetaTFT === true);
 
             this.globalPanelInfo.availableTasmotaFirmwareVersion = TasmotaVersionOnline;
+            this.globalPanelInfo.availableTasmotaBleVersion = getBleVersionFromJson(result);
             for (const panel of this.panels) {
-                panel.info.tasmota.onlineVersion = this.globalPanelInfo.availableTasmotaFirmwareVersion;
+                panel.updateTasmotaOnlineVersion();
                 await panel.writeInfo();
             }
         } catch {

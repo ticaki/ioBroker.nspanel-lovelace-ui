@@ -59,6 +59,7 @@ function access(adapter: any, over: Record<string, unknown> = {}): { access: Mqt
         access: new MqttAccess({
             adapter,
             isBrokerActive: () => true,
+            hasBlePanel: () => false,
             disconnectGuest: name => void disconnected.push(name),
             mainUsername: 'main',
             port: 1883,
@@ -319,7 +320,23 @@ describe('lib/classes/mqtt-access - request', () => {
         const { access: a } = access(fakeAdapter(), { isBrokerActive: () => false });
         expect(await a.unlock()).to.include({ error: 'noInternalBroker' });
         expect(await a.request({ iam: 'a' })).to.include({ error: 'noInternalBroker' });
-        expect(await a.list()).to.deep.equal({ active: false, remainingMs: 0, guests: [] });
+        expect(await a.list()).to.deep.equal({
+            active: false,
+            remainingMs: 0,
+            guests: [],
+            relevant: false,
+        });
+    });
+
+    it('is relevant with a panel with Bluetooth, a guest or a running permission only', async () => {
+        expect(await access(fakeAdapter(), { hasBlePanel: () => true }).access.list()).to.include({ relevant: true });
+
+        const { access: a } = access(fakeAdapter());
+        expect(await a.list()).to.include({ relevant: false });
+        expect(await a.unlock()).to.include({ relevant: true });
+        await a.request({ iam: 'a' });
+        expect(await a.list()).to.include({ remainingMs: 0, relevant: true });
+        expect(await a.remove({ name: 'a' })).to.include({ ok: true, relevant: false });
     });
 
     it('deletes a guest', async () => {

@@ -37,6 +37,7 @@ var Panel = __toESM(require("./panel"));
 var import_definition = require("../const/definition");
 var import_system_notifications = require("../classes/system-notifications");
 var import_tools = require("../const/tools");
+var import_tasmota_ble = require("../tools/tasmota-ble");
 var import_Color = require("../const/Color");
 var import_pageAlarm = require("../pages/pageAlarm");
 var import_pageTrash = require("../pages/tools/pageTrash");
@@ -68,7 +69,8 @@ class Controller extends Library.BaseClass {
   options;
   globalPanelInfo = {
     availableTftFirmwareVersion: {},
-    availableTasmotaFirmwareVersion: ""
+    availableTasmotaFirmwareVersion: "",
+    availableTasmotaBleVersion: ""
   };
   systemNotification;
   /** Resolves when init() has created the internal states and all configured panels */
@@ -932,6 +934,7 @@ class Controller extends Library.BaseClass {
         result,
         this.adapter.config.useBetaTFT === true
       );
+      this.globalPanelInfo.availableTasmotaBleVersion = (0, import_tasmota_ble.getBleVersionFromJson)(result);
       for (const panel of this.panels) {
         await panel.writeInfo();
       }
@@ -948,8 +951,9 @@ class Controller extends Library.BaseClass {
       }
       const TasmotaVersionOnline = (0, import_tools.getTasmotaVersionFromJson)(result, this.adapter.config.useBetaTFT === true);
       this.globalPanelInfo.availableTasmotaFirmwareVersion = TasmotaVersionOnline;
+      this.globalPanelInfo.availableTasmotaBleVersion = (0, import_tasmota_ble.getBleVersionFromJson)(result);
       for (const panel of this.panels) {
-        panel.info.tasmota.onlineVersion = this.globalPanelInfo.availableTasmotaFirmwareVersion;
+        panel.updateTasmotaOnlineVersion();
         await panel.writeInfo();
       }
     } catch {

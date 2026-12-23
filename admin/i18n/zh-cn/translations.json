@@ -2082,6 +2082,7 @@
     "switchForWifi": "切换到激活WLAN",
     "tasmotaAddTableSendTo": "将面板添加到列表",
     "tasmotaAdminPassword": "tasmota webui密码",
+    "tasmotaBleNoUpdate": "此面板运行的是带蓝牙的 Tasmota 镜像。目前还无法通过适配器对其进行更新。",
     "tasmotaDeviceTools": "Tasmota设备工具",
     "tasmotaRelearnFingerprintConfirmText": "删除 Tasmota 上保存的 MQTT TLS 指纹并重启设备？下次连接时，Tasmota 会采用内部 MQTT 服务器的指纹。当 Tasmota 日志显示“TLS connection error”时需要执行，例如重新安装适配器之后。",
     "tasmotaRelearnFingerprintConfirmTitle": "重新学习 MQTT TLS 指纹",
