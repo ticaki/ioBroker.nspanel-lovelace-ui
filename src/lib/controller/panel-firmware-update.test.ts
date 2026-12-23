@@ -27,7 +27,7 @@ function setup(
         _initDone: true,
         blockStartup: null,
         screenSaver: {},
-        panelSend: {},
+        panelSend: { onStartupAccepted: noop },
         options: clone ? { kind: 'web', sourceTopic: 'nspanel/A0' } : { kind: 'nspanel' },
         info: { nspanel: { model: 'eu' }, tasmota: { safeboot: false, firmwareversion } },
         sendToTasmota: (topic: string, payload: string): void => void sent.push([topic, payload]),

@@ -164,6 +164,39 @@ function trashTemplate(index, adminLabel) {
     }
   };
 }
+function espresenseTemplate(role, adminLabel) {
+  const state = (regexp) => ({
+    type: "triggered",
+    mode: "auto",
+    role: "",
+    regexp,
+    dp: ""
+  });
+  const roomText = {
+    true: state(/\.devices\.[^.]+\.roomName$/),
+    false: { type: "const", constVal: "espresenseNotHome" }
+  };
+  return {
+    role,
+    type: "text",
+    adapter: "espresense",
+    screensaverAreas: ["left", "bottom", "indicator"],
+    adminLabel,
+    data: {
+      icon: {
+        true: { color: { type: "const", constVal: import_Color.Color.foreground } },
+        false: {
+          value: { type: "const", constVal: "home-off-outline" },
+          color: { type: "const", constVal: import_Color.Color.Gray }
+        }
+      },
+      entity1: { value: state(/\.devices\.[^.]+\.presense$/) },
+      entity3: { value: state(/\.devices\.[^.]+\.roomId$/) },
+      entity4: { value: state(/\.devices\.[^.]+\.roomName$/) },
+      ...role === "espresense.room" ? { text1: roomText } : { text: roomText }
+    }
+  };
+}
 const textTemplates = {
   "text.clock": {
     role: "text",
@@ -4250,7 +4283,9 @@ ${BATTERY_ICON_READ}`
     }
   },
   "text.trash.next": trashTemplate(0, import_adminShareConfig.trashTemplateLabels["text.trash.next"]),
-  "text.trash.afterNext": trashTemplate(1, import_adminShareConfig.trashTemplateLabels["text.trash.afterNext"])
+  "text.trash.afterNext": trashTemplate(1, import_adminShareConfig.trashTemplateLabels["text.trash.afterNext"]),
+  "text.espresense.room": espresenseTemplate("espresense.room", "screensaver_template_espresenseRoom"),
+  "text.espresense.device": espresenseTemplate("espresense.device", "screensaver_template_espresenseDevice")
 };
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

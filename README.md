@@ -169,6 +169,8 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Internal MQTT server: a broker error no longer ends the adapter; connections with an undeliverable last will are refused
 - (ticaki) Internal MQTT server: a client that no longer reads is dropped after 5 s instead of 60 s
 - (ticaki) Tasmota update: the safeboot warning only appears if the panel is still in safeboot after 5 minutes
+- (ticaki) New page item templates text.espresense.room and text.espresense.device: room of a device from the ESPresense adapter as icon and text (screensaver bottom/indicator/left, cardGrid, cardEntities)
+- (ticaki) Panel start: the first initialization of the display is no longer lost when the display answers before Tasmota has confirmed the startup page (the panel stayed on the startup page for about 13 s)
 
 ### 2.12.0 (2026-12-23)
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)

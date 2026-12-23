@@ -27,6 +27,7 @@ var import_definition = require("../const/definition");
 var import_library = require("./library");
 var import_crc16 = require("../tools/crc16");
 var import_berry_driver = require("../const/berry-driver");
+const STARTUP_PAGE = "pageType~pageStartup";
 const STALE_DONE_WINDOW = 1e3;
 const DONE_NEXT_DELAY = 250;
 const DISPLAY_ACK_NEXT_DELAY = 0;
@@ -94,6 +95,25 @@ class PanelSend extends import_library.BaseClass {
     this._losingDelay = 1e3;
     this.staleDone = 0;
   }
+  /**
+   * The panel accepted a startup event and queues the first page next. A startup page that still waits for its
+   * ack has reached its goal: its ack must not empty the queue any more and it must not be sent again (that
+   * would take the display back to the startup page). It stays at the head of the queue until its 'Done', so the
+   * first message does not overtake it - without a 'Done' until its resend would be due.
+   * Must be called before the first message of the startup is queued.
+   */
+  onStartupAccepted() {
+    const head = this.messageDb[0];
+    if (!head || head.payload !== STARTUP_PAGE || head.answered) {
+      return;
+    }
+    if (head.done > 0) {
+      this.acknowledgeHead(DONE_NEXT_DELAY);
+      return;
+    }
+    head.answered = true;
+    this.messageDb = [head];
+  }
   clearDoneFallback() {
     if (this.doneFallback) {
       this.adapter.clearTimeout(this.doneFallback);
@@ -152,7 +172,7 @@ class PanelSend extends import_library.BaseClass {
       } else {
         this.staleDone = 0;
       }
-      if (oldMessage.payload === "pageType~pageStartup") {
+      if (oldMessage.payload === STARTUP_PAGE && !oldMessage.answered) {
         this.messageDb = [];
       }
       if (this.adapter.config.debugLogMqtt) {
@@ -322,7 +342,12 @@ class PanelSend extends import_library.BaseClass {
     return void 0;
   }
   sendMessageLoop = async () => {
-    var _a, _b;
+    var _a, _b, _c;
+    if ((_a = this.messageDb[0]) == null ? void 0 : _a.answered) {
+      this.messageDb.shift();
+      this.losingMessageCount = 0;
+      this._losingDelay = 1e3;
+    }
     const msg = this.messageDb[0];
     if (this.adapter.config.debugLogMqtt) {
       this.log.debug(
@@ -339,12 +364,12 @@ class PanelSend extends import_library.BaseClass {
       this.messageTimeout = void 0;
       return;
     }
-    if (this.losingMessageCount > 0 && this.adapter.config.additionalLog && ((_a = this.panel) == null ? void 0 : _a.isOnline)) {
+    if (this.losingMessageCount > 0 && this.adapter.config.additionalLog && ((_b = this.panel) == null ? void 0 : _b.isOnline)) {
       this.log.warn(`send payload: ${JSON.stringify(msg)} to panel. Losing count: ${this.losingMessageCount}`);
     }
     if (this.losingMessageCount++ > 5) {
       if (this.panel) {
-        if (this.adapter.config.additionalLog && ((_b = this.panel) == null ? void 0 : _b.isOnline)) {
+        if (this.adapter.config.additionalLog && ((_c = this.panel) == null ? void 0 : _c.isOnline)) {
           this.log.error(`Losing ${this.losingMessageCount} messages - set panel offline!`);
         }
         this.panel.isOnline = false;
