@@ -18,7 +18,8 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var tasmota_ble_exports = {};
 __export(tasmota_ble_exports, {
-  BLE_RESUME_COMMAND: () => BLE_RESUME_COMMAND,
+  BLE_PAUSE_COMMAND: () => BLE_PAUSE_COMMAND,
+  BLE_PAUSE_PAYLOAD: () => BLE_PAUSE_PAYLOAD,
   BLE_RESUME_PAYLOAD: () => BLE_RESUME_PAYLOAD,
   compareTasmotaVersion: () => compareTasmotaVersion,
   describeTasmotaVersion: () => describeTasmotaVersion,
@@ -26,7 +27,6 @@ __export(tasmota_ble_exports, {
   getBleVersionFromJson: () => getBleVersionFromJson,
   getTasmotaUpdateBacklog: () => getTasmotaUpdateBacklog,
   getTftFlashBacklog: () => getTftFlashBacklog,
-  getTftFlashPayloads: () => getTftFlashPayloads,
   isBleImageVersion: () => isBleImageVersion,
   parseStatusFirmwareVersion: () => parseStatusFirmwareVersion,
   parseTasmotaVersion: () => parseTasmotaVersion,
@@ -37,7 +37,8 @@ var import_tools = require("../const/tools");
 const BLE_VERSION_KEY = "tasmota-ble";
 const BLE_URL_KEY = "tasmota-ble-url";
 const BLE_PAUSE_MAX_SECONDS = 1800;
-const BLE_RESUME_COMMAND = "NluiBlePause";
+const BLE_PAUSE_COMMAND = "NluiBlePause";
+const BLE_PAUSE_PAYLOAD = String(BLE_PAUSE_MAX_SECONDS);
 const BLE_RESUME_PAYLOAD = "0";
 function isBleImageVersion(version) {
   return !!version && /\([^)]*\bnspanel-ble\b[^)]*\)/i.test(version);
@@ -87,8 +88,8 @@ function describeTasmotaVersion(firmware, online, texts) {
   }
   return cmp > 0 ? { text: `${text} (${texts.update}: v${offered})`, hint: "newer" } : { text: `${text} (${texts.downgrade}: v${offered})`, hint: "older" };
 }
-function getTasmotaUpdateBacklog(firmware, json, language, beta) {
-  if (isBleImageVersion(firmware)) {
+function getTasmotaUpdateBacklog(ble, json, language, beta) {
+  if (ble) {
     const url = getBleUrlFromJson(json);
     return url ? { cmnd: `OtaUrl ${url}; Upgrade 1` } : { error: "tasmotaBleNoUpdate" };
   }
@@ -98,11 +99,7 @@ function getTasmotaUpdateBacklog(firmware, json, language, beta) {
   } : { error: "noVersion" };
 }
 function getTftFlashBacklog(flash, ble) {
-  return ble ? `NluiBlePause ${BLE_PAUSE_MAX_SECONDS}; ${flash}` : flash;
-}
-function getTftFlashPayloads(flash, ble) {
-  const backlog = getTftFlashBacklog(flash, ble);
-  return ble ? [backlog] : [backlog, ""];
+  return ble ? `${BLE_PAUSE_COMMAND} ${BLE_PAUSE_PAYLOAD}; ${flash}` : flash;
 }
 function parseStatusFirmwareVersion(answer) {
   if (typeof answer !== "object" || answer === null || !("StatusFWR" in answer)) {
@@ -113,7 +110,8 @@ function parseStatusFirmwareVersion(answer) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  BLE_RESUME_COMMAND,
+  BLE_PAUSE_COMMAND,
+  BLE_PAUSE_PAYLOAD,
   BLE_RESUME_PAYLOAD,
   compareTasmotaVersion,
   describeTasmotaVersion,
@@ -121,7 +119,6 @@ function parseStatusFirmwareVersion(answer) {
   getBleVersionFromJson,
   getTasmotaUpdateBacklog,
   getTftFlashBacklog,
-  getTftFlashPayloads,
   isBleImageVersion,
   parseStatusFirmwareVersion,
   parseTasmotaVersion,

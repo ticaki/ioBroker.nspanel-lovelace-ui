@@ -59,7 +59,7 @@ import { collectPageStates, emptyStateNode, mergeStateInfo, type PageStateNode }
 import { mainPageName } from '../const/default-pages';
 import { isNoScriptPanel } from '../configuration/no-script';
 import {
-    BLE_RESUME_COMMAND,
+    BLE_PAUSE_COMMAND,
     BLE_RESUME_PAYLOAD,
     isBleImageVersion,
     selectTasmotaOnlineVersion,
@@ -2714,7 +2714,7 @@ export class Panel extends BaseClass {
     /** Ends the pause of the Bluetooth scan that was sent with the TFT flash */
     private resumeBleScan(): void {
         if (this.hasBleImage) {
-            this.sendToTasmota(`${this.topic}/cmnd/${BLE_RESUME_COMMAND}`, BLE_RESUME_PAYLOAD);
+            this.sendToTasmota(`${this.topic}/cmnd/${BLE_PAUSE_COMMAND}`, BLE_RESUME_PAYLOAD);
         }
     }
 

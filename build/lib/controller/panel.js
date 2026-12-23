@@ -2344,7 +2344,7 @@ class Panel extends import_library.BaseClass {
   /** Ends the pause of the Bluetooth scan that was sent with the TFT flash */
   resumeBleScan() {
     if (this.hasBleImage) {
-      this.sendToTasmota(`${this.topic}/cmnd/${import_tasmota_ble.BLE_RESUME_COMMAND}`, import_tasmota_ble.BLE_RESUME_PAYLOAD);
+      this.sendToTasmota(`${this.topic}/cmnd/${import_tasmota_ble.BLE_PAUSE_COMMAND}`, import_tasmota_ble.BLE_RESUME_PAYLOAD);
     }
   }
   async writeInfo() {

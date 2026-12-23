@@ -125,10 +125,11 @@ import type { oldQRType } from './lib/types/types';
 import iCal from 'node-ical';
 import type { NSPanel } from './lib/types/NSPanel';
 import {
+    BLE_PAUSE_COMMAND,
+    BLE_PAUSE_PAYLOAD,
     describeTasmotaVersion,
     getTasmotaUpdateBacklog,
     getTftFlashBacklog,
-    getTftFlashPayloads,
     isBleImageVersion,
     parseStatusFirmwareVersion,
 } from './lib/tools/tasmota-ble';
@@ -2750,7 +2751,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             : undefined;
                     const panel = this.controller?.panels.find(a => a.topic === obj.message.topic);
                     const update = getTasmotaUpdateBacklog(
-                        panel?.info.tasmota.firmwareversion,
+                        // without a running panel nothing is sent, so there is nothing to ask
+                        !!panel &&
+                            (await this.runsBleImage(
+                                panel,
+                                this.config.panels.find(p => p && p.id === panel.name)?.ip,
+                            )),
                         result,
                         language,
                         msgBeta ?? this.config.useBetaTFT === true,
@@ -3625,12 +3631,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             // asked again: the image may have been changed since the running panel saw its status
                             const ble = await this.runsBleImage(undefined, msg.tasmotaIP);
                             await this.markTftFlashStarting(session.item.id);
-                            for (const [i, payload] of getTftFlashPayloads(target.cmnd, ble).entries()) {
-                                if (i > 0) {
-                                    await this.delay(100);
-                                }
-                                await this.mqttClient.publish(`${topic}/cmnd/Backlog`, payload);
+                            if (ble) {
+                                await this.mqttClient.publish(`${topic}/cmnd/${BLE_PAUSE_COMMAND}`, BLE_PAUSE_PAYLOAD);
                             }
+                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, target.cmnd);
+                            await this.delay(100);
+                            await this.mqttClient.publish(`${topic}/cmnd/Backlog`, '');
                             this.log.info(
                                 `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName}` +
                                     ` (display: ${display ? display.version || 'no version' : 'no answer'}).`,
@@ -4046,12 +4052,12 @@ class NspanelLovelaceUi extends utils.Adapter {
     private async sendTftFlash(panel: Panel, flash: string): Promise<void> {
         const ble = await this.runsBleImage(panel, this.config.panels.find(p => p && p.id === panel.name)?.ip);
         await this.markTftFlashStarting(panel.name);
-        for (const [i, payload] of getTftFlashPayloads(flash, ble).entries()) {
-            if (i > 0) {
-                await this.delay(100);
-            }
-            panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, payload);
+        if (ble) {
+            panel.sendToTasmota(`${panel.topic}/cmnd/${BLE_PAUSE_COMMAND}`, BLE_PAUSE_PAYLOAD);
         }
+        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, flash);
+        await this.delay(100);
+        panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, '');
     }
     /**
      * Does a device run the Tasmota image with Bluetooth? Asks the device only if the panel does not know

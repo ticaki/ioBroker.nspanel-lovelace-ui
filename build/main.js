@@ -1206,7 +1206,7 @@ class NspanelLovelaceUi extends utils.Adapter {
   //  * Using this method requires "common.messagebox" property to be set to true in io-package.json
   //  */
   async onMessage(obj) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T;
     if (typeof obj === "object" && obj.message !== void 0 && obj.command) {
       this.log.debug((0, import_redact.stringifyForLog)(obj));
       if (obj.command === "tftInstallSendToMQTT") {
@@ -2314,7 +2314,11 @@ class NspanelLovelaceUi extends utils.Adapter {
           const msgBeta = msg && typeof msg === "object" && "useBetaTFT" in msg && typeof msg.useBetaTFT === "boolean" ? msg.useBetaTFT : void 0;
           const panel = (_M = this.controller) == null ? void 0 : _M.panels.find((a) => a.topic === obj.message.topic);
           const update = (0, import_tasmota_ble.getTasmotaUpdateBacklog)(
-            panel == null ? void 0 : panel.info.tasmota.firmwareversion,
+            // without a running panel nothing is sent, so there is nothing to ask
+            !!panel && await this.runsBleImage(
+              panel,
+              (_N = this.config.panels.find((p) => p && p.id === panel.name)) == null ? void 0 : _N.ip
+            ),
             result,
             language,
             msgBeta != null ? msgBeta : this.config.useBetaTFT === true
@@ -2340,7 +2344,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           let error = "sendToAnyError";
           if (chunk) {
             try {
-              (_N = this.tftServer) != null ? _N : this.tftServer = new import_tft_server.TftServer(this);
+              (_O = this.tftServer) != null ? _O : this.tftServer = new import_tft_server.TftServer(this);
               error = await this.tftServer.addChunk(chunk);
             } catch (e) {
               this.log.warn(`Custom TFT: upload failed: ${String(e)}`);
@@ -2391,7 +2395,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverNotify": {
           let notifySent = false;
-          if ((_O = this.controller) == null ? void 0 : _O.panels) {
+          if ((_P = this.controller) == null ? void 0 : _P.panels) {
             notifySent = await this.controller.screensaverNotify(obj.message);
           } else {
             this.log.warn(`screensaverNotify: ${JSON.stringify(obj.message)} - controller not ready!`);
@@ -2401,7 +2405,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         case "screensaverClockBlink": {
           let blinkSent = false;
-          if (((_P = obj.message) == null ? void 0 : _P.panel) && ((_Q = this.controller) == null ? void 0 : _Q.panels)) {
+          if (((_Q = obj.message) == null ? void 0 : _Q.panel) && ((_R = this.controller) == null ? void 0 : _R.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel == null ? void 0 : panel.screenSaver) {
               await panel.statesControler.setInternalState(
@@ -2422,7 +2426,7 @@ class NspanelLovelaceUi extends utils.Adapter {
           break;
         }
         case "buzzer": {
-          if (((_R = obj.message) == null ? void 0 : _R.panel) && ((_S = this.controller) == null ? void 0 : _S.panels)) {
+          if (((_S = obj.message) == null ? void 0 : _S.panel) && ((_T = this.controller) == null ? void 0 : _T.panels)) {
             const panel = this.controller.panels.find((a) => a.topic === obj.message.panel);
             if (panel && typeof obj.message.command === "string" && obj.message.command.trim()) {
               await panel.statesControler.setInternalState(
@@ -3109,12 +3113,12 @@ class NspanelLovelaceUi extends utils.Adapter {
             } else {
               const ble = await this.runsBleImage(void 0, msg.tasmotaIP);
               await this.markTftFlashStarting(session.item.id);
-              for (const [i, payload] of (0, import_tasmota_ble.getTftFlashPayloads)(target.cmnd, ble).entries()) {
-                if (i > 0) {
-                  await this.delay(100);
-                }
-                await this.mqttClient.publish(`${topic}/cmnd/Backlog`, payload);
+              if (ble) {
+                await this.mqttClient.publish(`${topic}/cmnd/${import_tasmota_ble.BLE_PAUSE_COMMAND}`, import_tasmota_ble.BLE_PAUSE_PAYLOAD);
               }
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, target.cmnd);
+              await this.delay(100);
+              await this.mqttClient.publish(`${topic}/cmnd/Backlog`, "");
               this.log.info(
                 `Installing tft ${target.version} on tasmota with IP ${msg.tasmotaIP} and name ${msg.tasmotaName} (display: ${display ? display.version || "no version" : "no answer"}).`
               );
@@ -3486,12 +3490,12 @@ class NspanelLovelaceUi extends utils.Adapter {
     var _a;
     const ble = await this.runsBleImage(panel, (_a = this.config.panels.find((p) => p && p.id === panel.name)) == null ? void 0 : _a.ip);
     await this.markTftFlashStarting(panel.name);
-    for (const [i, payload] of (0, import_tasmota_ble.getTftFlashPayloads)(flash, ble).entries()) {
-      if (i > 0) {
-        await this.delay(100);
-      }
-      panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, payload);
+    if (ble) {
+      panel.sendToTasmota(`${panel.topic}/cmnd/${import_tasmota_ble.BLE_PAUSE_COMMAND}`, import_tasmota_ble.BLE_PAUSE_PAYLOAD);
     }
+    panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, flash);
+    await this.delay(100);
+    panel.sendToTasmota(`${panel.topic}/cmnd/Backlog`, "");
   }
   /**
    * Does a device run the Tasmota image with Bluetooth? Asks the device only if the panel does not know

@@ -12,8 +12,9 @@ const BLE_URL_KEY = 'tasmota-ble-url';
 /** Longest pause the driver accepts; it ends by itself if the command to go on gets lost */
 const BLE_PAUSE_MAX_SECONDS = 1800;
 
-/** Lets the Bluetooth scan go on at once */
-export const BLE_RESUME_COMMAND = 'NluiBlePause';
+/** Pauses the Bluetooth scan for the given seconds, 0 lets it go on at once */
+export const BLE_PAUSE_COMMAND = 'NluiBlePause';
+export const BLE_PAUSE_PAYLOAD = String(BLE_PAUSE_MAX_SECONDS);
 export const BLE_RESUME_PAYLOAD = '0';
 
 type VersionsJson = Record<string, unknown> | undefined | null;
@@ -138,19 +139,19 @@ export function describeTasmotaVersion(
 /**
  * Backlog that updates Tasmota. A panel with Bluetooth only ever gets the image with Bluetooth.
  *
- * @param firmware firmware version of the panel, empty if not known
+ * @param ble the panel runs the image with Bluetooth
  * @param json versions json
  * @param language language of the normal image
  * @param beta prefer the beta version of the normal image
  * @returns the backlog or why there is none
  */
 export function getTasmotaUpdateBacklog(
-    firmware: string | undefined,
+    ble: boolean,
     json: VersionsJson,
     language: string,
     beta: boolean,
 ): { cmnd: string } | { error: 'tasmotaBleNoUpdate' | 'noVersion' } {
-    if (isBleImageVersion(firmware)) {
+    if (ble) {
         const url = getBleUrlFromJson(json);
         return url ? { cmnd: `OtaUrl ${url}; Upgrade 1` } : { error: 'tasmotaBleNoUpdate' };
     }
@@ -163,28 +164,14 @@ export function getTasmotaUpdateBacklog(
 }
 
 /**
- * Stops the Bluetooth scan before a TFT flash, in the same backlog.
+ * Stops the Bluetooth scan before a TFT flash, in the same backlog (for the single request over http).
  *
  * @param flash the flash command with its address, e.g. `FlashNextionAdv0 http://…`
  * @param ble the panel runs the image with Bluetooth
  * @returns the backlog, unchanged without Bluetooth
  */
 export function getTftFlashBacklog(flash: string, ble: boolean): string {
-    return ble ? `NluiBlePause ${BLE_PAUSE_MAX_SECONDS}; ${flash}` : flash;
-}
-
-/**
- * Payloads for `<topic>/cmnd/Backlog` that start a TFT flash, sent 100 ms apart. The empty one clears the
- * backlog of Tasmota. With Bluetooth it is left out: the flash is the second command there and waits
- * 200 ms (SetOption34), so it would be cleared before it starts.
- *
- * @param flash the flash command with its address
- * @param ble the panel runs the image with Bluetooth
- * @returns the payloads in this order
- */
-export function getTftFlashPayloads(flash: string, ble: boolean): string[] {
-    const backlog = getTftFlashBacklog(flash, ble);
-    return ble ? [backlog] : [backlog, ''];
+    return ble ? `${BLE_PAUSE_COMMAND} ${BLE_PAUSE_PAYLOAD}; ${flash}` : flash;
 }
 
 /**

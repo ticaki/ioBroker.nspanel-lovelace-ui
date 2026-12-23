@@ -6,7 +6,6 @@ import {
     getBleVersionFromJson,
     getTasmotaUpdateBacklog,
     getTftFlashBacklog,
-    getTftFlashPayloads,
     isBleImageVersion,
     parseStatusFirmwareVersion,
     parseTasmotaVersion,
@@ -116,28 +115,24 @@ describe('lib/tools/tasmota-ble', () => {
     it('getTasmotaUpdateBacklog: a panel with Bluetooth never gets the normal image', () => {
         const json = { tasmota: '15.3.0', 'tasmota-beta': '16.0.0' };
         const url = 'https://h/ble.bin';
-        for (const v of [NORMAL, '', undefined]) {
-            expect(getTasmotaUpdateBacklog(v, { ...json, 'tasmota-ble-url': url }, 'de', false)).to.deep.equal({
-                cmnd: 'OtaUrl http://ota.tasmota.com/tasmota32/release-15.3.0/tasmota32-DE.bin; Upgrade 1',
-            });
-        }
-        expect(getTasmotaUpdateBacklog(NORMAL, json, 'en', true)).to.deep.equal({
+        expect(getTasmotaUpdateBacklog(false, { ...json, 'tasmota-ble-url': url }, 'de', false)).to.deep.equal({
+            cmnd: 'OtaUrl http://ota.tasmota.com/tasmota32/release-15.3.0/tasmota32-DE.bin; Upgrade 1',
+        });
+        expect(getTasmotaUpdateBacklog(false, json, 'en', true)).to.deep.equal({
             cmnd: 'OtaUrl http://ota.tasmota.com/tasmota32/release-16.0.0/tasmota32-EN.bin; Upgrade 1',
         });
-        expect(getTasmotaUpdateBacklog(NORMAL, undefined, 'en', true)).to.deep.equal({ error: 'noVersion' });
-        expect(getTasmotaUpdateBacklog(BLE, { ...json, 'tasmota-ble-url': url }, 'de', false)).to.deep.equal({
+        expect(getTasmotaUpdateBacklog(false, undefined, 'en', true)).to.deep.equal({ error: 'noVersion' });
+        expect(getTasmotaUpdateBacklog(true, { ...json, 'tasmota-ble-url': url }, 'de', false)).to.deep.equal({
             cmnd: `OtaUrl ${url}; Upgrade 1`,
         });
         for (const j of [undefined, json, { ...json, 'tasmota-ble-url': 'http://h/a.bin; Reset 1' }]) {
-            expect(getTasmotaUpdateBacklog(BLE, j, 'de', false)).to.deep.equal({ error: 'tasmotaBleNoUpdate' });
+            expect(getTasmotaUpdateBacklog(true, j, 'de', false)).to.deep.equal({ error: 'tasmotaBleNoUpdate' });
         }
     });
 
-    it('TFT flash: pause only with Bluetooth and then without the clearing empty backlog', () => {
+    it('TFT flash over http: pause in the same backlog, only with Bluetooth', () => {
         expect(getTftFlashBacklog(FLASH, false)).to.equal(FLASH);
         expect(getTftFlashBacklog(FLASH, true)).to.equal(`NluiBlePause 1800; ${FLASH}`);
-        expect(getTftFlashPayloads(FLASH, false)).to.deep.equal([FLASH, '']);
-        expect(getTftFlashPayloads(FLASH, true)).to.deep.equal([`NluiBlePause 1800; ${FLASH}`]);
     });
 
     it('parseStatusFirmwareVersion', () => {
