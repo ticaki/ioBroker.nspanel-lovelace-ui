@@ -42,6 +42,7 @@ var factory = __toESM(require("aedes-server-factory"));
 var import_library = require("../controller/library");
 var import_aedes = require("aedes");
 var import_node_crypto = require("node:crypto");
+var import_promises = require("node:timers/promises");
 var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
 var import_tft_version = require("../tools/tft-version");
@@ -457,6 +458,8 @@ async function readTextFile(adapter, metaId, fileName) {
 }
 const DRAIN_TIMEOUT_MS = 5e3;
 const DEFAULT_MAX_TOPIC_LEVELS = 100;
+const SYS_PREFIX = "$SYS/";
+const CLOSE_TIMEOUT_MS = 300;
 class MQTTServerClass extends import_library.BaseClass {
   aedes;
   server;
@@ -477,6 +480,8 @@ class MQTTServerClass extends import_library.BaseClass {
   revokedClients = /* @__PURE__ */ new WeakSet();
   /** registered clients by client id */
   activeClients = /* @__PURE__ */ new Map();
+  /** waits for pending retained messages and closes the database; aedes itself does not */
+  closePersistence;
   static async createMQTTServer(adapter, port, username, password, path, testCase = false, guests) {
     var _a;
     let mqttKeys;
@@ -557,8 +562,11 @@ class MQTTServerClass extends import_library.BaseClass {
     const persistence = (0, import_aedes_persistence_level.default)(new import_level.Level(path));
     (0, import_retained_queue.storeRetainedInBackground)(
       persistence,
-      (topic, e) => this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`)
+      (action, topic, e) => this.log.warn(
+        `Retained message could not be ${action === "store" ? "stored" : "read"}: topic="${topic}", ${String(e)}`
+      )
     );
+    this.closePersistence = () => persistence.destroy();
     this.aedes = new import_aedes.Aedes({ persistence, drainTimeout: DRAIN_TIMEOUT_MS });
     this.aedes.addListener("error", (err) => {
       this.log.warn(`MQTT broker error: ${String(err)}`);
@@ -588,18 +596,19 @@ class MQTTServerClass extends import_library.BaseClass {
         this.mainClients.add(client);
         if (!client.closed) {
           this.displacePendingGuests(client.id);
-          this.pendingClients.add(client);
+          this.addPendingClient(client);
         }
       }
       callback(null, confirm);
     };
     this.aedes.preConnect = (client, packet, callback) => {
       var _a;
-      if (packet.will && packet.will.topic.split("/").length > this.maxTopicLevels) {
+      const willError = packet.will ? this.checkWillTopic(packet.will.topic) : "";
+      if (willError) {
         this.log.warn(
-          `Connection denied: client="${packet.clientId}", username="${(_a = packet.username) != null ? _a : "undefined"}" (topic of the last will has too many levels)`
+          `Connection denied: client="${packet.clientId}", username="${(_a = packet.username) != null ? _a : "undefined"}" (${willError})`
         );
-        callback(new Error("topic of the last will has too many levels"), false);
+        callback(new Error(willError), false);
         return;
       }
       if (packet.username !== username) {
@@ -713,6 +722,29 @@ class MQTTServerClass extends import_library.BaseClass {
     return "maxTopicLevels" in this.aedes && typeof this.aedes.maxTopicLevels === "number" ? this.aedes.maxTopicLevels : DEFAULT_MAX_TOPIC_LEVELS;
   }
   /**
+   * Can the broker publish a last will with this topic? If not, aedes stores it all the same, but can neither
+   * publish nor delete it after a crash.
+   *
+   * @param topic topic of the last will
+   * @returns what is wrong with it, empty if nothing
+   */
+  checkWillTopic(topic) {
+    if (topic.split("/").length > this.maxTopicLevels) {
+      return "topic of the last will has too many levels";
+    }
+    return topic.startsWith(SYS_PREFIX) ? `topic of the last will is reserved (${SYS_PREFIX})` : "";
+  }
+  /**
+   * Remembers a client between its login and its registration in the broker. If that fails in between, the
+   * broker reports nothing, but closes the connection.
+   *
+   * @param client the client
+   */
+  addPendingClient(client) {
+    this.pendingClients.add(client);
+    client.conn.once("close", () => this.pendingClients.delete(client));
+  }
+  /**
    * Closes all connections of a guest (deleted or new password).
    *
    * @param name name of the guest
@@ -759,7 +791,7 @@ class MQTTServerClass extends import_library.BaseClass {
       return false;
     }
     this.guestNames.set(client, name);
-    this.pendingClients.add(client);
+    this.addPendingClient(client);
     this.log.debug(`Client "${client.id}" login successful (guest="${name}").`);
     return true;
   }
@@ -773,8 +805,8 @@ class MQTTServerClass extends import_library.BaseClass {
    */
   isClientIdTaken(id, name) {
     const active = this.activeClients.get(id);
-    return [...this.pendingClients, ...active && !active.closed ? [active] : []].some(
-      (c) => c.id === id && this.guestNames.get(c) !== name
+    return [...this.pendingClients, ...active ? [active] : []].some(
+      (c) => !c.closed && c.id === id && this.guestNames.get(c) !== name
     );
   }
   /**
@@ -804,7 +836,8 @@ class MQTTServerClass extends import_library.BaseClass {
       });
     });
   }
-  destroy() {
+  /** Stops the server. Resolves when the database is closed, at the latest after {@link CLOSE_TIMEOUT_MS} */
+  async destroy() {
     void this.delete();
     for (let a = this.intervals.length - 1; a >= 0; a--) {
       if (this.intervals[a] !== void 0) {
@@ -812,8 +845,9 @@ class MQTTServerClass extends import_library.BaseClass {
       }
     }
     this.intervals = [];
-    this.aedes.close();
     this.server.close();
+    const closed = new Promise((resolve) => this.aedes.close(() => resolve())).then(() => this.closePersistence()).catch((e) => this.log.warn(`MQTT database could not be closed: ${String(e)}`));
+    await Promise.race([closed, (0, import_promises.setTimeout)(CLOSE_TIMEOUT_MS, void 0, { ref: false })]);
   }
 }
 // Annotate the CommonJS export names for ESM import in node:

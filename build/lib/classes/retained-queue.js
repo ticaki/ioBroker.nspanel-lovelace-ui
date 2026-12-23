@@ -22,6 +22,11 @@ __export(retained_queue_exports, {
 });
 module.exports = __toCommonJS(retained_queue_exports);
 var import_node_stream = require("node:stream");
+const STORED = {
+  then(onStored) {
+    onStored();
+  }
+};
 function storeRetainedInBackground(persistence, onError) {
   const store = persistence.storeRetained.bind(persistence);
   const stream = persistence.createRetainedStream.bind(persistence);
@@ -30,17 +35,23 @@ function storeRetainedInBackground(persistence, onError) {
   let queue = Promise.resolve();
   persistence.storeRetained = (packet) => {
     const copy = { ...packet };
-    queue = queue.then(() => store(copy)).catch((e) => onError(copy.topic, e));
-    return Promise.resolve();
+    queue = queue.then(async () => {
+      await store(copy);
+    }).catch((e) => onError("store", copy.topic, e));
+    return STORED;
   };
-  const afterQueue = (open) => import_node_stream.Readable.from(
+  const afterQueue = (topic, open) => import_node_stream.Readable.from(
     (async function* () {
       await queue;
-      yield* open();
+      try {
+        yield* open();
+      } catch (e) {
+        onError("read", topic, e);
+      }
     })()
   );
-  persistence.createRetainedStream = (pattern) => afterQueue(() => stream(pattern));
-  persistence.createRetainedStreamCombi = (patterns) => afterQueue(() => streamCombi(patterns));
+  persistence.createRetainedStream = (pattern) => afterQueue(pattern, () => stream(pattern));
+  persistence.createRetainedStreamCombi = (patterns) => afterQueue(patterns.join(", "), () => streamCombi(patterns));
   persistence.destroy = async () => {
     await queue;
     await destroy();

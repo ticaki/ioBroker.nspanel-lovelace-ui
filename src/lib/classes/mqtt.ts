@@ -8,6 +8,7 @@ import { BaseClass, type AdapterClassDefinition } from '../controller/library';
 import { Aedes, type Client } from 'aedes';
 import { type Server } from 'node:net';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import * as forge from 'node-forge';
 import type { Controller } from '../controller/controller';
 import { parseUrlFetchResult } from '../tools/berry-install';
@@ -564,6 +565,12 @@ const DRAIN_TIMEOUT_MS = 5000;
 /** Limit of aedes, used if the broker does not tell its own */
 const DEFAULT_MAX_TOPIC_LEVELS = 100;
 
+/** Topics below it belong to the broker, aedes lets nobody publish there */
+const SYS_PREFIX = '$SYS/';
+
+/** Longest wait for the broker and its database at the end: js-controller stops the adapter after 500 ms anyway */
+const CLOSE_TIMEOUT_MS = 300;
+
 export class MQTTServerClass extends BaseClass {
     aedes: Aedes;
     server: Server;
@@ -584,6 +591,8 @@ export class MQTTServerClass extends BaseClass {
     private readonly revokedClients = new WeakSet<Client>();
     /** registered clients by client id */
     private readonly activeClients = new Map<string, Client>();
+    /** waits for pending retained messages and closes the database; aedes itself does not */
+    private readonly closePersistence: () => Promise<void>;
 
     static async createMQTTServer(
         adapter: AdapterClassDefinition,
@@ -707,9 +716,12 @@ export class MQTTServerClass extends BaseClass {
     ) {
         super(adapter, 'mqttServer');
         const persistence = aedesPersistencelevel(new Level(path));
-        storeRetainedInBackground(persistence, (topic, e) =>
-            this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`),
+        storeRetainedInBackground(persistence, (action, topic, e) =>
+            this.log.warn(
+                `Retained message could not be ${action === 'store' ? 'stored' : 'read'}: topic="${topic}", ${String(e)}`,
+            ),
         );
+        this.closePersistence = () => persistence.destroy();
 
         this.aedes = new Aedes({ persistence: persistence, drainTimeout: DRAIN_TIMEOUT_MS });
         // without a listener an error reported by the broker would end the adapter
@@ -750,19 +762,19 @@ export class MQTTServerClass extends BaseClass {
                 this.mainClients.add(client);
                 if (!client.closed) {
                     this.displacePendingGuests(client.id);
-                    this.pendingClients.add(client);
+                    this.addPendingClient(client);
                 }
             }
             callback(null, confirm);
         };
         this.aedes.preConnect = (client, packet, callback) => {
-            // aedes stores such a will, but can neither publish nor delete it after a crash
-            if (packet.will && packet.will.topic.split('/').length > this.maxTopicLevels) {
+            const willError = packet.will ? this.checkWillTopic(packet.will.topic) : '';
+            if (willError) {
                 this.log.warn(
-                    `Connection denied: client="${packet.clientId}", username="${packet.username ?? 'undefined'}" (topic of the last will has too many levels)`,
+                    `Connection denied: client="${packet.clientId}", username="${packet.username ?? 'undefined'}" (${willError})`,
                 );
                 // only an error closes the connection
-                callback(new Error('topic of the last will has too many levels'), false);
+                callback(new Error(willError), false);
                 return;
             }
             if (packet.username !== username) {
@@ -892,6 +904,31 @@ export class MQTTServerClass extends BaseClass {
     }
 
     /**
+     * Can the broker publish a last will with this topic? If not, aedes stores it all the same, but can neither
+     * publish nor delete it after a crash.
+     *
+     * @param topic topic of the last will
+     * @returns what is wrong with it, empty if nothing
+     */
+    private checkWillTopic(topic: string): string {
+        if (topic.split('/').length > this.maxTopicLevels) {
+            return 'topic of the last will has too many levels';
+        }
+        return topic.startsWith(SYS_PREFIX) ? `topic of the last will is reserved (${SYS_PREFIX})` : '';
+    }
+
+    /**
+     * Remembers a client between its login and its registration in the broker. If that fails in between, the
+     * broker reports nothing, but closes the connection.
+     *
+     * @param client the client
+     */
+    private addPendingClient(client: Client): void {
+        this.pendingClients.add(client);
+        client.conn.once('close', () => this.pendingClients.delete(client));
+    }
+
+    /**
      * Closes all connections of a guest (deleted or new password).
      *
      * @param name name of the guest
@@ -944,7 +981,7 @@ export class MQTTServerClass extends BaseClass {
             return false;
         }
         this.guestNames.set(client, name);
-        this.pendingClients.add(client);
+        this.addPendingClient(client);
         this.log.debug(`Client "${client.id}" login successful (guest="${name}").`);
         return true;
     }
@@ -959,8 +996,8 @@ export class MQTTServerClass extends BaseClass {
      */
     private isClientIdTaken(id: string, name: string): boolean {
         const active = this.activeClients.get(id);
-        return [...this.pendingClients, ...(active && !active.closed ? [active] : [])].some(
-            c => c.id === id && this.guestNames.get(c) !== name,
+        return [...this.pendingClients, ...(active ? [active] : [])].some(
+            c => !c.closed && c.id === id && this.guestNames.get(c) !== name,
         );
     }
 
@@ -995,7 +1032,8 @@ export class MQTTServerClass extends BaseClass {
         });
     }
 
-    destroy(): void {
+    /** Stops the server. Resolves when the database is closed, at the latest after {@link CLOSE_TIMEOUT_MS} */
+    async destroy(): Promise<void> {
         void this.delete();
         for (let a = this.intervals.length - 1; a >= 0; a--) {
             if (this.intervals[a] !== undefined) {
@@ -1003,7 +1041,11 @@ export class MQTTServerClass extends BaseClass {
             }
         }
         this.intervals = [];
-        this.aedes.close();
         this.server.close();
+        const closed = new Promise<void>(resolve => this.aedes.close(() => resolve()))
+            .then(() => this.closePersistence())
+            .catch(e => this.log.warn(`MQTT database could not be closed: ${String(e)}`));
+        // not adapter.setTimeout: it refuses to work while the adapter is stopping
+        await Promise.race([closed, sleep(CLOSE_TIMEOUT_MS, undefined, { ref: false })]);
     }
 }

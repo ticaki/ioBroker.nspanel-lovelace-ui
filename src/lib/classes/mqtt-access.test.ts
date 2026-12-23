@@ -509,7 +509,7 @@ describe('lib/classes/mqtt-access - real broker', function () {
             c.on('error', () => undefined);
             await c.endAsync(true);
         }
-        server.destroy();
+        await server.destroy();
         await sleep(50);
         fs.rmSync(dir, { recursive: true, force: true });
     });
@@ -745,10 +745,103 @@ describe('lib/classes/mqtt-access - real broker', function () {
 
     it('guests survive a restart of the broker', async () => {
         await guest();
-        server.destroy();
-        await sleep(100);
+        await server.destroy();
         store = new MqttGuestStore(adapter);
-        await startServer('db2');
+        await startServer();
         expect((await guest()).connected).to.equal(true);
+    });
+
+    it('closing waits for pending retained messages and closes the database', async () => {
+        const m = await main();
+        for (let i = 0; i < 200; i++) {
+            m.publish(`a/${i}`, 'x', { qos: 0, retain: true });
+        }
+        await m.publishAsync('a/last', 'x', { qos: 1, retain: true });
+        await server.destroy();
+        // a second call does no harm
+        await server.destroy();
+        // the same database: it would still be locked if it was not closed
+        await startServer();
+        const again = await main();
+        const got = collect(again);
+        await granted(again, 'a/#');
+        await waitFor(() => got.length === 201, 'all retained messages');
+        expect(adapter.logs.filter((l: string) => /could not be/.test(l))).to.deep.equal([]);
+    });
+
+    it('closing ends although the database hangs or fails', async () => {
+        const hanging = server as any;
+        const close = hanging.closePersistence;
+        for (const broken of [
+            (): Promise<void> => new Promise(() => undefined),
+            (): Promise<void> => Promise.reject(new Error('disk broken')),
+        ]) {
+            hanging.closePersistence = broken;
+            const start = Date.now();
+            await server.destroy();
+            expect(Date.now() - start).to.be.lessThan(1000);
+        }
+        expect(adapter.logs.join()).to.contain('MQTT database could not be closed: Error: disk broken');
+        await close();
+    });
+
+    it('a connection that fails between login and registration does not block its client id', async () => {
+        const other = await store.create('other.0');
+        const { persistence } = server.aedes as any;
+        const pending: Set<unknown> = (server as any).pendingClients;
+        const clean = persistence.cleanSubscriptions;
+        for (const [name, broken] of [
+            ['connection lost', (): Promise<void> => new Promise(() => undefined)],
+            ['database error', (): Promise<void> => Promise.reject(new Error('disk broken'))],
+        ] as const) {
+            for (const login of [main, guest]) {
+                persistence.cleanSubscriptions = broken;
+                let seen = false;
+                const add = pending.add.bind(pending);
+                pending.add = client => ((seen = true), add(client));
+                const failed = login({ clientId: 'same' }).catch(() => undefined);
+                await waitFor(() => seen, `${name}: login`);
+                if (name === 'connection lost') {
+                    await sleep(20);
+                    expect(pending.size, name).to.equal(1);
+                    clients.at(-1)?.stream.destroy();
+                }
+                await failed;
+                await waitFor(() => pending.size === 0, `${name}: forgotten`);
+                persistence.cleanSubscriptions = clean;
+                const o = await connect('other.0', other, { clientId: 'same' });
+                expect(o.connected, name).to.equal(true);
+                await o.endAsync();
+                await sleep(50);
+            }
+        }
+    });
+
+    it('a closed client that is still pending does not count as using its client id', () => {
+        const s = server as any;
+        const client = { id: 'same', closed: false };
+        s.pendingClients.add(client);
+        expect(s.isClientIdTaken('same', 'guest.0')).to.equal(true);
+        client.closed = true;
+        expect(s.isClientIdTaken('same', 'guest.0')).to.equal(false);
+    });
+
+    it('last will below $SYS/: denied for everybody, nothing is stored', async () => {
+        const will = (topic: string): IClientOptions => ({
+            will: { topic, payload: Buffer.from('gone'), qos: 1, retain: false },
+        });
+        for (const login of [main, guest]) {
+            let error = '';
+            await login(will('$SYS/x')).catch(e => (error = String(e)));
+            expect(error).to.contain('closed');
+        }
+        expect(adapter.logs.filter((l: string) => l.includes('last will is reserved'))).to.have.length(2);
+        const stored: unknown[] = [];
+        for await (const w of (server.aedes as any).persistence.streamWill()) {
+            stored.push(w);
+        }
+        expect(stored).to.deep.equal([]);
+        // only the topics of the broker
+        expect((await main(will('$SYSTEM/x'))).connected).to.equal(true);
     });
 });

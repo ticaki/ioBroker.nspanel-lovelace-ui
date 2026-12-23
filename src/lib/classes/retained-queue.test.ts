@@ -33,7 +33,7 @@ describe('storeRetainedInBackground', () => {
             dir = await mkdtemp(join(tmpdir(), 'retained-'));
             db = new Level(dir);
             const persistence = aedesPersistencelevel(db);
-            storeRetainedInBackground(persistence, (_topic, e) => errors.push(e));
+            storeRetainedInBackground(persistence, (_action, _topic, e) => errors.push(e));
             broker = new Aedes({ persistence });
             await broker.listen();
             server = createServer(broker.handle);
@@ -72,6 +72,48 @@ describe('storeRetainedInBackground', () => {
                 expect(errors).to.deep.equal([]);
             }).timeout(10_000);
         }
+
+        for (const qos of [0, 1] as const) {
+            it(`a message sent right behind a retained one does not overtake it (qos ${qos})`, async () => {
+                const [sub, a] = [await connect(), await connect()];
+                const got: string[] = [];
+                sub.on('message', (topic, payload) => got.push(`${topic}=${payload.toString()}`));
+                await sub.subscribeAsync('t/+/+', { qos });
+                const sent: string[] = [];
+                for (let i = 0; i < 50; i++) {
+                    sent.push(`t/a/info=${i}`, `t/a/rssi=${i}`);
+                    // same tick: both arrive in one block of data
+                    a.publish('t/a/info', String(i), { retain: true, qos });
+                    a.publish('t/a/rssi', String(i), { qos });
+                    await sleep(5);
+                }
+                await sleep(200);
+                expect(got.filter(m => m.startsWith('t/a/info'))).to.have.length(50);
+                expect(got).to.deep.equal(sent);
+                expect(errors).to.deep.equal([]);
+            }).timeout(10_000);
+        }
+
+        it('a database error while reading is reported and does not end the process', async () => {
+            const [a, sub] = [await connect(), await connect()];
+            await a.publishAsync('t/a/info', 'x', { retain: true, qos: 1 });
+            const values = db.values.bind(db);
+            // an unhandled error of the stream would fail the test run
+            Object.assign(db, {
+                values: () => {
+                    throw new Error('disk broken');
+                },
+            });
+            const got: string[] = [];
+            sub.on('message', (_t, payload) => got.push(payload.toString()));
+            await sub.subscribeAsync('t/a/info');
+            await sleep(100);
+            Object.assign(db, { values });
+            expect(errors.map(String)).to.deep.equal(['Error: disk broken']);
+            await a.publishAsync('t/a/info', 'y', { qos: 1 });
+            await sleep(50);
+            expect(got).to.deep.equal(['y']);
+        });
 
         it('an empty message still deletes the retained one', async () => {
             const [a, late] = [await connect(), await connect()];
@@ -125,12 +167,41 @@ describe('storeRetainedInBackground', () => {
         it('reports a failed write and goes on; closing waits for pending writes', async () => {
             const { db, persistence } = slow();
             const failed: string[] = [];
-            storeRetainedInBackground(persistence, topic => failed.push(topic));
+            storeRetainedInBackground(persistence, (action, topic) => failed.push(`${action} ${topic}`));
             await persistence.storeRetained({ topic: 'a', payload: 'bad' });
             await persistence.storeRetained({ topic: 'b', payload: 'ok' });
             await persistence.destroy();
-            expect(failed).to.deep.equal(['a']);
+            expect(failed).to.deep.equal(['store a']);
             expect(db.get('b')).to.equal('ok');
+        });
+
+        it('a failed read keeps what was read, reports the error once and ends the stream', async () => {
+            const { persistence } = slow();
+            const failing = (): Readable =>
+                Readable.from(
+                    (async function* () {
+                        yield 'first';
+                        await sleep(1);
+                        throw new Error('disk broken');
+                    })(),
+                );
+            persistence.createRetainedStream = failing;
+            persistence.createRetainedStreamCombi = failing;
+            const failed: string[] = [];
+            storeRetainedInBackground(persistence, (action, topic, e) =>
+                failed.push(`${action} ${topic} ${String(e)}`),
+            );
+            for (const stream of [
+                persistence.createRetainedStream('a/#'),
+                persistence.createRetainedStreamCombi(['a', 'b']),
+            ]) {
+                const got: unknown[] = [];
+                for await (const p of stream) {
+                    got.push(p);
+                }
+                expect(got).to.deep.equal(['first']);
+            }
+            expect(failed).to.deep.equal(['read a/# Error: disk broken', 'read a, b Error: disk broken']);
         });
     });
 });

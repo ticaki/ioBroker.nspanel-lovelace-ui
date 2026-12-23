@@ -1314,7 +1314,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 await this.mqttClient.destroy();
             }
             if (this.mqttServer) {
-                this.mqttServer.destroy();
+                await this.mqttServer.destroy();
             }
             callback();
         } catch {
