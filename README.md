@@ -164,7 +164,11 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 -->
 ### **WORK IN PROGRESS**
 - (ticaki) Internal MQTT server: retained messages always reach connected clients, also next to other traffic
-- (ticaki) Internal MQTT server: other adapters and scripts can request their own login via sendTo `getMqttAccess`, limited to the topics nlui-ble/# and (read only) the LWT of the panels; allowed for 3 minutes per button in the admin, which also lists and deletes the logins
+- (ticaki) Internal MQTT server: another adapter can request its own restricted login via sendTo `getMqttAccess`, after approval in the admin
+- (ticaki) Internal MQTT server: packets sent before the login is checked are rejected
+- (ticaki) Internal MQTT server: a broker error no longer ends the adapter; connections with an undeliverable last will are refused
+- (ticaki) Internal MQTT server: a client that no longer reads is dropped after 5 s instead of 60 s
+- (ticaki) Tasmota update: the safeboot warning only appears if the panel is still in safeboot after 5 minutes
 
 ### 2.12.0 (2026-12-23)
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)
