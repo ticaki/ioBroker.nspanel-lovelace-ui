@@ -164,6 +164,7 @@ describe('lib/controller/panel - safeboot', () => {
         const noop = (): void => undefined;
         const panel: any = Object.create(Panel.prototype);
         const logged: string[] = [];
+        const timers = new Set<{ cb: () => void; ms: number }>();
         Object.assign(panel, {
             logged,
             sentPanel: [] as string[],
@@ -185,7 +186,16 @@ describe('lib/controller/panel - safeboot', () => {
                 warn: (m: string): void => void logged.push(`warn:${m}`),
                 error: (m: string): void => void logged.push(`error:${m}`),
             },
-            adapter: { unload: false, setTimeout: noop, clearTimeout: noop },
+            timers,
+            adapter: {
+                unload: false,
+                setTimeout: (cb: () => void, ms: number): object => {
+                    const timer = { cb, ms };
+                    timers.add(timer);
+                    return timer;
+                },
+                clearTimeout: (timer: { cb: () => void; ms: number }): void => void timers.delete(timer),
+            },
             library: { writedp: async (): Promise<void> => undefined },
             restartLoops: noop,
             setStatus: async (): Promise<void> => undefined,
@@ -200,6 +210,14 @@ describe('lib/controller/panel - safeboot', () => {
 
     const warnings = (panel: any): string[] => panel.logged.filter((l: string) => l.startsWith('warn:'));
 
+    // 5 minutes are over
+    function fireSafebootTimer(panel: any): void {
+        for (const timer of [...panel.timers].filter(t => t.ms === 300_000)) {
+            panel.timers.delete(timer);
+            timer.cb();
+        }
+    }
+
     // the diagnosis is due: the display has been silent for longer than the delay
     function diagnosisDue(panel: any): void {
         panel.displayOfflineSinceTs = Date.now() - DISPLAY_DIAGNOSIS_DELAY_MS - 1;
@@ -213,23 +231,50 @@ describe('lib/controller/panel - safeboot', () => {
         expect(panel.written).to.equal(1);
     });
 
-    it('warns once per entry, also when INFO1 repeats, and again after the normal firmware', async () => {
+    it('warns once per entry after 5 minutes, also when INFO1 repeats, and again after the normal firmware', async () => {
         const panel = panelWith();
         await panel.handleInfo1(SAFEBOOT_INFO1);
         await panel.handleInfo1(SAFEBOOT_INFO1);
+        expect(warnings(panel)).to.deep.equal([]);
+        expect(panel.logged.filter((l: string) => l.includes('normal during a Tasmota update'))).to.have.length(1);
+        fireSafebootTimer(panel);
         expect(warnings(panel)).to.have.length(1);
         expect(warnings(panel)[0]).to.contain('Upgrade 1');
         await panel.handleInfo1(NORMAL_INFO1);
-        expect(warnings(panel)).to.have.length(1);
         await panel.handleInfo1(SAFEBOOT_INFO1);
+        expect(warnings(panel)).to.have.length(1);
+        fireSafebootTimer(panel);
         expect(warnings(panel)).to.have.length(2);
     });
 
-    it('an online panel goes offline with this one warning', async () => {
+    it('a normal update leaves safeboot in time: no warning, no timer left', async () => {
+        const panel = panelWith();
+        await panel.handleInfo1(SAFEBOOT_INFO1);
+        expect(panel.timers.size).to.equal(1);
+        await panel.handleInfo1(NORMAL_INFO1);
+        expect(panel.timers.size).to.equal(0);
+        expect(warnings(panel)).to.deep.equal([]);
+    });
+
+    it('deleting the panel ends the timer, a deleted panel starts none', async () => {
+        const panel = panelWith();
+        await panel.handleInfo1(SAFEBOOT_INFO1);
+        // the rest of delete() needs a whole panel, the timers are cleared before
+        panel.doublePress = { clear: (): void => undefined };
+        panel.buttonBackFlipTimeout = {};
+        await panel.delete().catch(() => undefined);
+        expect(panel.unload).to.equal(true);
+        expect(panel.timers.size).to.equal(0);
+        await panel.handleInfo1(NORMAL_INFO1);
+        await panel.handleInfo1(SAFEBOOT_INFO1);
+        expect(panel.timers.size).to.equal(0);
+    });
+
+    it('an online panel goes offline at once, without a warning', async () => {
         const panel = panelWith(true);
         await panel.handleInfo1(SAFEBOOT_INFO1);
         expect(panel.isOnline).to.equal(false);
-        expect(warnings(panel)).to.have.length(1);
+        expect(warnings(panel)).to.deep.equal([]);
     });
 
     it('offers no startup page and runs no diagnosis in safeboot', async () => {

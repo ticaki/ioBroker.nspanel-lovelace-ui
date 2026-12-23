@@ -14,6 +14,8 @@ export const GPIO_OUTPUT_LO = 3872;
 export const NSPANEL_TEMPLATE_GPIO =
     '[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0]';
 
+/** Time in safeboot before the user is warned; a Tasmota update needs about a minute there */
+export const SAFEBOOT_WARNING_DELAY_MS = 5 * 60_000;
 /** Time without a startup event from the display before the Tasmota configuration is checked */
 export const DISPLAY_DIAGNOSIS_DELAY_MS = 60_000;
 /** Time to wait for the answers to `Module` and `Gpio 255` */
@@ -85,7 +87,7 @@ export function parseInfo1Version(message: string): string | null {
 }
 
 /**
- * Log message for a panel that started its safeboot image.
+ * Log message for a panel that stays in its safeboot image.
  *
  * @param topic mqtt topic of the panel
  * @param version firmware version as reported by Tasmota

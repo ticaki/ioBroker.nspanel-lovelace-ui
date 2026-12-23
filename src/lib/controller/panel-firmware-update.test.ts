@@ -118,6 +118,40 @@ describe('lib/controller/panel - Tasmota image with Bluetooth', () => {
         }
     });
 
+    it('version unknown at the startup event: scan goes on with the next STATUS0, once, only with Bluetooth', async () => {
+        for (const [version, expected] of [
+            [BLE, RESUME],
+            [NORMAL, []],
+        ] as const) {
+            const { panel, sent } = setup(0);
+            Object.assign(panel.controller, {
+                globalPanelInfo: { availableTasmotaFirmwareVersion: '', availableTasmotaBleVersion: '' },
+            });
+            await panel.HandleIncomingMessage(startup(panel));
+            expect(sent).to.deep.equal([]);
+            (panel as any).setFirmwareVersion(version);
+            expect(sent, version).to.deep.equal(expected);
+            // expired, also if the panel gets the image with Bluetooth later
+            (panel as any).setFirmwareVersion(BLE);
+            expect(sent, version).to.deep.equal(expected);
+        }
+    });
+
+    it('version unknown, no aborted flash or a new one running: STATUS0 does not touch the scan', async () => {
+        for (const value of [100, 0]) {
+            const { panel, sent } = setup(value);
+            Object.assign(panel.controller, {
+                globalPanelInfo: { availableTasmotaFirmwareVersion: '', availableTasmotaBleVersion: '' },
+            });
+            await panel.HandleIncomingMessage(startup(panel));
+            if (value === 0) {
+                await (panel as any).handleFlashing('1');
+            }
+            (panel as any).setFirmwareVersion(BLE);
+            expect(sent, String(value)).to.deep.equal([]);
+        }
+    });
+
     it('scan goes on after "Flashing: done", not during the flash', async () => {
         for (const [complete, version, expected] of [
             ['done', BLE, RESUME],

@@ -149,6 +149,10 @@ class Panel extends import_library.BaseClass {
   lastAutoRestartTs = 0;
   /** Since when the loop offers `pageType~pageStartup` without an answer from the display, 0 if online */
   displayOfflineSinceTs = 0;
+  /** Runs while the panel is in safeboot, warns if it stays there */
+  safebootTimeout;
+  /** The Bluetooth scan has to go on, but it is not known yet whether the panel has Bluetooth */
+  bleResumePending = false;
   /** Diagnosis of a display that does not answer although Tasmota is online, see display-diagnosis.ts */
   displayDiagnosis = { reported: false, lastQueryTs: 0, timeout: void 0, answers: void 0 };
   lastSendTypeDate = 0;
@@ -1488,9 +1492,7 @@ class Panel extends import_library.BaseClass {
             );
             this.info.tasmota.mqttClient = data.StatusMQT.MqttClient;
             this.info.tasmota.net = data.StatusNET;
-            this.info.tasmota.firmwareversion = data.StatusFWR.Version;
-            this.updateTasmotaOnlineVersion();
-            this.setSafeboot((0, import_display_diagnosis.isSafebootVersion)(data.StatusFWR.Version), data.StatusFWR.Version);
+            this.setFirmwareVersion(data.StatusFWR.Version);
             this.info.tasmota.uptime = data.StatusSTS.Uptime;
             this.info.tasmota.sts = data.StatusSTS;
             this.info.tasmota.sensors = data.StatusSNS;
@@ -2048,8 +2050,23 @@ class Panel extends import_library.BaseClass {
     }
   }
   /**
-   * Keeps track of the safeboot image: warns once when the panel enters it and stops everything that
-   * needs the normal firmware. `loop()` offers the startup page again as soon as the flag is gone.
+   * Takes over the Tasmota version of a `STATUS0` answer and everything that depends on it.
+   *
+   * @param version firmware version as reported by Tasmota
+   */
+  setFirmwareVersion(version) {
+    this.info.tasmota.firmwareversion = version;
+    this.updateTasmotaOnlineVersion();
+    this.setSafeboot((0, import_display_diagnosis.isSafebootVersion)(version), version);
+    if (this.bleResumePending) {
+      this.bleResumePending = false;
+      this.resumeBleScan();
+    }
+  }
+  /**
+   * Keeps track of the safeboot image: warns once if the panel stays in it for {@link SAFEBOOT_WARNING_DELAY_MS}
+   * (every Tasmota update passes through it for about a minute) and stops everything that
+   * needs the normal firmware at once. `loop()` offers the startup page again as soon as the flag is gone.
    *
    * @param safeboot true if the safeboot image is running
    * @param version firmware version as reported by Tasmota, for the warning
@@ -2060,14 +2077,27 @@ class Panel extends import_library.BaseClass {
       return false;
     }
     this.info.tasmota.safeboot = safeboot;
+    this.clearSafebootTimeout();
     if (safeboot) {
-      this.log.warn((0, import_display_diagnosis.buildSafebootMessage)(this.topic, version));
+      this.log.info(`Tasmota is in safeboot (${version}), this is normal during a Tasmota update`);
+      if (!this.unload && !this.adapter.unload) {
+        this.safebootTimeout = this.adapter.setTimeout(() => {
+          this.safebootTimeout = void 0;
+          this.log.warn((0, import_display_diagnosis.buildSafebootMessage)(this.topic, version));
+        }, import_display_diagnosis.SAFEBOOT_WARNING_DELAY_MS);
+      }
       this.resetDisplayDiagnosis();
       this.isOnline = false;
     } else {
       this.log.info("Tasmota left safeboot");
     }
     return true;
+  }
+  clearSafebootTimeout() {
+    if (this.safebootTimeout) {
+      this.adapter.clearTimeout(this.safebootTimeout);
+      this.safebootTimeout = void 0;
+    }
   }
   /**
    * Called by the loop: if a hardware panel has been offered `pageType~pageStartup` for
@@ -2257,6 +2287,7 @@ class Panel extends import_library.BaseClass {
       this.blockStartup = null;
     }
     this.hardwareStartupRunning = false;
+    this.clearSafebootTimeout();
     this.resetDisplayDiagnosis();
     this.log.info("Goint offline because delete panel!");
     this.isOnline = false;
@@ -2335,15 +2366,21 @@ class Panel extends import_library.BaseClass {
       definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate
     );
     if (this.flashing) {
+      this.bleResumePending = false;
       await this.setStatus("flashing");
     } else {
       this.resumeBleScan();
       await this.setStatus("offline");
     }
   }
-  /** Ends the pause of the Bluetooth scan that was sent with the TFT flash */
+  /**
+   * Ends the pause of the Bluetooth scan that was sent with the TFT flash. As long as the firmware version is
+   * unknown (adapter restarted during the flash) this waits for the next `STATUS0`.
+   */
   resumeBleScan() {
-    if (this.hasBleImage) {
+    if (!this.info.tasmota.firmwareversion) {
+      this.bleResumePending = true;
+    } else if (this.hasBleImage) {
       this.sendToTasmota(`${this.topic}/cmnd/${import_tasmota_ble.BLE_PAUSE_COMMAND}`, import_tasmota_ble.BLE_RESUME_PAYLOAD);
     }
   }

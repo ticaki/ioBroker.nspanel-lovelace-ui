@@ -23,6 +23,7 @@ __export(display_diagnosis_exports, {
   DISPLAY_DIAGNOSIS_RETRY_MS: () => DISPLAY_DIAGNOSIS_RETRY_MS,
   GPIO_OUTPUT_LO: () => GPIO_OUTPUT_LO,
   NSPANEL_TEMPLATE_GPIO: () => NSPANEL_TEMPLATE_GPIO,
+  SAFEBOOT_WARNING_DELAY_MS: () => SAFEBOOT_WARNING_DELAY_MS,
   buildDisplayDiagnosisMessage: () => buildDisplayDiagnosisMessage,
   buildSafebootMessage: () => buildSafebootMessage,
   evaluateDisplayDiagnosis: () => evaluateDisplayDiagnosis,
@@ -34,6 +35,7 @@ __export(display_diagnosis_exports, {
 module.exports = __toCommonJS(display_diagnosis_exports);
 const GPIO_OUTPUT_LO = 3872;
 const NSPANEL_TEMPLATE_GPIO = "[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0]";
+const SAFEBOOT_WARNING_DELAY_MS = 5 * 6e4;
 const DISPLAY_DIAGNOSIS_DELAY_MS = 6e4;
 const DISPLAY_DIAGNOSIS_ANSWER_TIMEOUT_MS = 1e4;
 const DISPLAY_DIAGNOSIS_RETRY_MS = 3e5;
@@ -113,6 +115,7 @@ function buildDisplayDiagnosisMessage(result, topic, seconds) {
   DISPLAY_DIAGNOSIS_RETRY_MS,
   GPIO_OUTPUT_LO,
   NSPANEL_TEMPLATE_GPIO,
+  SAFEBOOT_WARNING_DELAY_MS,
   buildDisplayDiagnosisMessage,
   buildSafebootMessage,
   evaluateDisplayDiagnosis,
