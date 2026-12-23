@@ -455,6 +455,8 @@ async function readTextFile(adapter, metaId, fileName) {
   }
   return file.toString();
 }
+const DRAIN_TIMEOUT_MS = 5e3;
+const DEFAULT_MAX_TOPIC_LEVELS = 100;
 class MQTTServerClass extends import_library.BaseClass {
   aedes;
   server;
@@ -463,7 +465,9 @@ class MQTTServerClass extends import_library.BaseClass {
   callbacks = {};
   ready = false;
   test = void 0;
-  /** guest name of a client; clients without an entry logged in with the main user */
+  /** clients that logged in with the main user. A client that is neither here nor in guestNames may do nothing */
+  mainClients = /* @__PURE__ */ new WeakSet();
+  /** guest name of a client that logged in as guest */
   guestNames = /* @__PURE__ */ new WeakMap();
   /** guests that announced a last will outside of their topics */
   forbiddenWills = /* @__PURE__ */ new WeakSet();
@@ -555,7 +559,10 @@ class MQTTServerClass extends import_library.BaseClass {
       persistence,
       (topic, e) => this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`)
     );
-    this.aedes = new import_aedes.Aedes({ persistence });
+    this.aedes = new import_aedes.Aedes({ persistence, drainTimeout: DRAIN_TIMEOUT_MS });
+    this.aedes.addListener("error", (err) => {
+      this.log.warn(`MQTT broker error: ${String(err)}`);
+    });
     if (testCase) {
     }
     this.server = factory.createServer(this.aedes, {
@@ -578,6 +585,7 @@ class MQTTServerClass extends import_library.BaseClass {
         this.log.warn(`Login denied: client="${client.id}", username="${un != null ? un : "undefined"}"`);
       } else {
         this.log.debug(`Client "${client.id}" login successful (user="${un != null ? un : "undefined"}").`);
+        this.mainClients.add(client);
         if (!client.closed) {
           this.displacePendingGuests(client.id);
           this.pendingClients.add(client);
@@ -586,6 +594,14 @@ class MQTTServerClass extends import_library.BaseClass {
       callback(null, confirm);
     };
     this.aedes.preConnect = (client, packet, callback) => {
+      var _a;
+      if (packet.will && packet.will.topic.split("/").length > this.maxTopicLevels) {
+        this.log.warn(
+          `Connection denied: client="${packet.clientId}", username="${(_a = packet.username) != null ? _a : "undefined"}" (topic of the last will has too many levels)`
+        );
+        callback(new Error("topic of the last will has too many levels"), false);
+        return;
+      }
       if (packet.username !== username) {
         packet.clean = true;
         if (packet.will && !(0, import_mqtt_access.guestMayPublish)(packet.will.topic)) {
@@ -596,10 +612,15 @@ class MQTTServerClass extends import_library.BaseClass {
     };
     const defaultAuthorizePublish = this.aedes.authorizePublish;
     this.aedes.authorizePublish = (client, packet, callback) => {
-      const guest = client ? this.guestNames.get(client) : void 0;
       const isOldWill = "brokerId" in packet && packet.brokerId !== this.aedes.id;
-      if (guest === void 0 || isOldWill) {
+      if (!client || this.mainClients.has(client) || isOldWill) {
         defaultAuthorizePublish(client, packet, callback);
+        return;
+      }
+      const guest = this.guestNames.get(client);
+      if (guest === void 0) {
+        this.log.warn(`Publish denied: client="${client.id}" is not logged in, topic="${packet.topic}"`);
+        callback(new Error("not logged in"));
         return;
       }
       if ((0, import_mqtt_access.guestMayPublish)(packet.topic)) {
@@ -611,9 +632,16 @@ class MQTTServerClass extends import_library.BaseClass {
     };
     const defaultAuthorizeSubscribe = this.aedes.authorizeSubscribe;
     this.aedes.authorizeSubscribe = (client, subscription, callback) => {
+      if (this.mainClients.has(client)) {
+        defaultAuthorizeSubscribe(client, subscription, callback);
+        return;
+      }
       const guest = this.guestNames.get(client);
       if (guest === void 0) {
-        defaultAuthorizeSubscribe(client, subscription, callback);
+        this.log.warn(
+          `Subscribe denied: client="${client.id}" is not logged in, topic="${subscription.topic}"`
+        );
+        callback(null, null);
         return;
       }
       if ((0, import_mqtt_access.guestMaySubscribe)(subscription.topic)) {
@@ -624,7 +652,7 @@ class MQTTServerClass extends import_library.BaseClass {
       callback(null, null);
     };
     const defaultAuthorizeForward = this.aedes.authorizeForward;
-    this.aedes.authorizeForward = (client, packet) => this.guestNames.has(client) && !(0, import_mqtt_access.guestMaySubscribe)(packet.topic) ? null : defaultAuthorizeForward(client, packet);
+    this.aedes.authorizeForward = (client, packet) => this.mainClients.has(client) || this.guestNames.has(client) && (0, import_mqtt_access.guestMaySubscribe)(packet.topic) ? defaultAuthorizeForward(client, packet) : null;
     this.aedes.on("clientDisconnect", (client) => {
       if (this.activeClients.get(client.id) === client) {
         this.activeClients.delete(client.id);
@@ -679,6 +707,10 @@ class MQTTServerClass extends import_library.BaseClass {
       );
       this.intervals.push(interval);
     });
+  }
+  /** Most levels a topic may have; aedes has the value, but not in its types */
+  get maxTopicLevels() {
+    return "maxTopicLevels" in this.aedes && typeof this.aedes.maxTopicLevels === "number" ? this.aedes.maxTopicLevels : DEFAULT_MAX_TOPIC_LEVELS;
   }
   /**
    * Closes all connections of a guest (deleted or new password).

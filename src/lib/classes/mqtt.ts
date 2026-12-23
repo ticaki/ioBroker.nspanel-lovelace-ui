@@ -554,6 +554,16 @@ async function readTextFile(adapter: AdapterClassDefinition, metaId: string, fil
     return file.toString();
 }
 
+/**
+ * How long the broker waits for a client that no longer reads. Its waiting messages take the 100 places the broker
+ * has for all clients, then nobody gets anything. The time starts only when the send buffer of the client is full.
+ * Not shorter: the broker runs in the process of the adapter, whose own computing time counts too.
+ */
+const DRAIN_TIMEOUT_MS = 5000;
+
+/** Limit of aedes, used if the broker does not tell its own */
+const DEFAULT_MAX_TOPIC_LEVELS = 100;
+
 export class MQTTServerClass extends BaseClass {
     aedes: Aedes;
     server: Server;
@@ -562,7 +572,9 @@ export class MQTTServerClass extends BaseClass {
     callbacks: { [key: string]: { callback: () => void; timeout: ioBroker.Timeout | undefined } } = {};
     ready: boolean = false;
     test: Promise<void> | undefined = undefined;
-    /** guest name of a client; clients without an entry logged in with the main user */
+    /** clients that logged in with the main user. A client that is neither here nor in guestNames may do nothing */
+    private readonly mainClients = new WeakSet<Client>();
+    /** guest name of a client that logged in as guest */
     private readonly guestNames = new WeakMap<Client, string>();
     /** guests that announced a last will outside of their topics */
     private readonly forbiddenWills = new WeakSet<Client>();
@@ -699,7 +711,11 @@ export class MQTTServerClass extends BaseClass {
             this.log.warn(`Retained message could not be stored: topic="${topic}", ${String(e)}`),
         );
 
-        this.aedes = new Aedes({ persistence: persistence });
+        this.aedes = new Aedes({ persistence: persistence, drainTimeout: DRAIN_TIMEOUT_MS });
+        // without a listener an error reported by the broker would end the adapter
+        this.aedes.addListener('error', (err: unknown) => {
+            this.log.warn(`MQTT broker error: ${String(err)}`);
+        });
         if (testCase) {
             //nothing
         }
@@ -731,6 +747,7 @@ export class MQTTServerClass extends BaseClass {
                 this.log.warn(`Login denied: client="${client.id}", username="${un ?? 'undefined'}"`);
             } else {
                 this.log.debug(`Client "${client.id}" login successful (user="${un ?? 'undefined'}").`);
+                this.mainClients.add(client);
                 if (!client.closed) {
                     this.displacePendingGuests(client.id);
                     this.pendingClients.add(client);
@@ -739,6 +756,15 @@ export class MQTTServerClass extends BaseClass {
             callback(null, confirm);
         };
         this.aedes.preConnect = (client, packet, callback) => {
+            // aedes stores such a will, but can neither publish nor delete it after a crash
+            if (packet.will && packet.will.topic.split('/').length > this.maxTopicLevels) {
+                this.log.warn(
+                    `Connection denied: client="${packet.clientId}", username="${packet.username ?? 'undefined'}" (topic of the last will has too many levels)`,
+                );
+                // only an error closes the connection
+                callback(new Error('topic of the last will has too many levels'), false);
+                return;
+            }
             if (packet.username !== username) {
                 // Guests never get a persistent session: aedes would store all filters of a SUBSCRIBE (also the
                 // denied ones), queue their messages and deliver them with the next connection.
@@ -752,11 +778,18 @@ export class MQTTServerClass extends BaseClass {
         };
         const defaultAuthorizePublish = this.aedes.authorizePublish;
         this.aedes.authorizePublish = (client, packet, callback) => {
-            const guest = client ? this.guestNames.get(client) : undefined;
             // a will another broker run left behind only shares the client id with this guest
             const isOldWill = 'brokerId' in packet && packet.brokerId !== this.aedes.id;
-            if (guest === undefined || isOldWill) {
+            // without a client it is the broker itself
+            if (!client || this.mainClients.has(client) || isOldWill) {
                 defaultAuthorizePublish(client, packet, callback);
+                return;
+            }
+            const guest = this.guestNames.get(client);
+            if (guest === undefined) {
+                // aedes already handles packets that arrive before the login is checked
+                this.log.warn(`Publish denied: client="${client.id}" is not logged in, topic="${packet.topic}"`);
+                callback(new Error('not logged in'));
                 return;
             }
             if (guestMayPublish(packet.topic)) {
@@ -768,9 +801,16 @@ export class MQTTServerClass extends BaseClass {
         };
         const defaultAuthorizeSubscribe = this.aedes.authorizeSubscribe;
         this.aedes.authorizeSubscribe = (client, subscription, callback) => {
+            if (this.mainClients.has(client)) {
+                defaultAuthorizeSubscribe(client, subscription, callback);
+                return;
+            }
             const guest = this.guestNames.get(client);
             if (guest === undefined) {
-                defaultAuthorizeSubscribe(client, subscription, callback);
+                this.log.warn(
+                    `Subscribe denied: client="${client.id}" is not logged in, topic="${subscription.topic}"`,
+                );
+                callback(null, null);
                 return;
             }
             if (guestMaySubscribe(subscription.topic)) {
@@ -782,9 +822,9 @@ export class MQTTServerClass extends BaseClass {
         };
         const defaultAuthorizeForward = this.aedes.authorizeForward;
         this.aedes.authorizeForward = (client, packet) =>
-            this.guestNames.has(client) && !guestMaySubscribe(packet.topic)
-                ? null
-                : defaultAuthorizeForward(client, packet);
+            this.mainClients.has(client) || (this.guestNames.has(client) && guestMaySubscribe(packet.topic))
+                ? defaultAuthorizeForward(client, packet)
+                : null;
         this.aedes.on('clientDisconnect', (client: Client) => {
             if (this.activeClients.get(client.id) === client) {
                 this.activeClients.delete(client.id);
@@ -842,6 +882,13 @@ export class MQTTServerClass extends BaseClass {
             );
             this.intervals.push(interval);
         });
+    }
+
+    /** Most levels a topic may have; aedes has the value, but not in its types */
+    private get maxTopicLevels(): number {
+        return 'maxTopicLevels' in this.aedes && typeof this.aedes.maxTopicLevels === 'number'
+            ? this.aedes.maxTopicLevels
+            : DEFAULT_MAX_TOPIC_LEVELS;
     }
 
     /**

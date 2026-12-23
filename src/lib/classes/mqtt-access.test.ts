@@ -3,8 +3,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { createServer } from 'node:net';
+import { connect as connectTcp, createServer } from 'node:net';
+import { Duplex } from 'node:stream';
+import * as tls from 'node:tls';
 import mqtt, { type IClientOptions, type MqttClient } from 'mqtt';
+import * as mqttPacket from 'mqtt-packet';
 import * as forge from 'node-forge';
 import { MQTTServerClass } from './mqtt';
 import {
@@ -409,6 +412,66 @@ describe('lib/classes/mqtt-access - real broker', function () {
         await server.start(port);
     };
 
+    /**
+     * Sends CONNECT and the next packet as two TLS records in one TCP segment: the broker handles the second one
+     * before it starts the login. With two segments it usually pauses the client in between, and mqtt.js would wait
+     * for the CONNACK.
+     *
+     * @param username user
+     * @param pw password
+     * @param packet sent right after CONNECT
+     * @returns everything the broker answered within 300 ms
+     */
+    const sendEarly = async (username: string, pw: string, packet: mqttPacket.Packet): Promise<mqttPacket.Packet[]> => {
+        const got: mqttPacket.Packet[] = [];
+        const parser = mqttPacket.parser();
+        parser.on('packet', p => got.push(p));
+        const tcp = connectTcp(port, '127.0.0.1');
+        let held: Buffer[] | undefined;
+        const transport = new Duplex({
+            read: () => undefined,
+            write: (chunk: Buffer, _encoding, done) => {
+                if (held) {
+                    held.push(chunk);
+                } else {
+                    tcp.write(chunk);
+                }
+                done();
+            },
+        });
+        tcp.on('error', () => undefined);
+        tcp.on('data', data => transport.push(data));
+        tcp.on('close', () => transport.push(null));
+        const socket = tls.connect({ socket: transport, rejectUnauthorized: false });
+        socket.on('error', () => undefined);
+        socket.on('data', data => parser.parse(data));
+        await new Promise<void>(resolve => socket.once('secureConnect', resolve));
+        // the handshake is through
+        await sleep(20);
+        const records: Buffer[] = [];
+        held = records;
+        socket.write(
+            mqttPacket.generate({
+                cmd: 'connect',
+                protocolId: 'MQTT',
+                protocolVersion: 4,
+                clean: true,
+                clientId: 'early',
+                keepalive: 60,
+                username,
+                password: Buffer.from(pw),
+            }),
+        );
+        socket.write(mqttPacket.generate(packet));
+        await waitFor(() => records.length === 2, 'two TLS records');
+        held = undefined;
+        tcp.write(Buffer.concat(records));
+        await sleep(300);
+        socket.destroy();
+        tcp.destroy();
+        return got;
+    };
+
     before(() => {
         const keys = forge.pki.rsa.generateKeyPair(2048);
         const cert = forge.pki.createCertificate();
@@ -609,6 +672,75 @@ describe('lib/classes/mqtt-access - real broker', function () {
         m.on('close', () => (closed = true));
         m.publish('$SYS/x', '1');
         await waitFor(() => closed, '$SYS publish of the main user is still reserved');
+    });
+
+    for (const [who, user, pw] of [
+        ['unknown user', 'nobody', () => 'x'],
+        ['main user with a wrong password', 'main', () => 'wrong'],
+        ['guest with a wrong password', 'guest.0', () => 'wrong'],
+        ['guest with the right password', 'guest.0', () => password],
+    ] as const) {
+        it(`packets before the end of the login: PUBLISH, ${who}`, async () => {
+            const m = await main();
+            await granted(m, '#');
+            const got = collect(m);
+            for (let i = 0; i < 3; i++) {
+                await sendEarly(user, pw(), {
+                    cmd: 'publish',
+                    topic: 'nspanel/p/cmnd/x',
+                    payload: `evil${i}`,
+                    qos: 0,
+                    dup: false,
+                    retain: true,
+                });
+            }
+            expect(got).to.deep.equal([]);
+            const late = await main();
+            const retained = collect(late);
+            await granted(late, '#');
+            await sleep(100);
+            expect(retained).to.deep.equal([]);
+        });
+
+        it(`packets before the end of the login: SUBSCRIBE, ${who}`, async () => {
+            const m = await main();
+            await m.publishAsync('nspanel/p/cmnd/x', 'secret', { qos: 1, retain: true });
+            const got: string[] = [];
+            for (let i = 0; i < 3; i++) {
+                const answers = await sendEarly(user, pw(), {
+                    cmd: 'subscribe',
+                    messageId: 1,
+                    subscriptions: [{ topic: '#', qos: 0 }],
+                });
+                got.push(...answers.flatMap(p => (p.cmd === 'publish' ? [`${i}: ${p.topic}`] : [])));
+            }
+            expect(got).to.deep.equal([]);
+        });
+    }
+
+    it('last will with more topic levels than the broker can publish: denied for everybody', async () => {
+        const will = (levels: number): IClientOptions => ({
+            will: {
+                topic: `nlui-ble${'/a'.repeat(levels - 1)}`,
+                payload: Buffer.from('gone'),
+                qos: 1,
+                retain: false,
+            },
+        });
+        for (const login of [main, guest]) {
+            let error = '';
+            await login(will(101)).catch(e => (error = String(e)));
+            expect(error).to.contain('closed');
+            expect((await login(will(100))).connected).to.equal(true);
+        }
+        expect(adapter.logs.filter((l: string) => l.includes('too many levels'))).to.have.length(2);
+    });
+
+    it('an error reported by the broker is only logged', async () => {
+        const m = await main();
+        server.aedes.emit('error', new Error('topic has too many levels'));
+        expect(adapter.logs.join()).to.contain('MQTT broker error: Error: topic has too many levels');
+        await m.publishAsync('a/b', '1', { qos: 1 });
     });
 
     it('guests survive a restart of the broker', async () => {
