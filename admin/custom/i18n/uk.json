@@ -1763,6 +1763,7 @@
     "screensaver_item_longPress_trigger": "Лише активувати стан",
     "screensaver_item_looksFor": "шукає під об'єктом: %s",
     "screensaver_item_notState": "%s не є станом (тип об'єкта: %s) – виберіть стан",
+    "screensaver_item_option_removeText": "Видалити текст із назви кімнати",
     "screensaver_item_option_socMax": "Верхня межа SOC (%)",
     "screensaver_item_option_socMin": "Нижня межа SOC (%)",
     "screensaver_item_pickState": "виберіть стан — поля залежать від його типу",

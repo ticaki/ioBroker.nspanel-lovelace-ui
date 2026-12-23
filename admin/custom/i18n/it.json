@@ -1763,6 +1763,7 @@
     "screensaver_item_longPress_trigger": "Attiva solo lo stato",
     "screensaver_item_looksFor": "cerca sotto l'oggetto: %s",
     "screensaver_item_notState": "%s non è un punto dati (tipo di oggetto: %s) – scegliere un punto dati",
+    "screensaver_item_option_removeText": "Rimuovi testo dal nome della stanza",
     "screensaver_item_option_socMax": "Limite superiore SOC (%)",
     "screensaver_item_option_socMin": "Limite inferiore SOC (%)",
     "screensaver_item_pickState": "scegli uno stato: i campi dipendono dal suo tipo",

@@ -1763,6 +1763,7 @@
     "screensaver_item_longPress_trigger": "仅触发状态",
     "screensaver_item_looksFor": "在对象下查找：%s",
     "screensaver_item_notState": "%s 不是数据点（对象类型：%s）– 请选择一个数据点",
+    "screensaver_item_option_removeText": "从房间名称中移除文本",
     "screensaver_item_option_socMax": "SOC 上限 (%)",
     "screensaver_item_option_socMin": "SOC 下限 (%)",
     "screensaver_item_pickState": "选择状态——字段取决于其类型",

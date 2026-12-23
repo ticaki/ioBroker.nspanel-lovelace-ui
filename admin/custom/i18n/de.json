@@ -1763,6 +1763,7 @@
     "screensaver_item_longPress_trigger": "Nur Datenpunkt auslösen",
     "screensaver_item_looksFor": "sucht unterhalb des Objekts nach: %s",
     "screensaver_item_notState": "%s ist kein Datenpunkt (Objekttyp: %s) – bitte einen Datenpunkt wählen",
+    "screensaver_item_option_removeText": "Text aus dem Raumnamen entfernen",
     "screensaver_item_option_socMax": "SOC-Obergrenze (%)",
     "screensaver_item_option_socMin": "SOC-Untergrenze (%)",
     "screensaver_item_pickState": "Datenpunkt wählen – die Felder richten sich nach seinem Typ",

@@ -20,10 +20,12 @@ var room_icon_exports = {};
 __export(room_icon_exports, {
   ESPRESENSE_NOT_HOME: () => ESPRESENSE_NOT_HOME,
   ROOM_ICON_DEFAULT: () => ROOM_ICON_DEFAULT,
+  ROOM_NAME_READ: () => ROOM_NAME_READ,
   getEspresenseDeviceIcon: () => getEspresenseDeviceIcon,
   getRoomIcon: () => getRoomIcon,
   roomIconsById: () => roomIconsById,
-  roomIconsByName: () => roomIconsByName
+  roomIconsByName: () => roomIconsByName,
+  shortenRoomName: () => shortenRoomName
 });
 module.exports = __toCommonJS(room_icon_exports);
 const ESPRESENSE_NOT_HOME = "not_home";
@@ -88,6 +90,20 @@ function getRoomIcon(roomId, roomName) {
   const name = normalizeName(roomName != null ? roomName : "");
   return (_c = (_b = roomIconsByName.find(([keywords]) => keywords.test(name))) == null ? void 0 : _b[1]) != null ? _c : ROOM_ICON_DEFAULT;
 }
+function shortenRoomName(roomName, removeText) {
+  const text = String(removeText != null ? removeText : "");
+  if (text === "") {
+    return roomName;
+  }
+  const pattern = new RegExp(text.replace(/[.*+?^{}$()|[\]\\]/g, "\\$&"), "gi");
+  return roomName.replace(pattern, "").trim() || roomName;
+}
+const ROOM_NAME_READ = String.raw`const text = String(options?.removeText ?? '');
+if (typeof val !== 'string' || text === '') {
+    return val;
+}
+const pattern = new RegExp(text.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'), 'gi');
+return val.replace(pattern, '').trim() || val;`;
 const deviceIcons = [
   // `tab` only at the end of a word: not `table`
   [/ipad|tablet|tab(?![a-z])/, "tablet"],
@@ -104,9 +120,11 @@ function getEspresenseDeviceIcon(deviceId, deviceName) {
 0 && (module.exports = {
   ESPRESENSE_NOT_HOME,
   ROOM_ICON_DEFAULT,
+  ROOM_NAME_READ,
   getEspresenseDeviceIcon,
   getRoomIcon,
   roomIconsById,
-  roomIconsByName
+  roomIconsByName,
+  shortenRoomName
 });
 //# sourceMappingURL=room-icon.js.map

@@ -1763,6 +1763,7 @@
     "screensaver_item_longPress_trigger": "Alleen het datapunt activeren",
     "screensaver_item_looksFor": "zoekt onder het object naar: %s",
     "screensaver_item_notState": "%s is geen datapunt (objecttype: %s) – kies een datapunt",
+    "screensaver_item_option_removeText": "Tekst uit de kamernaam verwijderen",
     "screensaver_item_option_socMax": "SOC-bovengrens (%)",
     "screensaver_item_option_socMin": "SOC-ondergrens (%)",
     "screensaver_item_pickState": "kies een status – de velden volgen het type",
