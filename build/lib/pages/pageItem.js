@@ -391,16 +391,18 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
   }
   /**
    * Icon and texts of the templates `text.espresense.*`: the device is the object above the state of entity1
-   * (`espresense.<n>.devices.<id>.presense`), entity3 is the id of its room enum, entity4 the name of the room. A
-   * text that is not set (`text` of espresense.room, `text1` of espresense.device) is the name of the device. Names
-   * are shown as they are, only the text for "not at home" is translated.
+   * (`espresense.<n>.devices.<id>.presense`), entity2 is the name of the room as it is shown, entity3 the id of its
+   * room enum, entity4 the full name of the room. The first text is the name of the device, the additional one the
+   * room - the other way round for espresense.device outside of the screensaver area bottom. `text` / `text1` of a
+   * config replace the first / additional text. Names are shown as they are, only the text for "not at home" is
+   * translated.
    *
    * @param role room: icon of the room, device: icon of the device
    * @param item data items of the page item
    * @returns `text` is the first text, `text1` the additional one, `icon` counts at home only
    */
   async getEspresenseContent(role, item) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
     const roomId = (_c = await ((_b = (_a = item.entity3) == null ? void 0 : _a.value) == null ? void 0 : _b.getString())) != null ? _c : "";
     const home = !!await tools.getValueEntryBoolean(item.entity1) && roomId !== import_room_icon.ESPRESENSE_NOT_HOME;
     const stateId = (_f = (_e = (_d = item.entity1) == null ? void 0 : _d.value) == null ? void 0 : _e.options.dp) != null ? _f : "";
@@ -411,19 +413,24 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
       (id) => this.controller.statesControler.getStateVal(id),
       this.library.getLocalLanguage()
     ) : "";
-    const textOf = async (text) => {
+    const roomName = home ? (_i = await ((_h = (_g = item.entity2) == null ? void 0 : _g.value) == null ? void 0 : _h.getString())) != null ? _i : "" : this.library.getTranslation("espresenseNotHome");
+    const deviceFirst = role === "espresense.room" || ((_j = this.config) == null ? void 0 : _j.modeScr) === "bottom";
+    const textOf = async (text, showsDevice) => {
       var _a2;
       if (!text) {
-        return deviceName;
+        return showsDevice ? deviceName : roomName;
+      }
+      if (!showsDevice && !(home ? text.true : text.false)) {
+        return roomName;
       }
       const value = (_a2 = await tools.getEntryTextOnOff(text, home)) != null ? _a2 : "";
       return home ? value : this.library.getTranslation(value);
     };
     return {
       home,
-      icon: role === "espresense.room" ? (0, import_room_icon.getRoomIcon)(roomId, await ((_h = (_g = item.entity4) == null ? void 0 : _g.value) == null ? void 0 : _h.getString())) : (0, import_room_icon.getEspresenseDeviceIcon)((_i = deviceId.split(".").pop()) != null ? _i : "", deviceName),
-      text: await textOf(item.text),
-      text1: await textOf(item.text1)
+      icon: role === "espresense.room" ? (0, import_room_icon.getRoomIcon)(roomId, await ((_l = (_k = item.entity4) == null ? void 0 : _k.value) == null ? void 0 : _l.getString())) : (0, import_room_icon.getEspresenseDeviceIcon)((_m = deviceId.split(".").pop()) != null ? _m : "", deviceName),
+      text: await textOf(item.text, deviceFirst),
+      text1: await textOf(item.text1, !deviceFirst)
     };
   }
   async getPageItemPayload(skipEnabledCheck = false) {

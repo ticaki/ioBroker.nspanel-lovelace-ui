@@ -521,9 +521,11 @@ export class PageItem extends BaseTriggeredPage {
 
     /**
      * Icon and texts of the templates `text.espresense.*`: the device is the object above the state of entity1
-     * (`espresense.<n>.devices.<id>.presense`), entity3 is the id of its room enum, entity4 the name of the room. A
-     * text that is not set (`text` of espresense.room, `text1` of espresense.device) is the name of the device. Names
-     * are shown as they are, only the text for "not at home" is translated.
+     * (`espresense.<n>.devices.<id>.presense`), entity2 is the name of the room as it is shown, entity3 the id of its
+     * room enum, entity4 the full name of the room. The first text is the name of the device, the additional one the
+     * room - the other way round for espresense.device outside of the screensaver area bottom. `text` / `text1` of a
+     * config replace the first / additional text. Names are shown as they are, only the text for "not at home" is
+     * translated.
      *
      * @param role room: icon of the room, device: icon of the device
      * @param item data items of the page item
@@ -546,9 +548,17 @@ export class PageItem extends BaseTriggeredPage {
                   this.library.getLocalLanguage(),
               )
             : '';
-        const textOf = async (text: typeof item.text): Promise<string> => {
+        const roomName = home
+            ? ((await item.entity2?.value?.getString()) ?? '')
+            : this.library.getTranslation('espresenseNotHome');
+        const deviceFirst = role === 'espresense.room' || this.config?.modeScr === 'bottom';
+        const textOf = async (text: typeof item.text, showsDevice: boolean): Promise<string> => {
             if (!text) {
-                return deviceName;
+                return showsDevice ? deviceName : roomName;
+            }
+            if (!showsDevice && !(home ? text.true : text.false)) {
+                // an own text for one of the two cases only: the other one keeps the room / "not at home"
+                return roomName;
             }
             const value = (await tools.getEntryTextOnOff(text, home)) ?? '';
             return home ? value : this.library.getTranslation(value);
@@ -559,8 +569,8 @@ export class PageItem extends BaseTriggeredPage {
                 role === 'espresense.room'
                     ? getRoomIcon(roomId, await item.entity4?.value?.getString())
                     : getEspresenseDeviceIcon(deviceId.split('.').pop() ?? '', deviceName),
-            text: await textOf(item.text),
-            text1: await textOf(item.text1),
+            text: await textOf(item.text, deviceFirst),
+            text1: await textOf(item.text1, !deviceFirst),
         };
     }
 

@@ -168,7 +168,7 @@ describe('lib/templates - text.espresense.*', () => {
     const off = String(Color.rgb_dec565(Color.Gray));
     const icon = (name: string): string => Icons.GetIcon(name);
 
-    // template, states, icon, color, first text, additional text
+    // template, states, icon, color, first text, additional text (bottom: always the device first)
     const cases: [string, TemplateName, DeviceStates, string, string, string, string][] = [
         ['standard room', 'text.espresense.room', HOME, 'youtube-tv', on, 'Iphone Tim', 'Wohnzimmer'],
         ['own room name', 'text.espresense.room', OWN_ROOM, 'tshirt-v-outline', on, 'Iphone Tim', 'Ankleidezimmer'],
@@ -193,12 +193,8 @@ describe('lib/templates - text.espresense.*', () => {
             });
             for (const card of ['screensaver', 'screensaver2', 'screensaver3', 'screensaver5']) {
                 it(`bottom of ${card}: icon, first text, additional text`, async () => {
-                    expect(await show(template, values, 'bottom', card)).to.deep.equal([
-                        icon(name),
-                        color,
-                        first,
-                        second,
-                    ]);
+                    const texts = template === 'text.espresense.device' ? [second, first] : [first, second];
+                    expect(await show(template, values, 'bottom', card)).to.deep.equal([icon(name), color, ...texts]);
                 });
             }
             for (const card of ['cardGrid', 'cardGrid2', 'cardEntities']) {
@@ -227,7 +223,7 @@ describe('lib/templates - text.espresense.*', () => {
                     'Wohn',
                 ]);
                 expect(await show('text.espresense.device', HOME, place, card, {}, removeText('zimmer'))).to.deep.equal(
-                    [icon('cellphone'), on, 'Wohn', 'Iphone Tim'],
+                    [icon('cellphone'), on, ...(place ? ['Iphone Tim', 'Wohn'] : ['Wohn', 'Iphone Tim'])],
                 );
             });
         }
@@ -244,10 +240,10 @@ describe('lib/templates - text.espresense.*', () => {
             ).to.deep.equal([icon('home-off-outline'), off, 'Iphone Tim', 'abwesend']);
             expect(
                 await show('text.espresense.device', AWAY, 'bottom', 'screensaver2', {}, removeText('wesen')),
-            ).to.deep.equal([icon('home-off-outline'), off, 'abwesend', 'Iphone Tim']);
+            ).to.deep.equal([icon('home-off-outline'), off, 'Iphone Tim', 'abwesend']);
             expect(
                 await show('text.espresense.device', HOME, 'bottom', 'screensaver2', {}, removeText('tim')),
-            ).to.deep.equal([icon('cellphone'), on, 'Wohnzimmer', 'Iphone Tim']);
+            ).to.deep.equal([icon('cellphone'), on, 'Iphone Tim', 'Wohnzimmer']);
         });
     });
 
@@ -288,9 +284,29 @@ describe('lib/templates - text.espresense.*', () => {
         expect(fields).to.deep.equal([icon('home'), on, 'Tim', 'Wohnzimmer']);
     });
 
+    it('the own name of a config is on top at the bottom, the room stays below', async () => {
+        const extra = { data: { text: { true: { type: 'const', constVal: 'Tim' } } } };
+        for (const template of ['text.espresense.room', 'text.espresense.device'] as const) {
+            expect((await show(template, HOME, 'bottom', 'screensaver2', extra)).slice(2)).to.deep.equal([
+                'Tim',
+                'Wohnzimmer',
+            ]);
+            expect((await show(template, AWAY, 'bottom', 'screensaver2', extra)).slice(2)).to.deep.equal([
+                'Tim',
+                'abwesend',
+            ]);
+        }
+    });
+
+    it('an own text in place of the room counts for its case only', async () => {
+        const extra = { data: { text: { true: { type: 'const', constVal: 'hier' } } } };
+        expect((await show('text.espresense.device', HOME, 'left', 'screensaver2', extra))[3]).to.equal('hier');
+        expect((await show('text.espresense.device', AWAY, 'left', 'screensaver2', extra))[3]).to.equal('abwesend');
+    });
+
     it('shows a room name that is a translation key as it is', async () => {
         const key = Object.keys(german).find(k => german[k] !== k && /^[a-z]+$/i.test(k)) ?? '';
         const fields = await show('text.espresense.device', { ...HOME, roomName: key }, 'bottom');
-        expect(fields[2]).to.equal(key);
+        expect(fields[3]).to.equal(key);
     });
 });
