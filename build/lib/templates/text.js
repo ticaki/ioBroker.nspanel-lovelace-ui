@@ -173,10 +173,6 @@ function espresenseTemplate(role, adminLabel) {
     regexp,
     dp: ""
   });
-  const roomText = {
-    true: { ...state(/\.devices\.[^.]+\.roomName$/), read: import_room_icon.ROOM_NAME_READ },
-    false: { type: "const", constVal: "espresenseNotHome" }
-  };
   return {
     role,
     type: "text",
@@ -193,9 +189,9 @@ function espresenseTemplate(role, adminLabel) {
         }
       },
       entity1: { value: state(/\.devices\.[^.]+\.presense$/) },
+      entity2: { value: { ...state(/\.devices\.[^.]+\.roomName$/), read: import_room_icon.ROOM_NAME_READ } },
       entity3: { value: state(/\.devices\.[^.]+\.roomId$/) },
-      entity4: { value: state(/\.devices\.[^.]+\.roomName$/) },
-      ...role === "espresense.room" ? { text1: roomText } : { text: roomText }
+      entity4: { value: state(/\.devices\.[^.]+\.roomName$/) }
     }
   };
 }

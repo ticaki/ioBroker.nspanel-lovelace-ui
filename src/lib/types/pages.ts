@@ -170,7 +170,7 @@ export type DeviceRole =
     | 'battery.power'
     /** room of a device of the ESPresense adapter: icon and texts of the room (first) and the device, see pageItem.ts */
     | 'espresense.room'
-    /** like espresense.room with icon and first text swapped: icon of the device, first text the room */
+    /** like espresense.room with the icon of the device; first text the room, in the screensaver area bottom the device */
     | 'espresense.device'
     | 'blind'
     | 'button'

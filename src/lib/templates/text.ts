@@ -186,12 +186,13 @@ function trashTemplate(index: number, adminLabel: string): NSPanel.PageItemOptio
 /**
  * Room of a device of the ESPresense adapter; the object is the device (`espresense.0.devices.<id>`).
  *
- * entity1: at home, entity3: id of the room enum, entity4: name of the room. The roles `espresense.*` (PageItem) make
- * icon and texts of them: icon.true.value and the text that is not set here follow the room or the device, the own
- * icon or text of a config wins. The regexps leave out the states of the receivers below the device.
+ * entity1: at home, entity2: name of the room as it is shown, entity3: id of the room enum, entity4: full name of the
+ * room. The roles `espresense.*` (PageItem) make icon and texts of them, the own icon or text of a config wins. The
+ * regexps leave out the states of the receivers below the device.
  * The option `removeText` shortens the room name that is shown, the icon follows the full name (entity4).
  *
- * @param role `espresense.room`: icon of the room, first text the device; `espresense.device`: the other way round
+ * @param role `espresense.room`: icon of the room, first text the device; `espresense.device`: icon of the device, first
+ * text the room, in the screensaver area bottom the device
  * @param adminLabel i18n key of the display name in the admin
  * @returns the template
  */
@@ -206,10 +207,6 @@ function espresenseTemplate(
         regexp,
         dp: '',
     });
-    const roomText = {
-        true: { ...state(/\.devices\.[^.]+\.roomName$/), read: ROOM_NAME_READ },
-        false: { type: 'const', constVal: 'espresenseNotHome' },
-    } as const;
     return {
         role,
         type: 'text',
@@ -226,9 +223,9 @@ function espresenseTemplate(
                 },
             },
             entity1: { value: state(/\.devices\.[^.]+\.presense$/) },
+            entity2: { value: { ...state(/\.devices\.[^.]+\.roomName$/), read: ROOM_NAME_READ } },
             entity3: { value: state(/\.devices\.[^.]+\.roomId$/) },
             entity4: { value: state(/\.devices\.[^.]+\.roomName$/) },
-            ...(role === 'espresense.room' ? { text1: roomText } : { text: roomText }),
         },
     };
 }
