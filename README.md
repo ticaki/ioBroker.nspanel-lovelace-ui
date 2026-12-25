@@ -164,6 +164,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 -->
 ### **WORK IN PROGRESS**
 - (ticaki) Panel start: the first initialization of the display is no longer lost when the display answers before Tasmota has confirmed the startup page (the panel stayed on the startup page for about 13 s)
+- (ticaki) Device details: the switch of lamps is found again with zigbee2mqtt 4.x (changed role `switch.light`)
 
 ### 2.12.0 (2026-12-23)
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)
