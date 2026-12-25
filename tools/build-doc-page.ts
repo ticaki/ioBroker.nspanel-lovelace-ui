@@ -13,7 +13,7 @@
  * Placeholders: `{{version:<key>}}` in any markdown file is filled from `json/version.json`,
  * e.g. `{{version:tft}}` for the current TFT release, so the pages never carry a stale version.
  *
- * Usage: `npx tsx script/build-doc-page.ts [outDir] [--strict]` (default `_site`).
+ * Usage: `npx tsx tools/build-doc-page.ts [outDir] [--strict]` (default `_site`).
  * With `--strict` a dead internal link or anchor ends the build with exit code 1.
  */
 import * as fs from 'node:fs';

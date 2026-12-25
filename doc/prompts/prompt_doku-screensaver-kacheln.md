@@ -7,7 +7,7 @@ Stand von `main`.
 ---
 
 Du pflegst die Nutzerdokumentation des ioBroker-Adapters `nspanel-lovelace-ui` unter `doc/de` und `doc/en`.
-Daraus baut `script/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite den Screensaver-Modus Kacheln ein. Nutzer sollen
+Daraus baut `tools/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite den Screensaver-Modus Kacheln ein. Nutzer sollen
 ihn ohne Blick in den Code im Admin einrichten können.
 
 Ausgangslage: Der Modus heißt in der Konfiguration `tiles`, im Admin „Kacheln“ (de) bzw. „Tiles“ (en), und läuft auf der
@@ -44,7 +44,7 @@ beschreiben noch vier Versionen. Es geht nur um die Konfiguration im Adapter, ni
    was dann passiert.
 6. **Bilder.** Du kannst keine Screenshots vom Admin oder Panel erstellen. Erfinde keine Bildpfade. Nenne am Ende die
    Stellen, an denen ein Bild fehlt, mit Vorschlag für den Inhalt.
-7. **Prüfen.** Führe `npx tsx script/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
+7. **Prüfen.** Führe `npx tsx tools/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
    Lösche danach `_site`, falls es nicht ignoriert wird, und ändere außerhalb von `doc/de` und `doc/en` nichts.
 8. **Abschluss.** Nicht committen. Nenne die geänderten Dateien, die Bildstellen, jede Abweichung zwischen Prompt und Code,
    die zusätzlich gefundenen Änderungen und die offenen Fragen aus dem Abschnitt „Voraussetzung“. Was du nicht prüfen konntest, nennst du ausdrücklich.

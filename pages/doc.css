@@ -1,4 +1,4 @@
-/* Styling of the documentation site (built by script/build-doc-page.ts).
+/* Styling of the documentation site (built by tools/build-doc-page.ts).
    Colours and typography follow pages/icons.html so both parts of the site match. */
 :root {
     --bg: #f6f7f9;

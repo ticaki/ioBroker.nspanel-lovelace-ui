@@ -1,6 +1,6 @@
 /**
  * Heading anchors of the user documentation, shared by the documentation build
- * (`script/build-doc-page.ts`) and the admin help links (`docTopics`), so a link from the admin
+ * (`tools/build-doc-page.ts`) and the admin help links (`docTopics`), so a link from the admin
  * always lands on the id the build gives the heading.
  *
  * No dependencies: runs in the browser (admin) and in node (build, tests).

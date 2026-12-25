@@ -1,5 +1,5 @@
 /**
- * The icon font of the admin (`NSPanel Icons`, built by script/build-icon-font.ts): one glyph per panel icon
+ * The icon font of the admin (`NSPanel Icons`, built by tools/build-icon-font.ts): one glyph per panel icon
  * character (U+E000..U+FDFF), so a text with such a character shows the icon instead of a box.
  *
  * The font is embedded in the bundle (the url of an asset is not reliable in the module federation bundle of

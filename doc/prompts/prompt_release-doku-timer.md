@@ -7,7 +7,7 @@ im Repository dieses Adapters mit dem Stand, der veröffentlicht wird.
 ---
 
 Du pflegst die Nutzerdokumentation des ioBroker-Adapters `nspanel-lovelace-ui` unter `doc/de` und `doc/en`.
-Daraus baut `script/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite die unten beschriebenen Funktionen in die
+Daraus baut `tools/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite die unten beschriebenen Funktionen in die
 Doku ein. Nutzer sollen sie ohne Blick in den Code einrichten können.
 
 ## So gehst du vor
@@ -32,7 +32,7 @@ Doku ein. Nutzer sollen sie ohne Blick in den Code einrichten können.
    was dann passiert. Interne Begriffe aus dem Code und die interne Item-ID gehören nicht in die Admin-Anleitung.
 5. **Bilder.** Du kannst keine Screenshots vom Admin oder Panel erstellen. Erfinde keine Bildpfade. Nenne am Ende die
    Stellen, an denen ein Bild fehlt, mit Vorschlag für den Inhalt.
-6. **Prüfen.** Führe `npx tsx script/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
+6. **Prüfen.** Führe `npx tsx tools/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
    Lösche danach `_site`, falls es nicht ignoriert wird, und ändere außerhalb von `doc/de` und `doc/en` nichts.
 7. **Abschluss.** Nicht committen. Nenne die geänderten Dateien, die Bildstellen und jede Abweichung zwischen Prompt und
    Code. Was du nicht prüfen konntest, nennst du ausdrücklich.

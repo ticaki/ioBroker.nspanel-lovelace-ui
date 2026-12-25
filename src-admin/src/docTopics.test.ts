@@ -8,7 +8,7 @@ import { pageitemsRoleTopics, pageitemsTopicsOfChannel } from './docTopics/pagei
 import { DOC_BASE, docPageUrl, resolveDocLanguage, type DocLanguage } from './docLink';
 
 const docRoot = path.join(__dirname, '..', '..', 'doc');
-// the same options as script/build-doc-page.ts, so the headings get the same ids
+// the same options as tools/build-doc-page.ts, so the headings get the same ids
 const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
 
 /** Headings of one documentation page as the documentation build sees them: visible text -> id. */

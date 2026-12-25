@@ -6,7 +6,7 @@
  *  - index.html  (copy of `pages/icons.html`)
  *  - icons.json  (compact: name, hex, svg path, MDI version, own icon, icon of the large notification popupNotify3)
  *
- * Usage: `npx tsx script/build-icon-page.ts [outDir]` (default `_site`)
+ * Usage: `npx tsx tools/build-icon-page.ts [outDir]` (default `_site`)
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';

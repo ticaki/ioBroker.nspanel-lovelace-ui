@@ -17,7 +17,7 @@ ausführlicher Doku-Seite haben zusätzlich einen sichtbaren **Doku-Button**. Im
 zeigt jeder Editor oben rechts im grauen Kasten „Eindeutige ID“ ein **Typ-Icon** der Karte und daneben das ? zur
 Doku-Seite dieses Kartentyps. Die Seitenliste links zeigt dasselbe Typ-Icon vor jedem Eintrag, aber ohne ?.
 
-Die Doku wird von `script/build-doc-page.ts` zur GitHub-Pages-Seite gebaut:
+Die Doku wird von `tools/build-doc-page.ts` zur GitHub-Pages-Seite gebaut:
 `https://ticaki.github.io/ioBroker.nspanel-lovelace-ui/<de|en>/<Seite>.html#<anker>`.
 
 **Sprache:** Sie folgt der ioBroker-Systemsprache (`systemConfig.language`). Bei `de` zeigt der Link auf die
@@ -34,7 +34,7 @@ dafür keine Rolle.
 | `src-admin/src/docTopics/index.ts` | führt alle Bereiche zusammen (`DOC_TOPICS`, `DocTopicKey`), `docTopicUrl`, `cardDocTopic(card)` und `CARD_DOC_PAGES` für die Karten-Seiten |
 | `src-admin/src/docTopics/pages1.ts` | zusätzlich `pageTypeDocTopic` für die Seitentyp-Auswahl |
 | `src-admin/src/docLink.ts` | `DOC_BASE`, Sprachwahl (`setDocSystemLanguage`, `resolveDocLanguage`), `docPageUrl` |
-| `src-admin/src/docAnchors.ts` | `slug()`: Überschrift → Anker. Dieselbe Logik nutzt `script/build-doc-page.ts`; deshalb steht die Datei auch im `paths`-Filter von `.github/workflows/pages.yml` |
+| `src-admin/src/docAnchors.ts` | `slug()`: Überschrift → Anker. Dieselbe Logik nutzt `tools/build-doc-page.ts`; deshalb steht die Datei auch im `paths`-Filter von `.github/workflows/pages.yml` |
 | `src-admin/src/docTopics.test.ts` | prüft jedes Topic gegen `doc/de` und `doc/en` |
 | `src-admin/src/components/CardTypeBadge.tsx` | `CardTypeBadge` (Typ-Icon + ? im ID-Kasten der Editoren), `CardTypeIcon` (Typ-Icon der Seitenliste), Zuordnung Kartentyp → MUI-Icon |
 | `src-admin/src/Components.tsx` | jede Custom-Component ist in `withDocLanguage(...)` gehüllt |
@@ -156,7 +156,7 @@ Menüeintrag schaltet deshalb nichts mit um.
 cd src-admin && npx tsc --noEmit -p . && cd ..
 npm run lint:admin
 npx mocha --config test/mocharc.custom.json src-admin/src/docTopics.test.ts   # jedes Topic gegen die Doku
-npx tsx script/build-doc-page.ts /tmp/claude-1000/docchk --strict             # tote Links/Anker in der Doku; danach löschen
+npx tsx tools/build-doc-page.ts /tmp/claude-1000/docchk --strict             # tote Links/Anker in der Doku; danach löschen
 npm run check && npm run test:ts
 ```
 
@@ -266,7 +266,7 @@ werden **wörtlich** aus `admin/i18n/de/translations.json` übernommen. Versions
 ### Prüfen und Commit
 
 ```bash
-npx tsx script/build-doc-page.ts /tmp/docchk --strict && rm -rf /tmp/docchk   # tote Links und Anker in DE und EN
+npx tsx tools/build-doc-page.ts /tmp/docchk --strict && rm -rf /tmp/docchk   # tote Links und Anker in DE und EN
 npx mocha --config test/mocharc.custom.json src-admin/src/docTopics.test.ts   # Überschriften, auf die der Admin zeigt
 ```
 
