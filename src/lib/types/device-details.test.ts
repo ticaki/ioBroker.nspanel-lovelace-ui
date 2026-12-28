@@ -150,6 +150,13 @@ describe('lib/types/deviceDetails', () => {
                 lastSeen: ['last_seen'],
             });
         });
+        it('zigbee2mqtt: the switch of a lamp has the role switch (3.x) or switch.light (4.x)', () => {
+            const mask = deviceDetailMaskOf(ZIGBEE);
+            for (const role of ['switch', 'switch.light']) {
+                const entry = deviceDetailEntryOfState(mask, { id: `${ZIGBEE}.state`, role, unit: '' });
+                expect(entry?.key, role).to.equal('switch');
+            }
+        });
         it('hm-rpc: the states lie in the channels :0 and :1', () => {
             expect(defaultRows(HM)).to.deep.equal({
                 voltage: ['0.OPERATING_VOLTAGE'],

@@ -7,7 +7,7 @@ Claude geben, im Repository dieses Adapters mit dem aktuellen Stand von `main`.
 ---
 
 Du pflegst die Nutzerdokumentation des ioBroker-Adapters `nspanel-lovelace-ui` unter `doc/de` und `doc/en`.
-Daraus baut `script/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite zwei zusammenhängende Änderungen an den
+Daraus baut `tools/build-doc-page.ts` die GitHub-Pages-Seite. Arbeite zwei zusammenhängende Änderungen an den
 Indikatoren des Bildschirmschoners ein. Nutzer sollen sie ohne Blick in den Code im Admin einrichten und in eigenen
 Skripten nutzen können.
 
@@ -60,7 +60,7 @@ Es geht nur um die Konfiguration und das Verhalten im Adapter, nicht um das Baue
    was dann passiert.
 6. **Bilder.** Du kannst keine Screenshots vom Admin oder Panel erstellen. Erfinde keine Bildpfade. Nenne am Ende die
    Stellen, an denen ein Bild fehlt, mit Vorschlag für den Inhalt.
-7. **Prüfen.** Führe `npx tsx script/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
+7. **Prüfen.** Führe `npx tsx tools/build-doc-page.ts _site --strict` aus. Tote Links und Anker müssen behoben sein.
    Lösche danach `_site`, falls es nicht ignoriert wird, und ändere außerhalb von `doc/de` und `doc/en` nichts.
 8. **Abschluss.** Nicht committen. Nenne die geänderten Dateien, die Bildstellen, jede Abweichung zwischen Prompt und
    Code, die zusätzlich gefundenen Änderungen und die offenen Fragen. Was du nicht prüfen konntest, nennst du

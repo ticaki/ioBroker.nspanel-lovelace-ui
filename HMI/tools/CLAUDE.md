@@ -72,7 +72,7 @@ anything that matters only evaluate live records (`Hmi.files`).
   icons, 2 = 32 px text, 3 = 48 px icons, 4 = Bold 80 incl. icons (digit 33 px, icon 66 px), 5 = 128 px ASCII only.
   Icons (U+E000…U+FDFF) exist only in fonts 1, 3, 4. us-p fonts 0/2 are a different variant (other widths, no €).
 - Icon glyph = MDI code point − 0xF0001 + 0xE000; glyphs never move. Own icons FD40–FD7F, FD80–FDFF reserved.
-  Source of truth `script/icons.json` (+ `script/custom-icons.json`), generated with `script/update-icons.ts`.
+  Source of truth `script/icons.json` (+ `script/custom-icons.json`), generated with `tools/update-icons.ts`.
 - Text width = Σ (left + width + right) of the zi table, no kerning → exactly computable (`font_widths.py`).
 - `isbr=1` wraps per character, mid-word. The adapter builds the lines itself, separated by **CR LF**. A glyph larger
   than its box is clipped at the box edges, not dropped (confirmed on the panel: a font 9 icon (255 px) in a 90×107

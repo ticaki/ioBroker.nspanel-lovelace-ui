@@ -11,9 +11,9 @@ on:
         paths:
             - 'doc/**'
             - 'pages/**'
-            - 'script/build-doc-page.ts'
+            - 'tools/build-doc-page.ts'
             - 'src-admin/src/docAnchors.ts'
-            - 'script/build-icon-page.ts'
+            - 'tools/build-icon-page.ts'
             - 'script/icons.json'
             - 'script/custom-icons.json'
             - 'templates/popup-notify3-icons.json'
@@ -45,10 +45,10 @@ jobs:
 
             # has to run first: the documentation build clears the output directory
             - name: Build documentation
-              run: npx tsx script/build-doc-page.ts _site --strict
+              run: npx tsx tools/build-doc-page.ts _site --strict
 
             - name: Build icon page
-              run: npx tsx script/build-icon-page.ts _site/icons
+              run: npx tsx tools/build-icon-page.ts _site/icons
 
             - uses: actions/configure-pages@v6
 

@@ -169,7 +169,13 @@ const deviceDetailMasks = [
     adapter: "zigbee2mqtt",
     deviceLevel: 3,
     entries: [
-      { key: "switch", group: "info", icon: "toggle-switch", rules: [{ role: "switch", dp: ".state" }] },
+      {
+        key: "switch",
+        group: "info",
+        icon: "toggle-switch",
+        // lamps: 'switch' up to zigbee2mqtt 3.x, 'switch.light' since 4.0.0
+        rules: [{ role: ["switch", "switch.light"], dp: ".state" }]
+      },
       { key: "power", group: "energy", icon: "lightning-bolt", rules: [{ role: "value.power" }] },
       { key: "voltage", group: "energy", icon: "flash", rules: [{ role: "value.voltage" }] },
       { key: "current", group: "energy", icon: "current-ac", rules: [{ role: "value.current" }] },

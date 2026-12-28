@@ -2443,6 +2443,7 @@ class Panel extends import_library.BaseClass {
   async doStartup(event) {
     this.resetDisplayDiagnosis();
     this.setSafeboot(false, "");
+    this.panelSend.onStartupAccepted();
     this.isOnline = true;
     if (!this.isClone) {
       const fwState = this.library.readdb(`panels.${this.name}.info.nspanel.firmwareUpdate`);

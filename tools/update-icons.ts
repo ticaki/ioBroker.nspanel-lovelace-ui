@@ -23,10 +23,10 @@
  *
  * The web panel picks the change up with `npm run gen:icons` in src-web (runs in its prebuild).
  * The icon font of the admin (src-admin/src/fonts/nspanel-icons.woff2) is built from `script/icons.json`
- * by `npx tsx script/build-icon-font.ts` - run it after every icon update.
+ * by `npx tsx tools/build-icon-font.ts` - run it after every icon update.
  * New glyphs need a TFT with the new icon fonts (HMI 6.0), older TFTs show nothing for them.
  *
- * Usage: `npx tsx script/update-icons.ts` (needs `npm ci` in src-web for `@mdi/svg`)
+ * Usage: `npx tsx tools/update-icons.ts` (needs `npm ci` in src-web for `@mdi/svg`)
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';

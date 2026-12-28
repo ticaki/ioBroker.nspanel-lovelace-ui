@@ -14,8 +14,8 @@
  *
  * Writes: src-admin/src/fonts/nspanel-icons.woff2
  *
- * Usage: `npx tsx script/build-icon-font.ts` (dev dependencies `svg2ttf`, `svgpath`, `wawoff2`).
- * `script/update-icons.ts` names this script - run it after every icon update.
+ * Usage: `npx tsx tools/build-icon-font.ts` (dev dependencies `svg2ttf`, `svgpath`, `wawoff2`).
+ * `tools/update-icons.ts` names this script - run it after every icon update.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';

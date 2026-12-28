@@ -2811,6 +2811,8 @@ export class Panel extends BaseClass {
         this.resetDisplayDiagnosis();
         // a display only answers through the normal firmware, in case its INFO1 got lost
         this.setSafeboot(false, '');
+        // before anything is queued: the ack of an offered startup page must not drop the messages of this startup
+        this.panelSend.onStartupAccepted();
         this.isOnline = true;
         // the display runs its normal firmware again: a flash that never started (e.g. download
         // error) must not leave firmwareUpdate below 100, else onMqttConnect never restarts the panel

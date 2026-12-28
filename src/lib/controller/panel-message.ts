@@ -20,7 +20,11 @@ type QueuedMessage = {
      * in the display ack mode for every message
      */
     done: number;
+    /** startup page that already got its startup event, see {@link PanelSend.onStartupAccepted} */
+    answered?: boolean;
 };
+
+const STARTUP_PAGE = 'pageType~pageStartup';
 
 /** Kind of acknowledgement the display sends with the crc of the processed message */
 export type DisplayAckKind = 'ack' | 'renderCurrentPage';
@@ -114,6 +118,28 @@ export class PanelSend extends BaseClass {
         this.staleDone = 0;
     }
 
+    /**
+     * The panel accepted a startup event and queues the first page next. A startup page that still waits for its
+     * ack has reached its goal: its ack must not empty the queue any more and it must not be sent again (that
+     * would take the display back to the startup page). It stays at the head of the queue until its 'Done', so the
+     * first message does not overtake it - without a 'Done' until its resend would be due.
+     * Must be called before the first message of the startup is queued.
+     */
+    public onStartupAccepted(): void {
+        const head = this.messageDb[0];
+        if (!head || head.payload !== STARTUP_PAGE || head.answered) {
+            return;
+        }
+        if (head.done > 0) {
+            // display ack mode: the 'Done' is there already, no other one will come
+            this.acknowledgeHead(DONE_NEXT_DELAY);
+            return;
+        }
+        head.answered = true;
+        // messages from before the startup
+        this.messageDb = [head];
+    }
+
     private clearDoneFallback(): void {
         if (this.doneFallback) {
             this.adapter.clearTimeout(this.doneFallback);
@@ -175,7 +201,7 @@ export class PanelSend extends BaseClass {
             } else {
                 this.staleDone = 0;
             }
-            if (oldMessage.payload === 'pageType~pageStartup') {
+            if (oldMessage.payload === STARTUP_PAGE && !oldMessage.answered) {
                 this.messageDb = [];
             }
             if (this.adapter.config.debugLogMqtt) {
@@ -379,6 +405,12 @@ export class PanelSend extends BaseClass {
     }
 
     private readonly sendMessageLoop = async (): Promise<void> => {
+        if (this.messageDb[0]?.answered) {
+            // no 'Done' for the startup page, but the display answered it - go on with the first page
+            this.messageDb.shift();
+            this.losingMessageCount = 0;
+            this._losingDelay = 1000;
+        }
         const msg = this.messageDb[0];
         if (this.adapter.config.debugLogMqtt) {
             this.log.debug(

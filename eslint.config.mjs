@@ -23,6 +23,7 @@ export default [
             'img',
             'json',
             'script',
+            'tools',
             'node_modules',
             'pages',
             'templates',
