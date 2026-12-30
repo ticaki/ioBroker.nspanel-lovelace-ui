@@ -36,7 +36,6 @@ var definition = __toESM(require("./lib/const/definition"));
 var import_config_manager = require("./lib/classes/config-manager");
 var import_template_info = require("./lib/templates/template-info");
 var import_admin_media = require("./lib/configuration/admin-media");
-var import_readme = require("./lib/tools/readme");
 var import_tft_server = require("./lib/tools/tft-server");
 var import_redact = require("./lib/tools/redact");
 var import_error_format = require("./lib/tools/error-format");
@@ -490,7 +489,6 @@ class NspanelLovelaceUi extends utils.Adapter {
         return;
       }
     }
-    await (0, import_readme.generateAliasDocumentation)();
     if (this.config.testCase) {
       this.log.warn("Testcase mode!");
     }

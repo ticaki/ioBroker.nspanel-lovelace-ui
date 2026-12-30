@@ -32,17 +32,12 @@ __export(readme_exports, {
   getStringOrArray: () => getStringOrArray
 });
 module.exports = __toCommonJS(readme_exports);
-var fs = __toESM(require("node:fs"));
 var import_config_manager_const = require("../const/config-manager-const");
 var import_node_fs = require("node:fs");
 var path = __toESM(require("node:path"));
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 const esc = (s) => (s != null ? s : "").replace(/\|/g, "\\|");
-async function generateAliasDocumentation() {
-  const checkPath = ".dev-data";
-  if (!fs.existsSync(checkPath)) {
-    return;
-  }
+async function generateAliasDocumentation(repoRoot) {
   const header = "| Channel role | State ID | common.type | common.role | required | common.write | description |\n| :---: | :--- | :--- | :--- | :---: | :---: | :--- |\n";
   let toc = "# Table of contents\n";
   let body = "";
@@ -80,7 +75,7 @@ ${header}`;
 ${body}`;
   const out = `${toc}
 ${body}`;
-  await import_node_fs.promises.writeFile(path.join(process.cwd(), "doc/de/ALIAS.md"), out, "utf8");
+  await import_node_fs.promises.writeFile(path.join(repoRoot, "doc/de/ALIAS.md"), out, "utf8");
 }
 function getStringOrArray(item) {
   if (Array.isArray(item)) {
