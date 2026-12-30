@@ -42,12 +42,6 @@
 
         "types": ["node", "mocha"]
     },
-    "ts-node": {
-        "compilerOptions": {
-            "module": "commonjs",
-            "moduleResolution": "node"
-        }
-    },
     "include": ["src/**/*.ts", "tasks.ts", "src-admin/src/**/*.test.ts"],
     "exclude": ["build/**", "node_modules/**", "widgets/**", ".dev-Data/*", "script/*", "tools/*", "doc/*", "testumgebung/*" ]
 }

@@ -1,18 +1,12 @@
 {
-  "typescript.tsdk": "node_modules/typescript/lib",
+  // TypeScript 7 im Editor wie `npm run check`; braucht die Erweiterung TypeScriptTeam.native-preview
+  "js/ts.experimental.useTsgo": true,
 
-  "eslint.enable": true,
-  "eslint.format.enable": true,
-
-  // Empfohlen: Flat Config nutzen, falls dein Projekt schon eslint.config.js hat
-  "eslint.useFlatConfig": true,
-  "eslint.useESLintClass": "always",
-
-  // WICHTIG: diese beiden dürfen NICHT in codeActionsOnSave stehen
-  "eslint.validate": ["javascript", "typescript", "typescriptreact", "vue", "json"],
-  "eslint.workingDirectories": [
-    { "mode": "auto" }
-  ],
+  // Formatieren mit Oxfmt (oxfmt.config.mts) wie `npm run format`
+  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
 
   // Claude-Code-Worktrees (jeweils komplette Repo-Kopie mit node_modules) nicht in VS Code einbeziehen
   "files.exclude": { "**/.claude/worktrees": true },
@@ -21,10 +15,6 @@
   "git.detectWorktrees": false,
 
   "editor.formatOnSave": false,
-
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  },
 
   "json.schemas": [
     {

@@ -391,8 +391,8 @@ Pflichten des Clients (identisch zum echten Display):
 
 ### 3.1 Technik
 
-- Vite + React 19 + TypeScript strict, Aufbau analog `src-admin` (eslint
-  `@iobroker/eslint-config`, Prettier wie Root). **Nur class-based Components.**
+- Vite + React 19 + TypeScript strict, Aufbau analog `src-admin` (Oxlint mit
+  `@iobroker/ox-config`, Oxfmt aus dem Root). **Nur class-based Components.**
 - Tests mit `vitest` (`*.test.ts` neben den Dateien).
 - Build nach `www/` (Repo-Root), `base: '/'`. `www/` wird committet.
 - Schrift: Roboto über `@fontsource/roboto` (kein CDN, läuft offline).
@@ -403,7 +403,7 @@ Pflichten des Clients (identisch zum echten Display):
 
 ```
 src-web/
-  package.json  vite.config.ts  tsconfig.json  eslint.config.mjs  index.html
+  package.json  vite.config.ts  tsconfig.json  oxlint.config.mts  index.html
   scripts/gen-icons.ts            # erzeugt src/icons/glyph-map.json und mdi-paths.json
   src/
     index.tsx  App.tsx            # App: Transport, Store, DeviceFrame

@@ -98,7 +98,7 @@ Warnung** ein unvollständiges Paket (erprobt):
 - Der Adapter läuft sonst normal, im Log steht nur `Custom: Language en not exist!`.
 
 Dasselbe gilt für Worker-Worktrees: Bisher kamen die Bundles per Checkout mit, künftig nicht (`.worktreeinclude`
-kopiert nur `.eslintcache`).
+kopiert nichts davon).
 
 ### 3. Watcher-Absturz bleibt und wird wahrscheinlicher
 
@@ -123,7 +123,7 @@ ohne `admin/custom/` und `www/` veröffentlichen, und `npm publish` meldet das n
 zwingend die Workflow-Änderung aus dem nächsten Abschnitt.
 
 Der neue Job `build-all` läuft auch auf Dependabot-PRs. Ändert ein Update generierte, getrackte Dateien
-(`@mdi/svg` → Icon-Daten des Web-Panels; eslint/prettier → `adminShareConfig.ts`), wird der Job rot, bis die Dateien
+(`@mdi/svg` → Icon-Daten des Web-Panels; Oxfmt → `adminShareConfig.ts`), wird der Job rot, bis die Dateien
 neu erzeugt und committet sind.
 
 ### 6. Fehlermeldungen statt alter Stände

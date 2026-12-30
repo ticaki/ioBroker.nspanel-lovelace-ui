@@ -24,7 +24,6 @@ src/lib/config-custom.ts
 admin/i18n/flat.txt
 admin/i18n/*/flat.txt
 src/lib/password.ts
-.eslintcache
 .commitinfo
 _site/
 # Python caches
