@@ -64,7 +64,11 @@ export interface SwitchSlotGeometry {
 }
 
 export type SlotGeometry =
-    InfoSlotGeometry | ValueSlotGeometry | ProgressSlotGeometry | ButtonSlotGeometry | SwitchSlotGeometry;
+    | InfoSlotGeometry
+    | ValueSlotGeometry
+    | ProgressSlotGeometry
+    | ButtonSlotGeometry
+    | SwitchSlotGeometry;
 
 export type DeviceLayout = 1 | 2 | 3;
 

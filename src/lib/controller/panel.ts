@@ -1740,8 +1740,9 @@ export class Panel extends BaseClass {
             this.info.tasmota.sensors = JSON.parse(message);
             await this.writeInfo();
         } else {
-            const command = (topic.match(/[0-9a-zA-Z]+?\/[0-9a-zA-Z]+$/g) ||
-                [])[0] as Types.TasmotaIncomingTopics | null;
+            const command = (
+                topic.match(/[0-9a-zA-Z]+?\/[0-9a-zA-Z]+$/g) || []
+            )[0] as Types.TasmotaIncomingTopics | null;
             if (command) {
                 switch (command) {
                     case 'stat/POWER2': {

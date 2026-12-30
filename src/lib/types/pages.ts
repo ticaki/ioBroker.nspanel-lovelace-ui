@@ -567,7 +567,8 @@ type PageMenuBaseConfig = {
      * - `"arrow"`: Fixed number of slots, last slot can show a paging arrow.
      * Defaults to `"classic"`.
      */
-    (| { scrollPresentation?: 'classic' | 'arrow' }
+    (
+        | { scrollPresentation?: 'classic' | 'arrow' }
         | {
               /**
                * Special mode that behaves like `"classic"`,

@@ -229,7 +229,8 @@ const isArea = (value: unknown): value is ScreensaverArea =>
     oneOf('favorit', 'alternate', 'left', 'bottom', 'indicator')(value);
 
 type Envelope = { item: Record<string, unknown> } & (
-    { kind: 'pageItem' } | { kind: 'screensaverItem'; area: ScreensaverArea }
+    | { kind: 'pageItem' }
+    | { kind: 'screensaverItem'; area: ScreensaverArea }
 );
 
 /**
