@@ -36,6 +36,16 @@ import { planScriptToAdmin, type ScriptToAdminInput, type ScriptToAdminResult } 
 const topic = 'nspanel/test';
 const panelName = 'Testpanel';
 
+/**
+ * A button as a script may send it, also one the type does not allow.
+ *
+ * @param button the value of `buttonLeft`/`buttonRight`
+ * @returns the same value
+ */
+function anyButton(button: unknown): ScriptConfig.ConfigButtonFunction {
+    return button as ScriptConfig.ConfigButtonFunction;
+}
+
 /* ---------------------------------------------------------------------------------------------
  * fake object database
  * ------------------------------------------------------------------------------------------- */
@@ -3709,12 +3719,12 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
             { mode: 'navigation', target: 'up' },
             { mode: 'navigation', target: 'next', page: 'main' },
         ]) {
-            const invalid = plan(baseConfig({ buttonLeft: button }));
+            const invalid = plan(baseConfig({ buttonLeft: anyButton(button) }));
             expect(invalid.plan.buttonsSkipped[0]?.reason, JSON.stringify(button)).to.equal('buttonNotSupported');
             expect(invalid.buttons, JSON.stringify(button)).to.deep.equal({});
         }
         // the empty form counts as no button
-        const empty = plan(baseConfig({ buttonLeft: { mode: 'navigation', target: '' } }));
+        const empty = plan(baseConfig({ buttonLeft: anyButton({ mode: 'navigation', target: '' }) }));
         expect(empty.plan.buttonsSkipped).to.deep.equal([]);
     });
 
@@ -3722,7 +3732,7 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         const result = plan(
             baseConfig({
                 buttonLeft: { mode: 'switch', state: 'alias.0.Tests.button.SET' },
-                buttonRight: { mode: 'dance', state: 'alias.0.Tests.button.SET' },
+                buttonRight: anyButton({ mode: 'dance', state: 'alias.0.Tests.button.SET' }),
             }),
             { panel: { name: panelName, topic, buttonLeft: null } },
         );
@@ -3735,7 +3745,7 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         expect(result.cleanedRaw.buttonLeft).to.deep.equal({ mode: 'switch', state: 'alias.0.Tests.button.SET' });
         // a wrong type or a state id that ends with a dot is no empty button - still not valid
         for (const button of [{ mode: 'switch', state: 5 }, { mode: 'switch', state: 'alias.0.' }, 'switch']) {
-            const invalid = plan(baseConfig({ buttonLeft: button }));
+            const invalid = plan(baseConfig({ buttonLeft: anyButton(button) }));
             expect(invalid.plan.buttonsSkipped, JSON.stringify(button)).to.deep.equal([
                 { side: 'left', reason: 'buttonNotSupported', detail: 'not a valid button action' },
             ]);
@@ -3763,8 +3773,8 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         for (const [buttonLeft, buttonRight] of empty) {
             const result = plan(
                 baseConfig({
-                    buttonLeft,
-                    buttonRight,
+                    buttonLeft: anyButton(buttonLeft),
+                    buttonRight: anyButton(buttonRight),
                     mrIcon1ScreensaverEntity: mrIcon(null),
                     mrIcon2ScreensaverEntity: mrIcon(null),
                 }),

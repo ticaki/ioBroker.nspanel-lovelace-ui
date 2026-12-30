@@ -46,10 +46,59 @@ declare namespace ConfigManager {
     }
 }
 declare namespace ScriptConfig {
-    // The import of ConfigButtonFunction from '../types/types' that stood here is not allowed in a namespace
-    // (TS1147), so the type always was `any`. The real type `import('./types').ConfigButtonFunction` pulls the
-    // adapter modules into the type check of src-admin and rejects the invalid buttons of the tests - to be decided.
-    type ConfigButtonFunction = any;
+    /**
+     * What a hardware button does, in the form of the configuration script (state ids as strings). It mirrors
+     * `ConfigButtonFunction` of `script/example_sendTo_script_iobroker.ts`; the adapter form with data items is
+     * `ConfigButtonFunction` in `types.ts`. Defined here without imports, the admin checks this file too.
+     */
+    type ConfigButtonFunction =
+        | {
+              /** Mode for navigating to a page. */
+              mode: 'page';
+              /** The page to navigate to. */
+              page?: string;
+          }
+        | {
+              /** Mode for toggling a datapoint. */
+              mode: 'switch';
+              /** The state of the datapoint to toggle. */
+              state: string;
+          }
+        | {
+              /** Mode for triggering a button datapoint. */
+              mode: 'button';
+              /** The state of the button datapoint to trigger. */
+              state: string;
+          }
+        | {
+              /** Mode for triggering a button datapoint and flip back to false. */
+              mode: 'buttonOnDelayOff' | 'buttonOffDelayOn' | 'buttonDelayOn' | 'buttonDelayOff';
+              /**
+               * delay in seconds used for the timed state change:
+               * - buttonOnDelayOff: immediately sets true, reverts to false after delay
+               * - buttonOffDelayOn: immediately sets false, reverts to true after delay
+               * - buttonDelayOn: sets true after delay
+               * - buttonDelayOff: sets false after delay
+               * Default is 0.25s, must be between 0.001 and 2147483 (~24 days)
+               */
+              delay?: number;
+              /** The state of the button datapoint to trigger. */
+              state: string;
+          }
+        | {
+              /**
+               * Mode for acting like a navigation arrow of the page shown:
+               * next = right arrow short, prev = left arrow short, home = right arrow long, parent = left arrow long.
+               * An open popup is closed first, on the screensaver nothing happens.
+               */
+              mode: 'navigation';
+              target: 'next' | 'prev' | 'home' | 'parent';
+          }
+        | {
+              /** Mode for showing the screensaver: an open popup is closed first, on the screensaver nothing happens. */
+              mode: 'screensaver';
+          }
+        | null;
     export type PopupType =
         | 'popupFan'
         | 'popupInSel'
