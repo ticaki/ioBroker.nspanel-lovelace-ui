@@ -3,10 +3,6 @@ var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __typeError = (msg) => {
-  throw TypeError(msg);
-};
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -20,11 +16,6 @@ var __copyProps = (to, from, except, desc) => {
   return to;
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
-var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
-var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var data_item_exports = {};
 __export(data_item_exports, {
   DISPLAY_COMMON_KEYS: () => DISPLAY_COMMON_KEYS,
@@ -38,7 +29,6 @@ var import_library = require("./library");
 var import_function_and_const = require("../types/function-and-const");
 var import_common_states = require("../const/common-states");
 var import_panel_icon_text = require("../const/panel-icon-text");
-var _compiledReadFn, _compiledWriteFn, _frozenCommon, _liveCommon, _mergedCommon, _tokenWarned;
 const statesMissingWarned = /* @__PURE__ */ new Set();
 function hasStatesValue(states) {
   if (Array.isArray(states)) {
@@ -54,7 +44,28 @@ const PANEL_CMD_FORWARD = ["power1", "power2", "TasmotaRestart"];
 function isPanelCmdForward(v) {
   return PANEL_CMD_FORWARD.some((cmd) => cmd === v);
 }
-const _Dataitem = class _Dataitem extends import_library.BaseClass {
+class Dataitem extends import_library.BaseClass {
+  #compiledReadFn;
+  #compiledWriteFn;
+  options;
+  //private obj: ioBroker.Object | null | undefined;
+  stateDB;
+  type = void 0;
+  parent;
+  /** common as checked in isValidAndInit - the structure fields of {@link common} come from here */
+  #frozenCommon = {};
+  /** last common of the datapoint the states controller handed out, source of the display fields */
+  #liveCommon;
+  /** frozen structure plus live display fields, rebuilt when the states controller has a new common */
+  #mergedCommon;
+  /** a token of `commonStates` could not be resolved when writing - warned once */
+  #tokenWarned = false;
+  _writeable = false;
+  /**
+   * The constant was a theme placeholder (`default.color.from.start.<name>`) - a standard colour, not one the user
+   * set. The placeholder itself is replaced by the theme colour in the constructor.
+   */
+  isThemeDefault;
   /**
    * Call isValidAndInit() after constructor and check return value - if false, this object is not configured correctly.
    *
@@ -65,27 +76,6 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
    */
   constructor(adapter, options, parent, db) {
     super(adapter, options.name || "");
-    __privateAdd(this, _compiledReadFn);
-    __privateAdd(this, _compiledWriteFn);
-    __publicField(this, "options");
-    //private obj: ioBroker.Object | null | undefined;
-    __publicField(this, "stateDB");
-    __publicField(this, "type");
-    __publicField(this, "parent");
-    /** common as checked in isValidAndInit - the structure fields of {@link common} come from here */
-    __privateAdd(this, _frozenCommon, {});
-    /** last common of the datapoint the states controller handed out, source of the display fields */
-    __privateAdd(this, _liveCommon);
-    /** frozen structure plus live display fields, rebuilt when the states controller has a new common */
-    __privateAdd(this, _mergedCommon);
-    /** a token of `commonStates` could not be resolved when writing - warned once */
-    __privateAdd(this, _tokenWarned, false);
-    __publicField(this, "_writeable", false);
-    /**
-     * The constant was a theme placeholder (`default.color.from.start.<name>`) - a standard colour, not one the user
-     * set. The placeholder itself is replaced by the theme colour in the constructor.
-     */
-    __publicField(this, "isThemeDefault");
     this.options = options;
     this.stateDB = db;
     this.parent = parent;
@@ -137,8 +127,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
    * @returns the internal options or null if the state is not forwarded
    */
   forwardPanelCmd(options) {
-    var _a, _b;
-    const panelName = (_b = (_a = this.parent) == null ? void 0 : _a.basePanel) == null ? void 0 : _b.name;
+    const panelName = this.parent?.basePanel?.name;
     if (typeof panelName !== "string" || !panelName || typeof options.dp !== "string") {
       return null;
     }
@@ -184,7 +173,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
    * @returns initialised Dataitem or null
    */
   static async create(adapter, options, parent, db) {
-    const item = new _Dataitem(adapter, options, parent, db);
+    const item = new Dataitem(adapter, options, parent, db);
     if (await item.isValidAndInit()) {
       return item;
     }
@@ -196,8 +185,8 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
   }
   set writeable(b) {
     this._writeable = b;
-    __privateSet(this, _frozenCommon, { ...__privateGet(this, _frozenCommon), write: b });
-    __privateSet(this, _mergedCommon, void 0);
+    this.#frozenCommon = { ...this.#frozenCommon, write: b };
+    this.#mergedCommon = void 0;
   }
   /**
    * common of the datapoint. Structure fields (role, type, write, ...) stay as they were checked in
@@ -207,34 +196,33 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
    * @returns the common - do not change it
    */
   get common() {
-    var _a;
-    if ((this.options.type === "state" || this.options.type === "triggered") && this.options.dp && typeof ((_a = this.stateDB) == null ? void 0 : _a.getLiveCommon) === "function") {
+    if ((this.options.type === "state" || this.options.type === "triggered") && this.options.dp && typeof this.stateDB?.getLiveCommon === "function") {
       const live = this.stateDB.getLiveCommon(this.options.dp);
-      if (live && live !== __privateGet(this, _liveCommon)) {
-        __privateSet(this, _liveCommon, live);
-        __privateSet(this, _mergedCommon, void 0);
+      if (live && live !== this.#liveCommon) {
+        this.#liveCommon = live;
+        this.#mergedCommon = void 0;
       }
     }
-    if (!__privateGet(this, _liveCommon)) {
-      return __privateGet(this, _frozenCommon);
+    if (!this.#liveCommon) {
+      return this.#frozenCommon;
     }
-    if (!__privateGet(this, _mergedCommon)) {
-      const merged = { ...__privateGet(this, _frozenCommon) };
+    if (!this.#mergedCommon) {
+      const merged = { ...this.#frozenCommon };
       for (const key of DISPLAY_COMMON_KEYS) {
-        if (__privateGet(this, _liveCommon)[key] !== void 0) {
-          Object.assign(merged, { [key]: __privateGet(this, _liveCommon)[key] });
+        if (this.#liveCommon[key] !== void 0) {
+          Object.assign(merged, { [key]: this.#liveCommon[key] });
         } else {
           delete merged[key];
         }
       }
-      __privateSet(this, _mergedCommon, merged);
+      this.#mergedCommon = merged;
     }
-    return __privateGet(this, _mergedCommon);
+    return this.#mergedCommon;
   }
   set common(common) {
-    __privateSet(this, _frozenCommon, common);
-    __privateSet(this, _liveCommon, void 0);
-    __privateSet(this, _mergedCommon, void 0);
+    this.#frozenCommon = common;
+    this.#liveCommon = void 0;
+    this.#mergedCommon = void 0;
   }
   /**
    * Init and check dp is valid
@@ -305,8 +293,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
     return null;
   }
   trueType() {
-    var _a;
-    return "dp" in this.options ? (_a = this.stateDB.getType(this.options.dp)) != null ? _a : this.type : this.type;
+    return "dp" in this.options ? this.stateDB.getType(this.options.dp) ?? this.type : this.type;
   }
   async getCommonStates() {
     return "dp" in this.options ? this.stateDB.getCommonStates(this.options.dp) : null;
@@ -332,7 +319,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
     if (hasStatesValue(live)) {
       return live;
     }
-    return hasStatesValue(__privateGet(this, _frozenCommon).states) ? void 0 : option.defaultStates;
+    return hasStatesValue(this.#frozenCommon.states) ? void 0 : option.defaultStates;
   }
   /**
    * The value a token of the option commonStates stands for in the current common.states.
@@ -344,7 +331,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
    */
   resolveToken(option) {
     const states = this.tokenStates(option);
-    return states === void 0 ? void 0 : (0, import_common_states.resolveStatesToken)(option.token, states, __privateGet(this, _frozenCommon).type);
+    return states === void 0 ? void 0 : (0, import_common_states.resolveStatesToken)(option.token, states, this.#frozenCommon.type);
   }
   /**
    * Applies the option commonStates to a raw value (before `read`).
@@ -368,7 +355,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
   }
   async getState() {
     const commonStates = this.getCommonStatesOption();
-    let state = (commonStates == null ? void 0 : commonStates.mode) === "list" ? (
+    let state = commonStates?.mode === "list" ? (
       // only common.states counts, the value of the state is not needed
       { val: null, ack: true, ts: Date.now(), lc: Date.now(), from: "" }
     ) : await this.getRawState();
@@ -383,17 +370,23 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
       if (this.options.type !== "const" && this.options.read) {
         try {
           if (typeof this.options.read === "string") {
-            if (!__privateGet(this, _compiledReadFn)) {
-              __privateSet(this, _compiledReadFn, new Function(
+            if (!this.#compiledReadFn) {
+              this.#compiledReadFn = new Function(
                 "val",
                 "Color",
                 "language",
                 "lc",
                 "options",
                 this.options.read
-              ));
+              );
             }
-            state.val = __privateGet(this, _compiledReadFn).call(this, state.val, import_Color.Color, this.adapter.language ? this.adapter.language : "en", state.lc, this.options.constants);
+            state.val = this.#compiledReadFn(
+              state.val,
+              import_Color.Color,
+              this.adapter.language ? this.adapter.language : "en",
+              state.lc,
+              this.options.constants
+            );
           } else {
             state.val = this.options.read(state.val);
           }
@@ -408,7 +401,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
   }
   async getObject() {
     const state = await this.getState();
-    if ((state == null ? void 0 : state.val) != null) {
+    if (state?.val != null) {
       if (typeof state.val === "string") {
         try {
           const value = JSON.parse(state.val);
@@ -628,7 +621,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
     } else {
       const commonStates = this.getCommonStatesOption();
       try {
-        if ((commonStates == null ? void 0 : commonStates.mode) === "token") {
+        if (commonStates?.mode === "token") {
           if (this.tokenStates(commonStates) === void 0) {
             const dp = "dp" in this.options ? this.options.dp : this.name;
             if (!statesMissingWarned.has(dp)) {
@@ -641,8 +634,8 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
           }
           const resolved = this.resolveToken(commonStates);
           if (resolved === void 0) {
-            if (!__privateGet(this, _tokenWarned)) {
-              __privateSet(this, _tokenWarned, true);
+            if (!this.#tokenWarned) {
+              this.#tokenWarned = true;
               this.log.warn(
                 `${this.options.dp}: '${commonStates.token}' is no longer in common.states - nothing is written`
               );
@@ -652,10 +645,10 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
           val = resolved;
         } else if (this.options.write) {
           if (typeof this.options.write === "string") {
-            if (!__privateGet(this, _compiledWriteFn)) {
-              __privateSet(this, _compiledWriteFn, new Function("val", "Color", this.options.write));
+            if (!this.#compiledWriteFn) {
+              this.#compiledWriteFn = new Function("val", "Color", this.options.write);
             }
-            val = __privateGet(this, _compiledWriteFn).call(this, val, import_Color.Color);
+            val = this.#compiledWriteFn(val, import_Color.Color);
           } else {
             val = this.options.write(val);
           }
@@ -668,14 +661,7 @@ const _Dataitem = class _Dataitem extends import_library.BaseClass {
       await this.stateDB.setState(this, val, this._writeable);
     }
   }
-};
-_compiledReadFn = new WeakMap();
-_compiledWriteFn = new WeakMap();
-_frozenCommon = new WeakMap();
-_liveCommon = new WeakMap();
-_mergedCommon = new WeakMap();
-_tokenWarned = new WeakMap();
-let Dataitem = _Dataitem;
+}
 function isDataItem(F) {
   if (F instanceof Dataitem) {
     return true;

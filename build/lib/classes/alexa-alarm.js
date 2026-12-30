@@ -62,13 +62,12 @@ function isPastSingleAlarm(entry, now) {
   return at <= now;
 }
 function nextActiveAlarm(entries) {
-  var _a;
   let best;
   for (const entry of entries) {
     if (!entry.enabled || entry.nextTriggerDate === void 0) {
       continue;
     }
-    if (!best || entry.nextTriggerDate < ((_a = best.nextTriggerDate) != null ? _a : Infinity) || entry.nextTriggerDate === best.nextTriggerDate && entry.id < best.id) {
+    if (!best || entry.nextTriggerDate < (best.nextTriggerDate ?? Infinity) || entry.nextTriggerDate === best.nextTriggerDate && entry.id < best.id) {
       best = entry;
     }
   }

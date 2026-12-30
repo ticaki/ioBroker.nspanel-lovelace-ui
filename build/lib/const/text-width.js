@@ -59,7 +59,7 @@ function decodeTable(table) {
   for (const segment of table.data.join(" ").split(" ")) {
     const [gap, items] = segment.split(":");
     cp += parseInt(gap, 36);
-    for (const item of (items != null ? items : "").split(",")) {
+    for (const item of (items ?? "").split(",")) {
       const [advance, count] = item.split("*");
       const a = parseInt(advance, 36);
       const n = count === void 0 ? 1 : parseInt(count, 36);
@@ -74,11 +74,10 @@ function decodeTable(table) {
   return { advance: (cp2) => advances.get(cp2), missing: table.missing, height: table.height };
 }
 function getFont(fontId, model) {
-  var _a;
   if (fontId === NOTIFY_ICON_FONT) {
     return notifyIconFont;
   }
-  const table = import_font_widths.FONT_WIDTH_TABLES[(_a = import_font_widths.FONT_WIDTH_MODELS[fontWidthModel(model)][fontId]) != null ? _a : -1];
+  const table = import_font_widths.FONT_WIDTH_TABLES[import_font_widths.FONT_WIDTH_MODELS[fontWidthModel(model)][fontId] ?? -1];
   if (!table) {
     throw new RangeError(`text-width: unknown font id ${fontId}`);
   }
@@ -99,17 +98,15 @@ function hasGlyph(codePoint, fontId, model) {
   return getFont(fontId, model).advance(codePoint) !== void 0;
 }
 function advanceOf(font, codePoint) {
-  var _a;
-  return (_a = font.advance(codePoint)) != null ? _a : font.missing;
+  return font.advance(codePoint) ?? font.missing;
 }
 function charAdvance(codePoint, fontId, model) {
   return advanceOf(getFont(fontId, model), codePoint);
 }
 function codePoints(text) {
-  var _a;
   const out = [];
   for (const ch of text) {
-    out.push((_a = ch.codePointAt(0)) != null ? _a : 0);
+    out.push(ch.codePointAt(0) ?? 0);
   }
   return out;
 }
@@ -157,13 +154,12 @@ function fitLimited(cps, font, maxChars, maxWidth, spax) {
   return String.fromCodePoint(...head.slice(0, fittingPrefix(head, [], font, maxWidth, spax)));
 }
 function fitText(text, fontId, model, maxWidth, opts) {
-  var _a, _b, _c;
   const font = getFont(fontId, model);
   if (font.maxChars !== void 0) {
-    return fitLimited(codePoints(text), font, font.maxChars, maxWidth, (_a = opts == null ? void 0 : opts.spax) != null ? _a : 0);
+    return fitLimited(codePoints(text), font, font.maxChars, maxWidth, opts?.spax ?? 0);
   }
-  const ellipsis = (_b = opts == null ? void 0 : opts.ellipsis) != null ? _b : ELLIPSIS;
-  return cutWithEllipsis(codePoints(text), font, maxWidth, ellipsis, (_c = opts == null ? void 0 : opts.spax) != null ? _c : 0, false);
+  const ellipsis = opts?.ellipsis ?? ELLIPSIS;
+  return cutWithEllipsis(codePoints(text), font, maxWidth, ellipsis, opts?.spax ?? 0, false);
 }
 function wrapParagraph(cps, font, maxWidth, spax) {
   const space = 32;
@@ -200,14 +196,13 @@ function wrapParagraph(cps, font, maxWidth, spax) {
   return lines;
 }
 function wrapText(text, fontId, model, maxWidth, maxLines, opts) {
-  var _a, _b, _c;
   const font = getFont(fontId, model);
   if (maxLines < 1) {
     return [];
   }
-  const spax = (_a = opts == null ? void 0 : opts.spax) != null ? _a : 0;
+  const spax = opts?.spax ?? 0;
   if (font.maxChars !== void 0) {
-    return [fitLimited(codePoints((_b = text.split(/\r?\n/)[0]) != null ? _b : ""), font, font.maxChars, maxWidth, spax)];
+    return [fitLimited(codePoints(text.split(/\r?\n/)[0] ?? ""), font, font.maxChars, maxWidth, spax)];
   }
   const lines = [];
   for (const paragraph of text.split(/\r?\n/)) {
@@ -220,7 +215,7 @@ function wrapText(text, fontId, model, maxWidth, maxLines, opts) {
   const last = lines[maxLines - 1];
   const next = lines[maxLines];
   if (last && next) {
-    const ellipsis = (_c = opts == null ? void 0 : opts.ellipsis) != null ? _c : ELLIPSIS;
+    const ellipsis = opts?.ellipsis ?? ELLIPSIS;
     const sameParagraph = next.cps === last.cps;
     const rest = sameParagraph ? last.cps.slice(last.span.start) : last.cps.slice(last.span.start, last.span.end);
     out[maxLines - 1] = cutWithEllipsis(rest, font, maxWidth, ellipsis, spax, true);

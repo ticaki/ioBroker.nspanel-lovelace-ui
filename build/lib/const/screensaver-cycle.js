@@ -34,7 +34,6 @@ function normalizeCycleValues(list) {
   return list.filter((v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean").map((v) => String(v).trim()).filter((v) => v !== "");
 }
 function cycleValueToState(value, type) {
-  var _a;
   const text = value.trim();
   if (text === "") {
     return null;
@@ -54,7 +53,7 @@ function cycleValueToState(value, type) {
       if (lower === "true" || lower === "false") {
         return lower === "true";
       }
-      return (_a = cycleNumber(text)) != null ? _a : text;
+      return cycleNumber(text) ?? text;
   }
 }
 function nextCycleIndex(values, current, type, last) {

@@ -60,9 +60,8 @@ function enumListMembers(enumIds, enums) {
   return out;
 }
 async function enumListDeviceOf(memberId, stateId, source) {
-  var _a;
   const nameOf = (id, obj) => (0, import_deviceDetails.deviceDetailsDeviceName)(id, obj, source.getStateValue, source.language);
-  const memberObj = (_a = source.objects[memberId]) != null ? _a : await source.getObject(memberId);
+  const memberObj = source.objects[memberId] ?? await source.getObject(memberId);
   const member = { id: memberId, name: await nameOf(memberId, memberObj) };
   const named = async (id) => ({
     id,
@@ -73,7 +72,7 @@ async function enumListDeviceOf(memberId, stateId, source) {
     const parts2 = memberId.split(".");
     return parts2.length > deviceLevel ? named(parts2.slice(0, deviceLevel).join(".")) : member;
   }
-  if ((memberObj == null ? void 0 : memberObj.type) === "device") {
+  if (memberObj?.type === "device") {
     return member;
   }
   const parts = stateId.split(".");
@@ -81,7 +80,7 @@ async function enumListDeviceOf(memberId, stateId, source) {
   for (let n = parts.length - 1; n >= 3; n--) {
     const id = parts.slice(0, n).join(".");
     const obj = id === memberId ? memberObj : await source.getObject(id);
-    const type = obj == null ? void 0 : obj.type;
+    const type = obj?.type;
     if (type === "device") {
       return id.startsWith(`${memberId}.`) ? member : { id, name: await nameOf(id, obj) };
     }
@@ -89,10 +88,9 @@ async function enumListDeviceOf(memberId, stateId, source) {
       nearest = { id, name: await nameOf(id, obj) };
     }
   }
-  return nearest != null ? nearest : member;
+  return nearest ?? member;
 }
 async function enumListStateDeviceOf(stateId, source) {
-  var _a;
   const parts = stateId.split(".");
   const parent = parts.slice(0, -1).join(".");
   const deviceLevel = (0, import_deviceDetails.deviceDetailMaskOf)(stateId).deviceLevel;
@@ -102,7 +100,7 @@ async function enumListStateDeviceOf(stateId, source) {
   let nearest;
   for (let n = parts.length - 1; n >= 3; n--) {
     const id = parts.slice(0, n).join(".");
-    const type = (_a = await source.getObject(id)) == null ? void 0 : _a.type;
+    const type = (await source.getObject(id))?.type;
     if (type === "device") {
       return id;
     }
@@ -110,14 +108,13 @@ async function enumListStateDeviceOf(stateId, source) {
       nearest = id;
     }
   }
-  return nearest != null ? nearest : parent;
+  return nearest ?? parent;
 }
 function listStateKind(obj, config) {
-  var _a, _b;
   if (!obj || obj.type !== "state" || !obj.common) {
     return void 0;
   }
-  const role = (_a = obj.common.role) != null ? _a : "";
+  const role = obj.common.role ?? "";
   const type = obj.common.type;
   switch (config.kind) {
     case "battery":
@@ -130,7 +127,7 @@ function listStateKind(obj, config) {
       return void 0;
     case "number":
     case "boolean":
-      return type === config.kind && ((_b = config.roles) != null ? _b : []).includes(role) ? { type: config.kind, lowbat: false } : void 0;
+      return type === config.kind && (config.roles ?? []).includes(role) ? { type: config.kind, lowbat: false } : void 0;
   }
 }
 async function enumListHits(config, enumIds, source) {
@@ -272,7 +269,6 @@ function arrangeEnumListGroup(entries, config) {
   return shown.slice(0, max).map((e) => e.item);
 }
 function placeEnumListGroups(items, groupOf, arranged) {
-  var _a, _b;
   const next = /* @__PURE__ */ new Map();
   const out = [];
   for (const item of items) {
@@ -281,8 +277,8 @@ function placeEnumListGroups(items, groupOf, arranged) {
       out.push(item);
       continue;
     }
-    const list = (_a = arranged.get(group)) != null ? _a : [];
-    const index = (_b = next.get(group)) != null ? _b : 0;
+    const list = arranged.get(group) ?? [];
+    const index = next.get(group) ?? 0;
     if (index < list.length) {
       out.push(list[index]);
       next.set(group, index + 1);

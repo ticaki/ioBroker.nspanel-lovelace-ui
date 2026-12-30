@@ -22,7 +22,7 @@ __export(panelTopicMigration_exports, {
 });
 module.exports = __toCommonJS(panelTopicMigration_exports);
 function migratePage(page, oldTopic, newTopic) {
-  const list = page == null ? void 0 : page.navigationAssignment;
+  const list = page?.navigationAssignment;
   if (!Array.isArray(list) || !list.some((a) => a && a.topic === oldTopic)) {
     return void 0;
   }
@@ -31,7 +31,7 @@ function migratePage(page, oldTopic, newTopic) {
   return { ...page, navigationAssignment };
 }
 function migrateScreensaver(entry, oldTopic, newTopic) {
-  const panels = entry == null ? void 0 : entry.panels;
+  const panels = entry?.panels;
   if (!Array.isArray(panels) || !panels.includes(oldTopic)) {
     return void 0;
   }

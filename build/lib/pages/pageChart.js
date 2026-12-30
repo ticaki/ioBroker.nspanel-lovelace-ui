@@ -41,20 +41,19 @@ const PageChartMessageDefault = {
   //Werte x Achse
 };
 function buildChartPageConfig(entry, stateHeadline) {
-  var _a, _b, _c, _d;
   const d = import_adminShareConfig.chartDefaults;
   const dbData = entry.selInstanceDataSource === 1 ? {
     instance: entry.selInstance || "",
     state: entry.setStateForDB || "",
-    hours: (_a = entry.rangeHours) != null ? _a : d.rangeHours,
-    maxTicks: (_b = entry.maxXAxisTicks) != null ? _b : d.maxXAxisTicks,
-    factor: (_c = entry.factorCardChart) != null ? _c : d.factorCardChart,
-    maxLabels: (_d = entry.maxXAxisLabels) != null ? _d : d.maxXAxisLabels
+    hours: entry.rangeHours ?? d.rangeHours,
+    maxTicks: entry.maxXAxisTicks ?? d.maxXAxisTicks,
+    factor: entry.factorCardChart ?? d.factorCardChart,
+    maxLabels: entry.maxXAxisLabels ?? d.maxXAxisLabels
   } : void 0;
   return {
     card: entry.selChartType || d.selChartType,
     data: {
-      headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Page Chart" },
+      headline: stateHeadline ?? { type: "const", constVal: entry.headline || "Page Chart" },
       text: { type: "const", constVal: entry.txtLabelYAchse || "" },
       color: { true: { color: { type: "const", constVal: entry.chartColor || d.chartColor } } },
       ticks: { type: "triggered", dp: entry.setStateForTicks || "" },
@@ -73,7 +72,7 @@ class PageChart extends import_Page.Page {
   oldDatabaseData = /* @__PURE__ */ new Map();
   constructor(config, options) {
     if (!chartCards.includes(config.card)) {
-      return;
+      throw new Error("PageChart: invalid config card");
     }
     super(config, options);
     if (options.config && chartCards.includes(options.config.card)) {
@@ -129,7 +128,6 @@ class PageChart extends import_Page.Page {
    * the pie chart overrides this with its slices.
    */
   async getUpdateMessage() {
-    var _a, _b;
     const message = {};
     message.navigation = this.getNavigation();
     message.headline = `Error`;
@@ -138,9 +136,9 @@ class PageChart extends import_Page.Page {
     if (this.items) {
       const items = this.items;
       const { valuesChart, ticksChart, factor } = await this.getChartData();
-      message.headline = (_a = items.data.headline && await items.data.headline.getTranslatedString()) != null ? _a : this.name;
+      message.headline = (items.data.headline && await items.data.headline.getTranslatedString()) ?? this.name;
       message.color = await (0, import_tools.getIconEntryColor)(items.data.color, true, import_Color.Color.White);
-      const text = (_b = items.data.text && await items.data.text.getString()) != null ? _b : "";
+      const text = (items.data.text && await items.data.text.getString()) ?? "";
       message.text = factor && factor > 1 ? `${text} x${factor}`.trim() : text;
       message.value = valuesChart;
       message.ticks = ticksChart;
@@ -159,7 +157,6 @@ class PageChart extends import_Page.Page {
    * @param page the script page definition
    */
   static async getChartPageConfigFromEntry(configManager, entry, gridItem, page) {
-    var _a;
     const config = buildChartPageConfig(entry);
     if (page.heading) {
       config.data.headline = await configManager.getFieldAsDataItemConfig(page.heading);
@@ -167,7 +164,7 @@ class PageChart extends import_Page.Page {
     return {
       ...gridItem,
       uniqueID: page.uniqueName,
-      alwaysOn: page.alwaysOnDisplay ? "always" : (_a = entry.alwaysOn) != null ? _a : "none",
+      alwaysOn: page.alwaysOnDisplay ? "always" : entry.alwaysOn ?? "none",
       hidden: !!(page.hiddenByTrigger || entry.hidden),
       config,
       pageItems: []
@@ -175,11 +172,10 @@ class PageChart extends import_Page.Page {
   }
   // Überschreiben der getChartData-Methode
   async getChartData(ticksChart = ["~"], valuesChart = "~") {
-    var _a, _b;
     if (this.items) {
       const items = this.items;
-      const tempTicks = (_a = items.data.ticks && await items.data.ticks.getObject()) != null ? _a : [];
-      const tempValues = (_b = items.data.value && await items.data.value.getString()) != null ? _b : "";
+      const tempTicks = (items.data.ticks && await items.data.ticks.getObject()) ?? [];
+      const tempValues = (items.data.value && await items.data.value.getString()) ?? "";
       if (tempTicks && Array.isArray(tempTicks) && tempTicks.length > 0) {
         ticksChart = tempTicks;
       }
@@ -203,11 +199,10 @@ class PageChart extends import_Page.Page {
    * @param query what the chart type needs from the history, see getDataFromDBWindow; `limit` defaults to `count`
    */
   async getDataFromDB(_id, _rangeHours, _instance, query) {
-    var _a;
     const end = Date.now();
     return this.getDataFromDBWindow(_id, end - _rangeHours * 60 * 60 * 1e3, end, _instance, {
       ...query,
-      limit: (_a = query.limit) != null ? _a : query.count
+      limit: query.limit ?? query.count
     });
   }
   /**
@@ -239,9 +234,8 @@ class PageChart extends import_Page.Page {
       return null;
     }
     return new Promise((resolve, reject) => {
-      var _a, _b;
       if (this.chartTimeouts.has(_id)) {
-        resolve((_a = this.oldDatabaseData.get(_id)) != null ? _a : null);
+        resolve(this.oldDatabaseData.get(_id) ?? null);
         return;
       }
       const timeout = this.adapter.setTimeout(() => {
@@ -274,7 +268,7 @@ class PageChart extends import_Page.Page {
               ignoreNull: true,
               aggregate: query.aggregate,
               /** round result to number of digits after decimal point */
-              round: (_b = query.round) != null ? _b : 1,
+              round: query.round ?? 1,
               ...query.removeBorderValues ? { removeBorderValues: true } : {}
             }
           },

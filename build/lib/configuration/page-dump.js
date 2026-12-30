@@ -159,8 +159,7 @@ function scriptConfigOfPanel(scriptConfigRaw, topic) {
   return scriptConfigRaw.find((c) => isRecord(c) && c.panelTopic === topic);
 }
 function adminPageStored(native, name, topic) {
-  var _a;
-  const entry = ((_a = native.pageConfig) != null ? _a : []).find((p) => !!p && p.uniqueName === name);
+  const entry = (native.pageConfig ?? []).find((p) => !!p && p.uniqueName === name);
   if (!entry) {
     return void 0;
   }
@@ -179,7 +178,6 @@ function adminPageStored(native, name, topic) {
   return out;
 }
 function buildStored(input) {
-  var _a, _b;
   const { runtime, panel, native } = input;
   const scriptConfig = panel.noScript ? void 0 : scriptConfigOfPanel(input.scriptConfigRaw, panel.topic);
   const out = {};
@@ -195,7 +193,7 @@ function buildStored(input) {
     return out;
   }
   if (runtime.origin === "admin") {
-    const admin = adminPageStored(native, (_a = runtime.adminPageName) != null ? _a : runtime.name, panel.topic);
+    const admin = adminPageStored(native, runtime.adminPageName ?? runtime.name, panel.topic);
     if (admin) {
       out.admin = admin;
     }
@@ -210,7 +208,7 @@ function buildStored(input) {
       out.global = hit;
     }
   }
-  const override = ((_b = native.navigationOverrides) != null ? _b : []).find(
+  const override = (native.navigationOverrides ?? []).find(
     (o) => o && o.panelTopic === panel.topic && o.page === runtime.name
   );
   if (override) {
@@ -219,7 +217,6 @@ function buildStored(input) {
   return out;
 }
 function buildPageDump(input) {
-  var _a;
   const { runtime, panel } = input;
   const stored = toPlainJson(buildStored(input));
   const config = toPlainJson(runtime.config);
@@ -233,8 +230,8 @@ function buildPageDump(input) {
       runtimeOut[key] = toPlainJson(runtime[key]);
     }
   }
-  runtimeOut.config = config != null ? config : null;
-  runtimeOut.pageItems = (_a = toPlainJson(runtime.pageItems)) != null ? _a : [];
+  runtimeOut.config = config ?? null;
+  runtimeOut.pageItems = toPlainJson(runtime.pageItems) ?? [];
   if (strippedRuntime.length) {
     runtimeOut.strippedSecrets = strippedRuntime;
   }

@@ -27,31 +27,26 @@ var import_tools = require("../const/tools");
 var import_pageMedia = require("../pages/pageMedia");
 var import_adminShareConfig = require("../types/adminShareConfig");
 async function childNames(adapter, type, prefix) {
-  var _a;
   const depth = prefix.split(".").length + 1;
   const view = await adapter.getObjectViewAsync("system", type, {
     startkey: `${prefix}.`,
     endkey: `${prefix}.\u9999`
   });
-  const names = ((_a = view == null ? void 0 : view.rows) != null ? _a : []).filter((row) => (row == null ? void 0 : row.id) && row.id.split(".").length === depth && row.value).map((row) => (0, import_tools.getStringFromStringOrTranslated)(adapter, row.value.common.name, row.id.split(".").pop()));
+  const names = (view?.rows ?? []).filter((row) => row?.id && row.id.split(".").length === depth && row.value).map((row) => (0, import_tools.getStringFromStringOrTranslated)(adapter, row.value.common.name, row.id.split(".").pop()));
   return [...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 async function childStateNames(adapter, prefix) {
-  var _a;
   const depth = prefix.split(".").length + 1;
   const view = await adapter.getObjectViewAsync("system", "state", {
     startkey: `${prefix}.`,
     endkey: `${prefix}.\u9999`
   });
-  const names = ((_a = view == null ? void 0 : view.rows) != null ? _a : []).filter((row) => (row == null ? void 0 : row.id) && row.id.split(".").length === depth).map((row) => {
-    var _a2;
-    return (_a2 = row.id.split(".").pop()) != null ? _a2 : "";
-  });
+  const names = (view?.rows ?? []).filter((row) => row?.id && row.id.split(".").length === depth).map((row) => row.id.split(".").pop() ?? "");
   return [...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 async function stateTexts(adapter, id) {
   const obj = await adapter.getForeignObjectAsync(id);
-  const states = (obj == null ? void 0 : obj.common) && "states" in obj.common ? obj.common.states : void 0;
+  const states = obj?.common && "states" in obj.common ? obj.common.states : void 0;
   if (Array.isArray(states)) {
     return states.filter((s) => typeof s === "string" && !!s);
   }
@@ -64,7 +59,6 @@ async function stateTexts(adapter, id) {
   return [];
 }
 async function squeezeboxFavorites(adapter, inst) {
-  var _a, _b;
   const states = await adapter.getForeignStatesAsync(`${inst}.Favorites.*`);
   const favorites = {};
   for (const id in states) {
@@ -72,8 +66,8 @@ async function squeezeboxFavorites(adapter, inst) {
     if (parts.length !== 5) {
       continue;
     }
-    const fav = favorites[parts[3]] = (_a = favorites[parts[3]]) != null ? _a : {};
-    const val = (_b = states[id]) == null ? void 0 : _b.val;
+    const fav = favorites[parts[3]] = favorites[parts[3]] ?? {};
+    const val = states[id]?.val;
     if (parts[4] === "Name" && typeof val === "string") {
       fav.name = val;
     } else if (parts[4] === "isaudio") {
@@ -115,7 +109,7 @@ async function mediaListOptions(adapter, id) {
     case "sonos": {
       options.speakerList = await childNames(adapter, "channel", `${inst}.root`);
       const fav = await adapter.getForeignStateAsync(`${parts.slice(0, 4).join(".")}.favorites_list`);
-      if (typeof (fav == null ? void 0 : fav.val) === "string") {
+      if (typeof fav?.val === "string") {
         options.favoriteList = fav.val.split(",").map((s) => s.trim()).filter(Boolean);
       }
       break;

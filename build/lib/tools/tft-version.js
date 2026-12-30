@@ -25,7 +25,6 @@ module.exports = __toCommonJS(tft_version_exports);
 var import_tools = require("../const/tools");
 const VERSION_PATTERN = /^\d+\.\d+\.\d+/;
 function parseDisplayStartup(message) {
-  var _a, _b;
   let payload;
   try {
     payload = JSON.parse(message);
@@ -43,7 +42,7 @@ function parseDisplayStartup(message) {
   if (parts[0] !== "event" || parts[1] !== "startup") {
     return null;
   }
-  return { model: ((_a = parts[3]) != null ? _a : "").trim(), version: ((_b = parts[4]) != null ? _b : "").trim() };
+  return { model: (parts[3] ?? "").trim(), version: (parts[4] ?? "").trim() };
 }
 function shouldFlashTft(display, target) {
   if (!display || display.model !== target.model) {

@@ -34,6 +34,8 @@ class ConvertError extends Error {
     this.reason = reason;
     this.detail = detail;
   }
+  reason;
+  detail;
 }
 function isDict(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,7 +98,6 @@ function bool(value, reason, where) {
   return value;
 }
 function colorScaleToAdmin(value, reason, where) {
-  var _a;
   if (value === void 0 || value === null) {
     return void 0;
   }
@@ -111,7 +112,7 @@ function colorScaleToAdmin(value, reason, where) {
   if (best === void 0 || best === null) {
     return scale;
   }
-  const hex = (_a = rgbToHex(best, reason, `${where}.color_best`)) != null ? _a : "#000000";
+  const hex = rgbToHex(best, reason, `${where}.color_best`) ?? "#000000";
   const r = parseInt(hex.substring(1, 3), 16);
   const g = parseInt(hex.substring(3, 5), 16);
   const b = parseInt(hex.substring(5, 7), 16);
@@ -189,7 +190,6 @@ function isEmptyPlace(item) {
   return !item.navigate && !("native" in item) && (item.id === "empty" || item.id === "delete");
 }
 function convertPageItem(item, where) {
-  var _a, _b, _c;
   const reason = "itemNotSupported";
   if ("native" in item) {
     throw new ConvertError(reason, `${where}: native item`);
@@ -226,7 +226,7 @@ function convertPageItem(item, where) {
     throw new ConvertError(reason, `${where}: id missing`);
   }
   const channelId = {
-    valueStateId: id != null ? id : "",
+    valueStateId: id ?? "",
     unit: "",
     prefix: "",
     suffix: "",
@@ -281,18 +281,18 @@ function convertPageItem(item, where) {
   const suffixName = str(item.suffixName, reason, `${where}.suffixName`);
   if (prefixName || suffixName) {
     admin.valueEntry = {
-      valueStateId: name != null ? name : "",
+      valueStateId: name ?? "",
       unit: "",
-      prefix: prefixName != null ? prefixName : "",
-      suffix: suffixName != null ? suffixName : "",
+      prefix: prefixName ?? "",
+      suffix: suffixName ?? "",
       dateFormat: ""
     };
   } else if (name !== void 0) {
     admin.name = name;
   }
-  channelId.prefix = (_a = str(item.prefixValue, reason, `${where}.prefixValue`)) != null ? _a : "";
-  channelId.suffix = (_b = str(item.suffixValue, reason, `${where}.suffixValue`)) != null ? _b : "";
-  channelId.unit = (_c = str(item.unit, reason, `${where}.unit`)) != null ? _c : "";
+  channelId.prefix = str(item.prefixValue, reason, `${where}.prefixValue`) ?? "";
+  channelId.suffix = str(item.suffixValue, reason, `${where}.suffixValue`) ?? "";
+  channelId.unit = str(item.unit, reason, `${where}.unit`) ?? "";
   const fontSize = num(item.fontSize, reason, `${where}.fontSize`);
   if (fontSize !== void 0) {
     if (![0, 1, 2, 3, 4, 5].includes(fontSize)) {
@@ -378,7 +378,7 @@ function withoutLongPress(item) {
   const out = { ...item };
   for (const key of ["longPress", "targetPageLongPress"]) {
     if (key in out) {
-      dropped || (dropped = out[key] !== void 0 && out[key] !== null && out[key] !== "");
+      dropped ||= out[key] !== void 0 && out[key] !== null && out[key] !== "";
       delete out[key];
     }
   }
@@ -387,7 +387,7 @@ function withoutLongPress(item) {
     let changed = false;
     for (const key of ["setNaviLongPress", "longPress"]) {
       if (key in data) {
-        dropped || (dropped = data[key] !== void 0 && data[key] !== null);
+        dropped ||= data[key] !== void 0 && data[key] !== null;
         delete data[key];
         changed = true;
       }
@@ -472,8 +472,7 @@ const pageIgnoredKeys = [
 ];
 const scrollKeys = ["scrollType", "scrollPresentation", "scrollAutoTiming"];
 function entryCoversPanel(entry, topic) {
-  var _a;
-  const assignments = (_a = entry.navigationAssignment) != null ? _a : [];
+  const assignments = entry.navigationAssignment ?? [];
   const all = assignments.find((a) => a.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID);
   const own = assignments.find((a) => a.topic === topic);
   if (own) {
@@ -528,17 +527,16 @@ function ringLinks(name, ring, staysInScript) {
   return links;
 }
 function pageCommon(page, isSub) {
-  var _a, _b;
   const reason = "fieldNotSupported";
   const uniqueName = String(page.uniqueName);
-  let heading = (_a = str(page.heading, reason, "heading")) != null ? _a : "";
+  let heading = str(page.heading, reason, "heading") ?? "";
   if (!heading) {
     if (page.type !== "cardThermo") {
       throw new ConvertError(reason, "heading: empty - the admin shows the uniqueName instead");
     }
     heading = "thermostat";
   }
-  const hidden = (_b = bool(page.hiddenByTrigger, reason, "hiddenByTrigger")) != null ? _b : false;
+  const hidden = bool(page.hiddenByTrigger, reason, "hiddenByTrigger") ?? false;
   let alwaysOn = "none";
   const aod = page.alwaysOnDisplay;
   if (aod === true) {
@@ -551,7 +549,6 @@ function pageCommon(page, isSub) {
   return { uniqueName, headline: heading, hidden, alwaysOn, navigation: pageNavigation(page, isSub) };
 }
 function scrollFields(page, card) {
-  var _a, _b;
   const reason = "fieldNotSupported";
   const fields = {};
   const type = page.scrollType;
@@ -572,8 +569,8 @@ function scrollFields(page, card) {
   if (timing !== void 0 && fields.scrollPresentation === "auto") {
     fields.scrollAutoTiming = timing;
   }
-  const scriptType = (_a = fields.scrollType) != null ? _a : "page";
-  const scriptPresentation = (_b = fields.scrollPresentation) != null ? _b : "classic";
+  const scriptType = fields.scrollType ?? "page";
+  const scriptPresentation = fields.scrollPresentation ?? "classic";
   const scriptTiming = scriptPresentation === "auto" ? fields.scrollAutoTiming || 15 : void 0;
   const admin = (0, import_adminShareConfig.normalizeScrollFields)(fields, card);
   if (admin.scrollType !== scriptType) {
@@ -890,8 +887,8 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
     if (!Array.isArray(presets) || presets.length === 0) {
       throw new ConvertError(reason, "media.volumePresets: expected a list with at least one preset");
     }
-    const low = minValue != null ? minValue : 0;
-    const high = maxValue != null ? maxValue : 100;
+    const low = minValue ?? 0;
+    const high = maxValue ?? 100;
     const out = [];
     for (const raw of presets) {
       const preset = typeof raw === "string" ? raw : "";
@@ -916,11 +913,10 @@ function convertMediaPage(page, common, topic, rawItems, longPressDropped) {
   }
   const toolbar = {};
   const toolbarOf = (item, where) => {
-    var _a;
     if (!(0, import_adminShareConfig.isMediaToolbarItem)(item)) {
       throw new ConvertError(reason, `${where}.${item}: unknown standard item`);
     }
-    return (_a = toolbar[item]) != null ? _a : toolbar[item] = {};
+    return toolbar[item] ??= {};
   };
   if (media.deactivateDefaultItems !== void 0 && media.deactivateDefaultItems !== null) {
     const off = media.deactivateDefaultItems;
@@ -1127,7 +1123,6 @@ function convertIndicatorLongPress(element, reason, where) {
   return element.ScreensaverEntityLongPressTrigger === true ? { kind: "trigger" } : void 0;
 }
 function convertScreensaverItem(element, area, where, defaults) {
-  var _a, _b, _c, _d;
   const reason = "screensaverItemNotSupported";
   if (element.type === "native") {
     const native = element.native;
@@ -1149,7 +1144,7 @@ function convertScreensaverItem(element, area, where, defaults) {
         `${where}.modeScr: ${String(element.modeScr)} differs from the area ${area}`
       );
     }
-    const item2 = { state: (_a = str(element.dpInit, reason, `${where}.dpInit`)) != null ? _a : "", template };
+    const item2 = { state: str(element.dpInit, reason, `${where}.dpInit`) ?? "", template };
     if (element.enabled !== void 0 && element.enabled !== null) {
       if (typeof element.enabled !== "string") {
         throw new ConvertError(reason, `${where}.enabled: the admin takes one state id`);
@@ -1186,7 +1181,7 @@ function convertScreensaverItem(element, area, where, defaults) {
   }
   rejectUnknownKeys(element, screensaverStateKeys, [], reason, where);
   const item = {
-    state: (_b = str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`)) != null ? _b : ""
+    state: str(element.ScreensaverEntity, reason, `${where}.ScreensaverEntity`) ?? ""
   };
   const headline = str(element.ScreensaverEntityText, reason, `${where}.ScreensaverEntityText`);
   const indicatorText = area === "indicator" && element.ScreensaverEntityShowText === true;
@@ -1208,7 +1203,7 @@ function convertScreensaverItem(element, area, where, defaults) {
       icon: s.icon
     }));
   }
-  if (!iconOn && !((_c = item.iconSelect) == null ? void 0 : _c.length)) {
+  if (!iconOn && !item.iconSelect?.length) {
     throw new ConvertError(reason, `${where}.ScreensaverEntityIconOn: empty - the admin adds a default icon`);
   }
   if (iconOn) {
@@ -1278,7 +1273,7 @@ function convertScreensaverItem(element, area, where, defaults) {
   if (typeof offColor === "string") {
     throw new ConvertError(reason, `${where}.ScreensaverEntityOffColor: the admin takes a fixed color only`);
   }
-  const colorOff = (_d = rgbToHex(offColor, reason, `${where}.ScreensaverEntityOffColor`)) != null ? _d : defaults.off;
+  const colorOff = rgbToHex(offColor, reason, `${where}.ScreensaverEntityOffColor`) ?? defaults.off;
   if (colorOff) {
     item.colorOff = colorOff;
   }
@@ -1545,7 +1540,6 @@ function weatherItemsOf(value) {
   return Object.keys(items).length ? items : void 0;
 }
 function convertScreensaver(input) {
-  var _a, _b;
   const { raw, panel } = input;
   if ((0, import_admin_screensaver.findScreensaverEntry)(input.screensaverConfig, panel.topic).entry) {
     return { skipped: { reason: "screensaverExists" } };
@@ -1617,9 +1611,8 @@ function convertScreensaver(input) {
       }
       const existing = [...input.screensaverNotify];
       notifyList.forEach((element, index) => {
-        var _a2;
         const cfg = convertNotify(element, `notifyScreensaverEntity[${index}]`, dropped);
-        const id = ((_a2 = input.notifyIdFactory) != null ? _a2 : import_adminShareConfig.newScreensaverNotifyId)(existing);
+        const id = (input.notifyIdFactory ?? import_adminShareConfig.newScreensaverNotifyId)(existing);
         const full = { id, name: `${panel.name} ${index + 1}`, ...cfg };
         existing.push(full);
         notify.push(full);
@@ -1640,7 +1633,7 @@ function convertScreensaver(input) {
         );
       }
     }
-    const mode = (_a = input.screensaverMode) != null ? _a : present(left) || present(indicator) ? "advanced" : present(alternate) ? "alternate" : "standard";
+    const mode = input.screensaverMode ?? (present(left) || present(indicator) ? "advanced" : present(alternate) ? "alternate" : "standard");
     const entry = {
       name: panel.name,
       mode,
@@ -1649,7 +1642,7 @@ function convertScreensaver(input) {
       bottom,
       indicator,
       rotationTime: 0,
-      screensaverSwipe: !!((_b = raw.advancedOptions) == null ? void 0 : _b.screensaverSwipe)
+      screensaverSwipe: !!raw.advancedOptions?.screensaverSwipe
     };
     if (favorit) {
       entry.favorit = favorit;
@@ -1785,8 +1778,7 @@ function entryDifferences(a, b) {
   return keys.filter((key) => canonicalJson(left[key]) !== canonicalJson(right[key]));
 }
 function entryAssignedToPanel(entry, topic) {
-  var _a;
-  const assignments = (_a = entry.navigationAssignment) != null ? _a : [];
+  const assignments = entry.navigationAssignment ?? [];
   const own = assignments.find((a) => a.topic === topic);
   if (!own) {
     return false;
@@ -1907,7 +1899,6 @@ function planScriptToAdmin(input) {
     return { entry, common, rawItems, longPressDropped };
   };
   const handleExistingGlobal = (page, isSub, typeName, uniqueName, existing, source) => {
-    var _a, _b, _c, _d;
     if (entryAssignedToPanel(existing, panel.topic)) {
       if (source.kind === "linked") {
         plan.pages.push({
@@ -1938,13 +1929,13 @@ function planScriptToAdmin(input) {
     const differences = entryDifferences(entry, existing);
     let decision = "identical";
     if (differences.length > 0) {
-      decision = (_b = (_a = input.globalDecisions) == null ? void 0 : _a[uniqueName]) != null ? _b : import_adminShareConfig.CONVERT_GLOBAL_DEFAULT_DECISION;
+      decision = input.globalDecisions?.[uniqueName] ?? import_adminShareConfig.CONVERT_GLOBAL_DEFAULT_DECISION;
       conflicts.push({
         uniqueName,
         type: typeName,
         card: existing.card,
         decision,
-        assignedPanels: ((_c = existing.navigationAssignment) != null ? _c : []).map((a) => a.topic),
+        assignedPanels: (existing.navigationAssignment ?? []).map((a) => a.topic),
         differences
       });
       if (decision === "skip") {
@@ -1958,7 +1949,7 @@ function planScriptToAdmin(input) {
       }
     }
     const assignment = { topic: panel.topic, navigation: common.navigation };
-    const assignments = [...((_d = existing.navigationAssignment) != null ? _d : []).filter((a) => a.topic !== panel.topic), assignment];
+    const assignments = [...(existing.navigationAssignment ?? []).filter((a) => a.topic !== panel.topic), assignment];
     const replacement = decision === "takeScript" ? { ...entry, navigationAssignment: assignments } : { ...existing, navigationAssignment: assignments };
     updatedPages = updatedPages.map((e) => e === existing ? replacement : e);
     if (!isSub) {
@@ -1981,7 +1972,6 @@ function planScriptToAdmin(input) {
     remove(uniqueName, isSub, source);
   };
   const handlePage = (page, isSub) => {
-    var _a;
     if (page === null || page === void 0 || !isDict(page)) {
       return;
     }
@@ -2007,7 +1997,7 @@ function planScriptToAdmin(input) {
       return;
     }
     const source = globalSource(page);
-    if (source && (source.kind === "navigationCopy" || (merged == null ? void 0 : merged.copyRoots.has(uniqueName)))) {
+    if (source && (source.kind === "navigationCopy" || merged?.copyRoots.has(uniqueName))) {
       skip(
         uniqueName,
         typeName,
@@ -2073,7 +2063,7 @@ function planScriptToAdmin(input) {
         const assignment = { topic: panel.topic, navigation };
         const assigned = (0, import_adminShareConfig.dropScriptNavigation)({
           ...entry,
-          navigationAssignment: [...(_a = entry.navigationAssignment) != null ? _a : [], assignment]
+          navigationAssignment: [...entry.navigationAssignment ?? [], assignment]
         });
         updatedPages = updatedPages.map((e) => e === entry ? assigned : e);
         if (!isSub) {

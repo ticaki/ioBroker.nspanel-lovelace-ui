@@ -36,7 +36,6 @@ function hexToScriptRGB(hex) {
   return { red: rgb.r, green: rgb.g, blue: rgb.b };
 }
 function screensaverItemToScript(item, area, info = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h;
   if (item.raw) {
     return screensaverRawToScript(item.raw, area);
   }
@@ -44,7 +43,7 @@ function screensaverItemToScript(item, area, info = {}) {
     const element2 = {
       type: "template",
       template: item.template,
-      dpInit: (_a = item.state) != null ? _a : "",
+      dpInit: item.state ?? "",
       modeScr: area
     };
     if (item.enabled) {
@@ -69,12 +68,12 @@ function screensaverItemToScript(item, area, info = {}) {
   }
   let iconOn = item.iconOn || null;
   let iconOff = item.iconOff || null;
-  if (!iconOn && !iconOff && !((_b = item.iconSelect) == null ? void 0 : _b.length) && (0, import_page_item_defaults.isScreensaverBlindPosition)((_c = info.role) != null ? _c : "", info.channelRole, info.type)) {
+  if (!iconOn && !iconOff && !item.iconSelect?.length && (0, import_page_item_defaults.isScreensaverBlindPosition)(info.role ?? "", info.channelRole, info.type)) {
     iconOn = import_page_item_defaults.SHUTTER_POSITION_ICON;
-  } else if (!iconOn && !((_d = item.iconSelect) == null ? void 0 : _d.length)) {
-    const defaults = info.role || info.channelRole ? (0, import_page_item_defaults.getScreensaverItemDefaultsByRole)((_e = info.role) != null ? _e : "", info.channelRole) : null;
-    iconOn = (defaults == null ? void 0 : defaults.iconOn) || screensaverFallbackIcon;
-    iconOff = iconOff || (defaults == null ? void 0 : defaults.iconOff) || null;
+  } else if (!iconOn && !item.iconSelect?.length) {
+    const defaults = info.role || info.channelRole ? (0, import_page_item_defaults.getScreensaverItemDefaultsByRole)(info.role ?? "", info.channelRole) : null;
+    iconOn = defaults?.iconOn || screensaverFallbackIcon;
+    iconOff = iconOff || defaults?.iconOff || null;
   }
   const element = {
     type: "script",
@@ -83,8 +82,8 @@ function screensaverItemToScript(item, area, info = {}) {
     ScreensaverEntityText: area === "indicator" && item.showText === true ? item.headline || "" : item.headline || info.name || "",
     ScreensaverEntityIconOn: iconOn,
     ScreensaverEntityIconOff: iconOff,
-    ScreensaverEntityOnText: (_f = item.textOn) != null ? _f : null,
-    ScreensaverEntityOffText: (_g = item.textOff) != null ? _g : null
+    ScreensaverEntityOnText: item.textOn ?? null,
+    ScreensaverEntityOffText: item.textOff ?? null
   };
   if (item.unit !== void 0) {
     element.ScreensaverEntityUnitText = item.unit;
@@ -111,7 +110,7 @@ function screensaverItemToScript(item, area, info = {}) {
   } else if (item.colorState) {
     element.ScreensaverEntityIconColor = item.colorState;
   }
-  if ((_h = item.iconSelect) == null ? void 0 : _h.length) {
+  if (item.iconSelect?.length) {
     element.ScreensaverEntityIconSelect = item.iconSelect.map((s) => ({ icon: s.icon, value: s.value }));
   }
   if (item.enabled) {
@@ -148,7 +147,6 @@ function setScreensaverIconTextSize(element, item, area) {
   }
 }
 function setScreensaverIndicatorAction(element, action) {
-  var _a;
   switch (action.kind) {
     case "button":
       element.ScreensaverEntityButton = action.state || null;
@@ -158,7 +156,7 @@ function setScreensaverIndicatorAction(element, action) {
       break;
     case "cycle":
       element.ScreensaverEntityCycle = action.state || null;
-      element.ScreensaverEntityCycleValues = ((_a = action.values) == null ? void 0 : _a.length) ? [...action.values] : null;
+      element.ScreensaverEntityCycleValues = action.values?.length ? [...action.values] : null;
       break;
     case "navigate":
       element.ScreensaverEntityNaviToPage = action.page || null;

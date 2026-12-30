@@ -44,7 +44,6 @@ class PageDevice extends import_Page.Page {
   /** the interval that shows the next part; only while there is more than one */
   statusTimer = void 0;
   constructor(config, pageConfig) {
-    var _a;
     const options = (0, import_device_page.devicePageOfModel)(pageConfig, config.panel.info.nspanel.model);
     super(config, options);
     const card = options.config;
@@ -55,7 +54,7 @@ class PageDevice extends import_Page.Page {
     const headline = card.data.headline;
     this.headline = headline.type === "const" && typeof headline.constVal === "string" ? headline.constVal : "";
     this.slotCount = import_deviceDetails.DEVICE_PAGE_LAYOUTS[this.layout].length;
-    this.channelSlots = new Set((_a = card.channelSlots) != null ? _a : []);
+    this.channelSlots = new Set(card.channelSlots ?? []);
     this.statusStage = (0, import_deviceDetails.devicePageStageOf)(this.layout, card.statusStage);
     this.minUpdateInterval = 1e3;
   }
@@ -98,9 +97,8 @@ class PageDevice extends import_Page.Page {
    * @returns the page item, undefined when there is none or it is empty (empty slot, no info, no status line)
    */
   itemAt(index) {
-    var _a, _b;
-    const item = (_a = this.pageItems) == null ? void 0 : _a[index];
-    return item && ((_b = item.config) == null ? void 0 : _b.type) !== "empty" ? item : void 0;
+    const item = this.pageItems?.[index];
+    return item && item.config?.type !== "empty" ? item : void 0;
   }
   /** Stops the rotation of the parts of the status text. */
   stopStatusRotation() {
@@ -117,7 +115,6 @@ class PageDevice extends import_Page.Page {
    * @returns the part to show
    */
   statusPartOf(status) {
-    var _a;
     if (status !== this.statusText) {
       this.statusText = status;
       this.statusParts = (0, import_device_page.splitDevicePageStatus)(status, this.layout, this.basePanel.info.nspanel.model);
@@ -130,7 +127,7 @@ class PageDevice extends import_Page.Page {
         );
       }
     }
-    return (_a = this.statusParts[this.statusIndex]) != null ? _a : "";
+    return this.statusParts[this.statusIndex] ?? "";
   }
   /**
    * The next part of the status text, sent as the short message that only replaces the status line. Nothing is sent

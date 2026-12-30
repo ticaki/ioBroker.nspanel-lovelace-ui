@@ -23,14 +23,13 @@ __export(global_config_merge_exports, {
 module.exports = __toCommonJS(global_config_merge_exports);
 var import_config_manager_const = require("../const/config-manager-const");
 function mergeGlobalConfig(config, globalRaw, options = {}) {
-  var _a, _b, _c;
   if (!globalRaw || !(0, import_config_manager_const.isGlobalConfig)(globalRaw)) {
     return void 0;
   }
-  const random = (_a = options.random) != null ? _a : Math.random;
+  const random = options.random ?? Math.random;
   const globalConfig = structuredClone(globalRaw);
-  const pages = [...(_b = config.pages) != null ? _b : []];
-  const subPages = [...(_c = config.subPages) != null ? _c : []];
+  const pages = [...config.pages ?? []];
+  const subPages = [...config.subPages ?? []];
   const messages = [];
   const warnings = [];
   const globalPageIds = /* @__PURE__ */ new Set();

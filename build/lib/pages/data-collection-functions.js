@@ -25,7 +25,6 @@ var import_Color = require("../const/Color");
 var import_tools = require("../const/tools");
 var import_function_and_const = require("../types/function-and-const");
 async function handleCardRole(adapter, cardRole, page, _options) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   if (!cardRole) {
     return null;
   }
@@ -164,14 +163,14 @@ async function handleCardRole(adapter, cardRole, page, _options) {
       break;
     case "SonosSpeaker": {
       let result = null;
-      const _tempArr = _options == null ? void 0 : _options.cardRoleList;
+      const _tempArr = _options?.cardRoleList;
       if (!((!_tempArr || Array.isArray(_tempArr)) && page && page.directParentPage)) {
         return null;
       }
       if (page.directParentPage.card !== "cardMedia" || page.directParentPage.currentItem == null) {
         break;
       }
-      const identifier = `${(_a = page.directParentPage.currentItem) == null ? void 0 : _a.ident}`;
+      const identifier = `${page.directParentPage.currentItem?.ident}`;
       const searchPath = identifier.split(".").slice(0, 3).join(".");
       const view = await adapter.getObjectViewAsync("system", "channel", {
         startkey: `${searchPath}.`,
@@ -196,14 +195,14 @@ async function handleCardRole(adapter, cardRole, page, _options) {
         }
       }
       let arr = _tempArr && _tempArr.length > 0 ? selects.filter((t) => _tempArr.findIndex((s) => s === t.name) !== -1) : selects;
-      arr = arr.concat((_tempArr != null ? _tempArr : []).map((n) => ({ name: n, id: `` })));
+      arr = arr.concat((_tempArr ?? []).map((n) => ({ name: n, id: `` })));
       const seen = /* @__PURE__ */ new Set();
       arr = arr.filter((item) => item && !seen.has(item.name) && seen.add(item.name));
       arr = arr.sort((a, b) => a.name.localeCompare(b.name));
       result = [];
       for (let i = 0; i < arr.length; i++) {
-        const val = ((_b = arr[i].name) != null ? _b : "").trim();
-        const id = ((_c = arr[i].id) != null ? _c : "").trim();
+        const val = (arr[i].name ?? "").trim();
+        const id = (arr[i].id ?? "").trim();
         if (!val) {
           continue;
         }
@@ -232,8 +231,8 @@ async function handleCardRole(adapter, cardRole, page, _options) {
                 //regexp: /\.volume$/,
                 dp: `${id}.volume`
               },
-              minScale: { type: "const", constVal: (_d = _options == null ? void 0 : _options.min) != null ? _d : 0 },
-              maxScale: { type: "const", constVal: (_e = _options == null ? void 0 : _options.max) != null ? _e : 100 }
+              minScale: { type: "const", constVal: _options?.min ?? 0 },
+              maxScale: { type: "const", constVal: _options?.max ?? 100 }
             },
             icon: {
               true: {
@@ -261,14 +260,14 @@ async function handleCardRole(adapter, cardRole, page, _options) {
       return result;
     }
     case "SqueezeboxSpeaker": {
-      const _tempArr = _options == null ? void 0 : _options.cardRoleList;
+      const _tempArr = _options?.cardRoleList;
       if (!((!_tempArr || Array.isArray(_tempArr)) && page && page.directParentPage)) {
         return null;
       }
       if (page.directParentPage.card !== "cardMedia" || page.directParentPage.currentItem == null) {
         break;
       }
-      const identifier = `${(_f = page.directParentPage.currentItem) == null ? void 0 : _f.ident}`;
+      const identifier = `${page.directParentPage.currentItem?.ident}`;
       const searchPath = identifier.split(".").slice(0, 3).join(".");
       const view = await adapter.getObjectViewAsync("system", "device", {
         startkey: `${searchPath}.`,
@@ -282,7 +281,7 @@ async function handleCardRole(adapter, cardRole, page, _options) {
             continue;
           }
           const name = (0, import_tools.getStringFromStringOrTranslated)(adapter, row.value.common.name);
-          const mac = (_g = macs[`${row.id}.PlayerID`]) == null ? void 0 : _g.val;
+          const mac = macs[`${row.id}.PlayerID`]?.val;
           if (typeof mac !== "string" || !mac) {
             continue;
           }
@@ -321,8 +320,8 @@ async function handleCardRole(adapter, cardRole, page, _options) {
                 // LMS reports a negative volume while muted
                 read: `return typeof val === 'number' && val < 0 ? 0 : val;`
               },
-              minScale: { type: "const", constVal: (_h = _options == null ? void 0 : _options.min) != null ? _h : 0 },
-              maxScale: { type: "const", constVal: (_i = _options == null ? void 0 : _options.max) != null ? _i : 100 }
+              minScale: { type: "const", constVal: _options?.min ?? 0 },
+              maxScale: { type: "const", constVal: _options?.max ?? 100 }
             },
             icon: {
               true: {

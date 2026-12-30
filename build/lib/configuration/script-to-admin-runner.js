@@ -67,7 +67,7 @@ function backupCopy(script, id, n, enabled) {
   delete copy.user;
   delete copy.ts;
   const name = typeof copy.common.name === "string" && copy.common.name !== "" ? copy.common.name : script._id;
-  copy.common = { ...copy.common, name: (0, import_script_source.backupName)(name, n), enabled: enabled != null ? enabled : copy.common.enabled === true };
+  copy.common = { ...copy.common, name: (0, import_script_source.backupName)(name, n), enabled: enabled ?? copy.common.enabled === true };
   return copy;
 }
 function describeButton(action) {
@@ -174,7 +174,6 @@ class ScriptToAdminRunner {
    * @param respond Sends the answer to the caller.
    */
   async run(message, respond) {
-    var _a, _b;
     const request = this.parseRequest(message);
     if (typeof request === "string") {
       respond({ error: request });
@@ -242,7 +241,7 @@ class ScriptToAdminRunner {
       result.adapterRestarts = true;
       responded = true;
       respond(result);
-      await this.adapter.delay((_a = this.options.answerDelay) != null ? _a : DEFAULT_ANSWER_DELAY);
+      await this.adapter.delay(this.options.answerDelay ?? DEFAULT_ANSWER_DELAY);
       await this.removePending(plan.panelTopic);
       parked = false;
       try {
@@ -263,7 +262,7 @@ class ScriptToAdminRunner {
           this.log.warn(`The parked conversion could not be removed: ${errorText(e2)}`);
         }
       }
-      const hint = parked ? `the admin entries are parked in the meta object and are applied at the next adapter start (restart the adapter); the script is backed up as '${(_b = result.backupId) != null ? _b : `${planned.scriptId}_1_backup`}'` : `nothing is parked - restore the script from its backup '${planned.scriptId}_1_backup' if it was rewritten`;
+      const hint = parked ? `the admin entries are parked in the meta object and are applied at the next adapter start (restart the adapter); the script is backed up as '${result.backupId ?? `${planned.scriptId}_1_backup`}'` : `nothing is parked - restore the script from its backup '${planned.scriptId}_1_backup' if it was rewritten`;
       if (responded) {
         this.log.error(`The admin entries could not be written - ${hint}`);
         return;
@@ -280,11 +279,10 @@ class ScriptToAdminRunner {
    * @param planned The plan.
    */
   pendingOf(planned) {
-    var _a;
     const plan = planned.result;
     const pending = {
       panelTopic: plan.plan.panelTopic,
-      ts: ((_a = this.options.now) != null ? _a : (() => /* @__PURE__ */ new Date()))().getTime(),
+      ts: (this.options.now ?? (() => /* @__PURE__ */ new Date()))().getTime(),
       pages: plan.updatedPages,
       notify: plan.newNotify,
       buttons: plan.buttons
@@ -362,13 +360,12 @@ class ScriptToAdminRunner {
    * @returns The plan or the error text.
    */
   async plan(panelTopic, globalDecisions) {
-    var _a, _b, _c, _d, _e;
     const panel = this.adapter.config.panels.find((p) => !!p && p.topic === panelTopic);
     if (!panel) {
       return `Panel ${panelTopic} is not configured in the admin`;
     }
     const meta = await this.adapter.getForeignObjectAsync(this.adapter.namespace);
-    const rawList = Array.isArray((_a = meta == null ? void 0 : meta.native) == null ? void 0 : _a.scriptConfigRaw) ? meta.native.scriptConfigRaw : [];
+    const rawList = Array.isArray(meta?.native?.scriptConfigRaw) ? meta.native.scriptConfigRaw : [];
     const raw = rawList.find((r) => isDict(r) && r.panelTopic === panelTopic);
     if (!raw) {
       return `The script of panel ${panelTopic} has not sent its configuration yet - start the script once`;
@@ -386,9 +383,9 @@ class ScriptToAdminRunner {
     const tables = this.readAdminTables(instance);
     const scriptObj = scriptId ? await this.adapter.getForeignObjectAsync(scriptId) : void 0;
     const script = isScriptObject(scriptObj) ? scriptObj : void 0;
-    const mode = (_c = (_b = this.options).screensaverMode) == null ? void 0 : _c.call(_b, panelTopic);
+    const mode = this.options.screensaverMode?.(panelTopic);
     const panelInput = { name: panel.name, topic: panel.topic };
-    const stored = (_d = this.findInstancePanel(instance, panelTopic)) != null ? _d : panel;
+    const stored = this.findInstancePanel(instance, panelTopic) ?? panel;
     if (stored.buttonLeft !== void 0) {
       panelInput.buttonLeft = stored.buttonLeft;
     }
@@ -405,7 +402,7 @@ class ScriptToAdminRunner {
       screensaverMode: mode && import_adminShareConfig.screensaverModes.includes(mode) ? mode : void 0,
       scriptFound: !!script,
       // the global script is merged in for this panel; it is read, never written
-      globalConfigRaw: (_e = meta == null ? void 0 : meta.native) == null ? void 0 : _e.globalConfigRaw,
+      globalConfigRaw: meta?.native?.globalConfigRaw,
       globalDecisions
     });
     return { raw, scriptId, script, result };
@@ -419,7 +416,7 @@ class ScriptToAdminRunner {
    * @param panelTopic Topic of the panel.
    */
   findInstancePanel(instance, panelTopic) {
-    const panels = isDict(instance == null ? void 0 : instance.native) && Array.isArray(instance.native.panels) ? instance.native.panels : [];
+    const panels = isDict(instance?.native) && Array.isArray(instance.native.panels) ? instance.native.panels : [];
     const panel = panels.find((p) => isDict(p) && p.topic === panelTopic);
     if (!panel) {
       return void 0;
@@ -445,7 +442,7 @@ class ScriptToAdminRunner {
    * @param instance The instance object (`system.adapter.<namespace>`).
    */
   readAdminTables(instance) {
-    const native = isDict(instance == null ? void 0 : instance.native) ? instance.native : {};
+    const native = isDict(instance?.native) ? instance.native : {};
     const list = (value) => Array.isArray(value) ? value : [];
     return {
       pageConfig: list(native.pageConfig),
@@ -461,7 +458,6 @@ class ScriptToAdminRunner {
    * @param dryRun Whether this is a dry run.
    */
   logPlan(planned, dryRun) {
-    var _a, _b;
     const plan = planned.result.plan;
     const info = (text) => dryRun ? this.log.debug(text) : this.log.info(text);
     const warn = (text) => dryRun ? this.log.debug(text) : this.log.warn(text);
@@ -472,7 +468,7 @@ class ScriptToAdminRunner {
       counts[page.action]++;
       info(this.describePage(page, planned));
     }
-    for (const conflict of (_a = plan.conflicts) != null ? _a : []) {
+    for (const conflict of plan.conflicts ?? []) {
       warn(
         `Page '${conflict.uniqueName}' of the global script differs from the admin entry (${conflict.differences.join(", ")}) - decision: ${conflict.decision}`
       );
@@ -487,7 +483,7 @@ class ScriptToAdminRunner {
       info(
         `Screensaver '${s.name}' (${s.mode}, ${s.itemCount} items, ${s.notifyCount} notifications): converted to the admin screensaver configuration`
       );
-      for (const text of (_b = s.dropped) != null ? _b : []) {
+      for (const text of s.dropped ?? []) {
         warn(`Screensaver '${s.name}': ${text}`);
       }
     } else if (plan.screensaverSkipped) {
@@ -516,7 +512,6 @@ class ScriptToAdminRunner {
    * @param planned The plan (for the name of an existing admin entry).
    */
   describePage(page, planned) {
-    var _a, _b;
     const head = `Page '${page.uniqueName}' (${page.type}`;
     switch (page.action) {
       case "create":
@@ -530,10 +525,10 @@ class ScriptToAdminRunner {
         }
         const tables = planned.result.updatedPages;
         const entry = page.card === "cardPower" ? (0, import_adminShareConfig.findPowerEntryForScript)(tables, page.uniqueName) : (0, import_adminShareConfig.findChartEntryForScript)(tables, page.uniqueName);
-        return `${head}): navigation assigned to the existing admin entry '${(_a = entry == null ? void 0 : entry.uniqueName) != null ? _a : page.uniqueName}'`;
+        return `${head}): navigation assigned to the existing admin entry '${entry?.uniqueName ?? page.uniqueName}'`;
       }
       case "removeReference":
-        return `${head}): dead reference removed from the script (${(_b = page.reason) != null ? _b : "adminOnly"})`;
+        return `${head}): dead reference removed from the script (${page.reason ?? "adminOnly"})`;
     }
   }
   /**
@@ -544,14 +539,13 @@ class ScriptToAdminRunner {
    * @param result Receives backupId, renamedBackups, deletedBackups.
    */
   async backupScript(scriptId, script, result) {
-    var _a;
     const view = await this.adapter.getObjectViewAsync("system", "script", {
       startkey: `${scriptId}_`,
       endkey: `${scriptId}_\u9999`
     });
     const plan = (0, import_script_source.planScriptBackup)(
       scriptId,
-      ((_a = view == null ? void 0 : view.rows) != null ? _a : []).map((r) => r.id)
+      (view?.rows ?? []).map((r) => r.id)
     );
     for (const id of plan.deletes) {
       await this.adapter.delForeignObjectAsync(id);
@@ -585,7 +579,6 @@ class ScriptToAdminRunner {
    * @param result Receives scriptRewritten and scriptNotes.
    */
   async rewriteScript(planned, result) {
-    var _a;
     const script = planned.script;
     if (!script) {
       return;
@@ -596,7 +589,7 @@ class ScriptToAdminRunner {
       this.log.warn(`Script '${planned.scriptId}' has no source text - nothing rewritten`);
       return;
     }
-    const today = localDate(((_a = this.options.now) != null ? _a : (() => /* @__PURE__ */ new Date()))());
+    const today = localDate((this.options.now ?? (() => /* @__PURE__ */ new Date()))());
     const plan = planned.result;
     let source = original;
     if (plan.removedFromScript.length > 0) {

@@ -5,9 +5,6 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __typeError = (msg) => {
-  throw TypeError(msg);
-};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -29,10 +26,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
-var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
-var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var library_exports = {};
 __export(library_exports, {
   BaseClass: () => BaseClass,
@@ -42,7 +35,6 @@ module.exports = __toCommonJS(library_exports);
 var import_node_fs = __toESM(require("node:fs"));
 var import_definition = require("../const/definition");
 var LocalTranslations = __toESM(require("../../../templates/translations.json"));
-var _adapter, _prefix;
 function clearCommonStates() {
   return { common: { states: null } };
 }
@@ -65,39 +57,37 @@ class BaseClass {
   }
 }
 class CustomLog {
+  #adapter;
+  #prefix;
   constructor(adapter, text = "") {
-    __privateAdd(this, _adapter);
-    __privateAdd(this, _prefix);
-    __privateSet(this, _adapter, adapter);
-    __privateSet(this, _prefix, text);
+    this.#adapter = adapter;
+    this.#prefix = text;
   }
   getName() {
-    return __privateGet(this, _prefix);
+    return this.#prefix;
   }
   silly(log, log2 = "") {
-    __privateGet(this, _adapter).log.silly(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] ${log}`);
+    this.#adapter.log.silly(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] ${log}`);
   }
   debug(log, log2 = "") {
-    __privateGet(this, _adapter).log.debug(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] ${log}`);
+    this.#adapter.log.debug(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] ${log}`);
   }
   info(log, log2 = "") {
-    __privateGet(this, _adapter).log.info(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] ${log}`);
+    this.#adapter.log.info(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] ${log}`);
   }
   warn(log, log2 = "") {
-    __privateGet(this, _adapter).log.warn(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] ${log}`);
+    this.#adapter.log.warn(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] ${log}`);
   }
   error(log, log2 = "") {
-    __privateGet(this, _adapter).log.error(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] ${log}`);
-    if (__privateGet(this, _adapter).config.testCase) {
-      throw new Error(log2 ? `[${log}] ${log2}` : `[${__privateGet(this, _prefix)}] No Erros while testing - ${log}`);
+    this.#adapter.log.error(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] ${log}`);
+    if (this.#adapter.config.testCase) {
+      throw new Error(log2 ? `[${log}] ${log2}` : `[${this.#prefix}] No Erros while testing - ${log}`);
     }
   }
   setLogPrefix(text) {
-    __privateSet(this, _prefix, text);
+    this.#prefix = text;
   }
 }
-_adapter = new WeakMap();
-_prefix = new WeakMap();
 class Library extends BaseClass {
   stateDataBase = {};
   forbiddenDirs = [];
@@ -319,7 +309,6 @@ class Library extends BaseClass {
    * @throws {Error} if a new state must be created but `obj` is missing.
    */
   async writedp(dp, val, obj = null, ack = true, forceWrite = false) {
-    var _a, _b, _c;
     dp = this.cleandp(dp);
     let node = this.readdb(dp);
     const disallowed = !this.isDirAllowed(dp);
@@ -338,7 +327,7 @@ class Library extends BaseClass {
         }
         await this.adapter.extendObject(dp, obj);
       }
-      const stateType = obj.type !== "state" ? void 0 : (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.type;
+      const stateType = obj.type !== "state" ? void 0 : obj?.common?.type;
       node = this.setdb(dp, obj.type, void 0, stateType, true, Date.now(), obj);
     } else if (node.init && obj) {
       obj = structuredClone(obj);
@@ -360,7 +349,7 @@ class Library extends BaseClass {
       this.setdb(dp, node.type, val, node.stateTyp, false, void 0, void 0, node.init);
     }
     if (node && val !== void 0 && (!this.defaults.updateStateOnChangeOnly || node.val != val || forceWrite || !node.ack)) {
-      const targetType = (_c = (_b = obj == null ? void 0 : obj.common) == null ? void 0 : _b.type) != null ? _c : node.stateTyp;
+      const targetType = obj?.common?.type ?? node.stateTyp;
       if (targetType && typeof val !== targetType) {
         val = this.convertToType(val, targetType);
       }
@@ -404,7 +393,7 @@ class Library extends BaseClass {
     await this.adapter.extendObject(dp, clearCommonStates());
     await this.adapter.extendObject(dp, { common: { states: translated } });
     const node = this.readdb(dp);
-    if ((node == null ? void 0 : node.obj) && node.obj.type === "state") {
+    if (node?.obj && node.obj.type === "state") {
       node.obj.common.states = translated;
     }
   }
@@ -742,7 +731,7 @@ class Library extends BaseClass {
     if (loaded) {
       return loaded;
     }
-    const file = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${language}/translations.json`)));
+    const file = await import(`../../../admin/i18n/${language}/translations.json`);
     this.translationFiles[language] = file;
     return file;
   }
@@ -754,7 +743,6 @@ class Library extends BaseClass {
    * @returns key -> text
    */
   async getTranslatorFor(language) {
-    var _a;
     const languages = [
       "en",
       "de",
@@ -768,7 +756,7 @@ class Library extends BaseClass {
       "uk",
       "zh-cn"
     ];
-    const wanted = (_a = languages.find((l) => l === language)) != null ? _a : "en";
+    const wanted = languages.find((l) => l === language) ?? "en";
     let file = {};
     let en = {};
     try {
@@ -776,10 +764,7 @@ class Library extends BaseClass {
       file = wanted === "en" ? en : await this.loadTranslations(wanted);
     } catch {
     }
-    return (key) => {
-      var _a2, _b;
-      return (_b = (_a2 = file[key]) != null ? _a2 : en[key]) != null ? _b : key;
-    };
+    return (key) => file[key] ?? en[key] ?? key;
   }
   async getTranslationObj(key) {
     const language = ["en", "de", "ru", "pt", "nl", "fr", "it", "es", "pl", "uk", "zh-cn"];
@@ -856,13 +841,13 @@ class Library extends BaseClass {
   async checkLanguage() {
     try {
       this.log.debug(`Load language ${this.adapter.language}`);
-      this.translation.standard = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${this.adapter.language}/translations.json`)));
+      this.translation.standard = await import(`../../../admin/i18n/${this.adapter.language}/translations.json`);
     } catch {
       this.log.warn(`Standard: Language ${this.adapter.language} not exist!`);
     }
     try {
       this.log.debug(`Load language ${this.adapter.language} from custom`);
-      this.translation.custom = await Promise.resolve().then(() => __toESM(require(`../../../admin/custom/i18n/${this.adapter.language}.json`)));
+      this.translation.custom = await import(`../../../admin/custom/i18n/${this.adapter.language}.json`);
     } catch {
       this.log.warn(`Custom: Language ${this.adapter.language} not exist!`);
     }

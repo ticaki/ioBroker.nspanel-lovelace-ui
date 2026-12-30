@@ -85,7 +85,6 @@ function collectPageStates(sources) {
     }
   };
   const add = (id, isChannel, source, used) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
     let node = nodes.get(id);
     if (!node) {
       node = emptyStateNode(id, isChannel);
@@ -94,17 +93,17 @@ function collectPageStates(sources) {
     node.isChannel = node.isChannel || isChannel;
     addTo(node.roles, source.role);
     addTo(node.types, source.type);
-    addTo(node.headlines, constOf((_a = source.data) == null ? void 0 : _a.headline));
-    addTo(node.iconsTrue, constOf((_d = (_c = (_b = source.data) == null ? void 0 : _b.icon) == null ? void 0 : _c.true) == null ? void 0 : _d.value));
-    addTo(node.iconsFalse, constOf((_g = (_f = (_e = source.data) == null ? void 0 : _e.icon) == null ? void 0 : _f.false) == null ? void 0 : _g.value));
-    addTo(node.iconStatesTrue, stateOf((_j = (_i = (_h = source.data) == null ? void 0 : _h.icon) == null ? void 0 : _i.true) == null ? void 0 : _j.value));
-    addTo(node.iconStatesFalse, stateOf((_m = (_l = (_k = source.data) == null ? void 0 : _k.icon) == null ? void 0 : _l.false) == null ? void 0 : _m.value));
+    addTo(node.headlines, constOf(source.data?.headline));
+    addTo(node.iconsTrue, constOf(source.data?.icon?.true?.value));
+    addTo(node.iconsFalse, constOf(source.data?.icon?.false?.value));
+    addTo(node.iconStatesTrue, stateOf(source.data?.icon?.true?.value));
+    addTo(node.iconStatesFalse, stateOf(source.data?.icon?.false?.value));
     for (const state of used) {
       addTo(node.states, state);
     }
   };
   for (const source of sources) {
-    if (!(source == null ? void 0 : source.data)) {
+    if (!source?.data) {
       continue;
     }
     const found = /* @__PURE__ */ new Set();
@@ -135,7 +134,7 @@ function collectPageStates(sources) {
 }
 function mergeStateInfo(known, state) {
   const union = (before, added) => {
-    const target = [...before != null ? before : []];
+    const target = [...before ?? []];
     for (const value of added) {
       if (value && !target.includes(value)) {
         target.push(value);
@@ -144,14 +143,14 @@ function mergeStateInfo(known, state) {
     return target;
   };
   return {
-    roles: union(known == null ? void 0 : known.roles, state.roles),
-    types: union(known == null ? void 0 : known.types, state.types),
-    states: union(known == null ? void 0 : known.states, state.states),
-    headlines: union(known == null ? void 0 : known.headlines, state.headlines),
-    iconsTrue: union(known == null ? void 0 : known.iconsTrue, state.iconsTrue),
-    iconsFalse: union(known == null ? void 0 : known.iconsFalse, state.iconsFalse),
-    iconStatesTrue: union(known == null ? void 0 : known.iconStatesTrue, state.iconStatesTrue),
-    iconStatesFalse: union(known == null ? void 0 : known.iconStatesFalse, state.iconStatesFalse)
+    roles: union(known?.roles, state.roles),
+    types: union(known?.types, state.types),
+    states: union(known?.states, state.states),
+    headlines: union(known?.headlines, state.headlines),
+    iconsTrue: union(known?.iconsTrue, state.iconsTrue),
+    iconsFalse: union(known?.iconsFalse, state.iconsFalse),
+    iconStatesTrue: union(known?.iconStatesTrue, state.iconStatesTrue),
+    iconStatesFalse: union(known?.iconStatesFalse, state.iconStatesFalse)
   };
 }
 // Annotate the CommonJS export names for ESM import in node:

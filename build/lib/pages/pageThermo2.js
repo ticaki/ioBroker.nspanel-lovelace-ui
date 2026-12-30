@@ -70,13 +70,11 @@ class PageThermo2 extends import_pageMenu.PageMenu {
   //config: pages.cardThermoDataItemOptions;
   items;
   heatCycles = 1;
-  headlinePos = 0;
-  titelPos = 0;
   convertValue = 1;
   index = 0;
   constructor(config, options) {
     if (config.card !== "cardThermo2") {
-      return;
+      throw new Error("PageThermo2: invalid config card");
     }
     if (options.config && options.config.card == "cardThermo2") {
       super(config, options);
@@ -107,7 +105,6 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     return `///${this.basePanel.topic}/${this.name}/`;
   }
   async init() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const config = structuredClone(this.config);
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
     const tempItem = await this.basePanel.statesControler.createDataItems(
@@ -126,8 +123,8 @@ class PageThermo2 extends import_pageMenu.PageMenu {
       this.heatCycles = 8;
     }
     this.pageItemConfig = this.pageItemConfig || [];
-    if (this.heatCycles > 1 && (tempItem == null ? void 0 : tempItem.card) === "cardThermo2") {
-      if (((_a = this.config) == null ? void 0 : _a.card) === "cardThermo2" && ((_b = this.config) == null ? void 0 : _b.filterType)) {
+    if (this.heatCycles > 1 && tempItem?.card === "cardThermo2") {
+      if (this.config?.card === "cardThermo2" && this.config?.filterType) {
         this.config.filterType = this.index;
       }
       for (let i = this.heatCycles; i > 0; --i) {
@@ -144,7 +141,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
           },
           this.onInternalCommand
         );
-        const item2 = Array.isArray(tempConfig == null ? void 0 : tempConfig.data) && (tempConfig == null ? void 0 : tempConfig.data[i - 1]);
+        const item2 = Array.isArray(tempConfig?.data) && tempConfig?.data[i - 1];
         this.pageItemConfig.unshift({
           role: "heatcycle",
           type: "button",
@@ -152,15 +149,15 @@ class PageThermo2 extends import_pageMenu.PageMenu {
           data: {
             icon: {
               true: {
-                value: item2 && ((_d = (_c = item2.icon4) == null ? void 0 : _c.true) == null ? void 0 : _d.value) ? item2.icon4.true.value : { type: "const", constVal: `numeric-${i}-circle-outline` },
-                color: item2 && ((_f = (_e = item2.icon4) == null ? void 0 : _e.true) == null ? void 0 : _f.color) ? item2.icon4.true.color : {
+                value: item2 && item2.icon4?.true?.value ? item2.icon4.true.value : { type: "const", constVal: `numeric-${i}-circle-outline` },
+                color: item2 && item2.icon4?.true?.color ? item2.icon4.true.color : {
                   type: "const",
                   constVal: import_Color.Color.Green
                 }
               },
               false: {
-                value: item2 && ((_h = (_g = item2.icon4) == null ? void 0 : _g.false) == null ? void 0 : _h.value) ? item2.icon4.false.value : { type: "const", constVal: `numeric-${i}-circle-outline` },
-                color: item2 && ((_j = (_i = item2.icon4) == null ? void 0 : _i.false) == null ? void 0 : _j.color) ? item2.icon4.false.color : {
+                value: item2 && item2.icon4?.false?.value ? item2.icon4.false.value : { type: "const", constVal: `numeric-${i}-circle-outline` },
+                color: item2 && item2.icon4?.false?.color ? item2.icon4.false.color : {
                   type: "const",
                   constVal: import_Color.Color.Gray
                 }
@@ -182,23 +179,22 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     await super.init();
   }
   async update() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
-    if (!(this == null ? void 0 : this.visibility)) {
+    if (!this?.visibility) {
       return;
     }
     await super.update();
     const message = {};
     message.options = [];
     message.navigation = this.getNavigation();
-    if (this.items && ((_a = this.config) == null ? void 0 : _a.card) === "cardThermo2") {
+    if (this.items && this.config?.card === "cardThermo2") {
       const data = Array.isArray(this.items.data) ? this.items.data[this.index] ? this.items.data[this.index] : null : this.items.data;
       if (data) {
         message.headline = this.library.getTranslation(
-          (_b = data && data.headline && await data.headline.getString()) != null ? _b : ""
+          (data && data.headline && await data.headline.getString()) ?? ""
         );
-        const step = Math.round((await ((_c = data.stepValue) == null ? void 0 : _c.getNumber()) || 0.5) * 10) || 5;
-        const min = Math.round((await ((_d = data.minValue) == null ? void 0 : _d.getNumber()) || 15) * 10) || 15;
-        const max = Math.round((await ((_e = data.maxValue) == null ? void 0 : _e.getNumber()) || 28) * 10) || 28;
+        const step = Math.round((await data.stepValue?.getNumber() || 0.5) * 10) || 5;
+        const min = Math.round((await data.minValue?.getNumber() || 15) * 10) || 15;
+        const max = Math.round((await data.maxValue?.getNumber() || 28) * 10) || 28;
         let dstTemp = Math.round((await tools.getValueEntryNumber(data.entity3) || 0) * 10);
         dstTemp = Math.min(Math.max(dstTemp, min), max);
         dstTemp = Math.round((dstTemp - min) / step) * step + min;
@@ -206,51 +202,51 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         message.minTemp = min.toString();
         message.maxTemp = max.toString();
         message.tempStep = step.toString();
-        message.unit = await ((_g = (_f = data.entity3) == null ? void 0 : _f.unit) == null ? void 0 : _g.getString()) || "\xB0C";
-        message.power = await ((_h = data.power) == null ? void 0 : _h.getBoolean()) || false;
-        const statesText = this.library.getTranslation(await ((_i = data.mode) == null ? void 0 : _i.getString()) || "");
+        message.unit = await data.entity3?.unit?.getString() || "\xB0C";
+        message.power = await data.power?.getBoolean() || false;
+        const statesText = this.library.getTranslation(await data.mode?.getString() || "");
         for (let i = 0; i < 7; i++) {
           message.options[i] = `text~${this.name}.${i}~${[
-            await tools.getIconEntryValue(data == null ? void 0 : data.icon1, true, "thermometer"),
-            ((await ((_k = (_j = data == null ? void 0 : data.entity1) == null ? void 0 : _j.value) == null ? void 0 : _k.getNumber()) || 0) * 10).toString(),
-            await ((_m = (_l = data == null ? void 0 : data.entity1) == null ? void 0 : _l.unit) == null ? void 0 : _m.getString()) || "\xB0C",
-            await tools.getIconEntryValue(data == null ? void 0 : data.icon2, true, "water-percent"),
-            ((await ((_o = (_n = data == null ? void 0 : data.entity2) == null ? void 0 : _n.value) == null ? void 0 : _o.getNumber()) || 0) * 10).toString(),
-            await ((_q = (_p = data == null ? void 0 : data.entity2) == null ? void 0 : _p.unit) == null ? void 0 : _q.getString()) || "%",
+            await tools.getIconEntryValue(data?.icon1, true, "thermometer"),
+            ((await data?.entity1?.value?.getNumber() || 0) * 10).toString(),
+            await data?.entity1?.unit?.getString() || "\xB0C",
+            await tools.getIconEntryValue(data?.icon2, true, "water-percent"),
+            ((await data?.entity2?.value?.getNumber() || 0) * 10).toString(),
+            await data?.entity2?.unit?.getString() || "%",
             statesText
           ][i]}~${[
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon1,
-              !!await ((_r = data == null ? void 0 : data.power) == null ? void 0 : _r.getBoolean()),
+              data?.icon1,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Green
             ),
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon1,
-              !!await ((_s = data == null ? void 0 : data.power) == null ? void 0 : _s.getBoolean()),
+              data?.icon1,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Green
             ),
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon1,
-              !!await ((_t = data == null ? void 0 : data.power) == null ? void 0 : _t.getBoolean()),
+              data?.icon1,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Green
             ),
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon2,
-              !!await ((_u = data == null ? void 0 : data.power) == null ? void 0 : _u.getBoolean()),
+              data?.icon2,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Magenta
             ),
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon2,
-              !!await ((_v = data == null ? void 0 : data.power) == null ? void 0 : _v.getBoolean()),
+              data?.icon2,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Magenta
             ),
             await tools.getIconEntryColor(
-              data == null ? void 0 : data.icon2,
-              !!await ((_w = data == null ? void 0 : data.power) == null ? void 0 : _w.getBoolean()),
+              data?.icon2,
+              !!await data?.power?.getBoolean(),
               import_Color.Color.Magenta
             ),
-            await tools.getIconEntryColor(data == null ? void 0 : data.icon5, true, import_Color.Color.MSYellow)
-          ][i]}~~${["", "", "", "", "", "", (_y = await ((_x = data == null ? void 0 : data.power) == null ? void 0 : _x.getNumber())) != null ? _y : 1][i]}`;
+            await tools.getIconEntryColor(data?.icon5, true, import_Color.Color.MSYellow)
+          ][i]}~~${["", "", "", "", "", "", await data?.power?.getNumber() ?? 1][i]}`;
         }
       }
       let arr = (await this.getOptions([])).slice(0, this.maxItems);
@@ -290,7 +286,6 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     }
   }
   async onButtonEvent(event) {
-    var _a;
     if (event.action === "tempUpd") {
       if (!this.items) {
         return;
@@ -298,7 +293,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
       const data = Array.isArray(this.items.data) ? this.items.data[this.index] ? this.items.data[this.index] : null : this.items.data;
       if (data) {
         const newValLow = parseInt(event.opt) / 10;
-        const valLow = (_a = await tools.getValueEntryNumber(data.entity3)) != null ? _a : null;
+        const valLow = await tools.getValueEntryNumber(data.entity3) ?? null;
         if (valLow !== null && newValLow !== valLow) {
           await tools.setValueEntry(data.entity3, newValLow);
         }
@@ -332,8 +327,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
    * outside the circuits, the circuit chosen last stays.
    */
   applyDefaultCircuit() {
-    var _a;
-    if (((_a = this.config) == null ? void 0 : _a.card) !== "cardThermo2") {
+    if (this.config?.card !== "cardThermo2") {
       return;
     }
     const index = this.config.defaultCircuit;
@@ -346,13 +340,12 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     }
   }
   async onVisibilityChange(val) {
-    var _a, _b;
     if (val && !this.shown) {
       this.applyDefaultCircuit();
     }
     await super.onVisibilityChange(val);
     if (val) {
-      for (const item of (_a = this.pageItems) != null ? _a : []) {
+      for (const item of this.pageItems ?? []) {
         if (item && item.dataItems && item.dataItems.type === "input_sel") {
           if (this.controller) {
             await this.controller.statesControler.activateTrigger(item);
@@ -360,7 +353,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         }
       }
     } else {
-      for (const item of (_b = this.pageItems) != null ? _b : []) {
+      for (const item of this.pageItems ?? []) {
         if (item && item.dataItems && item.dataItems.type === "input_sel") {
           if (this.controller) {
             await this.controller.statesControler.deactivateTrigger(item);
@@ -376,12 +369,11 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     await this.update();
   }
   onInternalCommand = async (id, state) => {
-    var _a, _b, _c;
-    if (state == null ? void 0 : state.val) {
-      const index = parseInt((_a = id.split("/").pop()) != null ? _a : "0");
+    if (state?.val) {
+      const index = parseInt(id.split("/").pop() ?? "0");
       if (index !== this.index) {
         this.index = index;
-        if (((_b = this.config) == null ? void 0 : _b.card) === "cardThermo2" && ((_c = this.config) == null ? void 0 : _c.filterType) != null) {
+        if (this.config?.card === "cardThermo2" && this.config?.filterType != null) {
           this.config.filterType = this.index;
         }
         await this.update();
@@ -390,7 +382,6 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     return id == `${this.heatCycleIdPrefix}${this.index}`;
   };
   static async getPage(configManager, page, gridItem, messages) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
     if (page.type !== "cardThermo2" || !gridItem.config || gridItem.config.card !== "cardThermo2") {
       return { gridItem, messages };
     }
@@ -460,21 +451,21 @@ class PageThermo2 extends import_pageMenu.PageMenu {
           continue;
         }
         headline = airCondition ? item.name2 || "COOLING" : item.name || tools.getStringFromStringOrTranslated(adapter, o.common.name) || "HEATING";
-        actual = ((_a = foundedStates[role].ACTUAL) == null ? void 0 : _a.dp) || "";
-        humidity = ((_b = foundedStates[role].HUMIDITY) == null ? void 0 : _b.dp) || "";
-        set = airCondition ? ((_c = foundedStates[role].SET2) == null ? void 0 : _c.dp) || "" : ((_d = foundedStates[role].SET) == null ? void 0 : _d.dp) || "";
+        actual = foundedStates[role].ACTUAL?.dp || "";
+        humidity = foundedStates[role].HUMIDITY?.dp || "";
+        set = airCondition ? foundedStates[role].SET2?.dp || "" : foundedStates[role].SET?.dp || "";
         role = o.common.role;
         power = foundedStates[role].MODESET;
         if (foundedStates[role].MODE || foundedStates[role].MODESET) {
           mode = foundedStates[role].MODE || foundedStates[role].MODESET;
           if (mode && mode.dp) {
             const o2 = await adapter.getForeignObjectAsync(mode.dp);
-            if ((_e = o2 == null ? void 0 : o2.common) == null ? void 0 : _e.states) {
-              mode = (_f = (0, import_common_states.withCommonStates)(mode, { mode: "text", keepValue: true })) != null ? _f : {
+            if (o2?.common?.states) {
+              mode = (0, import_common_states.withCommonStates)(mode, { mode: "text", keepValue: true }) ?? {
                 ...mode,
                 read: `return ${JSON.stringify(o2.common.states)}[val] || val`
               };
-            } else if (((_g = o.common) == null ? void 0 : _g.type) === "string") {
+            } else if (o.common?.type === "string") {
               mode = {
                 ...mode
               };
@@ -655,8 +646,8 @@ class PageThermo2 extends import_pageMenu.PageMenu {
           if (dataItem && dataItem.dp) {
             const dp = dataItem.dp;
             const o2 = await adapter.getForeignObjectAsync(dp);
-            if (o2 == null ? void 0 : o2.common) {
-              let native = (_h = o2.common.native) == null ? void 0 : _h.nspanelIcons;
+            if (o2?.common) {
+              let native = o2.common.native?.nspanelIcons;
               if (native != null && !Array.isArray(native)) {
                 native = void 0;
               }

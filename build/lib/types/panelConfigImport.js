@@ -135,7 +135,6 @@ function miscGroupProblem(value) {
   return void 0;
 }
 function parsePanelConfigImport(text) {
-  var _a, _b, _c;
   let json;
   try {
     json = JSON.parse(text);
@@ -159,7 +158,7 @@ function parsePanelConfigImport(text) {
     return { ok: false, error: { key: "importErrorStructure", detail: "groups" } };
   }
   const groups = json.groups;
-  const problem = (_b = (_a = groups.pages !== void 0 ? pagesGroupProblem(groups.pages) : void 0) != null ? _a : groups.screensaver !== void 0 ? screensaverGroupProblem(groups.screensaver) : void 0) != null ? _b : groups.misc !== void 0 ? miscGroupProblem(groups.misc) : void 0;
+  const problem = (groups.pages !== void 0 ? pagesGroupProblem(groups.pages) : void 0) ?? (groups.screensaver !== void 0 ? screensaverGroupProblem(groups.screensaver) : void 0) ?? (groups.misc !== void 0 ? miscGroupProblem(groups.misc) : void 0);
   if (problem) {
     return { ok: false, error: { key: "importErrorStructure", detail: problem } };
   }
@@ -182,7 +181,7 @@ function parsePanelConfigImport(text) {
   }
   if (groups.pages !== void 0) {
     const pages = structuredClone(groups.pages);
-    pages.excludedAllPages = (_c = pages.excludedAllPages) != null ? _c : [];
+    pages.excludedAllPages = pages.excludedAllPages ?? [];
     file.groups.pages = pages;
   }
   if (groups.screensaver !== void 0) {
@@ -266,19 +265,15 @@ function scriptPagesFromMeta(metaNative, topic) {
   return { panel: [...new Set(local)].filter((n) => !global.includes(n)), global };
 }
 function panelConfiguredGroups(native, topic, states) {
-  var _a, _b, _c, _d;
   const out = [];
-  if (((_a = native.pageConfig) != null ? _a : []).some((p) => {
-    var _a2;
-    return p && ((_a2 = p.navigationAssignment) != null ? _a2 : []).some((a) => a && a.topic === topic);
-  })) {
+  if ((native.pageConfig ?? []).some((p) => p && (p.navigationAssignment ?? []).some((a) => a && a.topic === topic))) {
     out.push("pages");
   }
-  if (((_b = native.screensaverConfig) != null ? _b : []).some((e) => e && Array.isArray(e.panels) && e.panels.includes(topic))) {
+  if ((native.screensaverConfig ?? []).some((e) => e && Array.isArray(e.panels) && e.panels.includes(topic))) {
     out.push("screensaver");
   }
-  const panel = ((_c = native.panels) != null ? _c : []).find((p) => p && p.topic === topic);
-  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.buttonLeftDouble || !!panel.buttonRightDouble || !!panel.noScript) || ((_d = native.navigationOverrides) != null ? _d : []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
+  const panel = (native.panels ?? []).find((p) => p && p.topic === topic);
+  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.buttonLeftDouble || !!panel.buttonRightDouble || !!panel.noScript) || (native.navigationOverrides ?? []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
     out.push("misc");
   }
   return out;
@@ -346,7 +341,6 @@ function itemLabel(item) {
 }
 const ITEM_LISTS = ["pageItems", "left", "bottom", "indicator", "alternate", "items", "circuits"];
 function configDiff(existing, imported, ignore = []) {
-  var _a, _b;
   const a = isDict(existing) ? existing : {};
   const b = isDict(imported) ? imported : {};
   const out = [];
@@ -361,8 +355,8 @@ function configDiff(existing, imported, ignore = []) {
       const la = Array.isArray(va) ? va : [];
       const lb = Array.isArray(vb) ? vb : [];
       for (let i = 0; i < Math.max(la.length, lb.length); i++) {
-        const ia = (_a = la[i]) != null ? _a : null;
-        const ib = (_b = lb[i]) != null ? _b : null;
+        const ia = la[i] ?? null;
+        const ib = lb[i] ?? null;
         const stripId = (v) => {
           if (!isDict(v)) {
             return v;
@@ -404,11 +398,10 @@ function configDiff(existing, imported, ignore = []) {
   return out;
 }
 function navigationDiff(existing, imported) {
-  var _a, _b;
   const out = [];
   for (const link of ["prev", "next", "home", "parent"]) {
-    const a = (_a = existing == null ? void 0 : existing[link]) != null ? _a : "";
-    const b = (_b = imported == null ? void 0 : imported[link]) != null ? _b : "";
+    const a = existing?.[link] ?? "";
+    const b = imported?.[link] ?? "";
     if (a !== b) {
       out.push({ kind: "navigation", link, existing: a, imported: b });
     }
@@ -429,27 +422,25 @@ function remapNavigation(nav, map) {
   return out;
 }
 function remapPageReferences(page, map) {
-  var _a, _b;
   const copy = structuredClone(page);
   if (map.size === 0) {
     return copy;
   }
   const rename = (v) => typeof v === "string" && map.has(v) ? map.get(v) : v;
   if (copy.card === "cardAlarm" && copy.setNavi) {
-    copy.setNavi = (_a = rename(copy.setNavi)) != null ? _a : void 0;
+    copy.setNavi = rename(copy.setNavi) ?? void 0;
   }
   if ((0, import_adminShareConfig.isPageLinkEntry)(copy)) {
-    copy.target = (_b = rename(copy.target)) != null ? _b : copy.target;
+    copy.target = rename(copy.target) ?? copy.target;
   }
   if ("pageItems" in copy && Array.isArray(copy.pageItems)) {
     copy.pageItems = copy.pageItems.map((item) => {
-      var _a2;
       if (!item) {
         return item;
       }
       const out = { ...item };
       if (out.targetPage !== void 0) {
-        out.targetPage = (_a2 = rename(out.targetPage)) != null ? _a2 : void 0;
+        out.targetPage = rename(out.targetPage) ?? void 0;
       }
       if (typeof out.targetPageLongPress === "string") {
         out.targetPageLongPress = rename(out.targetPageLongPress);
@@ -460,63 +451,53 @@ function remapPageReferences(page, map) {
   return copy;
 }
 function mapScreensaverItems(entry, fn) {
-  var _a, _b, _c;
   const copy = structuredClone(entry);
-  const each = (list) => list == null ? void 0 : list.map((i) => i ? fn(i) : void 0);
+  const each = (list) => list?.map((i) => i ? fn(i) : void 0);
   if (copy.favorit) {
     copy.favorit = fn(copy.favorit);
   }
   if (copy.alternate) {
     copy.alternate = each(copy.alternate);
   }
-  copy.left = (_a = each(copy.left)) != null ? _a : [];
-  copy.bottom = (_b = each(copy.bottom)) != null ? _b : [];
-  copy.indicator = (_c = each(copy.indicator)) != null ? _c : [];
+  copy.left = each(copy.left) ?? [];
+  copy.bottom = each(copy.bottom) ?? [];
+  copy.indicator = each(copy.indicator) ?? [];
   return copy;
 }
 function remapScreensaver(entry, pages, itemIds, notify) {
-  var _a;
   const copy = mapScreensaverItems((0, import_adminShareConfig.normalizeScreensaverEntry)(entry), (item) => {
-    var _a2;
-    const page = (_a2 = item.action) == null ? void 0 : _a2.page;
+    const page = item.action?.page;
     if (item.action && page !== void 0 && pages.has(page)) {
       return { ...item, action: { ...item.action, page: pages.get(page) } };
     }
     return item;
   });
-  if (((_a = copy.clockTimer) == null ? void 0 : _a.itemId) && itemIds.has(copy.clockTimer.itemId)) {
+  if (copy.clockTimer?.itemId && itemIds.has(copy.clockTimer.itemId)) {
     copy.clockTimer = { ...copy.clockTimer, itemId: itemIds.get(copy.clockTimer.itemId) };
   }
   if (copy.notify) {
-    copy.notify = copy.notify.map((id) => {
-      var _a2;
-      return (_a2 = notify.get(id)) != null ? _a2 : id;
-    });
+    copy.notify = copy.notify.map((id) => notify.get(id) ?? id);
   }
   return copy;
 }
 function remapButton(action, map) {
-  var _a;
   if (action && action.mode === "page" && map.has(action.page)) {
-    return { ...action, page: (_a = map.get(action.page)) != null ? _a : action.page };
+    return { ...action, page: map.get(action.page) ?? action.page };
   }
   return action === void 0 ? void 0 : structuredClone(action);
 }
 function remapDoubleButton(action, map) {
-  var _a;
   if (action.mode === "page" && map.has(action.page)) {
-    return { ...action, page: (_a = map.get(action.page)) != null ? _a : action.page };
+    return { ...action, page: map.get(action.page) ?? action.page };
   }
   return structuredClone(action);
 }
 function targetNoScript(native, topic) {
-  var _a;
-  return ((_a = native.panels) != null ? _a : []).some((p) => p && p.topic === topic && p.noScript === true);
+  return (native.panels ?? []).some((p) => p && p.topic === topic && p.noScript === true);
 }
 const SCREENSAVER_CHOICE_KEY = "///screensaver-entry";
 function nameSuffix(topic) {
-  var _a;
-  const last = (_a = topic.split("/").filter(Boolean).pop()) != null ? _a : "";
+  const last = topic.split("/").filter(Boolean).pop() ?? "";
   return last.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "import";
 }
 function proposeName(base, topic, taken) {
@@ -543,18 +524,16 @@ function nameProblem(name, taken, planned) {
   return taken.has(name) ? "importNameExists" : void 0;
 }
 function otherTopics(page, topic) {
-  var _a;
   return [
-    ...new Set(((_a = page.navigationAssignment) != null ? _a : []).map((a) => a == null ? void 0 : a.topic).filter((t) => !!t && t !== topic))
+    ...new Set((page.navigationAssignment ?? []).map((a) => a?.topic).filter((t) => !!t && t !== topic))
   ];
 }
 function mapItemIdsByPosition(imported, existing, map) {
   const ia = "pageItems" in imported && Array.isArray(imported.pageItems) ? imported.pageItems : [];
   const ea = "pageItems" in existing && Array.isArray(existing.pageItems) ? existing.pageItems : [];
   ia.forEach((item, i) => {
-    var _a;
-    const from = item == null ? void 0 : item.itemId;
-    const to = (_a = ea[i]) == null ? void 0 : _a.itemId;
+    const from = item?.itemId;
+    const to = ea[i]?.itemId;
     if (from && to) {
       map.set(from, to);
     }
@@ -578,11 +557,10 @@ function comparableScreensaver(entry, list) {
   return copy;
 }
 function planPanelImport(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const { native, topic, file } = input;
-  const choices = (_a = input.choices) != null ? _a : {};
+  const choices = input.choices ?? {};
   const { present, missing } = splitImportGroups(file, input.groups);
-  const mode = (_b = input.mode) != null ? _b : "merge";
+  const mode = input.mode ?? "merge";
   const plan = {
     topic,
     mode,
@@ -592,7 +570,7 @@ function planPanelImport(input) {
     renames: {},
     valid: true
   };
-  const existing = ((_c = native.pageConfig) != null ? _c : []).filter(
+  const existing = (native.pageConfig ?? []).filter(
     (p) => !!p && typeof p.uniqueName === "string"
   );
   const byName = new Map(existing.map((p) => [p.uniqueName, p]));
@@ -605,9 +583,8 @@ function planPanelImport(input) {
       const before = renames.size;
       const used = /* @__PURE__ */ new Set([...taken, ...renames.values()]);
       rows = imported.map((imp, index) => {
-        var _a2, _b2, _c2;
         const original = imp.page.uniqueName;
-        const stripped = (_a2 = imp.strippedSecrets) != null ? _a2 : [];
+        const stripped = imp.strippedSecrets ?? [];
         const ex = byName.get(original);
         const base = {
           index,
@@ -621,7 +598,7 @@ function planPanelImport(input) {
           return {
             ...base,
             conflict: "none",
-            action: (choice == null ? void 0 : choice.action) === "skip" ? "skip" : "add",
+            action: choice?.action === "skip" ? "skip" : "add",
             name: original
           };
         }
@@ -629,7 +606,7 @@ function planPanelImport(input) {
           return {
             ...base,
             conflict: "identical",
-            action: (choice == null ? void 0 : choice.action) === "skip" ? "skip" : "merge",
+            action: choice?.action === "skip" ? "skip" : "merge",
             name: original
           };
         }
@@ -637,7 +614,7 @@ function planPanelImport(input) {
         if (action !== "rename") {
           return { ...base, conflict: "different", action, name: original };
         }
-        const name = (_c2 = (_b2 = renames.get(original)) != null ? _b2 : choice == null ? void 0 : choice.name) != null ? _c2 : proposeName(original, topic, used);
+        const name = renames.get(original) ?? choice?.name ?? proposeName(original, topic, used);
         used.add(name);
         renames.set(original, name);
         return { ...base, conflict: "different", action, name };
@@ -671,11 +648,11 @@ function planPanelImport(input) {
       const imp = imported[row.index];
       const before = (0, import_panelConfigExport.effectivePageAssignment)(ex, topic);
       if (imp.assignment === "none") {
-        row.status = (before == null ? void 0 : before.kind) === "own" ? "unassign" : "unchanged";
+        row.status = before?.kind === "own" ? "unassign" : "unchanged";
       } else if (!before) {
         row.status = "assign";
       } else {
-        row.status = sameConfig((_d = before.navigation) != null ? _d : {}, (_e = remapNavigation(imp.navigation, renames)) != null ? _e : {}) ? "unchanged" : "navigation";
+        row.status = sameConfig(before.navigation ?? {}, remapNavigation(imp.navigation, renames) ?? {}) ? "unchanged" : "navigation";
       }
     }
     const script = input.script;
@@ -695,11 +672,11 @@ function planPanelImport(input) {
   }
   plan.renames = Object.fromEntries(renames);
   const ssFile = file.groups.screensaver;
-  if (present.includes("screensaver") && (ssFile == null ? void 0 : ssFile.entry)) {
-    const entries = ((_f = native.screensaverConfig) != null ? _f : []).filter(
+  if (present.includes("screensaver") && ssFile?.entry) {
+    const entries = (native.screensaverConfig ?? []).filter(
       (e) => !!e && typeof e.name === "string"
     );
-    const list = (_g = native.screensaverNotify) != null ? _g : [];
+    const list = native.screensaverNotify ?? [];
     const itemIds = /* @__PURE__ */ new Map();
     for (const row of plan.pages) {
       const ex = byName.get(row.original);
@@ -710,40 +687,34 @@ function planPanelImport(input) {
     const imp = remapScreensaver(ssFile.entry, renames, itemIds, /* @__PURE__ */ new Map());
     const impComparable = comparableScreensaver(imp, ssFile.notify);
     const original = ssFile.entry.name;
-    const identical = (_i = (_h = entries.find(
-      (e) => {
-        var _a2;
-        return ((_a2 = e.panels) != null ? _a2 : []).includes(topic) && sameConfig(comparableScreensaver(e, list), impComparable);
-      }
-    )) != null ? _h : entries.find((e) => e.name === original && sameConfig(comparableScreensaver(e, list), impComparable))) != null ? _i : entries.find((e) => sameConfig(comparableScreensaver(e, list), impComparable));
+    const identical = entries.find(
+      (e) => (e.panels ?? []).includes(topic) && sameConfig(comparableScreensaver(e, list), impComparable)
+    ) ?? entries.find((e) => e.name === original && sameConfig(comparableScreensaver(e, list), impComparable)) ?? entries.find((e) => sameConfig(comparableScreensaver(e, list), impComparable));
     const sameName = entries.find((e) => e.name === original);
     const choice = choices[SCREENSAVER_CHOICE_KEY];
-    const sharedWith = (e) => {
-      var _a2;
-      return ((_a2 = e == null ? void 0 : e.panels) != null ? _a2 : []).filter((t) => t !== topic);
-    };
+    const sharedWith = (e) => (e?.panels ?? []).filter((t) => t !== topic);
     if (identical) {
       plan.screensaver = {
         original,
         conflict: "identical",
-        action: (choice == null ? void 0 : choice.action) === "skip" ? "skip" : "merge",
+        action: choice?.action === "skip" ? "skip" : "merge",
         name: identical.name,
         existing: identical.name,
         sharedWith: sharedWith(identical),
-        status: ((_j = identical.panels) != null ? _j : []).includes(topic) ? "unchanged" : "assign"
+        status: (identical.panels ?? []).includes(topic) ? "unchanged" : "assign"
       };
     } else if (!sameName) {
       plan.screensaver = {
         original,
         conflict: "none",
-        action: (choice == null ? void 0 : choice.action) === "skip" ? "skip" : "add",
+        action: choice?.action === "skip" ? "skip" : "add",
         name: original,
         sharedWith: []
       };
     } else {
       const action = choice && ["rename", "replace", "skip"].includes(choice.action) ? choice.action : "rename";
       const names = new Set(entries.map((e) => e.name));
-      const name = action === "rename" ? (_k = choice == null ? void 0 : choice.name) != null ? _k : proposeName(original, topic, names) : original;
+      const name = action === "rename" ? choice?.name ?? proposeName(original, topic, names) : original;
       const row = {
         original,
         conflict: "different",
@@ -768,7 +739,7 @@ function usedItemIds(pages) {
   for (const p of pages) {
     if ("pageItems" in p && Array.isArray(p.pageItems)) {
       for (const item of p.pageItems) {
-        if (item == null ? void 0 : item.itemId) {
+        if (item?.itemId) {
           out.add(item.itemId);
         }
       }
@@ -797,7 +768,6 @@ function assignItemIds(page, used, map, preferred = []) {
   });
 }
 function applyPanelImport(input, plan) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
   const { native, topic, file } = input;
   const renames = new Map(Object.entries(plan.renames));
   const report = {
@@ -819,7 +789,7 @@ function applyPanelImport(input, plan) {
   const result = { native: {}, states: {}, report };
   const itemIds = /* @__PURE__ */ new Map();
   if (plan.groups.includes("pages") && file.groups.pages) {
-    const pages = structuredClone(((_a = native.pageConfig) != null ? _a : []).filter((p) => !!p));
+    const pages = structuredClone((native.pageConfig ?? []).filter((p) => !!p));
     for (const p of pages) {
       if (Array.isArray(p.navigationAssignment)) {
         p.navigationAssignment = p.navigationAssignment.filter((a) => a && a.topic !== topic);
@@ -827,10 +797,7 @@ function applyPanelImport(input, plan) {
     }
     const used = usedItemIds(pages);
     const touched = /* @__PURE__ */ new Set();
-    const hasAll = (p) => {
-      var _a2;
-      return ((_a2 = p.navigationAssignment) != null ? _a2 : []).find((a) => a && a.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID);
-    };
+    const hasAll = (p) => (p.navigationAssignment ?? []).find((a) => a && a.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID);
     for (const row of plan.pages) {
       const imp = file.groups.pages.pages[row.index];
       if (row.action === "skip") {
@@ -846,10 +813,10 @@ function applyPanelImport(input, plan) {
         mapItemIdsByPosition(imp.page, ex, itemIds);
         if (imp.assignment !== "none") {
           const all = hasAll(ex);
-          if (!all || !sameConfig((_b = all.navigation) != null ? _b : {}, navigation != null ? navigation : {}) || row.scriptPage === "global") {
+          if (!all || !sameConfig(all.navigation ?? {}, navigation ?? {}) || row.scriptPage === "global") {
             ex.navigationAssignment = [
-              ...(_c = ex.navigationAssignment) != null ? _c : [],
-              all ? { topic, navigation: navigation != null ? navigation : {} } : { topic, navigation }
+              ...ex.navigationAssignment ?? [],
+              all ? { topic, navigation: navigation ?? {} } : { topic, navigation }
             ];
           }
           touched.add(ex.uniqueName);
@@ -865,14 +832,14 @@ function applyPanelImport(input, plan) {
             Reflect.set(final, field, Reflect.get(ex, field));
           }
         }
-        const preferred = "pageItems" in ex && Array.isArray(ex.pageItems) ? ex.pageItems.map((i) => i == null ? void 0 : i.itemId) : [];
+        const preferred = "pageItems" in ex && Array.isArray(ex.pageItems) ? ex.pageItems.map((i) => i?.itemId) : [];
         for (const id of preferred) {
           if (id) {
             used.delete(id);
           }
         }
         assignItemIds(final, used, itemIds, preferred);
-        final.navigationAssignment = [...(_d = ex.navigationAssignment) != null ? _d : [], ...assignment];
+        final.navigationAssignment = [...ex.navigationAssignment ?? [], ...assignment];
         pages[index] = final;
         report.replaced.push(row.original);
         setSafeSecrets(
@@ -888,7 +855,7 @@ function applyPanelImport(input, plan) {
           report.renamed.push({ from: row.original, to: row.name });
           const ex = index !== -1 ? pages[index] : void 0;
           if (ex && hasAll(ex) && imp.assignment !== "none") {
-            ex.navigationAssignment = [...(_e = ex.navigationAssignment) != null ? _e : [], { topic }];
+            ex.navigationAssignment = [...ex.navigationAssignment ?? [], { topic }];
             report.excludedAllPages.push(ex.uniqueName);
           }
         } else {
@@ -901,16 +868,16 @@ function applyPanelImport(input, plan) {
     }
     for (const name of file.groups.pages.excludedAllPages) {
       const p = pages.find((x) => x.uniqueName === name);
-      if (p && hasAll(p) && !touched.has(name) && !((_f = p.navigationAssignment) != null ? _f : []).some((a) => a.topic === topic)) {
-        p.navigationAssignment = [...(_g = p.navigationAssignment) != null ? _g : [], { topic }];
+      if (p && hasAll(p) && !touched.has(name) && !(p.navigationAssignment ?? []).some((a) => a.topic === topic)) {
+        p.navigationAssignment = [...p.navigationAssignment ?? [], { topic }];
         report.excludedAllPages.push(name);
       }
     }
     const main = pages.find((p) => touched.has(p.uniqueName) && p.isMainPage && (0, import_panelConfigExport.effectivePageAssignment)(p, topic));
     if (main) {
-      const before = (_i = ((_h = native.pageConfig) != null ? _h : []).find(
+      const before = (native.pageConfig ?? []).find(
         (p) => p && p.isMainPage && (0, import_panelConfigExport.effectivePageAssignment)(p, topic)
-      )) == null ? void 0 : _i.uniqueName;
+      )?.uniqueName;
       if (before !== main.uniqueName) {
         report.mainPage = main.uniqueName;
       }
@@ -918,8 +885,8 @@ function applyPanelImport(input, plan) {
         if (p === main || !p.isMainPage || !(0, import_panelConfigExport.effectivePageAssignment)(p, topic)) {
           continue;
         }
-        const own = ((_j = p.navigationAssignment) != null ? _j : []).some((a) => a.topic === topic);
-        p.navigationAssignment = own ? ((_k = p.navigationAssignment) != null ? _k : []).filter((a) => a.topic !== topic) : [...(_l = p.navigationAssignment) != null ? _l : [], { topic }];
+        const own = (p.navigationAssignment ?? []).some((a) => a.topic === topic);
+        p.navigationAssignment = own ? (p.navigationAssignment ?? []).filter((a) => a.topic !== topic) : [...p.navigationAssignment ?? [], { topic }];
         report.mainPageRemoved.push(p.uniqueName);
       }
     }
@@ -928,19 +895,19 @@ function applyPanelImport(input, plan) {
   }
   const ss = plan.screensaver;
   if (plan.groups.includes("screensaver") && file.groups.screensaver) {
-    const entries = structuredClone(((_m = native.screensaverConfig) != null ? _m : []).filter((e) => !!e));
+    const entries = structuredClone((native.screensaverConfig ?? []).filter((e) => !!e));
     for (const e of entries) {
       if (Array.isArray(e.panels)) {
         e.panels = e.panels.filter((t) => t !== topic);
       }
     }
-    const list = structuredClone((_n = native.screensaverNotify) != null ? _n : []);
+    const list = structuredClone(native.screensaverNotify ?? []);
     const entry = file.groups.screensaver.entry;
     if (!entry) {
       report.screensaver = { action: "removed", name: "" };
     } else if (ss && ss.action !== "skip") {
       const notifyIds = /* @__PURE__ */ new Map();
-      const wanted = new Set((_o = entry.notify) != null ? _o : []);
+      const wanted = new Set(entry.notify ?? []);
       for (const n of file.groups.screensaver.notify.filter((x) => wanted.has(x.id))) {
         const ex = list.find((x) => x.id === n.id);
         if (ex && sameConfig(ex, n)) {
@@ -959,12 +926,12 @@ function applyPanelImport(input, plan) {
       if (ss.action === "merge") {
         const target = entries.find((e) => e.name === ss.existing);
         if (target) {
-          target.panels = [...(_p = target.panels) != null ? _p : [], topic];
+          target.panels = [...target.panels ?? [], topic];
         }
       } else if (ss.action === "replace") {
         const index = entries.findIndex((e) => e.name === ss.existing);
-        const panels = index !== -1 ? (_q = entries[index].panels) != null ? _q : [] : [];
-        const replacement = { ...imp, name: (_r = ss.existing) != null ? _r : ss.original, panels: [...panels, topic] };
+        const panels = index !== -1 ? entries[index].panels ?? [] : [];
+        const replacement = { ...imp, name: ss.existing ?? ss.original, panels: [...panels, topic] };
         if (index !== -1) {
           entries[index] = replacement;
         } else {
@@ -975,7 +942,7 @@ function applyPanelImport(input, plan) {
       }
       report.screensaver = {
         action: ss.action === "merge" && ss.status === "unchanged" ? "unchanged" : ss.action,
-        name: ss.action === "replace" ? (_s = ss.existing) != null ? _s : ss.name : ss.name
+        name: ss.action === "replace" ? ss.existing ?? ss.name : ss.name
       };
       result.native.screensaverNotify = list;
     } else if (ss) {
@@ -986,7 +953,7 @@ function applyPanelImport(input, plan) {
   const miscFile = plan.groups.includes("misc") ? file.groups.misc : void 0;
   const overwrite = plan.mode === "overwrite";
   if (miscFile || overwrite) {
-    const panels = structuredClone((_t = native.panels) != null ? _t : []);
+    const panels = structuredClone(native.panels ?? []);
     const panel = panels.find((p) => p && p.topic === topic);
     if (panel) {
       if (miscFile) {
@@ -1014,25 +981,22 @@ function applyPanelImport(input, plan) {
     }
   }
   if (overwrite) {
-    const imported = ((_u = miscFile == null ? void 0 : miscFile.navigationOverrides) != null ? _u : []).map((o) => {
-      var _a2, _b2;
-      return {
-        panelTopic: topic,
-        page: o.page,
-        navigation: (_a2 = remapNavigation(o.navigation, renames)) != null ? _a2 : {},
-        scriptLinks: structuredClone((_b2 = o.scriptLinks) != null ? _b2 : {})
-      };
-    });
-    report.overridesRemoved = ((_v = native.navigationOverrides) != null ? _v : []).filter((o) => o && o.panelTopic === topic).map((o) => o.page);
+    const imported = (miscFile?.navigationOverrides ?? []).map((o) => ({
+      panelTopic: topic,
+      page: o.page,
+      navigation: remapNavigation(o.navigation, renames) ?? {},
+      scriptLinks: structuredClone(o.scriptLinks ?? {})
+    }));
+    report.overridesRemoved = (native.navigationOverrides ?? []).filter((o) => o && o.panelTopic === topic).map((o) => o.page);
     report.overridesImported = imported.map((o) => o.page);
     result.native.navigationOverrides = [
-      ...structuredClone(((_w = native.navigationOverrides) != null ? _w : []).filter((o) => o && o.panelTopic !== topic)),
+      ...structuredClone((native.navigationOverrides ?? []).filter((o) => o && o.panelTopic !== topic)),
       ...imported
     ];
   }
   if (miscFile) {
     const misc = miscFile;
-    const adminScreensaver = ((_y = (_x = result.native.screensaverConfig) != null ? _x : native.screensaverConfig) != null ? _y : []).some(
+    const adminScreensaver = (result.native.screensaverConfig ?? native.screensaverConfig ?? []).some(
       (e) => e && Array.isArray(e.panels) && e.panels.includes(topic)
     );
     for (const s of import_panelConfigExport.panelSettingStates) {
@@ -1043,7 +1007,7 @@ function applyPanelImport(input, plan) {
       if (adminScreensaver && (s.id === "screenSaver.layout" || s.id === "screenSaver.rotationTime")) {
         continue;
       }
-      result.states[s.id] = s.id === "mainNavigationPoint" && typeof val === "string" ? (_z = renames.get(val)) != null ? _z : val : val;
+      result.states[s.id] = s.id === "mainNavigationPoint" && typeof val === "string" ? renames.get(val) ?? val : val;
     }
   }
   return result;
@@ -1057,8 +1021,7 @@ function setSafeSecrets(page, fields) {
   }
 }
 function plannedPageContent(file, plan, row) {
-  var _a;
-  const imp = (_a = file.groups.pages) == null ? void 0 : _a.pages[row.index];
+  const imp = file.groups.pages?.pages[row.index];
   if (!imp) {
     return void 0;
   }
@@ -1066,12 +1029,10 @@ function plannedPageContent(file, plan, row) {
   return { page: remapPageReferences(imp.page, renames), navigation: remapNavigation(imp.navigation, renames) };
 }
 function plannedScreensaverContent(file, plan) {
-  var _a;
-  const entry = (_a = file.groups.screensaver) == null ? void 0 : _a.entry;
+  const entry = file.groups.screensaver?.entry;
   return entry ? remapScreensaver(entry, new Map(Object.entries(plan.renames)), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()) : void 0;
 }
 function importSecretPages(input, plan) {
-  var _a;
   if (!plan.groups.includes("pages")) {
     return [];
   }
@@ -1083,7 +1044,7 @@ function importSecretPages(input, plan) {
     if (row.action === "add" || row.action === "rename") {
       out.push({ page: row.name, fields: [...row.strippedSecrets] });
     } else if (row.action === "replace") {
-      const ex = ((_a = input.native.pageConfig) != null ? _a : []).find((p) => p && p.uniqueName === row.original);
+      const ex = (input.native.pageConfig ?? []).find((p) => p && p.uniqueName === row.original);
       const missing = row.strippedSecrets.filter((f) => !ex || !(f in ex));
       if (missing.length) {
         out.push({ page: row.name, fields: missing });
@@ -1093,12 +1054,11 @@ function importSecretPages(input, plan) {
   return out;
 }
 function targetPageView(pages, topic) {
-  var _a;
   const out = {};
   for (const p of pages) {
     const effective = p ? (0, import_panelConfigExport.effectivePageAssignment)(p, topic) : void 0;
     if (effective) {
-      out[p.uniqueName] = { page: comparablePage(p, []), navigation: (_a = effective.navigation) != null ? _a : {} };
+      out[p.uniqueName] = { page: comparablePage(p, []), navigation: effective.navigation ?? {} };
     }
   }
   return out;
@@ -1108,19 +1068,18 @@ function targetScreensaverView(entries, list, topic) {
   return entry ? comparableScreensaver(entry, list) : null;
 }
 function panelImportChanges(input, plan, targetStates) {
-  var _a, _b, _c, _d, _e;
   const { native, topic } = input;
   const result = applyPanelImport(input, plan);
   const out = [];
   const after = result.native;
-  if (after.pageConfig && !sameConfig(targetPageView((_a = native.pageConfig) != null ? _a : [], topic), targetPageView(after.pageConfig, topic))) {
+  if (after.pageConfig && !sameConfig(targetPageView(native.pageConfig ?? [], topic), targetPageView(after.pageConfig, topic))) {
     out.push("pages");
   }
   if (after.screensaverConfig && !sameConfig(
-    targetScreensaverView((_b = native.screensaverConfig) != null ? _b : [], (_c = native.screensaverNotify) != null ? _c : [], topic),
+    targetScreensaverView(native.screensaverConfig ?? [], native.screensaverNotify ?? [], topic),
     targetScreensaverView(
       after.screensaverConfig,
-      (_e = (_d = after.screensaverNotify) != null ? _d : native.screensaverNotify) != null ? _e : [],
+      after.screensaverNotify ?? native.screensaverNotify ?? [],
       topic
     )
   )) {
@@ -1128,17 +1087,16 @@ function panelImportChanges(input, plan, targetStates) {
   }
   if (plan.groups.includes("misc") || plan.mode === "overwrite") {
     const panelView = (panels) => {
-      var _a2, _b2;
-      const p = (panels != null ? panels : []).find((x) => x && x.topic === topic);
+      const p = (panels ?? []).find((x) => x && x.topic === topic);
       return {
-        buttonLeft: p == null ? void 0 : p.buttonLeft,
-        buttonRight: p == null ? void 0 : p.buttonRight,
-        buttonLeftDouble: (_a2 = p == null ? void 0 : p.buttonLeftDouble) != null ? _a2 : void 0,
-        buttonRightDouble: (_b2 = p == null ? void 0 : p.buttonRightDouble) != null ? _b2 : void 0,
-        noScript: !!(p == null ? void 0 : p.noScript)
+        buttonLeft: p?.buttonLeft,
+        buttonRight: p?.buttonRight,
+        buttonLeftDouble: p?.buttonLeftDouble ?? void 0,
+        buttonRightDouble: p?.buttonRightDouble ?? void 0,
+        noScript: !!p?.noScript
       };
     };
-    const overrides = (list) => (list != null ? list : []).filter((o) => o && o.panelTopic === topic).map((o) => ({ page: o.page, navigation: o.navigation, scriptLinks: o.scriptLinks })).sort((a, b) => a.page.localeCompare(b.page));
+    const overrides = (list) => (list ?? []).filter((o) => o && o.panelTopic === topic).map((o) => ({ page: o.page, navigation: o.navigation, scriptLinks: o.scriptLinks })).sort((a, b) => a.page.localeCompare(b.page));
     if (after.panels && !sameConfig(panelView(native.panels), panelView(after.panels)) || after.navigationOverrides && !sameConfig(overrides(native.navigationOverrides), overrides(after.navigationOverrides)) || Object.entries(result.states).some(([id, val]) => targetStates[id] !== val)) {
       out.push("misc");
     }
@@ -1158,35 +1116,27 @@ function adminNodesOnTarget(pages, topic) {
   return out;
 }
 function ownAdminNodes(pages, topic) {
-  var _a;
   const out = /* @__PURE__ */ new Set();
   for (const p of pages) {
-    if (p && ((_a = (0, import_panelConfigExport.effectivePageAssignment)(p, topic)) == null ? void 0 : _a.kind) === "own") {
+    if (p && (0, import_panelConfigExport.effectivePageAssignment)(p, topic)?.kind === "own") {
       out.add(p.isMainPage ? import_adminShareConfig.mainPageName : p.uniqueName);
     }
   }
   return out;
 }
 function panelOverwriteSummary(input, plan) {
-  var _a, _b;
   const { native, topic } = input;
   const result = applyPanelImport({ ...input, mode: "overwrite" }, { ...plan, mode: "overwrite" });
-  const before = ((_a = native.pageConfig) != null ? _a : []).filter((p) => !!p);
-  const after = (_b = result.native.pageConfig) != null ? _b : before;
+  const before = (native.pageConfig ?? []).filter((p) => !!p);
+  const after = result.native.pageConfig ?? before;
   const afterOn = adminNodesOnTarget(after, topic);
   const scriptActive = !targetNoScript(native, topic);
   const out = {
-    removedOwnPages: before.filter((p) => {
-      var _a2;
-      return ((_a2 = (0, import_panelConfigExport.effectivePageAssignment)(p, topic)) == null ? void 0 : _a2.kind) === "own" && !afterOn.has(p.uniqueName);
-    }).map((p) => p.uniqueName),
+    removedOwnPages: before.filter((p) => (0, import_panelConfigExport.effectivePageAssignment)(p, topic)?.kind === "own" && !afterOn.has(p.uniqueName)).map((p) => p.uniqueName),
     scriptActive,
     overridesRemoved: result.report.overridesRemoved,
     overridesImported: result.report.overridesImported,
-    remainingAllPages: after.filter((p) => {
-      var _a2;
-      return ((_a2 = (0, import_panelConfigExport.effectivePageAssignment)(p, topic)) == null ? void 0 : _a2.kind) === "all";
-    }).map((p) => p.uniqueName)
+    remainingAllPages: after.filter((p) => (0, import_panelConfigExport.effectivePageAssignment)(p, topic)?.kind === "all").map((p) => p.uniqueName)
   };
   if (input.script) {
     out.scriptPages = scriptActive ? [...input.script.panel] : [];
@@ -1196,17 +1146,16 @@ function panelOverwriteSummary(input, plan) {
   return out;
 }
 function danglingNavigation(input, result) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const { native, topic } = input;
-  const pages = ((_b = (_a = result.native.pageConfig) != null ? _a : native.pageConfig) != null ? _b : []).filter((p) => !!p);
-  const panels = (_d = (_c = result.native.panels) != null ? _c : native.panels) != null ? _d : [];
+  const pages = (result.native.pageConfig ?? native.pageConfig ?? []).filter((p) => !!p);
+  const panels = result.native.panels ?? native.panels ?? [];
   const scriptOn = !panels.some((p) => p && p.topic === topic && p.noScript === true);
   const known = adminNodesOnTarget(pages, topic);
-  for (const n of (_f = (_e = input.script) == null ? void 0 : _e.global) != null ? _f : []) {
+  for (const n of input.script?.global ?? []) {
     known.add(n);
   }
   if (scriptOn) {
-    for (const n of (_h = (_g = input.script) == null ? void 0 : _g.panel) != null ? _h : []) {
+    for (const n of input.script?.panel ?? []) {
       known.add(n);
     }
   }
@@ -1214,7 +1163,7 @@ function danglingNavigation(input, result) {
   const links = [];
   const check = (page, nav, override) => {
     for (const link of ["prev", "next", "home", "parent"]) {
-      const target = nav == null ? void 0 : nav[link];
+      const target = nav?.[link];
       if (typeof target === "string" && !ok(target)) {
         links.push(override ? { page, link, target, override } : { page, link, target });
       }
@@ -1226,7 +1175,7 @@ function danglingNavigation(input, result) {
       check(p.uniqueName, effective.navigation, false);
     }
   }
-  for (const o of (_j = (_i = result.native.navigationOverrides) != null ? _i : native.navigationOverrides) != null ? _j : []) {
+  for (const o of result.native.navigationOverrides ?? native.navigationOverrides ?? []) {
     if (o && o.panelTopic === topic && known.has(o.page)) {
       check(o.page, o.navigation, true);
     }

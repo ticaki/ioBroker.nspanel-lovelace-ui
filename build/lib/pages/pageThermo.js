@@ -57,13 +57,11 @@ class PageThermo extends import_Page.Page {
   //config: pages.cardThermoDataItemOptions;
   items;
   step = 1;
-  headlinePos = 0;
-  titelPos = 0;
   convertValue = 1;
   nextArrow = false;
   constructor(config, options) {
     if (config.card !== "cardThermo") {
-      return;
+      throw new Error("PageThermo: invalid config card");
     }
     if (options && options.pageItems) {
       options.pageItems.unshift({
@@ -95,7 +93,6 @@ class PageThermo extends import_Page.Page {
     this.minUpdateInterval = 2e3;
   }
   async init() {
-    var _a;
     const config = structuredClone(this.config);
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
     const tempItem = await this.basePanel.statesControler.createDataItems(
@@ -107,7 +104,7 @@ class PageThermo extends import_Page.Page {
     }
     this.items = tempItem;
     await super.init();
-    const v = (_a = this.items.data.maxTemp && await this.items.data.maxTemp.getNumber()) != null ? _a : null;
+    const v = (this.items.data.maxTemp && await this.items.data.maxTemp.getNumber()) ?? null;
     if (v !== null) {
       if (v < 100) {
         this.convertValue = 10;
@@ -115,7 +112,6 @@ class PageThermo extends import_Page.Page {
     }
   }
   async update() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     if (!this.visibility) {
       return;
     }
@@ -157,15 +153,15 @@ class PageThermo extends import_Page.Page {
       }
       message.intNameEntity = this.id;
       message.headline = this.library.getTranslation(
-        (_a = this.items && this.items.data.headline && await this.items.data.headline.getString()) != null ? _a : ""
+        (this.items && this.items.data.headline && await this.items.data.headline.getString()) ?? ""
       );
       message.navigation = this.getNavigation();
-      let v = (_b = item.data.set1 && await item.data.set1.getNumber()) != null ? _b : null;
+      let v = (item.data.set1 && await item.data.set1.getNumber()) ?? null;
       if (v !== null) {
         message.dstTemp = v * 10;
         message.dstTemp = Math.round(Number(message.dstTemp));
       }
-      v = (_c = item.data.minTemp && await item.data.minTemp.getNumber()) != null ? _c : null;
+      v = (item.data.minTemp && await item.data.minTemp.getNumber()) ?? null;
       if (v !== null) {
         message.minTemp = v * this.convertValue;
       } else if (item.data.set1 && item.data.set1.common.min != null) {
@@ -173,7 +169,7 @@ class PageThermo extends import_Page.Page {
       } else {
         message.minTemp = 150;
       }
-      v = (_d = item.data.maxTemp && await item.data.maxTemp.getNumber()) != null ? _d : null;
+      v = (item.data.maxTemp && await item.data.maxTemp.getNumber()) ?? null;
       if (v !== null) {
         message.maxTemp = v * this.convertValue;
       } else if (item.data.set1 && item.data.set1.common.max != null) {
@@ -181,7 +177,7 @@ class PageThermo extends import_Page.Page {
       } else {
         message.maxTemp = 300;
       }
-      v = (_e = item.data.tempStep && await item.data.tempStep.getNumber()) != null ? _e : null;
+      v = (item.data.tempStep && await item.data.tempStep.getNumber()) ?? null;
       if (v !== null) {
         message.tempStep = String(v * this.convertValue);
       } else if (item.data.set1 && item.data.set1.common.step) {
@@ -198,11 +194,11 @@ class PageThermo extends import_Page.Page {
           parseInt(message.tempStep)
         );
       }
-      v = (_f = item.data.set2 && await item.data.set2.getNumber()) != null ? _f : null;
+      v = (item.data.set2 && await item.data.set2.getNumber()) ?? null;
       if (v !== null) {
         message.temp2 = v * 10;
       }
-      v = (_g = item.data.unit && await item.data.unit.getString()) != null ? _g : null;
+      v = (item.data.unit && await item.data.unit.getString()) ?? null;
       if (v !== null) {
         message.tCF = v;
         message.currentTemp += v;
@@ -225,17 +221,16 @@ class PageThermo extends import_Page.Page {
           }
         }
       }
-      message.tCurTempLbl = this.library.getTranslation((_h = await (0, import_tools.getValueEntryString)(item.data.mixed1)) != null ? _h : "");
-      message.currentTemp = this.library.getTranslation((_i = await (0, import_tools.getValueEntryString)(item.data.mixed2)) != null ? _i : "");
-      message.tStateLbl = this.library.getTranslation((_j = await (0, import_tools.getValueEntryString)(item.data.mixed3)) != null ? _j : "");
-      message.status = this.library.getTranslation((_k = await (0, import_tools.getValueEntryString)(item.data.mixed4)) != null ? _k : "");
+      message.tCurTempLbl = this.library.getTranslation(await (0, import_tools.getValueEntryString)(item.data.mixed1) ?? "");
+      message.currentTemp = this.library.getTranslation(await (0, import_tools.getValueEntryString)(item.data.mixed2) ?? "");
+      message.tStateLbl = this.library.getTranslation(await (0, import_tools.getValueEntryString)(item.data.mixed3) ?? "");
+      message.status = this.library.getTranslation(await (0, import_tools.getValueEntryString)(item.data.mixed4) ?? "");
       message.btDetail = this.pageItems && this.pageItems.some((a) => a && a.dataItems && a.dataItems.type === "input_sel") ? "0" : "1";
     }
     const msg = { ...PageThermoMessageDefault, ...message };
     this.sendToPanel(this.getMessage(msg), false);
   }
   async onButtonEvent(event) {
-    var _a, _b, _c;
     if (event.action === "tempUpdHighLow") {
       if (!this.items) {
         return;
@@ -243,8 +238,8 @@ class PageThermo extends import_Page.Page {
       const values = event.opt.split("|");
       const newValLow = parseInt(values[0]) / 10;
       const newValHigh = parseInt(values[1]) / 10;
-      const valLow = (_a = this.items && this.items.data.set1 && await this.items.data.set1.getNumber()) != null ? _a : null;
-      const valHigh = (_b = this.items && this.items.data.set2 && await this.items.data.set2.getNumber()) != null ? _b : null;
+      const valLow = (this.items && this.items.data.set1 && await this.items.data.set1.getNumber()) ?? null;
+      const valHigh = (this.items && this.items.data.set2 && await this.items.data.set2.getNumber()) ?? null;
       if (valLow !== null && newValLow !== valLow && this.items.data.set1) {
         await this.items.data.set1.setState(newValLow);
       }
@@ -256,7 +251,7 @@ class PageThermo extends import_Page.Page {
         return;
       }
       const newValLow = parseInt(event.opt) / 10;
-      const valLow = (_c = this.items && this.items.data.set1 && await this.items.data.set1.getNumber()) != null ? _c : null;
+      const valLow = (this.items && this.items.data.set1 && await this.items.data.set1.getNumber()) ?? null;
       if (valLow !== null && newValLow !== valLow && this.items.data.set1) {
         await this.items.data.set1.setState(newValLow);
       }
@@ -270,7 +265,6 @@ class PageThermo extends import_Page.Page {
     }
   }
   async onPopupRequest(id, popup, action, value, _event = null) {
-    var _a, _b, _c;
     if (!this.pageItems || !this.pageItems.some((a) => a && a.dataItems && a.dataItems.type === "input_sel")) {
       return;
     }
@@ -281,11 +275,11 @@ class PageThermo extends import_Page.Page {
       const temp = [];
       const id2 = this.id;
       const icon = import_icon_mapping.Icons.GetIcon(
-        (_a = this.items && this.items.data.icon && await this.items.data.icon.getString()) != null ? _a : "fan"
+        (this.items && this.items.data.icon && await this.items.data.icon.getString()) ?? "fan"
       );
-      const color = (_b = this.items && this.items.data.icon && await this.items.data.icon.getRGBDec()) != null ? _b : "11487";
+      const color = (this.items && this.items.data.icon && await this.items.data.icon.getRGBDec()) ?? "11487";
       for (const i of items2) {
-        i && temp.push((0, import_tools.getPayload)((_c = await i.GeneratePopup(popup)) != null ? _c : "~~~"));
+        i && temp.push((0, import_tools.getPayload)(await i.GeneratePopup(popup) ?? "~~~"));
       }
       for (let a = 0; a < 3; a++) {
         if (temp[a] === void 0) {
@@ -330,10 +324,9 @@ class PageThermo extends import_Page.Page {
     );
   }
   async onVisibilityChange(val) {
-    var _a, _b;
     await super.onVisibilityChange(val);
     if (val) {
-      for (const item of (_a = this.pageItems) != null ? _a : []) {
+      for (const item of this.pageItems ?? []) {
         if (item && item.dataItems && item.dataItems.type === "input_sel") {
           if (this.controller) {
             await this.controller.statesControler.activateTrigger(item);
@@ -341,7 +334,7 @@ class PageThermo extends import_Page.Page {
         }
       }
     } else {
-      for (const item of (_b = this.pageItems) != null ? _b : []) {
+      for (const item of this.pageItems ?? []) {
         if (item && item.dataItems && item.dataItems.type === "input_sel") {
           if (this.controller) {
             await this.controller.statesControler.deactivateTrigger(item);

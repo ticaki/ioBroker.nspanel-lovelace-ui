@@ -35,7 +35,6 @@ var import_Color = require("../../const/Color");
 var import_mediaToolbar = require("./mediaToolbar");
 var tools = __toESM(require("../../const/tools"));
 async function getPageSonos(configManager, page, gridItem, messages, justCheck = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M;
   const adapter = configManager.adapter;
   const arr = page.media.id.split(".").slice(0, 3);
   const viewStr = arr.join(".");
@@ -150,7 +149,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_a = page.media.minValue) != null ? _a : 0, max: (_b = page.media.maxValue) != null ? _b : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           },
@@ -158,7 +157,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_c = page.media.minValue) != null ? _c : 0, max: (_d = page.media.maxValue) != null ? _d : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           }
@@ -180,7 +179,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume.group"],
-            scale: { min: (_e = page.media.minValue) != null ? _e : 0, max: (_f = page.media.maxValue) != null ? _f : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.group_volume$/,
             dp: ""
           },
@@ -188,7 +187,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume.group"],
-            scale: { min: (_g = page.media.minValue) != null ? _g : 0, max: (_h = page.media.maxValue) != null ? _h : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.group_volume$/,
             dp: ""
           }
@@ -282,7 +281,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
   };
   gridItem.pageItems = gridItem.pageItems || [];
   const toolbar = [];
-  if (!((_i = page.media.deactivateDefaultItems) == null ? void 0 : _i.online)) {
+  if (!page.media.deactivateDefaultItems?.online) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "online", {
       role: "",
       type: "text",
@@ -291,11 +290,11 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "wifi" },
-            color: await configManager.getIconColor((_j = page.media.itemsColorOn) == null ? void 0 : _j.online, import_Color.Color.good)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.online, import_Color.Color.good)
           },
           false: {
             value: { type: "const", constVal: "wifi-off" },
-            color: await configManager.getIconColor((_k = page.media.itemsColorOff) == null ? void 0 : _k.online, import_Color.Color.attention)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.online, import_Color.Color.attention)
           },
           scale: void 0,
           maxBri: void 0,
@@ -321,7 +320,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_l = page.media.deactivateDefaultItems) == null ? void 0 : _l.speakerList)) {
+  if (!page.media.deactivateDefaultItems?.speakerList) {
     const selects = [];
     const list = page.media.speakerList;
     if (devices && devices.rows && devices.rows.length !== 0) {
@@ -334,7 +333,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     }
     let arr2 = list && list.length > 0 ? selects.filter((t) => list.find((s) => s === t) == null) : selects;
-    arr2 = arr2.concat(list != null ? list : []);
+    arr2 = arr2.concat(list ?? []);
     arr2 = [...new Set(arr2.filter(Boolean))];
     if (arr2.length > 1) {
       (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "speakerList", {
@@ -353,11 +352,11 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
           icon: {
             true: {
               value: { type: "const", constVal: "speaker-multiple" },
-              color: await configManager.getIconColor((_m = page.media.itemsColorOn) == null ? void 0 : _m.speakerList, import_Color.Color.good)
+              color: await configManager.getIconColor(page.media.itemsColorOn?.speakerList, import_Color.Color.good)
             },
             false: {
               value: { type: "const", constVal: "speaker-multiple" },
-              color: await configManager.getIconColor((_n = page.media.itemsColorOff) == null ? void 0 : _n.speakerList, import_Color.Color.bad)
+              color: await configManager.getIconColor(page.media.itemsColorOff?.speakerList, import_Color.Color.bad)
             }
           },
           /**
@@ -377,7 +376,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       });
     }
   }
-  if (!((_o = page.media.deactivateDefaultItems) == null ? void 0 : _o.favoriteList)) {
+  if (!page.media.deactivateDefaultItems?.favoriteList) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "favoriteList", {
       role: "2valuesIsValue",
       type: "input_sel",
@@ -386,7 +385,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "playlist-star" },
-            color: await configManager.getIconColor((_p = page.media.itemsColorOn) == null ? void 0 : _p.favoriteList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.favoriteList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -439,7 +438,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_q = page.media.deactivateDefaultItems) == null ? void 0 : _q.playList)) {
+  if (!page.media.deactivateDefaultItems?.playList) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "playList", {
       role: "",
       type: "input_sel",
@@ -448,7 +447,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "playlist-play" },
-            color: await configManager.getIconColor((_r = page.media.itemsColorOn) == null ? void 0 : _r.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
           }
         },
         entityInSel: Array.isArray(page.media.playList) ? {
@@ -475,14 +474,14 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_s = page.media.deactivateDefaultItems) == null ? void 0 : _s.clock)) {
+  if (!page.media.deactivateDefaultItems?.clock) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "clock", {
       template: "text.clock",
       dpInit: "",
       data: {
         icon: {
           true: {
-            color: ((_t = page.media.itemsColorOn) == null ? void 0 : _t.clock) ? await configManager.getIconColor((_u = page.media.itemsColorOn) == null ? void 0 : _u.clock) : void 0
+            color: page.media.itemsColorOn?.clock ? await configManager.getIconColor(page.media.itemsColorOn?.clock) : void 0
           }
         }
       }
@@ -499,7 +498,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_v = page.media.itemsColorOn) == null ? void 0 : _v.volumePresets,
+              page.media.itemsColorOn?.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -509,7 +508,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_w = page.media.minValue) != null ? _w : 0, max: (_x = page.media.maxValue) != null ? _x : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           },
@@ -517,7 +516,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_y = page.media.minValue) != null ? _y : 0, max: (_z = page.media.maxValue) != null ? _z : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           }
@@ -544,7 +543,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_A = page.media.itemsColorOn) == null ? void 0 : _A.volumePresets,
+              page.media.itemsColorOn?.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -554,7 +553,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume.group"],
-            scale: { min: (_B = page.media.minValue) != null ? _B : 0, max: (_C = page.media.maxValue) != null ? _C : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.group_volume$/,
             dp: ""
           },
@@ -562,7 +561,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
             mode: "auto",
             type: "state",
             role: ["level.volume.group"],
-            scale: { min: (_D = page.media.minValue) != null ? _D : 0, max: (_E = page.media.maxValue) != null ? _E : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.group_volume$/,
             dp: ""
           }
@@ -578,7 +577,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (((_F = page.media.deactivateDefaultItems) == null ? void 0 : _F.trackList) !== true) {
+  if (page.media.deactivateDefaultItems?.trackList !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "trackList", {
       role: "spotify-tracklist",
       type: "input_sel",
@@ -587,7 +586,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "animation-play-outline" },
-            color: await configManager.getIconColor((_G = page.media.itemsColorOn) == null ? void 0 : _G.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -633,9 +632,9 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_H = page.media.deactivateDefaultItems) == null ? void 0 : _H.repeat)) {
-    const tempOn = await configManager.getIconColor((_I = page.media.itemsColorOn) == null ? void 0 : _I.repeat);
-    const tempOff = await configManager.getIconColor((_J = page.media.itemsColorOff) == null ? void 0 : _J.repeat);
+  if (!page.media.deactivateDefaultItems?.repeat) {
+    const tempOn = await configManager.getIconColor(page.media.itemsColorOn?.repeat);
+    const tempOff = await configManager.getIconColor(page.media.itemsColorOff?.repeat);
     let colorOn;
     let colorOff;
     if (tempOn && tempOn.type === "const") {
@@ -723,7 +722,7 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       }
     });
   }
-  if (!((_K = page.media.deactivateDefaultItems) == null ? void 0 : _K.crossfade)) {
+  if (!page.media.deactivateDefaultItems?.crossfade) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "crossfade", {
       role: "",
       type: "button",
@@ -732,11 +731,11 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
         icon: {
           true: {
             value: { type: "const", constVal: "shuffle" },
-            color: await configManager.getIconColor((_L = page.media.itemsColorOn) == null ? void 0 : _L.crossfade, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.crossfade, import_Color.Color.activated)
           },
           false: {
             value: { type: "const", constVal: "shuffle" },
-            color: await configManager.getIconColor((_M = page.media.itemsColorOff) == null ? void 0 : _M.crossfade, import_Color.Color.deactivated)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.crossfade, import_Color.Color.deactivated)
           }
         },
         entity1: {

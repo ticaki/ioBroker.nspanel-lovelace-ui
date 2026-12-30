@@ -210,7 +210,6 @@ class WebServer extends import_library.BaseClass {
    * @returns the id, undefined if index.html is missing or has none
    */
   webBuildId() {
-    var _a;
     const file = this.resolveStatic("/index.html");
     if (!file) {
       this.buildCache = void 0;
@@ -218,7 +217,7 @@ class WebServer extends import_library.BaseClass {
     }
     try {
       const { mtimeMs } = fs.statSync(file);
-      if (((_a = this.buildCache) == null ? void 0 : _a.mtimeMs) !== mtimeMs) {
+      if (this.buildCache?.mtimeMs !== mtimeMs) {
         this.buildCache = { mtimeMs, id: (0, import_web_protocol.parseWebBuildId)(fs.readFileSync(file, "utf8")) };
       }
       return this.buildCache.id;
@@ -325,9 +324,8 @@ class WebServer extends import_library.BaseClass {
       const server = this.server;
       this.server = void 0;
       await new Promise((resolve) => {
-        var _a;
         server.close(() => resolve());
-        (_a = server.closeAllConnections) == null ? void 0 : _a.call(server);
+        server.closeAllConnections?.();
       });
     }
   }
@@ -346,7 +344,6 @@ class WebServer extends import_library.BaseClass {
    * @returns true if the request may proceed
    */
   authorize(req) {
-    var _a;
     if (!this.guard.enabled) {
       return true;
     }
@@ -354,13 +351,12 @@ class WebServer extends import_library.BaseClass {
     if (this.guard.isValidToken(cookie)) {
       return true;
     }
-    const token = new URL((_a = req.url) != null ? _a : "/", "http://localhost").searchParams.get("token");
+    const token = new URL(req.url ?? "/", "http://localhost").searchParams.get("token");
     return token !== null && this.guard.isValidToken(token);
   }
   async onRequest(req, res) {
-    var _a, _b;
     try {
-      const url = new URL((_a = req.url) != null ? _a : "/", "http://localhost");
+      const url = new URL(req.url ?? "/", "http://localhost");
       const pathname = decodeURIComponent(url.pathname);
       if (req.method === "POST" && pathname === "/auth") {
         await this.onAuthPost(req, res);
@@ -398,7 +394,7 @@ class WebServer extends import_library.BaseClass {
       }
       const topicOrId = pathname.replace(/^\/+/, "").replace(/\/+$/, "");
       if (url.searchParams.has("pin") && !this.resolveStatic(pathname)) {
-        const result = this.guard.check(remoteAddress(req), (_b = url.searchParams.get("pin")) != null ? _b : "");
+        const result = this.guard.check(remoteAddress(req), url.searchParams.get("pin") ?? "");
         if (result === "ok") {
           res.writeHead(302, {
             Location: pathname,
@@ -448,7 +444,6 @@ class WebServer extends import_library.BaseClass {
    * @param res the response
    */
   async onAuthPost(req, res) {
-    var _a;
     const body = await readBody(req, MAX_AUTH_BODY);
     const form = new URLSearchParams(body);
     const next = safeNext(form.get("next"));
@@ -457,7 +452,7 @@ class WebServer extends import_library.BaseClass {
       res.end();
       return;
     }
-    const result = this.guard.check(remoteAddress(req), (_a = form.get("pin")) != null ? _a : "");
+    const result = this.guard.check(remoteAddress(req), form.get("pin") ?? "");
     if (result === "ok") {
       res.writeHead(303, { Location: next, "Set-Cookie": this.tokenCookie(), "Cache-Control": "no-store" });
       res.end();
@@ -480,7 +475,6 @@ class WebServer extends import_library.BaseClass {
    * @param url parsed url
    */
   async onFido(req, res, pathname, url) {
-    var _a, _b, _c;
     const fido = this.fido;
     if (!fido) {
       this.reply(res, 404, "text/plain; charset=utf-8", "Not found");
@@ -540,7 +534,7 @@ class WebServer extends import_library.BaseClass {
         const result = await fido.verifyRegistration(rp, body);
         if (!result.ok) {
           fido.failures.hit(ip);
-          await this.wait((_a = this.options.wrongPinDelayMs) != null ? _a : WRONG_PIN_DELAY_MS);
+          await this.wait(this.options.wrongPinDelayMs ?? WRONG_PIN_DELAY_MS);
         } else {
           fido.failures.reset(ip);
         }
@@ -562,10 +556,10 @@ class WebServer extends import_library.BaseClass {
           this.replyJson(res, 429, { error: "too many attempts - wait a minute" });
           return;
         }
-        const result = await fido.verifyAuthentication(rp, (_b = data.response) != null ? _b : body);
+        const result = await fido.verifyAuthentication(rp, data.response ?? body);
         if (!result.ok) {
           fido.failures.hit(ip);
-          await this.wait((_c = this.options.wrongPinDelayMs) != null ? _c : WRONG_PIN_DELAY_MS);
+          await this.wait(this.options.wrongPinDelayMs ?? WRONG_PIN_DELAY_MS);
           this.replyFidoResult(res, result);
           return;
         }
@@ -597,12 +591,11 @@ class WebServer extends import_library.BaseClass {
     this.reply(res, status, "application/json; charset=utf-8", JSON.stringify(body));
   }
   async rejectPin(res, result, next) {
-    var _a;
     if (result === "limited") {
       this.reply(res, 429, "text/html; charset=utf-8", this.pinPage(next, "Too many attempts - wait a minute."));
       return;
     }
-    await this.wait((_a = this.options.wrongPinDelayMs) != null ? _a : WRONG_PIN_DELAY_MS);
+    await this.wait(this.options.wrongPinDelayMs ?? WRONG_PIN_DELAY_MS);
     this.reply(res, 401, "text/html; charset=utf-8", this.pinPage(next, "Wrong PIN."));
   }
   wait(ms) {
@@ -623,9 +616,8 @@ class WebServer extends import_library.BaseClass {
     return `${WEB_TOKEN_COOKIE}=${this.guard.expectedToken}; Path=/; Max-Age=${WEB_TOKEN_COOKIE_MAX_AGE}; SameSite=Lax; HttpOnly${secure}`;
   }
   async onUpgrade(req, socket, head) {
-    var _a;
     try {
-      const url = new URL((_a = req.url) != null ? _a : "/", "http://localhost");
+      const url = new URL(req.url ?? "/", "http://localhost");
       const pathname = decodeURIComponent(url.pathname);
       if (!this.wss || !pathname.startsWith("/ws/")) {
         socket.destroy();
@@ -720,8 +712,7 @@ class WebServer extends import_library.BaseClass {
     }
   }
   sendFile(res, file) {
-    var _a;
-    const type = (_a = CONTENT_TYPES[path.extname(file).toLowerCase()]) != null ? _a : "application/octet-stream";
+    const type = CONTENT_TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream";
     res.writeHead(200, {
       "Content-Type": type,
       "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=3600"
@@ -738,8 +729,7 @@ class WebServer extends import_library.BaseClass {
     res.end(body);
   }
   displayHost() {
-    var _a;
-    const host = (_a = this.options.host) == null ? void 0 : _a.trim();
+    const host = this.options.host?.trim();
     if (host) {
       return host;
     }
@@ -771,9 +761,8 @@ class WebServer extends import_library.BaseClass {
    * @returns html
    */
   fidoRegisterPage(url) {
-    var _a;
     const back = safeNext(url.searchParams.get("next"));
-    const keys = ((_a = this.fido) == null ? void 0 : _a.hasCredentials) ? "" : "<p><small>No security key is registered yet.</small></p>";
+    const keys = this.fido?.hasCredentials ? "" : "<p><small>No security key is registered yet.</small></p>";
     return page(
       "NSPanel Lovelace UI - Security key",
       `<h1>Register a security key</h1><p>A FIDO2 security key (or a passkey of this device) can be used instead of the PIN to open the web panels.</p><p><strong>Requirements</strong></p><ul><li>The web panels are served over <strong>HTTPS</strong> (this page already is).</li><li>The address in the browser is a <strong>host name</strong> (DNS), not an IP address - WebAuthn does not work with IP addresses.</li><li>The browser has to <strong>trust the certificate</strong>. A self-signed certificate works when it is installed as trusted in the browser or the system.</li></ul>${keys}<form id="fido-form"><label>Name of the key <input type="text" id="fido-name" maxlength="64" autofocus required placeholder="e.g. YubiKey kitchen"></label> <button type="submit">Register</button></form><p class="error" id="fido-error"></p><p id="fido-ok"></p><p><a href="${escapeHtml(back)}">Back</a></p><script>${fidoScript()}document.getElementById('fido-form').addEventListener('submit',function(e){e.preventDefault();nsFido.register(document.getElementById('fido-name').value,document.getElementById('fido-error'),document.getElementById('fido-ok'));});</script>`
@@ -793,8 +782,7 @@ class WebServer extends import_library.BaseClass {
   }
 }
 function remoteAddress(req) {
-  var _a, _b;
-  return (_b = (_a = req.socket) == null ? void 0 : _a.remoteAddress) != null ? _b : "unknown";
+  return req.socket?.remoteAddress ?? "unknown";
 }
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -825,10 +813,7 @@ function rawDataToString(data) {
 function escapeHtml(s) {
   return s.replace(
     /[&<>"']/g,
-    (c) => {
-      var _a;
-      return (_a = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]) != null ? _a : c;
-    }
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c
   );
 }
 function fidoScript() {

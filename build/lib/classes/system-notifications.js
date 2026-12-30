@@ -203,7 +203,6 @@ class SystemNotifications extends import_library.BaseClass {
    * @param index index of the notification. If omitted all notifications are cleared
    */
   async clearNotification(index) {
-    var _a, _b;
     if (index === void 0) {
       for (let i = 0; i < this.notifications.length; i++) {
         await this.clearNotification(i);
@@ -216,8 +215,8 @@ class SystemNotifications extends import_library.BaseClass {
         if (msg.host) {
           try {
             await this.adapter.sendToHostAsync(msg.host, "clearNotifications", {
-              scopeFilter: (_a = msg.scopeid) != null ? _a : null,
-              categoryFilter: (_b = msg.categoryid) != null ? _b : null
+              scopeFilter: msg.scopeid ?? null,
+              categoryFilter: msg.categoryid ?? null
             });
           } catch {
             this.log.error("Error while clear notification");

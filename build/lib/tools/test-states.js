@@ -69,11 +69,10 @@ function typeOfValue(val) {
   }
 }
 function chooseRoles(definitions, names, overrides) {
-  var _a, _b, _c, _d;
   const result = {};
   const used = /* @__PURE__ */ new Set();
   for (const name of names) {
-    const role = (_b = overrides[name]) != null ? _b : (_a = definitions[name]) == null ? void 0 : _a.role;
+    const role = overrides[name] ?? definitions[name]?.role;
     if (typeof role === "string") {
       result[name] = role;
       used.add(role);
@@ -83,9 +82,9 @@ function chooseRoles(definitions, names, overrides) {
     if (result[name]) {
       continue;
     }
-    const roles = (_c = definitions[name]) == null ? void 0 : _c.role;
+    const roles = definitions[name]?.role;
     const list = Array.isArray(roles) ? roles : ["state"];
-    const role = (_d = list.find((r) => !used.has(r))) != null ? _d : list[0];
+    const role = list.find((r) => !used.has(r)) ?? list[0];
     result[name] = role;
     used.add(role);
   }
@@ -152,7 +151,7 @@ function validateTestStates(data) {
     for (const [dp, entry] of Object.entries(channel.states)) {
       const known = definitions[dp];
       const override = isStateDefinition(entry) ? entry : void 0;
-      if (!known && !((override == null ? void 0 : override.role) && override.type)) {
+      if (!known && !(override?.role && override.type)) {
         problems.push(`${channel.id}.${dp}: not a datapoint of ${channel.role} and no role/type given`);
       }
     }
@@ -166,11 +165,10 @@ function validateTestStates(data) {
   return problems;
 }
 function buildTestObjects(data, now = Date.now()) {
-  var _a, _b, _c, _d, _e, _f;
   const userdata = [];
   const alias = [];
   for (const channel of data.channels) {
-    const definitions = (_a = datapointsOf(channel.role)) != null ? _a : {};
+    const definitions = datapointsOf(channel.role) ?? {};
     const names = Object.keys(channel.states);
     const overrides = {};
     for (const name of names) {
@@ -189,9 +187,9 @@ function buildTestObjects(data, now = Date.now()) {
       const val = resolveTestValue(def.val, now);
       const known = definitions[name];
       const knownType = known && !Array.isArray(known.type) ? known.type : void 0;
-      const type = (_c = (_b = def.type) != null ? _b : knownType) != null ? _c : typeOfValue(val);
-      const write = (_d = def.write) != null ? _d : (known == null ? void 0 : known.writeable) === true;
-      const stateName = (_e = def.name) != null ? _e : `${channel.name} ${name}`;
+      const type = def.type ?? knownType ?? typeOfValue(val);
+      const write = def.write ?? known?.writeable === true;
+      const stateName = def.name ?? `${channel.name} ${name}`;
       const target = `${data.userdata}.${channel.id}.${name}`;
       userdata.push({
         id: target,
@@ -208,7 +206,7 @@ function buildTestObjects(data, now = Date.now()) {
       id: `${data.userdata}.${state.id}`,
       obj: {
         type: "state",
-        common: stateCommon(state, state.name, state.role, state.type, (_f = state.write) != null ? _f : true),
+        common: stateCommon(state, state.name, state.role, state.type, state.write ?? true),
         native: {}
       },
       val: resolveTestValue(state.val, now)

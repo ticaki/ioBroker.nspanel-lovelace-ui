@@ -109,7 +109,6 @@ class StatesControler extends import_library.BaseClass {
    * @param f only the internal states of this function are removed completely
    */
   async runDeletePageLoop(f) {
-    var _a, _b, _c, _d, _e;
     const removeIds = [];
     for (const id in this.triggerDB) {
       const entry = this.triggerDB[id];
@@ -120,7 +119,7 @@ class StatesControler extends import_library.BaseClass {
       }
       for (let i = 0; i < entry.to.length; i++) {
         const it = entry.to[i];
-        if ((it == null ? void 0 : it.unload) || ((_a = it == null ? void 0 : it.parent) == null ? void 0 : _a.unload) || ((_c = (_b = it == null ? void 0 : it.parent) == null ? void 0 : _b.basePanel) == null ? void 0 : _c.unload) || ((_e = (_d = it == null ? void 0 : it.parent) == null ? void 0 : _d.parent) == null ? void 0 : _e.unload)) {
+        if (it?.unload || it?.parent?.unload || it?.parent?.basePanel?.unload || it?.parent?.parent?.unload) {
           removeIdx.push(i);
         }
       }
@@ -373,7 +372,6 @@ class StatesControler extends import_library.BaseClass {
    * @param change    optional: 'ts' → löse auch ohne Wert-/Ack-Änderung (Zeitstempel)
    */
   async setTrigger(id, from, internal = false, trigger = true, change) {
-    var _a, _b;
     if (id.startsWith(this.adapter.namespace) && !(id.includes(".alarm.") && (id.endsWith(".approve") || id.endsWith(".status")))) {
       this.log.warn(`Id: ${id} refers to the adapter's own namespace, this is not allowed!`);
       return;
@@ -385,7 +383,7 @@ class StatesControler extends import_library.BaseClass {
         existing.to.push(from);
         existing.subscribed.push(false);
         existing.triggerAllowed.push(trigger);
-        existing.change.push(change != null ? change : "ne");
+        existing.change.push(change ?? "ne");
         this.addToTargetMap(from, id);
         this.addToParentMap(from, id);
         if (this.adapter.config.debugLogStates) {
@@ -405,7 +403,7 @@ class StatesControler extends import_library.BaseClass {
       subscribed: [false],
       common: { name: id, type: "number", role: "state", write: false, read: true },
       triggerAllowed: [trigger],
-      change: [change != null ? change : "ne"],
+      change: [change ?? "ne"],
       internal: false,
       placeholder: true
     };
@@ -447,7 +445,7 @@ class StatesControler extends import_library.BaseClass {
       if (this.triggerDB[id] === created) {
         delete this.triggerDB[id];
       }
-      const remaining = (_b = (_a = this.triggerDB[id]) == null ? void 0 : _a.to) != null ? _b : [];
+      const remaining = this.triggerDB[id]?.to ?? [];
       for (const target of created.to) {
         if (!remaining.includes(target)) {
           this.removeFromTargetMap(target, id, remaining);
@@ -618,11 +616,10 @@ class StatesControler extends import_library.BaseClass {
     }
   }
   async getStateVal(id) {
-    var _a;
     try {
       const state = await this.getState(id);
       if (state) {
-        return (_a = state.val) != null ? _a : null;
+        return state.val ?? null;
       }
     } catch (e) {
       this.log.error(`Error 1004: ${typeof e === "string" ? e.replaceAll("Error: ", "") : e}`);
@@ -734,7 +731,7 @@ class StatesControler extends import_library.BaseClass {
       return trigger.common;
     }
     const cached = this.stateDB[id];
-    if (cached == null ? void 0 : cached.common) {
+    if (cached?.common) {
       return cached.common;
     }
     const obj = this.objectDatabase[id];
@@ -884,7 +881,7 @@ class StatesControler extends import_library.BaseClass {
         continue;
       }
       const changes = StatesControler.compareCommon(cache.common, common);
-      structureChanged || (structureChanged = changes.structure);
+      structureChanged ||= changes.structure;
       if (changes.display) {
         cache.common = StatesControler.withDisplayFields(cache.common, common);
       }
@@ -950,7 +947,6 @@ class StatesControler extends import_library.BaseClass {
    * @param state  New ioBroker state object or null/undefined
    */
   async onStateChange(dp, state) {
-    var _a, _b, _c, _d;
     if (!dp || !state) {
       return;
     }
@@ -963,7 +959,7 @@ class StatesControler extends import_library.BaseClass {
     if (this.patternTriggers.size > 0 && (state.ack || startsWithUserdata || startsWithAlias)) {
       this.notifyPatternListeners(dp, state);
     }
-    if (entry == null ? void 0 : entry.state) {
+    if (entry?.state) {
       if (debugLogEnabled) {
         this.log.debug(`Trigger from ${dp} with state ${JSON.stringify(state)}`);
       }
@@ -1024,9 +1020,9 @@ class StatesControler extends import_library.BaseClass {
           }
           const parent = target.parent;
           if (parent && target.triggerParent && !parent.unload && !parent.sleep) {
-            await ((_a = parent.onStateTriggerSuperDoNotOverride) == null ? void 0 : _a.call(parent, dp, target));
+            await parent.onStateTriggerSuperDoNotOverride?.(dp, target);
           } else {
-            await ((_b = target.onStateTriggerSuperDoNotOverride) == null ? void 0 : _b.call(target, dp, target));
+            await target.onStateTriggerSuperDoNotOverride?.(dp, target);
           }
         }
       } else if (debugLogEnabled) {
@@ -1052,7 +1048,7 @@ class StatesControler extends import_library.BaseClass {
           ts: state.ts,
           ack: state.ack
         });
-        if (((_d = (_c = libState.obj) == null ? void 0 : _c.common) == null ? void 0 : _d.write) && this.adapter.controller) {
+        if (libState.obj?.common?.write && this.adapter.controller) {
           await this.adapter.controller.onLibraryStateChange(id, state);
           const panels = this.adapter.controller.panels;
           for (const panel of panels) {
@@ -1111,7 +1107,6 @@ class StatesControler extends import_library.BaseClass {
    * @returns true if set
    */
   async setInternalState(id, val, ack = false, common = void 0, func = void 0) {
-    var _a;
     if (this.triggerDB[id] !== void 0) {
       if (func) {
         this.triggerDB[id].f = func;
@@ -1120,7 +1115,7 @@ class StatesControler extends import_library.BaseClass {
       const newState = {
         ...this.triggerDB[id].state,
         // if ack and function take value of function otherwise val
-        val: ack && f ? (_a = await f(id, void 0)) != null ? _a : val : val,
+        val: ack && f ? await f(id, void 0) ?? val : val,
         ack,
         ts: Date.now()
       };
@@ -1155,7 +1150,6 @@ class StatesControler extends import_library.BaseClass {
    * @returns then json with values dataitem or undefined
    */
   async createDataItems(data, parent, target = {}, path = "data", options) {
-    var _a, _b;
     for (const i in data) {
       const d = data[i];
       if (d === void 0) {
@@ -1165,17 +1159,17 @@ class StatesControler extends import_library.BaseClass {
         target[i] = await this.createDataItems(
           d,
           parent,
-          ((_a = target[i]) != null ? _a : Array.isArray(d)) ? [] : {},
+          target[i] ?? Array.isArray(d) ? [] : {},
           `${path}.${i}`,
           options
         );
       } else if (typeof d === "object" && "type" in d) {
-        target[i] = data[i] !== void 0 ? (_b = await import_data_item.Dataitem.create(
+        target[i] = data[i] !== void 0 ? await import_data_item.Dataitem.create(
           this.adapter,
           { ...d, name: `${this.name}.${parent.name}.${i}.${path}`, constants: options },
           parent,
           this
-        )) != null ? _b : void 0 : void 0;
+        ) ?? void 0 : void 0;
         if (target[i] !== void 0 && !await target[i].isValidAndInit()) {
           target[i] = void 0;
         }
@@ -1241,10 +1235,9 @@ class StatesControler extends import_library.BaseClass {
    * @returns 2 arrays keys: gefilterte keys und data: alle Objekte...
    */
   async getFilteredObjects(dpInit, enums) {
-    var _a, _b;
     const tempObjectDB = StatesControler.getTempObjectDB(this.adapter);
     if (!tempObjectDB.data) {
-      (_a = tempObjectDB.loading) != null ? _a : tempObjectDB.loading = this.loadTempObjectDB(tempObjectDB);
+      tempObjectDB.loading ??= this.loadTempObjectDB(tempObjectDB);
       try {
         await tempObjectDB.loading;
       } finally {
@@ -1257,7 +1250,7 @@ class StatesControler extends import_library.BaseClass {
     };
     if (dpInit) {
       const search = `${typeof dpInit}:${String(dpInit)}`;
-      (_b = tempObjectDB.hits) != null ? _b : tempObjectDB.hits = /* @__PURE__ */ new Map();
+      tempObjectDB.hits ??= /* @__PURE__ */ new Map();
       let hits = tempObjectDB.hits.get(search);
       if (!hits) {
         hits = typeof dpInit !== "string" ? tempObjectDB.keys.filter((a) => a.match(dpInit) !== null) : tempObjectDB.keys.filter((a) => a.includes(dpInit));
@@ -1298,10 +1291,9 @@ class StatesControler extends import_library.BaseClass {
    * @returns the objects and the enums by id, empty when the load failed
    */
   async getAllObjectsAndEnums() {
-    var _a;
     const result = await this.getFilteredObjects("");
     const enums = StatesControler.getTempObjectDB(this.adapter).enums;
-    return { data: (_a = result.data) != null ? _a : {}, enums: enums != null ? enums : {} };
+    return { data: result.data ?? {}, enums: enums ?? {} };
   }
   /**
    * Retrieves the ID of a state automatically based on the provided options.
@@ -1435,8 +1427,8 @@ class StatesControler extends import_library.BaseClass {
       return { _id: "", type: "state", common: this.triggerDB[id].common, native: {} };
     }
     const obj = await this.adapter.getForeignObjectAsync(id);
-    this.objectDatabase[id] = obj != null ? obj : null;
-    return obj != null ? obj : null;
+    this.objectDatabase[id] = obj ?? null;
+    return obj ?? null;
   }
 }
 // Annotate the CommonJS export names for ESM import in node:

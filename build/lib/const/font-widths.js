@@ -23,7 +23,7 @@ __export(font_widths_exports, {
 });
 module.exports = __toCommonJS(font_widths_exports);
 const FONT_WIDTH_MODELS = {
-  "eu": [0, 1, 2, 3, 4, 5],
+  eu: [0, 1, 2, 3, 4, 5],
   "us-l": [6, 1, 7, 3, 4, 5],
   "us-p": [8, 1, 9, 3, 4, 5]
 };

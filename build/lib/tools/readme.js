@@ -36,7 +36,7 @@ var import_config_manager_const = require("../const/config-manager-const");
 var import_node_fs = require("node:fs");
 var path = __toESM(require("node:path"));
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-const esc = (s) => (s != null ? s : "").replace(/\|/g, "\\|");
+const esc = (s) => (s ?? "").replace(/\|/g, "\\|");
 async function generateAliasDocumentation(repoRoot) {
   const header = "| Channel role | State ID | common.type | common.role | required | common.write | description |\n| :---: | :--- | :--- | :--- | :---: | :---: | :--- |\n";
   let toc = "# Table of contents\n";

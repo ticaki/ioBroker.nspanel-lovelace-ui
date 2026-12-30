@@ -32,17 +32,15 @@ const MAX_PENDING_ACKS = 256;
 const WEB_PANEL_FALLBACK_TFT_VERSION = "1.0.0";
 const LEGACY_WEB_TREE = /^(panels\.[^.]+_web[2-9]?)(\.|$)/;
 function legacyWebPanelTree(id) {
-  var _a;
-  return (_a = LEGACY_WEB_TREE.exec(id)) == null ? void 0 : _a[1];
+  return LEGACY_WEB_TREE.exec(id)?.[1];
 }
 async function removeLegacyWebPanelTrees(adapter) {
-  var _a;
   const prefix = `${adapter.namespace}.panels.`;
   let count = 0;
   try {
     const list = await adapter.getObjectListAsync({ startkey: prefix, endkey: `${prefix}\u9999` });
     const trees = /* @__PURE__ */ new Set();
-    for (const row of (_a = list == null ? void 0 : list.rows) != null ? _a : []) {
+    for (const row of list?.rows ?? []) {
       const id = row.id.startsWith(`${adapter.namespace}.`) ? row.id.slice(adapter.namespace.length + 1) : row.id;
       const tree = legacyWebPanelTree(id);
       if (tree) {
@@ -77,7 +75,6 @@ class VirtualPanelManager extends import_library.BaseClass {
   }
   /** Hardware panels and standalone web panels a browser can connect to */
   listPanels() {
-    var _a, _b;
     const result = [];
     for (const p of this.adapter.config.panels) {
       if (!p || !p.topic) {
@@ -93,7 +90,7 @@ class VirtualPanelManager extends import_library.BaseClass {
         name: p.name,
         model: p.model || "eu",
         kind,
-        clients: (_b = (_a = this.entries.get(p.topic)) == null ? void 0 : _a.clients.size) != null ? _b : 0
+        clients: this.entries.get(p.topic)?.clients.size ?? 0
       });
     }
     return result;
@@ -128,7 +125,6 @@ class VirtualPanelManager extends import_library.BaseClass {
    * with `bye`, or just closed so it tries again when the panel is not running right now)
    */
   async attach(topicOrId, client) {
-    var _a, _b;
     if (this.unload || this.adapter.unload) {
       client.send({ t: "bye", reason: "shutdown" });
       client.close("shutdown");
@@ -190,7 +186,7 @@ class VirtualPanelManager extends import_library.BaseClass {
     entry.clients.add(client);
     entry.channel.setReceiverConnected(entry.clients.size > 0);
     this.notRunningReported.delete(target.topic);
-    const build = (_a = this.webBuild) == null ? void 0 : _a.call(this);
+    const build = this.webBuild?.();
     client.send({
       t: "hello",
       model: panel.info.nspanel.model,
@@ -201,7 +197,7 @@ class VirtualPanelManager extends import_library.BaseClass {
       kind: entry.kind,
       buttons: entry.kind === "clone" ? true : (0, import_tools.webButtonsVisible)(
         panel.info.nspanel.model,
-        (_b = this.adapter.config.panels.find((p) => p.topic === entry.topic)) == null ? void 0 : _b.webButtons
+        this.adapter.config.panels.find((p) => p.topic === entry.topic)?.webButtons
       ),
       extensions: panel.webExtensionsAllowed,
       ...build ? { build } : {}
@@ -303,11 +299,10 @@ class VirtualPanelManager extends import_library.BaseClass {
    * @returns the table entry with its kind, undefined if unknown or (hardware) without configuration
    */
   resolve(topicOrId) {
-    var _a;
     if (!topicOrId) {
       return void 0;
     }
-    const row = (_a = this.adapter.config.panels.find((p) => p && p.topic === topicOrId)) != null ? _a : this.adapter.config.panels.find((p) => p && p.id === topicOrId);
+    const row = this.adapter.config.panels.find((p) => p && p.topic === topicOrId) ?? this.adapter.config.panels.find((p) => p && p.id === topicOrId);
     if (!row || !row.topic) {
       return void 0;
     }
@@ -378,7 +373,6 @@ class VirtualPanelManager extends import_library.BaseClass {
    * removed while the clone was created (the clone is removed again)
    */
   async createClone(topic, id, name) {
-    var _a;
     const source = this.controller.getPanelConfig(topic);
     if (!source) {
       return void 0;
@@ -390,7 +384,7 @@ class VirtualPanelManager extends import_library.BaseClass {
     config.topic = `${topic}/web`;
     config.sourceTopic = topic;
     config.kind = "web";
-    config.model = ((_a = this.adapter.config.panels.find((p) => p.topic === topic)) == null ? void 0 : _a.model) || config.model || "eu";
+    config.model = this.adapter.config.panels.find((p) => p.topic === topic)?.model || config.model || "eu";
     const entry = this.createEntry(topic, "clone", config.topic);
     const panel = await this.controller.addVirtualPanel(config, entry.channel);
     if (!panel) {

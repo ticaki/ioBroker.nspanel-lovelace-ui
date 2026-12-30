@@ -49,9 +49,8 @@ function redactSecrets(value) {
   return value;
 }
 function stringifyForLog(value) {
-  var _a;
   try {
-    return (_a = JSON.stringify(redactSecrets(value))) != null ? _a : String(value);
+    return JSON.stringify(redactSecrets(value)) ?? String(value);
   } catch {
     return "[unserializable]";
   }

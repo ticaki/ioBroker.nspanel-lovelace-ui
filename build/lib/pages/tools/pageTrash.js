@@ -42,9 +42,8 @@ function getNextTrashRefresh(now) {
   return today.getTime() > now.getTime() ? today : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0, 0);
 }
 async function getTrashDataFromState(trashJSON, entry) {
-  var _a;
   const items = [];
-  const countItems = (_a = entry.countItems) != null ? _a : 6;
+  const countItems = entry.countItems ?? 6;
   const trashItems = (0, import_adminShareConfig.normalizeTrashItems)(entry.items);
   try {
     let trashData;
@@ -81,10 +80,9 @@ async function getTrashDataFromState(trashJSON, entry) {
   }
 }
 async function getTrashDataFromFile(entry, adapter) {
-  var _a;
   const items = [];
   const trashFile = entry.trashFile;
-  const countItems = (_a = entry.countItems) != null ? _a : 6;
+  const countItems = entry.countItems ?? 6;
   const trashItems = (0, import_adminShareConfig.normalizeTrashItems)(entry.items);
   try {
     if (!await adapter.fileExistsAsync(adapter.namespace, trashFile)) {
@@ -129,14 +127,14 @@ async function getTrashDataFromFile(entry, adapter) {
 }
 function getTrashItem(event, countItems, items, withTime) {
   const eventSummary = event.summary !== void 0 ? event.summary : null;
-  const eventName = typeof eventSummary === "string" ? eventSummary : eventSummary == null ? void 0 : eventSummary.val;
+  const eventName = typeof eventSummary === "string" ? eventSummary : eventSummary?.val;
   if (!eventName || typeof eventName !== "string" || eventName.trim() === "") {
     return null;
   }
   let trashIndex = -1;
   for (let i = 0; i < items.length; i++) {
     const trashText = items[i].textTrash;
-    const trashName = typeof trashText === "string" ? trashText : trashText == null ? void 0 : trashText.val;
+    const trashName = typeof trashText === "string" ? trashText : trashText?.val;
     if (trashName && typeof trashName === "string" && trashName.trim() !== "" && eventName.includes(trashName)) {
       trashIndex = i;
       break;

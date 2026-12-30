@@ -97,7 +97,7 @@ class RateLimiter {
   }
 }
 function relyingPartyFromHost(hostHeader, port) {
-  const host = (hostHeader != null ? hostHeader : "").trim();
+  const host = (hostHeader ?? "").trim();
   if (!host) {
     return "missing Host header";
   }
@@ -132,12 +132,11 @@ class FidoService {
   /** option requests per address */
   requests = new RateLimiter(FIDO_OPTIONS_PER_MINUTE);
   constructor(options) {
-    var _a, _b;
     this.rpName = options.rpName;
     this.store = options.store;
     this.log = options.log;
-    this.now = (_a = options.now) != null ? _a : (() => Date.now());
-    this.verifiers = (_b = options.verifiers) != null ? _b : {
+    this.now = options.now ?? (() => Date.now());
+    this.verifiers = options.verifiers ?? {
       registration: import_server.verifyRegistrationResponse,
       authentication: import_server.verifyAuthenticationResponse
     };
@@ -189,7 +188,6 @@ class FidoService {
    * @returns name of the stored key or an error
    */
   async verifyRegistration(rp, body) {
-    var _a;
     const response = toRegistrationResponse(body);
     if (!response) {
       return { ok: false, status: 400, error: "invalid response" };
@@ -220,7 +218,7 @@ class FidoService {
       publicKey: Buffer.from(credential.publicKey).toString("base64url"),
       counter: credential.counter,
       transports: credential.transports,
-      name: (_a = pending.name) != null ? _a : "Security key",
+      name: pending.name ?? "Security key",
       createdAt: this.now()
     };
     await this.store.add(record);

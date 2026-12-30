@@ -33,6 +33,9 @@ class DoublePressDetector {
     this.onTimeout = onTimeout;
     this.windowMs = windowMs;
   }
+  timers;
+  onTimeout;
+  windowMs;
   pending = /* @__PURE__ */ new Map();
   /**
    * A press arrived.

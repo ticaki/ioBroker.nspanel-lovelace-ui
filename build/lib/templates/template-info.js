@@ -24,7 +24,6 @@ module.exports = __toCommonJS(template_info_exports);
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_templateArray = require("./templateArray");
 function pageItemTemplateInfos(templates = import_templateArray.pageItemTemplates) {
-  var _a, _b, _c, _d;
   const result = [];
   for (const [name, template] of Object.entries(templates)) {
     if (!template) {
@@ -60,12 +59,12 @@ function pageItemTemplateInfos(templates = import_templateArray.pageItemTemplate
     const iconTextSize = templateIconTextSize(template, templates);
     result.push({
       name,
-      type: String((_a = template.type) != null ? _a : ""),
-      role: String((_b = template.role) != null ? _b : ""),
-      adapter: String((_c = template.adapter) != null ? _c : ""),
+      type: String(template.type ?? ""),
+      role: String(template.role ?? ""),
+      adapter: String(template.adapter ?? ""),
       need: channel ? "channel" : "none",
       looksFor,
-      areas: template.type === "text" || template.type === "button" ? [...(_d = template.screensaverAreas) != null ? _d : import_adminShareConfig.screensaverAreas] : [],
+      areas: template.type === "text" || template.type === "button" ? [...template.screensaverAreas ?? import_adminShareConfig.screensaverAreas] : [],
       options: template.adminOptions ? [...template.adminOptions] : [],
       ...template.adminLabel ? { label: template.adminLabel } : {},
       ...iconTextSize !== void 0 ? { iconTextSize } : {}

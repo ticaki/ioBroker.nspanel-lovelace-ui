@@ -32,9 +32,8 @@ class PageGrid extends import_pageMenu.PageMenu {
   config;
   items;
   constructor(config, options) {
-    var _a, _b, _c;
     super(config, options);
-    if (!(((_a = options.config) == null ? void 0 : _a.card) === "cardGrid" || ((_b = options.config) == null ? void 0 : _b.card) === "cardGrid2" || ((_c = options.config) == null ? void 0 : _c.card) === "cardGrid3")) {
+    if (!(options.config?.card === "cardGrid" || options.config?.card === "cardGrid2" || options.config?.card === "cardGrid3")) {
       throw new Error("PageGrid: invalid config card");
     }
     this.config = options.config;
@@ -59,7 +58,6 @@ class PageGrid extends import_pageMenu.PageMenu {
     await super.init();
   }
   async update() {
-    var _a;
     if (!this.visibility) {
       return;
     }
@@ -75,7 +73,7 @@ class PageGrid extends import_pageMenu.PageMenu {
     const arr = (await this.getOptions([])).slice(0, this.maxItems);
     message.options = arr;
     message.headline = this.library.getTranslation(
-      (_a = this.items && this.items.data.headline && await this.items.data.headline.getString()) != null ? _a : ""
+      (this.items && this.items.data.headline && await this.items.data.headline.getString()) ?? ""
     );
     message.navigation = this.getNavigation();
     const msg = {

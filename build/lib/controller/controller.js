@@ -120,10 +120,7 @@ class Controller extends Library.BaseClass {
       clearTimeout: (timer) => this.adapter.clearTimeout(timer),
       now: () => Date.now(),
       getChannelIds: async (pattern) => Object.keys(await this.adapter.getForeignObjectsAsync(pattern, "channel")).map(
-        (id) => {
-          var _a;
-          return (_a = id.split(".").pop()) != null ? _a : id;
-        }
+        (id) => id.split(".").pop() ?? id
       )
     });
     this.options = options;
@@ -175,7 +172,6 @@ class Controller extends Library.BaseClass {
    * @returns void
    */
   hourLoop = async () => {
-    var _a;
     const now = /* @__PURE__ */ new Date();
     const next = new Date(now);
     const hourNow = now.getHours();
@@ -198,7 +194,7 @@ class Controller extends Library.BaseClass {
     }
     for (const panel of this.panels) {
       try {
-        await ((_a = panel.screenSaver) == null ? void 0 : _a.hourlyRefresh());
+        await panel.screenSaver?.hourlyRefresh();
       } catch (err) {
         this.log.error(`hourlyRefresh of panel ${panel.name} failed: ${String(err)}`);
       }
@@ -217,7 +213,6 @@ class Controller extends Library.BaseClass {
     );
   };
   onLibraryStateChange = async (id, state) => {
-    var _a, _b;
     if (!id.startsWith("panels.") || state.ack) {
       return;
     }
@@ -231,13 +226,13 @@ class Controller extends Library.BaseClass {
             break;
           }
           const mac = id.split(".").slice(1, 2).join(".");
-          const topic = (_a = this.adapter.config.panels.find((p) => p.id === mac)) == null ? void 0 : _a.topic;
+          const topic = this.adapter.config.panels.find((p) => p.id === mac)?.topic;
           const panelConfig = this.options.panels.find((p) => p.topic === topic);
           if (panelConfig) {
             await this.addPanel(structuredClone(panelConfig));
           }
         } else if (state.val === false) {
-          const panel = (_b = this.panels.find((p) => p.name === name && !p.isVirtual)) != null ? _b : this.panels.find((p) => p.name === name);
+          const panel = this.panels.find((p) => p.name === name && !p.isVirtual) ?? this.panels.find((p) => p.name === name);
           if (panel) {
             await this.removePanel(panel);
           }
@@ -381,7 +376,6 @@ class Controller extends Library.BaseClass {
     return null;
   };
   async init(panels) {
-    var _a;
     await this.statesControler.setInternalState(
       "///time",
       await this.getCurrentTime(),
@@ -500,7 +494,7 @@ class Controller extends Library.BaseClass {
     );
     void this.systemNotification.init();
     await this.initTrashPagesState();
-    const configured = (_a = this.adapter.config.panels) != null ? _a : [];
+    const configured = this.adapter.config.panels ?? [];
     const skippedTopics = /* @__PURE__ */ new Set();
     const onceTopics = /* @__PURE__ */ new Set();
     for (const index of (0, import_panel_setup.duplicatePanelIdIndexes)(configured)) {
@@ -508,7 +502,7 @@ class Controller extends Library.BaseClass {
       this.log.warn(
         `Panel ${entry.name} (topic ${entry.topic}, id ${entry.id}) uses the id of another panel entry and is not started - remove the duplicate in the admin!`
       );
-      if (configured.findIndex((p) => (p == null ? void 0 : p.topic) === entry.topic) === index) {
+      if (configured.findIndex((p) => p?.topic === entry.topic) === index) {
         skippedTopics.add(entry.topic);
       } else {
         onceTopics.add(entry.topic);
@@ -554,7 +548,6 @@ class Controller extends Library.BaseClass {
     await (0, import_panel_online.writePanelOnline)(this.library, `panels.${panelId}.info`, false);
   };
   addPanel = async (panel) => {
-    var _a;
     let index = this.panels.findIndex((p) => p.topic === panel.topic);
     if (index !== -1) {
       this.adapter.testSuccessful = false;
@@ -585,7 +578,7 @@ class Controller extends Library.BaseClass {
       panel.kind = "web";
       panel.channel = this.virtualPanelManager.channelFor(this.adapter.config.panels[index].topic);
     }
-    const model = (_a = panel.model) != null ? _a : this.adapter.config.panels[index].model;
+    const model = panel.model ?? this.adapter.config.panels[index].model;
     if (panel.kind !== "web" && model && (0, import_tools.isWebModel)(model)) {
       this.adapter.testSuccessful = false;
       this.log.error(
@@ -634,10 +627,9 @@ class Controller extends Library.BaseClass {
    * @returns the configuration as handed to the controller, or undefined
    */
   getPanelConfig(topicOrId) {
-    var _a;
     let config = this.options.panels.find((p) => p && p.topic === topicOrId);
     if (!config) {
-      const topic = (_a = this.adapter.config.panels.find((p) => p.id === topicOrId)) == null ? void 0 : _a.topic;
+      const topic = this.adapter.config.panels.find((p) => p.id === topicOrId)?.topic;
       config = topic ? this.options.panels.find((p) => p && p.topic === topic) : void 0;
     }
     return config;
@@ -754,7 +746,6 @@ class Controller extends Library.BaseClass {
     }
   }
   async delete() {
-    var _a;
     this.unload = true;
     if (this.minuteLoopTimeout) {
       this.adapter.clearTimeout(this.minuteLoopTimeout);
@@ -782,7 +773,7 @@ class Controller extends Library.BaseClass {
     if (this.virtualPanelManager) {
       await this.virtualPanelManager.deleteAll();
     }
-    await ((_a = this.alexaTimers) == null ? void 0 : _a.deleteAll());
+    await this.alexaTimers?.deleteAll();
     if (this.statesControler) {
       await this.statesControler.delete();
     }
@@ -939,7 +930,6 @@ class Controller extends Library.BaseClass {
     }
   }
   async getTasmotaVersion() {
-    var _a, _b;
     try {
       const result = await this.adapter.getVersionsJson();
       if (!result) {
@@ -954,7 +944,7 @@ class Controller extends Library.BaseClass {
       }
     } catch {
     }
-    return (_b = (_a = this.globalPanelInfo) == null ? void 0 : _a.availableTasmotaFirmwareVersion) != null ? _b : "";
+    return this.globalPanelInfo?.availableTasmotaFirmwareVersion ?? "";
   }
   /**
    * Baut ein zusammengefasstes Farb-Objekt aus allen Color-Accordion Arrays.
@@ -1000,8 +990,7 @@ class Controller extends Library.BaseClass {
    * stays the first page.
    */
   async initTrashPagesState() {
-    var _a;
-    for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
+    for (const entry of this.adapter.config.pageConfig ?? []) {
       if (entry.card === "cardTrash") {
         this.trashPages[entry.uniqueName] = [];
       }
@@ -1027,10 +1016,9 @@ class Controller extends Library.BaseClass {
    * pages that are gone or write no dates, and `trash` itself when nothing is left.
    */
   async cleanUpTrashStates() {
-    var _a;
     try {
       const counts = /* @__PURE__ */ new Map();
-      for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
+      for (const entry of this.adapter.config.pageConfig ?? []) {
         if (entry.card === "cardTrash") {
           const count = (0, import_trashPickup.getTrashSettings)(entry).stateCount;
           if (count > 0) {
@@ -1041,7 +1029,7 @@ class Controller extends Library.BaseClass {
       const prefix = `${this.adapter.namespace}.`;
       const objects = await this.adapter.getForeignObjectsAsync(`${prefix}trash.*`);
       const remove = /* @__PURE__ */ new Set();
-      for (const fullId of Object.keys(objects != null ? objects : {})) {
+      for (const fullId of Object.keys(objects ?? {})) {
         if (!fullId.startsWith(`${prefix}trash.`)) {
           continue;
         }
@@ -1184,7 +1172,6 @@ class Controller extends Library.BaseClass {
    * a pickup time end at midnight, the daily read of the sources takes care of them.
    */
   async refreshTrashPickups() {
-    var _a;
     if (this.trashPickupTimeout) {
       this.adapter.clearTimeout(this.trashPickupTimeout);
       this.trashPickupTimeout = void 0;
@@ -1195,7 +1182,7 @@ class Controller extends Library.BaseClass {
     const now = Date.now();
     const times = [];
     let changed = false;
-    for (const entry of (_a = this.adapter.config.pageConfig) != null ? _a : []) {
+    for (const entry of this.adapter.config.pageConfig ?? []) {
       if (entry.card !== "cardTrash") {
         continue;
       }
@@ -1212,7 +1199,7 @@ class Controller extends Library.BaseClass {
       }
       const shown = (0, import_trashPickup.trashMessagesAfterPickup)(source, pickup, now);
       const before = this.trashPages[entry.uniqueName];
-      if (shown.length !== (before == null ? void 0 : before.length) || shown.some((m, i) => m !== before[i])) {
+      if (shown.length !== before?.length || shown.some((m, i) => m !== before[i])) {
         this.trashPages = { ...this.trashPages, [entry.uniqueName]: shown };
         changed = true;
         await this.statesControler.setInternalState(`///pageTrash_${entry.uniqueName}`, shown, false);

@@ -347,8 +347,7 @@ class Panel extends import_library.BaseClass {
     return this._status;
   }
   meetsVersion(version) {
-    var _a, _b;
-    if ((_b = (_a = this.info) == null ? void 0 : _a.nspanel) == null ? void 0 : _b.displayVersion) {
+    if (this.info?.nspanel?.displayVersion) {
       return (0, import_tools.isVersionGreaterOrEqual)(this.info.nspanel.displayVersion, version);
     }
     return false;
@@ -398,9 +397,8 @@ class Panel extends import_library.BaseClass {
     return "eu";
   }
   constructor(adapter, options) {
-    var _a, _b, _c;
-    super(adapter, options.name, (_a = options.friendlyName) != null ? _a : options.name);
-    this.channel = (_b = options.channel) != null ? _b : options.controller.mqttClient;
+    super(adapter, options.name, options.friendlyName ?? options.name);
+    this.channel = options.channel ?? options.controller.mqttClient;
     this.panelSend = new import_panel_message.PanelSend(adapter, {
       name: `${this.friendlyName}-SendClass`,
       channel: this.channel,
@@ -413,8 +411,8 @@ class Panel extends import_library.BaseClass {
     this.buttons = options.buttons;
     const double = options.buttonsDouble;
     this.buttonsDouble = {
-      left: (double == null ? void 0 : double.left) ? { action: double.left.action ? { ...double.left.action } : null } : null,
-      right: (double == null ? void 0 : double.right) ? { action: double.right.action ? { ...double.right.action } : null } : null
+      left: double?.left ? { action: double.left.action ? { ...double.left.action } : null } : null,
+      right: double?.right ? { action: double.right.action ? { ...double.right.action } : null } : null
     };
     this.doublePress = new import_double_press.DoublePressDetector(
       {
@@ -423,7 +421,7 @@ class Panel extends import_library.BaseClass {
       },
       (key) => this.onSinglePressTimeout(key)
     );
-    this.CustomFormat = (_c = options.CustomFormat) != null ? _c : "";
+    this.CustomFormat = options.CustomFormat ?? "";
     this.format = { ...DefaultOptions.format, ...options.format };
     this.controller = options.controller;
     this.topic = options.topic;
@@ -452,10 +450,9 @@ class Panel extends import_library.BaseClass {
     this.statesControler.clearObjectDatabase();
   }
   async preInit(options) {
-    var _a;
     options.pages = options.pages || [];
     options.navigation = options.navigation || [];
-    this.pageOrigins.classifyIds(options.pages, (_a = options.globalPageIds) != null ? _a : [], "global");
+    this.pageOrigins.classifyIds(options.pages, options.globalPageIds ?? [], "global");
     this.pageOrigins.classify(options.pages, "script");
     const ensured = (0, import_main_page.ensureMainPage)(options, this.friendlyName || this.name);
     this.pageOrigins.classify(options.pages, "system");
@@ -473,8 +470,7 @@ class Panel extends import_library.BaseClass {
       );
     }
     options.pages = options.pages.filter((b) => {
-      var _a2, _b, _c, _d;
-      if (((_a2 = b.config) == null ? void 0 : _a2.card) === "screensaver" || ((_b = b.config) == null ? void 0 : _b.card) === "screensaver2" || ((_c = b.config) == null ? void 0 : _c.card) === "screensaver3" || ((_d = b.config) == null ? void 0 : _d.card) === "screensaver5") {
+      if (b.config?.card === "screensaver" || b.config?.card === "screensaver2" || b.config?.card === "screensaver3" || b.config?.card === "screensaver5") {
         return true;
       }
       if (options.navigation.find((c) => c && c.name === b.uniqueID)) {
@@ -529,8 +525,7 @@ class Panel extends import_library.BaseClass {
     this.navigation = new import_navigation.Navigation(navConfig);
   }
   newPage(pmconfig, pageConfig) {
-    var _a;
-    switch ((_a = pageConfig.config) == null ? void 0 : _a.card) {
+    switch (pageConfig.config?.card) {
       case "cardChart": {
         pageConfig = Panel.getPage(pageConfig, this);
         return new import_pageChartBar.PageChartBar(pmconfig, pageConfig);
@@ -614,7 +609,6 @@ class Panel extends import_library.BaseClass {
     }
   }
   init = async () => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     if (this.unload || this.adapter.unload) {
       return;
     }
@@ -690,7 +684,7 @@ class Panel extends import_library.BaseClass {
       void 0,
       definition.genericStateObjects.panel.panels.cmd.isBuzzerAllowed
     );
-    this.isBuzzerAllowed = !!((_b = (_a = this.library.readdb(`panels.${this.name}.cmd.isBuzzerAllowed`)) == null ? void 0 : _a.val) != null ? _b : true);
+    this.isBuzzerAllowed = !!(this.library.readdb(`panels.${this.name}.cmd.isBuzzerAllowed`)?.val ?? true);
     await this.restoreStandby();
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver`,
@@ -911,9 +905,9 @@ class Panel extends import_library.BaseClass {
       }
     }
     for (const page of this.pages) {
-      await (page == null ? void 0 : page.connectControlledTimers());
+      await page?.connectControlledTimers();
     }
-    await ((_c = this.screenSaver) == null ? void 0 : _c.connectClockTimerItem());
+    await this.screenSaver?.connectClockTimerItem();
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.layout`,
       this.screenSaver && this.screenSaver.mode ? import_screensaver.Screensaver.mapModeToNumber(this.screenSaver.mode) : 0,
@@ -940,7 +934,7 @@ class Panel extends import_library.BaseClass {
     }
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.infoIcon`,
-      (_e = (_d = this.screenSaver) == null ? void 0 : _d.infoIcon) != null ? _e : "",
+      this.screenSaver?.infoIcon ?? "",
       definition.genericStateObjects.panel.panels.cmd.screenSaver.infoIcon
     );
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.infoText`);
@@ -949,21 +943,21 @@ class Panel extends import_library.BaseClass {
     }
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.infoText`,
-      (_g = (_f = this.screenSaver) == null ? void 0 : _f.infoText) != null ? _g : "",
+      this.screenSaver?.infoText ?? "",
       definition.genericStateObjects.panel.panels.cmd.screenSaver.infoText
     );
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.infoTextFont`);
-    const infoTextFont = (_h = this.screenSaver) == null ? void 0 : _h.setInfoTextFont(state == null ? void 0 : state.val);
+    const infoTextFont = this.screenSaver?.setInfoTextFont(state?.val);
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.infoTextFont`,
-      infoTextFont != null ? infoTextFont : import_screensaver_info_font.SCREENSAVER_INFO_FONT_DEFAULT,
+      infoTextFont ?? import_screensaver_info_font.SCREENSAVER_INFO_FONT_DEFAULT,
       definition.genericStateObjects.panel.panels.cmd.screenSaver.infoTextFont
     );
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.infoColor`);
-    const infoColor = (_i = this.screenSaver) == null ? void 0 : _i.setInfoColor(state == null ? void 0 : state.val);
+    const infoColor = this.screenSaver?.setInfoColor(state?.val);
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.infoColor`,
-      infoColor != null ? infoColor : "",
+      infoColor ?? "",
       definition.genericStateObjects.panel.panels.cmd.screenSaver.infoColor
     );
     state = this.library.readdb(`panels.${this.name}.cmd.screenSaver.clockBlink`);
@@ -972,7 +966,7 @@ class Panel extends import_library.BaseClass {
     }
     await this.library.writedp(
       `panels.${this.name}.cmd.screenSaver.clockBlink`,
-      (_k = (_j = this.screenSaver) == null ? void 0 : _j.clockBlink) != null ? _k : false,
+      this.screenSaver?.clockBlink ?? false,
       definition.genericStateObjects.panel.panels.cmd.screenSaver.clockBlink
     );
     if (this.buttons && this.screenSaver) {
@@ -1035,7 +1029,7 @@ class Panel extends import_library.BaseClass {
       targetSleep = !_page;
     } else {
       targetPage = _page;
-      targetSleep = _notSleep != null ? _notSleep : false;
+      targetSleep = _notSleep ?? false;
     }
     if (!this._activePage) {
       if (!targetPage) {
@@ -1284,8 +1278,7 @@ class Panel extends import_library.BaseClass {
    * @param standby true when the screensaver reached its standby brightness
    */
   async setStandby(standby) {
-    var _a;
-    if (standby === ((_a = this._standby) != null ? _a : false)) {
+    if (standby === (this._standby ?? false)) {
       return;
     }
     this._standby = standby;
@@ -1304,7 +1297,7 @@ class Panel extends import_library.BaseClass {
    */
   async restoreStandby() {
     const state = this.library.readdb(`panels.${this.name}.info.standby`);
-    this._standby = (state == null ? void 0 : state.val) === true ? true : void 0;
+    this._standby = state?.val === true ? true : void 0;
     await this.setStandby(false);
   }
   get isOnline() {
@@ -1352,7 +1345,6 @@ class Panel extends import_library.BaseClass {
     }
   }
   onMessage = async (topic, message) => {
-    var _a;
     for (const fn of this.reivCallbacks) {
       if (fn) {
         await fn(topic, message);
@@ -1397,7 +1389,7 @@ class Panel extends import_library.BaseClass {
             return;
           }
           const def = structuredClone(definition.genericStateObjects.panel.panels.cmd.tempOffset);
-          if (((_a = this.info.tasmota.sensors) == null ? void 0 : _a.TempUnit) === "F") {
+          if (this.info.tasmota.sensors?.TempUnit === "F") {
             def.common.unit = "\xB0F";
           } else {
             def.common.unit = "\xB0C";
@@ -1531,7 +1523,6 @@ class Panel extends import_library.BaseClass {
     this.sendToTasmota(`${this.topic}/cmnd/Rule3`, rule3.enable);
   }
   async onStateChange(id, state) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A;
     if (state.ack) {
       return;
     }
@@ -1832,49 +1823,49 @@ class Panel extends import_library.BaseClass {
           break;
         }
         case "pagePopup.activate": {
-          const global = (_a = this.library.readdb(`panels.${this.name}.cmd.pagePopup.global`)) == null ? void 0 : _a.val;
+          const global = this.library.readdb(`panels.${this.name}.cmd.pagePopup.global`)?.val;
           const details = {
-            id: ((_b = this.library.readdb(`panels.${this.name}.cmd.pagePopup.id`)) == null ? void 0 : _b.val) || "",
-            priority: (_c = this.library.readdb(`panels.${this.name}.cmd.pagePopup.priority`)) == null ? void 0 : _c.val,
+            id: this.library.readdb(`panels.${this.name}.cmd.pagePopup.id`)?.val || "",
+            priority: this.library.readdb(`panels.${this.name}.cmd.pagePopup.priority`)?.val,
             global: !!global,
-            type: ((_d = this.library.readdb(`panels.${this.name}.cmd.pagePopup.type`)) == null ? void 0 : _d.val) || "information",
-            headline: ((_e = this.library.readdb(`panels.${this.name}.cmd.pagePopup.headline`)) == null ? void 0 : _e.val) || "",
+            type: this.library.readdb(`panels.${this.name}.cmd.pagePopup.type`)?.val || "information",
+            headline: this.library.readdb(`panels.${this.name}.cmd.pagePopup.headline`)?.val || "",
             headlineFont: adminShareConfig.headlineFontOf(
-              (_f = this.library.readdb(`panels.${this.name}.cmd.pagePopup.headlineFont`)) == null ? void 0 : _f.val
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.headlineFont`)?.val
             ),
-            text: ((_g = this.library.readdb(`panels.${this.name}.cmd.pagePopup.text`)) == null ? void 0 : _g.val) || "",
-            buttonLeft: ((_h = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeft`)) == null ? void 0 : _h.val) || "",
-            buttonMid: ((_i = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonMid`)) == null ? void 0 : _i.val) || "",
-            buttonRight: ((_j = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRight`)) == null ? void 0 : _j.val) || "",
+            text: this.library.readdb(`panels.${this.name}.cmd.pagePopup.text`)?.val || "",
+            buttonLeft: this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeft`)?.val || "",
+            buttonMid: this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonMid`)?.val || "",
+            buttonRight: this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRight`)?.val || "",
             colorHeadline: (0, import_tools.getRGBFromValue)(
-              ((_k = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorHeadline`)) == null ? void 0 : _k.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorHeadline`)?.val || "#FFFFFF"
             ),
             colorText: (0, import_tools.getRGBFromValue)(
-              ((_l = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorText`)) == null ? void 0 : _l.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorText`)?.val || "#FFFFFF"
             ),
             colorButtonLeft: (0, import_tools.getRGBFromValue)(
-              ((_m = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonLeft`)) == null ? void 0 : _m.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonLeft`)?.val || "#FFFFFF"
             ),
             colorButtonMid: (0, import_tools.getRGBFromValue)(
-              ((_n = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonMid`)) == null ? void 0 : _n.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonMid`)?.val || "#FFFFFF"
             ),
             colorButtonRight: (0, import_tools.getRGBFromValue)(
-              ((_o = this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonRight`)) == null ? void 0 : _o.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.colorButtonRight`)?.val || "#FFFFFF"
             ),
-            icon: ((_p = this.library.readdb(`panels.${this.name}.cmd.pagePopup.icon`)) == null ? void 0 : _p.val) || void 0,
-            textSize: String((_r = (_q = this.library.readdb(`panels.${this.name}.cmd.pagePopup.textSize`)) == null ? void 0 : _q.val) != null ? _r : 3),
-            largeIcon: ((_s = this.library.readdb(`panels.${this.name}.cmd.pagePopup.largeIcon`)) == null ? void 0 : _s.val) === true,
-            buttonLeftIcon: ((_t = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeftIcon`)) == null ? void 0 : _t.val) || void 0,
-            buttonRightIcon: ((_u = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRightIcon`)) == null ? void 0 : _u.val) || void 0,
+            icon: this.library.readdb(`panels.${this.name}.cmd.pagePopup.icon`)?.val || void 0,
+            textSize: String(this.library.readdb(`panels.${this.name}.cmd.pagePopup.textSize`)?.val ?? 3),
+            largeIcon: this.library.readdb(`panels.${this.name}.cmd.pagePopup.largeIcon`)?.val === true,
+            buttonLeftIcon: this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonLeftIcon`)?.val || void 0,
+            buttonRightIcon: this.library.readdb(`panels.${this.name}.cmd.pagePopup.buttonRightIcon`)?.val || void 0,
             iconColor: (0, import_tools.getRGBFromValue)(
-              ((_v = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)) == null ? void 0 : _v.val) || "#FFFFFF"
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconColor`)?.val || "#FFFFFF"
             ),
             // no default: empty = no blinking
             iconBlinkColor: (0, import_tools.getRGBFromValue)(
-              (_w = this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)) == null ? void 0 : _w.val
+              this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)?.val
             ),
-            alwaysOn: !!((_y = (_x = this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)) == null ? void 0 : _x.val) != null ? _y : true),
-            buzzer: !!((_A = (_z = this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)) == null ? void 0 : _z.val) != null ? _A : false)
+            alwaysOn: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)?.val ?? true),
+            buzzer: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)?.val ?? false)
           };
           let panels = [this];
           if (global) {
@@ -2044,8 +2035,7 @@ class Panel extends import_library.BaseClass {
   }
   /** Offers `pageType~pageStartup` to a panel that can receive it */
   offerStartupPage() {
-    var _a, _b;
-    if (((_b = (_a = this.channel).hasReceiver) == null ? void 0 : _b.call(_a)) !== false && !this.info.tasmota.safeboot) {
+    if (this.channel.hasReceiver?.() !== false && !this.info.tasmota.safeboot) {
       this.sendToPanel("pageType~pageStartup", false, true, { retain: true });
     }
   }
@@ -2256,7 +2246,6 @@ class Panel extends import_library.BaseClass {
     return true;
   }
   async delete() {
-    var _a;
     this.unload = true;
     this.sendToPanel("pageType~pageStartup", false, true, { retain: true });
     for (const button of ["left", "right"]) {
@@ -2281,7 +2270,7 @@ class Panel extends import_library.BaseClass {
       await (0, import_panel_online.writePanelOnline)(this.library, `panels.${this.name}.info`, false);
     }
     await this.navigation.delete();
-    await ((_a = this.screenSaver) == null ? void 0 : _a.delete());
+    await this.screenSaver?.delete();
     this.screenSaver = void 0;
     for (const a of this.pages) {
       if (a) {
@@ -2305,12 +2294,11 @@ class Panel extends import_library.BaseClass {
     return this.pages.flatMap((page) => page ? page.itemIndexesOfId(itemId).map((index) => ({ page, index })) : []);
   }
   getPagebyUniqueID(uniqueID) {
-    var _a;
     if (!uniqueID) {
       return null;
     }
     const index = this.pages.findIndex((a) => a && a.name && a.name === uniqueID);
-    return (_a = this.pages[index]) != null ? _a : null;
+    return this.pages[index] ?? null;
   }
   getPageIndexbyUniqueID(uniqueID) {
     if (!uniqueID) {
@@ -2319,7 +2307,6 @@ class Panel extends import_library.BaseClass {
     return this.pages.findIndex((a) => a && a.name && a.name === uniqueID);
   }
   async writeInfo() {
-    var _a;
     if (this.isVirtual) {
       this.info.nspanel.onlineVersion = this.info.nspanel.displayVersion;
     }
@@ -2341,7 +2328,7 @@ class Panel extends import_library.BaseClass {
     const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
     this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
     const def = structuredClone(definition.genericStateObjects);
-    if (((_a = this.info.tasmota.sensors) == null ? void 0 : _a.TempUnit) === "F") {
+    if (this.info.tasmota.sensors?.TempUnit === "F") {
       def.panel.panels.info.tasmota.sensors.ANALOG.Temperature1.common.unit = "\xB0F";
     } else {
       def.panel.panels.info.tasmota.sensors.ANALOG.Temperature1.common.unit = "\xB0C";
@@ -2704,10 +2691,9 @@ class Panel extends import_library.BaseClass {
    * @param double true for the double press
    */
   async runButtonPress(button, shared, double) {
-    var _a, _b;
     let action;
     if (double) {
-      action = (_b = (_a = this.buttonsDouble[button]) == null ? void 0 : _a.action) != null ? _b : null;
+      action = this.buttonsDouble[button]?.action ?? null;
     } else {
       action = this.buttons ? button === "left" ? this.buttons.left : this.buttons.right : null;
     }
@@ -2870,14 +2856,13 @@ class Panel extends import_library.BaseClass {
     await this.activateScreensaver();
   }
   _sendtempOffsetToPanel(value) {
-    var _a;
     if (this.unload || this.adapter.unload || !this.isOnline || this.isVirtual) {
       return;
     }
     value = Math.max(-12.6, Math.min(12.6, value));
     this.sendToTasmota(`${this.topic}/cmnd/tempOffset`, String(value));
     const def = structuredClone(definition.genericStateObjects.panel.panels.cmd.tempOffset);
-    if (((_a = this.info.tasmota.sensors) == null ? void 0 : _a.TempUnit) === "F") {
+    if (this.info.tasmota.sensors?.TempUnit === "F") {
       def.common.unit = "\xB0F";
     } else {
       def.common.unit = "\xB0C";
@@ -2939,7 +2924,6 @@ class Panel extends import_library.BaseClass {
    * @returns the value of the internal state or null
    */
   async handleInternalCommand(id, state) {
-    var _a, _b, _c, _d, _e;
     if (!id.startsWith(this.name)) {
       return null;
     }
@@ -3364,10 +3348,10 @@ ${this.info.tasmota.onlineVersion}`;
         return this.screenSaverDoubleClick;
       }
       case "cmd/screenSaverInfoIcon": {
-        return (_b = (_a = this.screenSaver) == null ? void 0 : _a.infoIcon) != null ? _b : "";
+        return this.screenSaver?.infoIcon ?? "";
       }
       case "cmd/screensaverClockBlink": {
-        return (_d = (_c = this.screenSaver) == null ? void 0 : _c.clockBlink) != null ? _d : false;
+        return this.screenSaver?.clockBlink ?? false;
       }
       case "cmd/screenSaverLayout": {
         if (this.screenSaver) {
@@ -3376,7 +3360,7 @@ ${this.info.tasmota.onlineVersion}`;
         break;
       }
       case "info/PopupInfo": {
-        return (_e = this.data["info/PopupInfo"]) != null ? _e : null;
+        return this.data["info/PopupInfo"] ?? null;
       }
       case "cmd/hideCards": {
         return this.hideCards;
@@ -3418,7 +3402,6 @@ ${this.info.tasmota.onlineVersion}`;
    * @returns event object
    */
   convertToEvent(msg) {
-    var _a, _b, _c, _d;
     try {
       msg = (JSON.parse(msg) || {}).CustomRecv;
     } catch {
@@ -3454,7 +3437,7 @@ ${this.info.tasmota.onlineVersion}`;
         popup,
         id: arr[2],
         action: globals.isButtonActionType(temp[3]) ? temp[3] : temp[3],
-        opt: (_a = temp[4]) != null ? _a : ""
+        opt: temp[4] ?? ""
       };
     }
     if (arr[2]) {
@@ -3466,7 +3449,7 @@ ${this.info.tasmota.onlineVersion}`;
         popup,
         id: arr[2],
         action: globals.isButtonActionType(temp[3]) ? temp[3] : temp[3],
-        opt: (_b = temp[4]) != null ? _b : ""
+        opt: temp[4] ?? ""
       };
     } else if (arr[1]) {
       return {
@@ -3476,7 +3459,7 @@ ${this.info.tasmota.onlineVersion}`;
         popup,
         id: arr[1],
         action: globals.isButtonActionType(temp[3]) ? temp[3] : temp[3],
-        opt: (_c = temp[4]) != null ? _c : ""
+        opt: temp[4] ?? ""
       };
     }
     return {
@@ -3485,7 +3468,7 @@ ${this.info.tasmota.onlineVersion}`;
       popup,
       id: arr[0],
       action: globals.isButtonActionType(temp[3]) ? temp[3] : temp[3],
-      opt: (_d = temp[4]) != null ? _d : ""
+      opt: temp[4] ?? ""
     };
   }
   async setScreensaverSwipe(b) {
@@ -3544,13 +3527,12 @@ ${this.info.tasmota.onlineVersion}`;
    * @returns name, kind and card of each page
    */
   getPageDumpPages() {
-    var _a, _b;
     const out = [];
     if (this.screenSaver) {
       out.push({ page: this.screenSaver.name, kind: "screensaver", card: this.screenSaver.card });
     }
-    for (const nav of (_b = (_a = this.navigation) == null ? void 0 : _a.getDatabase()) != null ? _b : []) {
-      if (nav == null ? void 0 : nav.page) {
+    for (const nav of this.navigation?.getDatabase() ?? []) {
+      if (nav?.page) {
         out.push({ page: nav.page.name, kind: "page", card: nav.page.card });
       }
     }
@@ -3561,8 +3543,7 @@ ${this.info.tasmota.onlineVersion}`;
    * @returns where the page comes from; placeholder pages of a panel without script count as system pages
    */
   pageDumpOrigin(pageName) {
-    var _a;
-    const origin = (_a = this.pageOrigins.get(pageName)) != null ? _a : "script";
+    const origin = this.pageOrigins.get(pageName) ?? "script";
     return origin === "script" && this.options.withoutScript ? "system" : origin;
   }
   /**
@@ -3573,7 +3554,6 @@ ${this.info.tasmota.onlineVersion}`;
    * @returns the configuration the page works with, undefined when the panel has no such page
    */
   getPageDumpRuntime(kind, pageName) {
-    var _a, _b, _c;
     if (kind === "screensaver") {
       const scs = this.screenSaver;
       if (!scs || scs.name !== pageName) {
@@ -3589,11 +3569,8 @@ ${this.info.tasmota.onlineVersion}`;
         pageItems: scs.pageItemConfig
       };
     }
-    const db = (_b = (_a = this.navigation) == null ? void 0 : _a.getDatabase()) != null ? _b : [];
-    const nav = db.find((n) => {
-      var _a2;
-      return ((_a2 = n == null ? void 0 : n.page) == null ? void 0 : _a2.name) === pageName;
-    });
+    const db = this.navigation?.getDatabase() ?? [];
+    const nav = db.find((n) => n?.page?.name === pageName);
     if (!nav) {
       return void 0;
     }
@@ -3606,7 +3583,7 @@ ${this.info.tasmota.onlineVersion}`;
         return adminShareConfig.screensaverTargetPage;
       }
       const n = db[index];
-      return (n == null ? void 0 : n.page) ? n.page.name : void 0;
+      return n?.page ? n.page.name : void 0;
     };
     const origin = this.pageDumpOrigin(page.name);
     const out = {
@@ -3628,7 +3605,7 @@ ${this.info.tasmota.onlineVersion}`;
     if (origin === "admin") {
       out.adminPageName = this.getAdminPageName(page.name);
     }
-    if ((_c = this.options.generatedPageIds) == null ? void 0 : _c.includes(page.name)) {
+    if (this.options.generatedPageIds?.includes(page.name)) {
       out.generated = true;
     }
     return out;
@@ -3640,12 +3617,11 @@ ${this.info.tasmota.onlineVersion}`;
    * @returns the panel, undefined for a web clone (it is the same panel as its hardware panel)
    */
   getStateUsageSource() {
-    var _a, _b, _c;
     if (this.isClone) {
       return void 0;
     }
     const scriptId = this.options.scriptName && this.options.scriptName !== "missing" ? this.options.scriptName : "";
-    const generated = new Set((_a = this.options.generatedPageIds) != null ? _a : []);
+    const generated = new Set(this.options.generatedPageIds ?? []);
     const originOf = (page) => {
       const origin = this.pageDumpOrigin(page.name);
       if (page === this.screenSaver) {
@@ -3666,19 +3642,16 @@ ${this.info.tasmota.onlineVersion}`;
       }
       return origin === "script" && scriptId ? { kind: "script", scriptId } : { kind: "none" };
     };
-    const sourceOf = (page, kind) => {
-      var _a2;
-      return {
-        name: page.name,
-        kind,
-        card: page.card,
-        config: page.config,
-        resolved: "items" in page ? (0, import_state_usages.stateUsagePlain)(page.items) : void 0,
-        items: (_a2 = page.pageItemConfig) != null ? _a2 : [],
-        locked: kind === "page" && this.hideCards && page.hidden,
-        origin: originOf(page)
-      };
-    };
+    const sourceOf = (page, kind) => ({
+      name: page.name,
+      kind,
+      card: page.card,
+      config: page.config,
+      resolved: "items" in page ? (0, import_state_usages.stateUsagePlain)(page.items) : void 0,
+      items: page.pageItemConfig ?? [],
+      locked: kind === "page" && this.hideCards && page.hidden,
+      origin: originOf(page)
+    });
     const pages = [];
     if (this.screenSaver && this.pageDumpOrigin(this.screenSaver.name) !== "system") {
       pages.push(sourceOf(this.screenSaver, "screensaver"));
@@ -3690,11 +3663,11 @@ ${this.info.tasmota.onlineVersion}`;
     }
     const buttons = [];
     for (const side of ["left", "right"]) {
-      const action = (_b = this.buttons) == null ? void 0 : _b[side];
+      const action = this.buttons?.[side];
       if (!action || !("state" in action)) {
         continue;
       }
-      const id = typeof action.state === "string" ? action.state : action.state.options.type === "state" || action.state.options.type === "triggered" ? (_c = action.state.options.dp) != null ? _c : "" : "";
+      const id = typeof action.state === "string" ? action.state : action.state.options.type === "state" || action.state.options.type === "triggered" ? action.state.options.dp ?? "" : "";
       if (id) {
         buttons.push({ side, id, access: action.mode === "switch" ? ["read", "write"] : ["write"] });
       }
@@ -3708,7 +3681,6 @@ ${this.info.tasmota.onlineVersion}`;
     };
   }
   async getNavigationArrayForFlow() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const res = {
       panelName: this.name,
       friendlyName: this.friendlyName,
@@ -3717,13 +3689,12 @@ ${this.info.tasmota.onlineVersion}`;
     };
     const o = await this.adapter.getObjectAsync(`panels.${this.name}`);
     let navMapFromConfig = void 0;
-    if ((o == null ? void 0 : o.native) && o.native.navigationMap && Array.isArray(o.native.navigationMap)) {
+    if (o?.native && o.native.navigationMap && Array.isArray(o.native.navigationMap)) {
       navMapFromConfig = o.native.navigationMap;
     }
     const db = this.navigation.getDatabase();
     const stateRefEntries = /* @__PURE__ */ new Map();
     const addStateNode = (state) => {
-      var _a2, _b2;
       const nodeId = adminShareConfig.stateRefNodeId(state.id);
       const known = stateRefEntries.get(nodeId);
       if (known) {
@@ -3738,7 +3709,7 @@ ${this.info.tasmota.onlineVersion}`;
         isChannel: state.isChannel,
         stateInfo: (0, import_page_states.mergeStateInfo)(void 0, state),
         label: adminShareConfig.shortStateLabel(state.id),
-        position: (_b2 = (_a2 = navMapFromConfig == null ? void 0 : navMapFromConfig.find((a) => a.name === nodeId)) == null ? void 0 : _a2.position) != null ? _b2 : void 0
+        position: navMapFromConfig?.find((a) => a.name === nodeId)?.position ?? void 0
       });
       return nodeId;
     };
@@ -3746,7 +3717,7 @@ ${this.info.tasmota.onlineVersion}`;
       if (!nav || !nav.page) {
         continue;
       }
-      const pPos = nav.page ? navMapFromConfig == null ? void 0 : navMapFromConfig.find((a) => a.name === nav.page.name) : void 0;
+      const pPos = nav.page ? navMapFromConfig?.find((a) => a.name === nav.page.name) : void 0;
       let next = void 0;
       let prev = void 0;
       let home = void 0;
@@ -3770,7 +3741,7 @@ ${this.info.tasmota.onlineVersion}`;
       if (typeof nav.left.double === "number") {
         parent = nameOf(nav.left.double);
       }
-      const headline = readConstString((_a = nav.page.config) == null ? void 0 : _a.data, "headline");
+      const headline = readConstString(nav.page.config?.data, "headline");
       let pageInfo = { card: "cardGrid", alwaysOn: "none", headline };
       if (globals.isPageMenuConfig(nav.page.config)) {
         pageInfo = {
@@ -3794,7 +3765,7 @@ ${this.info.tasmota.onlineVersion}`;
           alwaysOn: nav.page.alwaysOn
         };
       }
-      const origin = (_b = this.pageOrigins.get(nav.page.name)) != null ? _b : "script";
+      const origin = this.pageOrigins.get(nav.page.name) ?? "script";
       const navMap = {
         label: nav.page ? nav.page.name : "",
         page: nav.page ? nav.page.name : "",
@@ -3807,18 +3778,18 @@ ${this.info.tasmota.onlineVersion}`;
         origin,
         adminPageName: origin === "admin" ? this.getAdminPageName(nav.page.name) : void 0
       };
-      if ((_c = this.options.generatedPageIds) == null ? void 0 : _c.includes(nav.page.name)) {
+      if (this.options.generatedPageIds?.includes(nav.page.name)) {
         navMap.generated = true;
       }
       if (nav.page.hidden) {
         navMap.hidden = true;
       }
       if (origin === "script" || origin === "global") {
-        const scriptLinks = (_d = this.options.scriptNavigationLinks) == null ? void 0 : _d[nav.page.name];
+        const scriptLinks = this.options.scriptNavigationLinks?.[nav.page.name];
         if (scriptLinks) {
           navMap.scriptLinks = { ...scriptLinks };
         }
-        const override = (_e = this.options.navigationOverrideStates) == null ? void 0 : _e[nav.page.name];
+        const override = this.options.navigationOverrideStates?.[nav.page.name];
         if (override) {
           navMap.override = {
             navigation: { ...override.navigation },
@@ -3827,7 +3798,7 @@ ${this.info.tasmota.onlineVersion}`;
           };
         }
       }
-      const targetSources = [...((_f = nav.page.pageItemConfig) != null ? _f : []).map((item) => item == null ? void 0 : item.data), (_g = nav.page.config) == null ? void 0 : _g.data];
+      const targetSources = [...(nav.page.pageItemConfig ?? []).map((item) => item?.data), nav.page.config?.data];
       const short = (0, import_page_targets.collectNavigationTargets)(targetSources, "setNavi");
       const long = (0, import_page_targets.collectNavigationTargets)(targetSources, "setNaviLongPress");
       for (const dp of [...short.stateRefs, ...long.stateRefs]) {
@@ -3844,10 +3815,10 @@ ${this.info.tasmota.onlineVersion}`;
         navMap.targetPagesLongPress = targetPagesLongPress;
       }
       const stateSources = [
-        ...((_h = nav.page.pageItemConfig) != null ? _h : []).map(
+        ...(nav.page.pageItemConfig ?? []).map(
           (item) => item ? { data: item.data, role: item.role, type: item.type } : void 0
         ),
-        { data: (_i = nav.page.config) == null ? void 0 : _i.data, type: nav.page.card }
+        { data: nav.page.config?.data, type: nav.page.card }
       ];
       const usedStates = (0, import_page_states.collectPageStates)(stateSources).map((state) => addStateNode(state));
       if (usedStates.length) {
@@ -3858,10 +3829,7 @@ ${this.info.tasmota.onlineVersion}`;
     res.navigationMap.push(...stateRefEntries.values());
     const target = adminShareConfig.screensaverTargetPage;
     const leadsThere = res.navigationMap.some(
-      (e) => {
-        var _a2, _b2;
-        return [e.next, e.prev, e.home, e.parent].includes(target) || !!((_a2 = e.targetPages) == null ? void 0 : _a2.includes(target)) || !!((_b2 = e.targetPagesLongPress) == null ? void 0 : _b2.includes(target));
-      }
+      (e) => [e.next, e.prev, e.home, e.parent].includes(target) || !!e.targetPages?.includes(target) || !!e.targetPagesLongPress?.includes(target)
     );
     if (leadsThere) {
       res.navigationMap.push({
@@ -3869,7 +3837,7 @@ ${this.info.tasmota.onlineVersion}`;
         label: this.library.getTranslation("screensaver_target"),
         origin: "system",
         generated: true,
-        position: (_k = (_j = navMapFromConfig == null ? void 0 : navMapFromConfig.find((a) => a.name === target)) == null ? void 0 : _j.position) != null ? _k : void 0
+        position: navMapFromConfig?.find((a) => a.name === target)?.position ?? void 0
       });
     }
     return res;

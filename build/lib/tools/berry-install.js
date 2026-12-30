@@ -75,8 +75,8 @@ function findBerryInstallTopic(requestTopic, tasmotaIP, panels) {
   if (typeof requestTopic === "string" && requestTopic) {
     return requestTopic;
   }
-  const panel = (panels != null ? panels : []).find((p) => p && p.kind !== "web" && p.ip === tasmotaIP && !!p.topic);
-  return panel == null ? void 0 : panel.topic;
+  const panel = (panels ?? []).find((p) => p && p.kind !== "web" && p.ip === tasmotaIP && !!p.topic);
+  return panel?.topic;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

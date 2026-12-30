@@ -32,12 +32,8 @@ const LOCKED_PAGE_TEXT_KEY = "navigation_page_locked";
 const LOCKED_PAGE_ICON = "cancel";
 const FONTS = [3, 2, 0];
 function lockedPageFont(text, model) {
-  var _a;
-  const codePoints = Array.from(text, (ch) => {
-    var _a2;
-    return (_a2 = ch.codePointAt(0)) != null ? _a2 : 0;
-  });
-  return (_a = FONTS.find((font) => codePoints.every((cp) => (0, import_text_width.hasGlyph)(cp, font, model)))) != null ? _a : 3;
+  const codePoints = Array.from(text, (ch) => ch.codePointAt(0) ?? 0);
+  return FONTS.find((font) => codePoints.every((cp) => (0, import_text_width.hasGlyph)(cp, font, model))) ?? 3;
 }
 function lockedPageNotification(text, model) {
   return {

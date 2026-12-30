@@ -66,6 +66,8 @@ class PinLock {
     this.timers = timers;
     this.onExpire = onExpire;
   }
+  timers;
+  onExpire;
   /** failed attempts since the last correct PIN, not limited */
   failCount = 0;
   /** wait time of the running lockout in seconds, as shown on the panel */
@@ -199,14 +201,13 @@ class PageAlarm extends import_Page.Page {
   /** own PIN lockout of a page without shared status */
   localPinLock;
   constructor(config, options) {
-    var _a, _b;
     super(config, options);
     if (options.config && options.config.card == "cardAlarm") {
       this.config = options.config;
     }
-    const data = (_a = this.config) == null ? void 0 : _a.data;
+    const data = this.config?.data;
     this.pathToStates = this.library.cleandp(`panels.${this.basePanel.name}.alarm.${this.name}`, false, false);
-    if (((_b = data == null ? void 0 : data.global) == null ? void 0 : _b.type) === "const" && !!data.global.constVal) {
+    if (data?.global?.type === "const" && !!data.global.constVal) {
       this.isGlobal = true;
       this.pathToStates = this.library.cleandp(`alarm.${this.name}`, false, false);
     }
@@ -226,9 +227,8 @@ class PageAlarm extends import_Page.Page {
    * @returns Promise that resolves when initialization is complete
    */
   async init() {
-    var _a, _b, _c, _d;
     const config = structuredClone(this.config);
-    if (!((config == null ? void 0 : config.card) === "cardAlarm" && config.data)) {
+    if (!(config?.card === "cardAlarm" && config.data)) {
       throw new Error("PageAlarm: invalid configuration");
     }
     await this.library.writedp(this.approveId, false, import_definition.genericStateObjects.panel.panels.alarm.cardAlarm.approve);
@@ -265,7 +265,7 @@ class PageAlarm extends import_Page.Page {
     this.items.card = "cardAlarm";
     await super.init();
     this.useStates = true;
-    this.alarmType = (_c = ((_b = (_a = this.items) == null ? void 0 : _a.data) == null ? void 0 : _b.alarmType) && await this.items.data.alarmType.getString()) != null ? _c : "alarm";
+    this.alarmType = (this.items?.data?.alarmType && await this.items.data.alarmType.getString()) ?? "alarm";
     if (this.alarmType === "alarm") {
       const status = await this.getStatus();
       if (status === "pending") {
@@ -283,7 +283,7 @@ class PageAlarm extends import_Page.Page {
     } else {
       await this.setStatus("armed");
     }
-    this.pin = (_d = this.items && this.items.data && this.items.data.pin && await this.items.data.pin.getString()) != null ? _d : "";
+    this.pin = (this.items && this.items.data && this.items.data.pin && await this.items.data.pin.getString()) ?? "";
     if (this.pin == "-1") {
       this.pin = this.adapter.config.pw1 ? this.adapter.config.pw1 : "";
     }
@@ -298,7 +298,6 @@ class PageAlarm extends import_Page.Page {
    * @returns Promise that resolves after the message was sent (or skipped)
    */
   async update() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     if (!this.visibility || this.unload || this.adapter.unload) {
       return;
     }
@@ -311,7 +310,7 @@ class PageAlarm extends import_Page.Page {
     const data = items.data;
     await this.getStatus();
     message.intNameEntity = this.id;
-    message.headline = (_a = data.headline && await data.headline.getTranslatedString()) != null ? _a : this.name;
+    message.headline = (data.headline && await data.headline.getTranslatedString()) ?? this.name;
     message.navigation = this.getNavigation();
     if (this.alarmType === "alarm") {
       if (this.pinLock.locked) {
@@ -329,26 +328,26 @@ class PageAlarm extends import_Page.Page {
         message.flashing = "enable";
       } else if (this.status === "armed" || this.status === "triggeredDisarmable") {
         const triggered = this.status === "triggeredDisarmable";
-        message.button1 = (_b = data.button5 && await data.button5.getTranslatedString()) != null ? _b : "";
+        message.button1 = (data.button5 && await data.button5.getTranslatedString()) ?? "";
         message.status1 = message.button1 ? "D1" : "";
-        message.button2 = (_c = data.button6 && await data.button6.getTranslatedString()) != null ? _c : "";
+        message.button2 = (data.button6 && await data.button6.getTranslatedString()) ?? "";
         message.status2 = message.button2 ? "D2" : "";
-        message.button3 = (_d = data.button7 && await data.button7.getTranslatedString()) != null ? _d : "";
+        message.button3 = (data.button7 && await data.button7.getTranslatedString()) ?? "";
         message.status3 = message.button3 ? "D3" : "";
-        message.button4 = (_e = data.button8 && await data.button8.getTranslatedString()) != null ? _e : "";
+        message.button4 = (data.button8 && await data.button8.getTranslatedString()) ?? "";
         message.status4 = message.button4 ? "D4" : "";
         message.icon = import_icon_mapping.Icons.GetIcon(triggered ? "bell-ring" : "shield-home");
         message.iconColor = triggered ? triggeredIconColor : "63488";
         message.numpad = "enable";
         message.flashing = triggered ? "enable" : "disable";
       } else if (this.status === "disarmed") {
-        message.button1 = (_f = data.button1 && await data.button1.getTranslatedString()) != null ? _f : "";
+        message.button1 = (data.button1 && await data.button1.getTranslatedString()) ?? "";
         message.status1 = message.button1 ? "A1" : "";
-        message.button2 = (_g = data.button2 && await data.button2.getTranslatedString()) != null ? _g : "";
+        message.button2 = (data.button2 && await data.button2.getTranslatedString()) ?? "";
         message.status2 = message.button2 ? "A2" : "";
-        message.button3 = (_h = data.button3 && await data.button3.getTranslatedString()) != null ? _h : "";
+        message.button3 = (data.button3 && await data.button3.getTranslatedString()) ?? "";
         message.status3 = message.button3 ? "A3" : "";
-        message.button4 = (_i = data.button4 && await data.button4.getTranslatedString()) != null ? _i : "";
+        message.button4 = (data.button4 && await data.button4.getTranslatedString()) ?? "";
         message.status4 = message.button4 ? "A4" : "";
         message.icon = import_icon_mapping.Icons.GetIcon("shield-off");
         message.iconColor = String(import_Color.Color.rgb_dec565(import_Color.Color.Green));
@@ -449,13 +448,12 @@ class PageAlarm extends import_Page.Page {
     );
   }
   async onStateChange(id, _state) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     if (this.unload || this.adapter.unload) {
       return;
     }
-    if (id && !_state.new.ack && ((_a = this.items) == null ? void 0 : _a.card) === "cardAlarm") {
-      if (id === ((_e = (_d = (_c = (_b = this.items) == null ? void 0 : _b.data) == null ? void 0 : _c.approveState) == null ? void 0 : _d.options) == null ? void 0 : _e.dp)) {
-        const approved = this.items.data && await ((_f = this.items.data.approved) == null ? void 0 : _f.getBoolean());
+    if (id && !_state.new.ack && this.items?.card === "cardAlarm") {
+      if (id === this.items?.data?.approveState?.options?.dp) {
+        const approved = this.items.data && await this.items.data.approved?.getBoolean();
         if (approved) {
           if (this.updatePanelTimeout) {
             this.adapter.clearTimeout(this.updatePanelTimeout);
@@ -483,7 +481,7 @@ class PageAlarm extends import_Page.Page {
           this.delayUpdate();
         }
       }
-      if (id === ((_j = (_i = (_h = (_g = this.items) == null ? void 0 : _g.data) == null ? void 0 : _h.statusState) == null ? void 0 : _i.options) == null ? void 0 : _j.dp) && typeof _state.new.val === "number") {
+      if (id === this.items?.data?.statusState?.options?.dp && typeof _state.new.val === "number") {
         if (this.updatePanelTimeout) {
           this.adapter.clearTimeout(this.updatePanelTimeout);
           this.updatePanelTimeout = null;
@@ -511,7 +509,6 @@ class PageAlarm extends import_Page.Page {
    * @returns Promise that resolves after the event has been handled
    */
   async onButtonEvent(_event) {
-    var _a, _b;
     if (this.unload || this.adapter.unload) {
       return;
     }
@@ -520,7 +517,7 @@ class PageAlarm extends import_Page.Page {
     if (!this.items || this.items.card !== "cardAlarm") {
       return;
     }
-    const approved = this.items.data && await ((_a = this.items.data.approved) == null ? void 0 : _a.getBoolean());
+    const approved = this.items.data && await this.items.data.approved?.getBoolean();
     if (globals.isAlarmButtonEvent(button)) {
       await this.getStatus();
       if (this.status === "triggered" || this.status === "triggeredDisarmable" && this.alarmType !== "alarm") {
@@ -593,7 +590,7 @@ class PageAlarm extends import_Page.Page {
         case "U1": {
           const entry = this.items;
           const item = entry.data;
-          const value2 = (_b = item.setNavi && await item.setNavi.getString()) != null ? _b : null;
+          const value2 = (item.setNavi && await item.setNavi.getString()) ?? null;
           if (value2 !== null) {
             await this.basePanel.navigation.setTargetPageByName(value2);
             break;
@@ -648,12 +645,11 @@ class PageAlarm extends import_Page.Page {
     );
   }
   async delete() {
-    var _a;
     if (this.updatePanelTimeout) {
       this.adapter.clearTimeout(this.updatePanelTimeout);
       this.updatePanelTimeout = null;
     }
-    (_a = this.localPinLock) == null ? void 0 : _a.clear();
+    this.localPinLock?.clear();
     await super.delete();
   }
 }

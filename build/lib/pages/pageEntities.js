@@ -58,8 +58,7 @@ class PageEntities extends import_pageMenu.PageMenu {
     await super.init();
   }
   async update() {
-    var _a, _b;
-    if (!this.visibility || ((_a = this.items) == null ? void 0 : _a.card) !== "cardEntities") {
+    if (!this.visibility || this.items?.card !== "cardEntities") {
       return;
     }
     await super.update();
@@ -67,7 +66,7 @@ class PageEntities extends import_pageMenu.PageMenu {
     const arr = (await this.getOptions([])).slice(0, this.maxItems);
     message.options = arr;
     message.headline = this.library.getTranslation(
-      (_b = this.items && this.items.data.headline && await this.items.data.headline.getString()) != null ? _b : ""
+      (this.items && this.items.data.headline && await this.items.data.headline.getString()) ?? ""
     );
     message.navigation = this.getNavigation();
     const msg = { ...structuredClone(PageEntitiesMessageDefault), ...message };

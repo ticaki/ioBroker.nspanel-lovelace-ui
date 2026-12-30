@@ -52,7 +52,6 @@ class PagePopup extends import_Page.Page {
     this.neverDeactivateTrigger = true;
   }
   async init() {
-    var _a;
     const config = structuredClone(this.config);
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
     (0, import_tools.setTriggeredToState)(tempConfig, ["entity1", "optionalValue"]);
@@ -61,7 +60,7 @@ class PagePopup extends import_Page.Page {
       this
     );
     this.items = tempItem;
-    if (!((_a = this.items) == null ? void 0 : _a.data)) {
+    if (!this.items?.data) {
       throw new Error(`PopupNotification page ${this.name} has no data items configured`);
     }
     this.items.card = this.card;
@@ -86,7 +85,6 @@ class PagePopup extends import_Page.Page {
    * @returns Build the view for nspanel.
    */
   async update() {
-    var _a;
     const message = {};
     const items = this.items;
     if (!items || !this.visibility) {
@@ -137,7 +135,7 @@ class PagePopup extends import_Page.Page {
     };
     this.log.debug("update notification page!");
     message.headline = (0, import_headline_font.withHeadlineFont)(
-      (_a = details.headline) != null ? _a : "",
+      details.headline ?? "",
       (0, import_adminShareConfig.isHeadlineFont)(details.headlineFont) ? details.headlineFont : void 0
     );
     message.hColor = convertToDec(details.colorHeadline, import_Color.Color.Yellow);
@@ -155,7 +153,7 @@ class PagePopup extends import_Page.Page {
       message.text = (0, import_tools.toPanelLineBreaks)(message.text);
     }
     const textSize = (0, import_tools.popupTextSize)(details.textSize);
-    const maxLineCount = (0, import_tools.notifyLines)(textSize != null ? textSize : Number.NaN, this.basePanel.info.nspanel.model);
+    const maxLineCount = (0, import_tools.notifyLines)(textSize ?? Number.NaN, this.basePanel.info.nspanel.model);
     let lines = 0;
     if (message.text && (lines = message.text.split("\r\n").length) > maxLineCount) {
       let test = 0;
@@ -260,50 +258,28 @@ ${message.text}`;
     this.basePanel.lastCard = hmiPage;
   }
   getMessage(message) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     const fields = [
       "entityUpdateDetail",
       this.id,
-      (_a = message.headline) != null ? _a : "",
-      (_b = message.hColor) != null ? _b : "",
-      (_c = message.blText) != null ? _c : "",
-      (_d = message.blColor) != null ? _d : "",
-      (_e = message.bmText) != null ? _e : "",
-      (_f = message.bmColor) != null ? _f : "",
-      (_g = message.brText) != null ? _g : "",
-      (_h = message.brColor) != null ? _h : "",
-      (_i = message.text) != null ? _i : "",
-      (_j = message.textColor) != null ? _j : "",
-      String((_k = message.timeout) != null ? _k : 0),
-      (_l = message.fontSet) != null ? _l : "0",
-      (_m = message.icon) != null ? _m : "",
-      (_n = message.iconColor) != null ? _n : ""
+      message.headline ?? "",
+      message.hColor ?? "",
+      message.blText ?? "",
+      message.blColor ?? "",
+      message.bmText ?? "",
+      message.bmColor ?? "",
+      message.brText ?? "",
+      message.brColor ?? "",
+      message.text ?? "",
+      message.textColor ?? "",
+      String(message.timeout ?? 0),
+      message.fontSet ?? "0",
+      message.icon ?? "",
+      message.iconColor ?? ""
     ];
     if (message.iconBlinkColor) {
       fields.push(message.iconBlinkColor);
     }
     return (0, import_tools.getPayloadRemoveTilde)(...fields);
-  }
-  getMessage2(message) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
-    return (0, import_tools.getPayloadRemoveTilde)(
-      "entityUpdateDetail",
-      this.id,
-      (_a = message.headline) != null ? _a : "",
-      (_b = message.hColor) != null ? _b : "",
-      (_c = message.blText) != null ? _c : "",
-      (_d = message.blColor) != null ? _d : "",
-      (_e = message.bmText) != null ? _e : "",
-      (_f = message.bmColor) != null ? _f : "",
-      (_g = message.brText) != null ? _g : "",
-      (_h = message.brColor) != null ? _h : "",
-      (_i = message.text) != null ? _i : "",
-      (_j = message.textColor) != null ? _j : "",
-      String((_k = message.timeout) != null ? _k : 0),
-      (_l = message.fontSet) != null ? _l : "0",
-      (_m = message.icon) != null ? _m : "",
-      (_n = message.iconColor) != null ? _n : ""
-    );
   }
   /**
    * Rotate text in view
@@ -338,8 +314,7 @@ ${message.text}`;
     this.debouceUpdateTimeout = void 0;
   }
   async onStateTrigger(_dp) {
-    var _a, _b, _c, _d;
-    if (!((_b = (_a = this.items) == null ? void 0 : _a.data.details) == null ? void 0 : _b.options.dp) || !_dp.endsWith(this.items.data.details.options.dp)) {
+    if (!this.items?.data.details?.options.dp || !_dp.endsWith(this.items.data.details.options.dp)) {
       return;
     }
     this.step = 0;
@@ -348,7 +323,7 @@ ${message.text}`;
     }
     this.rotationTimeout = void 0;
     this.log.debug(`state triggerd ${_dp}`);
-    const detailsArr = await ((_d = (_c = this.items) == null ? void 0 : _c.data.details) == null ? void 0 : _d.getObject());
+    const detailsArr = await this.items?.data.details?.getObject();
     if (detailsArr && Array.isArray(detailsArr)) {
       this.detailsArray = [];
     }
@@ -358,10 +333,7 @@ ${message.text}`;
         if (details.id && (details.priority == void 0 || details.priority <= 0)) {
           const id = details.id;
           if (id && details.priority != void 0 && details.priority <= -100) {
-            this.detailsArray = this.detailsArray.filter((d) => {
-              var _a2;
-              return !((_a2 = d.id) == null ? void 0 : _a2.startsWith(id));
-            });
+            this.detailsArray = this.detailsArray.filter((d) => !d.id?.startsWith(id));
             this.log.debug(`remove notification id start with ${details.id}`);
           } else {
             this.detailsArray = this.detailsArray.filter((d) => d.id !== details.id);
@@ -456,7 +428,7 @@ ${message.text}`;
       if (!page) {
         return;
       }
-      this.basePanel.log.debug(`Popup notify '${this.name}' going back to last page '${page == null ? void 0 : page.name}'`);
+      this.basePanel.log.debug(`Popup notify '${this.name}' going back to last page '${page?.name}'`);
       this.removeLastPage(page);
       void this.basePanel.setActivePage(page);
       return;
@@ -495,7 +467,6 @@ ${message.text}`;
    * @returns Promise that resolves when the event has been handled.
    */
   async onButtonEvent(_event) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     this.log.debug(`Popup notify button event: ${JSON.stringify(_event)}`);
     if (_event.action !== "notifyAction") {
       return;
@@ -509,19 +480,19 @@ ${message.text}`;
       case "button3":
         {
           const entry = this.detailsArray.shift();
-          if (((_a = this.items) == null ? void 0 : _a.data.setStateID) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateID && entry?.id != null) {
             await this.items.data.setStateID.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_b = this.items) == null ? void 0 : _b.data.setGlobalID)) {
+            if (entry?.global && this.items?.data.setGlobalID) {
               await this.items.data.setGlobalID.setState(`${this.basePanel.name}.${entry.id}`);
             }
           }
-          if (((_c = this.items) == null ? void 0 : _c.data.setStateYes) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateYes && entry?.id != null) {
             await this.items.data.setStateYes.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_d = this.items) == null ? void 0 : _d.data.setGlobalYes)) {
+            if (entry?.global && this.items?.data.setGlobalYes) {
               await this.items.data.setGlobalYes.setState(`${entry.id}`);
             }
           }
-          if (entry == null ? void 0 : entry.global) {
+          if (entry?.global) {
             await this.removeGlobalNotifications(entry);
           }
           this.log.debug(
@@ -533,15 +504,15 @@ ${message.text}`;
       case "button2":
         {
           const entry = this.detailsArray.shift();
-          if (((_e = this.items) == null ? void 0 : _e.data.setStateID) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateID && entry?.id != null) {
             await this.items.data.setStateID.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_f = this.items) == null ? void 0 : _f.data.setGlobalID)) {
+            if (entry?.global && this.items?.data.setGlobalID) {
               await this.items.data.setGlobalID.setState(`${this.basePanel.name}.${entry.id}`);
             }
           }
-          if (((_g = this.items) == null ? void 0 : _g.data.setStateMid) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateMid && entry?.id != null) {
             await this.items.data.setStateMid.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_h = this.items) == null ? void 0 : _h.data.setGlobalMid)) {
+            if (entry?.global && this.items?.data.setGlobalMid) {
               await this.items.data.setGlobalMid.setState(`${entry.id}`);
             }
           }
@@ -559,15 +530,15 @@ ${message.text}`;
           } else if (entry) {
             await this.removeGlobalNotifications(entry);
           }
-          if (((_i = this.items) == null ? void 0 : _i.data.setStateID) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateID && entry?.id != null) {
             await this.items.data.setStateID.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_j = this.items) == null ? void 0 : _j.data.setGlobalID)) {
+            if (entry?.global && this.items?.data.setGlobalID) {
               await this.items.data.setGlobalID.setState(`${this.basePanel.name}.${entry.id}`);
             }
           }
-          if (((_k = this.items) == null ? void 0 : _k.data.setStateNo) && (entry == null ? void 0 : entry.id) != null) {
+          if (this.items?.data.setStateNo && entry?.id != null) {
             await this.items.data.setStateNo.setState(entry.id);
-            if ((entry == null ? void 0 : entry.global) && ((_l = this.items) == null ? void 0 : _l.data.setGlobalNo)) {
+            if (entry?.global && this.items?.data.setGlobalNo) {
               await this.items.data.setGlobalNo.setState(`${entry.id}`);
             }
           }
@@ -580,7 +551,7 @@ ${message.text}`;
     }
   }
   async removeGlobalNotifications(entry) {
-    if (entry == null ? void 0 : entry.global) {
+    if (entry?.global) {
       const names = /* @__PURE__ */ new Set();
       for (const panel of this.basePanel.controller.panels) {
         if (panel.unload || panel.name === this.basePanel.name) {
@@ -598,17 +569,16 @@ ${message.text}`;
     }
   }
   startReminder() {
-    var _a, _b, _c, _d;
     if (this.reminderTimeout) {
       this.adapter.clearTimeout(this.reminderTimeout);
     }
-    if (((_b = (_a = this.detailsArray) == null ? void 0 : _a[0]) == null ? void 0 : _b.type) === "information") {
+    if (this.detailsArray?.[0]?.type === "information") {
       this.detailsArray.shift();
       if (this.detailsArray.length === 0) {
         return;
       }
     }
-    const remind = ((_c = this.detailsArray[0]) == null ? void 0 : _c.alwaysOn) && ((_d = this.detailsArray[0]) == null ? void 0 : _d.type) === "acknowledge";
+    const remind = this.detailsArray[0]?.alwaysOn && this.detailsArray[0]?.type === "acknowledge";
     if (remind) {
       this.reminderTimeout = this.adapter.setTimeout(() => {
         this.debouceUpdate();

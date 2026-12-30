@@ -25,14 +25,13 @@ module.exports = __toCommonJS(admin_device_details_exports);
 var import_tools = require("../const/tools");
 var import_deviceDetails = require("../types/deviceDetails");
 function deviceStateInfoOf(adapter, obj) {
-  var _a, _b, _c;
   const common = obj.common;
-  const name = (_a = obj._id.split(".").pop()) != null ? _a : obj._id;
+  const name = obj._id.split(".").pop() ?? obj._id;
   const info = {
     id: obj._id,
     name: common.name ? (0, import_tools.getStringFromStringOrTranslated)(adapter, common.name, name) : name,
-    role: (_b = common.role) != null ? _b : "",
-    type: (_c = common.type) != null ? _c : "",
+    role: common.role ?? "",
+    type: common.type ?? "",
     read: common.read !== false,
     write: common.write !== false
   };
@@ -51,7 +50,6 @@ function deviceStateInfoOf(adapter, obj) {
   return info;
 }
 async function deviceDetailsInfo(adapter, rawId) {
-  var _a, _b;
   const id = typeof rawId === "string" ? rawId.trim() : "";
   const result = { ok: false, adapter: (0, import_deviceDetails.deviceDetailsAdapter)(id), name: "", states: [] };
   if (!id) {
@@ -59,23 +57,20 @@ async function deviceDetailsInfo(adapter, rawId) {
     return result;
   }
   const obj = await adapter.getForeignObjectAsync(id);
-  const error = (0, import_deviceDetails.deviceSelectionError)(id, obj == null ? void 0 : obj.type);
+  const error = (0, import_deviceDetails.deviceSelectionError)(id, obj?.type);
   if (error || !obj) {
-    result.error = error != null ? error : "notFound";
+    result.error = error ?? "notFound";
     return result;
   }
   result.name = await (0, import_deviceDetails.deviceDetailsDeviceName)(
     id,
     obj,
-    async (stateId) => {
-      var _a2;
-      return (_a2 = await adapter.getForeignStateAsync(stateId)) == null ? void 0 : _a2.val;
-    },
-    (_a = adapter.language) != null ? _a : "en"
+    async (stateId) => (await adapter.getForeignStateAsync(stateId))?.val,
+    adapter.language ?? "en"
   );
   const view = await adapter.getObjectViewAsync("system", "state", { startkey: `${id}.`, endkey: `${id}.\u9999` });
-  for (const row of (_b = view == null ? void 0 : view.rows) != null ? _b : []) {
-    if ((row == null ? void 0 : row.value) && row.value.type === "state" && (0, import_deviceDetails.isDeviceDetailState)(id, row.id)) {
+  for (const row of view?.rows ?? []) {
+    if (row?.value && row.value.type === "state" && (0, import_deviceDetails.isDeviceDetailState)(id, row.id)) {
       result.states.push(deviceStateInfoOf(adapter, row.value));
     }
   }

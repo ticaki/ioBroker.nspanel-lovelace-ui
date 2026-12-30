@@ -109,7 +109,6 @@ function powerSpeedFromValue(value, min, max) {
   return value < 0 ? -percent : percent;
 }
 async function getPowerSpeed(i) {
-  var _a;
   if (!i) {
     return null;
   }
@@ -117,7 +116,7 @@ async function getPowerSpeed(i) {
   if (raw == null) {
     return null;
   }
-  const value = raw * ((_a = i.factor && await i.factor.getNumber()) != null ? _a : 1);
+  const value = raw * ((i.factor && await i.factor.getNumber()) ?? 1);
   const min = i.minScale ? await i.minScale.getNumber() : null;
   const max = i.maxScale ? await i.maxScale.getNumber() : null;
   let speed = powerSpeedFromValue(value, min, max);
@@ -150,7 +149,6 @@ class PagePower extends import_Page.Page {
     return `///${this.basePanel.topic}/${this.name}/powerSum`;
   }
   async init() {
-    var _a, _b;
     await this.basePanel.statesControler.setInternalState(
       this.powerSumId,
       0,
@@ -160,7 +158,7 @@ class PagePower extends import_Page.Page {
     );
     const config = structuredClone(this.config);
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
-    const sumValue = (_b = (_a = tempConfig.data) == null ? void 0 : _a.homeValueBot) == null ? void 0 : _b.value;
+    const sumValue = tempConfig.data?.homeValueBot?.value;
     if (sumValue && sumValue.type === "internal" && sumValue.dp === `///${this.name}/powerSum`) {
       sumValue.dp = this.powerSumId;
     }
@@ -233,7 +231,6 @@ class PagePower extends import_Page.Page {
     };
   }
   async update() {
-    var _a, _b, _c, _d;
     if (!this.visibility) {
       return;
     }
@@ -244,14 +241,14 @@ class PagePower extends import_Page.Page {
     if (this.items && config != null) {
       const items = this.items;
       message.headline = this.library.getTranslation(
-        (_b = (_a = items.data.headline && await items.data.headline.getString()) != null ? _a : config.headline) != null ? _b : ""
+        (items.data.headline && await items.data.headline.getString()) ?? config.headline ?? ""
       );
       message.navigation = this.getNavigation();
       const data = items.data;
       message.homeIcon = await (0, import_tools.getIconEntryValue)(data.homeIcon, true, "");
       message.homeColor = await (0, import_tools.getIconEntryColor)(data.homeIcon, true, import_Color.Color.White);
-      message.homeValueTop = (_c = await (0, import_tools.getValueEntryString)(data.homeValueTop)) != null ? _c : "";
-      message.homeValueBot = (_d = await (0, import_tools.getValueEntryString)(data.homeValueBot)) != null ? _d : "";
+      message.homeValueTop = await (0, import_tools.getValueEntryString)(data.homeValueTop) ?? "";
+      message.homeValueBot = await (0, import_tools.getValueEntryString)(data.homeValueBot) ?? "";
       message.leftTop = await this.getElementUpdate(data.leftTop, 0);
       message.leftMiddle = await this.getElementUpdate(data.leftMiddle, 1);
       message.leftBottom = await this.getElementUpdate(data.leftBottom, 2);
@@ -285,7 +282,7 @@ class PagePower extends import_Page.Page {
    * @param item the data items of the tile
    */
   async isValueTile(item) {
-    return !!((item == null ? void 0 : item.valueOnly) && await item.valueOnly.getBoolean());
+    return !!(item?.valueOnly && await item.valueOnly.getBoolean());
   }
   async getElementSum(item, num) {
     if (item === void 0) {
@@ -310,7 +307,6 @@ class PagePower extends import_Page.Page {
     return hasScale ? value : value >= 0;
   }
   async getElementUpdate(item, index) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     if (item === void 0) {
       return void 0;
     }
@@ -320,13 +316,13 @@ class PagePower extends import_Page.Page {
       return void 0;
     }
     const valueOnly = await this.isValueTile(item);
-    message.icon = (_a = await (0, import_tools.getIconEntryValue)(item.icon, value >= 0, "")) != null ? _a : void 0;
-    message.iconColor = (_c = await (0, import_tools.getIconEntryColor)(item.icon, PagePower.colorInput(value, !!((_b = item.icon) == null ? void 0 : _b.scale)), import_Color.Color.White)) != null ? _c : void 0;
-    message.name = (_d = await (0, import_tools.getEntryTextOnOff)(item.text, value >= 0)) != null ? _d : void 0;
-    message.speed = (_e = await getPowerSpeed(item.speed)) != null ? _e : void 0;
-    if ((_g = await ((_f = item.autoUnit) == null ? void 0 : _f.getBoolean())) != null ? _g : true) {
+    message.icon = await (0, import_tools.getIconEntryValue)(item.icon, value >= 0, "") ?? void 0;
+    message.iconColor = await (0, import_tools.getIconEntryColor)(item.icon, PagePower.colorInput(value, !!item.icon?.scale), import_Color.Color.White) ?? void 0;
+    message.name = await (0, import_tools.getEntryTextOnOff)(item.text, value >= 0) ?? void 0;
+    message.speed = await getPowerSpeed(item.speed) ?? void 0;
+    if (await item.autoUnit?.getBoolean() ?? true) {
       if (this.autoUnit[index] === void 0) {
-        const unitEntry = await ((_h = item.targetUnit) == null ? void 0 : _h.getNumber());
+        const unitEntry = await item.targetUnit?.getNumber();
         if (unitEntry != null) {
           this.autoUnit[index] = unitEntry;
         }
@@ -340,7 +336,7 @@ class PagePower extends import_Page.Page {
       message.value = `${newValue}${unit ? ` ${unit}` : ""}`;
       this.log.debug(`getElementUpdate ${value} ${newValue} ${unit} ${endFactor}`);
     } else {
-      message.value = (_i = await (0, import_tools.getValueEntryString)(item.value)) != null ? _i : "";
+      message.value = await (0, import_tools.getValueEntryString)(item.value) ?? "";
     }
     if (valueOnly && this.sendsValueTileMask() && this.portraitValueTile()) {
       message.value = message.value.replace(/ (?=[^ ]*$)/, "\r\n");
@@ -393,7 +389,6 @@ class PagePower extends import_Page.Page {
     return valueMask > 0 ? (0, import_tools.getPayload)(payload, String(valueMask)) : payload;
   }
   getMessageItem(i) {
-    var _a, _b, _c, _d, _e;
     if (!i) {
       return (0, import_tools.getPayloadRemoveTilde)("", "", "", "", "", "", "");
     }
@@ -401,11 +396,11 @@ class PagePower extends import_Page.Page {
     return (0, import_tools.getPayloadRemoveTilde)(
       "",
       "",
-      (_a = i.icon) != null ? _a : "",
-      (_b = i.iconColor) != null ? _b : "",
-      (_c = i.name) != null ? _c : "",
-      (_d = i.value) != null ? _d : "",
-      String((_e = i.speed) != null ? _e : "")
+      i.icon ?? "",
+      i.iconColor ?? "",
+      i.name ?? "",
+      i.value ?? "",
+      String(i.speed ?? "")
     );
   }
   async onStateTrigger() {
@@ -433,8 +428,7 @@ function mapPowerTargetUnit(unit) {
   }
 }
 function buildPowerSlotData(slot) {
-  var _a, _b, _c, _d, _e, _f;
-  const s = slot != null ? slot : {};
+  const s = slot ?? {};
   const stateId = (s.state || "").trim();
   const fullScale = (0, import_adminShareConfig.isIconColorScaleElement)(s.scale) ? s.scale : void 0;
   const useColorScale = fullScale !== void 0 || !!s.useColorScale;
@@ -461,22 +455,22 @@ function buildPowerSlotData(slot) {
     icon.scale = {
       type: "const",
       constVal: {
-        val_min: (_a = s.minColorScale) != null ? _a : 0,
-        val_max: (_b = s.maxColorScale) != null ? _b : 1e4,
-        val_best: (_c = s.bestColorScale) != null ? _c : 0,
+        val_min: s.minColorScale ?? 0,
+        val_max: s.maxColorScale ?? 1e4,
+        val_best: s.bestColorScale ?? 0,
         mode: "triGrad"
       }
     };
   }
   const value = stateId ? {
     value: { type: "triggered", dp: stateId },
-    decimal: { type: "const", constVal: (_d = s.valueDecimal) != null ? _d : 0 },
+    decimal: { type: "const", constVal: s.valueDecimal ?? 0 },
     unit: { type: "const", constVal: unitSuffix }
   } : void 0;
   const speed = stateId && !valueOnly ? {
     value: { type: "triggered", dp: stateId },
-    minScale: { type: "const", constVal: (_e = s.minSpeedScale) != null ? _e : 0 },
-    maxScale: { type: "const", constVal: (_f = s.maxSpeedScale) != null ? _f : 1e4 },
+    minScale: { type: "const", constVal: s.minSpeedScale ?? 0 },
+    maxScale: { type: "const", constVal: s.maxSpeedScale ?? 1e4 },
     negate: { type: "const", constVal: !!s.reverse }
   } : void 0;
   const targetUnit = autoUnit ? mapPowerTargetUnit(s.valueUnit) : void 0;
@@ -491,7 +485,6 @@ function buildPowerSlotData(slot) {
   };
 }
 function buildPowerPage(entry, adapter, pageName = entry.uniqueName, stateHeadline) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E;
   const cfg = adapter.config || {};
   if (!Array.isArray(cfg.pagePowerdata)) {
     cfg.pagePowerdata = [];
@@ -509,30 +502,30 @@ function buildPowerPage(entry, adapter, pageName = entry.uniqueName, stateHeadli
     headline: entry.headline || "",
     alwaysOnDisplay: entry.alwaysOn === "always",
     hiddenByTrigger: !!entry.hidden,
-    power7_state: ((_a = entry.homeTop) == null ? void 0 : _a.state) || "",
-    power7_valueDecimal: (_c = (_b = entry.homeTop) == null ? void 0 : _b.valueDecimal) != null ? _c : 0,
-    power7_valueUnit: ((_d = entry.homeTop) == null ? void 0 : _d.valueUnit) || "W",
-    power8_state: ((_e = entry.homeBot) == null ? void 0 : _e.state) || "",
-    power8_valueDecimal: (_g = (_f = entry.homeBot) == null ? void 0 : _f.valueDecimal) != null ? _g : 0,
-    power8_valueUnit: ((_h = entry.homeBot) == null ? void 0 : _h.valueUnit) || "W",
-    power8_selInternalCalculation: !!((_i = entry.homeBot) == null ? void 0 : _i.selInternalCalculation),
-    power8_selPowerSupply: Array.isArray((_j = entry.homeBot) == null ? void 0 : _j.selPowerSupply) ? entry.homeBot.selPowerSupply : []
+    power7_state: entry.homeTop?.state || "",
+    power7_valueDecimal: entry.homeTop?.valueDecimal ?? 0,
+    power7_valueUnit: entry.homeTop?.valueUnit || "W",
+    power8_state: entry.homeBot?.state || "",
+    power8_valueDecimal: entry.homeBot?.valueDecimal ?? 0,
+    power8_valueUnit: entry.homeBot?.valueUnit || "W",
+    power8_selInternalCalculation: !!entry.homeBot?.selInternalCalculation,
+    power8_selPowerSupply: Array.isArray(entry.homeBot?.selPowerSupply) ? entry.homeBot.selPowerSupply : []
   };
   for (const [i, s] of slotMap) {
-    const cur = s != null ? s : {};
+    const cur = s ?? {};
     synth[`power${i}_state`] = cur.state || "";
     synth[`power${i}_icon`] = cur.icon || "";
     synth[`power${i}_iconColor`] = cur.iconColor || "";
-    synth[`power${i}_valueDecimal`] = (_k = cur.valueDecimal) != null ? _k : 0;
+    synth[`power${i}_valueDecimal`] = cur.valueDecimal ?? 0;
     synth[`power${i}_valueUnit`] = cur.valueUnit || "W";
     synth[`power${i}_entityHeadline`] = cur.entityHeadline || "";
     const fullScale = (0, import_adminShareConfig.isIconColorScaleElement)(cur.scale) ? cur.scale : void 0;
     synth[`_power${i}_useColorScale`] = fullScale !== void 0 || !!cur.useColorScale;
-    synth[`power${i}_minColorScale`] = (_m = (_l = fullScale == null ? void 0 : fullScale.val_min) != null ? _l : cur.minColorScale) != null ? _m : 0;
-    synth[`power${i}_maxColorScale`] = (_o = (_n = fullScale == null ? void 0 : fullScale.val_max) != null ? _n : cur.maxColorScale) != null ? _o : 1e4;
-    synth[`power${i}_bestColorScale`] = (_q = (_p = fullScale == null ? void 0 : fullScale.val_best) != null ? _p : cur.bestColorScale) != null ? _q : 0;
-    synth[`power${i}_minSpeedScale`] = (_r = cur.minSpeedScale) != null ? _r : 0;
-    synth[`power${i}_maxSpeedScale`] = (_s = cur.maxSpeedScale) != null ? _s : 1e4;
+    synth[`power${i}_minColorScale`] = fullScale?.val_min ?? cur.minColorScale ?? 0;
+    synth[`power${i}_maxColorScale`] = fullScale?.val_max ?? cur.maxColorScale ?? 1e4;
+    synth[`power${i}_bestColorScale`] = fullScale?.val_best ?? cur.bestColorScale ?? 0;
+    synth[`power${i}_minSpeedScale`] = cur.minSpeedScale ?? 0;
+    synth[`power${i}_maxSpeedScale`] = cur.maxSpeedScale ?? 1e4;
     synth[`power${i}_reverse`] = !!cur.reverse;
     synth[`power${i}_view`] = cur.view === "value" ? "value" : "flow";
     synth[`power${i}_autoUnit`] = cur.autoUnit !== false;
@@ -546,35 +539,35 @@ function buildPowerPage(entry, adapter, pageName = entry.uniqueName, stateHeadli
     index = cfg.pagePowerdata.length;
     cfg.pagePowerdata.push(synth);
   }
-  const homeBotInternal = !!((_t = entry.homeBot) == null ? void 0 : _t.selInternalCalculation);
-  const homeBotState = (((_u = entry.homeBot) == null ? void 0 : _u.state) || "").trim();
-  const homeBotUnitSuffix = ((_v = entry.homeBot) == null ? void 0 : _v.valueUnit) ? ` ${entry.homeBot.valueUnit}` : "";
+  const homeBotInternal = !!entry.homeBot?.selInternalCalculation;
+  const homeBotState = (entry.homeBot?.state || "").trim();
+  const homeBotUnitSuffix = entry.homeBot?.valueUnit ? ` ${entry.homeBot.valueUnit}` : "";
   const homeValueBot = homeBotInternal ? {
     value: { type: "internal", dp: `///${pageName}/powerSum` },
-    decimal: { type: "const", constVal: (_x = (_w = entry.homeBot) == null ? void 0 : _w.valueDecimal) != null ? _x : 0 },
+    decimal: { type: "const", constVal: entry.homeBot?.valueDecimal ?? 0 },
     unit: { type: "const", constVal: homeBotUnitSuffix }
   } : homeBotState ? {
     value: { type: "triggered", dp: homeBotState },
-    decimal: { type: "const", constVal: (_z = (_y = entry.homeBot) == null ? void 0 : _y.valueDecimal) != null ? _z : 0 },
+    decimal: { type: "const", constVal: entry.homeBot?.valueDecimal ?? 0 },
     unit: { type: "const", constVal: homeBotUnitSuffix }
   } : void 0;
-  const homeTopState = (((_A = entry.homeTop) == null ? void 0 : _A.state) || "").trim();
-  const homeTopUnitSuffix = ((_B = entry.homeTop) == null ? void 0 : _B.valueUnit) ? ` ${entry.homeTop.valueUnit}` : "";
+  const homeTopState = (entry.homeTop?.state || "").trim();
+  const homeTopUnitSuffix = entry.homeTop?.valueUnit ? ` ${entry.homeTop.valueUnit}` : "";
   const homeValueTop = homeTopState ? {
     value: { type: "triggered", dp: homeTopState },
-    decimal: { type: "const", constVal: (_D = (_C = entry.homeTop) == null ? void 0 : _C.valueDecimal) != null ? _D : 0 },
+    decimal: { type: "const", constVal: entry.homeTop?.valueDecimal ?? 0 },
     unit: { type: "const", constVal: homeTopUnitSuffix }
   } : void 0;
   return {
     uniqueID: pageName,
     hidden: !!entry.hidden,
-    alwaysOn: (_E = entry.alwaysOn) != null ? _E : "none",
+    alwaysOn: entry.alwaysOn ?? "none",
     dpInit: "",
     config: {
       card: "cardPower",
       index,
       data: {
-        headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || entry.uniqueName },
+        headline: stateHeadline ?? { type: "const", constVal: entry.headline || entry.uniqueName },
         homeIcon: { true: { value: { type: "const", constVal: "home" } }, false: void 0 },
         homeValueTop,
         homeValueBot,

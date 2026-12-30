@@ -69,7 +69,6 @@ function parseAlexaTimerList(value) {
   return out;
 }
 function selectAlexaTimer(input) {
-  var _a;
   const visible = input.list.filter((t) => !input.stopped.has(t.id)).sort((a, b) => a.triggerTime - b.triggerTime || a.id.localeCompare(b.id));
   if (visible.length === 0) {
     return { status: "off", entry: void 0 };
@@ -80,7 +79,7 @@ function selectAlexaTimer(input) {
   }
   const triggered = input.triggered && !(input.nextTimerId !== null && input.stopped.has(input.nextTimerId));
   if (triggered) {
-    const ringing = (_a = visible.find((t) => t.id === input.nextTimerId)) != null ? _a : visible[0];
+    const ringing = visible.find((t) => t.id === input.nextTimerId) ?? visible[0];
     return { status: "expired", entry: ringing };
   }
   return { status: "running", entry: visible[0] };

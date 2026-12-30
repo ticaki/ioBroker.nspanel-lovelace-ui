@@ -97,7 +97,7 @@ function notify3Icon(details, target) {
   };
 }
 function usePopupNotify3(details, target) {
-  if ((details == null ? void 0 : details.largeIcon) !== true) {
+  if (details?.largeIcon !== true) {
     return { use: false };
   }
   if (!supportsPopupNotify3(target)) {
@@ -179,10 +179,9 @@ function popupNotify3Buttons(details, queueLength, target) {
   };
 }
 function dec565(rgb, def) {
-  return String(import_Color.Color.rgb_dec565(rgb != null ? rgb : def));
+  return String(import_Color.Color.rgb_dec565(rgb ?? def));
 }
 function popupNotify3Message(input) {
-  var _a;
   const { details, target } = input;
   const font = notify3Font(details.textSize);
   const buttons = popupNotify3Buttons(details, input.queueLength, target);
@@ -191,7 +190,7 @@ function popupNotify3Message(input) {
     input.id,
     import_icon_mapping.Icons.GetIcon(notify3Icon(details, target).icon),
     dec565(details.iconColor, import_Color.Color.White),
-    notify3Text((_a = details.text) != null ? _a : "", font, target.model),
+    notify3Text(details.text ?? "", font, target.model),
     dec565(details.colorText, import_Color.Color.White),
     String(font),
     buttons.left ? import_icon_mapping.Icons.GetIcon(buttons.left) : "",

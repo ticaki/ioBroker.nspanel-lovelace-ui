@@ -96,26 +96,23 @@ class PageMedia extends import_pageMenu.PageMenu {
    */
   moveMusic;
   get logo() {
-    var _a;
-    return (_a = this.currentItem) == null ? void 0 : _a.logoItem;
+    return this.currentItem?.logoItem;
   }
   constructor(config, options) {
-    var _a;
     super(config, options);
     this.config = options.config;
-    this.currentPlayer = (_a = this.config.ident) != null ? _a : "";
+    this.currentPlayer = this.config.ident ?? "";
     this.moveMusic = this.config.moveMusic !== false;
     this.minUpdateInterval = 1800;
   }
   async init() {
-    var _a, _b, _c, _d, _e, _f, _g;
-    if (((_a = this.config) == null ? void 0 : _a.card) === "cardMedia") {
+    if (this.config?.card === "cardMedia") {
       const i = await this.createMainItems(this.config, this.enums, this.dpInit);
-      i.ident = (_b = this.config.ident) != null ? _b : "";
+      i.ident = this.config.ident ?? "";
       this.items.push(i);
-      const id = (_c = this.config.ident) != null ? _c : "";
+      const id = this.config.ident ?? "";
       const o = id ? await this.controller.adapter.getForeignObjectAsync(id) : null;
-      this.originalName = (o == null ? void 0 : o.common) && ((_d = o.common) == null ? void 0 : _d.name) && (typeof o.common.name === "object" ? o.common.name.de || o.common.name.en : (_e = o == null ? void 0 : o.common) == null ? void 0 : _e.name) || "";
+      this.originalName = o?.common && o.common?.name && (typeof o.common.name === "object" ? o.common.name.de || o.common.name.en : o?.common?.name) || "";
       const arr = typeof this.config.ident === "string" ? this.config.ident.split(".") : [];
       this.serviceName = isMediaServiceName(arr[0]) ? arr[0] : "";
       switch (this.serviceName) {
@@ -126,7 +123,7 @@ class PageMedia extends import_pageMenu.PageMenu {
         case "sonos":
           {
             const dp = arr.length >= 4 ? `${arr.slice(0, 4).join(".")}.coordinator` : "";
-            this.coordinator = (_f = await import_data_item.Dataitem.create(
+            this.coordinator = await import_data_item.Dataitem.create(
               this.adapter,
               {
                 name: `${this.id}-coordinator`,
@@ -136,14 +133,14 @@ class PageMedia extends import_pageMenu.PageMenu {
               },
               this,
               this.basePanel.statesControler
-            )) != null ? _f : void 0;
+            ) ?? void 0;
             this.currentPlayer = arr.length >= 4 ? arr.slice(0, 4).join(".") : "";
           }
           break;
         case "squeezeboxrpc":
           {
             const dp = arr.length >= 4 ? `${arr.slice(0, 4).join(".")}.SyncMaster` : "";
-            this.coordinator = (_g = await import_data_item.Dataitem.create(
+            this.coordinator = await import_data_item.Dataitem.create(
               this.adapter,
               {
                 name: `${this.id}-coordinator`,
@@ -153,7 +150,7 @@ class PageMedia extends import_pageMenu.PageMenu {
               },
               this,
               this.basePanel.statesControler
-            )) != null ? _g : void 0;
+            ) ?? void 0;
             this.currentPlayer = arr.length >= 4 ? arr.slice(0, 4).join(".") : "";
             await this.loadSqueezeboxPlayers();
           }
@@ -168,17 +165,16 @@ class PageMedia extends import_pageMenu.PageMenu {
     await super.init();
   }
   async createMainItems(c, enums, dpInit) {
-    var _a;
     const config = structuredClone(c);
     const tempConfig = enums || dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(dpInit, config, void 0, enums) : config;
     const tempItems = await this.basePanel.statesControler.createDataItems(
-      tempConfig == null ? void 0 : tempConfig.data,
+      tempConfig?.data,
       this
     );
     const logo = await this.initPageItems(config.logo);
     return {
       card: "cardMedia",
-      ident: (_a = config.ident) != null ? _a : "",
+      ident: config.ident ?? "",
       logo,
       logoItem: void 0,
       dpInit,
@@ -216,7 +212,6 @@ class PageMedia extends import_pageMenu.PageMenu {
     await super.onVisibilityChange(val);
   }
   async updateCurrentPlayer(dp, name) {
-    var _a, _b;
     if (this.currentPlayer === dp) {
       return;
     }
@@ -226,11 +221,11 @@ class PageMedia extends import_pageMenu.PageMenu {
     let index = this.items.findIndex((i) => i.ident === dp);
     let newOne = false;
     if (index === -1) {
-      if (((_a = this.config) == null ? void 0 : _a.card) === "cardMedia") {
+      if (this.config?.card === "cardMedia") {
         if (!name) {
           this.itemAtCreate.push(dp);
           const o = dp ? await this.controller.adapter.getForeignObjectAsync(dp) : null;
-          if ((o == null ? void 0 : o.common) && ((_b = o.common) == null ? void 0 : _b.name)) {
+          if (o?.common && o.common?.name) {
             name = typeof o.common.name === "object" ? this.adapter.language ? o.common.name[this.adapter.language] || o.common.name.en : o.common.name.en : o.common.name;
           }
         }
@@ -298,7 +293,6 @@ class PageMedia extends import_pageMenu.PageMenu {
     await this.update();
   }
   async update() {
-    var _a, _b, _c, _d, _e, _f;
     if (!this.visibility || this.sleep) {
       return;
     }
@@ -338,16 +332,16 @@ class PageMedia extends import_pageMenu.PageMenu {
     }
     {
       const v = item.data.headline && await item.data.headline.getString();
-      let headline = v != null ? v : "";
+      let headline = v ?? "";
       if (!headline) {
-        const ident = (_a = item.ident) != null ? _a : "";
+        const ident = item.ident ?? "";
         headline = (0, import_media_headline.mediaHeadline)({
           mode: this.config.headlineMode,
           title,
           ident,
           playerName: this.playerName,
           originalName: this.originalName,
-          deviceName: index === 0 ? this.originalName : (_b = this.playerNameList[ident]) != null ? _b : ""
+          deviceName: index === 0 ? this.originalName : this.playerNameList[ident] ?? ""
         });
       }
       message.headline = headline;
@@ -359,7 +353,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       }
     }
     {
-      const v = await ((_c = item.data.station) == null ? void 0 : _c.getString());
+      const v = await item.data.station?.getString();
       if (v != null && isPlaying) {
         station = v;
       }
@@ -418,7 +412,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       this.artistPos = nextPos;
     }
     message.shuffle_icon = "";
-    if ((_e = (_d = item.data.shuffle) == null ? void 0 : _d.value) == null ? void 0 : _e.type) {
+    if (item.data.shuffle?.value?.type) {
       let value = null;
       if (!station && (!item.data.shuffle.enabled || await item.data.shuffle.enabled.getBoolean() === true)) {
         switch (item.data.shuffle.value.type) {
@@ -452,7 +446,7 @@ class PageMedia extends import_pageMenu.PageMenu {
         message.shuffle_icon = value ? "shuffle-variant" : "shuffle-disabled";
       }
     }
-    if (await ((_f = item.data.useGroupVolume) == null ? void 0 : _f.getBoolean()) && item.data.volumeGroup) {
+    if (await item.data.useGroupVolume?.getBoolean() && item.data.volumeGroup) {
       const v = await tools.getScaledNumber(item.data.volumeGroup);
       if (v !== null) {
         this.config.filterType = "volumeGroup";
@@ -510,7 +504,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       message.onoffbuttonColor = power ? "65535" : "1374";
     }
     if (item.data.onOffColor) {
-      const v = await tools.getIconEntryColor(item.data.onOffColor, power != null ? power : isPlaying, import_Color.Color.mediaOnOffColor);
+      const v = await tools.getIconEntryColor(item.data.onOffColor, power ?? isPlaying, import_Color.Color.mediaOnOffColor);
       message.onoffbuttonColor = v !== null ? v : "disable";
     }
     if (item.logoItem) {
@@ -542,19 +536,6 @@ class PageMedia extends import_pageMenu.PageMenu {
       const b = await item.getBoolean();
       if (b !== null) {
         return b;
-      }
-    }
-    return null;
-  }
-  async getOnOffState() {
-    if (!this.currentItem) {
-      return null;
-    }
-    const item = this.currentItem.data.mediaState;
-    if (item) {
-      const v = await item.getString();
-      if (v !== null) {
-        return ["STOP", "0", "FALSE"].indexOf(v.toUpperCase()) === -1;
       }
     }
     return null;
@@ -595,7 +576,6 @@ class PageMedia extends import_pageMenu.PageMenu {
     this.artistPos = 0;
   }
   async onButtonEvent(event) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     if (!this.getVisibility() || this.sleep) {
       return;
     }
@@ -630,13 +610,13 @@ class PageMedia extends import_pageMenu.PageMenu {
         break;
       }
       case "media-shuffle": {
-        if (this.serviceName === "squeezeboxrpc" && ((_a = items.data.shuffle) == null ? void 0 : _a.value) && items.data.shuffle.value.type === "number") {
-          const target = ((_b = items.data.shuffle.set) == null ? void 0 : _b.writeable) ? items.data.shuffle.set : items.data.shuffle.value;
-          const v = (_c = await items.data.shuffle.value.getNumber()) != null ? _c : 0;
+        if (this.serviceName === "squeezeboxrpc" && items.data.shuffle?.value && items.data.shuffle.value.type === "number") {
+          const target = items.data.shuffle.set?.writeable ? items.data.shuffle.set : items.data.shuffle.value;
+          const v = await items.data.shuffle.value.getNumber() ?? 0;
           await target.setState((v + 1) % 3);
-        } else if ((_e = (_d = items.data.shuffle) == null ? void 0 : _d.set) == null ? void 0 : _e.writeable) {
+        } else if (items.data.shuffle?.set?.writeable) {
           await items.data.shuffle.set.setStateFlip();
-        } else if ((_g = (_f = items.data.shuffle) == null ? void 0 : _f.value) == null ? void 0 : _g.writeable) {
+        } else if (items.data.shuffle?.value?.writeable) {
           await items.data.shuffle.value.setStateFlip();
         } else {
           this.log.error(`Missing shuffle controller. Report to dev`);
@@ -645,10 +625,10 @@ class PageMedia extends import_pageMenu.PageMenu {
       }
       case "volumeSlider": {
         this.blockUpdateUntilTime = new Date((/* @__PURE__ */ new Date()).getTime() + 1500);
-        if (await ((_h = items.data.useGroupVolume) == null ? void 0 : _h.getBoolean()) && items.data.volumeGroup) {
+        if (await items.data.useGroupVolume?.getBoolean() && items.data.volumeGroup) {
           const v = parseInt(event.opt);
           await tools.setScaledNumber(items.data.volumeGroup, v);
-        } else if (this.serviceName === "squeezeboxrpc" && items.data.volume && await ((_i = items.data.useGroupVolume) == null ? void 0 : _i.getBoolean())) {
+        } else if (this.serviceName === "squeezeboxrpc" && items.data.volume && await items.data.useGroupVolume?.getBoolean()) {
           await this.setSqueezeboxGroupVolume(items, parseInt(event.opt));
         } else if (items.data.volume) {
           const v = parseInt(event.opt);
@@ -686,8 +666,8 @@ class PageMedia extends import_pageMenu.PageMenu {
         break;
       }
       case "media-OnOff": {
-        if ((_j = items.data.power) == null ? void 0 : _j.writeable) {
-          const power = (_k = await items.data.power.getBoolean()) != null ? _k : false;
+        if (items.data.power?.writeable) {
+          const power = await items.data.power.getBoolean() ?? false;
           await items.data.power.setState(!power);
           break;
         }
@@ -791,8 +771,7 @@ class PageMedia extends import_pageMenu.PageMenu {
     return { gridItem, messages };
   }
   async isPlaying() {
-    var _a, _b, _c;
-    return (_c = await ((_b = (_a = this.currentItem) == null ? void 0 : _a.data.isPlaying) == null ? void 0 : _b.getBoolean())) != null ? _c : false;
+    return await this.currentItem?.data.isPlaying?.getBoolean() ?? false;
   }
   /**
    * Handles a popup request.
@@ -853,7 +832,6 @@ class PageMedia extends import_pageMenu.PageMenu {
    * @returns The device path to control, or '' if unknown.
    */
   async getCoordinatorIdent() {
-    var _a;
     if (!this.coordinator || !this.config.ident) {
       return "";
     }
@@ -863,14 +841,14 @@ class PageMedia extends import_pageMenu.PageMenu {
         return v ? this.config.ident.split(".").slice(0, 3).concat([v]).join(".") : "";
       case "squeezeboxrpc": {
         const own = this.config.ident.split(".").slice(0, 4).join(".");
-        const mac = (v != null ? v : "").trim();
+        const mac = (v ?? "").trim();
         if (!mac) {
           return own;
         }
         if (!this.squeezeboxPlayers[mac]) {
           await this.loadSqueezeboxPlayers();
         }
-        return (_a = this.squeezeboxPlayers[mac]) != null ? _a : own;
+        return this.squeezeboxPlayers[mac] ?? own;
       }
     }
     return "";
@@ -879,15 +857,14 @@ class PageMedia extends import_pageMenu.PageMenu {
    * Reads PlayerID (MAC) of all squeezeboxrpc players of the configured instance.
    */
   async loadSqueezeboxPlayers() {
-    var _a, _b;
-    const inst = ((_a = this.config.ident) != null ? _a : "").split(".").slice(0, 2).join(".");
+    const inst = (this.config.ident ?? "").split(".").slice(0, 2).join(".");
     if (!inst) {
       return;
     }
     const states = await this.adapter.getForeignStatesAsync(`${inst}.Players.*.PlayerID`);
     const result = {};
     for (const id in states) {
-      const val = (_b = states[id]) == null ? void 0 : _b.val;
+      const val = states[id]?.val;
       if (typeof val === "string" && val) {
         result[val] = id.split(".").slice(0, -1).join(".");
       }
@@ -902,21 +879,20 @@ class PageMedia extends import_pageMenu.PageMenu {
    * @param value - slider value 0..100
    */
   async setSqueezeboxGroupVolume(item, value) {
-    var _a, _b, _c, _d;
     if (!item.data.volume || !item.ident) {
       return;
     }
-    const scale = (_c = (_a = item.data.volume.set) == null ? void 0 : _a.options.scale) != null ? _c : (_b = item.data.volume.value) == null ? void 0 : _b.options.scale;
-    const newRaw = Math.round(scale ? import_Color.Color.scale(value, 0, 100, scale.min, (_d = scale.max) != null ? _d : 100) : value);
+    const scale = item.data.volume.set?.options.scale ?? item.data.volume.value?.options.scale;
+    const newRaw = Math.round(scale ? import_Color.Color.scale(value, 0, 100, scale.min, scale.max ?? 100) : value);
     const masterState = await this.adapter.getForeignStateAsync(`${item.ident}.Volume`);
-    const oldRaw = typeof (masterState == null ? void 0 : masterState.val) === "number" ? Math.max(0, masterState.val) : newRaw;
+    const oldRaw = typeof masterState?.val === "number" ? Math.max(0, masterState.val) : newRaw;
     const delta = newRaw - oldRaw;
     await tools.setScaledNumber(item.data.volume, value);
     if (delta === 0) {
       return;
     }
     const slaves = await this.adapter.getForeignStateAsync(`${item.ident}.SyncSlaves`);
-    if (typeof (slaves == null ? void 0 : slaves.val) !== "string" || !slaves.val.trim()) {
+    if (typeof slaves?.val !== "string" || !slaves.val.trim()) {
       return;
     }
     for (const mac of slaves.val.split(",").map((s) => s.trim())) {
@@ -931,7 +907,7 @@ class PageMedia extends import_pageMenu.PageMenu {
         continue;
       }
       const state = await this.adapter.getForeignStateAsync(`${path}.Volume`);
-      if (typeof (state == null ? void 0 : state.val) !== "number") {
+      if (typeof state?.val !== "number") {
         continue;
       }
       const current = Math.max(0, state.val);
@@ -942,11 +918,10 @@ class PageMedia extends import_pageMenu.PageMenu {
     }
   }
   getdpInitForChild() {
-    var _a, _b;
     switch (this.serviceName) {
       case "sonos":
       case "squeezeboxrpc":
-        return (_b = (_a = this.currentItem) == null ? void 0 : _a.ident) != null ? _b : "";
+        return this.currentItem?.ident ?? "";
       case "alexa2":
       case "spotify-premium":
       case "mpd":
@@ -955,9 +930,8 @@ class PageMedia extends import_pageMenu.PageMenu {
     return "";
   }
   async delete() {
-    var _a;
     await super.delete();
-    await ((_a = this.coordinator) == null ? void 0 : _a.delete());
+    await this.coordinator?.delete();
     if (this.updateViewTimeout) {
       this.adapter.clearTimeout(this.updateViewTimeout);
       this.updateViewTimeout = null;

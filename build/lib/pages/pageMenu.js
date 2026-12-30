@@ -165,7 +165,6 @@ class PageMenu extends import_Page.Page {
    * @returns Filled `result`.
    */
   async getOptions(result) {
-    var _a, _b, _c, _d, _e, _f;
     if (!this.pageItems || !this.config) {
       return result;
     }
@@ -174,7 +173,7 @@ class PageMenu extends import_Page.Page {
       const wantTrue = this.config.filterType === true;
       const filtered = [];
       for (const p of this.tempItems) {
-        if (((_a = p == null ? void 0 : p.dataItems) == null ? void 0 : _a.data) && "entity1" in p.dataItems.data && ((_b = p.dataItems.data.entity1) == null ? void 0 : _b.value) && wantTrue === await p.dataItems.data.entity1.value.getBoolean()) {
+        if (p?.dataItems?.data && "entity1" in p.dataItems.data && p.dataItems.data.entity1?.value && wantTrue === await p.dataItems.data.entity1.value.getBoolean()) {
           filtered.push(p);
         }
       }
@@ -182,7 +181,7 @@ class PageMenu extends import_Page.Page {
     } else if (typeof this.config.filterType === "number") {
       const filtered = [];
       for (const p of this.tempItems) {
-        if ((p == null ? void 0 : p.dataItems) && (p.dataItems.filter == null || p.dataItems.filter === this.config.filterType || typeof p.dataItems.filter === "number" && p.dataItems.filter < 0 && p.dataItems.filter !== -this.config.filterType)) {
+        if (p?.dataItems && (p.dataItems.filter == null || p.dataItems.filter === this.config.filterType || typeof p.dataItems.filter === "number" && p.dataItems.filter < 0 && p.dataItems.filter !== -this.config.filterType)) {
           filtered.push(p);
         }
       }
@@ -191,20 +190,20 @@ class PageMenu extends import_Page.Page {
       const filtered = [];
       const filter = this.config.filterType.split(",");
       for (const p of this.tempItems) {
-        if ((p == null ? void 0 : p.dataItems) && (typeof p.dataItems.filter !== "string" || filter.indexOf(String(p.dataItems.filter)) !== -1)) {
+        if (p?.dataItems && (typeof p.dataItems.filter !== "string" || filter.indexOf(String(p.dataItems.filter)) !== -1)) {
           filtered.push(p);
         }
       }
       this.tempItems = filtered;
     }
     this.tempItems = await this.arrangeEnumLists(this.tempItems);
-    const items = (_c = this.tempItems) != null ? _c : [];
+    const items = this.tempItems ?? [];
     const total = items.length;
     const maxItems = Math.max(0, this.maxItems | 0);
     for (let i = 0; i < maxItems; i++) {
-      result[i] = (_d = result[i]) != null ? _d : "~~~~~";
+      result[i] = result[i] ?? "~~~~~";
     }
-    const rawStyle = (_e = this.config.scrollPresentation) != null ? _e : "classic";
+    const rawStyle = this.config.scrollPresentation ?? "classic";
     const style = rawStyle === "auto" ? "classic" : rawStyle;
     if (style === "classic") {
       const requestedScrollType = this.config.scrollType === "half" ? "half" : "page";
@@ -223,7 +222,7 @@ class PageMenu extends import_Page.Page {
         const item = items[i];
         if (item) {
           tasks.push(
-            item.getPageItemPayload().then((p) => p != null ? p : "~~~~~").catch(() => "~~~~~")
+            item.getPageItemPayload().then((p) => p ?? "~~~~~").catch(() => "~~~~~")
           );
         } else {
           tasks.push(Promise.resolve("~~~~~"));
@@ -257,7 +256,7 @@ class PageMenu extends import_Page.Page {
         const item = items[idx];
         if (item) {
           tasks.push(
-            item.getPageItemPayload().then((p) => p != null ? p : "~~~~~").catch(() => "~~~~~")
+            item.getPageItemPayload().then((p) => p ?? "~~~~~").catch(() => "~~~~~")
           );
         } else {
           tasks.push(Promise.resolve("~~~~~"));
@@ -269,7 +268,7 @@ class PageMenu extends import_Page.Page {
       }
       if (shouldShowArrow) {
         this.nextArrow = true;
-        result[maxItems - 1] = this.arrowPageItem ? (_f = await this.arrowPageItem.getPageItemPayload()) != null ? _f : "~~~~~" : "~~~~~";
+        result[maxItems - 1] = this.arrowPageItem ? await this.arrowPageItem.getPageItemPayload() ?? "~~~~~" : "~~~~~";
       } else {
         this.nextArrow = false;
       }
@@ -282,7 +281,7 @@ class PageMenu extends import_Page.Page {
    * @returns its list of room enums (number on the page and configuration), undefined for any other item
    */
   static enumListGroupOf(item) {
-    const d = item == null ? void 0 : item.dataItems;
+    const d = item?.dataItems;
     return d && d.listGroup !== void 0 && d.list ? { group: d.listGroup, list: d.list } : void 0;
   }
   /**
@@ -294,9 +293,8 @@ class PageMenu extends import_Page.Page {
    * @returns the value
    */
   static async enumListValueOf(item, list) {
-    var _a, _b;
-    const data = (_a = item == null ? void 0 : item.dataItems) == null ? void 0 : _a.data;
-    const value = data && "entity1" in data ? (_b = data.entity1) == null ? void 0 : _b.value : void 0;
+    const data = item?.dataItems?.data;
+    const value = data && "entity1" in data ? data.entity1?.value : void 0;
     if (!value) {
       return null;
     }
@@ -317,7 +315,6 @@ class PageMenu extends import_Page.Page {
    * @returns the items
    */
   async arrangeEnumLists(items) {
-    var _a, _b;
     if (!items.some((item) => PageMenu.enumListGroupOf(item) !== void 0)) {
       return items;
     }
@@ -327,7 +324,7 @@ class PageMenu extends import_Page.Page {
       for (const item of items) {
         const g = PageMenu.enumListGroupOf(item);
         if (item && g) {
-          const entry = (_a = all.get(g.group)) != null ? _a : { list: g.list, items: [] };
+          const entry = all.get(g.group) ?? { list: g.list, items: [] };
           entry.items.push(item);
           all.set(g.group, entry);
         }
@@ -348,24 +345,17 @@ class PageMenu extends import_Page.Page {
     for (const item of items) {
       const g = PageMenu.enumListGroupOf(item);
       if (item && g && shown.has(item)) {
-        const list = (_b = arranged.get(g.group)) != null ? _b : [];
+        const list = arranged.get(g.group) ?? [];
         list.push(item);
         arranged.set(g.group, list);
       }
     }
     for (const list of arranged.values()) {
-      list.sort((a, b) => {
-        var _a2, _b2;
-        return (a ? (_a2 = shown.get(a)) != null ? _a2 : 0 : 0) - (b ? (_b2 = shown.get(b)) != null ? _b2 : 0 : 0);
-      });
+      list.sort((a, b) => (a ? shown.get(a) ?? 0 : 0) - (b ? shown.get(b) ?? 0 : 0));
     }
-    return (0, import_enum_list.placeEnumListGroups)(items, (item) => {
-      var _a2;
-      return (_a2 = PageMenu.enumListGroupOf(item)) == null ? void 0 : _a2.group;
-    }, arranged);
+    return (0, import_enum_list.placeEnumListGroups)(items, (item) => PageMenu.enumListGroupOf(item)?.group, arranged);
   }
   async onVisibilityChange(val) {
-    var _a;
     this.enumListShown = void 0;
     if (val) {
       if (this.directParentPage) {
@@ -397,7 +387,7 @@ class PageMenu extends import_Page.Page {
             this.log.error(`PageMenu: ${card} is not supported in onVisibilityChange!`);
             break;
         }
-        const temp = await (0, import_data_collection_functions.handleCardRole)(this.adapter, this.config.cardRole, this, (_a = this.config) == null ? void 0 : _a.options);
+        const temp = await (0, import_data_collection_functions.handleCardRole)(this.adapter, this.config.cardRole, this, this.config?.options);
         if (temp) {
           this.pageItemConfig = temp;
         }

@@ -90,11 +90,10 @@ const DEVICE_PAGE_TYPE_NUMBERS = {
   number: 9
 };
 function devicePageTypeNumber(type) {
-  var _a;
   if (type === "") {
     return "";
   }
-  return String((_a = DEVICE_PAGE_TYPE_NUMBERS[type]) != null ? _a : 1);
+  return String(DEVICE_PAGE_TYPE_NUMBERS[type] ?? 1);
 }
 function devicePageNumberedElement(element) {
   const at = element.indexOf("~");
@@ -113,10 +112,9 @@ function supportsCardDevice(target) {
   return !!target.displayVersion && (0, import_tools.isVersionGreaterOrEqual)(target.displayVersion, CARD_DEVICE_MIN_TFT);
 }
 function withoutDevicePages(pages, navigation) {
-  var _a;
   const devicePages = /* @__PURE__ */ new Set();
   for (const page of pages) {
-    if (page && (0, import_function_and_const.isCardDeviceType)((_a = page.config) == null ? void 0 : _a.card)) {
+    if (page && (0, import_function_and_const.isCardDeviceType)(page.config?.card)) {
       devicePages.add(page.uniqueID);
     }
   }
@@ -316,12 +314,11 @@ function devicePageStatusIconElement(payload) {
   return [...fields.slice(0, 4), "", ""].join("~");
 }
 function optionalValueOf(payload) {
-  var _a;
-  return (_a = payload.split("~")[5]) != null ? _a : "";
+  return payload.split("~")[5] ?? "";
 }
 function withIcon(icon, name) {
   const value = { type: "const", constVal: name };
-  return { ...icon, true: { ...icon == null ? void 0 : icon.true, value }, false: { ...icon == null ? void 0 : icon.false, value } };
+  return { ...icon, true: { ...icon?.true, value }, false: { ...icon?.false, value } };
 }
 function devicePageMainItem(source, details, page, name) {
   const nameItem = { type: "const", constVal: name };
@@ -345,7 +342,7 @@ function devicePageMainItem(source, details, page, name) {
     }
     return item;
   }
-  const data = source == null ? void 0 : source.data;
+  const data = source?.data;
   const icon = data && "icon" in data && data.icon ? structuredClone(data.icon) : void 0;
   const entity1 = data && "entity1" in data && data.entity1 ? structuredClone(data.entity1) : void 0;
   return {
@@ -388,15 +385,14 @@ function devicePageChannelAdminItem(ref, role) {
   return item;
 }
 function devicePageChannelSlotItem(kind, channel) {
-  var _a, _b;
   if (!(0, import_deviceDetails.devicePageSlotAcceptsChannel)(kind, channel.role)) {
     return void 0;
   }
   const item = structuredClone(channel.item);
-  if (item.type === "text" && ((_a = item.data) == null ? void 0 : _a.icon) && (kind === "info" || kind === "value" || kind === "status")) {
+  if (item.type === "text" && item.data?.icon && (kind === "info" || kind === "value" || kind === "status")) {
     const icon = item.data.icon;
-    const valueText = (_b = icon.true) == null ? void 0 : _b.text;
-    if (kind !== "status" && (valueText == null ? void 0 : valueText.value) && !item.data.entity2 && !item.data.text1) {
+    const valueText = icon.true?.text;
+    if (kind !== "status" && valueText?.value && !item.data.entity2 && !item.data.text1) {
       item.data.entity2 = { value: valueText.value, unit: valueText.unit };
     }
     if (icon.true) {
@@ -491,7 +487,6 @@ function applySlotLook(icon, look, isBoolean) {
   }
 }
 function withDevicePageSlotLook(item, ref, common, kind) {
-  var _a, _b;
   const {
     isNavigation: _isNavigation,
     targetPage: _targetPage,
@@ -504,7 +499,7 @@ function withDevicePageSlotLook(item, ref, common, kind) {
   const isBoolean = common.type === "boolean";
   const textSize = slotTextSizeItem(kind, look);
   if (item.type === "text" || item.type === "button" || item.type === "switch") {
-    if (!((_a = item.data) == null ? void 0 : _a.icon)) {
+    if (!item.data?.icon) {
       return item;
     }
     applySlotLook(item.data.icon, look, isBoolean);
@@ -517,7 +512,7 @@ function withDevicePageSlotLook(item, ref, common, kind) {
     if (look.longPress && item.type !== "text") {
       item.data.longPress = { type: "state", dp: look.longPress };
     }
-  } else if (item.type === "input_sel" && ((_b = item.data) == null ? void 0 : _b.icon)) {
+  } else if (item.type === "input_sel" && item.data?.icon) {
     applySlotLook(item.data.icon, look, isBoolean);
     if (textSize) {
       item.data.icon.textSize = textSize;
@@ -542,13 +537,12 @@ function withDevicePageNavigation(item, target) {
   return out;
 }
 function devicePageNavigationSlotItem(kind, ref) {
-  var _a;
   const target = ref.custom === "navigation" ? (0, import_deviceDetails.devicePageSlotTargetOf)(ref) : "";
   if (!target || !(0, import_deviceDetails.devicePageSlotAcceptsNavigation)(kind)) {
     return void 0;
   }
   const icon = { type: "const", constVal: ref.trueIcon || import_deviceDetails.DEVICE_PAGE_NAVIGATION_ICON };
-  const color = (_a = ref.trueColor ? colorItem(ref.trueColor) : void 0) != null ? _a : {
+  const color = (ref.trueColor ? colorItem(ref.trueColor) : void 0) ?? {
     type: "const",
     constVal: import_Color.Color.deviceInfo
   };
@@ -625,8 +619,7 @@ function devicePageStateSlotItem(deviceId, kind, entry, common, name, navigates 
   }
 }
 function devicePageStatusIconItem(deviceId, entry, common) {
-  var _a;
-  const row = (0, import_device_details.deviceDetailRowItem)(deviceId, entry, common, "", "all", (_a = entry.icon) != null ? _a : "");
+  const row = (0, import_device_details.deviceDetailRowItem)(deviceId, entry, common, "", "all", entry.icon ?? "");
   if (row.type === "text" && row.data) {
     delete row.data.entity2;
     delete row.data.text1;
@@ -638,8 +631,7 @@ function devicePageStatusItem(deviceId, entry, common) {
 }
 const missingDevicePageTargets = /* @__PURE__ */ new WeakMap();
 function reportMissingDevicePageTarget(panel, target) {
-  var _a;
-  const reported = (_a = missingDevicePageTargets.get(panel)) != null ? _a : /* @__PURE__ */ new Set();
+  const reported = missingDevicePageTargets.get(panel) ?? /* @__PURE__ */ new Set();
   missingDevicePageTargets.set(panel, reported);
   if (reported.has(target)) {
     return false;
@@ -649,14 +641,13 @@ function reportMissingDevicePageTarget(panel, target) {
 }
 const EMPTY_DEVICE_PAGE_ITEM = { type: "empty", data: void 0 };
 async function devicePageChannelSlot(kind, ref, ctx) {
-  var _a;
   const where = `channel ${ref.id}`;
   try {
     const obj = await ctx.getObject(ref.id);
     if (!obj) {
       return { error: `${where} not found!` };
     }
-    const rawRole = (_a = obj.common) == null ? void 0 : _a.role;
+    const rawRole = obj.common?.role;
     const role = typeof rawRole === "string" ? rawRole : "";
     if (!(0, import_deviceDetails.devicePageSlotAcceptsChannel)(kind, role)) {
       return { error: `${where} with role ${role || "(none)"} does not fit the slot!` };
@@ -673,7 +664,6 @@ async function devicePageChannelSlot(kind, ref, ctx) {
   }
 }
 async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
-  var _a;
   const { deviceId, page } = source;
   const details = { deviceId, entries: source.entries, longPress: "details" };
   const device = await ctx.getObject(deviceId);
@@ -690,15 +680,14 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
     ...Array.from({ length: statusCount }, () => "status")
   ];
   const refs = kinds.map((_kind, i) => {
-    var _a2, _b, _c;
     if (i >= firstStatus) {
       const place = i - firstStatus;
-      return place < capacity ? (_b = (_a2 = page.statusSlots) == null ? void 0 : _a2[place]) != null ? _b : null : null;
+      return place < capacity ? page.statusSlots?.[place] ?? null : null;
     }
     if (i < layoutKinds.length && (0, import_deviceDetails.devicePageSlotHiddenByStage)(page.layout, stage, i)) {
       return null;
     }
-    return (_c = page.slots[i]) != null ? _c : null;
+    return page.slots[i] ?? null;
   });
   const label = (i) => i >= firstStatus ? `status icon ${i - firstStatus + 1}` : `slot ${i + 1} (${kinds[i]})`;
   const messages = [];
@@ -708,7 +697,7 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
       return void 0;
     }
     const obj = await ctx.getObject(ref.id);
-    if ((obj == null ? void 0 : obj.type) !== "state") {
+    if (obj?.type !== "state") {
       skipped.push(ref.id);
       return void 0;
     }
@@ -719,11 +708,11 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
   const channelSlots = [];
   for (let i = 0; i < kinds.length; i++) {
     const ref = refs[i];
-    if ((ref == null ? void 0 : ref.custom) === "navigation") {
+    if (ref?.custom === "navigation") {
       slots[i] = devicePageNavigationSlotItem(kinds[i], ref);
       continue;
     }
-    if ((ref == null ? void 0 : ref.custom) === "channel") {
+    if (ref?.custom === "channel") {
       const channel = await devicePageChannelSlot(kinds[i], ref, ctx);
       if (channel.item) {
         slots[i] = channel.item;
@@ -731,7 +720,7 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
           channelSlots.push(i);
         }
       } else {
-        messages.push(`Device page ${label(i)}: ${(_a = channel.error) != null ? _a : ref.id}`);
+        messages.push(`Device page ${label(i)}: ${channel.error ?? ref.id}`);
       }
       continue;
     }
@@ -753,10 +742,9 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
   const layoutNames = namesOf(layoutNamed);
   const allNames = layoutNamed.length < named.length ? namesOf(named) : layoutNames;
   present.forEach((p) => {
-    var _a2;
     const n = p.index < layoutKinds.length ? layoutNamed.indexOf(p) : named.indexOf(p);
     const auto = p.index < layoutKinds.length ? layoutNames : allNames;
-    const name = kinds[p.index] !== "status" && p.entry.name || (n >= 0 ? (_a2 = auto[n]) != null ? _a2 : "" : "");
+    const name = kinds[p.index] !== "status" && p.entry.name || (n >= 0 ? auto[n] ?? "" : "");
     const item = devicePageSlotItem(deviceId, kinds[p.index], p.entry, p.common, name);
     if (!item) {
       skipped.push(p.entry.id);
@@ -794,7 +782,7 @@ async function buildDevicePage(uniqueID, alwaysOn, source, ctx) {
       uniqueID,
       alwaysOn,
       dpInit: "",
-      pageItems: elements.map((item) => item != null ? item : EMPTY_DEVICE_PAGE_ITEM),
+      pageItems: elements.map((item) => item ?? EMPTY_DEVICE_PAGE_ITEM),
       config
     },
     messages

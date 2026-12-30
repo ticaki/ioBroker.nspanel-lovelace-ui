@@ -54,10 +54,9 @@ function versionParts(version) {
   return m ? m[1].split(".").map((p) => parseInt(p, 10)) : void 0;
 }
 function compareParts(a, b, length) {
-  var _a, _b;
-  const n = length != null ? length : Math.max(a.length, b.length);
+  const n = length ?? Math.max(a.length, b.length);
   for (let i = 0; i < n; i++) {
-    const d = ((_a = a[i]) != null ? _a : 0) - ((_b = b[i]) != null ? _b : 0);
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
     if (d !== 0) {
       return d;
     }
@@ -78,7 +77,6 @@ function topicFromMqttState(state) {
   return m ? m[1].replace(/\./g, "/") : void 0;
 }
 function inspectNsPanelTs(source) {
-  var _a;
   const versionMatch = SCRIPT_VERSION_RE.exec(source);
   const isNsPanelTs = /\bNSPanelReceiveTopic\b/.test(source) || versionMatch !== null && /zur Steuerung des SONOFF NSPanel/.test(source);
   if (!isNsPanelTs) {
@@ -86,7 +84,7 @@ function inspectNsPanelTs(source) {
   }
   const receive = RECEIVE_TOPIC_RE.exec(source);
   const send = SEND_TOPIC_RE.exec(source);
-  const topic = (_a = receive ? topicFromMqttState(receive[2]) : void 0) != null ? _a : send ? topicFromMqttState(send[2]) : void 0;
+  const topic = (receive ? topicFromMqttState(receive[2]) : void 0) ?? (send ? topicFromMqttState(send[2]) : void 0);
   const base = { isNsPanelTs: true, supported: false, ...topic ? { topic } : {} };
   if (!versionMatch) {
     return { ...base, reason: "noVersion" };
@@ -242,10 +240,7 @@ function toNode(v) {
     return { t: "lit", s: String(v) };
   }
   if (Array.isArray(v)) {
-    return { t: "arr", e: v.map((x) => {
-      var _a;
-      return { v: (_a = toNode(x)) != null ? _a : { t: "lit", s: "null" }, c: [] };
-    }) };
+    return { t: "arr", e: v.map((x) => ({ v: toNode(x) ?? { t: "lit", s: "null" }, c: [] })) };
   }
   if (isRecord(v)) {
     const e = [];
@@ -270,15 +265,11 @@ function inline(n) {
     case "arr":
       return `[${n.e.map((x) => x.v ? inline(x.v) : "null").join(", ")}]`;
     case "obj":
-      return n.e.length === 0 ? "{}" : `{ ${n.e.filter((x) => x.v).map((x) => {
-        var _a;
-        return `${keyText((_a = x.k) != null ? _a : "")}: ${x.v ? inline(x.v) : ""}`;
-      }).join(", ")} }`;
+      return n.e.length === 0 ? "{}" : `{ ${n.e.filter((x) => x.v).map((x) => `${keyText(x.k ?? "")}: ${x.v ? inline(x.v) : ""}`).join(", ")} }`;
   }
 }
 const MAX_LINE = 120;
 function render(n, indent) {
-  var _a;
   if (n.t === "lit" || n.t === "ref") {
     return n.s;
   }
@@ -294,7 +285,7 @@ function render(n, indent) {
     }
     if (x.v) {
       const value = render(x.v, inner);
-      lines.push(n.t === "obj" ? `${inner}${keyText((_a = x.k) != null ? _a : "")}: ${value},` : `${inner}${value},`);
+      lines.push(n.t === "obj" ? `${inner}${keyText(x.k ?? "")}: ${value},` : `${inner}${value},`);
     }
   }
   const [open, close] = n.t === "obj" ? ["{", "}"] : ["[", "]"];
@@ -523,6 +514,8 @@ class Converter {
     const alias = ev.vars.get("AliasPath");
     this.aliasPath = typeof alias === "string" && alias.length > 8 ? alias : void 0;
   }
+  ev;
+  thermo2Tenths;
   todos = [];
   notes = [];
   errors = [];
@@ -718,10 +711,9 @@ class Converter {
    * @returns the entry
    */
   item(item, page, thermo) {
-    var _a;
     const c = [];
     if (!isRecord(item)) {
-      return { v: (_a = toNode(item)) != null ? _a : { t: "lit", s: "null" }, c };
+      return { v: toNode(item) ?? { t: "lit", s: "null" }, c };
     }
     const e = [];
     const navigateById = item.navigate === true && item.targetPage === void 0 && typeof item.id === "string";
@@ -736,7 +728,7 @@ class Converter {
         continue;
       }
       const ec = [];
-      if ((k === "onColor" || k === "offColor") && (scale == null ? void 0 : scale.onColor)) {
+      if ((k === "onColor" || k === "offColor") && scale?.onColor) {
         continue;
       }
       if (k === "navigate") {
@@ -886,10 +878,9 @@ class Converter {
     return void 0;
   }
   media(page, name) {
-    var _a;
     const c = [];
     const item = Array.isArray(page.items) && isRecord(page.items[0]) ? page.items[0] : {};
-    const e = [{ k: "id", v: toNode((_a = this.mediaId(page)) != null ? _a : ""), c: [] }];
+    const e = [{ k: "id", v: toNode(this.mediaId(page) ?? ""), c: [] }];
     if (typeof item.id === "string") {
       c.push(`// alias of the old script ${quote(item.id)} is not needed any more`);
     }
@@ -944,7 +935,6 @@ class Converter {
    * @returns the entry `thermoItems`
    */
   thermo2(page, name) {
-    var _a;
     const t = oldThermo2(page);
     if (!t) {
       return { c: [] };
@@ -961,7 +951,7 @@ class Converter {
       maxValue: n(t.thermostat.maxValue, 30.5),
       stepValue: n(t.thermostat.stepValue, 0.5)
     };
-    const unit = (_a = t.thermostat.unit) != null ? _a : t.temperature.unit;
+    const unit = t.thermostat.unit ?? t.temperature.unit;
     if (typeof unit === "string") {
       circuit.unit = unit;
     }
@@ -991,7 +981,6 @@ class Converter {
    * @returns source text
    */
   pageSource(info) {
-    var _a;
     const { page, uniqueName } = info;
     const type = typeof page.type === "string" ? page.type : "";
     const head = [];
@@ -1012,7 +1001,7 @@ class Converter {
       );
     }
     if (!this.isScriptCard(page)) {
-      const reason = (_a = ADMIN_ONLY_CARDS[type]) != null ? _a : type === "cardMedia" ? "the player of this media page (adapterPlayerInstance / mediaDevice) is not supported by the adapter - only alexa2, sonos, squeezeboxrpc, mpd and spotify-premium" : `card type ${quote(type)} is unknown`;
+      const reason = ADMIN_ONLY_CARDS[type] ?? (type === "cardMedia" ? "the player of this media page (adapterPlayerInstance / mediaDevice) is not supported by the adapter - only alexa2, sonos, squeezeboxrpc, mpd and spotify-premium" : `card type ${quote(type)} is unknown`);
       head.push(this.todo(uniqueName, `${type} page '${uniqueName}': ${reason}. Original of the old script:`));
       const orig = this.pageEntries(info, true);
       const text2 = render({ t: "obj", e: orig }, "");
@@ -1027,7 +1016,6 @@ class Converter {
     ].join("\n");
   }
   pageEntries(info, original) {
-    var _a;
     const { page, uniqueName } = info;
     const type = typeof page.type === "string" ? page.type : "";
     const e = [
@@ -1082,7 +1070,7 @@ class Converter {
         const { useColor: _ignored, ...rest } = it;
         return rest;
       });
-      e.push({ k: "items", v: (_a = toNode(raw)) != null ? _a : { t: "arr", e: [] }, c: [] });
+      e.push({ k: "items", v: toNode(raw) ?? { t: "arr", e: [] }, c: [] });
       return e;
     }
     const first = items[0];
@@ -1143,7 +1131,7 @@ class Converter {
         continue;
       }
       const ec = [];
-      if ((k === "ScreensaverEntityOnColor" || k === "ScreensaverEntityOffColor") && (scale == null ? void 0 : scale.onColor)) {
+      if ((k === "ScreensaverEntityOnColor" || k === "ScreensaverEntityOffColor") && scale?.onColor) {
         continue;
       }
       if (k === "ScreensaverEntityNaviToPage" && !mr) {
@@ -1173,7 +1161,7 @@ class Converter {
           );
         }
       }
-      if (k === "ScreensaverEntityIconColor" && (scale == null ? void 0 : scale.onColor) && scale.offColor) {
+      if (k === "ScreensaverEntityIconColor" && scale?.onColor && scale.offColor) {
         ec.push(
           this.note(
             void 0,
@@ -1192,10 +1180,7 @@ class Converter {
   screensaverList(key, keepEmpty) {
     const v = this.ev.config[key];
     const list = Array.isArray(v) ? v : [];
-    const entries = list.map((x, i) => this.screensaver(x, `${key}[${i}]`, false)).filter((x) => {
-      var _a;
-      return keepEmpty || ((_a = x.v) == null ? void 0 : _a.t) !== "lit";
-    });
+    const entries = list.map((x, i) => this.screensaver(x, `${key}[${i}]`, false)).filter((x) => keepEmpty || x.v?.t !== "lit");
     return { k: key, v: { t: "arr", e: entries }, c: [] };
   }
   button(key, target) {
@@ -1259,7 +1244,6 @@ class Converter {
    * @returns source text of the configuration part (inside `configuration()`)
    */
   body(panelTopic) {
-    var _a;
     const cfg = this.ev.config;
     const pageTexts = this.order.map((p) => this.pageSource(p));
     const scriptPages = this.order.filter((p) => this.isScriptCard(p.page));
@@ -1318,7 +1302,7 @@ class Converter {
     e.push(this.screensaverList("indicatorScreensaverEntity", true));
     for (const k of ["mrIcon1ScreensaverEntity", "mrIcon2ScreensaverEntity"]) {
       const r = this.screensaver(cfg[k], k, true);
-      e.push({ k, v: (_a = r.v) != null ? _a : { t: "lit", s: "null" }, c: r.c });
+      e.push({ k, v: r.v ?? { t: "lit", s: "null" }, c: r.c });
     }
     e.push(this.button("button1", "buttonLeft"));
     e.push(this.button("button2", "buttonRight"));
@@ -1349,7 +1333,6 @@ class Converter {
   }
 }
 function convertNsPanelTs(input) {
-  var _a, _b, _c;
   const result = {
     todos: [],
     notes: [],
@@ -1366,7 +1349,7 @@ function convertNsPanelTs(input) {
   }
   if (!info.supported) {
     result.errors.push(
-      info.reason === "noVersion" ? "no scriptVersion found in the script" : info.reason === "noConfig" ? "no `config` object found in the script" : `script version ${(_a = info.version) != null ? _a : "?"} is not supported (supported: ${NSPANELTS_MIN_VERSION} \u2026 ${NSPANELTS_MAX_VERSION}.x)`
+      info.reason === "noVersion" ? "no scriptVersion found in the script" : info.reason === "noConfig" ? "no `config` object found in the script" : `script version ${info.version ?? "?"} is not supported (supported: ${NSPANELTS_MIN_VERSION} \u2026 ${NSPANELTS_MAX_VERSION}.x)`
     );
     return result;
   }
@@ -1402,12 +1385,12 @@ function convertNsPanelTs(input) {
   result.errors.push(...conv.errors);
   const header = [
     "/*",
-    ` * Converted by ${input.namespace} on ${input.today} from the NSPanelTs script ${input.sourceScriptId} (${(_b = info.version) != null ? _b : "?"}).`,
+    ` * Converted by ${input.namespace} on ${input.today} from the NSPanelTs script ${input.sourceScriptId} (${info.version ?? "?"}).`,
     ` * ${result.todos.length} TODO(s): search for "TODO" - the adapter has nothing comparable, decide yourself.`,
     ` * ${result.notes.length} note(s): taken over as approximation, the adapter does it a little differently ("note:").`,
     ` * Stop the old script ${input.sourceScriptId} before you activate this script!`,
     " *",
-    ` * Umgewandelt von ${input.namespace} am ${input.today} aus dem NSPanelTs-Skript ${input.sourceScriptId} (${(_c = info.version) != null ? _c : "?"}).`,
+    ` * Umgewandelt von ${input.namespace} am ${input.today} aus dem NSPanelTs-Skript ${input.sourceScriptId} (${info.version ?? "?"}).`,
     ` * ${result.todos.length} TODO(s): nach "TODO" suchen - daf\xFCr hat der Adapter nichts Vergleichbares, bitte selbst entscheiden.`,
     ` * ${result.notes.length} Hinweis(e) "note:": angen\xE4hert \xFCbernommen, der Adapter macht es etwas anders.`,
     ` * Das alte Skript ${input.sourceScriptId} vor dem Aktivieren dieses Skripts stoppen!`,
