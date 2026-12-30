@@ -63,7 +63,7 @@
     "svg2ttf": "^6.1.0",
     "svgpath": "^2.7.2",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "wawoff2": "^2.0.1"
   },
   "main": "build/main.js",
