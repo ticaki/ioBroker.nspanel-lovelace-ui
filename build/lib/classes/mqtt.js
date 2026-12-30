@@ -45,6 +45,7 @@ var import_node_crypto = require("node:crypto");
 var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
 var import_tft_version = require("../tools/tft-version");
+var import_retained_queue = require("../tools/retained-queue");
 var import_used_resources = require("../tools/used-resources");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
@@ -537,7 +538,13 @@ class MQTTServerClass extends import_library.BaseClass {
   constructor(adapter, port, username, password, path, keyPair, testCase = false) {
     super(adapter, "mqttServer");
     const persistence = (0, import_aedes_persistence_level.default)(new import_level.Level(path));
-    this.aedes = new import_aedes.Aedes({ persistence });
+    (0, import_retained_queue.storeRetainedInBackground)(
+      persistence,
+      (topic, e) => this.log.warn(
+        `Could not store the retained message of ${topic}: ${e instanceof Error ? e.message : String(e)}`
+      )
+    );
+    this.aedes = new import_aedes.Aedes({ persistence, maxSubscriptions: 100 });
     if (testCase) {
     }
     this.server = factory.createServer(this.aedes, {
