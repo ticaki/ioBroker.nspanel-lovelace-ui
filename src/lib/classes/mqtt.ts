@@ -12,6 +12,7 @@ import * as forge from 'node-forge';
 import type { Controller } from '../controller/controller';
 import { parseUrlFetchResult } from '../tools/berry-install';
 import { parseDisplayStartup, type DisplayStartupInfo } from '../tools/tft-version';
+import { storeRetainedInBackground } from '../tools/retained-queue';
 import { registerUsedResource } from '../tools/used-resources';
 
 /**
@@ -681,8 +682,16 @@ export class MQTTServerClass extends BaseClass {
     ) {
         super(adapter, 'mqttServer');
         const persistence = aedesPersistencelevel(new Level(path));
+        // workaround for aedes #1185: without it connected clients lose retained messages (e.g. Tasmota's LWT)
+        storeRetainedInBackground(persistence, (topic, e) =>
+            this.log.warn(
+                `Could not store the retained message of ${topic}: ${e instanceof Error ? e.message : String(e)}`,
+            ),
+        );
 
-        this.aedes = new Aedes({ persistence: persistence });
+        // maxSubscriptions: limit per client (aedes advisory GHSA-7rcr-g932-x8pv); the adapter itself
+        // holds two filters per panel, a panel only a few
+        this.aedes = new Aedes({ persistence: persistence, maxSubscriptions: 100 });
         if (testCase) {
             //nothing
         }
@@ -759,7 +768,7 @@ export class MQTTServerClass extends BaseClass {
     }
 
     async start(port: number): Promise<void> {
-        // aedes 1.x: broker.closed is true after construction until listen() is called.
+        // aedes 1.x/2.x: broker.closed is true after construction until listen() is called.
         // Without listen(), the connect handler silently drops CONNACK.
         await this.aedes.listen();
         await new Promise<void>((resolve, reject) => {
