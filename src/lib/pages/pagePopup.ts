@@ -1,5 +1,5 @@
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import type { RGB } from '../const/Color';
 import { Color } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
@@ -299,26 +299,6 @@ export class PagePopup extends Page {
             fields.push(message.iconBlinkColor);
         }
         return getPayloadRemoveTilde(...fields);
-    }
-    private getMessage2(message: Partial<pages.PageNotifyMessage>): string {
-        return getPayloadRemoveTilde(
-            'entityUpdateDetail',
-            this.id,
-            message.headline ?? '',
-            message.hColor ?? '',
-            message.blText ?? '',
-            message.blColor ?? '',
-            message.bmText ?? '',
-            message.bmColor ?? '',
-            message.brText ?? '',
-            message.brColor ?? '',
-            message.text ?? '',
-            message.textColor ?? '',
-            String(message.timeout ?? 0),
-            message.fontSet ?? '0',
-            message.icon ?? '',
-            message.iconColor ?? '',
-        );
     }
 
     /**

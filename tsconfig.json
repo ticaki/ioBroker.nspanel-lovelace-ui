@@ -17,7 +17,7 @@
         "removeComments": false,
 
         // Override @tsconfig/node22 defaults: bundler resolution avoids issues with
-        // ESM-only packages (e.g. aedes 1.x) that have missing .js extensions in their
+        // ESM-only packages (e.g. aedes) that have missing .js extensions in their
         // declaration files. module:preserve is compatible with ESBuild (tsc type-check only).
         "module": "preserve",
         "moduleResolution": "bundler",
@@ -41,12 +41,6 @@
         "inlineSourceMap": false,
 
         "types": ["node", "mocha"]
-    },
-    "ts-node": {
-        "compilerOptions": {
-            "module": "commonjs",
-            "moduleResolution": "node"
-        }
     },
     "include": ["src/**/*.ts", "tasks.ts", "src-admin/src/**/*.test.ts"],
     "exclude": ["build/**", "node_modules/**", "widgets/**", ".dev-Data/*", "script/*", "tools/*", "doc/*", "testumgebung/*" ]

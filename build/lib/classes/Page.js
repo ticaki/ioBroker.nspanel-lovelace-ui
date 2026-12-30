@@ -102,13 +102,12 @@ class Page extends import_baseClassPage.BaseClassPage {
     return (0, import_headline_font.withHeadlineFont)((0, import_tools.shortenHeadline)(text, this.basePanel.info.nspanel.model, maxBytes), this.headlineFont);
   }
   constructor(card, pageItemsConfig, isScreensaver = false) {
-    var _a;
     super(card, pageItemsConfig && pageItemsConfig.alwaysOn, pageItemsConfig && pageItemsConfig.pageItems);
     this.isScreensaver = isScreensaver;
     this.card = card.card;
     this.id = card.id;
     this.hidden = pageItemsConfig && "hidden" in pageItemsConfig ? !!pageItemsConfig.hidden : false;
-    this.headlineFont = (0, import_adminShareConfig.isHeadlineFont)(pageItemsConfig == null ? void 0 : pageItemsConfig.headlineFont) ? pageItemsConfig.headlineFont : void 0;
+    this.headlineFont = (0, import_adminShareConfig.isHeadlineFont)(pageItemsConfig?.headlineFont) ? pageItemsConfig.headlineFont : void 0;
     this.enums = pageItemsConfig && "enums" in pageItemsConfig && pageItemsConfig.enums ? pageItemsConfig.enums : "";
     this.device = pageItemsConfig && "device" in pageItemsConfig && pageItemsConfig.device ? pageItemsConfig.device : "";
     if (this.device) {
@@ -120,7 +119,7 @@ class Page extends import_baseClassPage.BaseClassPage {
         card.dpInit = reg;
       }
     }
-    this.dpInit = (_a = card.dpInit) != null ? _a : "";
+    this.dpInit = card.dpInit ?? "";
     this.config = pageItemsConfig && pageItemsConfig.config;
   }
   /**
@@ -132,7 +131,6 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @returns Promise that resolves when all PageItems are initialized
    */
   async init() {
-    var _a;
     if (this.pageItemConfig) {
       await this.expandEnumLists();
       for (let a = 0; a < this.pageItemConfig.length; a++) {
@@ -160,7 +158,7 @@ class Page extends import_baseClassPage.BaseClassPage {
             options.dpInit = reg;
           }
         }
-        const dpInit = (_a = this.dpInit ? this.dpInit : options.dpInit) != null ? _a : "";
+        const dpInit = (this.dpInit ? this.dpInit : options.dpInit) ?? "";
         const enums = this.enums ? this.enums : options.enums;
         if (!dpInit && !enums) {
         }
@@ -229,12 +227,11 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @returns Promise resolving to the initialized PageItem configuration, or undefined if invalid
    */
   async initPageItems(item, overrideDpInit = "") {
-    var _a;
     let options = item;
     if (options === void 0) {
       return void 0;
     }
-    const dpInit = (_a = overrideDpInit || (this.dpInit ? this.dpInit : options.dpInit)) != null ? _a : "";
+    const dpInit = (overrideDpInit || (this.dpInit ? this.dpInit : options.dpInit)) ?? "";
     const enums = this.enums ? this.enums : options.enums;
     options.data = dpInit || enums ? await this.basePanel.statesControler.getDataItemsFromAuto(
       dpInit,
@@ -260,7 +257,6 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @returns Promise resolving to the merged configuration, or undefined if template not found/invalid
    */
   async getItemFromTemplate(options, subtemplate = "", loop = 0) {
-    var _a, _b, _c, _d, _e;
     if ("template" in options && options.template) {
       const template = subtemplate ? import_templateArray.pageItemTemplates[subtemplate] : import_templateArray.pageItemTemplates[options.template];
       const name = options.template;
@@ -305,21 +301,21 @@ class Page extends import_baseClassPage.BaseClassPage {
         }
       }
       if (options.data) {
-        options.data.icon = (_a = options.data.icon) != null ? _a : {};
+        options.data.icon = options.data.icon ?? {};
         if (colorTrue) {
-          options.data.icon.true = (_b = options.data.icon.true) != null ? _b : {};
+          options.data.icon.true = options.data.icon.true ?? {};
           options.data.icon.true.color = colorTrue;
         }
         if (iconTrue) {
-          options.data.icon.true = (_c = options.data.icon.true) != null ? _c : {};
+          options.data.icon.true = options.data.icon.true ?? {};
           options.data.icon.true.value = iconTrue;
         }
         if (colorFalse) {
-          options.data.icon.false = (_d = options.data.icon.false) != null ? _d : {};
+          options.data.icon.false = options.data.icon.false ?? {};
           options.data.icon.false.color = colorFalse;
         }
         if (iconFalse) {
-          options.data.icon.false = (_e = options.data.icon.false) != null ? _e : {};
+          options.data.icon.false = options.data.icon.false ?? {};
           options.data.icon.false.value = iconFalse;
         }
         if (colorScale) {
@@ -365,7 +361,7 @@ class Page extends import_baseClassPage.BaseClassPage {
       case "cardPChart":
       case "cardThermo":
         forceSend = true;
-      //@disable-next-line no-fallthrough
+      // falls through
       case "cardEntities":
       case "cardGrid":
       case "cardGrid2":
@@ -446,9 +442,8 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @returns the positions of the items with this id on this page
    */
   itemIndexesOfId(itemId) {
-    var _a;
     const out = [];
-    ((_a = this.pageItemConfig) != null ? _a : []).forEach((c, index) => {
+    (this.pageItemConfig ?? []).forEach((c, index) => {
       if (c && "itemId" in c && c.itemId === itemId) {
         out.push(index);
       }
@@ -463,7 +458,6 @@ class Page extends import_baseClassPage.BaseClassPage {
    * @returns the item
    */
   async getPageItemAt(index) {
-    var _a;
     return import_pageItem.PageItem.getPageItem(
       {
         name: `${this.name}|PI`,
@@ -473,7 +467,7 @@ class Page extends import_baseClassPage.BaseClassPage {
         id: `${this.id}?${index}`,
         parent: this
       },
-      (_a = this.pageItemConfig) == null ? void 0 : _a[index]
+      this.pageItemConfig?.[index]
     );
   }
   /**
@@ -536,13 +530,12 @@ class Page extends import_baseClassPage.BaseClassPage {
    * created and subscribed here. Without these states the item comes into being with its page as always.
    */
   async connectControlledTimers() {
-    var _a, _b, _c;
-    const configs = (_a = this.pageItemConfig) != null ? _a : [];
+    const configs = this.pageItemConfig ?? [];
     for (let index = 0; index < configs.length; index++) {
       const c = configs[index];
-      if (c && c.type === "timer" && c.role === "timer" && !c.useScreensaverTimer && c.data && !((_b = c.data.entity1) == null ? void 0 : _b.value) && (((_c = c.data.entity1) == null ? void 0 : _c.set) || c.data.setValue2)) {
+      if (c && c.type === "timer" && c.role === "timer" && !c.useScreensaverTimer && c.data && !c.data.entity1?.value && (c.data.entity1?.set || c.data.setValue2)) {
         const item = await this.getPageItemAt(index);
-        await (item == null ? void 0 : item.activateControlledTimer());
+        await item?.activateControlledTimer();
       }
     }
   }

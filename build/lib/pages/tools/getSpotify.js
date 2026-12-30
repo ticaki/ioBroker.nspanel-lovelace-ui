@@ -24,7 +24,6 @@ module.exports = __toCommonJS(getSpotify_exports);
 var import_Color = require("../../const/Color");
 var import_mediaToolbar = require("./mediaToolbar");
 async function getPageSpotify(configManager, page, gridItem, messages, justCheck = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
   if (justCheck) {
     return { gridItem, messages: ["done"] };
   }
@@ -108,7 +107,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
             mode: "auto",
             type: "triggered",
             role: "",
-            scale: { min: (_a = page.media.minValue) != null ? _a : 0, max: (_b = page.media.maxValue) != null ? _b : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /.?\.player\.volume$/,
             dp: ""
           },
@@ -116,7 +115,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
             mode: "auto",
             type: "state",
             role: "",
-            scale: { min: (_c = page.media.minValue) != null ? _c : 0, max: (_d = page.media.maxValue) != null ? _d : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /.?\.player\.volume$/,
             dp: ""
           }
@@ -220,7 +219,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
   };
   gridItem.pageItems = gridItem.pageItems || [];
   const toolbar = [];
-  if (((_e = page.media.deactivateDefaultItems) == null ? void 0 : _e.online) !== true) {
+  if (page.media.deactivateDefaultItems?.online !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(
       toolbar,
       "online",
@@ -233,11 +232,11 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
           icon: {
             true: {
               value: { type: "const", constVal: "wifi" },
-              color: await configManager.getIconColor((_f = page.media.itemsColorOn) == null ? void 0 : _f.online, import_Color.Color.good)
+              color: await configManager.getIconColor(page.media.itemsColorOn?.online, import_Color.Color.good)
             },
             false: {
               value: { type: "const", constVal: "wifi-off" },
-              color: await configManager.getIconColor((_g = page.media.itemsColorOff) == null ? void 0 : _g.online, import_Color.Color.attention)
+              color: await configManager.getIconColor(page.media.itemsColorOff?.online, import_Color.Color.attention)
             },
             scale: void 0,
             maxBri: void 0,
@@ -264,7 +263,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
       }
     );
   }
-  if (((_h = page.media.deactivateDefaultItems) == null ? void 0 : _h.speakerList) !== true) {
+  if (page.media.deactivateDefaultItems?.speakerList !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "speakerList", {
       role: "spotify-speaker",
       type: "input_sel",
@@ -279,11 +278,11 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
         icon: {
           true: {
             value: { type: "const", constVal: "speaker-multiple" },
-            color: await configManager.getIconColor((_i = page.media.itemsColorOn) == null ? void 0 : _i.speakerList, import_Color.Color.good)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.speakerList, import_Color.Color.good)
           },
           false: {
             value: { type: "const", constVal: "speaker-multiple" },
-            color: await configManager.getIconColor((_j = page.media.itemsColorOff) == null ? void 0 : _j.speakerList, import_Color.Color.bad)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.speakerList, import_Color.Color.bad)
           },
           scale: void 0,
           maxBri: void 0,
@@ -320,7 +319,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
       }
     });
   }
-  if (((_k = page.media.deactivateDefaultItems) == null ? void 0 : _k.playList) !== true) {
+  if (page.media.deactivateDefaultItems?.playList !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(
       toolbar,
       "playList",
@@ -333,7 +332,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
           icon: {
             true: {
               value: { type: "const", constVal: "playlist-play" },
-              color: await configManager.getIconColor((_l = page.media.itemsColorOn) == null ? void 0 : _l.playList, import_Color.Color.activated)
+              color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
             }
           },
           entityInSel: {
@@ -362,7 +361,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
       }
     );
   }
-  if (((_m = page.media.deactivateDefaultItems) == null ? void 0 : _m.trackList) !== true) {
+  if (page.media.deactivateDefaultItems?.trackList !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "trackList", {
       role: "spotify-tracklist",
       type: "input_sel",
@@ -371,7 +370,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
         icon: {
           true: {
             value: { type: "const", constVal: "animation-play-outline" },
-            color: await configManager.getIconColor((_n = page.media.itemsColorOn) == null ? void 0 : _n.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -405,14 +404,14 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
       }
     });
   }
-  if (!((_o = page.media.deactivateDefaultItems) == null ? void 0 : _o.clock)) {
+  if (!page.media.deactivateDefaultItems?.clock) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "clock", {
       template: "text.clock",
       dpInit: "",
       data: {
         icon: {
           true: {
-            color: ((_p = page.media.itemsColorOn) == null ? void 0 : _p.clock) ? await configManager.getIconColor((_q = page.media.itemsColorOn) == null ? void 0 : _q.clock) : void 0
+            color: page.media.itemsColorOn?.clock ? await configManager.getIconColor(page.media.itemsColorOn?.clock) : void 0
           }
         }
       }
@@ -428,7 +427,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_r = page.media.itemsColorOn) == null ? void 0 : _r.volumePresets,
+              page.media.itemsColorOn?.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -438,7 +437,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
             mode: "auto",
             type: "triggered",
             role: "",
-            scale: { min: (_s = page.media.minValue) != null ? _s : 0, max: (_t = page.media.maxValue) != null ? _t : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /.?\.player\.volume$/,
             dp: ""
           },
@@ -446,7 +445,7 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
             mode: "auto",
             type: "state",
             role: "",
-            scale: { min: (_u = page.media.minValue) != null ? _u : 0, max: (_v = page.media.maxValue) != null ? _v : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /.?\.player\.volume$/,
             dp: ""
           }
@@ -462,9 +461,9 @@ async function getPageSpotify(configManager, page, gridItem, messages, justCheck
       }
     });
   }
-  if (((_w = page.media.deactivateDefaultItems) == null ? void 0 : _w.repeat) !== true) {
-    const tempOn = await configManager.getIconColor((_x = page.media.itemsColorOn) == null ? void 0 : _x.repeat);
-    const tempOff = await configManager.getIconColor((_y = page.media.itemsColorOff) == null ? void 0 : _y.repeat);
+  if (page.media.deactivateDefaultItems?.repeat !== true) {
+    const tempOn = await configManager.getIconColor(page.media.itemsColorOn?.repeat);
+    const tempOff = await configManager.getIconColor(page.media.itemsColorOff?.repeat);
     let colorOn;
     let colorOff;
     if (tempOn && tempOn.type === "const") {

@@ -39,8 +39,7 @@ var import_admin_screensaver_item = require("./admin-screensaver-item");
 var import_admin_screensaver_item2 = require("./admin-screensaver-item");
 const adminScreensaverPageId = "scr-admin";
 function objectNameOf(obj, lang) {
-  var _a;
-  const raw = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.name;
+  const raw = obj?.common?.name;
   if (typeof raw === "string") {
     return raw;
   }
@@ -60,17 +59,15 @@ function screensaverStateIds(entry) {
   return [...ids];
 }
 function allItems(entry) {
-  var _a, _b, _c;
   return [
     entry.favorit,
     ...(0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate),
-    ...(_a = entry.left) != null ? _a : [],
-    ...(_b = entry.bottom) != null ? _b : [],
-    ...(_c = entry.indicator) != null ? _c : []
+    ...entry.left ?? [],
+    ...entry.bottom ?? [],
+    ...entry.indicator ?? []
   ];
 }
 function screensaverMrIconToScript(cfg) {
-  var _a;
   if (!cfg || !cfg.entity && !cfg.value) {
     return void 0;
   }
@@ -79,7 +76,7 @@ function screensaverMrIconToScript(cfg) {
     ScreensaverEntity: cfg.entity || null,
     ScreensaverEntityIconOn: cfg.iconOn || null,
     ScreensaverEntityIconOff: cfg.iconOff || null,
-    ScreensaverEntityIconSelect: ((_a = cfg.iconSelect) == null ? void 0 : _a.length) ? Object.fromEntries(cfg.iconSelect.map((s) => [s.value, s.icon])) : null,
+    ScreensaverEntityIconSelect: cfg.iconSelect?.length ? Object.fromEntries(cfg.iconSelect.map((s) => [s.value, s.icon])) : null,
     ScreensaverEntityValue: cfg.value || null,
     ScreensaverEntityValueDecimalPlace: typeof cfg.valueDecimals === "number" ? cfg.valueDecimals : null,
     ScreensaverEntityValueUnit: cfg.valueUnit || null,
@@ -89,17 +86,16 @@ function screensaverMrIconToScript(cfg) {
   return element;
 }
 function screensaverNotifyToScript(cfg) {
-  var _a, _b, _c, _d, _e;
-  const enabled = ((_a = cfg == null ? void 0 : cfg.enabled) != null ? _a : []).map((e) => e.trim()).filter((e) => !!e);
+  const enabled = (cfg?.enabled ?? []).map((e) => e.trim()).filter((e) => !!e);
   if (!cfg || enabled.length === 0) {
     return void 0;
   }
-  const condition = (_b = cfg.visibleCondition) == null ? void 0 : _b.trim();
+  const condition = cfg.visibleCondition?.trim();
   const element = {
     type: "script",
     Priority: typeof cfg.priority === "number" ? cfg.priority : 99,
-    Headline: (_c = cfg.headline) != null ? _c : "",
-    Text: (_d = cfg.text) != null ? _d : "",
+    Headline: cfg.headline ?? "",
+    Text: cfg.text ?? "",
     Enabled: enabled.length === 1 ? enabled[0] : enabled,
     ...condition ? { VisibleCondition: condition } : {}
   };
@@ -120,7 +116,7 @@ function screensaverNotifyToScript(cfg) {
   }
   if (cfg.dismissible) {
     element.isDismissiblePerEvent = true;
-    if ((_e = cfg.dismissibleId) == null ? void 0 : _e.trim()) {
+    if (cfg.dismissibleId?.trim()) {
       element.dismissibleIDGlobal = cfg.dismissibleId.trim();
     }
   }
@@ -133,19 +129,15 @@ function screensaverNotifyToScript(cfg) {
   return element;
 }
 function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyList = []) {
-  var _a, _b, _c;
   const entry = (0, import_adminShareConfig.normalizeScreensaverEntry)(stored);
-  const convert = (item, area, index = 0) => {
-    var _a2;
-    return (
-      // a weather item stands in bottom only (convertBottom)
-      item && !(0, import_adminShareConfig.screensaverWeatherKeyOf)(item) ? {
-        ...(0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : (_a2 = states[item.state]) != null ? _a2 : {}),
-        // the place in the admin entry, for the links of getStateUsages
-        adminIndex: index
-      } : void 0
-    );
-  };
+  const convert = (item, area, index = 0) => (
+    // a weather item stands in bottom only (convertBottom)
+    item && !(0, import_adminShareConfig.screensaverWeatherKeyOf)(item) ? {
+      ...(0, import_admin_screensaver_item.screensaverItemToScript)(item, area, item.raw ? {} : states[item.state] ?? {}),
+      // the place in the admin entry, for the links of getStateUsages
+      adminIndex: index
+    } : void 0
+  );
   const convertBottom = (item, index) => {
     const weather = (0, import_adminShareConfig.screensaverWeatherKeyOf)(item);
     return weather ? { type: "weather", weatherItem: weather, adminIndex: index } : convert(item, "bottom", index);
@@ -166,10 +158,10 @@ function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyLis
     ),
     // left, bottom and indicator keep their gaps - the panel places left by index, a pinned bottom or
     // indicator item keeps its index as slot (without pins the gaps are dropped when loading)
-    leftScreensaverEntity: ((_a = entry.left) != null ? _a : []).map((i, n) => convert(i, "left", n)),
+    leftScreensaverEntity: (entry.left ?? []).map((i, n) => convert(i, "left", n)),
     // the weather items of the admin stand at their place of the list
-    bottomScreensaverEntity: ((_b = entry.bottom) != null ? _b : []).map((i, n) => convertBottom(i, n)),
-    indicatorScreensaverEntity: ((_c = entry.indicator) != null ? _c : []).map((i, n) => convert(i, "indicator", n)),
+    bottomScreensaverEntity: (entry.bottom ?? []).map((i, n) => convertBottom(i, n)),
+    indicatorScreensaverEntity: (entry.indicator ?? []).map((i, n) => convert(i, "indicator", n)),
     mrIcon1ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon1),
     mrIcon2ScreensaverEntity: screensaverMrIconToScript(entry.mrIcon2),
     notifyScreensaverEntity: (0, import_adminShareConfig.screensaverNotifyOfEntry)(entry, notifyList).map((n) => screensaverNotifyToScript(n)).filter((n) => !!n),
@@ -188,23 +180,22 @@ function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyLis
   return config;
 }
 function findScreensaverEntry(entries, topic) {
-  const hits = (entries != null ? entries : []).filter((e) => e && Array.isArray(e.panels) && e.panels.includes(topic));
+  const hits = (entries ?? []).filter((e) => e && Array.isArray(e.panels) && e.panels.includes(topic));
   return { entry: hits[0] ? (0, import_adminShareConfig.normalizeScreensaverEntry)(hits[0]) : void 0, others: hits.slice(1).map((e) => e.name) };
 }
 function applyScreensaverEntry(page, entry) {
-  var _a, _b, _c, _d, _e, _f;
   page.uniqueID = adminScreensaverPageId;
   const config = page.config;
   config.card = (0, import_adminShareConfig.screensaverCardOfMode)(entry.mode);
   config.mode = entry.mode;
   config.rotationTime = typeof entry.rotationTime === "number" && entry.rotationTime > 0 ? entry.rotationTime : 0;
   config.screensaverSwipe = !!entry.screensaverSwipe;
-  if ((_a = entry.clockTimer) == null ? void 0 : _a.enabled) {
+  if (entry.clockTimer?.enabled) {
     config.clockTimer = entry.clockTimer;
   }
-  for (const raw of (_b = page.pageItems) != null ? _b : []) {
+  for (const raw of page.pageItems ?? []) {
     const item = raw;
-    const format = (_f = (_e = (_d = (_c = item == null ? void 0 : item.data) == null ? void 0 : _c.entity2) == null ? void 0 : _d.dateFormat) == null ? void 0 : _e.constVal) == null ? void 0 : _f.format;
+    const format = item?.data?.entity2?.dateFormat?.constVal?.format;
     if (!format) {
       continue;
     }
@@ -224,8 +215,7 @@ function applyScreensaverEntry(page, entry) {
   }
 }
 function isScreensaverPage(page) {
-  var _a;
-  const card = (_a = page == null ? void 0 : page.config) == null ? void 0 : _a.card;
+  const card = page?.config?.card;
   return card === "screensaver" || card === "screensaver2" || card === "screensaver3" || card === "screensaver5";
 }
 // Annotate the CommonJS export names for ESM import in node:

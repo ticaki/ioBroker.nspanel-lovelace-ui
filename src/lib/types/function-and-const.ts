@@ -67,7 +67,6 @@ export function isEventMethod(F: string): F is EventMethod {
         default:
             // Have to talk about this.
             throw new Error(`Please report to developer: Unknown EventMethod: ${F} `);
-            return false;
     }
 }
 export function isPopupType(F: any): F is PopupType {

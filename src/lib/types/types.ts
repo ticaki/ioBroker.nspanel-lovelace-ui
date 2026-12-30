@@ -1,5 +1,5 @@
 import type * as dataItem from '../controller/data-item';
-import { type RGB } from '../const/Color';
+import type { RGB } from '../const/Color';
 import type * as pages from './pages';
 import type { NSPanel } from './NSPanel';
 import type { ButtonNavigationTarget, IconScaleElement } from './adminShareConfig';

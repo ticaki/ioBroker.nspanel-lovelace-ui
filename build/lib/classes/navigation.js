@@ -108,7 +108,6 @@ class Navigation extends import_library.BaseClass {
     );
   }
   async init() {
-    var _a, _b;
     this.database = [];
     let serviceLeft = "";
     let serviceRight = "";
@@ -134,10 +133,10 @@ class Navigation extends import_library.BaseClass {
       if (!c) {
         continue;
       }
-      if (((_a = c.left) == null ? void 0 : _a.single) === "///service") {
+      if (c.left?.single === "///service") {
         serviceRight = c.name;
       }
-      if (((_b = c.right) == null ? void 0 : _b.single) === "///service") {
+      if (c.right?.single === "///service") {
         serviceLeft = c.name;
       }
       if (c.name === "///service") {
@@ -202,7 +201,7 @@ class Navigation extends import_library.BaseClass {
     const names = [];
     if (db) {
       for (const p of db) {
-        if (p == null ? void 0 : p.page) {
+        if (p?.page) {
           names.push(p.page.name);
         }
       }
@@ -298,12 +297,11 @@ class Navigation extends import_library.BaseClass {
    * @param targetIndex Index of the node without page.
    */
   async showNavigationError(targetIndex) {
-    var _a, _b, _c, _d;
-    const target = (_b = (_a = this.navigationConfig[targetIndex]) == null ? void 0 : _a.name) != null ? _b : String(targetIndex);
+    const target = this.navigationConfig[targetIndex]?.name ?? String(targetIndex);
     const errorIndex = this.navigationConfig.findIndex((a) => a && a.name === import_adminShareConfig.navigationErrorPageName);
     const errorItem = errorIndex === -1 ? void 0 : this.database[errorIndex];
     const originIndex = this.currentItem;
-    const origin = (_d = (_c = this.navigationConfig[originIndex]) == null ? void 0 : _c.name) != null ? _d : "";
+    const origin = this.navigationConfig[originIndex]?.name ?? "";
     this.reportMissingTarget(origin, target);
     if (!errorItem) {
       this.log.debug(`Navigation target "${target}" has no page and there is no system page to show it.`);
@@ -526,15 +524,14 @@ class Navigation extends import_library.BaseClass {
     return first ? first.name : import_default_pages.mainPageName;
   }
   getCurrentMainPage() {
-    var _a, _b, _c;
     const index = this.navigationConfig.findIndex((a) => a && a.name === this.mainPage);
     if (index === -1 || this.database[index] == null) {
-      if (((_a = this.database[0]) == null ? void 0 : _a.page) == null) {
+      if (this.database[0]?.page == null) {
         return void 0;
       }
-      return (_b = this.database[0]) == null ? void 0 : _b.page;
+      return this.database[0]?.page;
     }
-    return (_c = this.database[index]) == null ? void 0 : _c.page;
+    return this.database[index]?.page;
   }
   getCurrentPage() {
     const page = this.database[this.currentItem];

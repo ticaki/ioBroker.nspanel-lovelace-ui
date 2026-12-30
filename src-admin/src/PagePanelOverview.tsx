@@ -780,22 +780,10 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         }
         return uniqueTasmotaTimeZones.filter(tz => tz.label.toLowerCase().includes(q)).slice(0, 100);
     }
-    // Generische Handler-Funktion für Checkbox-Änderungen
-    private handleCheckboxChange =
-        (key: string) =>
-        (event: React.ChangeEvent<HTMLInputElement>): void => {
-            void this.onChange(key, event.target.checked).then(() => this.forceUpdate());
-        };
     // Generische Handler-Funktion für Select-String-Änderungen
     private handleSelectStringChange =
         (key: string) =>
         (event: SelectChangeEvent<string>): void => {
-            void this.onChange(key, event.target.value).then(() => this.forceUpdate());
-        };
-    // Generische Handler-Funktion für Select-Number-Änderungen
-    private handleSelectNumberChange =
-        (key: string) =>
-        (event: SelectChangeEvent<number>): void => {
             void this.onChange(key, event.target.value).then(() => this.forceUpdate());
         };
     // Generische Handler-Funktion für Text-Änderungen
@@ -811,11 +799,6 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
             }
             void this.onChange(key, value);
         };
-    // Validierungsfunktion
-    // Prüft, ob der String nur aus Ziffern besteht (oder leer ist)
-    private validatePin = (value: string): boolean => {
-        return value === '' || /^[0-9]+$/.test(value);
-    };
     // Prüft, ob die IP-Eingabe erlaubt ist (während des Tippens)
     private isValidIpInput(ip: string): boolean {
         if (ip === '') {
@@ -1073,17 +1056,6 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
             });
         }
     };
-    // Handler für Service-Pin-Änderungen mit Validierung
-    private handlePinChange =
-        (key: string) =>
-        (event: React.ChangeEvent<HTMLInputElement>): void => {
-            const value = event.target.value;
-
-            // Erlaube die Änderung nur, wenn der Wert valide ist
-            if (this.validatePin(value)) {
-                void this.onChange(key, value);
-            }
-        };
     // Handler für IP-Adress-Änderungen mit Validierung während der Eingabe
     private handleIpChange =
         (key: string) =>

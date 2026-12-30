@@ -36,7 +36,6 @@ import { ConfigManager, NoPanelsConfiguredError } from './lib/classes/config-man
 import { pageItemTemplateInfos } from './lib/templates/template-info';
 import { mediaPlayerInfo } from './lib/configuration/admin-media';
 import type { Panel, panelConfigPartial } from './lib/controller/panel';
-import { generateAliasDocumentation } from './lib/tools/readme';
 import { TftServer, isUsableServerIp, parseTftChunkMessage, parseTftStartMessage } from './lib/tools/tft-server';
 import { redactSecretsInText, stringifyForLog } from './lib/tools/redact';
 import { formatErrorForLog } from './lib/tools/error-format';
@@ -640,7 +639,6 @@ class NspanelLovelaceUi extends utils.Adapter {
             }
         }
 
-        await generateAliasDocumentation();
         if (this.config.testCase) {
             this.log.warn('Testcase mode!');
         }

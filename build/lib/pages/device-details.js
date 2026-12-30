@@ -43,8 +43,7 @@ var import_deviceDetails = require("../types/deviceDetails");
 const DEVICE_DETAIL_PAGE_PREFIX = "dd_";
 const deviceDetailsRuns = /* @__PURE__ */ new WeakMap();
 function beginDeviceDetailsRun(panel) {
-  var _a;
-  const run = ((_a = deviceDetailsRuns.get(panel)) != null ? _a : 0) + 1;
+  const run = (deviceDetailsRuns.get(panel) ?? 0) + 1;
   deviceDetailsRuns.set(panel, run);
   return run;
 }
@@ -73,12 +72,11 @@ function deviceDetailGroupColor(group) {
   }
 }
 function nameOfCommon(name, language) {
-  var _a, _b;
   if (typeof name === "string") {
     return name;
   }
   if (name && typeof name === "object") {
-    return (_b = (_a = name[language]) != null ? _a : name.en) != null ? _b : "";
+    return name[language] ?? name.en ?? "";
   }
   return "";
 }
@@ -91,11 +89,10 @@ const DEVICE_DETAIL_NAME_FIELD = {
   "web-p": { width: 117, lines: 1 }
 };
 function fitsNameField(text, model, field) {
-  var _a;
   let lines = 1;
   let width = 0;
   for (const ch of text) {
-    const advance = (0, import_text_width.charAdvance)((_a = ch.codePointAt(0)) != null ? _a : 0, DEVICE_DETAIL_NAME_FONT, model);
+    const advance = (0, import_text_width.charAdvance)(ch.codePointAt(0) ?? 0, DEVICE_DETAIL_NAME_FONT, model);
     if (width + advance > field.width) {
       if (width === 0 || lines >= field.lines) {
         return false;
@@ -131,18 +128,14 @@ function deviceDetailNameWithSuffix(name, suffix, model) {
   return suffix;
 }
 function deviceDetailRowNames(deviceId, entries, commons, translate, language, model) {
-  const rows = entries.map((e, index) => {
-    var _a, _b;
-    return {
-      id: e.id,
-      name: e.key ? translate((0, import_deviceDetails.deviceDetailNameKey)(e.key)) : nameOfCommon((_a = commons[index]) == null ? void 0 : _a.name, language) || ((_b = e.id.split(".").pop()) != null ? _b : e.id),
-      subName: e.subName
-    };
-  });
+  const rows = entries.map((e, index) => ({
+    id: e.id,
+    name: e.key ? translate((0, import_deviceDetails.deviceDetailNameKey)(e.key)) : nameOfCommon(commons[index]?.name, language) || (e.id.split(".").pop() ?? e.id),
+    subName: e.subName
+  }));
   const subs = (0, import_deviceDetails.deviceDetailSubNames)(deviceId, rows);
   return rows.map((r, index) => {
-    var _a, _b;
-    const suffix = (_b = (_a = subs[index]) == null ? void 0 : _a.text) != null ? _b : "";
+    const suffix = subs[index]?.text ?? "";
     if (model === null) {
       return suffix ? `${r.name} ${suffix}` : r.name;
     }
@@ -150,16 +143,15 @@ function deviceDetailRowNames(deviceId, entries, commons, translate, language, m
   });
 }
 function deviceDetailRowLook(deviceId, entry, common, kind) {
-  var _a, _b, _c;
   const maskEntry = (0, import_deviceDetails.deviceDetailEntryOfRow)(deviceId, entry.key, {
     id: entry.id,
-    role: (_a = common.role) != null ? _a : "",
+    role: common.role ?? "",
     unit: common.unit
   });
   return {
-    icon: (_b = maskEntry == null ? void 0 : maskEntry.icon) != null ? _b : fallbackIcon[kind],
-    color: deviceDetailGroupColor((_c = maskEntry == null ? void 0 : maskEntry.group) != null ? _c : "info"),
-    batteryLevel: (maskEntry == null ? void 0 : maskEntry.key) === DEVICE_DETAIL_BATTERY_KEY && common.type === "number"
+    icon: maskEntry?.icon ?? fallbackIcon[kind],
+    color: deviceDetailGroupColor(maskEntry?.group ?? "info"),
+    batteryLevel: maskEntry?.key === DEVICE_DETAIL_BATTERY_KEY && common.type === "number"
   };
 }
 function deviceDetailRowIcon(look, id) {
@@ -282,7 +274,7 @@ async function deviceDetailRows(details, getObject, getStateValue, translate, la
   const commons = [];
   for (const entry of details.entries) {
     const obj = await getObject(entry.id);
-    if ((obj == null ? void 0 : obj.type) !== "state") {
+    if (obj?.type !== "state") {
       continue;
     }
     entries.push(entry);

@@ -28,9 +28,8 @@ const TICK_MAX = 999;
 const MAX_FACTOR = 1e6;
 const NICE_STEPS = [10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4];
 function niceStep(span) {
-  var _a;
   const raw = Math.max(span, 10) / 5;
-  return (_a = NICE_STEPS.find((step) => step >= raw)) != null ? _a : NICE_STEPS[NICE_STEPS.length - 1];
+  return NICE_STEPS.find((step) => step >= raw) ?? NICE_STEPS[NICE_STEPS.length - 1];
 }
 function ticksFor(values) {
   if (values.length === 0) {

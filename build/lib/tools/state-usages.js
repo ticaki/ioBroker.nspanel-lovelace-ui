@@ -147,9 +147,8 @@ function constText(value) {
   return text || void 0;
 }
 function fieldLabel(path) {
-  var _a, _b;
   const keys = path.filter((k) => !k.startsWith("#"));
-  const top = (_a = keys[0]) != null ? _a : "";
+  const top = keys[0] ?? "";
   const sub = keys[1];
   const entity = /^entity([1-4])$/.exec(top);
   if (entity) {
@@ -173,13 +172,12 @@ function fieldLabel(path) {
     const pos = path.find((k) => k.startsWith("#"));
     return { key: "stateUsage_slice", arg: pos ? String(Number(pos.slice(1)) + 1) : void 0 };
   }
-  return (_b = FIELD_LABELS[top]) != null ? _b : { raw: top };
+  return FIELD_LABELS[top] ?? { raw: top };
 }
 function accessOf(path, type) {
-  var _a, _b;
   const keys = path.filter((k) => !k.startsWith("#"));
-  const last = (_a = keys[keys.length - 1]) != null ? _a : "";
-  const top = (_b = keys[0]) != null ? _b : "";
+  const last = keys[keys.length - 1] ?? "";
+  const top = keys[0] ?? "";
   if (last === "set" || WRITE_ONLY_KEYS.has(top)) {
     return ["write"];
   }
@@ -199,7 +197,6 @@ function idOf(item, namespace, panelName) {
   return cmd ? { id: `${namespace}.panels.${panelName}.cmd.${cmd[1]}`, type: "triggered" } : void 0;
 }
 function collectLeaves(value, namespace, panelName, path = [], out = [], depth = 0) {
-  var _a;
   if (depth > 12) {
     return out;
   }
@@ -218,7 +215,7 @@ function collectLeaves(value, namespace, panelName, path = [], out = [], depth =
     }
     if (value.type === "const" && path[path.length - 1] === "setList" && typeof value.constVal === "string") {
       for (const part of value.constVal.split("|")) {
-        const id = (_a = part.split("?")[0]) == null ? void 0 : _a.trim();
+        const id = part.split("?")[0]?.trim();
         if (id && id.includes(".")) {
           out.push({ id, field: fieldLabel(path), access: ["write"] });
         }
@@ -386,6 +383,7 @@ class ScriptIndex {
   constructor(scripts) {
     this.scripts = scripts;
   }
+  scripts;
   lines = /* @__PURE__ */ new Map();
   starts = /* @__PURE__ */ new Map();
   globals = /* @__PURE__ */ new Map();
@@ -412,12 +410,11 @@ class ScriptIndex {
    * @returns index of the line of the page, -1 when not found
    */
   startOf(scriptId, pageName) {
-    var _a, _b;
     const key = `${scriptId}\0${pageName}`;
     let start = this.starts.get(key);
     if (start === void 0) {
       const reg = new RegExp(`uniqueName\\s*:\\s*['"\`]${escapeRegExp(pageName)}['"\`]`);
-      start = (_b = (_a = this.linesOf(scriptId)) == null ? void 0 : _a.findIndex((line) => reg.test(line))) != null ? _b : -1;
+      start = this.linesOf(scriptId)?.findIndex((line) => reg.test(line)) ?? -1;
       this.starts.set(key, start);
     }
     return start;
@@ -467,11 +464,10 @@ class ScriptIndex {
    * @returns its id, undefined when none has the page
    */
   globalScriptOf(pageName) {
-    var _a;
     if (this.globals.has(pageName)) {
       return this.globals.get(pageName);
     }
-    (_a = this.globalScripts) != null ? _a : this.globalScripts = [...this.scripts].filter(([, source]) => /globalConfig/.test(source)).map(([id]) => id);
+    this.globalScripts ??= [...this.scripts].filter(([, source]) => /globalConfig/.test(source)).map(([id]) => id);
     const found = this.globalScripts.find((id) => this.startOf(id, pageName) >= 0);
     this.globals.set(pageName, found);
     return found;
@@ -506,6 +502,9 @@ class ScriptIndexCache {
     this.ttl = ttl;
     this.now = now;
   }
+  load;
+  ttl;
+  now;
   cached;
   /**
    * @param panels the panels of the request, see {@link scriptRequestOf}
@@ -543,19 +542,18 @@ function scriptTarget(scriptId, line) {
   return { link: `#tab-javascript/script/${id}${line !== void 0 ? `/${line}` : ""}`, objectId: scriptId };
 }
 function targetOf(origin, namespace, item, script) {
-  var _a, _b;
   switch (origin.kind) {
     case "admin":
       return {
         link: (0, import_stateUsages.buildConfigDeepLink)(namespace, {
           tab: import_stateUsages.PAGE_CONFIG_TAB,
           page: origin.adminPage,
-          index: item == null ? void 0 : item.adminIndex
+          index: item?.adminIndex
         })
       };
     case "adminScreensaver": {
-      const area = item == null ? void 0 : item.place;
-      if ((item == null ? void 0 : item.weather) !== void 0 && item.adminIndex === void 0) {
+      const area = item?.place;
+      if (item?.weather !== void 0 && item.adminIndex === void 0) {
         return {
           link: (0, import_stateUsages.buildConfigDeepLink)(namespace, {
             tab: import_stateUsages.SCREENSAVER_TAB,
@@ -567,18 +565,18 @@ function targetOf(origin, namespace, item, script) {
       return {
         link: (0, import_stateUsages.buildConfigDeepLink)(
           namespace,
-          (0, import_stateUsages.isDeepLinkScreensaverArea)(area) && (item == null ? void 0 : item.adminIndex) !== void 0 ? { tab: import_stateUsages.SCREENSAVER_TAB, name: origin.name, area, index: item.adminIndex } : { tab: import_stateUsages.SCREENSAVER_TAB, name: origin.name }
+          (0, import_stateUsages.isDeepLinkScreensaverArea)(area) && item?.adminIndex !== void 0 ? { tab: import_stateUsages.SCREENSAVER_TAB, name: origin.name, area, index: item.adminIndex } : { tab: import_stateUsages.SCREENSAVER_TAB, name: origin.name }
         )
       };
     }
     case "script":
       return scriptTarget(
         origin.scriptId,
-        (_a = script == null ? void 0 : script.scripts) == null ? void 0 : _a.line(origin.scriptId, script.pageName, script.ids, script.occurrence)
+        script?.scripts?.line(origin.scriptId, script.pageName, script.ids, script.occurrence)
       );
     case "global": {
-      const scriptId = (_b = script == null ? void 0 : script.scripts) == null ? void 0 : _b.globalScriptOf(script.pageName);
-      return scriptId && (script == null ? void 0 : script.scripts) ? scriptTarget(scriptId, script.scripts.line(scriptId, script.pageName, script.ids, script.occurrence)) : {};
+      const scriptId = script?.scripts?.globalScriptOf(script.pageName);
+      return scriptId && script?.scripts ? scriptTarget(scriptId, script.scripts.line(scriptId, script.pageName, script.ids, script.occurrence)) : {};
     }
     default:
       return {};
@@ -626,7 +624,6 @@ function scriptIdsOf(leaves) {
   return [.../* @__PURE__ */ new Set([...channels, ...states])];
 }
 function collectStateUsages(panels, options) {
-  var _a;
   const { namespace } = options;
   const scripts = options.scripts instanceof ScriptIndex ? options.scripts : options.scripts ? new ScriptIndex(options.scripts) : void 0;
   const translateCache = /* @__PURE__ */ new Map();
@@ -642,7 +639,7 @@ function collectStateUsages(panels, options) {
     return label.arg !== void 0 ? text.replace("%s", label.arg) : text.replace(/\s*%s/, "").trim();
   };
   const wanted = options.ids ? new Set(options.ids) : void 0;
-  const wantedList = (_a = options.ids) != null ? _a : [];
+  const wantedList = options.ids ?? [];
   const isWanted = (leaf) => {
     if (!wanted) {
       return true;
@@ -726,7 +723,6 @@ function collectStateUsages(panels, options) {
       const placeCount = {};
       const idCount = /* @__PURE__ */ new Map();
       page.items.forEach((item, index) => {
-        var _a2, _b;
         if (!isRecord(item)) {
           return;
         }
@@ -741,7 +737,7 @@ function collectStateUsages(panels, options) {
           weatherWhere = t({ key: "screensaver_weather" });
           label = t(weatherItemLabel(weather, item.template));
         } else if (page.kind === "screensaver" && place) {
-          placeCount[place] = ((_a2 = placeCount[place]) != null ? _a2 : 0) + 1;
+          placeCount[place] = (placeCount[place] ?? 0) + 1;
           const pos = adminIndex !== void 0 ? adminIndex + 1 : placeCount[place];
           const placeKey = SCREENSAVER_PLACES[place];
           label = `${placeKey ? t({ key: placeKey }) : place} ${pos}`;
@@ -757,7 +753,7 @@ function collectStateUsages(panels, options) {
         const disabled = data !== void 0 && isRecord(data.enabled) && data.enabled.type === "const" ? data.enabled.constVal === false : false;
         const leaves = [...collectLeaves(data, namespace, panel.name), ...itemRuntimeLeaves(item)];
         const ids = scriptIdsOf(leaves);
-        const occurrence = ids[0] !== void 0 ? (_b = idCount.get(ids[0])) != null ? _b : 0 : 0;
+        const occurrence = ids[0] !== void 0 ? idCount.get(ids[0]) ?? 0 : 0;
         if (ids[0] !== void 0) {
           idCount.set(ids[0], occurrence + 1);
         }

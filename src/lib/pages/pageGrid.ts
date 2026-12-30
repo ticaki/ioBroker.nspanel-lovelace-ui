@@ -18,13 +18,11 @@ export class PageGrid extends PageMenu {
 
     constructor(config: PageInterface, options: pages.PageBase) {
         super(config, options);
-        if (
-            !(
-                options.config?.card === 'cardGrid' ||
-                options.config?.card === 'cardGrid2' ||
-                options.config?.card === 'cardGrid3'
-            )
-        ) {
+        if (!(
+            options.config?.card === 'cardGrid' ||
+            options.config?.card === 'cardGrid2' ||
+            options.config?.card === 'cardGrid3'
+        )) {
             throw new Error('PageGrid: invalid config card');
         }
         this.config = options.config;

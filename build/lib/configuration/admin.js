@@ -65,14 +65,13 @@ function resolveNavigationTarget(name) {
   return name === ShareConfig.servicePageName ? ShareConfig.serviceNodeName : name;
 }
 function belongsToPanel(option, page) {
-  var _a;
-  return option.navigation.some((b) => b && b.name === page.uniqueID) || (0, import_admin_screensaver.isScreensaverPage)(page) || !!((_a = option.generatedPageIds) == null ? void 0 : _a.includes(page.uniqueID));
+  return option.navigation.some((b) => b && b.name === page.uniqueID) || (0, import_admin_screensaver.isScreensaverPage)(page) || !!option.generatedPageIds?.includes(page.uniqueID);
 }
 function navigationTargetProblem(option, target) {
   if (target === void 0 || systemNavigationNodeNames.has(target) || target === ShareConfig.screensaverTargetPage) {
     return void 0;
   }
-  const node = option.navigation.find((b) => (b == null ? void 0 : b.name) === target);
+  const node = option.navigation.find((b) => b?.name === target);
   if (!node) {
     return "not found";
   }
@@ -131,8 +130,7 @@ class AdminConfiguration extends import_library.BaseClass {
   /** shared by everything a run of {@link processentrys} builds, deleted at its end */
   manager;
   getManager() {
-    var _a;
-    (_a = this.manager) != null ? _a : this.manager = new import_config_manager.ConfigManager(this.adapter);
+    this.manager ??= new import_config_manager.ConfigManager(this.adapter);
     return this.manager;
   }
   /**
@@ -158,8 +156,7 @@ class AdminConfiguration extends import_library.BaseClass {
    * @returns The data item of the headline.
    */
   async headlineDataItem(headline, fallback) {
-    var _a;
-    return (_a = await this.stateHeadline(headline)) != null ? _a : { type: "const", constVal: headline || fallback };
+    return await this.stateHeadline(headline) ?? { type: "const", constVal: headline || fallback };
   }
   /**
    * Logs the messages of the conversion of a page item that nobody logged yet (e.g. a slot of a device page that
@@ -170,7 +167,7 @@ class AdminConfiguration extends import_library.BaseClass {
    * @param messages the messages, undefined = none
    */
   logItemMessages(page, index, messages) {
-    for (const message of messages != null ? messages : []) {
+    for (const message of messages ?? []) {
       const text = `Page '${page}', page item ${index}: ${message}`;
       if (isNewItemMessage(text, Date.now())) {
         this.log.warn(text);
@@ -199,8 +196,7 @@ class AdminConfiguration extends import_library.BaseClass {
    * @returns Translated text or the fallback.
    */
   translateWithFallback(key, fallback) {
-    var _a, _b;
-    const translate = (_b = (_a = this.library) == null ? void 0 : _a.getTranslation) == null ? void 0 : _b.bind(this.library);
+    const translate = this.library?.getTranslation?.bind(this.library);
     const text = translate ? translate(key) : "";
     return text && text !== key ? text : fallback;
   }
@@ -211,23 +207,22 @@ class AdminConfiguration extends import_library.BaseClass {
    * @param option - Panel configuration partial containing pages and navigation arrays
    */
   async processentrys(option) {
-    var _a, _b;
     try {
       const pendingNavs = await this.createPagesFromConfig(option);
       this.applyPendingNavigations(option, pendingNavs);
       await this.processScreensaver(option);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      const stack = error instanceof Error ? (_a = error.stack) != null ? _a : "no stack" : "no stack";
+      const stack = error instanceof Error ? error.stack ?? "no stack" : "no stack";
       this.log.error(
-        `[processentrys] Failed to process panel "${(_b = option.name) != null ? _b : shallowDescribe(option)}": ${msg}
+        `[processentrys] Failed to process panel "${option.name ?? shallowDescribe(option)}": ${msg}
 Option: ${shallowDescribe(option)}
 Stack: ${stack}`
       );
     } finally {
       const manager = this.manager;
       this.manager = void 0;
-      await (manager == null ? void 0 : manager.delete());
+      await manager?.delete();
     }
     return option;
   }
@@ -241,8 +236,7 @@ Stack: ${stack}`
    * @param option - Panel configuration partial (pages of the script already inside)
    */
   async processScreensaver(option) {
-    var _a, _b, _c, _d, _e;
-    const topic = (_a = option.sourceTopic) != null ? _a : option.topic;
+    const topic = option.sourceTopic ?? option.topic;
     const { entry, others } = (0, import_admin_screensaver.findScreensaverEntry)(this.adapter.config.screensaverConfig, topic);
     if (!entry) {
       return;
@@ -261,16 +255,16 @@ Stack: ${stack}`
         const channel = channelId ? await this.adapter.getForeignObjectAsync(channelId) : null;
         states[id] = {
           name: (0, import_admin_screensaver.objectNameOf)(obj, lang),
-          role: typeof ((_b = obj == null ? void 0 : obj.common) == null ? void 0 : _b.role) === "string" ? obj.common.role : "",
-          type: (obj == null ? void 0 : obj.type) === "state" && typeof ((_c = obj.common) == null ? void 0 : _c.type) === "string" ? obj.common.type : "",
-          channelRole: ((channel == null ? void 0 : channel.type) === "channel" || (channel == null ? void 0 : channel.type) === "device") && typeof ((_d = channel.common) == null ? void 0 : _d.role) === "string" ? channel.common.role : ""
+          role: typeof obj?.common?.role === "string" ? obj.common.role : "",
+          type: obj?.type === "state" && typeof obj.common?.type === "string" ? obj.common.type : "",
+          channelRole: (channel?.type === "channel" || channel?.type === "device") && typeof channel.common?.role === "string" ? channel.common.role : ""
         };
       } catch {
         states[id] = {};
       }
     }
     const result = await this.getManager().getScreensaverConfig(
-      (0, import_admin_screensaver.buildScreensaverScriptConfig)(entry, topic, states, (_e = this.adapter.config.screensaverNotify) != null ? _e : []),
+      (0, import_admin_screensaver.buildScreensaverScriptConfig)(entry, topic, states, this.adapter.config.screensaverNotify ?? []),
       [],
       {
         weatherEntityFixed: entry.weatherEntity !== void 0
@@ -301,7 +295,6 @@ Stack: ${stack}`
    * @returns The page for the panel configuration; without a usable circuit it has no data.
    */
   async buildThermo2Page(entry, alwaysOn, generated) {
-    var _a, _b, _c;
     let gridItem = {
       uniqueID: entry.uniqueName,
       hidden: !!entry.hidden,
@@ -327,10 +320,10 @@ Stack: ${stack}`
     for (const msg of messages) {
       this.log.debug(`cardThermo2 '${entry.uniqueName}': ${msg}`);
     }
-    if (((_a = gridItem.config) == null ? void 0 : _a.card) === "cardThermo2" && typeof entry.defaultCircuit === "number" && Number.isInteger(entry.defaultCircuit) && entry.defaultCircuit >= 0) {
+    if (gridItem.config?.card === "cardThermo2" && typeof entry.defaultCircuit === "number" && Number.isInteger(entry.defaultCircuit) && entry.defaultCircuit >= 0) {
       gridItem.config.defaultCircuit = entry.defaultCircuit;
     }
-    const items = (_b = entry.pageItems) != null ? _b : [];
+    const items = entry.pageItems ?? [];
     const lastFilled = items.reduceRight((acc, v, i) => acc === -1 && v != null ? i : acc, -1);
     for (let index = 0; index <= lastFilled; index++) {
       const stored = items[index];
@@ -343,7 +336,7 @@ Stack: ${stack}`
       );
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
-        gridItem.pageItems = (_c = gridItem.pageItems) != null ? _c : [];
+        gridItem.pageItems = gridItem.pageItems ?? [];
         gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
         if (result.pageConfig) {
           generated.push(result.pageConfig);
@@ -404,7 +397,6 @@ Stack: ${stack}`
    * @returns The page for the panel configuration; with an unusable player it has no items.
    */
   async buildMediaPage(entry, alwaysOn, generated) {
-    var _a, _b;
     let gridItem = {
       uniqueID: entry.uniqueName,
       hidden: !!entry.hidden,
@@ -425,7 +417,7 @@ Stack: ${stack}`
     for (const msg of messages) {
       this.log.debug(`cardMedia '${entry.uniqueName}': ${msg}`);
     }
-    const items = (_a = entry.pageItems) != null ? _a : [];
+    const items = entry.pageItems ?? [];
     const lastFilled = items.reduceRight((acc, v, i) => acc === -1 && v != null ? i : acc, -1);
     for (let index = 0; index <= lastFilled; index++) {
       const stored = items[index];
@@ -438,7 +430,7 @@ Stack: ${stack}`
       );
       this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
       if (!result.error && result.pageItem) {
-        gridItem.pageItems = (_b = gridItem.pageItems) != null ? _b : [];
+        gridItem.pageItems = gridItem.pageItems ?? [];
         gridItem.pageItems.push({ ...result.pageItem, adminIndex: index });
         if (result.pageConfig) {
           generated.push(result.pageConfig);
@@ -458,7 +450,6 @@ Stack: ${stack}`
    * @param option - Panel configuration partial
    */
   async createPagesFromConfig(option) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const entries = this.pageConfig;
     const pendingNavs = [];
     const mainAliases = new Set(
@@ -472,7 +463,7 @@ Stack: ${stack}`
       const allPanelsAssignment = entry.navigationAssignment.find(
         (a) => a.topic === ShareConfig.ALL_PANELS_SPECIAL_ID
       );
-      const panelTopic = (_a = option.sourceTopic) != null ? _a : option.topic;
+      const panelTopic = option.sourceTopic ?? option.topic;
       const panelAssignment = entry.navigationAssignment.find((a) => a.topic === panelTopic);
       let navAssign;
       if (panelAssignment) {
@@ -521,7 +512,7 @@ Stack: ${stack}`
             entry.alwaysOn = "none";
           }
           const qrPassword = qrUsesPassword(entry) ? await (0, import_credentials.resolveSecret)(this.adapter, entry.qrCredentialId, entry.qrPass) : void 0;
-          if ((qrPassword == null ? void 0 : qrPassword.source) === "credential") {
+          if (qrPassword?.source === "credential") {
             this.log.debug(
               `QR page '${entry.uniqueName}': password taken from credential "${qrPassword.name}"`
             );
@@ -539,7 +530,7 @@ Stack: ${stack}`
                 ssidUrlTel: { type: "const", constVal: entry.ssidUrlTel || "" },
                 wlantype: { type: "const", constVal: entry.wlantype || "WPA2" },
                 wlanhidden: { type: "const", constVal: !!entry.wlanhidden || false },
-                password: { type: "const", constVal: (_b = qrPassword == null ? void 0 : qrPassword.secret) != null ? _b : "" },
+                password: { type: "const", constVal: qrPassword?.secret ?? "" },
                 pwdhidden: { type: "const", constVal: !!entry.pwdhidden || false },
                 setState: entry.setState ? { type: "triggered", dp: entry.setState } : void 0
               }
@@ -659,7 +650,7 @@ Stack: ${stack}`
               );
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
-                newPage.pageItems = (_c = newPage.pageItems) != null ? _c : [];
+                newPage.pageItems = newPage.pageItems ?? [];
                 newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                   generatedPages.unshift(result.pageConfig);
@@ -713,7 +704,7 @@ Stack: ${stack}`
               );
               this.logItemMessages(entry.uniqueName, index, result.unloggedMessages);
               if (!result.error && result.pageItem) {
-                newPage.pageItems = (_d = newPage.pageItems) != null ? _d : [];
+                newPage.pageItems = newPage.pageItems ?? [];
                 newPage.pageItems.unshift({ ...result.pageItem, adminIndex: index });
                 if (result.pageConfig) {
                   generatedPages.unshift(result.pageConfig);
@@ -743,7 +734,7 @@ Stack: ${stack}`
       }
       let overrideExisting = this.adapter.config.adminOverridesScriptPages || newPage.uniqueID === import_default_pages.mainPageName;
       let replacesGlobal = false;
-      if (!overrideExisting && panelAssignment !== void 0 && ((_e = option.globalPageIds) == null ? void 0 : _e.includes(newPage.uniqueID)) && !((_f = option.generatedPageIds) == null ? void 0 : _f.includes(newPage.uniqueID)) && option.pages.some((a) => a.uniqueID === newPage.uniqueID)) {
+      if (!overrideExisting && panelAssignment !== void 0 && option.globalPageIds?.includes(newPage.uniqueID) && !option.generatedPageIds?.includes(newPage.uniqueID) && option.pages.some((a) => a.uniqueID === newPage.uniqueID)) {
         overrideExisting = true;
         replacesGlobal = true;
         this.log.debug(
@@ -772,7 +763,7 @@ Stack: ${stack}`
         }
         replacedIndex = option.navigation.findIndex((b) => b && b.name === newPage.uniqueID);
         if (replacedIndex !== -1) {
-          replacedNav = replacesGlobal ? void 0 : (_g = option.navigation[replacedIndex]) != null ? _g : void 0;
+          replacedNav = replacesGlobal ? void 0 : option.navigation[replacedIndex] ?? void 0;
           option.navigation.splice(replacedIndex, 1);
         }
       }
@@ -781,8 +772,8 @@ Stack: ${stack}`
       const navigationEntry = {
         name: newPage.uniqueID,
         page: newPage.uniqueID,
-        right: { single: (_h = replacedNav == null ? void 0 : replacedNav.right) == null ? void 0 : _h.single, double: (_i = replacedNav == null ? void 0 : replacedNav.right) == null ? void 0 : _i.double },
-        left: { single: (_j = replacedNav == null ? void 0 : replacedNav.left) == null ? void 0 : _j.single, double: (_k = replacedNav == null ? void 0 : replacedNav.left) == null ? void 0 : _k.double }
+        right: { single: replacedNav?.right?.single, double: replacedNav?.right?.double },
+        left: { single: replacedNav?.left?.single, double: replacedNav?.left?.double }
       };
       if (replacedIndex !== -1) {
         option.navigation.splice(replacedIndex, 0, navigationEntry);
@@ -854,7 +845,6 @@ Stack: ${stack}`
    * @param generated Pages handed back by `convertAdminPageItemToPageItemConfig`.
    */
   async addGeneratedPages(option, parent, generated) {
-    var _a;
     const subPages = [];
     for (const page of generated) {
       const id = page.uniqueName;
@@ -863,7 +853,7 @@ Stack: ${stack}`
       }
       const existing = option.pages.find((a) => a.uniqueID === id);
       if (existing) {
-        if ((_a = option.generatedPageIds) == null ? void 0 : _a.includes(id)) {
+        if (option.generatedPageIds?.includes(id)) {
           this.log.debug(`Generated page '${id}' of page '${parent}' already exists - kept the first one`);
           continue;
         }
@@ -913,7 +903,6 @@ Stack: ${stack}`
    * @param pendingNavs - Pending navigation entries collected in phase 1
    */
   applyPendingNavigations(option, pendingNavs) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     if (!pendingNavs.length) {
       return;
     }
@@ -934,20 +923,20 @@ Stack: ${stack}`
       return void 0;
     };
     for (const pending of pendingNavs) {
-      const pageEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.pageId);
+      const pageEntry = option.navigation.find((b) => b?.name === pending.pageId);
       if (!pageEntry) {
         continue;
       }
       if (pending.prev !== void 0) {
-        pageEntry.left = { ...(_a = pageEntry.left) != null ? _a : {}, single: pending.prev };
+        pageEntry.left = { ...pageEntry.left ?? {}, single: pending.prev };
       }
       if (pending.next !== void 0) {
-        pageEntry.right = { ...(_b = pageEntry.right) != null ? _b : {}, single: pending.next };
+        pageEntry.right = { ...pageEntry.right ?? {}, single: pending.next };
         if (pending.prev !== void 0 && !pendingMap.has(pending.next)) {
-          const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
-          const current = (_c = nextEntry == null ? void 0 : nextEntry.left) == null ? void 0 : _c.single;
+          const nextEntry = option.navigation.find((b) => b?.name === pending.next);
+          const current = nextEntry?.left?.single;
           if (nextEntry && (current === void 0 || current.startsWith("///") || systemNavigationNodeNames.has(current) || current === chainRoot(pending.pageId))) {
-            nextEntry.left = { ...(_d = nextEntry.left) != null ? _d : {}, single: pending.pageId };
+            nextEntry.left = { ...nextEntry.left ?? {}, single: pending.pageId };
           }
         }
       }
@@ -955,7 +944,7 @@ Stack: ${stack}`
     const byPrev = /* @__PURE__ */ new Map();
     for (const pending of pendingNavs) {
       if (pending.prev !== void 0 && pending.prev !== ShareConfig.screensaverTargetPage) {
-        const list = (_e = byPrev.get(pending.prev)) != null ? _e : [];
+        const list = byPrev.get(pending.prev) ?? [];
         list.push(pending.pageId);
         byPrev.set(pending.prev, list);
       }
@@ -971,10 +960,7 @@ Stack: ${stack}`
       }
     }
     const remaining = [...byPrev.keys()];
-    const isChainStart = (pageId) => {
-      var _a2;
-      return ((_a2 = pendingMap.get(pageId)) == null ? void 0 : _a2.prev) === void 0;
-    };
+    const isChainStart = (pageId) => pendingMap.get(pageId)?.prev === void 0;
     for (const prevTarget of [
       ...remaining.filter(isChainStart),
       ...remaining.filter((pageId) => !isChainStart(pageId))
@@ -991,37 +977,37 @@ Stack: ${stack}`
       if (pending.next === void 0 || pending.prev === void 0 || !pendingMap.has(pending.next)) {
         continue;
       }
-      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
+      const nextEntry = option.navigation.find((b) => b?.name === pending.next);
       if (!nextEntry || pending.next === pending.pageId) {
         continue;
       }
-      const current = pendingMap.get((_g = (_f = nextEntry.left) == null ? void 0 : _f.single) != null ? _g : "");
-      if ((current == null ? void 0 : current.prev) === void 0 || current.next !== pending.next) {
-        nextEntry.left = { ...(_h = nextEntry.left) != null ? _h : {}, single: pending.pageId };
+      const current = pendingMap.get(nextEntry.left?.single ?? "");
+      if (current?.prev === void 0 || current.next !== pending.next) {
+        nextEntry.left = { ...nextEntry.left ?? {}, single: pending.pageId };
       }
     }
     for (const pending of pendingNavs) {
       if (pending.next === void 0 || pending.prev !== void 0) {
         continue;
       }
-      const nextEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.next);
+      const nextEntry = option.navigation.find((b) => b?.name === pending.next);
       if (!nextEntry) {
         continue;
       }
-      const pageEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === pending.pageId);
+      const pageEntry = option.navigation.find((b) => b?.name === pending.pageId);
       if (!pageEntry) {
         continue;
       }
-      if (((_i = pageEntry.right) == null ? void 0 : _i.single) !== pending.next) {
+      if (pageEntry.right?.single !== pending.next) {
         continue;
       }
-      const oldLeft = (_j = nextEntry.left) == null ? void 0 : _j.single;
-      nextEntry.left = { ...(_k = nextEntry.left) != null ? _k : {}, single: pending.pageId };
-      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !((_l = pageEntry.left) == null ? void 0 : _l.single)) {
-        pageEntry.left = { ...(_m = pageEntry.left) != null ? _m : {}, single: oldLeft };
-        const oldLeftEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === oldLeft);
-        if (((_n = oldLeftEntry == null ? void 0 : oldLeftEntry.right) == null ? void 0 : _n.single) === pending.next) {
-          oldLeftEntry.right = { ...(_o = oldLeftEntry.right) != null ? _o : {}, single: pending.pageId };
+      const oldLeft = nextEntry.left?.single;
+      nextEntry.left = { ...nextEntry.left ?? {}, single: pending.pageId };
+      if (oldLeft !== void 0 && oldLeft !== pending.pageId && !pageEntry.left?.single) {
+        pageEntry.left = { ...pageEntry.left ?? {}, single: oldLeft };
+        const oldLeftEntry = option.navigation.find((b) => b?.name === oldLeft);
+        if (oldLeftEntry?.right?.single === pending.next) {
+          oldLeftEntry.right = { ...oldLeftEntry.right ?? {}, single: pending.pageId };
         }
       }
     }
@@ -1048,41 +1034,40 @@ Stack: ${stack}`
    * @param option - Panel configuration partial
    */
   spliceChainAfter(prevTarget, fullChain, pendingMap, option) {
-    var _a, _b, _c, _d, _e, _f, _g;
-    const prevEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === prevTarget);
-    const oldRight = (_a = prevEntry == null ? void 0 : prevEntry.right) == null ? void 0 : _a.single;
+    const prevEntry = option.navigation.find((b) => b?.name === prevTarget);
+    const oldRight = prevEntry?.right?.single;
     const rootPending = pendingMap.get(prevTarget);
-    const rootHasExternalNext = (rootPending == null ? void 0 : rootPending.next) !== void 0 && rootPending.next !== fullChain[0];
+    const rootHasExternalNext = rootPending?.next !== void 0 && rootPending.next !== fullChain[0];
     if (prevEntry && !rootHasExternalNext) {
-      prevEntry.right = { ...(_b = prevEntry.right) != null ? _b : {}, single: fullChain[0] };
+      prevEntry.right = { ...prevEntry.right ?? {}, single: fullChain[0] };
     }
-    const firstEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === fullChain[0]);
+    const firstEntry = option.navigation.find((b) => b?.name === fullChain[0]);
     if (firstEntry) {
-      firstEntry.left = { ...(_c = firstEntry.left) != null ? _c : {}, single: prevTarget };
+      firstEntry.left = { ...firstEntry.left ?? {}, single: prevTarget };
     }
     for (let i = 1; i < fullChain.length; i++) {
-      const curr = option.navigation.find((b) => (b == null ? void 0 : b.name) === fullChain[i]);
-      const prev = option.navigation.find((b) => (b == null ? void 0 : b.name) === fullChain[i - 1]);
+      const curr = option.navigation.find((b) => b?.name === fullChain[i]);
+      const prev = option.navigation.find((b) => b?.name === fullChain[i - 1]);
       if (curr) {
-        curr.left = { ...(_d = curr.left) != null ? _d : {}, single: fullChain[i - 1] };
+        curr.left = { ...curr.left ?? {}, single: fullChain[i - 1] };
       }
       if (prev) {
         const prevPending = pendingMap.get(fullChain[i - 1]);
-        const hasExternalNext = (prevPending == null ? void 0 : prevPending.next) !== void 0 && prevPending.next !== fullChain[i];
+        const hasExternalNext = prevPending?.next !== void 0 && prevPending.next !== fullChain[i];
         if (!hasExternalNext) {
-          prev.right = { ...(_e = prev.right) != null ? _e : {}, single: fullChain[i] };
+          prev.right = { ...prev.right ?? {}, single: fullChain[i] };
         }
       }
     }
     if (oldRight !== void 0 && !rootHasExternalNext && !fullChain.includes(oldRight)) {
       const lastId = fullChain[fullChain.length - 1];
       const lastPending = pendingMap.get(lastId);
-      const lastEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === lastId);
-      if (lastEntry && !(lastPending == null ? void 0 : lastPending.next)) {
-        lastEntry.right = { ...(_f = lastEntry.right) != null ? _f : {}, single: oldRight };
-        const oldRightEntry = option.navigation.find((b) => (b == null ? void 0 : b.name) === oldRight);
+      const lastEntry = option.navigation.find((b) => b?.name === lastId);
+      if (lastEntry && !lastPending?.next) {
+        lastEntry.right = { ...lastEntry.right ?? {}, single: oldRight };
+        const oldRightEntry = option.navigation.find((b) => b?.name === oldRight);
         if (oldRightEntry) {
-          oldRightEntry.left = { ...(_g = oldRightEntry.left) != null ? _g : {}, single: lastId };
+          oldRightEntry.left = { ...oldRightEntry.left ?? {}, single: lastId };
         }
       }
     }
@@ -1097,13 +1082,12 @@ Stack: ${stack}`
    * @param processedGroups - Set of already processed prevTargets (prevents cycles)
    */
   buildFullChain(prevTarget, byPrev, pendingMap, processedGroups) {
-    var _a;
     const pageIds = byPrev.get(prevTarget);
     if (!pageIds || processedGroups.has(prevTarget)) {
       return [];
     }
     processedGroups.add(prevTarget);
-    const groupChain = this.buildChainFromGroup(pageIds, pendingMap, (_a = pendingMap.get(prevTarget)) == null ? void 0 : _a.next);
+    const groupChain = this.buildChainFromGroup(pageIds, pendingMap, pendingMap.get(prevTarget)?.next);
     const result = [];
     for (const pageId of groupChain) {
       result.push(pageId);
@@ -1129,7 +1113,7 @@ Stack: ${stack}`
     const nextInGroup = /* @__PURE__ */ new Map();
     for (const id of pageIds) {
       const p = pendingMap.get(id);
-      if ((p == null ? void 0 : p.next) !== void 0 && pageSet.has(p.next)) {
+      if (p?.next !== void 0 && pageSet.has(p.next)) {
         nextInGroup.set(id, p.next);
       }
     }
@@ -1175,9 +1159,8 @@ function thermo2Rgb(value) {
   return { red: c.r, green: c.g, blue: c.b };
 }
 function buildThermo2ScriptPage(entry) {
-  var _a, _b;
   const thermoItems = [];
-  for (const circuit of (_a = entry.thermoItems) != null ? _a : []) {
+  for (const circuit of entry.thermoItems ?? []) {
     if (!circuit) {
       continue;
     }
@@ -1189,7 +1172,7 @@ function buildThermo2ScriptPage(entry) {
       stepValue: thermo2Limit(circuit.stepValue),
       icon: thermo2Icon(circuit.icon),
       onColor: thermo2Rgb(circuit.onColor),
-      unit: (_b = thermo2Text(circuit.unit)) != null ? _b : "",
+      unit: thermo2Text(circuit.unit) ?? "",
       icon2: thermo2Icon(circuit.icon2),
       onColor2: thermo2Rgb(circuit.onColor2),
       unit2: thermo2Text(circuit.unit2),
@@ -1241,14 +1224,13 @@ function thermoLimit(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : void 0;
 }
 function buildThermoScriptPage(entry) {
-  var _a;
   return {
     type: "cardThermo",
     uniqueName: entry.uniqueName,
     heading: entry.headline || entry.uniqueName,
     items: [
       {
-        id: (_a = thermo2Text(entry.channelId)) != null ? _a : "",
+        id: thermo2Text(entry.channelId) ?? "",
         unit: thermo2Text(entry.unit),
         minValue: thermoLimit(entry.minValue),
         maxValue: thermoLimit(entry.maxValue),
@@ -1268,19 +1250,18 @@ function mediaList(list) {
   return names.length ? names : void 0;
 }
 function buildMediaScriptPage(entry) {
-  var _a, _b;
   let minValue = mediaVolume(entry.minValue);
   let maxValue = mediaVolume(entry.maxValue);
   if (minValue !== void 0 && maxValue !== void 0 && minValue > maxValue) {
     [minValue, maxValue] = [maxValue, minValue];
   }
-  const low = minValue != null ? minValue : ShareConfig.mediaVolumeDefaults.minValue;
-  const high = maxValue != null ? maxValue : ShareConfig.mediaVolumeDefaults.maxValue;
+  const low = minValue ?? ShareConfig.mediaVolumeDefaults.minValue;
+  const high = maxValue ?? ShareConfig.mediaVolumeDefaults.maxValue;
   const deactivateDefaultItems = {};
   const itemsColorOn = {};
   const itemsColorOff = {};
   const activateDefaultItems = {};
-  for (const [key, config] of Object.entries((_a = entry.toolbar) != null ? _a : {})) {
+  for (const [key, config] of Object.entries(entry.toolbar ?? {})) {
     if (!config) {
       continue;
     }
@@ -1305,7 +1286,7 @@ function buildMediaScriptPage(entry) {
   const backend = ShareConfig.mediaBackendOf(entry.mediaId);
   const itemsOrder = backend ? ShareConfig.mediaToolbarOrderToStore(entry.toolbarOrder, ShareConfig.mediaBackendFeatures[backend].items) : void 0;
   const media = {
-    id: (_b = thermo2Text(entry.mediaId)) != null ? _b : "",
+    id: thermo2Text(entry.mediaId) ?? "",
     name: thermo2Text(entry.name),
     headlineMode: entry.headlineMode === "device" ? "device" : void 0,
     minValue,
@@ -1364,11 +1345,10 @@ function isAlwaysOnMode(F) {
   }
 }
 function alarmButtonData(entry, defaults) {
-  var _a;
   const text = (value) => value ? { type: "const", constVal: value } : void 0;
-  const isAlarm = ((_a = entry.alarmType) != null ? _a : "unlock") === "alarm";
-  const armText = isAlarm ? entry.button1 || (defaults == null ? void 0 : defaults.arm) : entry.button1;
-  const disarmText = isAlarm ? entry.button5 || (defaults == null ? void 0 : defaults.disarm) : entry.button5;
+  const isAlarm = (entry.alarmType ?? "unlock") === "alarm";
+  const armText = isAlarm ? entry.button1 || defaults?.arm : entry.button1;
+  const disarmText = isAlarm ? entry.button5 || defaults?.disarm : entry.button5;
   return {
     button1: text(armText),
     button2: text(entry.button2),
@@ -1381,8 +1361,7 @@ function alarmButtonData(entry, defaults) {
   };
 }
 function qrUsesPassword(entry) {
-  var _a, _b;
-  return ((_a = entry.selType) != null ? _a : 0) === 1 && ((_b = entry.wlantype) != null ? _b : "WPA") !== "nopass";
+  return (entry.selType ?? 0) === 1 && (entry.wlantype ?? "WPA") !== "nopass";
 }
 function dataForcardTrash(entry, stateHeadline) {
   let newPage;
@@ -1431,7 +1410,7 @@ function dataForcardTrash(entry, stateHeadline) {
       config: {
         card: "cardEntities",
         data: {
-          headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Trash" }
+          headline: stateHeadline ?? { type: "const", constVal: entry.headline || "Trash" }
         }
       },
       pageItems
@@ -1446,7 +1425,7 @@ function dataForcardTrash(entry, stateHeadline) {
       config: {
         card: "cardSchedule",
         data: {
-          headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Trash" }
+          headline: stateHeadline ?? { type: "const", constVal: entry.headline || "Trash" }
         }
       },
       pageItems

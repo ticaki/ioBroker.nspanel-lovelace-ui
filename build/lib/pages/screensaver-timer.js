@@ -84,7 +84,7 @@ function parseTimerData(value, unit, now) {
     if (value >= SECONDS_FROM) {
       return { kind: "target", targetTs: value * 1e3 };
     }
-    return { kind: "countdown", remainingMs: (unit == null ? void 0 : unit.trim().toLowerCase()) === "ms" ? value : value * 1e3 };
+    return { kind: "countdown", remainingMs: unit?.trim().toLowerCase() === "ms" ? value : value * 1e3 };
   }
   if (typeof value !== "string") {
     return { kind: "none" };
@@ -114,8 +114,8 @@ function stepTimerSlot(prev, input, now) {
   if (!input.on) {
     return { memory: { on: false, raw: input.value, data: { kind: "none" } }, started: false };
   }
-  const before = (prev == null ? void 0 : prev.on) ? prev.data : { kind: "none" };
-  if ((prev == null ? void 0 : prev.on) && prev.raw === input.value) {
+  const before = prev?.on ? prev.data : { kind: "none" };
+  if (prev?.on && prev.raw === input.value) {
     return { memory: prev, started: false };
   }
   const parsed = parseTimerData(input.value, input.unit, now);
@@ -174,9 +174,9 @@ function selectTimer(slots, now) {
   let best;
   for (const key of [...slots.keys()].sort()) {
     const memory = slots.get(key);
-    const remainingMs = (memory == null ? void 0 : memory.on) ? remainingOf(memory.data, now) : void 0;
+    const remainingMs = memory?.on ? remainingOf(memory.data, now) : void 0;
     if (remainingMs !== void 0 && (!best || remainingMs < best.remainingMs)) {
-      best = { key, remainingMs, paused: !!(memory == null ? void 0 : memory.paused) };
+      best = { key, remainingMs, paused: !!memory?.paused };
     }
   }
   if (!best) {
@@ -235,7 +235,7 @@ function stepTimerItem(prev, view) {
       break;
   }
   const memory = { on: true, raw: null, data, paused: view.status === "paused" };
-  return { memory, started: isNewRun((prev == null ? void 0 : prev.on) ? prev.data : { kind: "none" }, data) };
+  return { memory, started: isNewRun(prev?.on ? prev.data : { kind: "none" }, data) };
 }
 const MAX_POPUP_SECONDS = 99 * 60 + 59;
 const MS_PER_DAY = 864e5;
@@ -260,7 +260,7 @@ function timerPopupFields(seconds) {
   return { minutes: String(Math.floor(s / 60)), seconds: String(s % 60) };
 }
 function parseTimerInput(value) {
-  const parts = (value != null ? value : "").split(":").map((v) => parseInt(v, 10));
+  const parts = (value ?? "").split(":").map((v) => parseInt(v, 10));
   if (parts.length !== 3 || parts.some((v) => Number.isNaN(v) || v < 0)) {
     return void 0;
   }

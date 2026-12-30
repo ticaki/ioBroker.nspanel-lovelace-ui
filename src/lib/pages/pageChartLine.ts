@@ -1,7 +1,7 @@
 import { isChartDetailsExternal, PageChart, type ChartData } from './pageChart';
 import { buildLineScale } from './chart-scale';
 import { thinLinePoints, type LinePoint } from './chart-thin';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import type * as pages from '../types/pages';
 
 /** the whole entityUpd of the line chart must not be larger (the display takes at most 1017 bytes, #925) */

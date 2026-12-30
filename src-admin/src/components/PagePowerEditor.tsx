@@ -41,8 +41,8 @@ import {
     emptyPowerSlot,
     isIconColorScaleElement,
     isScriptNavigatedPower,
+    isMainPageEntry,
 } from '../../../src/lib/types/adminShareConfig';
-import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import { isDarkTheme } from '../themeUtils';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';

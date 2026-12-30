@@ -36,19 +36,15 @@ function enumListOptionsOf(objects, rooms, nameOf) {
       booleanRoles.add(obj.common.role);
     }
   }
-  const roomList = Object.entries(rooms).filter(([id, obj]) => id.startsWith("enum.rooms.") && obj && obj.type === "enum").map(([id, obj]) => {
-    var _a;
-    return { id, name: ((_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.name) ? nameOf(obj.common.name, id) : id };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  const roomList = Object.entries(rooms).filter(([id, obj]) => id.startsWith("enum.rooms.") && obj && obj.type === "enum").map(([id, obj]) => ({ id, name: obj?.common?.name ? nameOf(obj.common.name, id) : id })).sort((a, b) => a.name.localeCompare(b.name));
   return {
     rooms: roomList,
     roles: { number: [...numberRoles].sort(), boolean: [...booleanRoles].sort() }
   };
 }
 async function enumListOptionsInfo(adapter) {
-  var _a, _b, _c;
   const nameOf = (name, def) => (0, import_tools.getStringFromStringOrTranslated)(adapter, name, def.split(".").pop());
-  const statesControler = (_a = adapter.controller) == null ? void 0 : _a.statesControler;
+  const statesControler = adapter.controller?.statesControler;
   if (statesControler) {
     const { data, enums } = await statesControler.getAllObjectsAndEnums();
     return enumListOptionsOf(Object.values(data), enums, nameOf);
@@ -56,8 +52,8 @@ async function enumListOptionsInfo(adapter) {
   const view = await adapter.getObjectViewAsync("system", "state", {});
   const rooms = await adapter.getEnumAsync("rooms");
   return enumListOptionsOf(
-    ((_b = view == null ? void 0 : view.rows) != null ? _b : []).map((row) => row.value),
-    (_c = rooms == null ? void 0 : rooms.result) != null ? _c : {},
+    (view?.rows ?? []).map((row) => row.value),
+    rooms?.result ?? {},
     nameOf
   );
 }

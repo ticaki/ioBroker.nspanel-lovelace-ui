@@ -9,7 +9,6 @@
         "gen:icons": "tsx scripts/gen-icons.ts",
         "prebuild": "npm run gen:icons",
         "build": "tsc && vite build",
-        "lint": "eslint -c eslint.config.mjs",
         "test": "vitest run"
     },
     "dependencies": {
@@ -18,7 +17,6 @@
         "qrcode": "^1.5.4"
     },
     "devDependencies": {
-        "@iobroker/eslint-config": "^2.3.4",
         "@mdi/svg": "^7.4.47",
         "@types/node": "^25.9.13",
         "@types/react": "^19.2.18",
@@ -26,8 +24,8 @@
         "@vitejs/plugin-react": "^6.0.5",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
-        "tsx": "^4.23.15",
-        "typescript": "^5.9.3",
+        "tsx": "^4.23.16",
+        "typescript": "~7.1.2",
         "vite": "^8.2.1",
         "vitest": "^5.0.5"
     }

@@ -44,7 +44,7 @@ function duplicatePanelIdIndexes(panels) {
   const seen = /* @__PURE__ */ new Set();
   const duplicates = [];
   panels.forEach((p, i) => {
-    if (!(p == null ? void 0 : p.id)) {
+    if (!p?.id) {
       return;
     }
     if (seen.has(p.id)) {
@@ -130,7 +130,7 @@ function panelIndexForMqttClient(clientId, panels) {
     const byMac = exact.find(
       (i) => panels[i].macId.replace(/[^0-9a-f]/gi, "").toLowerCase().endsWith(hex)
     );
-    return byMac != null ? byMac : exact[0];
+    return byMac ?? exact[0];
   }
   return panels.findIndex((p) => !p.isVirtual && clientId.startsWith(p.clientName));
 }

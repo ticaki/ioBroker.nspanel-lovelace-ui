@@ -93,8 +93,7 @@ function describeErrorCauses(e) {
   return parts.length > 0 ? ` | ${parts.join(" | ")}` : "";
 }
 function formatErrorForLog(e, withStack = false) {
-  var _a;
-  const head = e instanceof Error && withStack ? (_a = e.stack) != null ? _a : String(e) : String(e);
+  const head = e instanceof Error && withStack ? e.stack ?? String(e) : String(e);
   return (0, import_redact.redactSecretsInText)(`${head}${describeErrorCauses(e)}`);
 }
 // Annotate the CommonJS export names for ESM import in node:

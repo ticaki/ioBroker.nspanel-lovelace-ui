@@ -58,8 +58,8 @@ describe('lib/pages - pie-scale', () => {
         it('prints the decimals of the page and the unit', () => {
             expect(formatPieValueText(5.2, 2, 'kWh')).to.equal('5.20 kWh');
             expect(formatPieValueText(1500, 0, 'W')).to.equal('1500 W');
-            expect(formatPieValueText(3.141_59, 1, '')).to.equal('3.1');
-            expect(formatPieValueText(3.141_59, 1, undefined)).to.equal('3.1');
+            expect(formatPieValueText(3.14159, 1, '')).to.equal('3.1');
+            expect(formatPieValueText(3.14159, 1, undefined)).to.equal('3.1');
         });
 
         it('falls back to 2 decimals and removes the separator from the unit', () => {

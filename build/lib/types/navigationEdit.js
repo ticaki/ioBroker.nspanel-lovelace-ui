@@ -57,19 +57,17 @@ function assignmentSourceOf(entry, panelTopic) {
   return all ? "all" : "none";
 }
 function effectiveNavigation(entry, panelTopic) {
-  var _a, _b;
   const { panel, all } = assignmentRows(entry, panelTopic);
   switch (assignmentSourceOf(entry, panelTopic)) {
     case "panel":
-      return { ...(_a = panel == null ? void 0 : panel.navigation) != null ? _a : {} };
+      return { ...panel?.navigation ?? {} };
     case "all":
-      return { ...(_b = all == null ? void 0 : all.navigation) != null ? _b : {} };
+      return { ...all?.navigation ?? {} };
     default:
       return void 0;
   }
 }
 function setNavigationLink(entries, uniqueName, panelTopic, kind, target, scope) {
-  var _a, _b;
   const index = entries.findIndex((e) => e && e.uniqueName === uniqueName);
   if (index === -1) {
     return entries;
@@ -83,10 +81,10 @@ function setNavigationLink(entries, uniqueName, panelTopic, kind, target, scope)
   const rowIndex = list.findIndex((a) => a && a.topic === topic);
   let navigation;
   if (rowIndex === -1) {
-    const inherited = scope === "panel" ? (_a = list.find((a) => a && a.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID)) == null ? void 0 : _a.navigation : void 0;
-    navigation = { ...inherited != null ? inherited : {} };
+    const inherited = scope === "panel" ? list.find((a) => a && a.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID)?.navigation : void 0;
+    navigation = { ...inherited ?? {} };
   } else {
-    navigation = { ...(_b = list[rowIndex].navigation) != null ? _b : {} };
+    navigation = { ...list[rowIndex].navigation ?? {} };
   }
   if (target === void 0) {
     delete navigation[kind];
@@ -105,14 +103,12 @@ function navigationLinksDiffer(a, b) {
   return navigationLinkKinds.some((kind) => linkOrUndefined(a[kind]) !== linkOrUndefined(b[kind]));
 }
 function isOverrideStale(override, currentScriptLinks) {
-  var _a;
-  return navigationLinksDiffer((_a = override.scriptLinks) != null ? _a : {}, currentScriptLinks);
+  return navigationLinksDiffer(override.scriptLinks ?? {}, currentScriptLinks);
 }
 function mergeNavigationOverride(override, currentScriptLinks) {
-  var _a, _b;
   const result = {};
-  const snapshot = (_a = override.scriptLinks) != null ? _a : {};
-  const user = (_b = override.navigation) != null ? _b : {};
+  const snapshot = override.scriptLinks ?? {};
+  const user = override.navigation ?? {};
   for (const kind of navigationLinkKinds) {
     const changedByUser = linkOrUndefined(user[kind]) !== linkOrUndefined(snapshot[kind]);
     const value = changedByUser ? linkOrUndefined(user[kind]) : linkOrUndefined(currentScriptLinks[kind]);
@@ -126,13 +122,12 @@ function overrideOf(overrides, panelTopic, page) {
   return overrides.find((o) => o && o.panelTopic === panelTopic && o.page === page);
 }
 function setOverrideLink(overrides, panelTopic, page, kind, target, scriptLinks) {
-  var _a;
   if (!page || target === page) {
     return overrides;
   }
   const index = overrides.findIndex((o) => o && o.panelTopic === panelTopic && o.page === page);
   const existing = index === -1 ? void 0 : overrides[index];
-  const navigation = { ...existing ? (_a = existing.navigation) != null ? _a : {} : scriptLinks };
+  const navigation = { ...existing ? existing.navigation ?? {} : scriptLinks };
   if (linkOrUndefined(navigation[kind]) === linkOrUndefined(target)) {
     return overrides;
   }
@@ -157,12 +152,11 @@ function removeNavigationOverride(overrides, panelTopic, page) {
   return overrides.filter((o) => !(o && o.panelTopic === panelTopic && o.page === page));
 }
 function effectiveScriptLinks(entry, overrides, panelTopic) {
-  var _a;
   if (entry.generated || entry.origin !== "script" && entry.origin !== "global" || !entry.scriptLinks) {
     return void 0;
   }
   const override = overrideOf(overrides, panelTopic, entry.page);
-  return { ...override ? (_a = override.navigation) != null ? _a : {} : entry.scriptLinks };
+  return { ...override ? override.navigation ?? {} : entry.scriptLinks };
 }
 function targetResolver(entries) {
   const mainAliases = new Set(
@@ -210,7 +204,6 @@ function ownChainLinksOf(item, entries, panelTopic, overrides, resolve) {
   return links ? { prev: resolve(links.prev), next: resolve(links.next) } : void 0;
 }
 function adapterDecidedLink(map, entries, panelTopic, page, link, overrides = []) {
-  var _a;
   const resolve = targetResolver(entries);
   const self = map.find((e) => e.page === page);
   if (!self) {
@@ -235,16 +228,16 @@ function adapterDecidedLink(map, entries, panelTopic, page, link, overrides = []
     return direct.page;
   }
   const own = ownChainLinksOf(self, entries, panelTopic, overrides, resolve);
-  const neighbour = own == null ? void 0 : own[link];
+  const neighbour = own?.[link];
   if (!neighbour) {
     return void 0;
   }
   const selfIsAdmin = self.origin === "admin";
   if (link === "next") {
-    if (selfIsAdmin && !(own == null ? void 0 : own.prev)) {
+    if (selfIsAdmin && !own?.prev) {
       return void 0;
     }
-    return (_a = admins.find((o) => o.next === neighbour && !o.prev)) == null ? void 0 : _a.page;
+    return admins.find((o) => o.next === neighbour && !o.prev)?.page;
   }
   if (selfIsAdmin) {
     return void 0;
@@ -268,14 +261,13 @@ function applyNavigationOverlay(map, entries, panelTopic, touchedPages, override
     }
   }
   return map.map((item) => {
-    var _a, _b;
     const links = configured.get(item.page);
     if (!links) {
       return item;
     }
     const nav = {
-      prev: (_a = adapterDecidedLink(map, entries, panelTopic, item.page, "prev", overrides)) != null ? _a : links.prev,
-      next: (_b = adapterDecidedLink(map, entries, panelTopic, item.page, "next", overrides)) != null ? _b : links.next,
+      prev: adapterDecidedLink(map, entries, panelTopic, item.page, "prev", overrides) ?? links.prev,
+      next: adapterDecidedLink(map, entries, panelTopic, item.page, "next", overrides) ?? links.next,
       home: links.home,
       parent: links.parent
     };
@@ -327,10 +319,7 @@ function findNavigationReferences(entries, uniqueName) {
     const kinds = [];
     const rows = Array.isArray(entry.navigationAssignment) ? entry.navigationAssignment : [];
     for (const kind of navigationLinkKinds) {
-      if (rows.some((row) => {
-        var _a;
-        return row && hit((_a = row.navigation) == null ? void 0 : _a[kind]);
-      })) {
+      if (rows.some((row) => row && hit(row.navigation?.[kind]))) {
         kinds.push(kind);
       }
     }
@@ -349,7 +338,6 @@ function findNavigationReferences(entries, uniqueName) {
 }
 const chainLinkKinds = ["prev", "next"];
 function closeNavigationChain(entries, uniqueName) {
-  var _a;
   const removed = entries.find((e) => e && e.uniqueName === uniqueName);
   if (!removed) {
     return entries;
@@ -364,11 +352,11 @@ function closeNavigationChain(entries, uniqueName) {
       continue;
     }
     for (const row of entry.navigationAssignment) {
-      if (!(row == null ? void 0 : row.navigation)) {
+      if (!row?.navigation) {
         continue;
       }
       const scope = row.topic === import_adminShareConfig.ALL_PANELS_SPECIAL_ID ? "all" : "panel";
-      const handedOver = (_a = effectiveNavigation(removed, row.topic)) != null ? _a : {};
+      const handedOver = effectiveNavigation(removed, row.topic) ?? {};
       for (const kind of chainLinkKinds) {
         const current = row.navigation[kind];
         if (!current || !names.has(current)) {

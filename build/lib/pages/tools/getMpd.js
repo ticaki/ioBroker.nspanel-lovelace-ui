@@ -24,7 +24,6 @@ module.exports = __toCommonJS(getMpd_exports);
 var import_Color = require("../../const/Color");
 var import_mediaToolbar = require("./mediaToolbar");
 async function getPageMpd(configManager, page, gridItem, messages, justCheck = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u;
   if (justCheck) {
     return { gridItem, messages: ["done"] };
   }
@@ -100,7 +99,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
             mode: "auto",
             type: "state",
             role: "level.volume",
-            scale: { min: (_a = page.media.minValue) != null ? _a : 0, max: (_b = page.media.maxValue) != null ? _b : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           },
@@ -108,7 +107,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
             mode: "auto",
             type: "state",
             role: "",
-            scale: { min: (_c = page.media.minValue) != null ? _c : 0, max: (_d = page.media.maxValue) != null ? _d : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.setvol$/,
             dp: ""
           }
@@ -202,7 +201,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
   };
   gridItem.pageItems = gridItem.pageItems || [];
   const toolbar = [];
-  if (((_e = page.media.deactivateDefaultItems) == null ? void 0 : _e.online) !== true) {
+  if (page.media.deactivateDefaultItems?.online !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "online", {
       role: "",
       type: "text",
@@ -211,11 +210,11 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
         icon: {
           true: {
             value: { type: "const", constVal: "wifi" },
-            color: await configManager.getIconColor((_f = page.media.itemsColorOn) == null ? void 0 : _f.online, import_Color.Color.good)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.online, import_Color.Color.good)
           },
           false: {
             value: { type: "const", constVal: "wifi-off" },
-            color: await configManager.getIconColor((_g = page.media.itemsColorOff) == null ? void 0 : _g.online, import_Color.Color.attention)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.online, import_Color.Color.attention)
           },
           scale: void 0,
           maxBri: void 0,
@@ -241,7 +240,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
       }
     });
   }
-  if (((_h = page.media.deactivateDefaultItems) == null ? void 0 : _h.repeat) !== true) {
+  if (page.media.deactivateDefaultItems?.repeat !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "repeat", {
       role: "",
       type: "button",
@@ -250,11 +249,11 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
         icon: {
           true: {
             value: { type: "const", constVal: "repeat-variant" },
-            color: await configManager.getIconColor((_i = page.media.itemsColorOn) == null ? void 0 : _i.repeat, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.repeat, import_Color.Color.activated)
           },
           false: {
             value: { type: "const", constVal: "repeat" },
-            color: await configManager.getIconColor((_j = page.media.itemsColorOff) == null ? void 0 : _j.repeat, import_Color.Color.deactivated)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.repeat, import_Color.Color.deactivated)
           }
         },
         entity1: {
@@ -269,14 +268,14 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
       }
     });
   }
-  if (!((_k = page.media.deactivateDefaultItems) == null ? void 0 : _k.clock)) {
+  if (!page.media.deactivateDefaultItems?.clock) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "clock", {
       template: "text.clock",
       dpInit: "",
       data: {
         icon: {
           true: {
-            color: ((_l = page.media.itemsColorOn) == null ? void 0 : _l.clock) ? await configManager.getIconColor((_m = page.media.itemsColorOn) == null ? void 0 : _m.clock) : void 0
+            color: page.media.itemsColorOn?.clock ? await configManager.getIconColor(page.media.itemsColorOn?.clock) : void 0
           }
         }
       }
@@ -292,7 +291,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_n = page.media.itemsColorOn) == null ? void 0 : _n.volumePresets,
+              page.media.itemsColorOn?.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -302,7 +301,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
             mode: "auto",
             type: "state",
             role: "level.volume",
-            scale: { min: (_o = page.media.minValue) != null ? _o : 0, max: (_p = page.media.maxValue) != null ? _p : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.volume$/,
             dp: ""
           },
@@ -310,7 +309,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
             mode: "auto",
             type: "state",
             role: "",
-            scale: { min: (_q = page.media.minValue) != null ? _q : 0, max: (_r = page.media.maxValue) != null ? _r : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.setvol$/,
             dp: ""
           }
@@ -326,7 +325,7 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
       }
     });
   }
-  if (((_s = page.media.deactivateDefaultItems) == null ? void 0 : _s.crossfade) !== true) {
+  if (page.media.deactivateDefaultItems?.crossfade !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "crossfade", {
       role: "",
       type: "number",
@@ -335,11 +334,11 @@ async function getPageMpd(configManager, page, gridItem, messages, justCheck = f
         icon: {
           true: {
             value: { type: "const", constVal: "shuffle" },
-            color: await configManager.getIconColor((_t = page.media.itemsColorOn) == null ? void 0 : _t.repeat, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.repeat, import_Color.Color.activated)
           },
           false: {
             value: { type: "const", constVal: "shuffle" },
-            color: await configManager.getIconColor((_u = page.media.itemsColorOff) == null ? void 0 : _u.repeat, import_Color.Color.deactivated)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.repeat, import_Color.Color.deactivated)
           }
         },
         entity1: {

@@ -14,7 +14,6 @@
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import path from 'node:path';
-import * as ts from 'typescript';
 import { ConfigManager } from '../classes/config-manager';
 import type { NavigationItemConfig } from '../classes/navigation';
 import { StatesControler } from '../controller/states-controller';
@@ -31,10 +30,21 @@ import type { NSPanel } from '../types/NSPanel';
 import { screensaverItemToScript } from './admin-screensaver-item';
 import { ensureMainPage } from './main-page';
 import { isScreensaverPage } from './admin-screensaver';
+import { stripTypes } from './nspanelts-import';
 import { planScriptToAdmin, type ScriptToAdminInput, type ScriptToAdminResult } from './script-to-admin';
 
 const topic = 'nspanel/test';
 const panelName = 'Testpanel';
+
+/**
+ * A button as a script may send it, also one the type does not allow.
+ *
+ * @param button the value of `buttonLeft`/`buttonRight`
+ * @returns the same value
+ */
+function anyButton(button: unknown): ScriptConfig.ConfigButtonFunction {
+    return button as ScriptConfig.ConfigButtonFunction;
+}
 
 /* ---------------------------------------------------------------------------------------------
  * fake object database
@@ -263,9 +273,8 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
     expect(start, 'method found in main.ts').to.be.greaterThan(-1);
     expect(end, 'end of the class found in main.ts').to.be.greaterThan(start);
     const method = source.slice(start, end);
-    const js = ts.transpileModule(`class Convert {\n${method}\n}\nmodule.exports = Convert;`, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText;
+    // TypeScript 7 has no compiler API: the types are stripped by Node.js, the code has no imports to convert
+    const js = stripTypes(`class Convert {\n${method}\n}\nmodule.exports = Convert;`);
     const mod: { exports?: { prototype: { convertAdminPageItemToPageItemConfig: ConvertAdminItem } } } = {};
 
     const factory = new Function(
@@ -3710,12 +3719,12 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
             { mode: 'navigation', target: 'up' },
             { mode: 'navigation', target: 'next', page: 'main' },
         ]) {
-            const invalid = plan(baseConfig({ buttonLeft: button }));
+            const invalid = plan(baseConfig({ buttonLeft: anyButton(button) }));
             expect(invalid.plan.buttonsSkipped[0]?.reason, JSON.stringify(button)).to.equal('buttonNotSupported');
             expect(invalid.buttons, JSON.stringify(button)).to.deep.equal({});
         }
         // the empty form counts as no button
-        const empty = plan(baseConfig({ buttonLeft: { mode: 'navigation', target: '' } }));
+        const empty = plan(baseConfig({ buttonLeft: anyButton({ mode: 'navigation', target: '' }) }));
         expect(empty.plan.buttonsSkipped).to.deep.equal([]);
     });
 
@@ -3723,7 +3732,7 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         const result = plan(
             baseConfig({
                 buttonLeft: { mode: 'switch', state: 'alias.0.Tests.button.SET' },
-                buttonRight: { mode: 'dance', state: 'alias.0.Tests.button.SET' },
+                buttonRight: anyButton({ mode: 'dance', state: 'alias.0.Tests.button.SET' }),
             }),
             { panel: { name: panelName, topic, buttonLeft: null } },
         );
@@ -3736,7 +3745,7 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         expect(result.cleanedRaw.buttonLeft).to.deep.equal({ mode: 'switch', state: 'alias.0.Tests.button.SET' });
         // a wrong type or a state id that ends with a dot is no empty button - still not valid
         for (const button of [{ mode: 'switch', state: 5 }, { mode: 'switch', state: 'alias.0.' }, 'switch']) {
-            const invalid = plan(baseConfig({ buttonLeft: button }));
+            const invalid = plan(baseConfig({ buttonLeft: anyButton(button) }));
             expect(invalid.plan.buttonsSkipped, JSON.stringify(button)).to.deep.equal([
                 { side: 'left', reason: 'buttonNotSupported', detail: 'not a valid button action' },
             ]);
@@ -3764,8 +3773,8 @@ describe('lib/configuration - planScriptToAdmin: buttons', () => {
         for (const [buttonLeft, buttonRight] of empty) {
             const result = plan(
                 baseConfig({
-                    buttonLeft,
-                    buttonRight,
+                    buttonLeft: anyButton(buttonLeft),
+                    buttonRight: anyButton(buttonRight),
                     mrIcon1ScreensaverEntity: mrIcon(null),
                     mrIcon2ScreensaverEntity: mrIcon(null),
                 }),

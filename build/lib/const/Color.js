@@ -35,7 +35,6 @@ module.exports = __toCommonJS(Color_exports);
 var import_colord = require("colord");
 var import_names = __toESM(require("colord/plugins/names"));
 var import_mix = __toESM(require("colord/plugins/mix"));
-var _a, _b, _c;
 (0, import_colord.extend)([import_names.default, import_mix.default]);
 function test(k) {
   return Color[k];
@@ -763,7 +762,7 @@ class Color extends ColorBase {
     attention: Color.colorRadio,
     info: Color.White,
     option1: Color.Red,
-    option2: (_a = Color.Orange) != null ? _a : { r: 255, g: 140, b: 0 },
+    option2: Color.Orange ?? { r: 255, g: 140, b: 0 },
     option3: Color.Magenta,
     option4: Color.colorSonos,
     open: Color.Red,
@@ -814,7 +813,7 @@ class Color extends ColorBase {
     sunset: Color.Magenta,
     // NEW theme keys
     fgTime: Color.Yellow,
-    fgTimeAmPm: (_b = Color.Orange) != null ? _b : { r: 255, g: 140, b: 0 },
+    fgTimeAmPm: Color.Orange ?? { r: 255, g: 140, b: 0 },
     fgDate: Color.Orange,
     fgMain: Color.Magenta,
     fgMainAlt: Color.Magenta,
@@ -829,7 +828,7 @@ class Color extends ColorBase {
     mediaArtistOff: Color.Gray,
     mediaTitleOn: Color.Yellow,
     mediaTitleOff: Color.Off,
-    mediaOnOffColor: (_c = Color.Orange) != null ? _c : { r: 255, g: 140, b: 0 }
+    mediaOnOffColor: Color.Orange ?? { r: 255, g: 140, b: 0 }
   };
   // volcano
   static volcanoTheme = {
@@ -973,7 +972,7 @@ class Color extends ColorBase {
           continue;
         }
         if (!Color.isHex(v)) {
-          onInvalid == null ? void 0 : onInvalid(k, v);
+          onInvalid?.(k, v);
           continue;
         }
         const key = k.charAt(3).toLowerCase() + k.slice(4);
@@ -994,7 +993,7 @@ class Color extends ColorBase {
    * @returns The theme
    */
   static getThemeFromNative(native, onInvalid) {
-    const index = typeof (native == null ? void 0 : native.colorTheme) === "number" ? native.colorTheme : 0;
+    const index = typeof native?.colorTheme === "number" ? native.colorTheme : 0;
     return native && index === 5 ? Color.buildCustomTheme(native, onInvalid) : Color.getThemeByIndex(index);
   }
   /**
@@ -1097,7 +1096,7 @@ class Color extends ColorBase {
     return { r: Math.round(r), g: Math.round(g), b: Math.round(b) };
   }
   static triGradAnchor(_from, _to, factor, _options) {
-    factor = (_options == null ? void 0 : _options.anchorHigh) ? (1 - factor) / 2 + 0.5 : factor / 2;
+    factor = _options?.anchorHigh ? (1 - factor) / 2 + 0.5 : factor / 2;
     return Color.triGradColorScale(_from, _to, factor, { ..._options });
   }
   /**
@@ -1114,7 +1113,7 @@ class Color extends ColorBase {
     let r = 0;
     let g = 0;
     const b = 0;
-    if ((_options == null ? void 0 : _options.swap) === true) {
+    if (_options?.swap === true) {
       factor = 1 - factor;
     }
     if (factor < 0.5) {
@@ -1142,7 +1141,7 @@ class Color extends ColorBase {
    * @returns An RGB color corresponding to the anchored position in the quadri-gradient.
    */
   static quadriGradAnchor(_from, _to, factor, _options) {
-    factor = (_options == null ? void 0 : _options.anchorHigh) ? (1 - factor) / 2 + 0.5 : factor / 2;
+    factor = _options?.anchorHigh ? (1 - factor) / 2 + 0.5 : factor / 2;
     return Color.quadriGradColorScale(_from, _to, factor, { ..._options });
   }
   /**
@@ -1159,7 +1158,7 @@ class Color extends ColorBase {
    */
   static quadriGradColorScale(_from, _to, factor, _options) {
     let f = Math.min(1, Math.max(0, factor));
-    if (_options == null ? void 0 : _options.swap) {
+    if (_options?.swap) {
       f = 1 - f;
     }
     const seg = Math.floor(f * 4);
@@ -1625,7 +1624,6 @@ class Color extends ColorBase {
    * @returns interpolated RGB color
    */
   static computeNumberScaleColor(value, cto, cfrom, scale, def) {
-    var _a2;
     const isFullScale = (s) => typeof s === "object" && s !== null && Number.isFinite(s.val_min) && Number.isFinite(s.val_max);
     const isPartialScale = (s) => typeof s === "object" && s !== null && ("val_min" in s || "val_max" in s);
     let _cto = cto;
@@ -1661,7 +1659,7 @@ class Color extends ColorBase {
         }
         vMin = vMin < value ? vMin : value;
         vMax = vMax > value ? vMax : value;
-        let vBest = (_a2 = scale.val_best) != null ? _a2 : void 0;
+        let vBest = scale.val_best ?? void 0;
         vBest = vBest !== void 0 ? Math.min(vMax, Math.max(vMin, vBest)) : void 0;
         let factor = 1;
         let func = Color.mixColor;

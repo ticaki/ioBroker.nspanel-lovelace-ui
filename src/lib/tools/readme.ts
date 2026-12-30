@@ -1,4 +1,3 @@
-import * as fs from 'node:fs';
 import { requiredScriptDataPoints } from '../const/config-manager-const';
 
 import { promises as fsp } from 'node:fs';
@@ -8,14 +7,12 @@ const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const esc = (s: string | undefined): string => (s ?? '').replace(/\|/g, '\\|');
 
 /**
- * Generates ALIAS.md with table of contents and channel/state documentation.
+ * Generates doc/de/ALIAS.md with table of contents and channel/state documentation.
+ * Called by the build task `sync:datapoints` in tasks.ts, not at adapter runtime.
+ *
+ * @param repoRoot absolute path of the repository root
  */
-export async function generateAliasDocumentation(): Promise<void> {
-    const checkPath = '.dev-data';
-    if (!fs.existsSync(checkPath)) {
-        return;
-    }
-
+export async function generateAliasDocumentation(repoRoot: string): Promise<void> {
     const header =
         '| Channel role | State ID | common.type | common.role | required | common.write | description |\n' +
         '| :---: | :--- | :--- | :--- | :---: | :---: | :--- |\n';
@@ -60,41 +57,8 @@ export async function generateAliasDocumentation(): Promise<void> {
         `\n${body}`;
 
     const out = `${toc}\n${body}`;
-    await fsp.writeFile(path.join(process.cwd(), 'doc/de/ALIAS.md'), out, 'utf8');
+    await fsp.writeFile(path.join(repoRoot, 'doc/de/ALIAS.md'), out, 'utf8');
 }
-/*export async function generateAliasDocumentation(): Promise<void> {
-    const checkPath = '.dev-data';
-    let header = `| Channel role | State ID | common.type | common.role | required | common.write | description |  \n`;
-    header += `| :---: | :--- | :--- | :--- | :---: | :---: | :--- |  \n`;
-
-    if (fs.existsSync(checkPath)) {
-        let lastFolder = '';
-        let table = '# Table of contents\n';
-        let readme = '';
-        table += `* [Remarks](#feature-${'Remarks'.toLowerCase().replace(/[^a-z0-9]+/g, '')})\n`;
-        for (const f in requiredScriptDataPoints) {
-            const folder = f as keyof typeof requiredScriptDataPoints;
-            const data = requiredScriptDataPoints[folder];
-            readme += `### ${folder}\n`;
-            readme += header;
-            table += `* [${folder}](#${folder.toLowerCase().replace(/[^a-z0-9]+/g, '')})\n`;
-
-            for (const k in data.data) {
-                const key = k as keyof typeof data.data;
-                const row = data.data[key];
-                if (row === undefined) {
-                    continue;
-                }
-                readme += `| **${folder == lastFolder ? '"' : folder}** | ${row.useKey ? key : `~~${key}~~`} | ${getStringOrArray(row.type)}| ${getStringOrArray(row.role)}  | ${row.required ? 'X' : ''} | ${row.writeable ? 'X' : ''} | ${row.description ? row.description : ''} | \n`;
-                lastFolder = folder;
-            }
-        }
-        table += `## Remarks\n`;
-        table +=
-            '\n -(not fully implemented) Crossed out DPs can be called whatever you want, only use the name if you have questions in issues or in the forum. \n';
-        fs.writeFileSync('ALIAS.md', table + readme);
-    }
-}*/
 
 export function getStringOrArray(item: string | string[]): string {
     if (Array.isArray(item)) {

@@ -40,7 +40,7 @@ var import_Color = require("../const/Color");
 var import_adminShareConfig = require("../types/adminShareConfig");
 const PIE_TARGET_SUM = 1e6;
 function sanitizePieText(text) {
-  return (text != null ? text : "").replace(/~/g, "-").trim();
+  return (text ?? "").replace(/~/g, "-").trim();
 }
 function scalePieValues(values) {
   const clean = values.map((v) => Number.isFinite(v) && v > 0 ? v : 0);
@@ -58,7 +58,7 @@ function formatPieValueText(value, decimals, unit) {
   return sanitizePieText(`${n.toFixed(d)}${u ? ` ${u}` : ""}`);
 }
 function pieColorToDec(color) {
-  const c = (color != null ? color : "").trim();
+  const c = (color ?? "").trim();
   if (/^\d+$/.test(c)) {
     return String(Math.min(65535, parseInt(c, 10)));
   }
@@ -71,7 +71,7 @@ function pieColorToDec(color) {
   return String(import_Color.Color.rgb_dec565(import_Color.Color.White));
 }
 function parsePieScriptString(text) {
-  const fields = (text != null ? text : "").split("~");
+  const fields = (text ?? "").split("~");
   const slices = [];
   for (let i = 0; i + 3 < fields.length; i += 4) {
     const n = parseFloat(fields[i + 1]);

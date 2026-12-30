@@ -6,7 +6,15 @@ import type { NavigationLinkKind } from '../../src/lib/types/navigationEdit';
 
 /** Kantenarten des Navigationsgraphen */
 export type EdgeKind =
-    'default' | 'prev' | 'next' | 'prevNext' | 'home' | 'parent' | 'target' | 'targetLongPress' | 'state';
+    | 'default'
+    | 'prev'
+    | 'next'
+    | 'prevNext'
+    | 'home'
+    | 'parent'
+    | 'target'
+    | 'targetLongPress'
+    | 'state';
 
 /** Feste Farben der Kantenarten - Basis für Legende, Handles, Marker und Kanten */
 export const EDGE_COLOR_HEX: Record<EdgeKind, string> = {

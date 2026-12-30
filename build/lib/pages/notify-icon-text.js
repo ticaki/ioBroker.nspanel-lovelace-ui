@@ -55,7 +55,6 @@ function fontDrawsIcons(font) {
   return (0, import_adminShareConfig.isHmiTextSize)(font) && import_adminShareConfig.HMI_FONTS[font].icons;
 }
 function notifyFieldFont(field, details, model, notify3) {
-  var _a;
   const fontModel = (0, import_text_width.fontWidthModel)(model);
   if (notify3) {
     switch (field) {
@@ -72,7 +71,7 @@ function notifyFieldFont(field, details, model, notify3) {
     case "headline":
       return (0, import_adminShareConfig.isHeadlineFont)(details.headlineFont) ? details.headlineFont : POPUP_NOTIFY_FONTS[fontModel].headline;
     case "text":
-      return (_a = (0, import_tools.popupTextSize)(details.textSize)) != null ? _a : POPUP_NOTIFY_TEXT_FONT_NO_SIZE;
+      return (0, import_tools.popupTextSize)(details.textSize) ?? POPUP_NOTIFY_TEXT_FONT_NO_SIZE;
     default:
       return POPUP_NOTIFY_FONTS[fontModel].button;
   }
@@ -100,7 +99,7 @@ function resolveNotifyIcons(details, model, notify3) {
 }
 function removedNotifyIconsWarning(panel, model, id, removed) {
   const icons = removed.names.map((n) => `\${icon:${n}}`).join(", ");
-  return `Panel ${panel}: notification '${id != null ? id : ""}' - the font ${removed.font} of field ${removed.field} draws no icons on model ${model}, removed ${icons}`;
+  return `Panel ${panel}: notification '${id ?? ""}' - the font ${removed.font} of field ${removed.field} draws no icons on model ${model}, removed ${icons}`;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

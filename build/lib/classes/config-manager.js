@@ -93,13 +93,12 @@ class ConfigManager extends import_library.BaseClass {
    * @returns the version, empty if the template is missing
    */
   static getTemplateScriptVersion() {
-    var _a;
     const file = import_node_path.default.join(__dirname, "../../../script/example_sendTo_script_iobroker.ts");
     if (!fs.existsSync(file)) {
       return "";
     }
     const match = fs.readFileSync(file, "utf8").match(/const version = '(\d+\.\d+\.\d+)';/);
-    return (_a = match == null ? void 0 : match[1]) != null ? _a : "";
+    return match?.[1] ?? "";
   }
   /**
    * Script configuration for a panel without a script - the script template without its screensaver
@@ -423,7 +422,6 @@ class ConfigManager extends import_library.BaseClass {
     return { messages: messages.map((a) => a.replaceAll("Error: ", "")), panelConfig };
   }
   async getPageConfig(config, panelConfig, messages) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     if (panelConfig.pages === void 0) {
       panelConfig.pages = [];
     }
@@ -527,7 +525,7 @@ class ConfigManager extends import_library.BaseClass {
           },
           pageItems: []
         };
-        if ((((_a = gridItem.config) == null ? void 0 : _a.card) === "cardGrid" || ((_b = gridItem.config) == null ? void 0 : _b.card) === "cardGrid2" || ((_c = gridItem.config) == null ? void 0 : _c.card) === "cardGrid3" || ((_d = gridItem.config) == null ? void 0 : _d.card) === "cardEntities" || ((_e = gridItem.config) == null ? void 0 : _e.card) === "cardSchedule" || ((_f = gridItem.config) == null ? void 0 : _f.card) === "cardThermo2" || ((_g = gridItem.config) == null ? void 0 : _g.card) === "cardMedia") && (page.type === "cardGrid" || page.type === "cardGrid2" || page.type === "cardGrid3" || page.type === "cardEntities" || page.type === "cardSchedule" || page.type === "cardThermo2" || page.type === "cardMedia")) {
+        if ((gridItem.config?.card === "cardGrid" || gridItem.config?.card === "cardGrid2" || gridItem.config?.card === "cardGrid3" || gridItem.config?.card === "cardEntities" || gridItem.config?.card === "cardSchedule" || gridItem.config?.card === "cardThermo2" || gridItem.config?.card === "cardMedia") && (page.type === "cardGrid" || page.type === "cardGrid2" || page.type === "cardGrid3" || page.type === "cardEntities" || page.type === "cardSchedule" || page.type === "cardThermo2" || page.type === "cardMedia")) {
           gridItem.config.scrollType = page.scrollType || "page";
           gridItem.config.scrollPresentation = page.scrollPresentation || "classic";
           if (globals.isPageMenuConfig(gridItem.config) && gridItem.config.scrollPresentation === "auto") {
@@ -568,7 +566,7 @@ class ConfigManager extends import_library.BaseClass {
           continue;
         }
         if (page.type === "cardPower") {
-          const entry = (0, import_adminShareConfig.findPowerEntryForScript)((_h = this.adapter.config.pageConfig) != null ? _h : [], page.uniqueName);
+          const entry = (0, import_adminShareConfig.findPowerEntryForScript)(this.adapter.config.pageConfig ?? [], page.uniqueName);
           if (entry && !(0, import_adminShareConfig.isScriptNavigatedPower)(entry)) {
             messages.push(
               `Power page ${page.uniqueName} gets its navigation in the admin (tab PageConfig) - remove it from the script. Skipped!`
@@ -596,7 +594,7 @@ class ConfigManager extends import_library.BaseClass {
           }
         }
         if (page.type === "cardChart" || page.type === "cardLChart") {
-          const entry = (0, import_adminShareConfig.findChartEntryForScript)((_i = this.adapter.config.pageConfig) != null ? _i : [], page.uniqueName);
+          const entry = (0, import_adminShareConfig.findChartEntryForScript)(this.adapter.config.pageConfig ?? [], page.uniqueName);
           if (entry && !(0, import_adminShareConfig.isScriptNavigatedChart)(entry)) {
             messages.push(
               `Chart page ${page.uniqueName} gets its navigation in the admin (tab PageConfig) - remove it from the script. Skipped!`
@@ -684,7 +682,6 @@ class ConfigManager extends import_library.BaseClass {
     }
   }
   async getPageThermo(page, gridItem, messages) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
     if (page.type !== "cardThermo" || !gridItem.config || gridItem.config.card !== "cardThermo") {
       return { gridItem, messages };
     }
@@ -848,15 +845,15 @@ class ConfigManager extends import_library.BaseClass {
           }
         });
       }
-    } else if ((_a = foundedStates[role]) == null ? void 0 : _a.MODE) {
+    } else if (foundedStates[role]?.MODE) {
       let states = import_common_states.DEFAULT_CLIMATE_MODES;
       let modeType = void 0;
       if (foundedStates[role].MODE.dp) {
         const o2 = await this.adapter.getForeignObjectAsync(foundedStates[role].MODE.dp);
-        if ((_b = o2 == null ? void 0 : o2.common) == null ? void 0 : _b.states) {
+        if (o2?.common?.states) {
           states = o2.common.states;
         }
-        modeType = (_c = o2 == null ? void 0 : o2.common) == null ? void 0 : _c.type;
+        modeType = o2?.common?.type;
       }
       const tempItem = {
         role: "button",
@@ -880,7 +877,7 @@ class ConfigManager extends import_library.BaseClass {
           }
         }
       };
-      if (((_e = (_d = tempItem == null ? void 0 : tempItem.data) == null ? void 0 : _d.icon) == null ? void 0 : _e.true) && ((_g = (_f = tempItem == null ? void 0 : tempItem.data) == null ? void 0 : _f.icon) == null ? void 0 : _g.false) && ((_h = tempItem == null ? void 0 : tempItem.data) == null ? void 0 : _h.entity1)) {
+      if (tempItem?.data?.icon?.true && tempItem?.data?.icon?.false && tempItem?.data?.entity1) {
         const iconActive = tempItem.data.icon.true;
         const iconInactive = tempItem.data.icon.false;
         const entity1 = tempItem.data.entity1;
@@ -1213,7 +1210,6 @@ class ConfigManager extends import_library.BaseClass {
     }
   }
   async getPageNaviItemConfig(item, page) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     this.normalizeColorScale(item);
     if (this.isNativePageItem(item)) {
       if (!(0, import_type_pageItem.isPageItemDataItemsOptions)(item.native)) {
@@ -1261,7 +1257,7 @@ class ConfigManager extends import_library.BaseClass {
             textSize: item.fontSize || item.fontSize == 0 ? { type: "const", constVal: item.fontSize } : void 0
           },
           text1: {
-            true: item.buttonText ? await this.getFieldAsDataItemConfig((_a = item.buttonText) != null ? _a : "", true) : {
+            true: item.buttonText ? await this.getFieldAsDataItemConfig(item.buttonText ?? "", true) : {
               type: "const",
               constVal: "press"
             }
@@ -1329,13 +1325,13 @@ class ConfigManager extends import_library.BaseClass {
     );
     let valueDisplayRole = "iconNotText";
     if (globals.isCardGridType(page.type) && item.useValue) {
-      const actual = (_b = foundedStates == null ? void 0 : foundedStates[role]) == null ? void 0 : _b.ACTUAL;
+      const actual = foundedStates?.[role]?.ACTUAL;
       let t;
-      if (actual == null ? void 0 : actual.dp) {
+      if (actual?.dp) {
         const o = await this.adapter.getForeignObjectAsync(actual.dp);
-        t = (_c = o == null ? void 0 : o.common) == null ? void 0 : _c.type;
+        t = o?.common?.type;
       } else {
-        t = actual == null ? void 0 : actual.type;
+        t = actual?.type;
       }
       valueDisplayRole = t === "string" || t === "number" || t === "mixed" ? "textNotIcon" : "iconNotText";
     }
@@ -1567,8 +1563,8 @@ class ConfigManager extends import_library.BaseClass {
               text1,
               entity1: {
                 value: foundedStates[role].ACTUAL,
-                minScale: { type: "const", constVal: (_d = item.minValueLevel) != null ? _d : tempMinScale },
-                maxScale: { type: "const", constVal: (_e = item.maxValueLevel) != null ? _e : tempMaxScale }
+                minScale: { type: "const", constVal: item.minValueLevel ?? tempMinScale },
+                maxScale: { type: "const", constVal: item.maxValueLevel ?? tempMaxScale }
               },
               setNavi: item.targetPage ? await this.getFieldAsDataItemConfig(item.targetPage) : void 0
             }
@@ -1807,10 +1803,10 @@ class ConfigManager extends import_library.BaseClass {
         let commonUnit = "";
         if (foundedStates[role].ACTUAL && foundedStates[role].ACTUAL.dp) {
           const o = await this.adapter.getForeignObjectAsync(foundedStates[role].ACTUAL.dp);
-          if ((_f = o == null ? void 0 : o.common) == null ? void 0 : _f.unit) {
+          if (o?.common?.unit) {
             commonUnit = o.common.unit;
           }
-          if (((_g = o == null ? void 0 : o.common) == null ? void 0 : _g.type) === "boolean") {
+          if (o?.common?.type === "boolean") {
             adapterRole = "iconNotText";
           } else {
             adapterRole = valueDisplayRole;
@@ -1889,8 +1885,8 @@ class ConfigManager extends import_library.BaseClass {
             text,
             entity1: {
               value: foundedStates[role].ACTUAL,
-              minScale: { type: "const", constVal: (_h = item.minValueLevel) != null ? _h : tempMinScale },
-              maxScale: { type: "const", constVal: (_i = item.maxValueLevel) != null ? _i : tempMaxScale }
+              minScale: { type: "const", constVal: item.minValueLevel ?? tempMinScale },
+              maxScale: { type: "const", constVal: item.maxValueLevel ?? tempMaxScale }
             },
             setNavi: item.targetPage ? await this.getFieldAsDataItemConfig(item.targetPage) : void 0
           }
@@ -2061,23 +2057,23 @@ class ConfigManager extends import_library.BaseClass {
     if (item.targetPageLongPress && item.longPress) {
       throw new Error(`You can only use targetPageLongPress or longPress in the same item!`);
     }
-    if (item.targetPageLongPress && !((_j = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _j.setNaviLongPress)) {
-      if ((itemConfig == null ? void 0 : itemConfig.type) === "button" || (itemConfig == null ? void 0 : itemConfig.type) === "switch") {
+    if (item.targetPageLongPress && !itemConfig?.data?.setNaviLongPress) {
+      if (itemConfig?.type === "button" || itemConfig?.type === "switch") {
         itemConfig.data = itemConfig.data || {};
         itemConfig.data.setNaviLongPress = await this.getFieldAsDataItemConfig(item.targetPageLongPress);
       } else {
         throw new Error(`targetPageLongPress is only supported for button and switch items!`);
       }
     }
-    if (item.longPress && !((_k = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _k.longPress)) {
-      if ((itemConfig == null ? void 0 : itemConfig.type) === "button" || (itemConfig == null ? void 0 : itemConfig.type) === "switch") {
+    if (item.longPress && !itemConfig?.data?.longPress) {
+      if (itemConfig?.type === "button" || itemConfig?.type === "switch") {
         itemConfig.data = itemConfig.data || {};
         itemConfig.data.longPress = await this.getFieldAsDataItemConfig(item.longPress);
       } else {
         throw new Error(`longPress is only supported for button and switch items!`);
       }
     }
-    if (item.fontSize != null && ((_l = itemConfig.data) == null ? void 0 : _l.icon)) {
+    if (item.fontSize != null && itemConfig.data?.icon) {
       itemConfig.data.icon = {
         ...itemConfig.data.icon,
         textSize: { type: "const", constVal: item.fontSize }
@@ -2106,7 +2102,7 @@ class ConfigManager extends import_library.BaseClass {
     let ups = false;
     if (db[role] && db[role].data && result[role]) {
       const data = db[role].data;
-      const warnIfNoStates = Object.values(data).some((e) => (e == null ? void 0 : e.required) === true);
+      const warnIfNoStates = Object.values(data).some((e) => e?.required === true);
       for (const d of Object.keys(data)) {
         const dp = d;
         if (!data[dp] || !this.statesController) {
@@ -2218,7 +2214,7 @@ class ConfigManager extends import_library.BaseClass {
     const alexa = item.alexaTimer;
     if (!(0, import_adminShareConfig.isAlexaTimerConfig)(alexa) || !(0, import_adminShareConfig.isAlexaTimerComplete)(alexa)) {
       throw new Error(
-        (alexa == null ? void 0 : alexa.show) === "alarm" && alexa.alarmId === "" ? `Alexa alarm: no alarm picked!` : `Alexa timer: alexa2 instance or Echo device missing!`
+        alexa?.show === "alarm" && alexa.alarmId === "" ? `Alexa alarm: no alarm picked!` : `Alexa timer: alexa2 instance or Echo device missing!`
       );
     }
     const alarm = (0, import_adminShareConfig.alexaShowsAlarm)(alexa);
@@ -2314,7 +2310,6 @@ class ConfigManager extends import_library.BaseClass {
     return result;
   }
   async buildPageItemConfig(item, page, messages) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E;
     let itemConfig = void 0;
     this.normalizeColorScale(item);
     if (item.navigate) {
@@ -2391,7 +2386,7 @@ class ConfigManager extends import_library.BaseClass {
                     textSize: item.fontSize || item.fontSize == 0 ? { type: "const", constVal: item.fontSize } : void 0
                   },
                   text1: {
-                    true: item.buttonText ? await this.getFieldAsDataItemConfig((_a = item.buttonText) != null ? _a : "", true) : {
+                    true: item.buttonText ? await this.getFieldAsDataItemConfig(item.buttonText ?? "", true) : {
                       type: "const",
                       constVal: "press"
                     }
@@ -2428,7 +2423,7 @@ class ConfigManager extends import_library.BaseClass {
                   scale: globals.isIconColorScaleElement(item.colorScale) ? { type: "const", constVal: item.colorScale } : void 0
                 },
                 text1: {
-                  true: item.buttonText ? await this.getFieldAsDataItemConfig((_b = item.buttonText) != null ? _b : "", true) : {
+                  true: item.buttonText ? await this.getFieldAsDataItemConfig(item.buttonText ?? "", true) : {
                     type: "const",
                     constVal: "press"
                   }
@@ -2451,13 +2446,13 @@ class ConfigManager extends import_library.BaseClass {
         );
         let valueDisplayRole = "iconNotText";
         if (globals.isCardGridType(page.type) && item.useValue) {
-          const actual = (_c = foundedStates == null ? void 0 : foundedStates[role]) == null ? void 0 : _c.ACTUAL;
+          const actual = foundedStates?.[role]?.ACTUAL;
           let t;
-          if (actual == null ? void 0 : actual.dp) {
+          if (actual?.dp) {
             const o = await this.adapter.getForeignObjectAsync(actual.dp);
-            t = (_d = o == null ? void 0 : o.common) == null ? void 0 : _d.type;
+            t = o?.common?.type;
           } else {
-            t = actual == null ? void 0 : actual.type;
+            t = actual?.type;
           }
           valueDisplayRole = t === "string" || t === "number" || t === "mixed" ? "textNotIcon" : "iconNotText";
         }
@@ -2650,7 +2645,7 @@ class ConfigManager extends import_library.BaseClass {
           case "rgb":
           case "hue": {
             let isKelvin = true;
-            if ((_e = foundedStates[role].TEMPERATURE) == null ? void 0 : _e.dp) {
+            if (foundedStates[role].TEMPERATURE?.dp) {
               const state = await this.adapter.getForeignStateAsync(foundedStates[role].TEMPERATURE.dp);
               if (state && typeof state.val === "number" && state.val <= 1e3) {
                 isKelvin = false;
@@ -2841,20 +2836,20 @@ class ConfigManager extends import_library.BaseClass {
                       constVal: item.colorScale
                     } : void 0
                   },
-                  text: { true: { type: "const", constVal: (_f = item.secondRow) != null ? _f : "" } },
+                  text: { true: { type: "const", constVal: item.secondRow ?? "" } },
                   headline,
                   headlinePrefix: nameAffixes.prefix,
                   headlineSuffix: nameAffixes.suffix,
                   entity1: {
                     value: foundedStates[role].ACTUAL,
-                    minScale: { type: "const", constVal: (_g = item.minValueLevel) != null ? _g : 0 },
-                    maxScale: { type: "const", constVal: (_h = item.maxValueLevel) != null ? _h : 100 },
+                    minScale: { type: "const", constVal: item.minValueLevel ?? 0 },
+                    maxScale: { type: "const", constVal: item.maxValueLevel ?? 100 },
                     set: foundedStates[role].SET
                   },
                   entity2: {
                     value: foundedStates[role].TILT_ACTUAL,
-                    minScale: { type: "const", constVal: (_i = item.minValueTilt) != null ? _i : 0 },
-                    maxScale: { type: "const", constVal: (_j = item.maxValueTilt) != null ? _j : 100 },
+                    minScale: { type: "const", constVal: item.minValueTilt ?? 0 },
+                    maxScale: { type: "const", constVal: item.maxValueTilt ?? 100 },
                     set: foundedStates[role].TILT_SET
                   },
                   up: foundedStates[role].OPEN,
@@ -2867,13 +2862,13 @@ class ConfigManager extends import_library.BaseClass {
               };
               itemConfig = tempItem;
             } else {
-              const I2 = (_k = item.shutterIcons && item.shutterIcons[0]) != null ? _k : void 0;
+              const I2 = (item.shutterIcons && item.shutterIcons[0]) ?? void 0;
               const R2 = item.shutterIcons && item.shutterIcons[0] && item.shutterIcons[0].id && await this.existsState(item.shutterIcons[0].id) ? item.shutterIcons[0].id : void 0;
               const S2 = R2 && await this.existsAndWriteableState(R2) ? R2 : void 0;
-              const I3 = (_l = item.shutterIcons && item.shutterIcons[1]) != null ? _l : void 0;
+              const I3 = (item.shutterIcons && item.shutterIcons[1]) ?? void 0;
               const R3 = item.shutterIcons && item.shutterIcons[1] && item.shutterIcons[1].id && await this.existsState(item.shutterIcons[1].id) ? item.shutterIcons[1].id : void 0;
               const S3 = R3 && await this.existsAndWriteableState(R3) ? R3 : void 0;
-              const I4 = (_m = item.shutterIcons && item.shutterIcons[2]) != null ? _m : void 0;
+              const I4 = (item.shutterIcons && item.shutterIcons[2]) ?? void 0;
               const R4 = item.shutterIcons && item.shutterIcons[2] && item.shutterIcons[2].id && await this.existsState(item.shutterIcons[2].id) ? item.shutterIcons[2].id : void 0;
               const S4 = R4 && await this.existsAndWriteableState(R4) ? R4 : void 0;
               const tempItem = {
@@ -2909,14 +2904,14 @@ class ConfigManager extends import_library.BaseClass {
                       constVal: item.colorScale
                     } : void 0
                   },
-                  text: { true: { type: "const", constVal: (_n = item.secondRow) != null ? _n : "" } },
+                  text: { true: { type: "const", constVal: item.secondRow ?? "" } },
                   headline,
                   headlinePrefix: nameAffixes.prefix,
                   headlineSuffix: nameAffixes.suffix,
                   entity1: {
                     value: foundedStates[role].ACTUAL,
-                    minScale: { type: "const", constVal: (_o = item.minValueLevel) != null ? _o : 0 },
-                    maxScale: { type: "const", constVal: (_p = item.maxValueLevel) != null ? _p : 100 },
+                    minScale: { type: "const", constVal: item.minValueLevel ?? 0 },
+                    maxScale: { type: "const", constVal: item.maxValueLevel ?? 100 },
                     set: foundedStates[role].SET
                   },
                   entity2: R2 ? {
@@ -2927,20 +2922,20 @@ class ConfigManager extends import_library.BaseClass {
                     true: {
                       value: {
                         type: "const",
-                        constVal: (I2 == null ? void 0 : I2.icon) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
+                        constVal: I2?.icon || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
                       },
                       color: await this.getIconColor(
-                        I2 == null ? void 0 : I2.iconOnColor,
+                        I2?.iconOnColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOn]
                       )
                     },
                     false: {
                       value: {
                         type: "const",
-                        constVal: (I2 == null ? void 0 : I2.icon2) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
+                        constVal: I2?.icon2 || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
                       },
                       color: await this.getIconColor(
-                        I2 == null ? void 0 : I2.iconOffColor,
+                        I2?.iconOffColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOff]
                       )
                     }
@@ -2953,20 +2948,20 @@ class ConfigManager extends import_library.BaseClass {
                     true: {
                       value: {
                         type: "const",
-                        constVal: (I3 == null ? void 0 : I3.icon) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
+                        constVal: I3?.icon || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
                       },
                       color: await this.getIconColor(
-                        I3 == null ? void 0 : I3.iconOnColor,
+                        I3?.iconOnColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOn]
                       )
                     },
                     false: {
                       value: {
                         type: "const",
-                        constVal: (I3 == null ? void 0 : I3.icon2) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
+                        constVal: I3?.icon2 || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
                       },
                       color: await this.getIconColor(
-                        I3 == null ? void 0 : I3.iconOffColor,
+                        I3?.iconOffColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOff]
                       )
                     }
@@ -2979,20 +2974,20 @@ class ConfigManager extends import_library.BaseClass {
                     true: {
                       value: {
                         type: "const",
-                        constVal: (I4 == null ? void 0 : I4.icon) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
+                        constVal: I4?.icon || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOn
                       },
                       color: await this.getIconColor(
-                        I4 == null ? void 0 : I4.iconOnColor,
+                        I4?.iconOnColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOn]
                       )
                     },
                     false: {
                       value: {
                         type: "const",
-                        constVal: (I4 == null ? void 0 : I4.icon2) || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
+                        constVal: I4?.icon2 || import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.iconOff
                       },
                       color: await this.getIconColor(
-                        I4 == null ? void 0 : I4.iconOffColor,
+                        I4?.iconOffColor,
                         import_Color.Color[import_page_item_defaults.pageItemDefaults.shutterSlaveIcon.colorOff]
                       )
                     }
@@ -3051,12 +3046,12 @@ class ConfigManager extends import_library.BaseClass {
                     value: foundedStates[role].ACTUAL
                   },
                   entity2: void 0,
-                  up: ((_q = foundedStates[role].SET) == null ? void 0 : _q.type) === "state" || ((_r = foundedStates[role].SET) == null ? void 0 : _r.type) === "triggered" ? {
+                  up: foundedStates[role].SET?.type === "state" || foundedStates[role].SET?.type === "triggered" ? {
                     ...foundedStates[role].SET,
                     type: "state",
                     write: "return true;"
                   } : void 0,
-                  down: ((_s = foundedStates[role].SET) == null ? void 0 : _s.type) === "state" || ((_t = foundedStates[role].SET) == null ? void 0 : _t.type) === "triggered" ? {
+                  down: foundedStates[role].SET?.type === "state" || foundedStates[role].SET?.type === "triggered" ? {
                     ...foundedStates[role].SET,
                     type: "state",
                     write: "return false;"
@@ -3174,7 +3169,7 @@ class ConfigManager extends import_library.BaseClass {
                       item.onColor || `${item.id}.COLORDEC`,
                       import_Color.Color[import_page_item_defaults.pageItemDefaults.door.colorOn]
                     ),
-                    text: await this.existsState(((_u = foundedStates[role].ACTUAL) == null ? void 0 : _u.dp) || "") ? {
+                    text: await this.existsState(foundedStates[role].ACTUAL?.dp || "") ? {
                       ...iconTextDefaults,
                       value: foundedStates[role].ACTUAL
                     } : void 0
@@ -3185,7 +3180,7 @@ class ConfigManager extends import_library.BaseClass {
                       item.offColor || `${item.id}.COLORDEC`,
                       import_Color.Color[import_page_item_defaults.pageItemDefaults.door.colorOff]
                     ),
-                    text: await this.existsState(((_v = foundedStates[role].ACTUAL) == null ? void 0 : _v.dp) || "") ? {
+                    text: await this.existsState(foundedStates[role].ACTUAL?.dp || "") ? {
                       ...iconTextDefaults,
                       value: foundedStates[role].ACTUAL
                     } : void 0
@@ -3346,11 +3341,11 @@ class ConfigManager extends import_library.BaseClass {
             if (!item.modeList && foundedStates[role].SET && foundedStates[role].SET.dp) {
               const o = await this.adapter.getForeignObjectAsync(foundedStates[role].SET.dp);
               if (o && o.common && !o.common.states) {
-                const alias = (_w = o.common.alias) == null ? void 0 : _w.id;
+                const alias = o.common.alias?.id;
                 if (alias) {
                   const aliasObj = await this.adapter.getForeignObjectAsync(alias);
                   if (aliasObj && aliasObj.type === "state" && aliasObj.common && aliasObj.common.states) {
-                    if (foundedStates[role].SET.dp === ((_x = foundedStates[role].ACTUAL) == null ? void 0 : _x.dp)) {
+                    if (foundedStates[role].SET.dp === foundedStates[role].ACTUAL?.dp) {
                       foundedStates[role].ACTUAL = { ...foundedStates[role].SET, dp: alias };
                     }
                     foundedStates[role].SET = { ...foundedStates[role].SET, dp: alias };
@@ -3666,7 +3661,7 @@ class ConfigManager extends import_library.BaseClass {
             throw new Error(`DP: ${item.id} - Channel role ${role} not implemented yet!!`);
           }
           case "level.mode.fan": {
-            const modeDp = (_y = foundedStates[role].MODE) == null ? void 0 : _y.dp;
+            const modeDp = foundedStates[role].MODE?.dp;
             const statesListItem = (part) => modeDp ? { type: "state", dp: modeDp, commonStates: { mode: "list", part } } : { type: "const", constVal: [] };
             itemConfig = {
               role: "fan",
@@ -3725,7 +3720,7 @@ class ConfigManager extends import_library.BaseClass {
           }
           case "media": {
             const offIcon = item.icon2 || item.icon;
-            let id = ((_z = foundedStates[role].STATE) == null ? void 0 : _z.dp) || item.id;
+            let id = foundedStates[role].STATE?.dp || item.id;
             let defaultColorOn = import_Color.Color[import_page_item_defaults.pageItemDefaults.media.colorOn];
             let defaultColorOff = import_Color.Color[import_page_item_defaults.pageItemDefaults.media.colorOff];
             let defaultIconOn = import_page_item_defaults.pageItemDefaults.media.iconOn;
@@ -3736,7 +3731,7 @@ class ConfigManager extends import_library.BaseClass {
             }
             if (!item.asControl) {
               const o = await this.adapter.getForeignObjectAsync(id);
-              if (!o || !((_A = o.common.alias) == null ? void 0 : _A.id)) {
+              if (!o || !o.common.alias?.id) {
                 throw new Error(`DP: ${item.id} - media STATE ${id} has no alias!`);
               }
               id = o.common.alias.id;
@@ -3814,19 +3809,19 @@ class ConfigManager extends import_library.BaseClass {
             throw new Error(`DP: ${item.id} - Channel role ${roleStr} is not supported!!!`);
           }
         }
-        if (item.targetPage && (itemConfig == null ? void 0 : itemConfig.type) === "button" && !((_B = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _B.setNavi)) {
+        if (item.targetPage && itemConfig?.type === "button" && !itemConfig?.data?.setNavi) {
           itemConfig.data = itemConfig.data || {};
           itemConfig.data.setNavi = await this.getFieldAsDataItemConfig(item.targetPage);
         }
-        if (item.targetPageLongPress && (itemConfig == null ? void 0 : itemConfig.type) === "button" && !((_C = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _C.setNaviLongPress)) {
+        if (item.targetPageLongPress && itemConfig?.type === "button" && !itemConfig?.data?.setNaviLongPress) {
           itemConfig.data = itemConfig.data || {};
           itemConfig.data.setNaviLongPress = await this.getFieldAsDataItemConfig(item.targetPageLongPress);
         }
-        if (item.longPress && (itemConfig == null ? void 0 : itemConfig.type) === "button" && !((_D = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _D.longPress)) {
+        if (item.longPress && itemConfig?.type === "button" && !itemConfig?.data?.longPress) {
           itemConfig.data = itemConfig.data || {};
           itemConfig.data.longPress = await this.getFieldAsDataItemConfig(item.longPress);
         }
-        if (item.fontSize != null && ((_E = itemConfig == null ? void 0 : itemConfig.data) == null ? void 0 : _E.icon)) {
+        if (item.fontSize != null && itemConfig?.data?.icon) {
           itemConfig.data.icon = {
             ...itemConfig.data.icon,
             textSize: { type: "const", constVal: item.fontSize }
@@ -3871,7 +3866,6 @@ class ConfigManager extends import_library.BaseClass {
     return item;
   }
   async getScreensaverConfig(config, messages = [], options = {}) {
-    var _a, _b, _c, _d, _e, _f;
     let pageItems = [];
     const indicatorPopups = /* @__PURE__ */ new Map();
     if (this.adapter.config.weatherEntity && !options.weatherEntityFixed) {
@@ -3964,18 +3958,18 @@ class ConfigManager extends import_library.BaseClass {
       }
     };
     const countBefore = {
-      favorit: ((_a = config.favoritScreensaverEntity) == null ? void 0 : _a.length) || 0,
-      alternate: ((_b = config.alternateScreensaverEntity) == null ? void 0 : _b.length) || 0,
-      left: ((_c = config.leftScreensaverEntity) == null ? void 0 : _c.length) || 0,
+      favorit: config.favoritScreensaverEntity?.length || 0,
+      alternate: config.alternateScreensaverEntity?.length || 0,
+      left: config.leftScreensaverEntity?.length || 0,
       // bottom keeps the empty places of the admin list (pinned slots) - they are no configured items, nor
       // is a weather item the adapter does not offer
-      bottom: ((_d = config.bottomScreensaverEntity) == null ? void 0 : _d.filter(
+      bottom: config.bottomScreensaverEntity?.filter(
         (e) => !!e && (e.type !== "weather" || !!ConfigManager.screensaverWeatherElementItem(e, "bottom", weather))
-      ).length) || 0,
-      indicator: ((_e = config.indicatorScreensaverEntity) == null ? void 0 : _e.length) || 0,
+      ).length || 0,
+      indicator: config.indicatorScreensaverEntity?.length || 0,
       mrIcon1: config.mrIcon1ScreensaverEntity ? 1 : 0,
       mrIcon2: config.mrIcon2ScreensaverEntity ? 1 : 0,
-      notify: ((_f = config.notifyScreensaverEntity) == null ? void 0 : _f.length) || 0
+      notify: config.notifyScreensaverEntity?.length || 0
     };
     const blocks = await Promise.all([
       loadElementSection(config.favoritScreensaverEntity, "favorit", "favoritScreensaverEntity"),
@@ -4476,11 +4470,10 @@ class ConfigManager extends import_library.BaseClass {
    * a long press acts like a tap then)
    */
   async getScreensaverIndicatorPopup(entity) {
-    var _a, _b;
     if (entity.type === "native" || entity.ScreensaverEntityLongPressPopup !== true || entity.ScreensaverEntityLongPressButton || entity.ScreensaverEntityLongPressSwitch || entity.ScreensaverEntityLongPressNaviToPage) {
       return null;
     }
-    const stateId = (_a = entity.type === "template" ? entity.dpInit : entity.ScreensaverEntity) != null ? _a : "";
+    const stateId = (entity.type === "template" ? entity.dpInit : entity.ScreensaverEntity) ?? "";
     try {
       const own = stateId && !stateId.endsWith(".") ? await this.adapter.getForeignObjectAsync(stateId) : null;
       const isDevice = (o) => !!o && (o.type === "channel" || o.type === "device");
@@ -4494,12 +4487,12 @@ class ConfigManager extends import_library.BaseClass {
       }
       const page = { type: "cardEntities", uniqueName: "", heading: "", items: [] };
       const { itemConfig } = await this.getPageItemConfig({ id: channelId }, page);
-      const type = itemConfig == null ? void 0 : itemConfig.type;
+      const type = itemConfig?.type;
       if (itemConfig && typeof type === "string" && ConfigManager.screensaverPopupItemTypes.has(type)) {
         return itemConfig;
       }
       this.log.warn(
-        `Screensaver indicator ${stateId}: the channel ${channelId} (role ${String((_b = channel.common) == null ? void 0 : _b.role)}) has no popup - a long press acts like a tap`
+        `Screensaver indicator ${stateId}: the channel ${channelId} (role ${String(channel.common?.role)}) has no popup - a long press acts like a tap`
       );
     } catch (err) {
       this.log.warn(`Screensaver indicator ${stateId}: no popup - ${String(err)} - a long press acts like a tap`);
@@ -4530,7 +4523,6 @@ class ConfigManager extends import_library.BaseClass {
     return { type: "const", constVal: size };
   }
   async getEntityData(entity, mode, defaultColors) {
-    var _a, _b, _c, _d, _e, _f;
     const result = {
       modeScr: mode,
       type: "text",
@@ -4574,11 +4566,11 @@ class ConfigManager extends import_library.BaseClass {
             }
           }
           if ("visibleCondition" in temp) {
-            if (typeof temp.visibleCondition === "string" && ((_a = temp.data) == null ? void 0 : _a.enabled) && temp.visibleCondition) {
+            if (typeof temp.visibleCondition === "string" && temp.data?.enabled && temp.visibleCondition) {
               temp.data.enabled = {
                 ...temp.data.enabled,
                 read: `
-                                    val = ${!Array.isArray(temp.data.enabled) && typeof ((_b = temp.data.enabled) == null ? void 0 : _b.read) === "string" ? `(val) => {${temp.data.enabled.read}}(val);` : null} ?? val
+                                    val = ${!Array.isArray(temp.data.enabled) && typeof temp.data.enabled?.read === "string" ? `(val) => {${temp.data.enabled.read}}(val);` : null} ?? val
                                     return ${temp.visibleCondition};`
               };
             }
@@ -4697,18 +4689,18 @@ class ConfigManager extends import_library.BaseClass {
         delete shown.minScale;
         delete shown.maxScale;
         delete shown.dateFormat;
-        const number = ((_c = textObj == null ? void 0 : textObj.common) == null ? void 0 : _c.type) === "number" && !/date|time/i.test((_d = textObj.common.role) != null ? _d : "");
+        const number = textObj?.common?.type === "number" && !/date|time/i.test(textObj.common.role ?? "");
         if (!number || blind && entity.ScreensaverEntityDecimalPlaces == null) {
           delete shown.decimal;
         }
         if (!number) {
           delete shown.factor;
         }
-        if (((_e = textObj == null ? void 0 : textObj.common) == null ? void 0 : _e.type) === "boolean") {
+        if (textObj?.common?.type === "boolean") {
           delete shown.value;
         }
         if (!number || entity.ScreensaverEntityUnitText == null) {
-          if ((_f = textObj == null ? void 0 : textObj.common) == null ? void 0 : _f.unit) {
+          if (textObj?.common?.unit) {
             shown.unit = { type: "const", constVal: textObj.common.unit };
           } else {
             delete shown.unit;
@@ -4772,7 +4764,7 @@ class ConfigManager extends import_library.BaseClass {
       };
     }
     if (dataType === "number" && entity.ScreensaverEntityIconSelect && Array.isArray(entity.ScreensaverEntityIconSelect)) {
-      const obj2 = await this.getFieldAsDataItemConfig(entityId != null ? entityId : "");
+      const obj2 = await this.getFieldAsDataItemConfig(entityId ?? "");
       if (obj2 && obj2.type === "state") {
         entity.ScreensaverEntityIconSelect.sort((a, b) => a.value - b.value);
         obj2.read = `
@@ -4864,15 +4856,14 @@ class ConfigManager extends import_library.BaseClass {
    * @returns id and object of the shown state, blind = position of a blind
    */
   async getScreensaverEntityObject(id) {
-    var _a, _b, _c, _d, _e;
     const obj = await this.adapter.getForeignObjectAsync(id);
     if (!obj) {
       return { id, obj, blind: false };
     }
-    if ((obj.type === "channel" || obj.type === "device") && ((_a = obj.common) == null ? void 0 : _a.role) === "blind") {
+    if ((obj.type === "channel" || obj.type === "device") && obj.common?.role === "blind") {
       for (const key of ["ACTUAL", "SET"]) {
         const child = await this.adapter.getForeignObjectAsync(`${id}.${key}`);
-        if ((child == null ? void 0 : child.type) === "state" && ((_b = child.common) == null ? void 0 : _b.type) === "number") {
+        if (child?.type === "state" && child.common?.type === "number") {
           return { id: `${id}.${key}`, obj: child, blind: true };
         }
       }
@@ -4883,9 +4874,9 @@ class ConfigManager extends import_library.BaseClass {
     }
     const channelId = (0, import_adminShareConfig.screensaverChannelIdOf)(id);
     const channel = channelId ? await this.adapter.getForeignObjectAsync(channelId) : null;
-    const channelRole = ((channel == null ? void 0 : channel.type) === "channel" || (channel == null ? void 0 : channel.type) === "device") && typeof ((_c = channel.common) == null ? void 0 : _c.role) === "string" ? channel.common.role : "";
-    const role = typeof ((_d = obj.common) == null ? void 0 : _d.role) === "string" ? obj.common.role : "";
-    return { id, obj, blind: (0, import_page_item_defaults.isScreensaverBlindPosition)(role, channelRole, (_e = obj.common) == null ? void 0 : _e.type) };
+    const channelRole = (channel?.type === "channel" || channel?.type === "device") && typeof channel.common?.role === "string" ? channel.common.role : "";
+    const role = typeof obj.common?.role === "string" ? obj.common.role : "";
+    return { id, obj, blind: (0, import_page_item_defaults.isScreensaverBlindPosition)(role, channelRole, obj.common?.type) };
   }
   async getFieldAsDataItemConfig(possibleId, isTrigger = false) {
     if (typeof possibleId === "string") {
@@ -4962,9 +4953,9 @@ class ConfigManager extends import_library.BaseClass {
       return { type: "const", constVal: def };
     } else if (import_Color.Color.isScriptRGB(def)) {
       return { type: "const", constVal: import_Color.Color.convertScriptRGBtoRGB(def) };
-    } else if (typeof item === "string" && (item == null ? void 0 : item.startsWith("default.color.from.start."))) {
+    } else if (typeof item === "string" && item?.startsWith("default.color.from.start.")) {
       return { type: "const", constVal: item };
-    } else if (typeof def === "string" && (def == null ? void 0 : def.startsWith("default.color.from.start."))) {
+    } else if (typeof def === "string" && def?.startsWith("default.color.from.start.")) {
       return { type: "const", constVal: def };
     }
     return void 0;
@@ -4973,36 +4964,33 @@ class ConfigManager extends import_library.BaseClass {
     return !!id && !id.endsWith(".");
   }
   async existsState(id) {
-    var _a;
     if (this.validStateId(id) === false) {
       return false;
     }
-    const o = await ((_a = this.statesController) == null ? void 0 : _a.getObjectAsync(id));
+    const o = await this.statesController?.getObjectAsync(id);
     if (!o || o.type !== "state") {
       return false;
     }
     return true;
   }
   async existsAndWriteableState(id) {
-    var _a, _b;
     if (this.validStateId(id) === false) {
       return null;
     }
-    const o = await ((_a = this.statesController) == null ? void 0 : _a.getObjectAsync(id));
+    const o = await this.statesController?.getObjectAsync(id);
     if (!o || o.type !== "state") {
       return null;
     }
-    return ((_b = o.common) == null ? void 0 : _b.write) === true;
+    return o.common?.write === true;
   }
   async delete() {
-    var _a;
-    await ((_a = this.statesController) == null ? void 0 : _a.delete());
+    await this.statesController?.delete();
     this.statesController = void 0;
   }
   static async getConfig(adapter, scriptConfig) {
     const result = [];
     if (scriptConfig.length === 0) {
-      const panels = (adapter.config.panels || []).filter((p) => !!(p == null ? void 0 : p.topic));
+      const panels = (adapter.config.panels || []).filter((p) => !!p?.topic);
       if (panels.length === 0) {
         if (!adapter.config.testCase) {
           throw new NoPanelsConfiguredError();
@@ -5027,8 +5015,7 @@ class ConfigManager extends import_library.BaseClass {
           let pages = structuredClone(scriptConfig[c].pages);
           if (pages) {
             pages = pages.filter((a) => {
-              var _a, _b, _c, _d;
-              if (((_a = a.config) == null ? void 0 : _a.card) === "screensaver" || ((_b = a.config) == null ? void 0 : _b.card) === "screensaver2" || ((_c = a.config) == null ? void 0 : _c.card) === "screensaver3" || ((_d = a.config) == null ? void 0 : _d.card) === "screensaver5") {
+              if (a.config?.card === "screensaver" || a.config?.card === "screensaver2" || a.config?.card === "screensaver3" || a.config?.card === "screensaver5") {
                 return false;
               }
               if (scriptConfig[b].pages.find((b2) => b2.uniqueID === a.uniqueID)) {

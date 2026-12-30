@@ -68,9 +68,8 @@ __export(function_and_const_exports, {
 module.exports = __toCommonJS(function_and_const_exports);
 var import_adminShareConfig = require("./adminShareConfig");
 function convertColorScaleBest(F) {
-  var _a, _b, _c;
   if (F) {
-    return { r: (_a = F.red) != null ? _a : F.r, g: (_b = F.green) != null ? _b : F.g, b: (_c = F.blue) != null ? _c : F.b };
+    return { r: F.red ?? F.r, g: F.green ?? F.g, b: F.blue ?? F.b };
   }
   return void 0;
 }
@@ -110,7 +109,6 @@ function isEventMethod(F) {
       return true;
     default:
       throw new Error(`Please report to developer: Unknown EventMethod: ${F} `);
-      return false;
   }
 }
 function isPopupType(F) {

@@ -26,7 +26,7 @@ var import_config_manager_const = require("../const/config-manager-const");
 function applyAdminButtons(scriptButtons, admin) {
   const invalid = [];
   if (!admin || admin.buttonLeft === void 0 && admin.buttonRight === void 0) {
-    return { buttons: scriptButtons != null ? scriptButtons : null, invalid };
+    return { buttons: scriptButtons ?? null, invalid };
   }
   const buttons = {
     left: scriptButtons ? scriptButtons.left : null,
@@ -52,8 +52,8 @@ function adminDoubleButtons(admin) {
   const buttons = { left: null, right: null };
   const invalid = [];
   const sides = [
-    ["left", admin == null ? void 0 : admin.buttonLeftDouble],
-    ["right", admin == null ? void 0 : admin.buttonRightDouble]
+    ["left", admin?.buttonLeftDouble],
+    ["right", admin?.buttonRightDouble]
   ];
   for (const [side, entry] of sides) {
     if (entry === void 0 || entry === null) {

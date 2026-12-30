@@ -1,4 +1,4 @@
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import type * as pages from '../types/pages';
 import { isChartDetailsExternal, PageChart, type ChartData } from './pageChart';
 

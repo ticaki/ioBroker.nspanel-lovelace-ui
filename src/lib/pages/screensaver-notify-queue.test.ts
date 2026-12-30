@@ -20,6 +20,11 @@ import { Controller } from '../controller/controller';
  * mixed with the notifications of the admin list. Without `id` the old single notification stays as it was.
  */
 
+/**
+ * The parsed details of a `screensaverNotify` message, fails when the message is not accepted.
+ *
+ * @param message the sendTo message
+ */
 function details(message: Record<string, unknown>): ScreensaverNotifyDetails {
     const d = parseScreensaverNotifyDetails(message);
     if (!d) {

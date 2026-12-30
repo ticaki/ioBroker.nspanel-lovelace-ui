@@ -1,6 +1,6 @@
 import type { BaseTriggeredPage } from '../classes/baseClassPage';
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
 import { genericStateObjects } from '../const/definition';
 import { Icons } from '../const/icon_mapping';

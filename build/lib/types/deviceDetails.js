@@ -186,12 +186,10 @@ function devicePageStageOf(layout, stage) {
   return isDevicePageStatusStage(out) ? out : 0;
 }
 function devicePageStatusCapacity(layout, stage) {
-  var _a;
-  return (_a = DEVICE_PAGE_STAGE_CAPACITY[layout][devicePageStageOf(layout, stage)]) != null ? _a : 0;
+  return DEVICE_PAGE_STAGE_CAPACITY[layout][devicePageStageOf(layout, stage)] ?? 0;
 }
 function devicePageSlotHiddenByStage(layout, stage, slot) {
-  var _a;
-  return ((_a = DEVICE_PAGE_STAGE_HIDDEN_SLOTS[layout][devicePageStageOf(layout, stage)]) != null ? _a : []).includes(slot);
+  return (DEVICE_PAGE_STAGE_HIDDEN_SLOTS[layout][devicePageStageOf(layout, stage)] ?? []).includes(slot);
 }
 const DEVICE_PAGE_EXTRA_SLOTS = {
   /** "Steuern": 6 buttons */
@@ -317,15 +315,13 @@ function devicePageSlotCount(layout) {
   return DEVICE_PAGE_LAYOUTS[layout].length;
 }
 function devicePageHasStatusIcons(config) {
-  var _a;
   const capacity = devicePageStatusCapacity(config.layout, devicePageStageOf(config.layout, config.statusStage));
-  return ((_a = config.statusSlots) != null ? _a : []).slice(0, capacity).some((slot) => !!slot);
+  return (config.statusSlots ?? []).slice(0, capacity).some((slot) => !!slot);
 }
 function devicePageSlotFields(layout, kind, stage, model = "eu") {
-  var _a, _b;
   const fields = devicePageFields(layout, model);
   if (stage > 0) {
-    const staged = (_b = (_a = fields.slotsByStage) == null ? void 0 : _a[stage]) == null ? void 0 : _b[kind];
+    const staged = fields.slotsByStage?.[stage]?.[kind];
     if (staged) {
       return staged;
     }
@@ -456,15 +452,13 @@ function devicePageSlotTakesNavigation(ref, channelRole) {
   return ref.custom === "channel" ? devicePageChannelTakesNavigation(channelRole) : true;
 }
 function devicePageSlotTargetOf(ref) {
-  var _a;
   if (!ref) {
     return "";
   }
-  return ref.custom === "navigation" || ref.isNavigation ? (_a = ref.targetPage) != null ? _a : "" : "";
+  return ref.custom === "navigation" || ref.isNavigation ? ref.targetPage ?? "" : "";
 }
 function devicePageSlotLookOf(ref, withOlderIcon = true) {
-  var _a;
-  const legacy = !withOlderIcon || ref.trueIcon || ref.falseIcon ? "" : (_a = ref.icon) != null ? _a : "";
+  const legacy = !withOlderIcon || ref.trueIcon || ref.falseIcon ? "" : ref.icon ?? "";
   const look = {};
   const trueIcon = ref.trueIcon || legacy;
   const falseIcon = ref.falseIcon || legacy;
@@ -536,12 +530,11 @@ function isDevicePageLayout(value) {
   return value === 1 || value === 2 || value === 3;
 }
 function devicePageStateRefOf(value, keepIcon) {
-  var _a;
   if (!isDeviceDetailEntryConfig(value) || value.id === "") {
     return null;
   }
   const ref = { key: value.key, id: value.id };
-  const subName = (_a = value.subName) == null ? void 0 : _a.trim();
+  const subName = value.subName?.trim();
   if (subName) {
     ref.subName = subName;
   }
@@ -552,8 +545,7 @@ function devicePageStateRefOf(value, keepIcon) {
   return ref;
 }
 function fieldOf(value, key) {
-  var _a;
-  return (_a = Object.entries(value).find(([k]) => k === key)) == null ? void 0 : _a[1];
+  return Object.entries(value).find(([k]) => k === key)?.[1];
 }
 function trimmedField(value, key) {
   const found = fieldOf(value, key);
@@ -728,8 +720,7 @@ function deviceDetailRowKind(common) {
   return "text";
 }
 function deviceDetailsAdapter(id) {
-  var _a;
-  return (_a = id.split(".")[0]) != null ? _a : "";
+  return id.split(".")[0] ?? "";
 }
 function deviceDetailMaskOf(deviceId) {
   const adapter = deviceDetailsAdapter(deviceId);
@@ -741,12 +732,12 @@ function deviceDetailMaskOf(deviceId) {
     }
     const subtree = mask.subtree;
     if (subtree === void 0) {
-      best != null ? best : best = mask;
-    } else if ((below === subtree || below.startsWith(`${subtree}.`)) && ((best == null ? void 0 : best.subtree) === void 0 || subtree.length > best.subtree.length)) {
+      best ??= mask;
+    } else if ((below === subtree || below.startsWith(`${subtree}.`)) && (best?.subtree === void 0 || subtree.length > best.subtree.length)) {
       best = mask;
     }
   }
-  return best != null ? best : import_deviceDetailMasks.generalDeviceDetailMask;
+  return best ?? import_deviceDetailMasks.generalDeviceDetailMask;
 }
 function deviceDetailsLearnedKey(deviceId) {
   const adapter = deviceDetailsAdapter(deviceId);
@@ -754,19 +745,17 @@ function deviceDetailsLearnedKey(deviceId) {
   return subtree === void 0 ? adapter : `${adapter}.${subtree}`;
 }
 function textOfCommonName(name, language) {
-  var _a;
   if (typeof name === "string") {
     return name;
   }
   if (name && typeof name === "object") {
     const names = new Map(Object.entries(name));
-    const text = (_a = names.get(language)) != null ? _a : names.get("en");
+    const text = names.get(language) ?? names.get("en");
     return typeof text === "string" ? text : "";
   }
   return "";
 }
 async function deviceDetailsDeviceName(deviceId, device, getStateValue, language) {
-  var _a, _b;
   const nameState = deviceDetailMaskOf(deviceId).nameState;
   if (nameState) {
     try {
@@ -777,7 +766,7 @@ async function deviceDetailsDeviceName(deviceId, device, getStateValue, language
     } catch {
     }
   }
-  return textOfCommonName((_a = device == null ? void 0 : device.common) == null ? void 0 : _a.name, language) || ((_b = deviceId.split(".").pop()) != null ? _b : "");
+  return textOfCommonName(device?.common?.name, language) || (deviceId.split(".").pop() ?? "");
 }
 function deviceDetailEntryMaskOf(deviceId) {
   const mask = deviceDetailMaskOf(deviceId);
@@ -809,11 +798,10 @@ function deviceSelectionError(id, type) {
 }
 const DEFAULT_DEVICE_DETAIL_STATE_DEPTH = 2;
 function isDeviceDetailState(deviceId, stateId) {
-  var _a;
   if (!deviceId || !stateId.startsWith(`${deviceId}.`)) {
     return false;
   }
-  const depth = (_a = deviceDetailMaskOf(deviceId).stateDepth) != null ? _a : DEFAULT_DEVICE_DETAIL_STATE_DEPTH;
+  const depth = deviceDetailMaskOf(deviceId).stateDepth ?? DEFAULT_DEVICE_DETAIL_STATE_DEPTH;
   const rest = stateId.slice(deviceId.length + 1).split(".");
   return rest.length >= 1 && rest.length <= depth && rest.every((part) => part !== "");
 }
@@ -844,15 +832,13 @@ function deviceDetailEntryOfState(mask, state) {
   return mask.entries.find((entry) => entry.rules.some((rule) => deviceDetailRuleMatches(rule, state, mask.deviceLevel)));
 }
 function deviceDetailEntryByKey(deviceId, key) {
-  var _a;
   if (!key) {
     return void 0;
   }
-  return (_a = deviceDetailEntryMaskOf(deviceId).entries.find((e) => e.key === key)) != null ? _a : import_deviceDetailMasks.generalDeviceDetailMask.entries.find((e) => e.key === key);
+  return deviceDetailEntryMaskOf(deviceId).entries.find((e) => e.key === key) ?? import_deviceDetailMasks.generalDeviceDetailMask.entries.find((e) => e.key === key);
 }
 function deviceDetailEntryOfRow(deviceId, key, state) {
-  var _a;
-  return (_a = deviceDetailEntryByKey(deviceId, key)) != null ? _a : state ? deviceDetailEntryOfState(import_deviceDetailMasks.generalDeviceDetailMask, state) : void 0;
+  return deviceDetailEntryByKey(deviceId, key) ?? (state ? deviceDetailEntryOfState(import_deviceDetailMasks.generalDeviceDetailMask, state) : void 0);
 }
 function deviceDetailNameKey(key) {
   return `${DEVICE_DETAIL_NAME_PREFIX}${key}`;
@@ -864,7 +850,6 @@ function deviceDetailIdentifier(deviceId, row) {
   return `~${row.id.startsWith(`${deviceId}.`) ? row.id.slice(deviceId.length + 1) : row.id}`;
 }
 function buildDeviceDetailRows(deviceId, states, saved, learned) {
-  var _a;
   const mask = deviceDetailEntryMaskOf(deviceId);
   const own = states.filter((s) => isDeviceDetailState(deviceId, s.id)).sort((a, b) => a.id.localeCompare(b.id));
   const byEntry = /* @__PURE__ */ new Map();
@@ -872,7 +857,7 @@ function buildDeviceDetailRows(deviceId, states, saved, learned) {
   for (const state of own) {
     const entry = deviceDetailEntryOfState(mask, state);
     if (entry) {
-      const list = (_a = byEntry.get(entry.key)) != null ? _a : [];
+      const list = byEntry.get(entry.key) ?? [];
       list.push(state);
       byEntry.set(entry.key, list);
     } else {
@@ -930,11 +915,10 @@ function buildDeviceDetailRows(deviceId, states, saved, learned) {
   return candidates.map((c) => ({ ...c, enabled: c.key !== "" && c.id !== "" }));
 }
 function deviceDetailEntriesOfRows(rows) {
-  var _a;
   const out = [];
   for (const r of rows) {
     if (r.enabled && r.id !== "" && !out.some((o) => o.id === r.id)) {
-      const subName = (_a = r.subName) == null ? void 0 : _a.trim();
+      const subName = r.subName?.trim();
       out.push(subName ? { key: r.key, id: r.id, subName } : { key: r.key, id: r.id });
     }
   }
@@ -989,8 +973,7 @@ function deviceDetailsRuntimeOf(config) {
     deviceId: config.deviceId,
     longPress: deviceLongPressOf({ longPress: config.longPress, devicePage: page }),
     entries: config.entries.filter((e) => e.id !== "").map((e) => {
-      var _a;
-      const subName = (_a = e.subName) == null ? void 0 : _a.trim();
+      const subName = e.subName?.trim();
       return subName ? { key: e.key, id: e.id, subName } : { key: e.key, id: e.id };
     })
   };
@@ -1074,11 +1057,10 @@ function restOfId(deviceId, id) {
   return id.startsWith(`${deviceId}.`) ? id.slice(deviceId.length + 1) : id;
 }
 function deviceDetailSubNameTokens(rest) {
-  var _a, _b;
   const parts = rest.split(".");
-  const end = (_a = parts[parts.length - 1]) != null ? _a : "";
+  const end = parts[parts.length - 1] ?? "";
   const folders = parts.slice(0, -1).filter(Boolean);
-  return [...folders, ...(_b = end.match(new RegExp("\\p{Lu}+(?!\\p{Ll})|\\p{Lu}?\\p{Ll}+|\\p{L}+|\\d+", "gu"))) != null ? _b : []];
+  return [...folders, ...end.match(new RegExp("\\p{Lu}+(?!\\p{Ll})|\\p{Lu}?\\p{Ll}+|\\p{L}+|\\d+", "gu")) ?? []];
 }
 function groupSubNames(rests) {
   const tokens = rests.map(deviceDetailSubNameTokens);
@@ -1090,10 +1072,7 @@ function groupSubNames(rests) {
 }
 function deviceDetailSubNames(deviceId, rows) {
   const groups = /* @__PURE__ */ new Map();
-  rows.forEach((r, index) => {
-    var _a;
-    return groups.set(r.name, [...(_a = groups.get(r.name)) != null ? _a : [], index]);
-  });
+  rows.forEach((r, index) => groups.set(r.name, [...groups.get(r.name) ?? [], index]));
   const autos = rows.map((r) => restOfId(deviceId, r.id));
   for (const members of groups.values()) {
     if (members.length > 1) {
@@ -1104,10 +1083,9 @@ function deviceDetailSubNames(deviceId, rows) {
     }
   }
   return rows.map((r, index) => {
-    var _a, _b, _c, _d;
-    const duplicate = ((_b = (_a = groups.get(r.name)) == null ? void 0 : _a.length) != null ? _b : 0) > 1;
+    const duplicate = (groups.get(r.name)?.length ?? 0) > 1;
     const auto = autos[index];
-    const own = (_d = (_c = r.subName) == null ? void 0 : _c.trim()) != null ? _d : "";
+    const own = r.subName?.trim() ?? "";
     return { duplicate, auto, text: own || (duplicate ? auto : "") };
   });
 }

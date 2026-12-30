@@ -37,15 +37,14 @@ function linkOrUndefined(value) {
   return value ? value : void 0;
 }
 function linksOfNavigationItem(item) {
-  var _a, _b, _c, _d;
   const links = {};
   if (!item) {
     return links;
   }
-  const prev = linkOrUndefined((_a = item.left) == null ? void 0 : _a.single);
-  const next = linkOrUndefined((_b = item.right) == null ? void 0 : _b.single);
-  const home = linkOrUndefined((_c = item.right) == null ? void 0 : _c.double);
-  const parent = linkOrUndefined((_d = item.left) == null ? void 0 : _d.double);
+  const prev = linkOrUndefined(item.left?.single);
+  const next = linkOrUndefined(item.right?.single);
+  const home = linkOrUndefined(item.right?.double);
+  const parent = linkOrUndefined(item.left?.double);
   if (prev) {
     links.prev = prev;
   }
@@ -125,7 +124,6 @@ function adminReplacedPageIds(pageConfig, panelTopic, adminOverridesScriptPages)
   return result;
 }
 function applyNavigationOverrides(navigation, overrides, panelTopic, generatedPageIds, replacedPageIds = []) {
-  var _a, _b;
   const result = navigation.map((item) => item ? structuredClone(item) : item);
   const states = /* @__PURE__ */ new Map();
   const skipped = [];
@@ -154,7 +152,7 @@ function applyNavigationOverrides(navigation, overrides, panelTopic, generatedPa
       continue;
     }
     const currentScriptLinks = linksOfNavigationItem(item);
-    const navigationLinks = { ...(_a = override.navigation) != null ? _a : {} };
+    const navigationLinks = { ...override.navigation ?? {} };
     let updated = navigationItemWithLinks(item, navigationLinks);
     if (updated && !updated.left && !updated.right && updated.name !== import_adminShareConfig.mainPageName) {
       updated = navigationItemWithLinks(item, { home: import_adminShareConfig.mainPageName });
@@ -162,7 +160,7 @@ function applyNavigationOverrides(navigation, overrides, panelTopic, generatedPa
     result[index] = updated;
     states.set(override.page, {
       navigation: navigationLinks,
-      scriptLinks: { ...(_b = override.scriptLinks) != null ? _b : {} },
+      scriptLinks: { ...override.scriptLinks ?? {} },
       stale: (0, import_navigationEdit.isOverrideStale)(override, currentScriptLinks)
     });
   }

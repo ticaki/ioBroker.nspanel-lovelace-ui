@@ -30,6 +30,8 @@ class LatestValueQueue {
     this.job = job;
     this.onError = onError;
   }
+  job;
+  onError;
   running = false;
   pending;
   /**

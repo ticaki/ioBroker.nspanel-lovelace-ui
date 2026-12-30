@@ -1021,21 +1021,21 @@ const requiredScriptDataPoints = {
         required: false,
         trigger: true,
         writeable: false,
-        description: "Das wird angezeigt - date in hh:mm, timer in mm:ss"
+        description: "Wird angezeigt. Timer: Restzeit in Sekunden (Einheit `ms`: Millisekunden), Liste HH:MM:SS. Wecker (Rolle `date`): Zeitstempel in ms, Anzeige HH:MM. Ohne ACTUAL z\xE4hlt der Adapter selbst. Einzelheiten: [Timer-Popup](popupTimer)"
       },
       SET: {
         role: ["level.timer", "date"],
         type: "number",
         required: false,
         writeable: true,
-        description: "Hier wird ein ge\xE4nderter Wert hingeschrieben"
+        description: "Ziel f\xFCr eine im Popup eingestellte Zeit, gleiche Einheit wie ACTUAL; Wecker: n\xE4chster Zeitpunkt der Uhrzeit als Zeitstempel in ms. Beim internen Timer stellt ein Wert von au\xDFen die Zeit, 0 bricht ab."
       },
       STATE: {
         role: "button",
         type: "boolean",
         required: false,
         writeable: true,
-        description: "wenn die oberen nicht benutzt wird hier getriggert wenn ein interner Timer endet."
+        description: "Wird `true`, wenn ein interner Timer abl\xE4uft und wenn **Fertig** gedr\xFCckt wird \u2013 nie bei Abbrechen oder L\xF6schen."
       },
       STATUS: {
         role: "level.mode",
@@ -1043,7 +1043,7 @@ const requiredScriptDataPoints = {
         required: false,
         trigger: true,
         writeable: true,
-        description: "0: OFF , 1: PAUSE, 2: ON/RUNNING"
+        description: "0: aus, 1: Pause, 2: l\xE4uft. Bei externem Timer und Wecker n\xF6tig f\xFCr Start, Pause und An/Aus; beim internen Timer auch von au\xDFen (2 startet, 1 pausiert, 0 bricht ab), der Adapter spiegelt seinen Zustand hinein."
       }
     }
   },

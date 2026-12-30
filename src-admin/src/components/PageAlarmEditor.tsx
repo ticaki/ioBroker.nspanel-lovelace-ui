@@ -15,8 +15,7 @@ import {
 } from '@mui/material';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import { type UnlockEntry, ADAPTER_NAME } from '../../../src/lib/types/adminShareConfig';
-import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
+import { type UnlockEntry, ADAPTER_NAME, isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import { DocHelp } from './DocHelp';
 import { CardTypeBadge } from './CardTypeBadge';
 import { PageHeadlineField } from './PageHeadlineField';

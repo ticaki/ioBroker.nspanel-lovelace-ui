@@ -1563,7 +1563,7 @@ describe('lib/types/adminShareConfig - page item as timer source', () => {
             expect(ids.filter(Boolean)).to.have.length(7);
             expect(new Set(ids.filter(Boolean)).size).to.equal(7);
             expect(ids.slice(0, 3)).to.deep.equal(['i1', 'i2', 'i3']);
-            expect((out[1].pageItems?.[1] as { itemId: string }).itemId).to.match(/^item_/);
+            expect(((out[1].pageItems ?? [])[1] as { itemId: string }).itemId).to.match(/^item_/);
         });
         it('is idempotent: nothing missing, the very same table', () => {
             const once = assignMissingItemIds(pages);
@@ -1571,7 +1571,7 @@ describe('lib/types/adminShareConfig - page item as timer source', () => {
         });
         it('does not touch the input and pages without items', () => {
             const out = assignMissingItemIds(pages);
-            expect((pages[1].pageItems?.[1] as { itemId?: string }).itemId).to.equal(undefined);
+            expect(((pages[1].pageItems ?? [])[1] as { itemId?: string }).itemId).to.equal(undefined);
             expect(out[2]).to.equal(pages[2]);
         });
         it('the admin hands the id to the script item, also a raw one keeps it', () => {

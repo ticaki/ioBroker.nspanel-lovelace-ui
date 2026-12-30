@@ -47,7 +47,6 @@ class FidoCredentialStore {
    * @returns the credentials
    */
   async load() {
-    var _a;
     let obj;
     try {
       obj = await this.adapter.getObjectAsync(FIDO_OBJECT_ID);
@@ -55,7 +54,7 @@ class FidoCredentialStore {
       this.adapter.log.warn(`Cannot read ${FIDO_OBJECT_ID}: ${String(e)}`);
       obj = void 0;
     }
-    const raw = (_a = obj == null ? void 0 : obj.native) == null ? void 0 : _a.credentials;
+    const raw = obj?.native?.credentials;
     const list = Array.isArray(raw) ? raw : [];
     const valid = list.filter(isRecord);
     if (valid.length !== list.length) {

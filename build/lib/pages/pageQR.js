@@ -78,9 +78,8 @@ class PageQR extends import_Page.Page {
     this.minUpdateInterval = 1e3;
   }
   async init() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const config = structuredClone(this.config);
-    if (!((config == null ? void 0 : config.card) === "cardQR" && config.data)) {
+    if (!(config?.card === "cardQR" && config.data)) {
       throw new Error("PageQR: invalid configuration");
     }
     const tempConfig = this.enums || this.dpInit ? await this.basePanel.statesControler.getDataItemsFromAuto(this.dpInit, config, void 0, this.enums) : config;
@@ -90,12 +89,12 @@ class PageQR extends import_Page.Page {
     );
     this.items = tempItem;
     this.items.card = "cardQR";
-    await ((_a = this.items.data.setState) == null ? void 0 : _a.delete());
+    await this.items.data.setState?.delete();
     delete this.items.data.setState;
-    const selType = (_c = await ((_b = this.items.data.selType) == null ? void 0 : _b.getNumber())) != null ? _c : 0;
-    const ssidurltel = (_e = await ((_d = this.items.data.ssidUrlTel) == null ? void 0 : _d.getString())) != null ? _e : "";
-    const password = (_g = await ((_f = this.items.data.password) == null ? void 0 : _f.getString())) != null ? _g : "";
-    const wlantype = (_i = await ((_h = this.items.data.wlantype) == null ? void 0 : _h.getString())) != null ? _i : "WPA2";
+    const selType = await this.items.data.selType?.getNumber() ?? 0;
+    const ssidurltel = await this.items.data.ssidUrlTel?.getString() ?? "";
+    const password = await this.items.data.password?.getString() ?? "";
+    const wlantype = await this.items.data.wlantype?.getString() ?? "WPA2";
     let text1 = "";
     let text = "";
     let icon1 = "";
@@ -158,7 +157,7 @@ class PageQR extends import_Page.Page {
       text1Second = password;
       textSecond = "Password";
     }
-    if ((_j = config.data) == null ? void 0 : _j.setState) {
+    if (config.data?.setState) {
       this.pageItemConfig.push({
         type: "button",
         role: "button",
@@ -217,7 +216,6 @@ class PageQR extends import_Page.Page {
    * @returns //Rücksprung
    */
   async update() {
-    var _a, _b, _c, _d, _e, _f, _g;
     if (!this.visibility) {
       return;
     }
@@ -226,15 +224,15 @@ class PageQR extends import_Page.Page {
     if (this.items && this.items.card === "cardQR") {
       const items = this.items;
       message.headline = this.library.getTranslation(
-        (_a = items.data.headline && await items.data.headline.getString()) != null ? _a : "QR Code Page"
+        (items.data.headline && await items.data.headline.getString()) ?? "QR Code Page"
       );
       message.navigation = this.getNavigation();
-      const selType = await ((_b = items.data.selType) == null ? void 0 : _b.getNumber()) || 0;
-      const ssidurltel = await ((_c = items.data.ssidUrlTel) == null ? void 0 : _c.getString()) || "";
-      const password = await ((_d = items.data.password) == null ? void 0 : _d.getString()) || "";
-      const pwdhidden = await ((_e = items.data.pwdhidden) == null ? void 0 : _e.getBoolean()) || false;
-      const wlantype = await ((_f = items.data.wlantype) == null ? void 0 : _f.getString()) || "WPA2";
-      const wlanhidden = await ((_g = items.data.wlanhidden) == null ? void 0 : _g.getBoolean()) || false;
+      const selType = await items.data.selType?.getNumber() || 0;
+      const ssidurltel = await items.data.ssidUrlTel?.getString() || "";
+      const password = await items.data.password?.getString() || "";
+      const pwdhidden = await items.data.pwdhidden?.getBoolean() || false;
+      const wlantype = await items.data.wlantype?.getString() || "WPA2";
+      const wlanhidden = await items.data.wlanhidden?.getBoolean() || false;
       switch (selType) {
         case 0:
           this.log.debug(`qrType = FREE`);

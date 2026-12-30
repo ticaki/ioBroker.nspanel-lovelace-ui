@@ -273,7 +273,6 @@ class PanelSend extends import_library.BaseClass {
     }
   };
   addMessage = (payload, ackForType, force, opt) => {
-    var _a;
     if (this.isTooLong(payload)) {
       return;
     }
@@ -284,7 +283,7 @@ class PanelSend extends import_library.BaseClass {
       }
       return;
     }
-    if (!((_a = this.panel) == null ? void 0 : _a.isOnline) && force !== true) {
+    if (!this.panel?.isOnline && force !== true) {
       if (this.adapter.config.debugLogMqtt) {
         this.log.debug(`Panel is offline - skip adding message ${payload}`);
       }
@@ -342,8 +341,7 @@ class PanelSend extends import_library.BaseClass {
     return void 0;
   }
   sendMessageLoop = async () => {
-    var _a, _b, _c;
-    if ((_a = this.messageDb[0]) == null ? void 0 : _a.answered) {
+    if (this.messageDb[0]?.answered) {
       this.messageDb.shift();
       this.losingMessageCount = 0;
       this._losingDelay = 1e3;
@@ -364,12 +362,12 @@ class PanelSend extends import_library.BaseClass {
       this.messageTimeout = void 0;
       return;
     }
-    if (this.losingMessageCount > 0 && this.adapter.config.additionalLog && ((_b = this.panel) == null ? void 0 : _b.isOnline)) {
+    if (this.losingMessageCount > 0 && this.adapter.config.additionalLog && this.panel?.isOnline) {
       this.log.warn(`send payload: ${JSON.stringify(msg)} to panel. Losing count: ${this.losingMessageCount}`);
     }
     if (this.losingMessageCount++ > 5) {
       if (this.panel) {
-        if (this.adapter.config.additionalLog && ((_c = this.panel) == null ? void 0 : _c.isOnline)) {
+        if (this.adapter.config.additionalLog && this.panel?.isOnline) {
           this.log.error(`Losing ${this.losingMessageCount} messages - set panel offline!`);
         }
         this.panel.isOnline = false;
@@ -407,9 +405,8 @@ class PanelSend extends import_library.BaseClass {
    * @returns what goes to the CustomSend topic
    */
   withCrcPrefix(msg) {
-    var _a, _b;
     const panel = this.panel;
-    if (!panel || panel.isVirtual || !((0, import_berry_driver.driverGeneration)((_b = (_a = panel.info) == null ? void 0 : _a.nspanel) == null ? void 0 : _b.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX)) {
+    if (!panel || panel.isVirtual || !((0, import_berry_driver.driverGeneration)(panel.info?.nspanel?.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX)) {
       return msg.payload;
     }
     return `${(0, import_crc16.crcPrefix)(msg.crc)}${msg.payload}`;
@@ -424,8 +421,7 @@ class PanelSend extends import_library.BaseClass {
    * @returns true if the message must be dropped
    */
   isTooLong(payload) {
-    var _a;
-    if ((_a = this.panel) == null ? void 0 : _a.isVirtual) {
+    if (this.panel?.isVirtual) {
       return false;
     }
     const bytes = Buffer.byteLength(payload, "utf8");
@@ -456,7 +452,6 @@ class PanelSend extends import_library.BaseClass {
     }
   };
   sendMessageLoopTasmota = async () => {
-    var _a;
     const msg = this.messageDbTasmota.shift();
     if (msg === void 0) {
       if (this.messageTimeoutTasmota && this.messageTimeoutTasmota !== true) {
@@ -468,7 +463,7 @@ class PanelSend extends import_library.BaseClass {
     this.log.debug(`send payload: ${JSON.stringify(msg)} to panel.`);
     this.messageTimeoutTasmota = true;
     try {
-      await this.channel.publish(msg.topic, msg.payload, { ...(_a = msg.opt) != null ? _a : {}, qos: 1 });
+      await this.channel.publish(msg.topic, msg.payload, { ...msg.opt ?? {}, qos: 1 });
     } catch (e) {
       this.log.warn(`MQTT publish failed: ${e.message}`);
       this.messageDbTasmota.unshift(msg);

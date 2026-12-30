@@ -64,7 +64,6 @@ function isEnumListAdminConfig(value) {
   return isEnumListConfig(value) && "enums" in value && isStringArray(value.enums);
 }
 function copyEnumListConfig(config) {
-  var _a;
   const out = { kind: config.kind };
   if (config.kind !== "battery") {
     if (config.roles && config.roles.length > 0) {
@@ -83,7 +82,7 @@ function copyEnumListConfig(config) {
   if (config.maxItems !== void 0 && Number.isFinite(config.maxItems) && config.maxItems >= 1) {
     out.maxItems = Math.floor(config.maxItems);
   }
-  const pathFilter = (_a = config.pathFilter) == null ? void 0 : _a.trim();
+  const pathFilter = config.pathFilter?.trim();
   if (pathFilter) {
     out.pathFilter = pathFilter;
   }
@@ -93,7 +92,7 @@ function copyEnumListConfig(config) {
   return out;
 }
 function enumListPathMatcher(pattern) {
-  const p = pattern == null ? void 0 : pattern.trim();
+  const p = pattern?.trim();
   if (!p) {
     return () => true;
   }

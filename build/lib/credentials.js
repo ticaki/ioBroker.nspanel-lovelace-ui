@@ -43,10 +43,9 @@ function asText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 async function readCredential(adapter, id) {
-  var _a;
   try {
     const info = await Credentials.getCredentials(adapter, id);
-    return { name: info.name || id.substring(Credentials.CREDENTIALS_PREFIX.length), values: (_a = info.values) != null ? _a : {} };
+    return { name: info.name || id.substring(Credentials.CREDENTIALS_PREFIX.length), values: info.values ?? {} };
   } catch (e) {
     adapter.log.warn(`Cannot read credential "${id}": ${e instanceof Error ? e.message : String(e)}`);
     return void 0;

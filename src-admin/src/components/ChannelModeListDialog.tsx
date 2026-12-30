@@ -73,7 +73,14 @@ export interface ChannelModeListDialogProps {
 
 /** Result of the inSel_Alias datapoint check. */
 type AliasCheckStatus =
-    'unchecked' | 'checking' | 'ok' | 'missing' | 'notState' | 'wrongType' | 'notWritable' | 'error';
+    | 'unchecked'
+    | 'checking'
+    | 'ok'
+    | 'missing'
+    | 'notState'
+    | 'wrongType'
+    | 'notWritable'
+    | 'error';
 
 interface ChannelModeListDialogState {
     open: boolean;

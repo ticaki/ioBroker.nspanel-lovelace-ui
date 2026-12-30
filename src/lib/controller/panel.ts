@@ -25,8 +25,8 @@ import type { PanelChannel } from '../classes/panel-channel';
 import * as definition from '../const/definition';
 import { resolvePanelIcons } from '../const/panel-icon-text';
 import * as adminShareConfig from '../types/adminShareConfig';
-import { type Page, type PageConfigAll } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { Page, PageConfigAll } from '../classes/Page';
+import type { PageInterface } from '../classes/PageInterface';
 import { PageMedia } from '../pages/pageMedia';
 import type { IClientPublishOptions } from 'mqtt';
 import type { StatesControler } from './states-controller';
@@ -1740,8 +1740,9 @@ export class Panel extends BaseClass {
             this.info.tasmota.sensors = JSON.parse(message);
             await this.writeInfo();
         } else {
-            const command = (topic.match(/[0-9a-zA-Z]+?\/[0-9a-zA-Z]+$/g) ||
-                [])[0] as Types.TasmotaIncomingTopics | null;
+            const command = (
+                topic.match(/[0-9a-zA-Z]+?\/[0-9a-zA-Z]+$/g) || []
+            )[0] as Types.TasmotaIncomingTopics | null;
             if (command) {
                 switch (command) {
                     case 'stat/POWER2': {

@@ -158,12 +158,11 @@ const screensaverWeatherItemSources = {
   }
 };
 function screensaverWeatherInstanceOf(entity) {
-  var _a;
   const adapter = (0, import_adminShareConfig.screensaverWeatherAdapterOf)(entity);
   if (!adapter || !entity) {
     return void 0;
   }
-  return { adapter, instance: (_a = entity.split(".")[1]) != null ? _a : "" };
+  return { adapter, instance: entity.split(".")[1] ?? "" };
 }
 function screensaverWeatherFavoritItem(weather) {
   const source = screensaverWeatherItemSources[weather.adapter].favorit;

@@ -35,7 +35,6 @@ var import_Color = require("../../const/Color");
 var import_mediaToolbar = require("./mediaToolbar");
 var tools = __toESM(require("../../const/tools"));
 async function getPageSqueezebox(configManager, page, gridItem, messages, justCheck = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A;
   const adapter = configManager.adapter;
   const arr = page.media.id.split(".");
   const viewStr = arr.slice(0, 3).join(".");
@@ -154,7 +153,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_a = page.media.minValue) != null ? _a : 0, max: (_b = page.media.maxValue) != null ? _b : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.Volume$/,
             dp: "",
             // LMS reports a negative volume while muted
@@ -164,7 +163,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_c = page.media.minValue) != null ? _c : 0, max: (_d = page.media.maxValue) != null ? _d : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.Volume$/,
             dp: ""
           }
@@ -271,7 +270,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
   };
   gridItem.pageItems = gridItem.pageItems || [];
   const toolbar = [];
-  if (!((_e = page.media.deactivateDefaultItems) == null ? void 0 : _e.online)) {
+  if (!page.media.deactivateDefaultItems?.online) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "online", {
       role: "",
       type: "text",
@@ -280,11 +279,11 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
         icon: {
           true: {
             value: { type: "const", constVal: "wifi" },
-            color: await configManager.getIconColor((_f = page.media.itemsColorOn) == null ? void 0 : _f.online, import_Color.Color.good)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.online, import_Color.Color.good)
           },
           false: {
             value: { type: "const", constVal: "wifi-off" },
-            color: await configManager.getIconColor((_g = page.media.itemsColorOff) == null ? void 0 : _g.online, import_Color.Color.attention)
+            color: await configManager.getIconColor(page.media.itemsColorOff?.online, import_Color.Color.attention)
           },
           scale: void 0,
           maxBri: void 0,
@@ -309,7 +308,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       }
     });
   }
-  if (!((_h = page.media.deactivateDefaultItems) == null ? void 0 : _h.speakerList)) {
+  if (!page.media.deactivateDefaultItems?.speakerList) {
     const list = page.media.speakerList;
     const names = devices.rows.filter((v) => v && v.id && v.id.split(".").length === 4).map((v) => tools.getStringFromStringOrTranslated(adapter, v.value.common.name)).filter((n) => !list || list.length === 0 || list.includes(n));
     if (names.length > 1) {
@@ -327,11 +326,11 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
           icon: {
             true: {
               value: { type: "const", constVal: "speaker-multiple" },
-              color: await configManager.getIconColor((_i = page.media.itemsColorOn) == null ? void 0 : _i.speakerList, import_Color.Color.good)
+              color: await configManager.getIconColor(page.media.itemsColorOn?.speakerList, import_Color.Color.good)
             },
             false: {
               value: { type: "const", constVal: "speaker-multiple" },
-              color: await configManager.getIconColor((_j = page.media.itemsColorOff) == null ? void 0 : _j.speakerList, import_Color.Color.bad)
+              color: await configManager.getIconColor(page.media.itemsColorOff?.speakerList, import_Color.Color.bad)
             }
           },
           /**
@@ -351,7 +350,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       });
     }
   }
-  if (!((_k = page.media.deactivateDefaultItems) == null ? void 0 : _k.favoriteList)) {
+  if (!page.media.deactivateDefaultItems?.favoriteList) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "favoriteList", {
       role: "squeezebox-favorites",
       type: "input_sel",
@@ -360,7 +359,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
         icon: {
           true: {
             value: { type: "const", constVal: "playlist-star" },
-            color: await configManager.getIconColor((_l = page.media.itemsColorOn) == null ? void 0 : _l.favoriteList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.favoriteList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -388,7 +387,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       }
     });
   }
-  if (!((_m = page.media.deactivateDefaultItems) == null ? void 0 : _m.playList)) {
+  if (!page.media.deactivateDefaultItems?.playList) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "playList", {
       role: "squeezebox-playlist",
       type: "input_sel",
@@ -397,7 +396,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
         icon: {
           true: {
             value: { type: "const", constVal: "playlist-play" },
-            color: await configManager.getIconColor((_n = page.media.itemsColorOn) == null ? void 0 : _n.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -427,14 +426,14 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       }
     });
   }
-  if (!((_o = page.media.deactivateDefaultItems) == null ? void 0 : _o.clock)) {
+  if (!page.media.deactivateDefaultItems?.clock) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "clock", {
       template: "text.clock",
       dpInit: "",
       data: {
         icon: {
           true: {
-            color: ((_p = page.media.itemsColorOn) == null ? void 0 : _p.clock) ? await configManager.getIconColor((_q = page.media.itemsColorOn) == null ? void 0 : _q.clock) : void 0
+            color: page.media.itemsColorOn?.clock ? await configManager.getIconColor(page.media.itemsColorOn?.clock) : void 0
           }
         }
       }
@@ -450,7 +449,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
           true: {
             value: { type: "const", constVal: "volume-source" },
             color: await configManager.getIconColor(
-              (_r = page.media.itemsColorOn) == null ? void 0 : _r.volumePresets,
+              page.media.itemsColorOn?.volumePresets,
               import_Color.Color.activated
             )
           }
@@ -460,7 +459,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_s = page.media.minValue) != null ? _s : 0, max: (_t = page.media.maxValue) != null ? _t : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.Volume$/,
             dp: ""
           },
@@ -468,7 +467,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
             mode: "auto",
             type: "state",
             role: ["level.volume"],
-            scale: { min: (_u = page.media.minValue) != null ? _u : 0, max: (_v = page.media.maxValue) != null ? _v : 100 },
+            scale: { min: page.media.minValue ?? 0, max: page.media.maxValue ?? 100 },
             regexp: /\.Volume$/,
             dp: ""
           }
@@ -484,7 +483,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       }
     });
   }
-  if (((_w = page.media.deactivateDefaultItems) == null ? void 0 : _w.trackList) !== true) {
+  if (page.media.deactivateDefaultItems?.trackList !== true) {
     (0, import_mediaToolbar.addMediaToolbarItem)(toolbar, "trackList", {
       role: "spotify-tracklist",
       type: "input_sel",
@@ -493,7 +492,7 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
         icon: {
           true: {
             value: { type: "const", constVal: "animation-play-outline" },
-            color: await configManager.getIconColor((_x = page.media.itemsColorOn) == null ? void 0 : _x.playList, import_Color.Color.activated)
+            color: await configManager.getIconColor(page.media.itemsColorOn?.playList, import_Color.Color.activated)
           }
         },
         entityInSel: {
@@ -548,9 +547,9 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       }
     });
   }
-  if (!((_y = page.media.deactivateDefaultItems) == null ? void 0 : _y.repeat)) {
-    const tempOn = await configManager.getIconColor((_z = page.media.itemsColorOn) == null ? void 0 : _z.repeat);
-    const tempOff = await configManager.getIconColor((_A = page.media.itemsColorOff) == null ? void 0 : _A.repeat);
+  if (!page.media.deactivateDefaultItems?.repeat) {
+    const tempOn = await configManager.getIconColor(page.media.itemsColorOn?.repeat);
+    const tempOff = await configManager.getIconColor(page.media.itemsColorOff?.repeat);
     let colorOn;
     let colorOff;
     if (tempOn && tempOn.type === "const" && import_Color.Color.isRGB(tempOn.constVal)) {

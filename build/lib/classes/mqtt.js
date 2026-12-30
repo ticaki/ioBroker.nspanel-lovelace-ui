@@ -45,6 +45,7 @@ var import_node_crypto = require("node:crypto");
 var forge = __toESM(require("node-forge"));
 var import_berry_install = require("../tools/berry-install");
 var import_tft_version = require("../tools/tft-version");
+var import_retained_queue = require("../tools/retained-queue");
 var import_used_resources = require("../tools/used-resources");
 function mqttTopicMatches(filter, topic) {
   const f = filter.split("/");
@@ -294,9 +295,8 @@ class MQTTClientClass extends import_library.BaseClass {
         }, timeout);
       }
       void this.subscribe(topic, async (_topic2, _message) => {
-        var _a, _b;
         const payload = JSON.parse(_message);
-        if (!((_b = (_a = payload.Ping) == null ? void 0 : _a[hostname]) == null ? void 0 : _b.Reachable)) {
+        if (!payload.Ping?.[hostname]?.Reachable) {
           return false;
         }
         if (ref) {
@@ -462,7 +462,6 @@ class MQTTServerClass extends import_library.BaseClass {
   ready = false;
   test = void 0;
   static async createMQTTServer(adapter, port, username, password, path, testCase = false) {
-    var _a;
     let mqttKeys;
     if (await adapter.fileExistsAsync(adapter.namespace, "keys/private-key.pem") && await adapter.fileExistsAsync(adapter.namespace, "keys/public-key.pem") && await adapter.fileExistsAsync(adapter.namespace, "keys/certificate.pem")) {
       try {
@@ -501,10 +500,10 @@ class MQTTServerClass extends import_library.BaseClass {
       }
     }
     const obj = await adapter.getObjectAsync(`${adapter.namespace}`);
-    if ((_a = obj == null ? void 0 : obj.native) == null ? void 0 : _a.mqttKeys) {
+    if (obj?.native?.mqttKeys) {
       mqttKeys = obj.native.mqttKeys;
     }
-    if (!((mqttKeys == null ? void 0 : mqttKeys.privateKey) && (mqttKeys == null ? void 0 : mqttKeys.publicKey) && (mqttKeys == null ? void 0 : mqttKeys.certPem))) {
+    if (!(mqttKeys?.privateKey && mqttKeys?.publicKey && mqttKeys?.certPem)) {
       adapter.log.info(`Create new keys for MQTT server.`);
       mqttKeys = { privateKey: "", publicKey: "", certPem: "" };
       const prekeys = forge.pki.rsa.generateKeyPair(4096);
@@ -539,7 +538,13 @@ class MQTTServerClass extends import_library.BaseClass {
   constructor(adapter, port, username, password, path, keyPair, testCase = false) {
     super(adapter, "mqttServer");
     const persistence = (0, import_aedes_persistence_level.default)(new import_level.Level(path));
-    this.aedes = new import_aedes.Aedes({ persistence });
+    (0, import_retained_queue.storeRetainedInBackground)(
+      persistence,
+      (topic, e) => this.log.warn(
+        `Could not store the retained message of ${topic}: ${e instanceof Error ? e.message : String(e)}`
+      )
+    );
+    this.aedes = new import_aedes.Aedes({ persistence, maxSubscriptions: 100 });
     if (testCase) {
     }
     this.server = factory.createServer(this.aedes, {
@@ -553,11 +558,11 @@ class MQTTServerClass extends import_library.BaseClass {
       this.log.error(`MQTT server error on port ${port}: ${String(err)}`);
     });
     this.aedes.authenticate = (client, un, pw, callback) => {
-      const confirm = username === un && password === (pw == null ? void 0 : pw.toString());
+      const confirm = username === un && password === pw?.toString();
       if (!confirm) {
-        this.log.warn(`Login denied: client="${client.id}", username="${un != null ? un : "undefined"}"`);
+        this.log.warn(`Login denied: client="${client.id}", username="${un ?? "undefined"}"`);
       } else {
-        this.log.debug(`Client "${client.id}" login successful (user="${un != null ? un : "undefined"}").`);
+        this.log.debug(`Client "${client.id}" login successful (user="${un ?? "undefined"}").`);
       }
       callback(null, confirm);
     };

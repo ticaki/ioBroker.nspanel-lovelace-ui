@@ -31,7 +31,6 @@ var import_pie_scale = require("./pie-scale");
 const PCHART_OTHER_KEY = "pchart_other";
 const PIE_DB_REFRESH_INTERVAL = 5 * 6e4;
 function buildPChartPageConfig(entry, stateHeadline) {
-  var _a, _b, _c;
   const d = import_adminShareConfig.pchartDefaults;
   const scriptSource = entry.selInstanceDataSource === import_adminShareConfig.PCHART_SOURCE_SCRIPT;
   const rangeKey = (0, import_adminShareConfig.isPChartRangeKey)(entry.rangeKey) ? entry.rangeKey : "current";
@@ -45,7 +44,7 @@ function buildPChartPageConfig(entry, stateHeadline) {
   let slices;
   if (!scriptSource) {
     slices = [];
-    ((_a = entry.slots) != null ? _a : []).forEach((slot, index) => {
+    (entry.slots ?? []).forEach((slot, index) => {
       if (!slot || !slot.state || slices.length >= import_adminShareConfig.PCHART_MAX_SLICES) {
         return;
       }
@@ -60,9 +59,9 @@ function buildPChartPageConfig(entry, stateHeadline) {
   return {
     card: "cardPChart",
     data: {
-      headline: stateHeadline != null ? stateHeadline : { type: "const", constVal: entry.headline || "Page PChart" },
-      legendMode: { type: "const", constVal: (0, import_pie_scale.pieLegendMode)((_b = entry.legendMode) != null ? _b : d.legendMode) },
-      decimals: { type: "const", constVal: (_c = entry.decimals) != null ? _c : d.decimals },
+      headline: stateHeadline ?? { type: "const", constVal: entry.headline || "Page PChart" },
+      legendMode: { type: "const", constVal: (0, import_pie_scale.pieLegendMode)(entry.legendMode ?? d.legendMode) },
+      decimals: { type: "const", constVal: entry.decimals ?? d.decimals },
       value: scriptSource ? { type: "triggered", dp: entry.setStateForValues || "" } : void 0,
       slices,
       dbData: dbData ? { type: "const", constVal: JSON.stringify(dbData) } : void 0
@@ -89,7 +88,6 @@ class PageChartPie extends import_pageChart.PageChart {
     super(config, options);
   }
   async init() {
-    var _a, _b;
     const config = structuredClone(this.config);
     this.scriptSource = !!(config && config.card === "cardPChart" && config.data.value);
     const tempItem = await this.basePanel.statesControler.createDataItems(config, this);
@@ -98,7 +96,7 @@ class PageChartPie extends import_pageChart.PageChart {
       this.log.debug(`init Card: ${this.card}`);
     }
     this.pieItems = tempItem;
-    const dbData = (_b = (_a = this.pieItems) == null ? void 0 : _a.data) == null ? void 0 : _b.dbData;
+    const dbData = this.pieItems?.data?.dbData;
     if (dbData) {
       const details = await dbData.getObject();
       if (isPChartDetailsExternal(details)) {
@@ -126,7 +124,6 @@ class PageChartPie extends import_pageChart.PageChart {
     await super.delete();
   }
   async getUpdateMessage() {
-    var _a, _b, _c;
     const message = {
       navigation: this.getNavigation(),
       headline: this.name,
@@ -136,12 +133,12 @@ class PageChartPie extends import_pageChart.PageChart {
       ticks: [],
       value: ""
     };
-    const data = (_a = this.pieItems) == null ? void 0 : _a.data;
+    const data = this.pieItems?.data;
     if (!data) {
       return message;
     }
-    message.headline = (_b = data.headline && await data.headline.getTranslatedString()) != null ? _b : this.name;
-    const legendMode = (0, import_pie_scale.pieLegendMode)((_c = data.legendMode && await data.legendMode.getNumber()) != null ? _c : null);
+    message.headline = (data.headline && await data.headline.getTranslatedString()) ?? this.name;
+    const legendMode = (0, import_pie_scale.pieLegendMode)((data.legendMode && await data.legendMode.getNumber()) ?? null);
     message.text = String(legendMode);
     const otherName = this.library.getTranslation(PCHART_OTHER_KEY);
     message.value = (0, import_pie_scale.pieSlicesToPayload)((0, import_pie_scale.finishPieSlices)(await this.getPieSlices(), legendMode, otherName));
@@ -154,8 +151,7 @@ class PageChartPie extends import_pageChart.PageChart {
    * parallel (the history keeps a timeout per state); a slot without a value shows 0.
    */
   async getPieSlices() {
-    var _a, _b, _c;
-    const data = (_a = this.pieItems) == null ? void 0 : _a.data;
+    const data = this.pieItems?.data;
     if (!data) {
       return [];
     }
@@ -163,19 +159,18 @@ class PageChartPie extends import_pageChart.PageChart {
       const text = data.value ? await data.value.getString() : null;
       return (0, import_pie_scale.parsePieScriptString)(text);
     }
-    const decimals = (_b = data.decimals && await data.decimals.getNumber()) != null ? _b : import_adminShareConfig.pchartDefaults.decimals;
+    const decimals = (data.decimals && await data.decimals.getNumber()) ?? import_adminShareConfig.pchartDefaults.decimals;
     const dbAlive = this.pieDetails ? await this.isDbAlive(this.pieDetails.instance) : false;
-    const slices = ((_c = data.slices) != null ? _c : []).filter(
+    const slices = (data.slices ?? []).filter(
       (slice) => !!slice && !!slice.value
     );
     return Promise.all(
       slices.map(async (slice) => {
-        var _a2, _b2, _c2;
         const meta = await this.getSliceMeta(slice.value);
         const name = slice.name && await slice.name.getTranslatedString() || meta.name;
-        const unit = (_a2 = slice.unit && await slice.unit.getString()) != null ? _a2 : meta.unit;
-        const color = (_b2 = slice.color && await slice.color.getRGBDec()) != null ? _b2 : (0, import_pie_scale.pieColorToDec)(void 0);
-        const value = this.pieDetails ? await this.getSliceAverage(slice.value, this.pieDetails, dbAlive) : (_c2 = await slice.value.getNumber()) != null ? _c2 : 0;
+        const unit = (slice.unit && await slice.unit.getString()) ?? meta.unit;
+        const color = (slice.color && await slice.color.getRGBDec()) ?? (0, import_pie_scale.pieColorToDec)(void 0);
+        const value = this.pieDetails ? await this.getSliceAverage(slice.value, this.pieDetails, dbAlive) : await slice.value.getNumber() ?? 0;
         return { name, value, text: (0, import_pie_scale.formatPieValueText)(value, decimals, unit), color };
       })
     );
@@ -202,7 +197,7 @@ class PageChartPie extends import_pageChart.PageChart {
         removeBorderValues: true,
         round: 6
       });
-      const values = (rows != null ? rows : []).map((row) => row && typeof row === "object" && "val" in row && row.val != null ? Number(row.val) : NaN).filter((v) => Number.isFinite(v));
+      const values = (rows ?? []).map((row) => row && typeof row === "object" && "val" in row && row.val != null ? Number(row.val) : NaN).filter((v) => Number.isFinite(v));
       if (values.length > 0) {
         this.warned.delete(dp);
         return values.reduce((a, b) => a + b, 0) / values.length;

@@ -34,36 +34,35 @@ function isNsPanelTsConvertRequest(v) {
   return isRecord(v) && typeof v.scriptId === "string" && typeof v.panelName === "string" && typeof v.topic === "string";
 }
 function nameOf(obj) {
-  var _a, _b, _c;
   const n = obj.common.name;
   if (typeof n === "string") {
     return n;
   }
   if (isRecord(n)) {
-    const first = (_b = (_a = n.en) != null ? _a : n.de) != null ? _b : Object.values(n)[0];
+    const first = n.en ?? n.de ?? Object.values(n)[0];
     if (typeof first === "string") {
       return first;
     }
   }
-  return (_c = obj._id.split(".").pop()) != null ? _c : obj._id;
+  return obj._id.split(".").pop() ?? obj._id;
 }
 class NsPanelTsImport {
   constructor(o) {
     this.o = o;
   }
+  o;
   /**
    * All scripts of the javascript adapter that are old NSPanelTs scripts.
    *
    * @returns the scripts with version, topic and whether they can be converted
    */
   async list() {
-    var _a;
     const view = await this.o.adapter.getObjectViewAsync("system", "script", {
       startkey: "script.js.",
       endkey: "script.js.\u9999"
     });
     const out = [];
-    for (const row of (_a = view == null ? void 0 : view.rows) != null ? _a : []) {
+    for (const row of view?.rows ?? []) {
       const obj = row.value;
       if (!isScriptObject(obj) || typeof obj.common.source !== "string" || row.id.startsWith(`${this.o.folder}.`)) {
         continue;

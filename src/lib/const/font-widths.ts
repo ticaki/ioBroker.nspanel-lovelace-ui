@@ -22,7 +22,7 @@ export type FontWidthModel = 'eu' | 'us-l' | 'us-p';
 
 /** per model: index into FONT_WIDTH_TABLES for the font ids 0, 1, 2, ... */
 export const FONT_WIDTH_MODELS: Readonly<Record<FontWidthModel, readonly number[]>> = {
-    'eu': [0, 1, 2, 3, 4, 5],
+    eu: [0, 1, 2, 3, 4, 5],
     'us-l': [6, 1, 7, 3, 4, 5],
     'us-p': [8, 1, 9, 3, 4, 5],
 };

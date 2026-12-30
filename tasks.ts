@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { generateAliasDocumentation } from './src/lib/tools/readme';
 
 const __scriptDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -222,8 +223,12 @@ async function main(): Promise<void> {
             }
 
             fs.writeFileSync(destFile, destContent, 'utf-8');
-            // Auto-fix indentation/formatting via eslint (always run from repo root)
-            execSync(`npx eslint --fix "${destFile}"`, { stdio: 'inherit', cwd: __scriptDir });
+            // Format the generated file with Oxfmt (always run from repo root, where oxfmt.config.mts is)
+            execSync(`npx oxfmt "${destFile}"`, { stdio: 'inherit', cwd: __scriptDir });
+
+            // Regenerate the alias documentation from the same source
+            await generateAliasDocumentation(__scriptDir);
+            console.log('Generated doc/de/ALIAS.md');
             break;
         }
         default:

@@ -154,7 +154,7 @@ Menüeintrag schaltet deshalb nichts mit um.
 
 ```bash
 cd src-admin && npx tsc --noEmit -p . && cd ..
-npm run lint:admin
+npm run lint                                                                 # Oxlint prüft src-admin mit
 npx mocha --config test/mocharc.custom.json src-admin/src/docTopics.test.ts   # jedes Topic gegen die Doku
 npx tsx tools/build-doc-page.ts /tmp/claude-1000/docchk --strict             # tote Links/Anker in der Doku; danach löschen
 npm run check && npm run test:ts

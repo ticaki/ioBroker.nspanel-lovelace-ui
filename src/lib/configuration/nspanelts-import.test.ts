@@ -9,10 +9,11 @@
  * completes it.
  */
 import { expect } from 'chai';
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import path from 'node:path';
 import * as vm from 'node:vm';
-import * as ts from 'typescript';
 import { Color } from '../const/Color';
 import { SCRIPT_END_STOP_TOKEN } from '../tools/panel-setup';
 import {
@@ -386,35 +387,44 @@ describe('lib/configuration/nspanelts-import', () => {
         it('compiles against the ScriptConfig declarations of the template', function () {
             this.timeout(60_000);
             const files: Record<string, string> = {
-                '/virtual/globals.d.ts': [
+                'globals.d.ts': [
                     'declare function log(msg: unknown, level?: string): void;',
                     'declare function sendToAsync(a: string, b: string, c: unknown, d?: unknown): Promise<unknown>;',
                     'declare function stopScript(a: string, b: unknown): void;',
                     'declare const scriptName: string;',
                 ].join('\n'),
-                '/virtual/script.ts': r.scriptSource ?? '',
+                'script.ts': r.scriptSource ?? '',
+                'tsconfig.json': JSON.stringify({
+                    compilerOptions: {
+                        strict: true,
+                        noEmit: true,
+                        target: 'ES2022',
+                        lib: ['es2022'],
+                        types: [],
+                        skipLibCheck: true,
+                    },
+                    files: ['globals.d.ts', 'script.ts'],
+                }),
             };
-            const options: ts.CompilerOptions = {
-                strict: true,
-                noEmit: true,
-                target: ts.ScriptTarget.ES2022,
-                lib: ['lib.es2022.d.ts'],
-                types: [],
-                skipLibCheck: true,
-            };
-            const host = ts.createCompilerHost(options);
-            const getSourceFile = host.getSourceFile.bind(host);
-            host.getSourceFile = (name, lang, onError, create) =>
-                name in files
-                    ? ts.createSourceFile(name, files[name], lang)
-                    : getSourceFile(name, lang, onError, create);
-            const fileExists = host.fileExists.bind(host);
-            host.fileExists = name => name in files || fileExists(name);
-            const program = ts.createProgram(Object.keys(files), options, host);
-            const diagnostics = ts
-                .getPreEmitDiagnostics(program)
-                .map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
-            expect(diagnostics).to.deep.equal([]);
+            // TypeScript 7 has no compiler API: tsc checks the files in a temporary directory
+            const tscPackage = require.resolve('typescript/package.json');
+            const tscBin: unknown = JSON.parse(fs.readFileSync(tscPackage, 'utf8')).bin?.tsc;
+            expect(tscBin, 'tsc of the typescript package').to.be.a('string');
+            const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nspanelts-import-'));
+            try {
+                for (const [name, content] of Object.entries(files)) {
+                    fs.writeFileSync(path.join(dir, name), content);
+                }
+                const result = spawnSync(
+                    process.execPath,
+                    [path.join(path.dirname(tscPackage), String(tscBin)), '-p', dir, '--pretty', 'false'],
+                    { encoding: 'utf8' },
+                );
+                expect(`${result.stdout}${result.stderr}`.trim()).to.equal('');
+                expect(result.status).to.equal(0);
+            } finally {
+                fs.rmSync(dir, { recursive: true, force: true });
+            }
         });
     });
 

@@ -116,13 +116,12 @@ function ifValueEntryIs(i, type) {
   return false;
 }
 async function setValueEntry(i, value, sca = true) {
-  var _a;
   if (!i || !i.value) {
     return;
   }
   let res = value;
   if (typeof value === "number") {
-    res = value / ((_a = i.factor && await i.factor.getNumber()) != null ? _a : 1);
+    res = value / ((i.factor && await i.factor.getNumber()) ?? 1);
     if (sca && i.minScale !== void 0 && i.maxScale !== void 0) {
       const min = await i.minScale.getNumber();
       const max = await i.maxScale.getNumber();
@@ -141,13 +140,12 @@ async function setValueEntry(i, value, sca = true) {
   }
 }
 async function getValueEntryNumber(i, s = true, options) {
-  var _a, _b;
   if (!i) {
     return null;
   }
   const nval = i.value && await i.value.getNumber();
   if (nval !== null && nval !== void 0) {
-    let res = nval * ((_a = i.factor && await i.factor.getNumber()) != null ? _a : 1);
+    let res = nval * ((i.factor && await i.factor.getNumber()) ?? 1);
     if (s && i.minScale !== void 0 && i.maxScale !== void 0) {
       const min = await i.minScale.getNumber();
       const max = await i.maxScale.getNumber();
@@ -155,8 +153,8 @@ async function getValueEntryNumber(i, s = true, options) {
         res = import_Color.Color.scale(res, min, max, 0, 100);
       }
     }
-    const d = (_b = "decimal" in i && i.decimal && await i.decimal.getNumber()) != null ? _b : null;
-    if (!(options == null ? void 0 : options.ignoreDecimal) && d !== null && d !== false) {
+    const d = ("decimal" in i && i.decimal && await i.decimal.getNumber()) ?? null;
+    if (!options?.ignoreDecimal && d !== null && d !== false) {
       res = Math.round(res * 10 ** d) / 10 ** d;
     }
     if ("negate" in i && i.negate) {
@@ -183,13 +181,12 @@ function getScaledNumberRaw(n, min, max, oldValue = null) {
   return n;
 }
 async function getScaledNumber(i) {
-  var _a;
   if (!i) {
     return null;
   }
   let value = i.value && await i.value.getNumber();
   if (value != null) {
-    value = value * ((_a = i.factor && await i.factor.getNumber()) != null ? _a : 1);
+    value = value * ((i.factor && await i.factor.getNumber()) ?? 1);
     if (i.minScale !== void 0 && i.maxScale !== void 0) {
       const min = await i.minScale.getNumber();
       const max = await i.maxScale.getNumber();
@@ -228,12 +225,11 @@ async function getTemperaturColorFromValue(i, dimmer = 100, dim = "linear") {
 }
 const CT_DEFAULT_RANGE = { kelvin: { min: 2200, max: 6500 }, mired: { min: 153, max: 500 } };
 async function getSliderCTRange(i) {
-  var _a;
   const mired = i.mode !== void 0 && await i.mode.getString() === "mired";
   let range = mired ? CT_DEFAULT_RANGE.mired : CT_DEFAULT_RANGE.kelvin;
   const minScale = i.minScale !== void 0 ? await i.minScale.getNumber() : null;
   const maxScale = i.maxScale !== void 0 ? await i.maxScale.getNumber() : null;
-  const common = (_a = i.value) == null ? void 0 : _a.common;
+  const common = i.value?.common;
   if (minScale !== null && maxScale !== null) {
     range = { min: minScale, max: maxScale };
   } else if (common && typeof common.min === "number" && typeof common.max === "number") {
@@ -265,20 +261,19 @@ async function setSliderCTFromValue(i, value) {
   await i.value.setState(Math.round(import_Color.Color.scale(slider, 0, 100, cold, warm)));
 }
 async function setScaledNumber(i, value) {
-  var _a, _b, _c, _d, _e, _f;
   if (!i || !i.set && !i.value) {
     return;
   }
   if (i.minScale !== void 0 && i.maxScale !== void 0) {
-    value = import_Color.Color.scale(value, 0, 100, (_a = await i.minScale.getNumber()) != null ? _a : 0, (_b = await i.maxScale.getNumber()) != null ? _b : 100);
+    value = import_Color.Color.scale(value, 0, 100, await i.minScale.getNumber() ?? 0, await i.maxScale.getNumber() ?? 100);
   }
-  if ((_c = i.set) == null ? void 0 : _c.options.scale) {
+  if (i.set?.options.scale) {
     const scale = i.set.options.scale;
-    value = import_Color.Color.scale(value, 0, 100, scale.min, (_d = scale.max) != null ? _d : 100);
+    value = import_Color.Color.scale(value, 0, 100, scale.min, scale.max ?? 100);
   }
-  if ((_e = i.set) == null ? void 0 : _e.writeable) {
+  if (i.set?.writeable) {
     await i.set.setState(value);
-  } else if ((_f = i.value) == null ? void 0 : _f.writeable) {
+  } else if (i.value?.writeable) {
     await i.value.setState(value);
   }
 }
@@ -297,11 +292,10 @@ function withSizeSuffix(value, sizeSuffix) {
   return /¬\d+$/.test(value) ? value : value + sizeSuffix;
 }
 async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
-  var _a, _b;
   if (i === void 0) {
     return "";
   }
-  on = on != null ? on : true;
+  on = on ?? true;
   if (!i) {
     return import_icon_mapping.Icons.GetIcon(on ? def : defOff || def);
   }
@@ -310,7 +304,7 @@ async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
   const text = getText ? i.true && i.true.text && await getValueEntryString(i.true.text) || null : null;
   if (text !== null) {
     const textFalse = i.false && i.false.text && await getValueEntryString(i.false.text) || null;
-    const conditions = ((_b = (_a = i.true) == null ? void 0 : _a.text) == null ? void 0 : _b.useValueConditions) ? await i.true.text.useValueConditions.getString() : null;
+    const conditions = i.true?.text?.useValueConditions ? await i.true.text.useValueConditions.getString() : null;
     let useValue = true;
     if (conditions) {
       try {
@@ -375,11 +369,10 @@ async function getIconEntryValue(i, on, def, defOff = null, getText = false) {
       );
     }
   }
-  return withSizeSuffix(import_icon_mapping.Icons.GetIcon(icon != null ? icon : def), sizeSuffix);
+  return withSizeSuffix(import_icon_mapping.Icons.GetIcon(icon ?? def), sizeSuffix);
 }
 async function getIconEntryColor(i, value, def, defOff = null) {
-  var _a, _b, _c;
-  value = value != null ? value : true;
+  value = value ?? true;
   if (typeof def === "number") {
     def = import_Color.Color.decToRgb(def);
   } else if (typeof def === "string") {
@@ -409,9 +402,9 @@ async function getIconEntryColor(i, value, def, defOff = null) {
       }
     }
     if (!value) {
-      return (_c = (_b = (_a = i.false && i.false.color && await i.false.color.getRGBDec()) != null ? _a : defOff && String(import_Color.Color.rgb_dec565(defOff))) != null ? _b : color) != null ? _c : String(import_Color.Color.rgb_dec565(def));
+      return (i.false && i.false.color && await i.false.color.getRGBDec()) ?? (defOff && String(import_Color.Color.rgb_dec565(defOff))) ?? color ?? String(import_Color.Color.rgb_dec565(def));
     }
-    return color != null ? color : String(import_Color.Color.rgb_dec565(def));
+    return color ?? String(import_Color.Color.rgb_dec565(def));
   } else if (typeof value === "number") {
     const rawCto = i.true && i.true.color && await i.true.color.getRGBValue();
     const rawCfrom = i.false && i.false.color && await i.false.color.getRGBValue();
@@ -431,8 +424,8 @@ async function getIconEntryColor(i, value, def, defOff = null) {
   return String(import_Color.Color.rgb_dec565(def));
 }
 async function getBatteryPowerColor(i, power) {
-  const entry = power !== null && power < 0 ? i == null ? void 0 : i.true : power !== null && power > 0 ? i == null ? void 0 : i.false : i == null ? void 0 : i.unstable;
-  const color = (entry == null ? void 0 : entry.color) && await entry.color.getRGBDec();
+  const entry = power !== null && power < 0 ? i?.true : power !== null && power > 0 ? i?.false : i?.unstable;
+  const color = entry?.color && await entry.color.getRGBDec();
   return color || String(import_Color.Color.rgb_dec565(import_Color.Color.isRGB(import_Color.Color.neutral) ? import_Color.Color.neutral : import_Color.Color.HMIOn));
 }
 function getRGBFromValue(val, role) {
@@ -468,7 +461,6 @@ function getRGBFromValue(val, role) {
   return void 0;
 }
 async function GetIconColor(item, value, min = null, max = null, offColor = null) {
-  var _a, _b;
   if (item === void 0) {
     return "";
   }
@@ -476,8 +468,8 @@ async function GetIconColor(item, value, min = null, max = null, offColor = null
     const onColor2 = item;
     if (typeof value === "number") {
       let val = typeof value === "number" ? value : 0;
-      const maxValue = max != null ? max : 100;
-      const minValue = min != null ? min : 0;
+      const maxValue = max ?? 100;
+      const minValue = min ?? 0;
       val = val > maxValue ? maxValue : val;
       val = val < minValue ? minValue : val;
       return String(
@@ -499,8 +491,8 @@ async function GetIconColor(item, value, min = null, max = null, offColor = null
   offColor = item.false && item.false.color && await item.false.color.getRGBValue() || null;
   if (typeof value === "number") {
     let val = typeof value === "number" ? value : 0;
-    const maxValue = (_a = item.maxBri && await item.maxBri.getNumber() || max) != null ? _a : 100;
-    const minValue = (_b = item.minBri && await item.minBri.getNumber() || min) != null ? _b : 0;
+    const maxValue = (item.maxBri && await item.maxBri.getNumber() || max) ?? 100;
+    const minValue = (item.minBri && await item.minBri.getNumber() || min) ?? 0;
     val = val > maxValue ? maxValue : val;
     val = val < minValue ? minValue : val;
     return String(
@@ -519,7 +511,6 @@ async function GetIconColor(item, value, min = null, max = null, offColor = null
   return String(import_Color.Color.rgb_dec565(offColor ? offColor : import_Color.Color.HMIOff));
 }
 async function getEntryColor(i, value, def) {
-  var _a, _b;
   if (i === void 0) {
     return "";
   }
@@ -533,12 +524,11 @@ async function getEntryColor(i, value, def) {
   }
   const color = i.true && await i.true.getRGBDec();
   if (!value) {
-    return (_b = (_a = i.false && await i.false.getRGBDec()) != null ? _a : color) != null ? _b : def;
+    return (i.false && await i.false.getRGBDec()) ?? color ?? def;
   }
-  return color != null ? color : def;
+  return color ?? def;
 }
 async function getEntryTextOnOff(i, on, useCommon = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
   if (!i) {
     return null;
   }
@@ -549,57 +539,56 @@ async function getEntryTextOnOff(i, on, useCommon = false) {
   let v = null;
   if (!(0, import_data_item.isDataItem)(i)) {
     if ((0, import_data_item.isDataItem)(i.true)) {
-      v = (_a = i.true && await i.true.getString()) != null ? _a : null;
+      v = (i.true && await i.true.getString()) ?? null;
       if (useCommon) {
-        const states = (_b = i.true && i.true.common && i.true.common.states) != null ? _b : null;
+        const states = (i.true && i.true.common && i.true.common.states) ?? null;
         if (states && v !== null && typeof states === "object") {
           if (!Array.isArray(states)) {
-            v = (_c = states[v]) != null ? _c : v;
+            v = states[v] ?? v;
           } else if (!isNaN(Number(v))) {
-            v = (_d = states[Number(v)]) != null ? _d : v;
+            v = states[Number(v)] ?? v;
           }
         }
       }
-      value = v != null ? v : "";
+      value = v ?? "";
     } else {
-      value = (_e = i.true && i.true.prefix && await i.true.prefix.getString()) != null ? _e : "";
-      v = (_f = i.true && i.true.value && await i.true.value.getString()) != null ? _f : null;
-      value += v != null ? v : "";
-      value += (_g = i.true && i.true.suffix && await i.true.suffix.getString()) != null ? _g : "";
+      value = (i.true && i.true.prefix && await i.true.prefix.getString()) ?? "";
+      v = (i.true && i.true.value && await i.true.value.getString()) ?? null;
+      value += v ?? "";
+      value += (i.true && i.true.suffix && await i.true.suffix.getString()) ?? "";
     }
-    if (!(on != null ? on : true)) {
+    if (!(on ?? true)) {
       let value2 = "";
       let v2 = null;
       if ((0, import_data_item.isDataItem)(i.false)) {
-        v2 = (_h = i.false && await i.false.getString()) != null ? _h : null;
+        v2 = (i.false && await i.false.getString()) ?? null;
         if (useCommon) {
-          const states = (_i = i.false && i.false.common && i.false.common.states) != null ? _i : null;
+          const states = (i.false && i.false.common && i.false.common.states) ?? null;
           if (states && v2 !== null && typeof states === "object") {
             if (!Array.isArray(states)) {
-              v2 = (_j = states[v2]) != null ? _j : v2;
+              v2 = states[v2] ?? v2;
             } else if (!isNaN(Number(v2))) {
-              v2 = (_k = states[Number(v2)]) != null ? _k : v2;
+              v2 = states[Number(v2)] ?? v2;
             }
           }
         }
-        value2 = v2 != null ? v2 : "";
+        value2 = v2 ?? "";
       } else {
-        value2 = (_l = i.false && i.false.prefix && await i.false.prefix.getString()) != null ? _l : "";
-        v2 = (_m = i.false && i.false.value && await i.false.value.getString()) != null ? _m : null;
-        value2 += v2 != null ? v2 : "";
-        value2 += (_n = i.false && i.false.suffix && await i.false.suffix.getString()) != null ? _n : "";
+        value2 = (i.false && i.false.prefix && await i.false.prefix.getString()) ?? "";
+        v2 = (i.false && i.false.value && await i.false.value.getString()) ?? null;
+        value2 += v2 ?? "";
+        value2 += (i.false && i.false.suffix && await i.false.suffix.getString()) ?? "";
       }
       return v2 == null ? v == null ? null : value : value2;
     }
     return v == null ? null : value;
   }
-  return (_o = await i.getString()) != null ? _o : null;
+  return await i.getString() ?? null;
 }
 async function getHeadlineText(item, fallback, translate) {
-  var _a, _b, _c;
-  const name = (_a = item.headline && await item.headline.getString()) != null ? _a : fallback;
-  const prefix = (_b = item.headlinePrefix && await item.headlinePrefix.getString()) != null ? _b : "";
-  const suffix = (_c = item.headlineSuffix && await item.headlineSuffix.getString()) != null ? _c : "";
+  const name = (item.headline && await item.headline.getString()) ?? fallback;
+  const prefix = (item.headlinePrefix && await item.headlinePrefix.getString()) ?? "";
+  const suffix = (item.headlineSuffix && await item.headlineSuffix.getString()) ?? "";
   return `${prefix}${translate(name)}${suffix}`;
 }
 async function getEnabled(items) {
@@ -630,7 +619,7 @@ async function getEnabledNumber(items) {
       }
     }
     const n = await Promise.all(tasts);
-    return n.reduce((a, b) => a === null ? b : a + (b != null ? b : 0), null);
+    return n.reduce((a, b) => a === null ? b : a + (b ?? 0), null);
   }
   return await items.getNumber();
 }
@@ -645,15 +634,14 @@ async function getValueEntryBoolean(i) {
   return null;
 }
 async function getValueEntryString(i, v = null) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   if (!i || !i.value) {
     return null;
   }
   const nval = v !== null ? v : await getValueEntryNumber(i);
-  const format = (_a = i.dateFormat && await i.dateFormat.getObject()) != null ? _a : null;
-  const unit = (_d = (_c = await ((_b = i.unit) == null ? void 0 : _b.getString())) != null ? _c : i.value.common.unit) != null ? _d : "";
-  const prefix = (_f = await ((_e = i.prefix) == null ? void 0 : _e.getString())) != null ? _f : "";
-  const suffix = (_h = await ((_g = i.suffix) == null ? void 0 : _g.getString())) != null ? _h : "";
+  const format = (i.dateFormat && await i.dateFormat.getObject()) ?? null;
+  const unit = await i.unit?.getString() ?? i.value.common.unit ?? "";
+  const prefix = await i.prefix?.getString() ?? "";
+  const suffix = await i.suffix?.getString() ?? "";
   if (nval !== null && nval !== void 0) {
     let res2 = "";
     if (globals.isValueDateFormat(format)) {
@@ -665,8 +653,8 @@ async function getValueEntryString(i, v = null) {
         res2 = temp.toLocaleString(format.local, format.format);
       }
     } else {
-      const d = (_i = "decimal" in i && i.decimal && await i.decimal.getNumber()) != null ? _i : null;
-      res2 = (0, import_adminShareConfig.formatEntryNumber)(nval, (_j = format && format.local) != null ? _j : "de-DE", d !== null && d !== false ? d : null);
+      const d = ("decimal" in i && i.decimal && await i.decimal.getNumber()) ?? null;
+      res2 = (0, import_adminShareConfig.formatEntryNumber)(nval, (format && format.local) ?? "de-DE", d !== null && d !== false ? d : null);
     }
     res2 = prefix + res2 + unit + suffix;
     return res2;
@@ -715,7 +703,6 @@ const siPrefixes = [
   { prefix: "P", name: "peta", factor: 5 }
 ];
 async function getValueAutoUnit(i, v, space, unit = null, startFactor = null, minFactor = 0) {
-  var _a, _b, _c;
   if (!i || !i.value) {
     return {};
   }
@@ -723,8 +710,8 @@ async function getValueAutoUnit(i, v, space, unit = null, startFactor = null, mi
     throw new Error("v and unit must be both null or both not null");
   }
   let value = v != null ? v : await getValueEntryNumber(i, void 0, { ignoreDecimal: true });
-  const cUnit = ((_b = (_a = i.unit && await i.unit.getString()) != null ? _a : i.value.common.unit) != null ? _b : "").trim();
-  const decimal = (_c = "decimal" in i && i.decimal && await i.decimal.getNumber()) != null ? _c : null;
+  const cUnit = ((i.unit && await i.unit.getString()) ?? i.value.common.unit ?? "").trim();
+  const decimal = ("decimal" in i && i.decimal && await i.decimal.getNumber()) ?? null;
   const fits = false;
   if (minFactor === void 0 || minFactor === null) {
     minFactor = 0;
@@ -787,7 +774,7 @@ async function getValueAutoUnit(i, v, space, unit = null, startFactor = null, mi
   return { value: res, unit, endFactor: unitFactor };
 }
 function getTranslation(library, key1, key2) {
-  let result = key2 != null ? key2 : key1;
+  let result = key2 ?? key1;
   if (key2 !== void 0) {
     result = library.getLocalTranslation(key1, key2);
   }
@@ -795,13 +782,12 @@ function getTranslation(library, key1, key2) {
   return result;
 }
 const getRGBfromRGBThree = async (item) => {
-  var _a, _b, _c;
   if (!item) {
     return import_Color.Color.White;
   }
-  const red = (_a = item.Red && await item.Red.getNumber()) != null ? _a : -1;
-  const green = (_b = item.Green && await item.Green.getNumber()) != null ? _b : -1;
-  const blue = (_c = item.Blue && await item.Blue.getNumber()) != null ? _c : -1;
+  const red = (item.Red && await item.Red.getNumber()) ?? -1;
+  const green = (item.Green && await item.Green.getNumber()) ?? -1;
+  const blue = (item.Blue && await item.Blue.getNumber()) ?? -1;
   if (red === -1 || blue === -1 || green === -1) {
     return null;
   }
@@ -823,12 +809,11 @@ const setRGBThreefromRGB = async (item, c) => {
   await item.Blue.setState(c.b);
 };
 const getDecfromHue = async (item) => {
-  var _a;
   if (!item || !item.hue) {
     return null;
   }
   const hue = await item.hue.getNumber();
-  let saturation = Math.abs((_a = item.saturation && await item.saturation.getNumber()) != null ? _a : 1);
+  let saturation = Math.abs((item.saturation && await item.saturation.getNumber()) ?? 1);
   if (saturation > 1) {
     saturation = 1;
   }
@@ -877,7 +862,6 @@ function formatInSelText(text) {
 ${line2.trim()}` : line2.trim();
 }
 function getItemMesssage(msg) {
-  var _a, _b, _c, _d, _e, _f;
   if (!msg || !msg.intNameEntity || !msg.type) {
     return "~~~~~";
   }
@@ -892,12 +876,12 @@ function getItemMesssage(msg) {
     id.push(msg.intNameEntity);
   }
   return getPayloadRemoveTilde(
-    (_a = msg.type) != null ? _a : messageItemDefault.type,
-    (_b = id.join("?")) != null ? _b : messageItemDefault.intNameEntity,
-    (_c = msg.icon) != null ? _c : messageItemDefault.icon,
-    (_d = msg.iconColor) != null ? _d : messageItemDefault.iconColor,
-    (_e = msg.displayName) != null ? _e : messageItemDefault.displayName.replaceAll("~", "-"),
-    (_f = msg.optionalValue) != null ? _f : messageItemDefault.optionalValue.replaceAll("~", "-")
+    msg.type ?? messageItemDefault.type,
+    id.join("?") ?? messageItemDefault.intNameEntity,
+    msg.icon ?? messageItemDefault.icon,
+    msg.iconColor ?? messageItemDefault.iconColor,
+    msg.displayName ?? messageItemDefault.displayName.replaceAll("~", "-"),
+    msg.optionalValue ?? messageItemDefault.optionalValue.replaceAll("~", "-")
   );
 }
 function getPayloadArrayRemoveTilde(s) {
@@ -946,7 +930,7 @@ function deepAssign(def, source, level = 0) {
   }
   if (isPlainObject(def) && isPlainObject(source)) {
     if (isAtomicDataItem(source) || isAtomicDataItem(def)) {
-      return cloneJson(source != null ? source : def);
+      return cloneJson(source ?? def);
     }
     const out = {};
     const keys = /* @__PURE__ */ new Set([...Object.keys(def), ...Object.keys(source)]);
@@ -1029,12 +1013,12 @@ function getRegExp(input, options) {
     input = input.slice(1);
   }
   let pattern = escapeRegex(input);
-  if (!(options == null ? void 0 : options.startsWith)) {
+  if (!options?.startsWith) {
     pattern = `.*?${pattern}`;
   } else {
     pattern = `^${pattern}`;
   }
-  if (!(options == null ? void 0 : options.endsWith)) {
+  if (!options?.endsWith) {
     pattern = `${pattern}.*?`;
   } else {
     pattern = `${pattern}$`;
@@ -1111,7 +1095,6 @@ function isVersionOlder(installed, available) {
   return cmp !== null && cmp < 0;
 }
 function buildScrollingText(title, options = {}) {
-  var _a;
   const {
     maxSize = 35,
     prefix = "",
@@ -1122,7 +1105,7 @@ function buildScrollingText(title, options = {}) {
     pos = 0,
     anchorRatio = 0.38
   } = options;
-  const right = (_a = rightFixed != null ? rightFixed : suffix) != null ? _a : "";
+  const right = rightFixed ?? suffix ?? "";
   const useSep = right.length > 0 ? sep : "";
   const leftAvailable = maxSize - prefix.length - useSep.length - right.length;
   if (leftAvailable <= 0) {
@@ -1174,7 +1157,7 @@ function getStringFromStringOrTranslated(adapter, input, def) {
   if (input.en) {
     return input.en;
   }
-  return def != null ? def : ``;
+  return def ?? ``;
 }
 var tools_default = formatHMS;
 function getTasmotaVersionFromJson(json, beta) {
@@ -1216,9 +1199,8 @@ const NOTIFY_LINES = {
   "web-p": [20, 15, 15, 10, 6, 3, 10, 10, 3]
 };
 function notifyLines(textSize, model) {
-  var _a;
   const lines = NOTIFY_LINES[model];
-  return (_a = lines[textSize]) != null ? _a : lines[0];
+  return lines[textSize] ?? lines[0];
 }
 const POPUP_TEXT_SIZE_DEFAULT = 3;
 function isPopupTextSize(n) {
@@ -1239,7 +1221,7 @@ function popupTextSize(textSize) {
   return isPopupTextSize(n) ? n : POPUP_TEXT_SIZE_DEFAULT;
 }
 function webButtonsVisible(model, webButtons) {
-  return webButtons != null ? webButtons : !isWebModel(model);
+  return webButtons ?? !isWebModel(model);
 }
 const HEADLINE_MAX_CHARS = {
   eu: 28,

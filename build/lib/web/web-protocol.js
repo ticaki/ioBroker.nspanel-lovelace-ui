@@ -25,12 +25,11 @@ __export(web_protocol_exports, {
 module.exports = __toCommonJS(web_protocol_exports);
 const WEB_BUILD_META = "nspanel-web-build";
 function parseWebBuildId(html) {
-  var _a, _b, _c;
-  for (const tag of (_a = html.match(/<meta\b[^>]*>/gi)) != null ? _a : []) {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     if (!new RegExp(`\\bname\\s*=\\s*["']${WEB_BUILD_META}["']`, "i").test(tag)) {
       continue;
     }
-    const content = (_c = (_b = /\bcontent\s*=\s*["']([^"']*)["']/i.exec(tag)) == null ? void 0 : _b[1]) == null ? void 0 : _c.trim();
+    const content = /\bcontent\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1]?.trim();
     return content ? content : void 0;
   }
   return void 0;

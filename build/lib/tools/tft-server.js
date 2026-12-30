@@ -118,6 +118,7 @@ class TftServer {
     this.host = host;
     this.dir = tftUploadDir(host.namespace);
   }
+  host;
   server;
   idleTimer;
   maxTimer;
@@ -293,12 +294,11 @@ class TftServer {
     }
   }
   onRequest(server, req, res, urlPath, filePath, size) {
-    var _a;
     if (req.method !== "GET" || req.url !== urlPath) {
       res.writeHead(404, { Connection: "close" }).end();
       return;
     }
-    const client = (_a = req.socket.remoteAddress) != null ? _a : "";
+    const client = req.socket.remoteAddress ?? "";
     const rangeHeader = req.headers.range;
     const range = parseRange(rangeHeader, size);
     if (range === null) {

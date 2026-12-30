@@ -5,10 +5,6 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __typeError = (msg) => {
-  throw TypeError(msg);
-};
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -30,10 +26,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
-var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
 var screensaver_exports = {};
 __export(screensaver_exports, {
   INDICATOR_LONG_PRESS_MASK_MIN_VERSION: () => INDICATOR_LONG_PRESS_MASK_MIN_VERSION,
@@ -57,7 +49,6 @@ var import_screensaver_info_icon = require("./screensaver-info-icon");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_screensaver_notify_queue = require("./screensaver-notify-queue");
 var import_screensaver_timer = require("./screensaver-timer");
-var _Screensaver_instances, sendNotify_fn;
 function isScreensaverConfig(config) {
   return typeof config.card === "string" && config.card.startsWith("screensaver");
 }
@@ -108,10 +99,145 @@ function indicatorTextSlotCount(model, slots) {
 function indicatorTextBit(slots) {
   return 2 ** Math.max(8, slots);
 }
-const _Screensaver = class _Screensaver extends import_Page.Page {
+class Screensaver extends import_Page.Page {
+  items;
+  step = 0;
+  blockButtons;
+  rotationTime = 3e5;
+  screensaverSwipe = false;
+  _infoIcon = "";
+  timeoutRotation = void 0;
+  /** Minimum pause between two weatherUpdate/color bursts - protects the Nextion serial buffer */
+  static minUpdateInterval = 1e3;
+  /** time of the last burst that was really sent, a press on an item sets it back to 0 */
+  lastUpdateTs = 0;
+  updateThrottle = void 0;
+  /** counts the runs of update(): only the newest may send, an older one read older values */
+  updateRun = 0;
+  /** counts the runs of HandleScreensaverStatusIcons(): only the newest goes on after the pause */
+  statusIconsRun = 0;
+  /** how often update() read the values since the last {@link hourlyRefresh} */
+  updateCount = 0;
+  /**
+   * ms update() and HandleScreensaverStatusIcons() wait before they read the values: changes that arrive right
+   * after the trigger (e.g. the real value after an outdated one) are taken along
+   */
+  static collectDelay = 5;
+  /** running pauses of {@link waitForCollect}: delete() clears the timers and ends the waits */
+  collectWaits = /* @__PURE__ */ new Set();
+  /** places update() reads and sends (also status icons and notification): their waiting triggers are dropped */
+  static updatePlaces = /* @__PURE__ */ new Set([
+    "left",
+    "bottom",
+    "indicator",
+    "alternate",
+    "favorit",
+    "mricon",
+    "notify"
+  ]);
+  /** last sent message per type, see {@link sendIfChanged} */
+  lastSent = /* @__PURE__ */ new Map();
+  /** a touch cleared the active notification on the HMI: it takes `weatherUpdate` and `color~` again */
+  notifyHidden = false;
+  headingNotification = "";
+  textNotification = "";
+  customNotification = false;
+  /** notifications of the sendTo `screensaverNotify` with an id, see screensaver-notify-queue */
+  notifyQueue = [];
+  notifyQueueSeq = 0;
+  /** text of the popup a tap on the icon of the user opens (`cmd.screenSaver.infoText`), empty: no popup */
+  infoText = "";
+  /** font of {@link infoText} in the popup (`cmd.screenSaver.infoTextFont`), see {@link screensaverInfoFont} */
+  _infoTextFont = import_screensaver_info_icon.SCREENSAVER_INFO_FONT_DEFAULT;
+  /** color of the icon of the user (`cmd.screenSaver.infoColor`), undefined: `Color.fgTimeAdd` */
+  _infoColor = void 0;
+  /** the clock blinks red/white (`cmd.screenSaver.clockBlink`), see {@link sendsClockBlink} */
+  _clockBlink = false;
+  /** the info icon of the last `time~`, undefined: none */
+  shownInfoIcon = void 0;
+  activeNotification = false;
+  activeNotifyId = "";
+  /**
+   * id of the configured notification whose content is on the HMI, '' when none is (nothing shown, a custom one or
+   * a reload with `pageType~`). Only a new content of this notification is throttled, see {@link notifyContentInterval}.
+   */
+  shownNotifyId = "";
+  /**
+   * A configured notification sends a new content of the notification that is shown at most this often: a value
+   * that changes every second must not flood the panel. Showing, hiding and a change to another notification
+   * (enabled, priority) are not throttled, nor the custom notification of sendTo/cmd.
+   */
+  static notifyContentInterval = 3e4;
+  /** time of the last send of a configured notification, the start of the throttle window */
+  notifyContentTs = 0;
+  /** sends the content that waited for the end of the throttle window */
+  notifyContentTimer = void 0;
+  /**
+   * The page item whose popup a long press of an indicator opened ({@link openIndicatorPopup}), until the screensaver
+   * is shown again ({@link onVisibilityChange}).
+   */
+  indicatorPopup = void 0;
+  /** the popup of the HMI for the type of a page item (the first field of its payload), as a card page opens it */
+  static popupOfItemType = {
+    light: "popupLight",
+    light2: "popupLight2",
+    shutter: "popupShutter",
+    shutter2: "popupShutter2",
+    fan: "popupFan",
+    input_sel: "popupInSel",
+    timer: "popupTimer"
+  };
+  /**
+   * The current run of the tap counter of the HMI (`vaTap`, the opt of `bExit`) began with a tap on a dark display
+   * (standby brightness 0) while a notification stood on it, see {@link onExitTap}. Decided once with opt 1 and kept
+   * for the following taps of the run: the notification is gone after the second one, the third must still leave.
+   */
+  wakeTapRun = false;
+  /**
+   * A tap that follows a tap on the timer is still the same double click up to this long after it (and the one
+   * before, for more than two taps). The HMI has no limit of its own - all screensaver pages: `tc0` press does
+   * `vaTap.val+=1` and prepares `bExit,<vaTap>`, its release sends it. Only `tmSleep` sets `vaTap.val=0` when the
+   * display dims after `sleepTimeout`, or a reload of the page. So every later tap arrives with opt > 1 and this
+   * limit must come from here: a quick double tap is over within it, even with the way over Tasmota and MQTT.
+   */
+  static timerTapWindow = 1e3;
+  /** timer instead of the clock, undefined = none or not usable */
+  clockTimer = void 0;
+  timerSources = /* @__PURE__ */ new Map();
+  timerMemory = /* @__PURE__ */ new Map();
+  /** unit and kind of the data states as far as read */
+  timerCommon = /* @__PURE__ */ new Map();
+  timerPatterns = [];
+  timerSelection = import_screensaver_timer.TIMER_OFF;
+  /** the timer was tapped away, the clock is shown - only at runtime */
+  timerTappedAway = false;
+  lastTimerTap = 0;
+  timerTick = void 0;
+  /** page items of this panel that use this timer, see {@link addClockTimerListener} */
+  clockTimerListeners = /* @__PURE__ */ new Set();
+  /** a page item is the source of the timer, see {@link connectClockTimerItem} */
+  timerItem = void 0;
+  /** an Echo device is the source of the timer (clockTimer.alexa), see {@link initClockTimer} */
+  alexaTimer = void 0;
+  /** last timer message on the display, the time trigger of the clock must not repeat it */
+  lastTimerPayload = "";
+  /** timer status of the last `color~` */
+  colorTimerStatus = "off";
+  /** the last `color~` was for a shown timer */
+  colorTimerShown = false;
+  /** color of the info icon (tTimeAdd) of the last `color~`, -1 = none sent yet */
+  colorTimeAdd = -1;
+  /** the HMI drops `color~` while a notification is shown */
+  colorsDropped = false;
+  /** the HMI drops `weatherUpdate` while a notification is shown */
+  weatherDropped = false;
+  /**
+   * The page was loaded again (`pageType~`): `time~` follows the content of the next update(), behind `color~` and
+   * `weatherUpdate~` - the HMI sets the clock from a global variable while loading the page, it is not urgent.
+   */
+  timeAfterRender = false;
   //readonly mode: Types.ScreensaverModeType = 'standard';
   constructor(config, pageOptions) {
-    var _a, _b;
     const { options, rejected } = resolveScreensaverOptions(pageOptions);
     if (rejected) {
       config.adapter.log.warn(
@@ -122,7 +248,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       config.adapter.log.error(
         `Invalid card for screensaver: ${options ? JSON.stringify(options) : "undefined"}`
       );
-      return;
+      throw new Error("Screensaver: invalid config card");
     }
     switch (options.config.mode) {
       case "standard":
@@ -145,178 +271,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
     options.alwaysOn = "none";
     super(config, options, true);
-    __privateAdd(this, _Screensaver_instances);
-    __publicField(this, "items");
-    __publicField(this, "step", 0);
-    __publicField(this, "blockButtons");
-    __publicField(this, "rotationTime", 3e5);
-    __publicField(this, "screensaverSwipe", false);
-    __publicField(this, "_infoIcon", "");
-    __publicField(this, "timeoutRotation");
-    /** time of the last burst that was really sent, a press on an item sets it back to 0 */
-    __publicField(this, "lastUpdateTs", 0);
-    __publicField(this, "updateThrottle");
-    /** counts the runs of update(): only the newest may send, an older one read older values */
-    __publicField(this, "updateRun", 0);
-    /** counts the runs of HandleScreensaverStatusIcons(): only the newest goes on after the pause */
-    __publicField(this, "statusIconsRun", 0);
-    /** how often update() read the values since the last {@link hourlyRefresh} */
-    __publicField(this, "updateCount", 0);
-    /** running pauses of {@link waitForCollect}: delete() clears the timers and ends the waits */
-    __publicField(this, "collectWaits", /* @__PURE__ */ new Set());
-    /** last sent message per type, see {@link sendIfChanged} */
-    __publicField(this, "lastSent", /* @__PURE__ */ new Map());
-    /** a touch cleared the active notification on the HMI: it takes `weatherUpdate` and `color~` again */
-    __publicField(this, "notifyHidden", false);
-    __publicField(this, "headingNotification", "");
-    __publicField(this, "textNotification", "");
-    __publicField(this, "customNotification", false);
-    /** notifications of the sendTo `screensaverNotify` with an id, see screensaver-notify-queue */
-    __publicField(this, "notifyQueue", []);
-    __publicField(this, "notifyQueueSeq", 0);
-    /** text of the popup a tap on the icon of the user opens (`cmd.screenSaver.infoText`), empty: no popup */
-    __publicField(this, "infoText", "");
-    /** font of {@link infoText} in the popup (`cmd.screenSaver.infoTextFont`), see {@link screensaverInfoFont} */
-    __publicField(this, "_infoTextFont", import_screensaver_info_icon.SCREENSAVER_INFO_FONT_DEFAULT);
-    /** color of the icon of the user (`cmd.screenSaver.infoColor`), undefined: `Color.fgTimeAdd` */
-    __publicField(this, "_infoColor");
-    /** the clock blinks red/white (`cmd.screenSaver.clockBlink`), see {@link sendsClockBlink} */
-    __publicField(this, "_clockBlink", false);
-    /** the info icon of the last `time~`, undefined: none */
-    __publicField(this, "shownInfoIcon");
-    __publicField(this, "activeNotification", false);
-    __publicField(this, "activeNotifyId", "");
-    /**
-     * id of the configured notification whose content is on the HMI, '' when none is (nothing shown, a custom one or
-     * a reload with `pageType~`). Only a new content of this notification is throttled, see {@link notifyContentInterval}.
-     */
-    __publicField(this, "shownNotifyId", "");
-    /** time of the last send of a configured notification, the start of the throttle window */
-    __publicField(this, "notifyContentTs", 0);
-    /** sends the content that waited for the end of the throttle window */
-    __publicField(this, "notifyContentTimer");
-    /**
-     * The page item whose popup a long press of an indicator opened ({@link openIndicatorPopup}), until the screensaver
-     * is shown again ({@link onVisibilityChange}).
-     */
-    __publicField(this, "indicatorPopup");
-    /**
-     * The current run of the tap counter of the HMI (`vaTap`, the opt of `bExit`) began with a tap on a dark display
-     * (standby brightness 0) while a notification stood on it, see {@link onExitTap}. Decided once with opt 1 and kept
-     * for the following taps of the run: the notification is gone after the second one, the third must still leave.
-     */
-    __publicField(this, "wakeTapRun", false);
-    /** timer instead of the clock, undefined = none or not usable */
-    __publicField(this, "clockTimer");
-    __publicField(this, "timerSources", /* @__PURE__ */ new Map());
-    __publicField(this, "timerMemory", /* @__PURE__ */ new Map());
-    /** unit and kind of the data states as far as read */
-    __publicField(this, "timerCommon", /* @__PURE__ */ new Map());
-    __publicField(this, "timerPatterns", []);
-    __publicField(this, "timerSelection", import_screensaver_timer.TIMER_OFF);
-    /** the timer was tapped away, the clock is shown - only at runtime */
-    __publicField(this, "timerTappedAway", false);
-    __publicField(this, "lastTimerTap", 0);
-    __publicField(this, "timerTick");
-    /** page items of this panel that use this timer, see {@link addClockTimerListener} */
-    __publicField(this, "clockTimerListeners", /* @__PURE__ */ new Set());
-    /** a page item is the source of the timer, see {@link connectClockTimerItem} */
-    __publicField(this, "timerItem");
-    /** an Echo device is the source of the timer (clockTimer.alexa), see {@link initClockTimer} */
-    __publicField(this, "alexaTimer");
-    /** last timer message on the display, the time trigger of the clock must not repeat it */
-    __publicField(this, "lastTimerPayload", "");
-    /** timer status of the last `color~` */
-    __publicField(this, "colorTimerStatus", "off");
-    /** the last `color~` was for a shown timer */
-    __publicField(this, "colorTimerShown", false);
-    /** color of the info icon (tTimeAdd) of the last `color~`, -1 = none sent yet */
-    __publicField(this, "colorTimeAdd", -1);
-    /** the HMI drops `color~` while a notification is shown */
-    __publicField(this, "colorsDropped", false);
-    /** the HMI drops `weatherUpdate` while a notification is shown */
-    __publicField(this, "weatherDropped", false);
-    /**
-     * The page was loaded again (`pageType~`): `time~` follows the content of the next update(), behind `color~` and
-     * `weatherUpdate~` - the HMI sets the clock from a global variable while loading the page, it is not urgent.
-     */
-    __publicField(this, "timeAfterRender", false);
-    __publicField(this, "onTimerItemChange", () => {
-      this.clockTimerListeners.forEach((listener) => listener());
-      void this.onStateTriggerSuperDoNotOverride("timer", this);
-    });
-    __publicField(this, "onTimerPatternState", (id, state) => {
-      var _a;
-      if (this.applyTimerPatternState(id, state)) {
-        (_a = this.clockTimerListeners) == null ? void 0 : _a.forEach((listener) => listener());
-        void this.onStateTriggerSuperDoNotOverride(id, this);
-      }
-    });
-    __publicField(this, "rotationLoop", async () => {
-      if (!this.visibility) {
-        return;
-      }
-      await this.update();
-      if (this.rotationTime === 0) {
-        this.step = 0;
-        return;
-      }
-      this.step = this.step > 1e4 ? 0 : this.step + 1;
-      if (this.unload || this.adapter.unload) {
-        return;
-      }
-      this.timeoutRotation = this.adapter.setTimeout(
-        this.rotationLoop,
-        this.rotationTime < 3e3 ? 3e3 : this.rotationTime
-      );
-    });
-    /**
-     * ..
-     *
-     * @param _dp - the dp that triggered the state
-     * @param from - the class that triggered the state
-     */
-    __publicField(this, "onStateTrigger", async (_dp, from) => {
-      const config = this.config;
-      if (!config || !globals.isScreenSaverCardType(config.card)) {
-        return;
-      }
-      if (from === this) {
-        await this.onTimerStatesChanged();
-        return;
-      }
-      const place = this.placeOf(from);
-      if (place !== void 0) {
-        switch (place) {
-          case "left":
-          case "bottom":
-          case "indicator":
-          case "alternate":
-          case "favorit": {
-            await this.update();
-            break;
-          }
-          case "mricon": {
-            await this.HandleScreensaverStatusIcons();
-            break;
-          }
-          case "time": {
-            await this.HandleTime();
-            break;
-          }
-          case "date": {
-            await this.HandleDate();
-            break;
-          }
-          case "notify": {
-            await this.HandleNotification();
-            break;
-          }
-        }
-      }
-    });
-    this.screensaverSwipe = (_a = options.config.screensaverSwipe) != null ? _a : false;
-    this.clockTimer = ((_b = options.config.clockTimer) == null ? void 0 : _b.enabled) ? options.config.clockTimer : void 0;
+    this.screensaverSwipe = options.config.screensaverSwipe ?? false;
+    this.clockTimer = options.config.clockTimer?.enabled ? options.config.clockTimer : void 0;
     this.rotationTime = options.config.rotationTime !== 0 && options.config.rotationTime < 3 ? 3e3 : options.config.rotationTime * 1e3;
     this.neverDeactivateTrigger = true;
     this.replayTriggerPerSource = true;
@@ -346,7 +302,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * Connects the states of the timer. A timer that can not run is dropped with one warning, the clock stays.
    */
   async initClockTimer() {
-    var _a, _b, _c, _d, _e, _f;
     const timer = this.clockTimer;
     if (!timer || this.timerSources.size > 0 || this.timerPatterns.length > 0 || this.alexaTimer) {
       return;
@@ -362,7 +317,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       return;
     }
     if (!(0, import_adminShareConfig.isClockTimerComplete)(timer)) {
-      const reason = (0, import_adminShareConfig.clockTimerUsesAlexa)(timer) ? "no alexa2 instance or Echo device is chosen" : (0, import_adminShareConfig.clockTimerUsesPageItem)(timer) ? "no page item is chosen" : (0, import_adminShareConfig.clockTimerUsesSlots)(timer) ? `invalid slot patterns (${(0, import_adminShareConfig.checkClockTimerPatterns)((_a = timer.activePattern) != null ? _a : "", (_b = timer.dataPattern) != null ? _b : "")}): '${(_c = timer.activePattern) != null ? _c : ""}', '${(_d = timer.dataPattern) != null ? _d : ""}' - both need exactly one * after a path` : "the on/off state and the data state are both required";
+      const reason = (0, import_adminShareConfig.clockTimerUsesAlexa)(timer) ? "no alexa2 instance or Echo device is chosen" : (0, import_adminShareConfig.clockTimerUsesPageItem)(timer) ? "no page item is chosen" : (0, import_adminShareConfig.clockTimerUsesSlots)(timer) ? `invalid slot patterns (${(0, import_adminShareConfig.checkClockTimerPatterns)(timer.activePattern ?? "", timer.dataPattern ?? "")}): '${timer.activePattern ?? ""}', '${timer.dataPattern ?? ""}' - both need exactly one * after a path` : "the on/off state and the data state are both required";
       this.log.warn(`${label}: timer is ignored, ${reason}.`);
       this.clockTimer = void 0;
       return;
@@ -370,7 +325,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     const states = this.controller.statesControler;
     try {
       if ((0, import_adminShareConfig.clockTimerUsesSlots)(timer)) {
-        const patterns = [((_e = timer.activePattern) != null ? _e : "").trim(), ((_f = timer.dataPattern) != null ? _f : "").trim()];
+        const patterns = [(timer.activePattern ?? "").trim(), (timer.dataPattern ?? "").trim()];
         if (patterns.some((p) => p.startsWith(`${this.adapter.namespace}.`))) {
           throw new Error(`patterns must not refer to the adapter's own namespace: ${patterns.join(", ")}`);
         }
@@ -429,12 +384,16 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
         `Screensaver '${this.name}' of panel '${this.basePanel.friendlyName || this.basePanel.name}': timer from page item '${itemId}' is ignored: ${problem}.`
       );
       this.clockTimer = void 0;
-      await (item == null ? void 0 : item.delete());
+      await item?.delete();
       return;
     }
     this.timerItem = item;
     await item.useAsClockTimerSource(this.onTimerItemChange);
   }
+  onTimerItemChange = () => {
+    this.clockTimerListeners.forEach((listener) => listener());
+    void this.onStateTriggerSuperDoNotOverride("timer", this);
+  };
   /**
    * ends the subscriptions by pattern
    */
@@ -491,6 +450,12 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
     return changed;
   }
+  onTimerPatternState = (id, state) => {
+    if (this.applyTimerPatternState(id, state)) {
+      this.clockTimerListeners?.forEach((listener) => listener());
+      void this.onStateTriggerSuperDoNotOverride(id, this);
+    }
+  };
   /**
    * the values of the two states of a simple timer; the trigger follows
    *
@@ -500,16 +465,15 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param state.new new state
    */
   async onStateChange(dp, state) {
-    var _a, _b;
-    const source = (_a = this.timerSources) == null ? void 0 : _a.get("");
-    if ((source == null ? void 0 : source.activeId) === dp) {
+    const source = this.timerSources?.get("");
+    if (source?.activeId === dp) {
       source.activeVal = state.new.val;
     }
-    if ((source == null ? void 0 : source.dataId) === dp) {
+    if (source?.dataId === dp) {
       source.dataVal = state.new.val;
     }
-    if ((source == null ? void 0 : source.activeId) === dp || (source == null ? void 0 : source.dataId) === dp) {
-      (_b = this.clockTimerListeners) == null ? void 0 : _b.forEach((listener) => listener());
+    if (source?.activeId === dp || source?.dataId === dp) {
+      this.clockTimerListeners?.forEach((listener) => listener());
     }
     return Promise.resolve();
   }
@@ -569,11 +533,10 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns the countdown of a page item or an Echo device as source, undefined for states as source
    */
   async timerSourceView() {
-    var _a;
     if (this.timerItem) {
       return this.timerItem.getCountdownView();
     }
-    return (_a = this.alexaTimer) == null ? void 0 : _a.getView();
+    return this.alexaTimer?.getView();
   }
   /**
    * What a page item of this panel can do with the timer (`useScreensaverTimer`). Only reads: the evaluation of the
@@ -582,7 +545,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns undefined when this screensaver has no usable timer
    */
   async getClockTimerAccess() {
-    var _a;
     if (!this.clockTimer) {
       return void 0;
     }
@@ -604,7 +566,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       selection,
       ticking: (0, import_screensaver_timer.nextTimerWakeMs)(memory, selection, false, now) !== void 0,
       canStart: !!free && free.activeCommon.write !== false && free.dataCommon.write !== false,
-      canStop: !!shown && ((_a = await this.timerStateCommon(shown.activeId)) == null ? void 0 : _a.write) !== false
+      canStop: !!shown && (await this.timerStateCommon(shown.activeId))?.write !== false
     };
   }
   /**
@@ -640,7 +602,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       return this.alexaTimer.stop();
     }
     const access = await this.getClockTimerAccess();
-    const shown = (access == null ? void 0 : access.selection.key) === void 0 ? void 0 : this.timerSources.get(access.selection.key);
+    const shown = access?.selection.key === void 0 ? void 0 : this.timerSources.get(access.selection.key);
     const common = shown && await this.timerStateCommon(shown.activeId);
     if (!shown || !common || common.write === false) {
       return false;
@@ -659,8 +621,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param listener as given to {@link addClockTimerListener}
    */
   removeClockTimerListener(listener) {
-    var _a;
-    (_a = this.clockTimerListeners) == null ? void 0 : _a.delete(listener);
+    this.clockTimerListeners?.delete(listener);
   }
   /**
    * @returns the slot a start takes: the lowest one that is off and whose two states exist
@@ -685,7 +646,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    */
   async timerStateCommon(id) {
     const obj = await this.controller.statesControler.getObjectAsync(id);
-    return (obj == null ? void 0 : obj.type) === "state" ? obj.common : void 0;
+    return obj?.type === "state" ? obj.common : void 0;
   }
   /**
    * @param id state id
@@ -831,7 +792,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param places Places to include in the message.
    */
   async getData(places) {
-    var _a;
     const config = this.config;
     if (!config || !globals.isScreenSaverCardType(config.card)) {
       return null;
@@ -867,8 +827,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     const layout = this.mode;
     const results = await Promise.all(
       this.pageItems.map(async (pageItem, idx) => {
-        var _a2, _b, _c, _d, _e;
-        const place = (_a2 = pageItem == null ? void 0 : pageItem.config) == null ? void 0 : _a2.modeScr;
+        const place = pageItem?.config?.modeScr;
         if (!place) {
           return null;
         }
@@ -883,7 +842,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
           return null;
         }
         if (place !== "notify") {
-          const enabledNum = await tools.getEnabledNumber((_c = (_b = pageItem.dataItems) == null ? void 0 : _b.data) == null ? void 0 : _c.enabled);
+          const enabledNum = await tools.getEnabledNumber(pageItem.dataItems?.data?.enabled);
           if (enabledNum != null) {
             if (enabledNum >= 0) {
               const payload2 = await pageItem.getPageItemPayload();
@@ -894,10 +853,10 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
             return null;
           }
         }
-        const pinnedSlot = place === "indicator" || place === "bottom" ? (_d = pageItem.config) == null ? void 0 : _d.pinnedSlot : void 0;
+        const pinnedSlot = place === "indicator" || place === "bottom" ? pageItem.config?.pinnedSlot : void 0;
         const enabledBool = await pageItem.isEnabled();
         if (enabledBool === false) {
-          if ((_e = pageItem.config) == null ? void 0 : _e.fillIfBelowMin) {
+          if (pageItem.config?.fillIfBelowMin) {
             const payload2 = await pageItem.getPageItemPayload(true);
             return { kind: "filler", place, idx, payload: payload2, item: pageItem, pinnedSlot };
           }
@@ -956,7 +915,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       if (!places.includes(place)) {
         continue;
       }
-      const maxForFill = (_a = Definition.ScreenSaverConst[layout][place].maxEntries[model]) != null ? _a : Definition.ScreenSaverConst[layout][place].maxEntries.eu;
+      const maxForFill = Definition.ScreenSaverConst[layout][place].maxEntries[model] ?? Definition.ScreenSaverConst[layout][place].maxEntries.eu;
       const candidates = combinedByPlace[place].sort((a, b) => a.idx - b.idx);
       const combined = candidates.filter((e) => !e.hidden);
       const regularCount = combined.filter((e) => !e.isFiller).length;
@@ -977,7 +936,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       Object.assign(message.options[place], overwrite[place]);
       if (place === "indicator") {
         Object.assign(slotItems, indicatorOverwrite);
-        const pinned = _Screensaver.placePinnedItems(
+        const pinned = Screensaver.placePinnedItems(
           candidates,
           maxForFill,
           overwrite.indicator,
@@ -990,7 +949,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
           slotItems.push(...pinned.items);
         }
       } else if (place === "bottom") {
-        const pinned = _Screensaver.placePinnedItems(candidates, maxForFill, overwrite.bottom, [], this.step);
+        const pinned = Screensaver.placePinnedItems(candidates, maxForFill, overwrite.bottom, [], this.step);
         if (pinned) {
           message.options.bottom = pinned.payloads;
         }
@@ -1061,6 +1020,38 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     void this.HandleNotification();
   }
   /**
+   * @param enabled When true, send heading + text; otherwise clear the notify.
+   * @param heading heading of the notification
+   * @param text text of the notification
+   * @param blink second background (RGB565) of a notification of the admin list, undefined = no blinking
+   * @param colors headline/text colors instead of the ones of the theme (queue of the sendTo)
+   * @returns true when a message went out
+   */
+  #sendNotify(enabled, heading = "", text = "", blink, colors) {
+    if (!this.basePanel.isOnline) {
+      return false;
+    }
+    const wasActive = this.activeNotification;
+    this.activeNotification = enabled && (heading !== "" || text !== "");
+    if (!this.activeNotification) {
+      this.shownNotifyId = "";
+    }
+    if (!this.activeNotification && !wasActive) {
+      return false;
+    }
+    const sent = this.sendIfChanged(
+      "notify",
+      this.notifyPayload(this.activeNotification, heading, text, blink, colors)
+    );
+    if (sent) {
+      this.notifyHidden = false;
+    }
+    if (!this.activeNotification) {
+      this.resendDropped();
+    }
+    return sent;
+  }
+  /**
    * Sends a configured notification. A new content of the notification that is already shown goes out at most every
    * {@link Screensaver.notifyContentInterval} ms: at once when the last send is longer ago, otherwise once at the end
    * of the window with the values of then (HandleNotification reads them again). Nothing goes out for it while a
@@ -1079,14 +1070,14 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       if (this.notifyHidden || this.lastSent.get("notify") === this.notifyPayload(true, heading, text, blink, colors)) {
         return;
       }
-      const wait = this.notifyContentTs + _Screensaver.notifyContentInterval - Date.now();
+      const wait = this.notifyContentTs + Screensaver.notifyContentInterval - Date.now();
       if (wait > 0) {
         this.scheduleNotifyContent(wait);
         return;
       }
     }
     this.clearNotifyContentTimer();
-    if (__privateMethod(this, _Screensaver_instances, sendNotify_fn).call(this, true, heading, text, blink, colors)) {
+    if (this.#sendNotify(true, heading, text, blink, colors)) {
       this.notifyContentTs = Date.now();
     }
     this.shownNotifyId = this.activeNotification ? id : "";
@@ -1122,13 +1113,12 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param custom headline/text colors instead of the ones of the theme (queue of the sendTo)
    */
   notifyPayload(enabled, heading, text, blink, custom) {
-    var _a, _b;
     if (!enabled) {
       return tools.getPayload("notify", "", "");
     }
     const colors = {
-      head: (_a = custom == null ? void 0 : custom.head) != null ? _a : import_Color.Color.fgNotifyHead,
-      text: (_b = custom == null ? void 0 : custom.text) != null ? _b : import_Color.Color.fgNotifyText,
+      head: custom?.head ?? import_Color.Color.fgNotifyHead,
+      text: custom?.text ?? import_Color.Color.fgNotifyText,
       background: import_Color.Color.bgNotify,
       blink
     };
@@ -1209,7 +1199,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (!this.activeNotification) {
       return;
     }
-    this.onTouch(_Screensaver.tapCount(opt));
+    this.onTouch(Screensaver.tapCount(opt));
     await this.library.writedp(
       `panels.${this.basePanel.name}.cmd.screenSaver.activateNotification`,
       false,
@@ -1254,7 +1244,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns what the tap does
    */
   onExitTap(opt) {
-    const taps = _Screensaver.tapCount(opt);
+    const taps = Screensaver.tapCount(opt);
     if (taps === void 0) {
       this.wakeTapRun = false;
       return "normal";
@@ -1281,7 +1271,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns true when the press only woke the display and is done
    */
   onIndicatorWakeTap(opt) {
-    const taps = _Screensaver.tapCount(opt);
+    const taps = Screensaver.tapCount(opt);
     if (taps === void 0 || taps > 1) {
       return false;
     }
@@ -1393,10 +1383,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (!await this.waitForCollect() || run !== this.updateRun) {
       return;
     }
-    this.restartTriggerThrottle((from) => {
-      var _a;
-      return _Screensaver.updatePlaces.has((_a = this.placeOf(from)) != null ? _a : "");
-    });
+    this.restartTriggerThrottle((from) => Screensaver.updatePlaces.has(this.placeOf(from) ?? ""));
     this.updateCount++;
     await super.update();
     const message = await this.getData(["left", "bottom", "indicator", "alternate", "favorit"]);
@@ -1410,7 +1397,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     const msg = this.weatherPayload(message);
     if (this.lastSent.get("weatherUpdate") !== msg || this.lastSent.get("color") !== this.colorPayload()) {
       const now = Date.now();
-      const wait = this.lastUpdateTs + _Screensaver.minUpdateInterval - now;
+      const wait = this.lastUpdateTs + Screensaver.minUpdateInterval - now;
       if (wait > 0) {
         if (!this.updateThrottle && !this.unload && !this.adapter.unload) {
           this.updateThrottle = this.adapter.setTimeout(() => {
@@ -1457,7 +1444,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
         }
       };
       this.collectWaits.add(wait);
-      wait.timer = this.adapter.setTimeout(wait.resolve, _Screensaver.collectDelay);
+      wait.timer = this.adapter.setTimeout(wait.resolve, Screensaver.collectDelay);
     });
     return !this.unload && !this.adapter.unload && this.visibility;
   }
@@ -1468,12 +1455,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns the place, undefined for anything but an item of this page (e.g. the time/timer of the page itself)
    */
   placeOf(from) {
-    var _a, _b;
     if (!(from instanceof import_pageItem.PageItem) || !this.pageItems) {
       return void 0;
     }
     const index = parseInt(from.id.split("?")[1]);
-    return (_b = (_a = this.pageItems[index]) == null ? void 0 : _a.config) == null ? void 0 : _b.modeScr;
+    return this.pageItems[index]?.config?.modeScr;
   }
   /**
    * Sends `time~` once after a `pageType~`, see {@link timeAfterRender}.
@@ -1489,9 +1475,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     return await super.createPageItems(pageItemsConfig);
   }
   sendColors() {
-    var _a, _b;
     const colorPayload = this.colorPayload();
-    this.colorTimerStatus = (_b = (_a = this.timerSelection) == null ? void 0 : _a.status) != null ? _b : "off";
+    this.colorTimerStatus = this.timerSelection?.status ?? "off";
     this.colorTimerShown = this.isTimerShown();
     this.colorTimeAdd = import_Color.Color.rgb_dec565(this.timeAddColor());
     if (this.sendIfChanged("color", colorPayload)) {
@@ -1506,15 +1491,14 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * the color of `cmd.screenSaver.infoColor`
    */
   timeAddColor() {
-    var _a, _b;
-    switch ((_a = this.timerSelection) == null ? void 0 : _a.status) {
+    switch (this.timerSelection?.status) {
       case "running":
       case "paused":
         return import_Color.Color.Orange;
       case "expired":
         return import_Color.Color.Red;
       default:
-        return ((_b = this.shownInfoIcon) == null ? void 0 : _b.user) && this._infoColor || import_Color.Color.fgTimeAdd;
+        return this.shownInfoIcon?.user && this._infoColor || import_Color.Color.fgTimeAdd;
     }
   }
   /**
@@ -1528,8 +1512,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns true while the display shows the timer instead of the clock
    */
   isTimerShown() {
-    var _a, _b;
-    const status = (_b = (_a = this.timerSelection) == null ? void 0 : _a.status) != null ? _b : "off";
+    const status = this.timerSelection?.status ?? "off";
     return status !== "off" && !this.timerTappedAway;
   }
   async onVisibilityChange(v) {
@@ -1558,6 +1541,69 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
     await this.rotationLoop();
   }
+  rotationLoop = async () => {
+    if (!this.visibility) {
+      return;
+    }
+    await this.update();
+    if (this.rotationTime === 0) {
+      this.step = 0;
+      return;
+    }
+    this.step = this.step > 1e4 ? 0 : this.step + 1;
+    if (this.unload || this.adapter.unload) {
+      return;
+    }
+    this.timeoutRotation = this.adapter.setTimeout(
+      this.rotationLoop,
+      this.rotationTime < 3e3 ? 3e3 : this.rotationTime
+    );
+  };
+  /**
+   * ..
+   *
+   * @param _dp - the dp that triggered the state
+   * @param from - the class that triggered the state
+   */
+  onStateTrigger = async (_dp, from) => {
+    const config = this.config;
+    if (!config || !globals.isScreenSaverCardType(config.card)) {
+      return;
+    }
+    if (from === this) {
+      await this.onTimerStatesChanged();
+      return;
+    }
+    const place = this.placeOf(from);
+    if (place !== void 0) {
+      switch (place) {
+        case "left":
+        case "bottom":
+        case "indicator":
+        case "alternate":
+        case "favorit": {
+          await this.update();
+          break;
+        }
+        case "mricon": {
+          await this.HandleScreensaverStatusIcons();
+          break;
+        }
+        case "time": {
+          await this.HandleTime();
+          break;
+        }
+        case "date": {
+          await this.HandleDate();
+          break;
+        }
+        case "notify": {
+          await this.HandleNotification();
+          break;
+        }
+      }
+    }
+  };
   async HandleTime() {
     if (this.basePanel.isOnline === false) {
       return;
@@ -1633,7 +1679,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * {@link HandleScreensaverStatusIcons}.
    */
   async sendStatusIcons() {
-    var _a, _b, _c, _d, _e, _f;
     if (!this.visibility) {
       return;
     }
@@ -1641,14 +1686,14 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (message === null) {
       return;
     }
-    const mrIcon1 = ((_a = message.options.mricon[0]) != null ? _a : "").split("~");
-    const mrIcon2 = ((_b = message.options.mricon[1]) != null ? _b : "").split("~");
+    const mrIcon1 = (message.options.mricon[0] ?? "").split("~");
+    const mrIcon2 = (message.options.mricon[1] ?? "").split("~");
     const msgArray = [
       "statusUpdate",
-      (_c = mrIcon1[2]) != null ? _c : "",
-      (_d = mrIcon1[3]) != null ? _d : "",
-      (_e = mrIcon2[2]) != null ? _e : "",
-      (_f = mrIcon2[3]) != null ? _f : "",
+      mrIcon1[2] ?? "",
+      mrIcon1[3] ?? "",
+      mrIcon2[2] ?? "",
+      mrIcon2[3] ?? "",
       this.basePanel.info.nspanel.bigIconLeft ? "1" : "",
       this.basePanel.info.nspanel.bigIconRight ? "1" : ""
     ];
@@ -1771,12 +1816,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       return;
     }
     const adminList = message.options.notify.map((n) => n.split("~")).filter((n) => n[4] !== "" || n[5] !== "").map((n) => {
-      var _a;
       const s = n[5].split("<sp!it>");
       const { heading, text } = (0, import_adminShareConfig.screensaverNotifyLines)({ icon: n[2], headline: s[0], text: n[4] });
       const prio = !isNaN(parseInt(s[1], 10)) ? parseInt(s[1], 10) : 99;
       const buzzer = s[2];
-      const blinkValue = parseInt((_a = s[3]) != null ? _a : "", 10);
+      const blinkValue = parseInt(s[3] ?? "", 10);
       const blink = Number.isInteger(blinkValue) && blinkValue >= 0 ? blinkValue : void 0;
       const id = n[1];
       return { heading, text, prio, id, buzzer, blink };
@@ -1788,7 +1832,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (this.customNotification === true) {
       this.clearNotifyContentTimer();
       this.shownNotifyId = "";
-      __privateMethod(this, _Screensaver_instances, sendNotify_fn).call(this, this.customNotification, this.headingNotification, this.textNotification);
+      this.#sendNotify(this.customNotification, this.headingNotification, this.textNotification);
     } else if (notifyList.length > 0) {
       const heading = notifyList[0].heading;
       const text = notifyList[0].text;
@@ -1802,7 +1846,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     } else {
       this.activeNotifyId = "";
       this.clearNotifyContentTimer();
-      __privateMethod(this, _Screensaver_instances, sendNotify_fn).call(this, false);
+      this.#sendNotify(false);
     }
   }
   /**
@@ -1840,12 +1884,11 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
   }
   async setGlobalNotificationDismiss(id) {
-    var _a;
     if (!id) {
       return;
     }
     for (const item of this.pageItems || []) {
-      if (item && ((_a = item.config) == null ? void 0 : _a.role) === "isDismissiblePerEvent") {
+      if (item && item.config?.role === "isDismissiblePerEvent") {
         const gId = item.getGlobalDismissibleID();
         if (gId === id && await item.isEnabled()) {
           item.setDismissiblePerEvent();
@@ -1872,20 +1915,19 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    *          A notification that cannot be dismissed stays and the tap goes on to the navigation.
    */
   async deactivateNotify() {
-    var _a, _b;
     if (this.activeNotifyId) {
       let dismissed = false;
       const queueId = (0, import_screensaver_notify_queue.screensaverNotifyQueueId)(this.activeNotifyId);
       const id = queueId === void 0 ? this.activeNotifyId.split("?")[1] : void 0;
       if (queueId !== void 0) {
         const entry = this.notifyQueue.find((e) => e.id === queueId);
-        if (entry == null ? void 0 : entry.acknowledge) {
+        if (entry?.acknowledge) {
           dismissed = true;
           await this.removeQueuedNotify(entry);
         }
       } else if (id && !isNaN(parseInt(id, 10))) {
-        const item = (_a = this.pageItems) == null ? void 0 : _a[parseInt(id, 10)];
-        if (item && ((_b = item.config) == null ? void 0 : _b.role) === "isDismissiblePerEvent") {
+        const item = this.pageItems?.[parseInt(id, 10)];
+        if (item && item.config?.role === "isDismissiblePerEvent") {
           item.setDismissiblePerEvent();
           dismissed = true;
           const globalId = item.getGlobalDismissibleID();
@@ -1910,7 +1952,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns true when the tap is done
    */
   async onTimerTap(action, opt) {
-    this.onTouch(_Screensaver.tapCount(opt));
+    this.onTouch(Screensaver.tapCount(opt));
     if (action !== "bExit" || !this.clockTimer) {
       return false;
     }
@@ -1925,7 +1967,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
       await this.HandleNotification();
       return true;
     }
-    if (this.basePanel.screenSaverDoubleClick && now - this.lastTimerTap < _Screensaver.timerTapWindow && parseInt(opt) > 1) {
+    if (this.basePanel.screenSaverDoubleClick && now - this.lastTimerTap < Screensaver.timerTapWindow && parseInt(opt) > 1) {
       this.lastTimerTap = now;
       return true;
     }
@@ -1953,19 +1995,17 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param event the incoming event
    */
   async onPopupRequest(id, popup, action, value, event = null) {
-    var _a, _b;
     if (action === "button") {
       return;
     }
-    const item = (_a = this.pageItems) == null ? void 0 : _a[Number(id)];
-    if ((popup === "popupShutter" || popup === "popupShutter2") && ((_b = item == null ? void 0 : item.dataItems) == null ? void 0 : _b.role) === "blind" && !this.isLongPressPopupItem(item)) {
+    const item = this.pageItems?.[Number(id)];
+    if ((popup === "popupShutter" || popup === "popupShutter2") && item?.dataItems?.role === "blind" && !this.isLongPressPopupItem(item)) {
       return;
     }
     await super.onPopupRequest(id, popup, action, value, event);
   }
   async onButtonEvent(event) {
-    var _a;
-    if (this.isLongPressPopupItem((_a = this.pageItems) == null ? void 0 : _a[Number(event.id)])) {
+    if (this.isLongPressPopupItem(this.pageItems?.[Number(event.id)])) {
       return;
     }
     if (event.page !== void 0 && event.id && this.pageItems && this.pageItems[event.id]) {
@@ -2010,8 +2050,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param event the event of the panel
    */
   isIndicatorEvent(event) {
-    var _a;
-    return event.page !== void 0 && !!event.id && !!((_a = this.pageItems) == null ? void 0 : _a[Number(event.id)]);
+    return event.page !== void 0 && !!event.id && !!this.pageItems?.[Number(event.id)];
   }
   /**
    * true when a tap on the indicator does something itself: an action configured at the item - button, switch,
@@ -2021,13 +2060,12 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param item the indicator item
    */
   isIndicatorKey(item) {
-    var _a, _b, _c;
-    const entry = item == null ? void 0 : item.dataItems;
+    const entry = item?.dataItems;
     if (!entry || entry.type !== "button" && entry.type !== "switch") {
       return false;
     }
     const data = entry.data;
-    return !!(data.setNavi || ((_a = data.setValue1) == null ? void 0 : _a.writeable) || ((_b = data.setValue2) == null ? void 0 : _b.writeable) || entry.type === "button" && ((_c = data.setValue3) == null ? void 0 : _c.writeable) && data.valueList || data.popup);
+    return !!(data.setNavi || data.setValue1?.writeable || data.setValue2?.writeable || entry.type === "button" && data.setValue3?.writeable && data.valueList || data.popup);
   }
   /**
    * A short tap on a tile of the TFT 6.0.8+ (`<page>?<n>,button,<taps>`, the taps counted together with the
@@ -2038,8 +2076,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    *     background
    */
   async onIndicatorTap(event) {
-    var _a;
-    const item = (_a = this.pageItems) == null ? void 0 : _a[Number(event.id)];
+    const item = this.pageItems?.[Number(event.id)];
     if (!item || this.unload || this.adapter.unload) {
       return false;
     }
@@ -2061,13 +2098,12 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns the page item, undefined when the indicator has none
    */
   longPressPopupItem(item) {
-    var _a, _b;
-    const index = (_a = item == null ? void 0 : item.config) == null ? void 0 : _a.longPressPopup;
+    const index = item?.config?.longPressPopup;
     if (typeof index !== "number" || !this.pageItems) {
       return void 0;
     }
     const popupItem = this.pageItems[index];
-    return popupItem && !((_b = popupItem.config) == null ? void 0 : _b.modeScr) ? popupItem : void 0;
+    return popupItem && !popupItem.config?.modeScr ? popupItem : void 0;
   }
   /**
    * true for a page item whose popup a long press of an indicator opens
@@ -2075,8 +2111,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param item an item of this screensaver
    */
   isLongPressPopupItem(item) {
-    var _a;
-    return !!item && !!((_a = this.pageItems) == null ? void 0 : _a.some((p) => p !== void 0 && this.longPressPopupItem(p) === item));
+    return !!item && !!this.pageItems?.some((p) => p !== void 0 && this.longPressPopupItem(p) === item);
   }
   /**
    * Opens the popup of a page item from the screensaver like a card page does: `pageType~<popup>~<name>~<id>~<icon>`
@@ -2088,9 +2123,8 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns false when the item has no popup (then a long press acts like a tap)
    */
   async openIndicatorPopup(popupItem, opt) {
-    var _a, _b;
     const fields = (await popupItem.getPageItemPayload(true)).split("~");
-    const popup = _Screensaver.popupOfItemType[fields[0]];
+    const popup = Screensaver.popupOfItemType[fields[0]];
     if (!popup) {
       this.log.warn(
         `Screensaver indicator: the page item ${popupItem.id} (type ${fields[0]}) has no popup - a long press acts like a tap`
@@ -2101,7 +2135,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     this.indicatorPopup = popupItem;
     this.sleep = true;
     this.basePanel.lastCard = "";
-    this.sendToPanel(tools.getPayload("pageType", popup, (_a = fields[4]) != null ? _a : "", popupItem.id, (_b = fields[2]) != null ? _b : ""), false);
+    this.sendToPanel(tools.getPayload("pageType", popup, fields[4] ?? "", popupItem.id, fields[2] ?? ""), false);
     return true;
   }
   /**
@@ -2123,7 +2157,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (this.longPressPopupItem(item)) {
       return true;
     }
-    const entry = item == null ? void 0 : item.dataItems;
+    const entry = item?.dataItems;
     if (!entry || entry.type !== "button" && entry.type !== "switch") {
       return false;
     }
@@ -2137,7 +2171,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @returns the message
    */
   weatherPayload(message) {
-    var _a;
     if (message.options.alternate.length > 0) {
       message.options.alternate.unshift(tools.getPayload("", "", "", "", "", ""));
     }
@@ -2152,7 +2185,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     if (!this.sendsLongPressMask()) {
       return msg;
     }
-    let mask = indicatorLongPressMask((_a = message.indicatorLongPress) != null ? _a : []);
+    let mask = indicatorLongPressMask(message.indicatorLongPress ?? []);
     if (message.indicatorText) {
       mask += indicatorTextBit(message.options.indicator.length);
     }
@@ -2166,8 +2199,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param item the indicator item
    */
   supportsIndicatorLongPress(item) {
-    var _a;
-    return this.hasIndicatorLongPress(item) || ((_a = item == null ? void 0 : item.config) == null ? void 0 : _a.longPressTrigger) === true;
+    return this.hasIndicatorLongPress(item) || item?.config?.longPressTrigger === true;
   }
   /**
    * true when the indicator shows its value as text below the icon - the same rule as
@@ -2176,16 +2208,14 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param item the indicator item of the slot
    */
   showsIndicatorText(item) {
-    var _a, _b;
-    return ((_a = item == null ? void 0 : item.config) == null ? void 0 : _a.screensaverShowText) === true && ((_b = this.config) == null ? void 0 : _b.card) === "screensaver5";
+    return item?.config?.screensaverShowText === true && this.config?.card === "screensaver5";
   }
   /**
    * true when `weatherUpdate` carries the long press mask: screensaver2 / screensaver5 on a web panel or a TFT
    * {@link INDICATOR_LONG_PRESS_MASK_MIN_VERSION}+ (older TFTs and the other screensavers do not read it)
    */
   sendsLongPressMask() {
-    var _a;
-    const card = (_a = this.config) == null ? void 0 : _a.card;
+    const card = this.config?.card;
     if (card !== "screensaver2" && card !== "screensaver5") {
       return false;
     }
@@ -2203,13 +2233,12 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    *     ({@link onIndicatorTap})
    */
   async onIndicatorLongPress(event) {
-    var _a, _b;
-    const item = (_a = this.pageItems) == null ? void 0 : _a[Number(event.id)];
+    const item = this.pageItems?.[Number(event.id)];
     if (!item || this.unload || this.adapter.unload) {
       return false;
     }
     await this.writeIndicatorButton(item, "indicatorLong");
-    if (((_b = item.config) == null ? void 0 : _b.longPressTrigger) === true) {
+    if (item.config?.longPressTrigger === true) {
       await this.onNotifyPress(event.opt);
       return true;
     }
@@ -2227,7 +2256,6 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     return true;
   }
   async delete() {
-    var _a, _b;
     await super.delete();
     if (this.timeoutRotation) {
       this.adapter.clearTimeout(this.timeoutRotation);
@@ -2247,9 +2275,9 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
     this.clearTimerTick();
     this.clockTimerListeners.clear();
-    (_a = this.timerItem) == null ? void 0 : _a.removeClockTimerSource(this.onTimerItemChange);
+    this.timerItem?.removeClockTimerSource(this.onTimerItemChange);
     this.timerItem = void 0;
-    (_b = this.alexaTimer) == null ? void 0 : _b.removeListener(this.onTimerItemChange);
+    this.alexaTimer?.removeListener(this.onTimerItemChange);
     this.alexaTimer = void 0;
     await this.releaseTimerPatterns();
   }
@@ -2264,8 +2292,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
    * @param place place of the items
    */
   readsIconFont(place) {
-    var _a;
-    return ((_a = this.config) == null ? void 0 : _a.card) === "screensaver5" && place === "indicator";
+    return this.config?.card === "screensaver5" && place === "indicator";
   }
   get mode() {
     if (!this.config || this.config.card !== "screensaver" && this.config.card !== "screensaver2" && this.config.card !== "screensaver3" && this.config.card !== "screensaver5") {
@@ -2285,7 +2312,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
     }
   }
   overwriteModel(mode, init = false) {
-    if (mode === _Screensaver.mapModeToNumber(this.mode)) {
+    if (mode === Screensaver.mapModeToNumber(this.mode)) {
       return;
     }
     switch (mode) {
@@ -2324,7 +2351,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
         return;
       }
     }
-    this.mode = _Screensaver.mapNumberToMode(mode);
+    this.mode = Screensaver.mapNumberToMode(mode);
     if (!init && this.visibility) {
       this.sendType();
       void this.update();
@@ -2340,82 +2367,7 @@ const _Screensaver = class _Screensaver extends import_Page.Page {
   static mapNumberToMode(mode) {
     return globals.arrayOfScreensaverModes[mode];
   }
-};
-_Screensaver_instances = new WeakSet();
-/**
- * @param enabled When true, send heading + text; otherwise clear the notify.
- * @param heading heading of the notification
- * @param text text of the notification
- * @param blink second background (RGB565) of a notification of the admin list, undefined = no blinking
- * @param colors headline/text colors instead of the ones of the theme (queue of the sendTo)
- * @returns true when a message went out
- */
-sendNotify_fn = function(enabled, heading = "", text = "", blink, colors) {
-  if (!this.basePanel.isOnline) {
-    return false;
-  }
-  const wasActive = this.activeNotification;
-  this.activeNotification = enabled && (heading !== "" || text !== "");
-  if (!this.activeNotification) {
-    this.shownNotifyId = "";
-  }
-  if (!this.activeNotification && !wasActive) {
-    return false;
-  }
-  const sent = this.sendIfChanged(
-    "notify",
-    this.notifyPayload(this.activeNotification, heading, text, blink, colors)
-  );
-  if (sent) {
-    this.notifyHidden = false;
-  }
-  if (!this.activeNotification) {
-    this.resendDropped();
-  }
-  return sent;
-};
-/** Minimum pause between two weatherUpdate/color bursts - protects the Nextion serial buffer */
-__publicField(_Screensaver, "minUpdateInterval", 1e3);
-/**
- * ms update() and HandleScreensaverStatusIcons() wait before they read the values: changes that arrive right
- * after the trigger (e.g. the real value after an outdated one) are taken along
- */
-__publicField(_Screensaver, "collectDelay", 5);
-/** places update() reads and sends (also status icons and notification): their waiting triggers are dropped */
-__publicField(_Screensaver, "updatePlaces", /* @__PURE__ */ new Set([
-  "left",
-  "bottom",
-  "indicator",
-  "alternate",
-  "favorit",
-  "mricon",
-  "notify"
-]));
-/**
- * A configured notification sends a new content of the notification that is shown at most this often: a value
- * that changes every second must not flood the panel. Showing, hiding and a change to another notification
- * (enabled, priority) are not throttled, nor the custom notification of sendTo/cmd.
- */
-__publicField(_Screensaver, "notifyContentInterval", 3e4);
-/** the popup of the HMI for the type of a page item (the first field of its payload), as a card page opens it */
-__publicField(_Screensaver, "popupOfItemType", {
-  light: "popupLight",
-  light2: "popupLight2",
-  shutter: "popupShutter",
-  shutter2: "popupShutter2",
-  fan: "popupFan",
-  input_sel: "popupInSel",
-  timer: "popupTimer"
-});
-/**
- * A tap that follows a tap on the timer is still the same double click up to this long after it (and the one
- * before, for more than two taps). The HMI has no limit of its own - all screensaver pages: `tc0` press does
- * `vaTap.val+=1` and prepares `bExit,<vaTap>`, its release sends it. Only `tmSleep` sets `vaTap.val=0` when the
- * display dims after `sleepTimeout`, or a reload of the page. So every later tap arrives with opt > 1 and this
- * limit must come from here: a quick double tap is over within it, even with the way over Tasmota and MQTT.
- */
-__publicField(_Screensaver, "timerTapWindow", 1e3);
-let Screensaver = _Screensaver;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   INDICATOR_LONG_PRESS_MASK_MIN_VERSION,

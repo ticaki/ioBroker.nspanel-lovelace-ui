@@ -38,7 +38,6 @@ function hexToScriptColor(color, onInvalidColor) {
   }
 }
 function deviceWithoutShortPressItem(preItem, type) {
-  var _a;
   let color = import_Color.Color.activated;
   if (preItem.trueColor) {
     try {
@@ -58,7 +57,7 @@ function deviceWithoutShortPressItem(preItem, type) {
             color: { type: "const", constVal: color }
           }
         },
-        text: { true: { type: "const", constVal: (_a = preItem.name) != null ? _a : "" } },
+        text: { true: { type: "const", constVal: preItem.name ?? "" } },
         // cardEntities shows the text of a button at the right
         ...type === "button" ? { text1: { true: { type: "const", constVal: "press" } } } : {}
       }
@@ -66,10 +65,9 @@ function deviceWithoutShortPressItem(preItem, type) {
   };
 }
 function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
-  var _a, _b, _c, _d, _e, _f;
   let item = void 0;
   const deviceTap = !preItem.useNative && preItem.device ? (0, import_deviceDetails.deviceShortPressOf)(preItem.device) : void 0;
-  if (deviceTap === "none" || deviceTap === "devicePage" && !((_a = preItem.device) == null ? void 0 : _a.devicePage)) {
+  if (deviceTap === "none" || deviceTap === "devicePage" && !preItem.device?.devicePage) {
     return withHeatCircuit(deviceWithoutShortPressItem(preItem, "text"), preItem);
   }
   if (deviceTap === "devicePage") {
@@ -89,7 +87,7 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
   } else if (preItem.isNavigation) {
     item = {
       navigate: true,
-      targetPage: (_b = preItem.targetPage) != null ? _b : "",
+      targetPage: preItem.targetPage ?? "",
       type: null,
       id: preItem.channelId.valueStateId
     };
@@ -132,12 +130,12 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
         item.suffixName = preItem.valueEntry.suffix ? preItem.valueEntry.suffix : void 0;
         item.prefixName = preItem.valueEntry.prefix ? preItem.valueEntry.prefix : void 0;
       }
-      item.prefixValue = ((_c = preItem.channelId) == null ? void 0 : _c.prefix) ? preItem.channelId.prefix : void 0;
-      item.suffixValue = ((_d = preItem.channelId) == null ? void 0 : _d.suffix) ? preItem.channelId.suffix : void 0;
-      item.unit = ((_e = preItem.channelId) == null ? void 0 : _e.unit) ? preItem.channelId.unit : void 0;
+      item.prefixValue = preItem.channelId?.prefix ? preItem.channelId.prefix : void 0;
+      item.suffixValue = preItem.channelId?.suffix ? preItem.channelId.suffix : void 0;
+      item.unit = preItem.channelId?.unit ? preItem.channelId.unit : void 0;
       item.useValue = preItem.useValue;
       item.inSel_Alias = preItem.inSel_Alias || void 0;
-      item.modeList = ((_f = preItem.modeList) == null ? void 0 : _f.length) ? preItem.modeList : void 0;
+      item.modeList = preItem.modeList?.length ? preItem.modeList : void 0;
       item.useValueConditions = preItem.useValueConditions ? preItem.useValueConditions : void 0;
       item.minValue = typeof preItem.minValue === "number" ? preItem.minValue : void 0;
       item.maxValue = typeof preItem.maxValue === "number" ? preItem.maxValue : void 0;

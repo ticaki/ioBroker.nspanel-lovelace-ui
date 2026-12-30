@@ -113,8 +113,7 @@ function stripPageForExport(page, includeSecrets = false) {
   return { page: copy, stripped };
 }
 function exportPagesOfPanel(native, topic, includeSecrets = false) {
-  var _a;
-  const entries = ((_a = native.pageConfig) != null ? _a : []).filter(
+  const entries = (native.pageConfig ?? []).filter(
     (p) => !!p && typeof p.uniqueName === "string"
   );
   const pages = [];
@@ -153,32 +152,27 @@ function exportPagesOfPanel(native, topic, includeSecrets = false) {
   };
 }
 function exportScreensaverOfPanel(native, topic) {
-  var _a, _b, _c;
-  const hit = ((_a = native.screensaverConfig) != null ? _a : []).find((e) => e && Array.isArray(e.panels) && e.panels.includes(topic));
+  const hit = (native.screensaverConfig ?? []).find((e) => e && Array.isArray(e.panels) && e.panels.includes(topic));
   if (!hit) {
     return { entry: null, notify: [] };
   }
   const entry = structuredClone((0, import_adminShareConfig.normalizeScreensaverEntry)(hit));
   entry.panels = [];
-  const ids = new Set(((_b = entry.notify) != null ? _b : []).filter((id) => typeof id === "string"));
-  const notify = ((_c = native.screensaverNotify) != null ? _c : []).filter((n) => n && ids.has(n.id)).map((n) => structuredClone(n));
+  const ids = new Set((entry.notify ?? []).filter((id) => typeof id === "string"));
+  const notify = (native.screensaverNotify ?? []).filter((n) => n && ids.has(n.id)).map((n) => structuredClone(n));
   return { entry, notify };
 }
 function isPanelSettingValue(val) {
   return typeof val === "boolean" || typeof val === "number" || typeof val === "string";
 }
 function exportMiscOfPanel(native, panel, states) {
-  var _a, _b;
-  const topic = (_a = panel.topic) != null ? _a : "";
+  const topic = panel.topic ?? "";
   const out = {
-    navigationOverrides: ((_b = native.navigationOverrides) != null ? _b : []).filter((o) => o && o.panelTopic === topic).map((o) => {
-      var _a2, _b2;
-      return {
-        page: o.page,
-        navigation: structuredClone((_a2 = o.navigation) != null ? _a2 : {}),
-        scriptLinks: structuredClone((_b2 = o.scriptLinks) != null ? _b2 : {})
-      };
-    }),
+    navigationOverrides: (native.navigationOverrides ?? []).filter((o) => o && o.panelTopic === topic).map((o) => ({
+      page: o.page,
+      navigation: structuredClone(o.navigation ?? {}),
+      scriptLinks: structuredClone(o.scriptLinks ?? {})
+    })),
     states: {}
   };
   if (panel.buttonLeft !== void 0) {
@@ -205,18 +199,17 @@ function exportMiscOfPanel(native, panel, states) {
   return out;
 }
 function buildPanelConfigExport(input) {
-  var _a, _b, _c;
   const { native, panel, states } = input;
-  const topic = (_a = panel.topic) != null ? _a : "";
+  const topic = panel.topic ?? "";
   const out = {
     format: PANEL_CONFIG_FORMAT,
     version: PANEL_CONFIG_VERSION,
     secretsIncluded: input.includeSecrets === true,
     exportedAt: input.now.toISOString(),
     source: {
-      id: (_b = panel.id) != null ? _b : "",
+      id: panel.id ?? "",
       topic,
-      name: (_c = panel.name) != null ? _c : "",
+      name: panel.name ?? "",
       model: panel.model || "eu",
       kind: panel.kind === "web" ? "web" : "tasmota"
     },
@@ -237,19 +230,10 @@ function panelConfigExportFileName(panelName, now) {
   return `nspanel-${safe}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 function panelPagesWithSecrets(native, topic) {
-  return exportPagesOfPanel(native, topic).pages.filter((p) => {
-    var _a;
-    return (_a = p.strippedSecrets) == null ? void 0 : _a.length;
-  }).map((p) => {
-    var _a;
-    return { uniqueName: p.page.uniqueName, fields: (_a = p.strippedSecrets) != null ? _a : [] };
-  });
+  return exportPagesOfPanel(native, topic).pages.filter((p) => p.strippedSecrets?.length).map((p) => ({ uniqueName: p.page.uniqueName, fields: p.strippedSecrets ?? [] }));
 }
 function pagesWithStrippedSecrets(data) {
-  return data.groups.pages.pages.filter((p) => {
-    var _a;
-    return (_a = p.strippedSecrets) == null ? void 0 : _a.length;
-  }).map((p) => p.page.uniqueName);
+  return data.groups.pages.pages.filter((p) => p.strippedSecrets?.length).map((p) => p.page.uniqueName);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

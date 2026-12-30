@@ -453,21 +453,11 @@ export namespace NSPanel {
     }
     type StateValue = ioBroker.StateValue | object;
 
-    type DataItemsOptionsAuto = { mode: 'auto' | 'done' | 'fail' } & Rest & AutoNeedOne; // bei 'auto': mind. eins von role/commonType/regexp
-
-    type DataItemsOptionsCustom = {
-        mode?: 'custom'; // not set means custom
-        role?: string;
-        commonType?: ioBroker.StateCommon['type'] | ioBroker.StateCommon['type'][] | '';
-    };
-
     type EventType = 'event';
 
     type ScreensaverModeType = 'standard' | 'alternate' | 'advanced' | 'easyview' | 'tiles';
 
     type ScreensaverModeTypeAsNumber = 0 | 1 | 2 | 3 | 4;
-
-    type StateValue = ioBroker.StateValue | object;
 
     type TasmotaIncomingTopics = 'stat/POWER2' | 'stat/POWER1' | 'stat/STATUS0';
 
@@ -1829,6 +1819,5 @@ export namespace NSPanel {
         | 'popupTimer'
         | 'popupSlider';
 
-    type listCommand = { id: string; value: string; command?: listCommandUnion };
     type listCommandUnion = 'flip';
 }

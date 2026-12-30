@@ -29,8 +29,8 @@ jobs:
       - uses: ioBroker/testing-action-check@v2
         with:
           node-version: '24.x'
-          # Uncomment the following line if your adapter cannot be installed using 'npm ci'
-          # install-command: 'npm install'
+          # Oxlint checks src-admin and src-web with the types of their own dependencies
+          install-command: 'npm ci && npm ci --prefix src-admin && npm ci --prefix src-web'
           type-checking: true
           lint: true
 
