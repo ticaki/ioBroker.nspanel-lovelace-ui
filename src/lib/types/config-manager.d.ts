@@ -46,7 +46,10 @@ declare namespace ConfigManager {
     }
 }
 declare namespace ScriptConfig {
-    import type { ConfigButtonFunction } from '../types/types';
+    // The import of ConfigButtonFunction from '../types/types' that stood here is not allowed in a namespace
+    // (TS1147), so the type always was `any`. The real type `import('./types').ConfigButtonFunction` pulls the
+    // adapter modules into the type check of src-admin and rejects the invalid buttons of the tests - to be decided.
+    type ConfigButtonFunction = any;
     export type PopupType =
         | 'popupFan'
         | 'popupInSel'
@@ -429,7 +432,8 @@ declare namespace ScriptConfig {
          * - `"arrow"`: Fixed number of slots, last slot can show a paging arrow.
          * Defaults to `"classic"`.
          */
-        (| { scrollPresentation?: 'classic' | 'arrow' }
+        (
+            | { scrollPresentation?: 'classic' | 'arrow' }
             | {
                   /**
                    * Special mode that behaves like `"classic"`,

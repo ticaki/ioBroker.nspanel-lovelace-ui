@@ -9,7 +9,7 @@ import { cutToUtf8Bytes } from '../const/headline-font';
 import { SHUTTER_POSITION_ICON } from '../const/page-item-defaults';
 import { cycleValueToState, nextCycleIndex } from '../const/screensaver-cycle';
 import { isDataItem, type Dataitem } from '../controller/data-item';
-import { type ChangeTypeOfKeys, type DeviceRole, type PageBase } from '../types/pages';
+import type { ChangeTypeOfKeys, DeviceRole, PageBase } from '../types/pages';
 import { isCardDeviceType, isCardEntitiesType, isCardGridType } from '../types/function-and-const';
 import type { Screensaver } from './screensaver';
 import { BaseTriggeredPage } from '../classes/baseClassPage';
@@ -605,7 +605,6 @@ export class PageItem extends BaseTriggeredPage {
                         (text: string): string => this.library.getTranslation(text),
                     );
                     return tools.getItemMesssage(message);
-                    break;
                 }
                 case 'shutter': {
                     const item = entry.data;
@@ -1036,8 +1035,6 @@ export class PageItem extends BaseTriggeredPage {
                         (await tools.getEntryTextOnOff(item.text, !!(value ?? true), true)) ?? 'PRESS',
                     );
                     return tools.getItemMesssage(message);
-
-                    break;
                 }
                 case 'fan':
                     {
@@ -1116,11 +1113,9 @@ export class PageItem extends BaseTriggeredPage {
                     }
                     break;
                 }
-                case 'empty':
-                    {
-                        return tools.getPayloadRemoveTilde('', 'delete', '', '', '', '');
-                    }
-                    break;
+                case 'empty': {
+                    return tools.getPayloadRemoveTilde('', 'delete', '', '', '', '');
+                }
             }
         }
         this.log.warn(
@@ -1168,7 +1163,6 @@ export class PageItem extends BaseTriggeredPage {
                     result.slider1Translation,
                     result.popup ? 'enable' : 'disable',
                 );
-                break;
             }
             case 'insel': {
                 let result: NSPanel.entityUpdateDetailMessage = {
@@ -1192,7 +1186,6 @@ export class PageItem extends BaseTriggeredPage {
                     result.currentState,
                     result.list,
                 );
-                break;
             }
             case 'popupThermo': {
                 let result: NSPanel.entityUpdateDetailMessage = {
@@ -1212,7 +1205,6 @@ export class PageItem extends BaseTriggeredPage {
                     result.currentState,
                     result.list,
                 );
-                break;
             }
             case 'popupFan': {
                 let result: NSPanel.entityUpdateDetailMessage = {
@@ -1243,7 +1235,6 @@ export class PageItem extends BaseTriggeredPage {
                     result.mode,
                     result.modeList,
                 );
-                break;
             }
             case 'popupTimer': {
                 let result: NSPanel.entityUpdateDetailMessage = {
@@ -1280,7 +1271,6 @@ export class PageItem extends BaseTriggeredPage {
                     result.text2,
                     result.text3,
                 );
-                break;
             }
             case 'popupShutter': {
                 let result: NSPanel.entityUpdateDetailMessage = {
@@ -4033,8 +4023,10 @@ export class PageItem extends BaseTriggeredPage {
      *
      * Standardnutzung, NSPanelauswahl von z.B. Eintrag 2 benutzt das Element 2 aus diesem Array und setzt die ID auf den Wert value
      * 'flip': Liest den State mit ID ein, negiert den Wert und schreibt ihn wieder zurück. string, number, boolean möglich.
+     *
+     * @param entry the page item with the list
+     * @param value index of the selected entry
      */
-
     async setListCommand(entry: NSPanel.PageItemDataItems, value: string): Promise<boolean> {
         //if (entry.type !== 'input_sel') return false;
         const item = entry.data;

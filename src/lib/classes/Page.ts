@@ -402,7 +402,7 @@ export class Page extends BaseClassPage {
             case 'cardPChart':
             case 'cardThermo':
                 forceSend = true;
-            //@disable-next-line no-fallthrough
+            // falls through
             case 'cardEntities':
             case 'cardGrid':
             case 'cardGrid2':

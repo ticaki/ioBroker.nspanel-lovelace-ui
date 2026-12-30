@@ -391,7 +391,8 @@ export class Screensaver extends Page {
             config.adapter.log.error(
                 `Invalid card for screensaver: ${options ? JSON.stringify(options) : 'undefined'}`,
             );
-            return;
+            // a derived class cannot return before super(), that threw a ReferenceError
+            throw new Error('Screensaver: invalid config card');
         }
         switch (options.config.mode) {
             case 'standard':

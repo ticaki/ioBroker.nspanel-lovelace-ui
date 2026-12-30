@@ -85,7 +85,7 @@ describe('lib/tools/test-states', () => {
             expect(byId.get('alias.0.T.Licht')?.obj.type).to.equal('folder');
             const channel = byId.get('alias.0.T.Licht.Flur')?.obj;
             expect(channel?.type).to.equal('channel');
-            expect((channel?.common as ioBroker.ChannelCommon).role).to.equal('dimmer');
+            expect((channel?.common as ioBroker.ChannelCommon | undefined)?.role).to.equal('dimmer');
             const alias = byId.get('alias.0.T.Licht.Flur.SET')?.obj.common as ioBroker.StateCommon;
             expect(alias.alias?.id).to.equal('0_userdata.0.T.Licht.Flur.SET');
         });

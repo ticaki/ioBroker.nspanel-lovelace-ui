@@ -1322,17 +1322,17 @@ export class Color extends ColorBase {
     static rgbToOklch(c: RGB): { L: number; C: number; h: number } {
         const lin = (v: number): number => {
             const x = v / 255;
-            return x <= 0.040_45 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
         };
         const r = lin(c.r);
         const g = lin(c.g);
         const b = lin(c.b);
-        const l = Math.cbrt(0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b);
-        const m = Math.cbrt(0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b);
-        const s = Math.cbrt(0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b);
-        const L = 0.210_454_255_3 * l + 0.793_617_785 * m - 0.004_072_046_8 * s;
-        const A = 1.977_998_495_1 * l - 2.428_592_205 * m + 0.450_593_709_9 * s;
-        const B = 0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766 * s;
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+        const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+        const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
         return { L, C: Math.hypot(A, B), h: Math.atan2(B, A) };
     }
 
@@ -1348,13 +1348,13 @@ export class Color extends ColorBase {
         const toLinear = (chroma: number): [number, number, number] => {
             const A = chroma * Math.cos(h);
             const B = chroma * Math.sin(h);
-            const l = (L + 0.396_337_777_4 * A + 0.215_803_757_3 * B) ** 3;
-            const m = (L - 0.105_561_345_8 * A - 0.063_854_172_8 * B) ** 3;
-            const s = (L - 0.089_484_177_5 * A - 1.291_485_548 * B) ** 3;
+            const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+            const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+            const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
             return [
-                4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s,
-                -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
-                -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701 * s,
+                4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
             ];
         };
         const inGamut = (v: [number, number, number]): boolean => v.every(x => x >= -1e-6 && x <= 1 + 1e-6);
@@ -1374,7 +1374,7 @@ export class Color extends ColorBase {
         }
         const gam = (v: number): number => {
             const x = Math.min(1, Math.max(0, v));
-            const y = x <= 0.003_130_8 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+            const y = x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
             return Math.round(Math.min(255, Math.max(0, y * 255)));
         };
         const [r, g, b] = toLinear(chroma);
@@ -1517,14 +1517,14 @@ export class Color extends ColorBase {
      */
     static rgb_to_cie(red: number, green: number, blue: number): string {
         //Apply a gamma correction to the RGB values, which makes the color more vivid and more the like the color displayed on the screen of your device
-        const vred = red > 0.040_45 ? Math.pow((red + 0.055) / (1.0 + 0.055), 2.4) : red / 12.92;
-        const vgreen = green > 0.040_45 ? Math.pow((green + 0.055) / (1.0 + 0.055), 2.4) : green / 12.92;
-        const vblue = blue > 0.040_45 ? Math.pow((blue + 0.055) / (1.0 + 0.055), 2.4) : blue / 12.92;
+        const vred = red > 0.04045 ? Math.pow((red + 0.055) / (1.0 + 0.055), 2.4) : red / 12.92;
+        const vgreen = green > 0.04045 ? Math.pow((green + 0.055) / (1.0 + 0.055), 2.4) : green / 12.92;
+        const vblue = blue > 0.04045 ? Math.pow((blue + 0.055) / (1.0 + 0.055), 2.4) : blue / 12.92;
 
         //RGB values to XYZ using the Wide RGB D65 conversion formula
-        const X = vred * 0.664_511 + vgreen * 0.154_324 + vblue * 0.162_028;
-        const Y = vred * 0.283_881 + vgreen * 0.668_433 + vblue * 0.047_685;
-        const Z = vred * 0.000_088 + vgreen * 0.072_31 + vblue * 0.986_039;
+        const X = vred * 0.664511 + vgreen * 0.154324 + vblue * 0.162028;
+        const Y = vred * 0.283881 + vgreen * 0.668433 + vblue * 0.047685;
+        const Z = vred * 0.000088 + vgreen * 0.07231 + vblue * 0.986039;
 
         //Calculate the xy values from the XYZ values
         const ciex = (X / (X + Y + Z)).toFixed(4);

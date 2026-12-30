@@ -1,5 +1,5 @@
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { Color, type RGB } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
 import { getPayload, getPayloadArray, getPayloadRemoveTilde, getRegExp, menuMaxItems } from '../const/tools';

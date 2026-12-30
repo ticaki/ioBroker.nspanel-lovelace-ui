@@ -29,7 +29,7 @@ import {
     webLinkSettingsOf,
     type WebLinkSettings,
 } from './webPanelUrl';
-import { type IobTheme, type ThemeName, type ThemeType } from '@iobroker/gui-components';
+import type { IobTheme, ThemeName, ThemeType } from '@iobroker/gui-components';
 import { PanelStatusBadge } from './components/PanelStatusBadge';
 import { ThemeProvider } from '@mui/material/styles';
 import { getLightSurfaceTheme } from './themeUtils';

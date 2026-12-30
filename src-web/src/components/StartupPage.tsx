@@ -42,7 +42,7 @@ export class StartupPage extends React.Component<StartupPageProps, StartupPageSt
             window.clearInterval(this.timer);
             this.timer = undefined;
         }
-        this.preloaded = [];
+        this.preloaded.length = 0;
     }
 
     /** keeps every frame decoded so the loop does not stutter on the first run */

@@ -1,6 +1,6 @@
 import type { NSPanel } from '../types/NSPanel';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
-import { type StateRole } from '../types/pages';
+import type { StateRole } from '../types/pages';
 import { arrayOfAll, normalizeIconColorElement } from '../types/function-and-const';
 import type { ConfigButtonFunction } from '../types/types';
 import { isButtonNavigationTarget, type IconColorElement, type PageBaseItemSimple } from '../types/adminShareConfig';

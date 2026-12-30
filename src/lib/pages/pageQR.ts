@@ -1,5 +1,5 @@
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
 import { getPayload, getPayloadRemoveTilde } from '../const/tools';
 import type * as pages from '../types/pages';

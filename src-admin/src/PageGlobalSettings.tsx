@@ -190,13 +190,6 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
             void this.onChange(key, event.target.value);
         };
 
-    // Generische Handler-Funktion für Text-Änderungen
-    private handleTextChange =
-        (key: string) =>
-        (event: React.ChangeEvent<HTMLInputElement>): void => {
-            void this.onChange(key, event.target.value);
-        };
-
     // Validierungsfunktion
     private validateServicePin = (value: string): boolean => {
         // Prüft, ob der String nur aus Ziffern besteht (oder leer ist)

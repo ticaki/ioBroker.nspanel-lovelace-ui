@@ -39,8 +39,8 @@ import {
     normalizeChannelId,
     ADAPTER_NAME,
     ALL_PANELS_SPECIAL_ID,
+    isMainPageEntry,
 } from '../../../src/lib/types/adminShareConfig';
-import { isMainPageEntry } from '../../../src/lib/types/adminShareConfig';
 import ChannelConfigDialog from './ChannelConfigDialog';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { DocHelp } from './DocHelp';

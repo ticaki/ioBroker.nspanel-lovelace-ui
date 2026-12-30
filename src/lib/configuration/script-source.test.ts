@@ -1,7 +1,6 @@
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as ts from 'typescript';
 import {
     backupName,
     clearButtonsInScript,
@@ -11,6 +10,7 @@ import {
     removePagesFromScript,
     scanScriptConfig,
 } from './script-source';
+import { stripTypes } from './nspanelts-import';
 
 const TODAY = '2026-10-30';
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -36,18 +36,18 @@ const nsPanel6 = (): string => readFixture('script.js.nspanel-lovelace-ui_0.nspa
 const skriptconfig4 = (): string => readFixture('script.js.skriptconfig4.ts.txt');
 
 /**
- * syntax errors the TypeScript parser reports for the code (type errors are not checked)
+ * syntax errors the TypeScript parser of Node.js reports for the code (type errors are not checked). TypeScript 7
+ * has no compiler API, so the code is parsed by stripping its types, the way the adapter reads a script.
  *
  * @param code the code to parse
  */
 function syntaxErrors(code: string): string[] {
-    const result = ts.transpileModule(code, {
-        reportDiagnostics: true,
-        compilerOptions: { target: ts.ScriptTarget.ES2022 },
-    });
-    return (result.diagnostics ?? []).map(
-        d => `${d.start ?? '?'}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
-    );
+    try {
+        stripTypes(code);
+        return [];
+    } catch (e) {
+        return [e instanceof Error ? e.message : String(e)];
+    }
 }
 
 function expectValidSyntax(code: string): void {

@@ -1,4 +1,4 @@
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { getStringFromStringOrTranslated } from '../const/tools';
 import type { Dataitem } from '../controller/data-item';
 import {

@@ -2,7 +2,7 @@ import { Color } from '../../const/Color';
 //import * as fs from 'node:fs';
 import type { CalendarComponent, VEvent } from 'node-ical';
 import iCal from 'node-ical';
-import { type AdapterClassDefinition } from '../../controller/library';
+import type { AdapterClassDefinition } from '../../controller/library';
 import type { TrashItem } from '../../types/adminShareConfig';
 import { normalizeTrashItems } from '../../types/adminShareConfig';
 import { trashDay, trashSourceComplete, type TrashMessage } from './trashPickup';

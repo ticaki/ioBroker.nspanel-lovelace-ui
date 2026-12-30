@@ -1,5 +1,5 @@
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { Icons } from '../const/icon_mapping';
 import { getPayloadRemoveTilde, getValueEntryString, getPayload, getPayloadArray } from '../const/tools';
 import type * as pages from '../types/pages';
@@ -58,14 +58,13 @@ export class PageThermo extends Page {
     //config: pages.cardThermoDataItemOptions;
     items: pages.cardThermoDataItems | undefined;
     private step: number = 1;
-    private headlinePos: number = 0;
-    private titelPos: number = 0;
     public convertValue: 1 | 10 = 1;
     private nextArrow: boolean = false;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         if (config.card !== 'cardThermo') {
-            return;
+            // a derived class cannot return before super(), that threw a ReferenceError
+            throw new Error('PageThermo: invalid config card');
         }
         if (options && options.pageItems) {
             options.pageItems.unshift({

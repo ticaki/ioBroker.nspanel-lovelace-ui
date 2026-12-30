@@ -1,6 +1,6 @@
 import type { RGB } from '../const/Color';
 import type * as dataItem from '../controller/data-item';
-import { type PageItem } from '../pages/pageItem';
+import type { PageItem } from '../pages/pageItem';
 import type { AdminCardTypes, HeadlineFont, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
 import type { NSPanel } from './NSPanel';
 

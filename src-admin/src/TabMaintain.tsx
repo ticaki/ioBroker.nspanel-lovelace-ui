@@ -20,7 +20,7 @@ import {
 import { grey, orange, blue, yellow } from '@mui/material/colors';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import MoveDownIcon from '@mui/icons-material/MoveDown';
-import { type IobTheme, type ThemeName, type ThemeType } from '@iobroker/gui-components';
+import type { IobTheme, ThemeName, ThemeType } from '@iobroker/gui-components';
 import { PanelStatusBadge } from './components/PanelStatusBadge';
 import ConvertScriptDialog from './components/ConvertScriptDialog';
 import { ThemeProvider } from '@mui/material/styles';

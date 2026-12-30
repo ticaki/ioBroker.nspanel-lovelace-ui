@@ -14,7 +14,6 @@
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import path from 'node:path';
-import * as ts from 'typescript';
 import { ConfigManager } from '../classes/config-manager';
 import type { NavigationItemConfig } from '../classes/navigation';
 import { StatesControler } from '../controller/states-controller';
@@ -31,6 +30,7 @@ import type { NSPanel } from '../types/NSPanel';
 import { screensaverItemToScript } from './admin-screensaver-item';
 import { ensureMainPage } from './main-page';
 import { isScreensaverPage } from './admin-screensaver';
+import { stripTypes } from './nspanelts-import';
 import { planScriptToAdmin, type ScriptToAdminInput, type ScriptToAdminResult } from './script-to-admin';
 
 const topic = 'nspanel/test';
@@ -263,9 +263,8 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
     expect(start, 'method found in main.ts').to.be.greaterThan(-1);
     expect(end, 'end of the class found in main.ts').to.be.greaterThan(start);
     const method = source.slice(start, end);
-    const js = ts.transpileModule(`class Convert {\n${method}\n}\nmodule.exports = Convert;`, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText;
+    // TypeScript 7 has no compiler API: the types are stripped by Node.js, the code has no imports to convert
+    const js = stripTypes(`class Convert {\n${method}\n}\nmodule.exports = Convert;`);
     const mod: { exports?: { prototype: { convertAdminPageItemToPageItemConfig: ConvertAdminItem } } } = {};
 
     const factory = new Function(

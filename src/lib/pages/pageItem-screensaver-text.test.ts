@@ -265,7 +265,7 @@ describe('lib/pages/pageItem - screensaver items without unused texts', () => {
             // the config manager puts the state into entity2, unit of the dialog or of the state
             const o: Options = { card: 'screensaver5', place: 'indicator', type: 'button', entity1: true };
             // number with unit, no decimal places set: up to three
-            expect((await fields({ ...o, showText: true, entity2: 21.456_789, entity2Unit: '°C' }))[5]).to.equal(
+            expect((await fields({ ...o, showText: true, entity2: 21.456789, entity2Unit: '°C' }))[5]).to.equal(
                 '21,457°C',
             );
             // factor and decimal places of the dialog

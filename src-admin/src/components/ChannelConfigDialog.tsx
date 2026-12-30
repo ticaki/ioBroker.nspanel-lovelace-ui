@@ -792,11 +792,6 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         this.setState({ adapterColorTheme: await loadAdapterColorTheme(socket, adapterName, instance) });
     }
 
-    private getThemeColors(): { on: RGB; off: RGB } {
-        const theme = this.state.adapterColorTheme;
-        return { on: theme.on, off: theme.off };
-    }
-
     /**
      * Returns on/off colors for the currently selected role.
      * Falls back to the generic theme colors when no role-specific entry is found.

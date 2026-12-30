@@ -1,6 +1,6 @@
 import type { ConfigManager } from '../classes/config-manager';
 import { Page } from '../classes/Page';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
 import { getIconEntryColor, getPayload } from '../const/tools';
 import { chartDefaults, type ChartDetailsExternal, type ChartEntry } from '../types/adminShareConfig';
@@ -90,7 +90,8 @@ export class PageChart extends Page {
 
     constructor(config: PageInterface, options: pages.PageBase) {
         if (!chartCards.includes(config.card)) {
-            return;
+            // a derived class cannot return before super(), that threw a ReferenceError
+            throw new Error('PageChart: invalid config card');
         }
         super(config, options);
         if (options.config && chartCards.includes(options.config.card)) {

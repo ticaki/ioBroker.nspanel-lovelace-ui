@@ -18,7 +18,7 @@ import {
 } from '@mui/material';
 import { Color, type ColorThemenInterface, type RGB } from '../../../src/lib/const/Color';
 import { loadAdapterColorTheme, resolveThemeColor } from '../adapterColorTheme';
-import { type PageItemRoleDefaults } from '../../../src/lib/const/page-item-defaults';
+import type { PageItemRoleDefaults } from '../../../src/lib/const/page-item-defaults';
 import { I18n } from '@iobroker/gui-components';
 import { DocHelp } from './DocHelp';
 import type { ChannelColorConfig, IconColorElement } from '../../../src/lib/types/adminShareConfig';

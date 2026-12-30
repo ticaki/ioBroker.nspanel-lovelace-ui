@@ -4,7 +4,7 @@ import { Icons } from '../const/icon_mapping';
 import type * as pages from '../types/pages';
 import type * as types from '../types/types';
 import * as globals from '../types/function-and-const';
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import * as tools from '../const/tools';
 import type { ConfigManager } from '../classes/config-manager';
 import { PageMenu } from './pageMenu';
@@ -655,19 +655,6 @@ export class PageMedia extends PageMenu {
             const b = await item.getBoolean();
             if (b !== null) {
                 return b;
-            }
-        }
-        return null;
-    }
-    private async getOnOffState(): Promise<boolean | null> {
-        if (!this.currentItem) {
-            return null;
-        }
-        const item = this.currentItem.data.mediaState;
-        if (item) {
-            const v = await item.getString();
-            if (v !== null) {
-                return ['STOP', '0', 'FALSE'].indexOf(v.toUpperCase()) === -1;
             }
         }
         return null;

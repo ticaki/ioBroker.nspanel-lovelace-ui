@@ -1,4 +1,4 @@
-import { type PageInterface } from '../classes/PageInterface';
+import type { PageInterface } from '../classes/PageInterface';
 import * as tools from '../const/tools';
 import type * as pages from '../types/pages';
 import type * as Types from '../types/types';
@@ -51,14 +51,13 @@ export class PageThermo2 extends PageMenu {
     //config: pages.cardThermoDataItemOptions;
     items: pages.cardThermo2DataItems | undefined;
     heatCycles: number = 1;
-    private headlinePos: number = 0;
-    private titelPos: number = 0;
     public convertValue: 1 | 10 = 1;
     public index = 0;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         if (config.card !== 'cardThermo2') {
-            return;
+            // a derived class cannot return before super(), that threw a ReferenceError
+            throw new Error('PageThermo2: invalid config card');
         }
         if (options.config && options.config.card == 'cardThermo2') {
             super(config, options);
