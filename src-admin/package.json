@@ -21,7 +21,7 @@
         "@mui/material": "^9.6.0",
         "@originjs/vite-plugin-federation": "^1.4.1",
         "@types/lodash": "^4.17.27",
-        "@types/node": "^25.9.12",
+        "@types/node": "^25.9.13",
         "@types/react": "^19.2.18",
         "@types/react-dom": "^19.2.4",
         "@vitejs/plugin-react": "^6.0.5",
@@ -29,7 +29,7 @@
         "baseline-browser-mapping": "^2.11.42",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "~7.1.2",
         "vite": "^8.2.1",
         "vite-plugin-commonjs": "^0.10.4"
