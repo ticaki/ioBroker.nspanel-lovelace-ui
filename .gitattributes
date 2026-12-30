@@ -2,3 +2,7 @@ build/** merge=ours
 admin/custom/** merge=ours
 src-admin/build/** merge=ours
 www/** merge=ours
+
+# Keep the HMI sources (2 GB) out of the GitHub archives: npm downloads and unpacks them for every installation
+# from GitHub. The adapter needs none of them, the panels load the TFT files from the download server.
+/HMI export-ignore
