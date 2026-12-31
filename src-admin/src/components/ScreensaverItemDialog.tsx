@@ -41,6 +41,8 @@ import ScreensaverCycleValuesDialog from './ScreensaverCycleValuesDialog';
 import ScreensaverIconSelectDialog from './ScreensaverIconSelectDialog';
 import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
+import { KnobSecondColorField } from './KnobSecondColorField';
+import { knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
 import {
     isEmptyScreensaverItem,
     itemTransferErrorText,
@@ -102,6 +104,8 @@ export interface ScreensaverItemDialogProps {
     /** place within the area (0-based) and number of places */
     index: number;
     count: number;
+    /** the panels of the screensaver are knobs: all of them, some or none (undefined) - fields only a knob has or lacks */
+    knob?: 'all' | 'some' | 'none';
     /** slots of the area on the model of the panel (one window) - a pin works on the places below it only */
     slots?: number;
     /** the place shows icon and text side by side */
@@ -1182,6 +1186,61 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         );
     }
 
+    /** at least one panel of the screensaver is a knob */
+    private hasKnob(): boolean {
+        return this.props.knob === 'all' || this.props.knob === 'some';
+    }
+
+    /**
+     * the second color of the icon, only for a knob
+     *
+     * @param field field with the first color
+     * @param labelKey i18n key of the label
+     * @param defaultColor color without an own one
+     */
+    private renderSecondColor(
+        field: 'colorOn' | 'colorOff',
+        labelKey: string,
+        defaultColor: string,
+    ): React.JSX.Element | null {
+        if (!this.hasKnob()) {
+            return null;
+        }
+        const { draft } = this.state;
+        return (
+            <KnobSecondColorField
+                value={knobSecondColor(draft, field)}
+                firstColor={draft[field] || defaultColor}
+                labelKey={labelKey}
+                onChange={color => this.setState(prev => ({ draft: withKnobSecondColor(prev.draft, field, color) }))}
+                getText={this.props.getText}
+            />
+        );
+    }
+
+    /** what a knob does differently with an indicator: its tap action and a popup it does not have */
+    private renderKnobActionHint(): React.JSX.Element | null {
+        if (!this.hasKnob()) {
+            return null;
+        }
+        const { draft, objKind, objRole, channelRole } = this.state;
+        const role = objKind === 'channel' || objKind === 'device' ? objRole : channelRole;
+        const popupMissing = draft.longPress?.kind === 'popup' && knobItemHintKey(role) !== undefined;
+        if (!draft.action && !popupMissing) {
+            return null;
+        }
+        return (
+            <Alert
+                severity="info"
+                sx={{ mb: 2 }}
+                data-ss="knob-action"
+            >
+                {draft.action && <Box>{this.getText('knob_screensaver_noTap')}</Box>}
+                {popupMissing && <Box>{this.getText('knob_screensaver_noPopup')}</Box>}
+            </Alert>
+        );
+    }
+
     private renderText(
         field: 'headline' | 'unit' | 'textOn' | 'textOff' | 'visibleCondition',
         labelKey: string,
@@ -1353,7 +1412,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      * offered, a stored other font stays in the list
      */
     private renderIconFontField(): React.JSX.Element | null {
-        if (!screensaverItemHasIconFont(this.props.mode, this.props.area)) {
+        // a knob ignores the font
+        if (this.props.knob === 'all' || !screensaverItemHasIconFont(this.props.mode, this.props.area)) {
             return null;
         }
         const current = this.state.draft.iconTextSize;
@@ -1509,17 +1569,32 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     this.renderColorStateField()
                 ) : mode === 'fixed' ? (
                     <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                        {this.renderColorField(
-                            'colorOn',
-                            kind === 'boolean' ? 'screensaver_item_colorOn' : 'screensaver_item_color',
-                            this.defaultColor('colorOn'),
-                        )}
-                        {kind === 'boolean' &&
-                            this.renderColorField(
-                                'colorOff',
-                                'screensaver_item_colorOff',
-                                this.defaultColor('colorOff'),
+                        <Box>
+                            {this.renderColorField(
+                                'colorOn',
+                                kind === 'boolean' ? 'screensaver_item_colorOn' : 'screensaver_item_color',
+                                this.defaultColor('colorOn'),
                             )}
+                            {this.renderSecondColor(
+                                'colorOn',
+                                kind === 'boolean' ? 'knob_secondColor_on' : 'knob_secondColor',
+                                this.defaultColor('colorOn'),
+                            )}
+                        </Box>
+                        {kind === 'boolean' && (
+                            <Box>
+                                {this.renderColorField(
+                                    'colorOff',
+                                    'screensaver_item_colorOff',
+                                    this.defaultColor('colorOff'),
+                                )}
+                                {this.renderSecondColor(
+                                    'colorOff',
+                                    'knob_secondColor_off',
+                                    this.defaultColor('colorOff'),
+                                )}
+                            </Box>
+                        )}
                     </Box>
                 ) : (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -2286,6 +2361,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
 
                     {fields.action && (known || templateActs) && this.renderActionSection()}
                     {fields.action && (known || templateActs) && this.renderLongPressSection()}
+                    {fields.action && (known || templateActs) && this.renderKnobActionHint()}
 
                     {visibility && (
                         <Box sx={{ mb: 1 }}>

@@ -57,6 +57,9 @@ import IconSelect from '../IconSelect';
 import { commonNameText, screensaverEntryObjectIds, screensaverItemLabel } from '../screensaverItemLabel';
 import { loadAdapterColorTheme, rgbToHex } from '../adapterColorTheme';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
+import { KnobImageSettings } from './KnobImageSettings';
+import { knobImageOf, withKnobImage } from '../knobAdmin';
+import { KNOB_SCREENSAVER_SLOTS, isKnobModel } from '../../../src/lib/types/knob';
 import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
 import icons from '../icons.json';
 import {
@@ -203,10 +206,14 @@ type AreaBox = Pct & {
      * not one block (tiles: 5 indicators above the clock, 2 beside it); time and date lie above the free cells
      */
     cells?: { row: number; column: number }[];
+    /** own position per place - for areas on the ring of the knob; the paging arrows stand together at `pager` */
+    ring?: { places: Pct[]; pager: { top: string; left: string } };
 };
 type Layout = {
     /** width : height of the panel */
     aspect: string;
+    /** round display */
+    round?: boolean;
     maxWidth: number;
     time: Pct & { fontSize: number };
     date: Pct;
@@ -664,12 +671,73 @@ const LAYOUTS: Record<ScreensaverMode, Record<LayoutModel, Layout>> = {
 };
 
 /**
- * layout of a version for a panel model - the US landscape panel draws like the eu one
+ * places on the ring of the knob: 12, the size of one and the distance of its center from the center of the display, in
+ * percent - a larger place would overlap its neighbour on the diagonal
+ */
+const KNOB_RING = { places: 12, size: 14.5, radius: 40.5 } as const;
+
+/**
+ * Places on the ring of the knob in the order of the list. The next entry stands to the left of the one before
+ * (counterclockwise), so turning to the right goes forward in the list.
+ *
+ * @param first number of the first place, 0 = top
+ * @param count number of places
+ */
+function knobRingPlaces(first: number, count: number): Pct[] {
+    return Array.from({ length: count }, (_, i): Pct => {
+        const angle = ((first + i) / KNOB_RING.places) * 2 * Math.PI;
+        const edge = 50 - KNOB_RING.size / 2;
+        return {
+            left: `${(edge - KNOB_RING.radius * Math.sin(angle)).toFixed(2)}%`,
+            top: `${(edge - KNOB_RING.radius * Math.cos(angle)).toFixed(2)}%`,
+            width: `${KNOB_RING.size}%`,
+            height: `${KNOB_RING.size}%`,
+        };
+    });
+}
+
+/** the whole display - the places of the ring have their own positions in it */
+const KNOB_DISPLAY: Pct = { top: '0%', left: '0%', width: '100%', height: '100%' };
+
+/**
+ * tiles on the knob: the favorite with clock and date in the middle, bottom and indicators on the ring around it; it has
+ * no status icons
+ */
+const KNOB_LAYOUT: Layout = {
+    aspect: '1 / 1',
+    round: true,
+    maxWidth: 520,
+    mricon: null,
+    time: { top: '45%', left: '30%', width: '40%', height: '13%', fontSize: 38 },
+    date: { top: '59%', left: '28%', width: '44%', height: '8%' },
+    areas: {
+        favorit: { top: '27%', left: '34%', width: '32%', height: '18%', direction: 'column' },
+        bottom: {
+            ...KNOB_DISPLAY,
+            direction: 'row',
+            ring: { places: knobRingPlaces(0, KNOB_SCREENSAVER_SLOTS.bottom), pager: { top: '1%', left: '1%' } },
+        },
+        indicator: {
+            ...KNOB_DISPLAY,
+            direction: 'row',
+            ring: {
+                places: knobRingPlaces(KNOB_SCREENSAVER_SLOTS.bottom, KNOB_SCREENSAVER_SLOTS.indicator),
+                pager: { top: '91%', left: '82%' },
+            },
+        },
+    },
+};
+
+/**
+ * layout of a version for a panel model - the US landscape panel draws like the eu one, the knob has one version only
  *
  * @param mode screensaver version
  * @param model panel model
  */
 function layoutOf(mode: ScreensaverMode, model: ScreensaverPanelModel): Layout {
+    if (isKnobModel(model)) {
+        return KNOB_LAYOUT;
+    }
     return LAYOUTS[mode][model === 'us-l' ? 'eu' : model];
 }
 
@@ -939,13 +1007,29 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
 
     // ---------- items ----------
 
-    /** layout of the chosen version for the model of the first assigned panel */
+    /** the version the first assigned panel shows - a knob always shows `tiles`, whatever is chosen */
+    private shownMode(): ScreensaverMode {
+        return isKnobModel(this.model()) ? 'tiles' : this.props.entry.mode;
+    }
+
+    /** panels assigned to this screensaver: only knobs, some knobs or none */
+    private knobs(): 'all' | 'some' | 'none' {
+        const models = (this.props.entry.panels ?? [])
+            .filter(t => !!this.panelOf(t))
+            .map(t => this.modelOf(this.panelOf(t)));
+        if (!models.some(isKnobModel)) {
+            return 'none';
+        }
+        return models.every(isKnobModel) ? 'all' : 'some';
+    }
+
+    /** layout of the shown version for the model of the first assigned panel */
     private layout(): Layout {
-        return layoutOf(this.props.entry.mode, this.model());
+        return layoutOf(this.shownMode(), this.model());
     }
 
     private limit(area: ScreensaverArea): number {
-        return screensaverMaxEntries(this.props.entry.mode, area, this.model());
+        return screensaverMaxEntries(this.shownMode(), area, this.model());
     }
 
     /**
@@ -2248,6 +2332,9 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         for (let i = 0; i < count; i++) {
             slots.push(this.renderSlot({ area, index: offset + i }, area === 'favorit', inline));
         }
+        if (box.ring && isListArea(area)) {
+            return this.renderRing(area, box.ring, slots, win, pages);
+        }
         const cells = box.cells;
         const placed = cells
             ? slots.map((slot, i) => (
@@ -2322,6 +2409,61 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                 ) : (
                     core
                 )}
+            </Tooltip>
+        );
+    }
+
+    /**
+     * a list area on the ring of the knob: every place at its own position, the paging arrows together in a corner beside
+     * the round display. Only places and arrows take the mouse, the areas lie over each other.
+     *
+     * @param area list area
+     * @param ring positions of the places and the arrows
+     * @param slots places of the shown window
+     * @param win shown window
+     * @param pages number of windows
+     */
+    private renderRing(
+        area: ListArea,
+        ring: NonNullable<AreaBox['ring']>,
+        slots: React.JSX.Element[],
+        win: number,
+        pages: number,
+    ): React.JSX.Element {
+        return (
+            <Tooltip
+                key={area}
+                title={this.getText(`screensaver_area_${area}`)}
+                placement="top"
+            >
+                <Box
+                    sx={{ position: 'absolute', ...KNOB_DISPLAY, pointerEvents: 'none' }}
+                    data-ss={`area-${area}`}
+                >
+                    {slots.map((slot, i) => (
+                        <Box
+                            key={`place-${i}`}
+                            sx={{ position: 'absolute', ...ring.places[i], display: 'flex', pointerEvents: 'auto' }}
+                        >
+                            {slot}
+                        </Box>
+                    ))}
+                    {/* beside the round display, where the page may be light */}
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            ...ring.pager,
+                            display: 'flex',
+                            pointerEvents: 'auto',
+                            borderRadius: 2,
+                            backgroundColor: '#222',
+                        }}
+                        data-ss={`area-${area}-pager`}
+                    >
+                        {this.renderPagerArrow(area, -1, win, pages, false)}
+                        {this.renderPagerArrow(area, 1, win, pages, false)}
+                    </Box>
+                </Box>
             </Tooltip>
         );
     }
@@ -2798,6 +2940,29 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         );
     }
 
+    /** the weather settings, for a knob with the picture in the middle above them */
+    private renderSideColumn(): React.JSX.Element {
+        const { entry, alive, oContext } = this.props;
+        if (this.knobs() === 'none') {
+            return this.renderWeatherBox();
+        }
+        return (
+            <Box sx={{ flex: '1 1 260px', minWidth: 240, maxWidth: 380, display: 'grid', gap: 3 }}>
+                <KnobImageSettings
+                    // another screensaver starts without the preview and the errors of the one before
+                    key={entry.name}
+                    value={knobImageOf(entry)}
+                    onChange={image => this.props.onEntryChange(withKnobImage(this.props.entry, image))}
+                    getText={this.props.getText}
+                    socket={oContext.socket}
+                    namespace={`${oContext.adapterName}.${oContext.instance ?? 0}`}
+                    disabled={!alive}
+                />
+                {this.renderWeatherBox()}
+            </Box>
+        );
+    }
+
     private renderPanel(): React.JSX.Element {
         const { entry } = this.props;
         const layout = this.layout();
@@ -2808,14 +2973,25 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     width: '100%',
                     maxWidth: layout.maxWidth,
                     aspectRatio: layout.aspect,
-                    backgroundColor: '#000',
-                    borderRadius: 2,
-                    border: '6px solid #222',
+                    // the round display is drawn inside, its corners belong to the page
+                    ...(layout.round ? {} : { backgroundColor: '#000', borderRadius: 2, border: '6px solid #222' }),
                     boxSizing: 'border-box',
                     userSelect: 'none',
                     fontFamily: 'Roboto, sans-serif',
                 }}
             >
+                {layout.round && (
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            inset: 0,
+                            boxSizing: 'border-box',
+                            borderRadius: '50%',
+                            backgroundColor: '#000',
+                            border: '6px solid #222',
+                        }}
+                    />
+                )}
                 {layout.mricon && this.renderMrIcon('mrIcon1', layout.mricon[0])}
                 {layout.mricon && this.renderMrIcon('mrIcon2', layout.mricon[1])}
                 {this.renderArea(
@@ -2921,6 +3097,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         const duplicates = this.duplicates();
         // topics no configured panel has any more (#899) - listed in the menu so they can be unticked
         const orphaned = selected.filter(t => !this.panelOf(t));
+        const knobs = this.knobs();
         return (
             <Box sx={{ mb: 1 }}>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-end', mb: 1 }}>
@@ -2960,6 +3137,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                                 <MenuItem
                                     key={m}
                                     value={m}
+                                    disabled={knobs === 'all' && m !== 'tiles'}
                                 >
                                     {this.getText(`screensaver_mode_${m}`)}
                                 </MenuItem>
@@ -3086,6 +3264,15 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                             .replace('%s', this.model())}
                     </Alert>
                 )}
+                {knobs !== 'none' && entry.mode !== 'tiles' && (
+                    <Alert
+                        severity="warning"
+                        sx={{ mt: 1 }}
+                        data-ss="knob-mode"
+                    >
+                        {this.getText('knob_screensaver_mode').replace('%s', this.getText('screensaver_mode_tiles'))}
+                    </Alert>
+                )}
                 {duplicates.map(d => (
                     <Alert
                         key={d.topic}
@@ -3165,8 +3352,17 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                                 </Typography>
                             )}
                             {this.renderPagingHints()}
+                            {isKnobModel(this.model()) && (
+                                <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    sx={{ display: 'block', mt: 0.5 }}
+                                >
+                                    {this.getText('knob_screensaver_hint')}
+                                </Typography>
+                            )}
                         </Box>
-                        {this.renderWeatherBox()}
+                        {this.renderSideColumn()}
                     </Box>
                 )}
                 <Alert
@@ -3202,7 +3398,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                 <ScreensaverItemDialog
                     open={!!editing}
                     area={editing?.area ?? 'bottom'}
-                    mode={this.props.entry.mode}
+                    mode={this.shownMode()}
+                    knob={this.knobs()}
                     index={editing?.index ?? 0}
                     count={editing ? this.placeCount(editing.area) : 0}
                     slots={editing ? this.limit(editing.area) : 0}
