@@ -428,6 +428,7 @@ src-web/
     audio/buzzer.ts               # Tasmota-Buzzer-Argument -> Web Audio
     icons/glyph-map.json  icons/mdi-paths.json   # generiert
     style/theme.ts  style/panel.css
+    knob/                         # eigener Zweig für das runde Modell `knob`, ohne Store und Karten (KNOB.md)
 ```
 
 ### 3.3 Karten-Vertrag (`cards/CardContract.ts`)
@@ -606,6 +607,8 @@ gezeichnet und auf der größeren Bühne zentriert: `web-l` → `eu` (480×320 b
   Eine zentrierte Karte sieht also `eu` bzw. `us-p` und merkt von der Web-Bühne nichts; Karten
   mit Web-Layout sehen `web-p`/`web-l` und bekommen die ganze Bühne.
 - Der Store und das Startup-Event behalten das echte Modell (`global.model` im Store).
+- Das Modell `knob` hat keine Karten und keine Bühne nach diesem Schema, siehe [KNOB.md](KNOB.md). `App` leitet seine
+  Befehle an die `KnobEngine` statt an den `PanelStore`.
 - **Eigenes Web-Layout einführen:** die pageTypes der Karte aus `CENTERED_ON_WEB` streichen und in
   der Karte die Web-Modelle behandeln (Tabellen pro Modell, `isPortrait`, `stageSize`). Sonst ist
   nichts zu ändern; `stageLayout.test.ts` prüft, dass die Menü-Karten nicht zentriert werden und
@@ -659,7 +662,7 @@ Spätere Varianten (Token, ioBroker-Socket) implementieren dasselbe Interface.
 
 Zum Vergleich einer Karte mit den Wiki-Bildern rendert `src-web/scripts/screenshot.mjs`
 eine Liste von CustomSend-Payloads im Mock-Modus und speichert die Bühne (native Größe des
-Modells, `--model eu|us-l|us-p|web-p|web-l`, 2x) als PNG. Voraussetzungen: global installiertes `puppeteer` (`npm i -g puppeteer`) und ein
+Modells, `--model eu|us-l|us-p|web-p|web-l|knob`, 2x) als PNG. Voraussetzungen: global installiertes `puppeteer` (`npm i -g puppeteer`) und ein
 laufender Vite-Server in `src-web` (`npm start`, Port 4174).
 
 ```bash

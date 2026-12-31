@@ -65,7 +65,8 @@ const RELOAD_TEXT: Record<'de' | 'en', string> = {
 /** `bye` reasons the transport recovers from by itself - no "reload the page" */
 const RECONNECTING_BYE_REASONS = new Set(['shutdown']);
 
-function language(): 'de' | 'en' {
+/** language of the few texts that do not come from the adapter */
+export function language(): 'de' | 'en' {
     return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 

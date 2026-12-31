@@ -4,12 +4,16 @@ import { registry } from './cards/registry';
 import { cardStage } from './cards/stageLayout';
 import { DeviceFrame } from './components/DeviceFrame';
 import { loadIconPaths } from './icons/iconData';
+import { KnobEngine } from './knob/KnobEngine';
+import { KnobPanel } from './knob/KnobPanel';
+import { CanvasMeasure } from './knob/KnobRenderer';
 import { hardwareButtonEvent } from './protocol/commands';
-import type { ConnectionStatus, HelloFrame, PanelModel } from './protocol/types';
-import { helloAllowsExtensions, helloShowsButtons, isPanelModel } from './protocol/types';
+import type { AnyPanelModel, ConnectionStatus, HelloFrame } from './protocol/types';
+import { helloAllowsExtensions, helloShowsButtons, isCardModel, isPanelModel } from './protocol/types';
 import { PanelStore, type StoreSnapshot } from './store/PanelStore';
 import type { PanelTransport } from './transport/Transport';
 import { WsTransport } from './transport/WsTransport';
+import { isKnobModel } from '../../src/lib/types/knob';
 
 export interface MockPanel {
     /** feeds one raw CustomSend payload into the store (`seq` optional, the mock records acks without it) */
@@ -31,7 +35,7 @@ export interface AppProps {
     /** `?mock=1`: no websocket, `window.__panel` drives the store (tests, screenshots) */
     mock?: boolean;
     /** overrides for the mock hello */
-    mockModel?: PanelModel;
+    mockModel?: AnyPanelModel;
     /** `buttons` of the mock hello (`?buttons=0` hides the hardware buttons), default true */
     mockButtons?: boolean;
     /** `extensions` of the mock hello (`?extensions=1` allows the web panel extensions), default false */
@@ -45,6 +49,13 @@ interface AppState {
     hello: HelloFrame | undefined;
     snapshot: StoreSnapshot;
     iconsLoaded: boolean;
+    /** the model of the hello is the round `knob`: it has a user interface of its own instead of the cards */
+    knob: KnobParts | undefined;
+}
+
+interface KnobParts {
+    engine: KnobEngine;
+    measure: CanvasMeasure;
 }
 
 /** Transport of the mock mode: records everything, delivers nothing */
@@ -91,8 +102,8 @@ export function mockFromLocation(location: Location = window.location): boolean 
     return mock !== null && mock !== '0' && mock !== 'false';
 }
 
-/** `?model=us-p` (or `web-p`, `web-l`, …) - model of the mock hello, `eu` by default */
-export function mockModelFromLocation(location: Location = window.location): PanelModel {
+/** `?model=us-p` (or `web-p`, `web-l`, `knob`, …) - model of the mock hello, `eu` by default */
+export function mockModelFromLocation(location: Location = window.location): AnyPanelModel {
     const model = new URLSearchParams(location.search).get('model');
     return isPanelModel(model) ? model : 'eu';
 }
@@ -113,6 +124,8 @@ export class App extends React.Component<AppProps, AppState> {
     private readonly transport: PanelTransport;
     private readonly store: PanelStore;
     private readonly buzzer = new Buzzer();
+    /** takes the commands instead of the store while the model is `knob` */
+    private knob: KnobParts | undefined;
     private unsubscribe: (() => void) | undefined;
 
     constructor(props: AppProps) {
@@ -131,27 +144,29 @@ export class App extends React.Component<AppProps, AppState> {
             hello: undefined,
             snapshot: this.store.getSnapshot(),
             iconsLoaded: false,
+            knob: undefined,
         };
         if (props.mock && transport instanceof MockTransport) {
+            const model = props.mockModel ?? 'eu';
             const hello: HelloFrame = {
                 t: 'hello',
-                model: props.mockModel ?? 'eu',
+                model,
                 topic: props.topic,
                 name: 'mock',
                 friendlyName: 'Mock panel',
-                tftVersion: '5.1.1',
+                tftVersion: isKnobModel(model) ? '0.0.9' : '5.1.1',
                 kind: 'web',
                 buttons: props.mockButtons ?? true,
                 extensions: props.mockExtensions ?? false,
             };
             window.__panel = {
-                dispatch: (raw: string, seq?: number): void => this.store.dispatch(raw, seq),
+                dispatch: this.dispatch,
                 sent: transport.sent,
                 hello,
             };
             this.onHello(hello);
             // setState is not applied in the constructor: keep the mock hello in the initial state
-            this.state = { ...this.state, hello, snapshot: this.store.getSnapshot() };
+            this.state = { ...this.state, hello, snapshot: this.store.getSnapshot(), knob: this.knob };
         }
     }
 
@@ -160,7 +175,7 @@ export class App extends React.Component<AppProps, AppState> {
         this.transport.onStatus(status => this.setState({ status }));
         this.transport.onHello(hello => this.onHello(hello));
         this.transport.onBye(reason => this.setState({ byeReason: reason }));
-        this.transport.onCommand((payload, seq) => this.store.dispatch(payload, seq));
+        this.transport.onCommand(this.dispatch);
         this.transport.onBuzzer(payload => this.buzzer.play(payload));
         void loadIconPaths().then(() => this.setState({ iconsLoaded: true }));
         this.transport.connect();
@@ -172,12 +187,40 @@ export class App extends React.Component<AppProps, AppState> {
         this.store.destroy();
     }
 
-    private onHello(hello: HelloFrame): void {
-        const model = isPanelModel(hello.model) ? hello.model : 'eu';
-        // resets to the startup page and sends the startup event (tftVersion may be 1.0.0)
-        this.store.reset(model, hello.tftVersion, helloAllowsExtensions(hello));
-        this.setState({ hello, byeReason: undefined, snapshot: this.store.getSnapshot() });
+    /** a command of the adapter, for the knob or for the cards */
+    private readonly dispatch = (raw: string, seq?: number): void => {
+        if (this.knob) {
+            this.knob.engine.dispatch(raw, seq);
+        } else {
+            this.store.dispatch(raw, seq);
+        }
+    };
+
+    private createKnob(): KnobParts {
+        const measure = new CanvasMeasure();
+        const engine = new KnobEngine({
+            recv: payload => this.transport.recv(payload),
+            ack: seq => this.transport.ack(seq),
+            measure: measure.width,
+            log: message => console.debug(`[knob] ${message}`),
+        });
+        return { engine, measure };
     }
+
+    private onHello(hello: HelloFrame): void {
+        // resets to the startup page and sends the startup event (tftVersion may be 1.0.0)
+        if (isKnobModel(hello.model)) {
+            this.knob ??= this.createKnob();
+            this.knob.engine.reset(hello.tftVersion);
+        } else {
+            this.knob = undefined;
+            const model = isCardModel(hello.model) ? hello.model : 'eu';
+            this.store.reset(model, hello.tftVersion, helloAllowsExtensions(hello));
+        }
+        this.setState({ hello, byeReason: undefined, snapshot: this.store.getSnapshot(), knob: this.knob });
+    }
+
+    private readonly onKnobInput = (): void => this.buzzer.enable();
 
     private readonly onTouch = (): void => {
         // audio is only allowed after a user gesture
@@ -229,7 +272,20 @@ export class App extends React.Component<AppProps, AppState> {
     }
 
     render(): React.JSX.Element {
-        const { snapshot, status, byeReason } = this.state;
+        const { snapshot, status, byeReason, knob, hello } = this.state;
+        if (knob && hello) {
+            return (
+                <KnobPanel
+                    engine={knob.engine}
+                    measure={knob.measure}
+                    hello={hello}
+                    iconsLoaded={this.state.iconsLoaded}
+                    status={status}
+                    byeReason={byeReason}
+                    onInput={this.onKnobInput}
+                />
+            );
+        }
         return (
             <DeviceFrame
                 model={snapshot.global.model}

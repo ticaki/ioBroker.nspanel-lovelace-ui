@@ -1,0 +1,3 @@
+/* The knob draws with Noto Sans medium (12 px) and semi-bold, like its firmware */
+@import '@fontsource/noto-sans/500.css';
+@import '@fontsource/noto-sans/600.css';

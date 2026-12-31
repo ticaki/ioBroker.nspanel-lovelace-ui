@@ -36,6 +36,8 @@ export default defineConfig({
     base: '/',
     server: {
         port: 4174,
+        // src/knob takes the constants of the protocol from the adapter (../src/lib/types/knob.ts)
+        fs: { allow: ['..'] },
         proxy: {
             '/ws': {
                 target: 'ws://localhost:8090',
