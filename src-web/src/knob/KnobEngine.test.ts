@@ -11,6 +11,8 @@ const CFG = exampleLine('cfg', 'knobCfg');
 const LONG_NOTE = exampleLine('popupNotify-long', 'entityUpdateDetail');
 /** another page of the adapter with entries of its own */
 const OTHER = GRID.replace('Wohnen', 'Küche').replaceAll('~3?', '~4?');
+/** "select at once", focus never dropped, automatic screensaver */
+const DIRECT = 'knobCfg~1~0~~~0';
 /** the grid with two targets on the left: previous page and page above */
 const DOUBLE = GRID.replace(/bSubPrev~.~65535~~/, 'bUp~\uE736~65535~\uE730~65504');
 
@@ -551,7 +553,7 @@ describe('KnobEngine: thermostat', () => {
     });
 
     it('"select at once": starts focused, the target is the first entry', () => {
-        const b = new Bench().toPage('cardThermo2', ...example('cfg-direct'));
+        const b = new Bench().toPage('cardThermo2', DIRECT);
         expect(b.engine.heatFocus).toBe(true);
         expect(b.engine.items).toHaveLength(9);
         expect(b.engine.items[0]?.name).toBe(`${tenthsText(215)} °C`);
@@ -714,7 +716,7 @@ describe('KnobEngine: light popup', () => {
     });
 
     it('"select at once": starts with the options, the brightness is the first one', () => {
-        const b = openLight(new Bench().toPage('cardGrid-6', ...example('cfg-direct')));
+        const b = openLight(new Bench().toPage('cardGrid-6', DIRECT));
         expect(b.engine.level).toBe('options');
         expect(b.engine.lampOption).toBe('brightness');
         b.took();
