@@ -11,7 +11,6 @@ import type {
     ScreensaverItemLongPressAction,
     ScreensaverItemRaw,
 } from '../types/adminShareConfig';
-import { knobScreensaverItemFields } from '../types/knob';
 import { Color } from '../const/Color';
 import {
     getScreensaverItemDefaultsByRole,
@@ -215,12 +214,11 @@ function setScreensaverShowText(
  * @param item stored item
  */
 function setScreensaverKnobFields(element: ScriptConfig.ScreenSaverElement, item: ScreensaverItemConfig): void {
-    const { colorOn2, colorOff2 } = knobScreensaverItemFields(item);
-    const onColor2 = hexToScriptRGB(colorOn2);
+    const onColor2 = hexToScriptRGB(item.colorOn2);
     if (onColor2) {
         element.ScreensaverEntityOnColor2 = onColor2;
     }
-    const offColor2 = hexToScriptRGB(colorOff2);
+    const offColor2 = hexToScriptRGB(item.colorOff2);
     if (offColor2) {
         element.ScreensaverEntityOffColor2 = offColor2;
     }

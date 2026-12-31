@@ -15,8 +15,8 @@ import {
     TextField,
     type SelectChangeEvent,
 } from '@mui/material';
-import { KNOB_MODES, isKnobMode, type KnobPanelConfig } from '../../../src/lib/types/knob';
-import { knobManualScreensaver, knobSettingsOf, parseFocusTimeout, withKnobManualScreensaver } from '../knobAdmin';
+import { KNOB_MODES, isKnobMode, knobPanelConfig, type KnobPanelConfig } from '../../../src/lib/types/knob';
+import { parseFocusTimeout } from '../knobAdmin';
 
 export interface KnobPanelSettingsProps {
     /** `knob` of the panel, missing values = defaults */
@@ -42,7 +42,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
     private handleModeChange = (event: SelectChangeEvent<string>): void => {
         const mode = event.target.value;
         if (isKnobMode(mode)) {
-            this.props.onChange({ ...knobSettingsOf(this.props.value), mode });
+            this.props.onChange({ ...knobPanelConfig(this.props.value), mode });
         }
     };
 
@@ -50,7 +50,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
         const timeoutText = event.target.value;
         this.setState({ timeoutText });
         const focusTimeout = parseFocusTimeout(timeoutText);
-        const current = knobSettingsOf(this.props.value);
+        const current = knobPanelConfig(this.props.value);
         if (focusTimeout !== undefined && focusTimeout !== current.focusTimeout) {
             this.props.onChange({ ...current, focusTimeout });
         }
@@ -62,12 +62,12 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
     };
 
     private handleManualChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
-        this.props.onChange(withKnobManualScreensaver(knobSettingsOf(this.props.value), event.target.checked));
+        this.props.onChange({ ...knobPanelConfig(this.props.value), manualScreensaver: event.target.checked });
     };
 
     render(): React.JSX.Element {
         const { getText, id, disabled } = this.props;
-        const { mode, focusTimeout } = knobSettingsOf(this.props.value);
+        const { mode, focusTimeout, manualScreensaver } = knobPanelConfig(this.props.value);
         const text = this.state.timeoutText ?? String(focusTimeout);
         const invalid = parseFocusTimeout(text) === undefined;
         return (
@@ -115,7 +115,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                         control={
                             <Checkbox
                                 size="small"
-                                checked={knobManualScreensaver(this.props.value)}
+                                checked={manualScreensaver}
                                 onChange={this.handleManualChange}
                                 disabled={disabled}
                             />

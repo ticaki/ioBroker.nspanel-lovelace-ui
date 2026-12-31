@@ -135,7 +135,7 @@ import { textSizeLabel, textSizeOfOption, textSizeOptions } from '../textSizeOpt
 import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-page-item';
 import ChannelColorDialog from './ChannelColorDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
-import { knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
+import { knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import { DocButton, DocHelp, DocHelpList } from './DocHelp';
@@ -594,8 +594,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             trueColor: data?.trueColor ?? '',
             falseIcon: data?.falseIcon ?? '',
             falseColor: data?.falseColor ?? '',
-            trueColor2: knobSecondColor(data, 'trueColor'),
-            falseColor2: knobSecondColor(data, 'falseColor'),
+            trueColor2: data?.trueColor2 ?? '',
+            falseColor2: data?.falseColor2 ?? '',
             channelExists: isNative ? true : null,
             checkingChannel: false,
             channelRole: data?.role ?? null,

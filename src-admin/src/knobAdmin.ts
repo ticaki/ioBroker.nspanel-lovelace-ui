@@ -1,10 +1,4 @@
-import {
-    isKnobImageSetting,
-    isKnobModel,
-    knobPanelConfig,
-    type KnobImageSetting,
-    type KnobPanelConfig,
-} from '../../src/lib/types/knob';
+import { isKnobImageSetting, isKnobModel, knobPanelConfig, type KnobImageSetting } from '../../src/lib/types/knob';
 import {
     ALL_PANELS_SPECIAL_ID,
     isPageLinkEntry,
@@ -17,40 +11,7 @@ import {
 
 /**
  * What the admin does differently for the panel model `knob` (Sonoff NSKnob). Pure functions without React.
- *
- * The section "names of the adapter" holds everything the adapter has to know as well and that is not part of the
- * shared types yet - field names and a sendTo command, each of them only here.
  */
-
-// ---------------------------------------------------------------------------------------------------------------
-// names of the adapter
-
-/**
- * Fields with the second color (upper end) of an icon, `#rrggbb`, next to the field with the first one: page item
- * (AdminPageItemConfig) and screensaver item (ScreensaverItemConfig).
- */
-export const KNOB_SECOND_COLOR_FIELDS = {
-    trueColor: 'trueColor2',
-    falseColor: 'falseColor2',
-    colorOn: 'colorOn2',
-    colorOff: 'colorOff2',
-} as const;
-/** field with the first color of an icon */
-export type KnobColorField = keyof typeof KNOB_SECOND_COLOR_FIELDS;
-/** field with the second color of an icon */
-export type KnobSecondColorField = (typeof KNOB_SECOND_COLOR_FIELDS)[KnobColorField];
-
-/**
- * Field with the picture in the middle of the screensaver (KnobImageSetting), missing = weather picture. It belongs to
- * the screensaver entry and not to the favorit item: the current weather of the weather adapter has no item.
- */
-export const KNOB_IMAGE_SETTING_FIELD = 'knobImage';
-
-/**
- * Field of the settings of a knob (`panels[].knob`): true = the knob never goes to the screensaver by itself, the page
- * stays and is dimmed. Missing = false.
- */
-export const KNOB_MANUAL_SCREENSAVER_FIELD = 'manualScreensaver';
 
 /**
  * sendTo command before the setup of a knob: `{ tasmotaIP, model: 'knob' }`, answer `{}` or `{ error: <i18n key> }`.
@@ -62,43 +23,17 @@ export const KNOB_INIT_CHECK_COMMAND = 'knobInitCheck';
 const UNKNOWN_COMMAND_ERROR = 'sendToAnyError';
 
 // ---------------------------------------------------------------------------------------------------------------
-// fields that are not part of the shared types yet
+// fields of the configuration only a knob has
 
-/**
- * @param target object of the configuration
- * @param field name of the field
- */
-function readField(target: object, field: string): unknown {
-    return Reflect.get(target, field);
-}
-
-/**
- * @param target object of the configuration, stays unchanged
- * @param field name of the field
- * @param value new value, undefined removes the field
- * @returns a copy with the field
- */
-function withField<T extends object>(target: T, field: string, value: unknown): T {
-    const out = { ...target };
-    if (value === undefined) {
-        Reflect.deleteProperty(out, field);
-    } else {
-        Reflect.set(out, field, value);
-    }
-    return out;
-}
-
-/**
- * The second color of an icon.
- *
- * @param item page item or screensaver item
- * @param field field with the first color
- * @returns `#rrggbb`, '' = the icon has one color
- */
-export function knobSecondColor(item: object | null | undefined, field: KnobColorField): string {
-    const value = item ? readField(item, KNOB_SECOND_COLOR_FIELDS[field]) : undefined;
-    return typeof value === 'string' ? value : '';
-}
+/** field with the second color of an icon next to the field with the first one: page item and screensaver item */
+export const KNOB_SECOND_COLOR_FIELDS = {
+    trueColor: 'trueColor2',
+    falseColor: 'falseColor2',
+    colorOn: 'colorOn2',
+    colorOff: 'colorOff2',
+} as const;
+/** field with the first color of an icon */
+export type KnobColorField = keyof typeof KNOB_SECOND_COLOR_FIELDS;
 
 /**
  * @param item page item or screensaver item, stays unchanged
@@ -106,29 +41,27 @@ export function knobSecondColor(item: object | null | undefined, field: KnobColo
  * @param color second color, '' removes it
  * @returns a copy of the item
  */
-export function withKnobSecondColor<T extends object>(item: T, field: KnobColorField, color: string): T {
-    return withField(item, KNOB_SECOND_COLOR_FIELDS[field], color === '' ? undefined : color);
-}
-
-/**
- * Removes the second color of an icon - where the first one is dropped as well.
- *
- * @param item page item or screensaver item, is changed
- * @param field field with the first color
- */
-export function dropKnobSecondColor(item: object, field: KnobColorField): void {
-    Reflect.deleteProperty(item, KNOB_SECOND_COLOR_FIELDS[field]);
+export function withKnobSecondColor<
+    F extends KnobColorField,
+    T extends { [K in (typeof KNOB_SECOND_COLOR_FIELDS)[F]]?: string },
+>(item: T, field: F, color: string): T {
+    const out = { ...item };
+    const second = KNOB_SECOND_COLOR_FIELDS[field];
+    if (color === '') {
+        Reflect.deleteProperty(out, second);
+        return out;
+    }
+    return { ...out, [second]: color };
 }
 
 /**
  * The picture in the middle of the screensaver.
  *
  * @param entry screensaver
- * @returns `none`, the id of an own picture or undefined for the weather picture
+ * @returns `none`, the id of an own picture or undefined for the weather picture (also for an invalid value)
  */
 export function knobImageOf(entry: ScreensaverEntry): KnobImageSetting | undefined {
-    const value = readField(entry, KNOB_IMAGE_SETTING_FIELD);
-    return isKnobImageSetting(value) ? value : undefined;
+    return isKnobImageSetting(entry.knobImage) ? entry.knobImage : undefined;
 }
 
 /**
@@ -137,7 +70,13 @@ export function knobImageOf(entry: ScreensaverEntry): KnobImageSetting | undefin
  * @returns a copy of the screensaver
  */
 export function withKnobImage(entry: ScreensaverEntry, image: KnobImageSetting | undefined): ScreensaverEntry {
-    return withField(entry, KNOB_IMAGE_SETTING_FIELD, image);
+    const out = { ...entry };
+    if (image === undefined) {
+        delete out.knobImage;
+    } else {
+        out.knobImage = image;
+    }
+    return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -149,33 +88,6 @@ export function withKnobImage(entry: ScreensaverEntry, image: KnobImageSetting |
  */
 export function hasHardwareKnob(panels: readonly { model?: string; kind?: string }[]): boolean {
     return panels.some(p => p && p.kind !== 'web' && isKnobModel(p.model));
-}
-
-/**
- * @param config `knob` of the panel table entry
- * @returns true if the screensaver is only opened by hand
- */
-export function knobManualScreensaver(config: Partial<KnobPanelConfig> | null | undefined): boolean {
-    return !!config && readField(config, KNOB_MANUAL_SCREENSAVER_FIELD) === true;
-}
-
-/**
- * @param config settings of a knob, stay unchanged
- * @param manual true = the screensaver is only opened by hand, false removes the field
- * @returns a copy of the settings
- */
-export function withKnobManualScreensaver(config: KnobPanelConfig, manual: boolean): KnobPanelConfig {
-    return withField(config, KNOB_MANUAL_SCREENSAVER_FIELD, manual ? true : undefined);
-}
-
-/**
- * The complete settings of a knob: `knobPanelConfig` with the field it does not know yet.
- *
- * @param config `knob` of the panel table entry
- * @returns settings with the defaults for missing values
- */
-export function knobSettingsOf(config: Partial<KnobPanelConfig> | null | undefined): KnobPanelConfig {
-    return withKnobManualScreensaver(knobPanelConfig(config), knobManualScreensaver(config));
 }
 
 /**

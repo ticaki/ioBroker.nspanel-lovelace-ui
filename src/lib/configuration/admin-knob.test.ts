@@ -1,19 +1,18 @@
 /** Fields of the panel model `knob` on their way from the admin into the configuration of the panel */
 import { expect } from 'chai';
 import { emptyScreensaverEntry, type AdminPageItemConfig, type ScreensaverItemConfig } from '../types/adminShareConfig';
-import type { KnobPageItemFields, KnobScreensaverItemFields } from '../types/knob';
 import type { PageBase } from '../types/pages';
 import { exportMiscOfPanel } from '../types/panelConfigExport';
 import { adminPageItemToScriptItem } from './admin-page-item';
 import { applyScreensaverEntry } from './admin-screensaver';
 import { screensaverItemToScript } from './admin-screensaver-item';
 
-const pageItem = (fields: KnobPageItemFields): AdminPageItemConfig & KnobPageItemFields => ({
+const pageItem = (fields: Partial<AdminPageItemConfig>): AdminPageItemConfig => ({
     channelId: { valueStateId: 'a.0.b', unit: '', prefix: '', suffix: '', dateFormat: '' },
     trueColor: '#ff0000',
     ...fields,
 });
-const saverItem = (fields: KnobScreensaverItemFields): ScreensaverItemConfig & KnobScreensaverItemFields => ({
+const saverItem = (fields: Partial<ScreensaverItemConfig>): ScreensaverItemConfig => ({
     state: 'a.0.b',
     ...fields,
 });

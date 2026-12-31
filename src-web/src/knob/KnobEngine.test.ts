@@ -808,9 +808,9 @@ describe('KnobEngine: message', () => {
         b.turn(3);
         expect(b.engine.textPage).toBe(2);
         b.turn(-3).run(1.5).press();
-        expect(b.took()).toEqual(['buttonPress2,popupNotify3,notifyAction,button1']);
+        expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button1']);
         b.send('pageType~popupNotify3', LARGE_NOTE).run(0.7).press();
-        expect(b.took()).toEqual(['buttonPress2,popupNotify3,notifyAction,button3']);
+        expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button3']);
         b.send('pageType~popupNotify3', LARGE_NOTE).run(0.7).hold();
         expect(b.took()).toEqual(['buttonPress2,popupNotify3,bExit']);
     });
@@ -829,7 +829,7 @@ describe('KnobEngine: message', () => {
 
     it('without a button there is one that closes it', () => {
         const text = 'entityUpdateDetail~popupNotify~Hallo~65535~~~~~~~Text~65535~0~3~~65535';
-        const large = 'entityUpdateDetail~popupNotify3~\uE58B~63488~Text~65535~3~~~~~0';
+        const large = 'entityUpdateDetail~popupNotify~\uE58B~63488~Text~65535~3~~~~~0';
         for (const [page, message, look] of [
             ['popupNotify', text, 'text'],
             ['popupNotify3', large, 'large'],
@@ -1006,7 +1006,6 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress2,\w+\?\d+,OnOff,[01]$/,
         /^buttonPress2,bad,tempUpd,\d+$/,
         /^buttonPress2,popupNotify,notifyAction,button[123]$/,
-        /^buttonPress2,popupNotify3,notifyAction,button[13]$/,
         /^buttonPress2,(popupNotify3?|popupLight),bExit$/,
     ];
 

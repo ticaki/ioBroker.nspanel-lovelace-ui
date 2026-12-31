@@ -223,52 +223,6 @@ export function parseKnobColors(field: string): KnobColors | undefined {
     return top === undefined ? { bottom } : { bottom, top };
 }
 
-/** second color of a page item of the admin (`#rrggbb`), next to `trueColor` / `falseColor` */
-export interface KnobPageItemFields {
-    trueColor2?: string;
-    falseColor2?: string;
-}
-
-/** second colors of a screensaver item of the admin, next to `colorOn` / `colorOff` (`#rrggbb`) */
-export interface KnobScreensaverItemFields {
-    colorOn2?: string;
-    colorOff2?: string;
-}
-
-/**
- * Reads the fields of the knob from a page item of the admin.
- *
- * @param item the stored item
- * @returns the fields that are set
- */
-export function knobPageItemFields(item: object): KnobPageItemFields {
-    const out: KnobPageItemFields = {};
-    if ('trueColor2' in item && typeof item.trueColor2 === 'string' && item.trueColor2) {
-        out.trueColor2 = item.trueColor2;
-    }
-    if ('falseColor2' in item && typeof item.falseColor2 === 'string' && item.falseColor2) {
-        out.falseColor2 = item.falseColor2;
-    }
-    return out;
-}
-
-/**
- * Reads the fields of the knob from a screensaver item of the admin.
- *
- * @param item the stored item
- * @returns the fields that are set
- */
-export function knobScreensaverItemFields(item: object): KnobScreensaverItemFields {
-    const out: KnobScreensaverItemFields = {};
-    if ('colorOn2' in item && typeof item.colorOn2 === 'string' && item.colorOn2) {
-        out.colorOn2 = item.colorOn2;
-    }
-    if ('colorOff2' in item && typeof item.colorOff2 === 'string' && item.colorOff2) {
-        out.colorOff2 = item.colorOff2;
-    }
-    return out;
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // E4: weatherUpdate of the screensaver `tiles` (page screensaver5)
 

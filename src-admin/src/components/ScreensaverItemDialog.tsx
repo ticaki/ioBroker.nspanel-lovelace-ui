@@ -42,7 +42,7 @@ import ScreensaverIconSelectDialog from './ScreensaverIconSelectDialog';
 import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
-import { hasScreensaverAction, knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
+import { KNOB_SECOND_COLOR_FIELDS, hasScreensaverAction, knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
 import {
     isEmptyScreensaverItem,
     itemTransferErrorText,
@@ -1209,7 +1209,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const { draft } = this.state;
         return (
             <KnobSecondColorField
-                value={knobSecondColor(draft, field)}
+                value={draft[KNOB_SECOND_COLOR_FIELDS[field]] ?? ''}
                 firstColor={draft[field] || defaultColor}
                 labelKey={labelKey}
                 onChange={color => this.setState(prev => ({ draft: withKnobSecondColor(prev.draft, field, color) }))}

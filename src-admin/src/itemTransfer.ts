@@ -17,7 +17,6 @@ import {
 } from '../../src/lib/types/adminShareConfig';
 import { Color } from '../../src/lib/const/Color';
 import { isDateFormatOptions } from './dateFormatOptions';
-import { KNOB_SECOND_COLOR_FIELDS, type KnobSecondColorField } from './knobAdmin';
 import { devicePageConfigOf, isDeviceDetailsConfig } from '../../src/lib/types/deviceDetails';
 import { isEnumListAdminConfig } from '../../src/lib/types/enumList';
 
@@ -105,21 +104,8 @@ const isDevice: Check = value =>
     optional(oneOf('details', 'devicePage'))(value.longPress) &&
     optional(isRawItemObject)(value.devicePage);
 
-/** the second colors of a page item for a knob, not part of its type yet */
-const knobPageItemFields = {
-    [KNOB_SECOND_COLOR_FIELDS.trueColor]: isString,
-    [KNOB_SECOND_COLOR_FIELDS.falseColor]: isString,
-};
-
-/** the second colors of a screensaver item for a knob, not part of its type yet */
-const knobScreensaverItemChecks = {
-    [KNOB_SECOND_COLOR_FIELDS.colorOn]: isString,
-    [KNOB_SECOND_COLOR_FIELDS.colorOff]: isString,
-};
-
 /** the fields of a page item the file may hold, the ones of its place are left out */
-const pageItemFields: Record<Exclude<keyof PageItemTransfer, KnobSecondColorField>, Check> = {
-    ...knobPageItemFields,
+const pageItemFields: Record<keyof PageItemTransfer, Check> = {
     channelId: isChannelValue,
     role: isString,
     name: isString,
@@ -130,8 +116,10 @@ const pageItemFields: Record<Exclude<keyof PageItemTransfer, KnobSecondColorFiel
     longPress: isString,
     trueIcon: isString,
     trueColor: isString,
+    trueColor2: isString,
     falseIcon: isString,
     falseColor: isString,
+    falseColor2: isString,
     useValue: isBoolean,
     textSize: isHmiTextSize,
     scale: isPageItemScale,
@@ -156,8 +144,7 @@ const pageItemFields: Record<Exclude<keyof PageItemTransfer, KnobSecondColorFiel
     device: isDevice,
 };
 
-const screensaverItemChecks: Record<Exclude<keyof ScreensaverItemConfig, KnobSecondColorField>, Check> = {
-    ...knobScreensaverItemChecks,
+const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
     state: isString,
     template: isString,
     headline: isString,
@@ -168,6 +155,8 @@ const screensaverItemChecks: Record<Exclude<keyof ScreensaverItemConfig, KnobSec
         value.every(entry => isRawItemObject(entry) && isNumber(entry.value) && isString(entry.icon)),
     colorOn: isString,
     colorOff: isString,
+    colorOn2: isString,
+    colorOff2: isString,
     colorScale: isColorScale,
     colorState: isString,
     unit: isString,

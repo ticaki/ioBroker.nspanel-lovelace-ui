@@ -66,8 +66,8 @@ import { PanelStatusBadge } from './components/PanelStatusBadge';
 import { resolveTasmotaTimeZone, uniqueTasmotaTimeZones, type TasmotaTimeZone } from './tasmotaTimeZones';
 import { DocButton, DocHelp, DocTooltip } from './components/DocHelp';
 import { KnobPanelSettings } from './components/KnobPanelSettings';
-import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown, knobSettingsOf } from './knobAdmin';
-import { KNOB_WEB_IMAGE_BASE, isKnobModel, type KnobPanelConfig } from '../../src/lib/types/knob';
+import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown } from './knobAdmin';
+import { isKnobModel, knobPanelConfig, type KnobPanelConfig } from '../../src/lib/types/knob';
 
 interface PanelConfig {
     id?: string;
@@ -100,14 +100,7 @@ interface PanelConfig {
 const WEB_PANEL_TOPIC_PATTERN = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
 
 /** first path segments the web server uses itself, see `web-server.ts` */
-const WEB_PANEL_RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
-    'assets',
-    'fonts',
-    'icons',
-    'auth',
-    'ws',
-    KNOB_WEB_IMAGE_BASE.replaceAll('/', ''),
-]);
+const WEB_PANEL_RESERVED_SEGMENTS: ReadonlySet<string> = new Set(['assets', 'fonts', 'icons', 'auth', 'ws']);
 
 /**
  * `web_` + 12 random lower-case hex characters, unique within the given panels.
@@ -149,7 +142,7 @@ const closedWebPanelDialog: WebPanelDialogState = {
     model: 'eu',
     webButtons: webPanelButtonsDefault('eu'),
     webButtonsTouched: false,
-    knob: knobSettingsOf(undefined),
+    knob: knobPanelConfig(undefined),
 };
 
 /** Antwort eines der drei Einrichtungsschritte, siehe `runInitStep` */
@@ -1196,7 +1189,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 model,
                 webButtons: typeof panel?.webButtons === 'boolean' ? panel.webButtons : webPanelButtonsDefault(model),
                 webButtonsTouched: false,
-                knob: knobSettingsOf(panel?.knob),
+                knob: knobPanelConfig(panel?.knob),
             },
         });
     };

@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import type { ScreensaverArea, ScreensaverItemConfig } from '../../src/lib/types/adminShareConfig';
 import { screensaverItemToScript } from '../../src/lib/configuration/admin-screensaver-item';
 import { parseScreensaverItemFile, screensaverItemFile, type ScreensaverStateKind } from './itemTransfer';
-import { knobSecondColor, withKnobSecondColor } from './knobAdmin';
+import { withKnobSecondColor } from './knobAdmin';
 import { buildScreensaverItem, screensaverColorMode, type ScreensaverItemBuildInput } from './screensaverItemBuild';
 
 /** a migrated window contact: a number 0 / 1 with an icon for 0 */
@@ -192,7 +192,7 @@ describe('screensaverItemBuild', () => {
         const two = withKnobSecondColor(withKnobSecondColor(fixed, 'colorOn', '#00ff00'), 'colorOff', '#00ffff');
         const colors = (change: Partial<ScreensaverItemBuildInput>, kind: ScreensaverStateKind): string[] => {
             const item = buildScreensaverItem({ ...opened(two, kind), loaded: null, ...change });
-            return [knobSecondColor(item, 'colorOn'), knobSecondColor(item, 'colorOff')];
+            return [item?.colorOn2 ?? '', item?.colorOff2 ?? ''];
         };
         expect(buildScreensaverItem(opened(two, 'number'))).to.deep.equal(two);
         expect(colors({}, 'boolean')).to.deep.equal(['#00ff00', '#00ffff']);

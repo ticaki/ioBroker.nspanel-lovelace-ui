@@ -32,8 +32,11 @@ export function exampleLine(name: string, command: string): string {
     return line;
 }
 
-/** content of popupNotify3 with a long text and two buttons: cross on the left, check on the right */
-export const LARGE_NOTE = `entityUpdateDetail~popupNotify3~\uE58B~63488~${'Wasser im Keller, bitte sofort nachsehen. '.repeat(4)}~65535~3~\uF397~65504~\uEE1D~2016~0`;
+/** the example of popupNotify3 (cross on the left, check on the right) with a long text */
+export const LARGE_NOTE = exampleLine('popupNotify3', 'entityUpdateDetail').replace(
+    'Leck im Keller',
+    'Wasser im Keller, bitte sofort nachsehen. '.repeat(4),
+);
 
 /** about the width of Noto Sans */
 export const measure: TextMeasure = (text, size) => Math.ceil(text.length * size * 0.55);

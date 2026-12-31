@@ -70,7 +70,6 @@ Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der geme
 | Punkt | Wo |
 |---|---|
 | Kennung einer doppelt belegten Navigation in den Feldern 6, 7, 12, 13 | `navigation.ts` |
-| „Bildschirmschoner nur von Hand“ als Feld 5 von `knobCfg` | `messages.ts`, `MANUAL_SCREENSAVER_FIELD` |
 | Licht-Popup bleibt dabei nach dem Timeout offen | Option `keepLightOpen` der `KnobEngine` |
 
 ## Testen

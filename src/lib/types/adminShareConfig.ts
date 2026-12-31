@@ -813,6 +813,10 @@ export type ScreensaverItemConfig = {
     /** fixed colors as #rrggbb (ScreensaverEntityOnColor / OffColor) */
     colorOn?: string;
     colorOff?: string;
+    /** panel model `knob` only: second color (upper end) of the icon next to {@link colorOn}, as #rrggbb */
+    colorOn2?: string;
+    /** like {@link colorOn2}, next to {@link colorOff} */
+    colorOff2?: string;
     /** color scale instead of fixed colors (ScreensaverEntityIconColor) */
     colorScale?: IconColorElement;
     /** state whose value is the color (ScreensaverEntityIconColor as id): #rrggbb, {r,g,b} or a decimal number */
@@ -2179,8 +2183,12 @@ export type AdminPageItemConfig = {
     longPress?: string | null | undefined;
     trueIcon?: string;
     trueColor?: string;
+    /** panel model `knob` only: second color (upper end) of the icon next to {@link trueColor}, as #rrggbb */
+    trueColor2?: string;
     falseIcon?: string;
     falseColor?: string;
+    /** like {@link trueColor2}, next to {@link falseColor} */
+    falseColor2?: string;
     useValue?: boolean;
     /** Text size override 0–5 (undefined = default) */
     textSize?: HmiTextSize;

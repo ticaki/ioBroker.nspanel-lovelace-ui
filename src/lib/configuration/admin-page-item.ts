@@ -15,7 +15,6 @@ import {
     type AdminPageItemConfig,
 } from '../types/adminShareConfig';
 import { deviceShortPressOf } from '../types/deviceDetails';
-import { knobPageItemFields } from '../types/knob';
 import { copyEnumListConfig, isEnumListAdminConfig, type EnumListAdminConfig } from '../types/enumList';
 
 /**
@@ -253,12 +252,11 @@ function setKnobColors(
     if ('native' in item) {
         return;
     }
-    const { trueColor2, falseColor2 } = knobPageItemFields(preItem);
-    const onColor2 = hexToScriptColor(trueColor2, onInvalidColor);
+    const onColor2 = hexToScriptColor(preItem.trueColor2, onInvalidColor);
     if (onColor2) {
         item.onColor2 = onColor2;
     }
-    const offColor2 = hexToScriptColor(falseColor2, onInvalidColor);
+    const offColor2 = hexToScriptColor(preItem.falseColor2, onInvalidColor);
     if (offColor2) {
         item.offColor2 = offColor2;
     }

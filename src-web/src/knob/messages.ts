@@ -162,12 +162,6 @@ export interface KnobNews {
     ground2: RGB | undefined;
 }
 
-/**
- * Field of `knobCfg` with the option "screensaver only by hand": 1 = the page stays after the timeout and is only
- * dimmed. The coding is a proposal, so it is not part of `KNOB_CFG_FIELDS` yet.
- */
-const MANUAL_SCREENSAVER_FIELD = 5;
-
 export interface KnobSettings {
     mode: KnobMode;
     /** the timeout never leads to the screensaver, it only dims the page */
@@ -498,7 +492,9 @@ export function parseSettings(args: readonly string[], prev: KnobSettings): Knob
     return {
         mode: isKnobMode(mode) ? mode : prev.mode,
         manualScreensaver:
-            f.text(MANUAL_SCREENSAVER_FIELD) === '' ? prev.manualScreensaver : f.text(MANUAL_SCREENSAVER_FIELD) === '1',
+            f.text(KNOB_CFG_FIELDS.manualScreensaver) === ''
+                ? prev.manualScreensaver
+                : f.text(KNOB_CFG_FIELDS.manualScreensaver) === '1',
         focusTimeout: Math.max(0, f.number(KNOB_CFG_FIELDS.focusTimeout, prev.focusTimeout)),
         imageBase:
             args.length < KNOB_CFG_FIELDS.imageBase

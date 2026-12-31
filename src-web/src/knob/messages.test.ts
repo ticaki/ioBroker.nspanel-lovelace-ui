@@ -18,7 +18,7 @@ import {
     tenthsText,
 } from './messages';
 import { isSideArrow, navigationEvent, navigationTarget, secondTargetColor } from './navigation';
-import { EXAMPLES, example, exampleLine, LARGE_NOTE } from './testing';
+import { EXAMPLES, example, exampleLine } from './testing';
 
 function args(name: string, command: string): string[] {
     return exampleLine(name, command).split('~').slice(1);
@@ -30,7 +30,7 @@ function page(name: string, card = 'cardGrid'): KnobPage {
 
 describe('knob messages', () => {
     it('every example stays within the limit of a message', () => {
-        expect(EXAMPLES.length).toBeGreaterThanOrEqual(22);
+        expect(EXAMPLES.length).toBeGreaterThanOrEqual(25);
         const encoder = new TextEncoder();
         for (const name of EXAMPLES) {
             for (const line of example(name)) {
@@ -198,13 +198,22 @@ describe('knob messages', () => {
             fields[13] = icon;
             return parseNote(fields).look;
         };
+        expect(parseNote(args('popupNotify-noicon', 'entityUpdateDetail'))).toMatchObject({ look: 'text', icon: '' });
         expect([two.look, three.look, look(''), look('no-icon')]).toEqual(['icon', 'icon', 'text', 'text']);
     });
 
     it('reads the big message popupNotify3: icons on the buttons, no heading, no middle button', () => {
-        const fields = LARGE_NOTE.split('~').slice(1);
+        const fields = args('popupNotify3', 'entityUpdateDetail');
         const m = parseLargeNote(fields);
-        expect(m).toMatchObject({ id: 'popupNotify3', look: 'large', heading: '', icon: '\uE58B', seconds: 0 });
+        // the content has the id of the other messages, only the page before it tells the kind
+        expect(m).toMatchObject({
+            id: 'popupNotify',
+            look: 'large',
+            heading: '',
+            icon: '\uF501',
+            text: 'Leck im Keller',
+            seconds: 0,
+        });
         expect(m.buttons.map(b => [b.icon, b.number])).toEqual([
             ['\uF397', 1],
             ['\uEE1D', 3],
@@ -213,6 +222,10 @@ describe('knob messages', () => {
         fields[6] = '';
         expect(parseLargeNote([...fields, '2016']).buttons.map(b => b.number)).toEqual([3]);
         expect(parseLargeNote([...fields, '2016']).color2).toEqual({ r: 0, g: 255, b: 0 });
+        const long = parseLargeNote(args('popupNotify3-long', 'entityUpdateDetail'));
+        expect(long).toMatchObject({ look: 'large', seconds: 60, color2: { r: 255, g: 255, b: 255 } });
+        expect(long.buttons.map(b => b.number)).toEqual([3]);
+        expect(long.text).toContain('fertig. Bitte');
     });
 
     it('reads a headline, both texts empty remove it', () => {
@@ -234,6 +247,7 @@ describe('knob messages', () => {
         const b = parseSettings(args('cfg-direct', 'knobCfg'), a);
         expect(b).toMatchObject({ mode: 'direct', focusTimeout: 0, imageBase: '' });
         expect(a.manualScreensaver).toBe(false);
+        expect(b.manualScreensaver).toBe(true);
         const c = parseSettings(['0', '30', '', '', '1'], a);
         expect(c.manualScreensaver).toBe(true);
         expect(parseSettings(['0'], c).manualScreensaver).toBe(true);
