@@ -59,6 +59,10 @@ function normalizePayload(payload) {
         f[2] = '<dim>';
         p = f.join('~');
     }
+    if (p.startsWith('knobCfg~')) {
+        // port and path differ in every run
+        p = p.replace(/http:\/\/[^~]*/, '<images>');
+    }
     return p.replace(
         /[\u{E000}-\u{F8FF}\u{F900}-\u{FFFF}\u{F0000}-\u{FFFFF}]/gu,
         c => `{U+${c.codePointAt(0).toString(16).toUpperCase()}}`,
@@ -132,8 +136,8 @@ function nameOf(test) {
  *
  * @param {string} title title of the test
  * @param {(this: Mocha.Context) => Promise<void> | void} fn test body
- * @param {{ fromStart?: boolean }} [opt] `fromStart`: the end state of everything since the panels connected (for the
- *   steps that check the startup the suite setup did)
+ * @param {{ fromStart?: boolean, panels?: string[] }} [opt] `fromStart`: the end state of everything since the panels
+ *   connected (for the steps that check the startup the suite setup did); `panels`: names of the panels in the context
  * @returns {Mocha.Test} the test
  */
 function step(title, fn, opt = {}) {
@@ -146,11 +150,12 @@ function step(title, fn, opt = {}) {
         const name = nameOf(this.test);
         executed.add(name);
         // what is still on the way from a hook belongs to no step
-        await Promise.all([ctx.nspanel.settle(600), ctx.web.settle(600)]);
-        const marks = opt.fromStart ? { nspanel: 0, web: 0 } : { nspanel: ctx.nspanel.mark(), web: ctx.web.mark() };
+        const names = opt.panels ?? ['nspanel', 'web'];
+        await Promise.all(names.map(n => ctx[n].settle(600)));
+        const marks = Object.fromEntries(names.map(n => [n, opt.fromStart ? 0 : ctx[n].mark()]));
         await fn.call(this);
         // longer than the pause between two screensaver updates (Screensaver.minUpdateInterval, 1 s)
-        await Promise.all([ctx.nspanel.settle(QUIET_MS), ctx.web.settle(QUIET_MS)]);
+        await Promise.all(names.map(n => ctx[n].settle(QUIET_MS)));
         /** @type {Record<string, unknown>} */
         const states = {};
         for (const id of Object.keys(ctx.config.STATES).sort()) {
@@ -158,8 +163,7 @@ function step(title, fn, opt = {}) {
             states[id] = st ? st.val : null;
         }
         const actual = {
-            nspanel: endState(ctx.nspanel, marks.nspanel),
-            web: endState(ctx.web, marks.web),
+            ...Object.fromEntries(names.map(n => [n, endState(ctx[n], marks[n])])),
             states,
         };
         if (UPDATE) {

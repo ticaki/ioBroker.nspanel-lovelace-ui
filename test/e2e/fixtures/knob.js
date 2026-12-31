@@ -1,0 +1,138 @@
+'use strict';
+
+/**
+ * Pages and screensaver of the two knob panels (scenario 11): a NSKnob and its browser twin, both with the model `knob`.
+ * Only these two panels show them, the panels of the other scenarios keep their configuration.
+ */
+
+const KNOB = {
+    name: 'E2E Knob',
+    topic: 'e2e/knob',
+    mac: 'A0:B7:A5:E2:E0:0B',
+    id: 'A0_B7_A5_E2_E0_0B',
+    model: 'knob',
+};
+
+const KNOB_WEB = {
+    name: 'E2E Knob Web',
+    topic: 'e2e/knobweb',
+    id: 'web_e2e0000000b1',
+    model: 'knob',
+};
+
+const HEADLINES = { main: 'Knob Main', many: 'Knob Many', thermo: 'Knob Thermo' };
+
+/** address of the ioBroker for the knobs (TEST-NET-1, nothing connects to it) */
+const HOST = '192.0.2.1';
+
+/** more items than one page has, with names too long for one message */
+const MANY = 25;
+const manyName = i => `Verbraucher im Wohnzimmer Nummer ${i + 1}`;
+
+const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
+
+/**
+ * @param {Record<string, string>} IDS state ids of fixtures/config.js
+ * @param {(id: string, name: string) => object} item admin page item
+ * @returns {{ pages: object[], screensaver: object }} additions to the admin configuration
+ */
+function knobConfig(IDS, item) {
+    const assign = navigation => [KNOB, KNOB_WEB].map(p => ({ topic: p.topic, navigation }));
+    const pages = [
+        {
+            card: 'cardGrid',
+            uniqueName: 'knob_main',
+            headline: HEADLINES.main,
+            isMainPage: true,
+            pageItems: [
+                item(IDS.light, 'Lamp'),
+                {
+                    ...item(IDS.socket, 'Two colors'),
+                    trueColor: COLORS.on,
+                    trueColor2: COLORS.on2,
+                    falseColor: COLORS.off,
+                    falseColor2: COLORS.off2,
+                },
+                item(IDS.blind, 'Blind'),
+                { ...item(IDS.knobButton, 'Long press'), type: 'custom', longPress: IDS.knobLong },
+            ],
+            navigationAssignment: assign({ next: 'knob_many' }),
+        },
+        {
+            card: 'cardGrid',
+            uniqueName: 'knob_many',
+            headline: HEADLINES.many,
+            pageItems: Array.from({ length: MANY }, (_, i) => ({
+                ...item(IDS.socket2, manyName(i)),
+                falseColor: COLORS.off,
+                falseColor2: COLORS.off2,
+            })),
+            navigationAssignment: assign({ prev: 'main', next: 'knob_thermo' }),
+        },
+        {
+            card: 'cardThermo2',
+            uniqueName: 'knob_thermo',
+            headline: HEADLINES.thermo,
+            sortOrder: 'H',
+            thermoItems: [
+                {
+                    source: 'states',
+                    channelId: '',
+                    name: HEADLINES.thermo,
+                    setState: IDS.knobTarget,
+                    actualState: IDS.temperature,
+                    humidityState: IDS.humidity,
+                },
+            ],
+            pageItems: ['A', 'B', 'C'].map(name => item(IDS.socket, name)),
+            navigationAssignment: assign({ prev: 'knob_many' }),
+        },
+    ];
+    const screensaver = {
+        name: 'knob',
+        // a knob shows `tiles` only, whatever is configured
+        mode: 'standard',
+        panels: [KNOB.topic, KNOB_WEB.topic],
+        favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
+        left: [],
+        bottom: [
+            { state: IDS.humidity, headline: 'Hum', unit: '%', decimals: 0 },
+            { state: IDS.power, headline: 'Pow', unit: 'W', decimals: 0 },
+        ],
+        alternate: [],
+        indicator: [
+            {
+                state: IDS.socketSet,
+                headline: 'Socket',
+                iconOn: 'power',
+                iconOff: 'power-off',
+                colorOn: COLORS.on,
+                colorOff: COLORS.off,
+                colorOff2: COLORS.off2,
+            },
+            {
+                state: IDS.power,
+                headline: 'Power',
+                unit: 'W',
+                decimals: 0,
+                iconOn: 'flash',
+                longPress: { kind: 'button', state: IDS.knobLong },
+            },
+            {
+                state: IDS.socket2Set,
+                headline: 'Switch',
+                iconOn: 'power',
+                iconOff: 'power-off',
+                textOn: 'on',
+                textOff: 'off',
+                action: { kind: 'switch', state: IDS.socket2Set },
+            },
+        ],
+        weatherEntity: '',
+        rotationTime: 0,
+        notify: [],
+    };
+    return { pages, screensaver };
+}
+
+module.exports = { KNOB, KNOB_WEB, HEADLINES, HOST, MANY, manyName, COLORS, knobConfig };

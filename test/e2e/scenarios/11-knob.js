@@ -1,0 +1,428 @@
+'use strict';
+
+const { expect } = require('chai');
+const { buttonPress, color565, icon, isMenuUpdate, parseMenuUpdate } = require('../lib/protocol');
+const { press, toMainPage, protocolCheck } = require('../lib/steps');
+const { step } = require('../lib/snapshot');
+
+/** snapshot and settling of the steps of this scenario */
+const DEVICE = { panels: ['knob'] };
+const BOTH = { panels: ['knob', 'knobWeb'] };
+
+/**
+ * Scenario 11: panel model `knob` (NSKnob, src/lib/types/knob.ts) - the device over MQTT and its browser twin. What
+ * differs from an NSPanel: `knobCfg` at the start, the crc in front of every message without a Berry driver, 20 items
+ * per page with the mask of the second functions, two colors per icon, `pageType` for every page, the screensaver with
+ * favorit and picture, `rotate`, no input lock after a page change - and never a command for a Nextion display, a
+ * Berry driver or the normal Tasmota image.
+ *
+ * @param {import('../lib/context').E2EContext} ctx shared context
+ */
+module.exports = ctx => {
+    describe('11 Knob', () => {
+        const { IDS } = ctx.config;
+        const { KNOB, KNOB_WEB, HEADLINES, HOST, MANY, manyName, COLORS } = ctx.config.knob;
+        const mask = p => Number(p.split('~')[134]);
+        const sendTo = (command, message) =>
+            new Promise(resolve => ctx.harness.sendTo(ctx.namespace, command, message, resolve));
+        /**
+         * Presses a navigation arrow of the device and waits for the page.
+         *
+         * @param {string} id `bSubNext` or `bSubPrev`
+         * @param {string} headline headline of the page
+         */
+        const turn = async (id, headline) => {
+            const mark = await press(ctx.knob, buttonPress(id, 'button'));
+            const page = await ctx.knob.waitFor(p => p.split('~')[1] === headline, { since: mark, what: headline });
+            return { page, sent: ctx.knob.payloads(mark) };
+        };
+
+        before(async function () {
+            this.timeout(60_000);
+            await ctx.resetStates();
+            const isMain = isMenuUpdate(HEADLINES.main);
+            await ctx.knob.connect();
+            await ctx.knob.waitFor(isMain, { timeout: 30_000, what: 'start page of the knob' });
+            await ctx.knobWeb.connect();
+            await ctx.knobWeb.waitFor(isMain, { timeout: 30_000, what: 'start page of the browser twin' });
+        });
+
+        describe('start', () => {
+            step(
+                'sends the settings before the first page',
+                async () => {
+                    const order = panel => {
+                        // a message may be sent again: when the startup page was offered more than once before the panel
+                        // connected, the adapter takes the next `Done` for a late one (PanelSend.staleDone)
+                        const sent = panel
+                            .payloads()
+                            .filter((p, i, all) => p !== all[i - 1])
+                            .map(p => p.split('~', 2));
+                        const start = sent.findLastIndex(f => f[0] === 'dimmode');
+                        return sent.slice(start, start + 4).map(f => (f[0] === 'pageType' ? f.join('~') : f[0]));
+                    };
+                    const expected = ['dimmode', 'knobCfg', 'pageType~cardGrid', 'entityUpd'];
+                    expect(order(ctx.knob)).to.deep.equal(expected);
+                    expect(order(ctx.knobWeb)).to.deep.equal(expected);
+                    const device = ctx.knob.findLast(p => p.startsWith('knobCfg~')).split('~');
+                    expect(device.slice(1, 3)).to.deep.equal(['1', '45']);
+                    expect(device[3]).to.match(new RegExp(`^http://${HOST}:${ctx.ports.knob}/[0-9a-f]{16}/$`));
+                    const web = ctx.knobWeb.findLast(p => p.startsWith('knobCfg~')).split('~');
+                    expect(web.slice(1, 4)).to.deep.equal(['0', '30', '/knobimg/']);
+                    // screensaver by hand only: the page keeps the normal timeout, no jump right after the start
+                    expect([device[5], web[5]]).to.deep.equal(['1', '0']);
+                    await ctx.knobWeb.waitFor(p => p === 'timeout~2', { what: 'short timeout after the start' });
+                    await ctx.knob.settle(600);
+                    expect(ctx.knob.payloads()).to.include('timeout~15').and.to.not.include('timeout~2');
+                },
+                { ...BOTH, fromStart: true },
+            );
+
+            it('reports the version of the knob and of Tasmota apart', async () => {
+                await ctx.waitForValue(ctx.panelState(KNOB.id, 'info.nspanel.displayVersion'), '0.0.9');
+                await ctx.waitForValue(ctx.panelState(KNOB.id, 'info.tasmota.firmwareversion'), '16.1.0.1(nsknob)');
+            });
+
+            it('asks for no Berry driver and leaves Rule3 alone', () => {
+                const commands = ctx.knob.tasmotaCommands.map(c => c.topic.toLowerCase());
+                expect(commands).to.include('status0');
+                expect(commands).to.not.include('getdriverversion');
+                expect(commands).to.not.include('rule3');
+                expect(commands).to.not.include('module');
+            });
+
+            it('the browser twin has no hardware buttons and the version of the knob', () => {
+                expect(ctx.knobWeb.hello.model).to.equal('knob');
+                expect(ctx.knobWeb.hello.buttons).to.equal(false);
+            });
+        });
+
+        describe('grid', () => {
+            before(async function () {
+                this.timeout(30_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+            });
+
+            step(
+                'items: two colors, no value of a blind, mask of the second functions',
+                async () => {
+                    const { page } = await turn('bSubNext', HEADLINES.many);
+                    expect(page).to.be.a('string');
+                    await turn('bSubPrev', HEADLINES.main);
+                    const last = ctx.knob.findLast(isMenuUpdate(HEADLINES.main));
+                    const { items } = parseMenuUpdate(last);
+                    expect(items[0]).to.include({ type: 'light2', name: 'Lamp' });
+                    expect(items[1]).to.include({
+                        type: 'switch',
+                        color: `${color565(COLORS.off)}:${color565(COLORS.off2)}`,
+                    });
+                    expect(items[2]).to.include({ type: 'shutter2', value: '' });
+                    // lamp and the button with a long press
+                    expect(mask(last)).to.equal(0b1001);
+                },
+                DEVICE,
+            );
+
+            step(
+                'a switched state brings the other two colors',
+                async () => {
+                    const mark = ctx.knob.mark();
+                    await ctx.setState(IDS.socketSet, true, true);
+                    await ctx.knob.waitFor(
+                        p =>
+                            isMenuUpdate(HEADLINES.main)(p) &&
+                            parseMenuUpdate(p).items[1].color === `${color565(COLORS.on)}:${color565(COLORS.on2)}`,
+                        { since: mark, what: 'both colors of on' },
+                    );
+                    await ctx.setState(IDS.socketSet, false, true);
+                    await ctx.knob.waitFor(
+                        p =>
+                            isMenuUpdate(HEADLINES.main)(p) &&
+                            parseMenuUpdate(p).items[1].color === `${color565(COLORS.off)}:${color565(COLORS.off2)}`,
+                        { since: ctx.knob.mark() - 1, what: 'both colors of off' },
+                    );
+                },
+                DEVICE,
+            );
+
+            step(
+                'another page of the same card starts with pageType, 20 items in one message',
+                async () => {
+                    const { page, sent } = await turn('bSubNext', HEADLINES.many);
+                    expect(sent[0]).to.equal('pageType~cardGrid');
+                    const { items } = parseMenuUpdate(page);
+                    expect(items).to.have.length(20);
+                    for (const [i, item] of items.entries()) {
+                        expect(item.name, `name ${i}`).to.match(/^Verb.*\.\.\.$/);
+                        expect(item.color, `color ${i}`).to.contain(':');
+                    }
+                    expect(mask(page)).to.equal(0);
+                },
+                DEVICE,
+            );
+
+            step(
+                'the rest of the items is the next page',
+                async () => {
+                    const { page, sent } = await turn('bSubNext', HEADLINES.many);
+                    expect(sent[0]).to.equal('pageType~cardGrid');
+                    const names = parseMenuUpdate(page)
+                        .items.map(i => i.name)
+                        .filter(n => n);
+                    expect(names).to.deep.equal(Array.from({ length: MANY - 20 }, (_, i) => manyName(20 + i)));
+                },
+                DEVICE,
+            );
+
+            step(
+                'thermostat: the entries keep their order, one press of the knob sets the temperature',
+                async () => {
+                    const { page } = await turn('bSubNext', HEADLINES.thermo);
+                    const fields = page.split('~');
+                    expect([fields[67], fields[73], fields[79]]).to.deep.equal(['A', 'B', 'C']);
+                    await press(ctx.knob, buttonPress(fields[14], 'tempUpd', 225));
+                    await ctx.waitForValue(IDS.knobTarget, 22.5);
+                    // the end state of the step: the start value again (the page is updated every 2 s at most)
+                    const mark = ctx.knob.mark();
+                    await ctx.setState(IDS.knobTarget, 21, true);
+                    await ctx.knob.waitFor(p => p.startsWith('entityUpd~') && p.split('~')[15] === '210', {
+                        since: mark,
+                        what: 'target temperature 21.0',
+                    });
+                },
+                DEVICE,
+            );
+        });
+
+        describe('events', () => {
+            before(async function () {
+                this.timeout(30_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+            });
+
+            it('takes a click right after the page', async () => {
+                await turn('bSubNext', HEADLINES.many);
+                await ctx.knob.settle(600);
+                const mark = ctx.knob.mark();
+                await ctx.knob.send(buttonPress('bSubPrev', 'button'));
+                const page = await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: mark });
+                // no settle: the NSPanel ignores this press for 200 ms after the pageType
+                await ctx.knob.send(buttonPress(parseMenuUpdate(page).items[1].id, 'button'));
+                await ctx.waitForValue(IDS.socketSet, true, 3000);
+                await ctx.setState(IDS.socketSet, false, true);
+            });
+
+            it('a double click runs the long press of the item', async () => {
+                const { items } = parseMenuUpdate(ctx.knob.findLast(isMenuUpdate(HEADLINES.main)));
+                await ctx.knob.send(`event,buttonPress3,${items[3].id},button`);
+                await ctx.waitForValue(IDS.knobLong, true);
+                expect((await ctx.getState(IDS.knobButton)).val).to.equal(false);
+                await ctx.setState(IDS.knobLong, false, true);
+            });
+
+            step(
+                'light popup and back to the same page',
+                async () => {
+                    const { items } = parseMenuUpdate(ctx.knob.findLast(isMenuUpdate(HEADLINES.main)));
+                    const mark = await press(ctx.knob, `event,pageOpenDetail,popupLight,${items[0].id}`);
+                    await ctx.knob.waitFor(`entityUpdateDetail~${items[0].id}~`, { since: mark });
+                    const closed = await press(ctx.knob, buttonPress('popupLight', 'bExit'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: closed });
+                    // one page change, one pageType
+                    const types = ctx.knob.payloads(closed).filter(p => p.startsWith('pageType~'));
+                    expect(types).to.deep.equal(['pageType~cardGrid']);
+                },
+                DEVICE,
+            );
+
+            step(
+                'a notification: popupNotify with the whole text',
+                async () => {
+                    const text = 'Die Waschmaschine ist fertig. '.repeat(50).trim();
+                    const mark = ctx.knob.mark();
+                    await sendTo('setPopupNotification', {
+                        panel: KNOB.topic,
+                        headline: 'Knob',
+                        text,
+                        icon: 'home',
+                        buttonLeft: 'No',
+                        buttonRight: 'Yes',
+                    });
+                    await ctx.knob.waitFor(p => p === 'pageType~popupNotify', { since: mark });
+                    const detail = await ctx.knob.waitFor('entityUpdateDetail~', { since: mark });
+                    const fields = detail.split('~');
+                    expect(fields.slice(2, 10)).to.include.members(['Knob', 'No', 'Yes']);
+                    expect(fields[10].length).to.be.within(850, 1000);
+                    expect(fields[10]).to.match(/\.\.\.$/);
+                    expect(fields[14]).to.equal(icon('home'));
+                    const answered = await press(ctx.knob, buttonPress(fields[1], 'notifyAction', 'button3'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: answered });
+                },
+                DEVICE,
+            );
+        });
+
+        describe('notification with a large icon', () => {
+            step(
+                'is popupNotify3 with every icon and the whole text',
+                async () => {
+                    const text = 'Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. '.repeat(5).trim();
+                    const mark = ctx.knob.mark();
+                    await sendTo('setPopupNotification', {
+                        panel: KNOB.topic,
+                        headline: 'Knob',
+                        text,
+                        icon: 'ab-testing',
+                        largeIcon: true,
+                        buttonLeft: 'No',
+                        buttonRight: 'Yes',
+                    });
+                    await ctx.knob.waitFor(p => p === 'pageType~popupNotify3', { since: mark });
+                    const fields = (await ctx.knob.waitFor('entityUpdateDetail~', { since: mark })).split('~');
+                    expect(fields[2]).to.equal(icon('ab-testing'));
+                    expect(fields[4]).to.equal(text);
+                    expect([fields[7], fields[9]]).to.deep.equal([icon('close-thick'), icon('check-bold')]);
+                    const answered = await press(ctx.knob, buttonPress(fields[1], 'notifyAction', 'button3'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: answered });
+                },
+                DEVICE,
+            );
+        });
+
+        describe('screensaver', () => {
+            it('a dimmed page sets info.standby and stays', async () => {
+                const id = ctx.panelState(KNOB.id, 'info.standby');
+                const mark = ctx.knob.mark();
+                await ctx.knob.send('event,standby,cardGrid,1,0');
+                await ctx.waitForValue(id, true);
+                await ctx.knob.send('event,standby,cardGrid,0,80');
+                await ctx.waitForValue(id, false);
+                expect(ctx.knob.payloads(mark).filter(p => p.startsWith('pageType~'))).to.deep.equal([]);
+            });
+
+            step(
+                'is always tiles: favorit in front, names and values, mask and picture at the end',
+                async () => {
+                    const marks = {};
+                    for (const name of ['knob', 'knobWeb']) {
+                        marks[name] = await press(ctx[name], 'event,sleepReached,cardGrid');
+                    }
+                    for (const name of ['knob', 'knobWeb']) {
+                        const since = marks[name];
+                        await ctx[name].waitFor('pageType~screensaver5~', { since });
+                        const f = (await ctx[name].waitFor('weatherUpdate~', { since })).split('~');
+                        expect(f.slice(3, 7)).to.include.members([icon('weather-sunny'), '21,5°C']);
+                        expect([f[11], f[12]]).to.deep.equal(['Hum', '48%']);
+                        expect(f[39]).to.equal(icon('power-off'));
+                        expect(f[40]).to.equal(`${color565(COLORS.off)}:${color565(COLORS.off2)}`);
+                        // a state without texts for on and off brings its name only
+                        expect([f[41], f[42]]).to.deep.equal(['Socket', '']);
+                        expect([f[47], f[48]]).to.deep.equal(['Power', '1234W']);
+                        expect(f[79]).to.equal('2');
+                        expect(f[80]).to.match(/^w-sonnig-[0-9a-f]{8}$/);
+                    }
+                },
+                BOTH,
+            );
+
+            it('the picture can be loaded, from the own port and from the web panel server', async () => {
+                const id = ctx.knob.findLast(p => p.startsWith('weatherUpdate~')).split('~')[80];
+                const base = ctx.knob
+                    .findLast(p => p.startsWith('knobCfg~'))
+                    .split('~')[3]
+                    .replace(HOST, '127.0.0.1');
+                const web = `http://127.0.0.1:${ctx.ports.web}/knobimg/`;
+                for (const url of [`${base}${id}.rgb`, `${web}${id}.rgb`]) {
+                    const answer = await fetch(url);
+                    expect(answer.status, url).to.equal(200);
+                    const data = Buffer.from(await answer.arrayBuffer());
+                    expect(data.length, url).to.equal(58_624);
+                    expect(data.toString('latin1', 0, 4), url).to.equal('KIMG');
+                }
+                for (const url of [`${web}w-sonnig-00000000.rgb`, `${new URL(base).origin}/${id}.rgb`]) {
+                    expect((await fetch(url)).status, url).to.equal(404);
+                }
+            });
+
+            it('a click on an indicator runs its action, the screensaver stays', async () => {
+                const f = ctx.knob.findLast(p => p.startsWith('weatherUpdate~')).split('~');
+                expect([f[53], f[54]]).to.deep.equal(['Switch', 'off']);
+                const mark = await press(ctx.knob, buttonPress(f[50], 'button', 2));
+                await ctx.waitForValue(IDS.socket2Set, true);
+                await ctx.knob.waitFor(p => p.startsWith('weatherUpdate~') && p.split('~')[54] === 'on', {
+                    since: mark,
+                    what: 'indicator switched on',
+                });
+                expect(ctx.knob.payloads(mark).filter(p => p.startsWith('pageType~'))).to.deep.equal([]);
+                await ctx.setState(IDS.socket2Set, false, true);
+            });
+
+            it('a click where nothing can be pressed leaves it: the favorit and an indicator without action', async () => {
+                const f = ctx.knob.findLast(p => p.startsWith('weatherUpdate~')).split('~');
+                expect(f[2], 'id of the favorit').to.equal('');
+                for (const event of [buttonPress('screensaver', 'bExit', 2), buttonPress(f[38], 'button', 2)]) {
+                    const mark = await press(ctx.knob, event);
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: `page after ${event}` });
+                    const back = await press(ctx.knob, 'event,sleepReached,cardGrid');
+                    await ctx.knob.waitFor('weatherUpdate~', { since: back });
+                }
+            });
+
+            it('every rotate event writes the state, also with the same value', async () => {
+                const id = ctx.panelState(KNOB.id, 'buttons.rotate');
+                await ctx.knob.send('event,rotate,-3');
+                const first = await ctx.waitForValue(id, -3);
+                expect(first.ack).to.equal(true);
+                await new Promise(resolve => setTimeout(resolve, 50));
+                await ctx.knob.send('event,rotate,-3');
+                await ctx.waitForState(id, (val, st) => val === -3 && !!st && st.ts > first.ts);
+                await ctx.knobWeb.send('event,rotate,2');
+                await ctx.waitForValue(ctx.panelState(KNOB_WEB.id, 'buttons.rotate'), 2);
+                expect(await ctx.getState(ctx.panelState(ctx.config.NSPANEL.id, 'buttons.rotate'))).to.not.be.ok;
+            });
+        });
+
+        describe('firmware', () => {
+            it('never gets a TFT, a Berry driver or the normal Tasmota image', async function () {
+                this.timeout(60_000);
+                const before = ctx.knob.tasmotaCommands.length;
+                const message = { topic: KNOB.topic, tasmotaIP: '127.0.0.1', model: 'eu', useBetaTFT: false };
+                // the published version.json has no address of an image
+                for (const command of ['updateTasmota', 'tftInstallSendToMQTT', 'tftInstallSendTo']) {
+                    const answer = await sendTo(command, { ...message, tasmotaIP: '' });
+                    expect(answer, command).to.have.property('error').that.matches(/^sendToKnobNoImage$/);
+                }
+                const berry = await sendTo('berryInstallSendTo', message);
+                expect(berry).to.deep.equal({ error: 'sendToKnobNoBerry' });
+                await ctx.knob.settle(600);
+                const sent = ctx.knob.tasmotaCommands.map(c => `${c.topic} ${c.payload}`);
+                expect(sent.slice(before)).to.deep.equal([]);
+                expect(sent.join('\n')).to.not.match(/ota\.tasmota\.com|FlashNextion|autoexec|OtaUrl/i);
+            });
+
+            it('refuses the setup of a device without the image of the knob', async function () {
+                this.timeout(60_000);
+                // nothing answers on this address
+                const message = { tasmotaIP: '127.0.0.1:1', model: 'knob' };
+                expect(await sendTo('knobInitCheck', message)).to.deep.equal({ error: 'sendToTasmotaNotReachable' });
+                expect(await sendTo('knobInitCheck', { model: 'knob' })).to.deep.equal({ error: 'sendToDeviceNotFound' });
+            });
+
+            it('the maintenance table shows both versions with their parts and no Berry driver', async function () {
+                this.timeout(60_000);
+                const answer = await sendTo('refreshMaintainTable', {});
+                const row = answer.native._maintainPanels.find(r => r._topic === KNOB.topic);
+                expect(row).to.include({ _nsPanelModel: 'knob', _noBerry: true, _isEmulator: false });
+                expect(row._tasmotaVersion).to.match(/^v16\.1\.0\.1/);
+                expect(row._tftVersion).to.match(/^v0\.0\.9/);
+            });
+        });
+
+        describe('protocol', () => {
+            it('every message had the right crc in front', () => {
+                expect(ctx.knob.crcErrors).to.deep.equal([]);
+            });
+            protocolCheck(ctx, ['knob', 'knobWeb']);
+        });
+    });
+};

@@ -186,12 +186,13 @@ function expectScreensaver(payload, card, layout, temperature) {
  * the nested suites in their order, so it runs after all steps.
  *
  * @param {import('./context').E2EContext} ctx shared context
+ * @param {string[]} [names] names of the panels in the context
  */
-function protocolCheck(ctx) {
+function protocolCheck(ctx, names = ['nspanel', 'web']) {
     describe('Protocol', () => {
         it('every payload of both panels has the structure of the HMI protocol', () => {
             const report = [];
-            for (const panel of [ctx.nspanel, ctx.web]) {
+            for (const panel of names.map(n => ctx[n])) {
                 for (const v of panel.validator.takeViolations()) {
                     const p = v.payload.length > 300 ? `${v.payload.slice(0, 300)}…` : v.payload;
                     report.push(`${panel.name} #${v.index}: ${v.problems.join('; ')}\n      ${p}`);

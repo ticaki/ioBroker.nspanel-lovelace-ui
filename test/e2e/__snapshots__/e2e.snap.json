@@ -2686,5 +2686,242 @@
       "0_userdata.0.e2e.temperature": 21.5,
       "0_userdata.0.e2e.window": false
     }
+  },
+  "11 Knob › events › a notification: popupNotify with the whole text": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "entityUpdateDetail": "entityUpdateDetail~5~Knob~65504~No~65504~~~Yes~2016~Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmasc...~65535~0~~{U+E2DB}~65535",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › events › light popup and back to the same page": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "entityUpdateDetail": "entityUpdateDetail~0?0~{U+E335}~65535~0~40~disable~disable~~~Brightness~disable",
+      "pageType": "pageType~cardGrid"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › grid › a switched state brings the other two colors": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › grid › another page of the same card starts with pageType, 20 items in one message": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Many~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E9BE}~65535~~~switch~1?0~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?1~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?2~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?3~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?4~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?5~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?6~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?7~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?8~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?9~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?10~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?11~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?12~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?13~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?14~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?15~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?16~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?17~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?18~{U+E905}~31:2047~Verbraucher im Wo...~0~switch~1?19~{U+E905}~31:2047~Verbraucher im Wo...~0~0",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › grid › items: two colors, no value of a blind, mask of the second functions": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › grid › the rest of the items is the next page": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Many~button~bSubPrev~{U+E9C6}~65535~~~button~bSubNext~{U+E733}~65535~~~switch~1?20~{U+E905}~31:2047~Verbraucher im Wohnzimmer Nummer 21~0~switch~1?21~{U+E905}~31:2047~Verbraucher im Wohnzimmer Nummer 22~0~switch~1?22~{U+E905}~31:2047~Verbraucher im Wohnzimmer Nummer 23~0~switch~1?23~{U+E905}~31:2047~Verbraucher im Wohnzimmer Nummer 24~0~switch~1?24~{U+E905}~31:2047~Verbraucher im Wohnzimmer Nummer 25~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0",
+      "pageType": "pageType~cardGrid"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › grid › thermostat: the entries keep their order, one press of the knob sets the temperature": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Thermo~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~knob_thermo~210~150~280~5~°C~1~text~knob_thermo.0~{U+E50E}~2016~~~text~knob_thermo.1~215~2016~~~text~knob_thermo.2~°C~2016~~~text~knob_thermo.3~{U+E58D}~63519~~~text~knob_thermo.4~480~63519~~~text~knob_thermo.5~%~63519~~~text~knob_thermo.6~~65363~~1~switch~2?0~{U+E905}~64512~A~0~switch~2?1~{U+E905}~64512~B~0~switch~2?2~{U+E905}~64512~C~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      "pageType": "pageType~cardThermo2",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › notification with a large icon › is popupNotify3 with every icon and the whole text": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "entityUpdateDetail": "entityUpdateDetail~5~{U+E1C8}~65535~Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen.~65535~3~{U+F397}~65504~{U+EE1D}~2016~0",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › screensaver › is always tiles: favorit in front, names and values, mask and picture at the end": {
+    "knob": {
+      "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
+      "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
+      "statusUpdate": "statusUpdate~~~~~~",
+      "timeout": "timeout~15",
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~3?3~{U+E901}~31:2047~Socket~~~3?4~{U+E240}~65222~Power~1234W~~3?5~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0"
+    },
+    "knobWeb": {
+      "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
+      "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
+      "statusUpdate": "statusUpdate~~~~~~",
+      "timeout": "timeout~15",
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~3?3~{U+E901}~31:2047~Socket~~~3?4~{U+E240}~65222~Power~1234W~~3?5~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › start › sends the settings before the first page": {
+    "knob": {
+      "dimmode": "dimmode~<dim>~<dim>~0~65535",
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer~1",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~15"
+    },
+    "knobWeb": {
+      "dimmode": "dimmode~<dim>~<dim>~0~65535",
+      "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer~0",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~2"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
   }
 }

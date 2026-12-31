@@ -46,7 +46,7 @@ function freePortsSync(count) {
     return JSON.parse(out);
 }
 
-const [objectsPort, statesPort, mqttPort, webPort] = freePortsSync(4);
+const [objectsPort, statesPort, mqttPort, webPort, knobPort] = freePortsSync(5);
 
 const hash = crypto.createHash('sha1').update(adapterDir).digest('hex').slice(0, 8);
 const tmpRoot = path.join(os.tmpdir(), `nspanel-e2e-${hash}`);
@@ -59,6 +59,6 @@ os.tmpdir = () => tmpRoot;
 module.exports = {
     adapterDir,
     tmpRoot,
-    ports: { objects: objectsPort, states: statesPort, mqtt: mqttPort, web: webPort },
+    ports: { objects: objectsPort, states: statesPort, mqtt: mqttPort, web: webPort, knob: knobPort },
     logLevel: process.env.E2E_LOGLEVEL || 'info',
 };

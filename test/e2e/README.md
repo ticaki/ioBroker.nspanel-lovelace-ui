@@ -35,7 +35,9 @@ Laufzeit etwa 3 Minuten (der erste Lauf länger: `@iobroker/testing` installiert
    unterscheidbaren Werten, Überschriften, Icons und Farben – ein verschobenes Feld oder ein vertauschter Slot fällt auf.
 4. Der Adapter startet, `lib/virtual-nspanel.js` meldet sich als Tasmota/Berry/Display am Broker an,
    `lib/virtual-webpanel.js` verbindet sich per WebSocket mit `/ws/<topic>`. Beide warten auf die Startseite.
-5. Die Szenarien in `scenarios/` laufen in dieser Reihenfolge in **einer** Adapter-Sitzung.
+5. Szenario 11 verbindet zusätzlich einen NSKnob (`lib/virtual-knob.js`, MQTT mit CRC, ohne Berry) und seinen Browser-Zwilling;
+   ihre Seiten stehen in `fixtures/knob.js`. Die anderen Szenarien sehen beide nicht.
+6. Die Szenarien in `scenarios/` laufen in dieser Reihenfolge in **einer** Adapter-Sitzung.
 
 ## Virtuelle Panels
 
@@ -167,6 +169,8 @@ ergänzen sich. Neue Prüfungen gegen eine ähnliche Mutation gegenprüfen.
 | `lib/env.js`                                        | freie Ports, eigenes Temp-Verzeichnis                                                 |
 | `lib/context.js`                                    | Harness, Panels, State-Helfer (`setState`, `waitForValue`, `panelState`)              |
 | `lib/virtual-nspanel.js`, `lib/virtual-webpanel.js` | die virtuellen Panels                                                                 |
+| `fixtures/knob.js`                                  | Seiten und Screensaver der beiden Knob-Panels (Szenario 11)                           |
+| `lib/virtual-knob.js`                               | virtueller NSKnob und sein Browser-Zwilling, eigene Strukturprüfung                   |
 | `lib/payload-log.js`                                | Aufzeichnung und `waitFor`                                                            |
 | `lib/protocol.js`                                   | Parser für Payloads (positionsgenau), Event-Strings, `icon()`, `color565()`           |
 | `lib/payload-validator.js`                          | Strukturprüfung jeder Payload                                                         |

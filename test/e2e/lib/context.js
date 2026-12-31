@@ -4,6 +4,7 @@ const forge = require('node-forge');
 const net = require('node:net');
 const { VirtualNSPanel } = require('./virtual-nspanel');
 const { VirtualWebPanel } = require('./virtual-webpanel');
+const { VirtualKnob, VirtualKnobWeb } = require('./virtual-knob');
 const config = require('../fixtures/config');
 
 const NAMESPACE = 'nspanel-lovelace-ui.0';
@@ -15,7 +16,7 @@ const NAMESPACE = 'nspanel-lovelace-ui.0';
  */
 class E2EContext {
     /**
-     * @param {{ objects: number, states: number, mqtt: number, web: number }} ports ports of the run
+     * @param {{ objects: number, states: number, mqtt: number, web: number, knob: number }} ports ports of the run
      */
     constructor(ports) {
         this.ports = ports;
@@ -32,6 +33,16 @@ class E2EContext {
         });
         /** @type {VirtualWebPanel} */
         this.web = new VirtualWebPanel({ port: ports.web, topicOrId: config.WEBPANEL.topic });
+        /** NSKnob and its browser twin, connected by scenario 11 */
+        this.knob = new VirtualKnob({
+            port: ports.mqtt,
+            username: config.MQTT.username,
+            password: config.MQTT.password,
+            topic: config.knob.KNOB.topic,
+            mac: config.knob.KNOB.mac,
+            model: config.knob.KNOB.model,
+        });
+        this.knobWeb = new VirtualKnobWeb({ port: ports.web, topicOrId: config.knob.KNOB_WEB.topic });
         /** @type {any} hello frame of the web panel */
         this.webHello = undefined;
         this.config = config;
@@ -96,6 +107,8 @@ class E2EContext {
     async closePanels() {
         await this.nspanel.close().catch(() => undefined);
         await this.web.close().catch(() => undefined);
+        await this.knob.close().catch(() => undefined);
+        await this.knobWeb.close().catch(() => undefined);
     }
 
     /**

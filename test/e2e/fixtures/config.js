@@ -6,6 +6,8 @@
  * Both panels use no script (`noScript`) - everything comes from the admin configuration.
  */
 
+const knob = require('./knob');
+
 const NSPANEL = {
     name: 'E2E NSPanel',
     topic: 'e2e/nspanel',
@@ -55,6 +57,10 @@ const IDS = {
     pinShown: `${BASE}.pinShown`,
     /** shows the two indicators behind the pinned one (scenario 09) - not in STATES */
     pinExtra: `${BASE}.pinExtra`,
+    /** scenario 11 (knob) - not in STATES */
+    knobButton: `${BASE}.knobButton`,
+    knobLong: `${BASE}.knobLong`,
+    knobTarget: `${BASE}.knobTarget`,
 };
 
 /** display names - the tests find the items of a page by them */
@@ -125,6 +131,9 @@ const OBJECTS = {
     [IDS.notifyAdmin]: state('Notify admin', 'boolean', 'switch', true),
     [IDS.pinShown]: state('Pin shown', 'boolean', 'switch', true),
     [IDS.pinExtra]: state('Pin extra', 'boolean', 'switch', true),
+    [IDS.knobButton]: state('Knob button', 'boolean', 'switch', true),
+    [IDS.knobLong]: state('Knob long press', 'boolean', 'button', true),
+    [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
 };
 
 /** start values of the test states */
@@ -155,6 +164,9 @@ const EXTRA_STATES = {
     // battery (scenario 10): half full, neither charging nor discharging
     [IDS.batteryActual]: 54,
     [IDS.batteryPower]: 0,
+    [IDS.knobButton]: false,
+    [IDS.knobLong]: false,
+    [IDS.knobTarget]: 21,
 };
 
 /** notification of the admin list (`native.screensaverNotify`), switched on by IDS.notifyAdmin (scenario 08) */
@@ -293,10 +305,12 @@ const SCREENSAVER_CONFIG = [
 /**
  * The admin configuration of the instance.
  *
- * @param {{ mqtt: number, web: number }} ports ports of the MQTT broker and the web panel server
+ * @param {{ mqtt: number, web: number, knob: number }} ports ports of the MQTT broker, the web panel server and the
+ *   pictures of the knobs
  * @returns {Record<string, unknown>} native
  */
 function nativeConfig(ports) {
+    const knobs = knob.knobConfig(IDS, item);
     return {
         mqttServer: true,
         mqttPort: ports.mqtt,
@@ -328,9 +342,29 @@ function nativeConfig(ports) {
                 kind: 'web',
                 noScript: true,
             },
+            {
+                name: knob.KNOB.name,
+                topic: knob.KNOB.topic,
+                id: knob.KNOB.id,
+                ip: '127.0.0.1',
+                model: knob.KNOB.model,
+                noScript: true,
+                knob: { mode: 'direct', focusTimeout: 45, manualScreensaver: true },
+            },
+            {
+                name: knob.KNOB_WEB.name,
+                topic: knob.KNOB_WEB.topic,
+                id: knob.KNOB_WEB.id,
+                ip: '',
+                model: knob.KNOB_WEB.model,
+                kind: 'web',
+                noScript: true,
+            },
         ],
-        pageConfig: PAGE_CONFIG,
-        screensaverConfig: SCREENSAVER_CONFIG,
+        knobPort: ports.knob,
+        knobHost: knob.HOST,
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages],
+        screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver],
         screensaverNotify: [
             {
                 id: ADMIN_NOTIFY.id,
@@ -347,6 +381,7 @@ function nativeConfig(ports) {
 module.exports = {
     NSPANEL,
     WEBPANEL,
+    knob,
     MQTT,
     IDS,
     NAMES,
