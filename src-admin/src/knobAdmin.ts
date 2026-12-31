@@ -1,4 +1,10 @@
-import { isKnobImageSetting, isKnobModel, knobPanelConfig, type KnobImageSetting } from '../../src/lib/types/knob';
+import {
+    isKnobImageSetting,
+    isKnobModel,
+    knobPanelConfig,
+    type KnobImageSetting,
+    type KnobPanelConfig,
+} from '../../src/lib/types/knob';
 import {
     ALL_PANELS_SPECIAL_ID,
     isPageLinkEntry,
@@ -39,6 +45,12 @@ export type KnobSecondColorField = (typeof KNOB_SECOND_COLOR_FIELDS)[KnobColorFi
  * the screensaver entry and not to the favorit item: the current weather of the weather adapter has no item.
  */
 export const KNOB_IMAGE_SETTING_FIELD = 'knobImage';
+
+/**
+ * Field of the settings of a knob (`panels[].knob`): true = the knob never goes to the screensaver by itself, the page
+ * stays and is dimmed. Missing = false.
+ */
+export const KNOB_MANUAL_SCREENSAVER_FIELD = 'manualScreensaver';
 
 /**
  * sendTo command before the setup of a knob: `{ tasmotaIP, model: 'knob' }`, answer `{}` or `{ error: <i18n key> }`.
@@ -137,6 +149,33 @@ export function withKnobImage(entry: ScreensaverEntry, image: KnobImageSetting |
  */
 export function hasHardwareKnob(panels: readonly { model?: string; kind?: string }[]): boolean {
     return panels.some(p => p && p.kind !== 'web' && isKnobModel(p.model));
+}
+
+/**
+ * @param config `knob` of the panel table entry
+ * @returns true if the screensaver is only opened by hand
+ */
+export function knobManualScreensaver(config: Partial<KnobPanelConfig> | null | undefined): boolean {
+    return !!config && readField(config, KNOB_MANUAL_SCREENSAVER_FIELD) === true;
+}
+
+/**
+ * @param config settings of a knob, stay unchanged
+ * @param manual true = the screensaver is only opened by hand, false removes the field
+ * @returns a copy of the settings
+ */
+export function withKnobManualScreensaver(config: KnobPanelConfig, manual: boolean): KnobPanelConfig {
+    return withField(config, KNOB_MANUAL_SCREENSAVER_FIELD, manual ? true : undefined);
+}
+
+/**
+ * The complete settings of a knob: `knobPanelConfig` with the field it does not know yet.
+ *
+ * @param config `knob` of the panel table entry
+ * @returns settings with the defaults for missing values
+ */
+export function knobSettingsOf(config: Partial<KnobPanelConfig> | null | undefined): KnobPanelConfig {
+    return withKnobManualScreensaver(knobPanelConfig(config), knobManualScreensaver(config));
 }
 
 /**

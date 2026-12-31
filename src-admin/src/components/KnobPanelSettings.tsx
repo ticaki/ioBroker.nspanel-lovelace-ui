@@ -1,11 +1,22 @@
 /**
- * The settings of one knob (`native.panels[].knob`): operating mode and focus timeout. Used in the panel card and in the
- * dialog of a web panel.
+ * The settings of one knob (`native.panels[].knob`): operating mode, focus timeout and whether the screensaver only opens
+ * by hand. Used in the panel card and in the dialog of a web panel.
  */
 import React from 'react';
-import { Box, FormControl, InputLabel, MenuItem, Select, TextField, type SelectChangeEvent } from '@mui/material';
-import { KNOB_MODES, isKnobMode, knobPanelConfig, type KnobPanelConfig } from '../../../src/lib/types/knob';
-import { parseFocusTimeout } from '../knobAdmin';
+import {
+    Box,
+    Checkbox,
+    FormControl,
+    FormControlLabel,
+    FormHelperText,
+    InputLabel,
+    MenuItem,
+    Select,
+    TextField,
+    type SelectChangeEvent,
+} from '@mui/material';
+import { KNOB_MODES, isKnobMode, type KnobPanelConfig } from '../../../src/lib/types/knob';
+import { knobManualScreensaver, knobSettingsOf, parseFocusTimeout, withKnobManualScreensaver } from '../knobAdmin';
 
 export interface KnobPanelSettingsProps {
     /** `knob` of the panel, missing values = defaults */
@@ -31,7 +42,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
     private handleModeChange = (event: SelectChangeEvent<string>): void => {
         const mode = event.target.value;
         if (isKnobMode(mode)) {
-            this.props.onChange({ ...knobPanelConfig(this.props.value), mode });
+            this.props.onChange({ ...knobSettingsOf(this.props.value), mode });
         }
     };
 
@@ -39,7 +50,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
         const timeoutText = event.target.value;
         this.setState({ timeoutText });
         const focusTimeout = parseFocusTimeout(timeoutText);
-        const current = knobPanelConfig(this.props.value);
+        const current = knobSettingsOf(this.props.value);
         if (focusTimeout !== undefined && focusTimeout !== current.focusTimeout) {
             this.props.onChange({ ...current, focusTimeout });
         }
@@ -50,9 +61,13 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
         this.setState({ timeoutText: null });
     };
 
+    private handleManualChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+        this.props.onChange(withKnobManualScreensaver(knobSettingsOf(this.props.value), event.target.checked));
+    };
+
     render(): React.JSX.Element {
         const { getText, id, disabled } = this.props;
-        const { mode, focusTimeout } = knobPanelConfig(this.props.value);
+        const { mode, focusTimeout } = knobSettingsOf(this.props.value);
         const text = this.state.timeoutText ?? String(focusTimeout);
         const invalid = parseFocusTimeout(text) === undefined;
         return (
@@ -95,6 +110,23 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                     slotProps={{ htmlInput: { min: 0, step: 1 } }}
                     fullWidth
                 />
+                <Box data-knob="manual-screensaver">
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                size="small"
+                                checked={knobManualScreensaver(this.props.value)}
+                                onChange={this.handleManualChange}
+                                disabled={disabled}
+                            />
+                        }
+                        label={getText('knob_manualScreensaver')}
+                    />
+                    <FormHelperText>{getText('knob_manualScreensaverHelp')}</FormHelperText>
+                    <FormHelperText>
+                        {getText('knob_manualScreensaverNoDim').replace('%s', () => getText('alwaysOn_always'))}
+                    </FormHelperText>
+                </Box>
             </Box>
         );
     }

@@ -20,10 +20,13 @@ import {
     knobImageOf,
     knobItemHintKey,
     knobPageIssue,
+    knobManualScreensaver,
     knobSecondColor,
+    knobSettingsOf,
     knobUpdatePending,
     parseFocusTimeout,
     withKnobImage,
+    withKnobManualScreensaver,
     withKnobSecondColor,
 } from './knobAdmin';
 
@@ -116,6 +119,20 @@ describe('knobAdmin', () => {
         expect(knobImageOf(own)).to.equal('u-0123abcd');
         expect(withKnobImage(own, undefined)).to.deep.equal(entry);
         expect(knobImageOf(Object.assign({}, entry, { knobImage: '../x' }))).to.equal(undefined);
+    });
+
+    it('keeps the screensaver by hand next to the other settings, off by default', () => {
+        for (const config of [undefined, null, {}, { mode: 'direct' } as const]) {
+            expect(knobManualScreensaver(config)).to.equal(false);
+            expect(knobManualScreensaver(knobSettingsOf(config))).to.equal(false);
+        }
+        const on = withKnobManualScreensaver(knobSettingsOf({ mode: 'direct' }), true);
+        expect(on).to.deep.equal({ mode: 'direct', focusTimeout: 30, manualScreensaver: true });
+        // the complete settings do not lose it, also with another value changed
+        expect(knobSettingsOf(on)).to.deep.equal(on);
+        expect(knobManualScreensaver(knobSettingsOf({ ...on, focusTimeout: 5 }))).to.equal(true);
+        expect(knobManualScreensaver(withKnobManualScreensaver(on, false))).to.equal(false);
+        expect(knobManualScreensaver(Object.assign({}, on, { manualScreensaver: 'yes' }))).to.equal(false);
     });
 
     it('takes whole seconds as focus timeout', () => {

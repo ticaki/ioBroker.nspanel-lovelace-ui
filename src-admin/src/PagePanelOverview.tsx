@@ -66,8 +66,8 @@ import { PanelStatusBadge } from './components/PanelStatusBadge';
 import { resolveTasmotaTimeZone, uniqueTasmotaTimeZones, type TasmotaTimeZone } from './tasmotaTimeZones';
 import { DocButton, DocHelp, DocTooltip } from './components/DocHelp';
 import { KnobPanelSettings } from './components/KnobPanelSettings';
-import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown } from './knobAdmin';
-import { KNOB_WEB_IMAGE_BASE, isKnobModel, knobPanelConfig, type KnobPanelConfig } from '../../src/lib/types/knob';
+import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown, knobSettingsOf } from './knobAdmin';
+import { KNOB_WEB_IMAGE_BASE, isKnobModel, type KnobPanelConfig } from '../../src/lib/types/knob';
 
 interface PanelConfig {
     id?: string;
@@ -149,7 +149,7 @@ const closedWebPanelDialog: WebPanelDialogState = {
     model: 'eu',
     webButtons: webPanelButtonsDefault('eu'),
     webButtonsTouched: false,
-    knob: knobPanelConfig(undefined),
+    knob: knobSettingsOf(undefined),
 };
 
 /** Antwort eines der drei Einrichtungsschritte, siehe `runInitStep` */
@@ -1196,7 +1196,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 model,
                 webButtons: typeof panel?.webButtons === 'boolean' ? panel.webButtons : webPanelButtonsDefault(model),
                 webButtonsTouched: false,
-                knob: knobPanelConfig(panel?.knob),
+                knob: knobSettingsOf(panel?.knob),
             },
         });
     };
