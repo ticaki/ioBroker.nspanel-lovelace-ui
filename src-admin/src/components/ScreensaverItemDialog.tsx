@@ -42,7 +42,7 @@ import ScreensaverIconSelectDialog from './ScreensaverIconSelectDialog';
 import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
-import { knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
+import { hasScreensaverAction, knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
 import {
     isEmptyScreensaverItem,
     itemTransferErrorText,
@@ -1218,25 +1218,44 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         );
     }
 
-    /** what a knob does differently with an indicator: its tap action and a popup it does not have */
-    private renderKnobActionHint(): React.JSX.Element | null {
+    /**
+     * The favorite of a knob is never tappable, a press on it always leaves the screensaver. An action it brings along
+     * (moved here, raw data) is kept and marked as ignored.
+     */
+    private renderKnobFavoritHint(): React.JSX.Element | null {
+        if (this.props.area !== 'favorit' || !this.hasKnob()) {
+            return null;
+        }
+        const ignored = hasScreensaverAction(this.state.draft);
+        return (
+            <Alert
+                severity={ignored ? 'warning' : 'info'}
+                sx={{ mb: 2 }}
+                data-ss="knob-favorit"
+            >
+                <Box>{this.getText('knob_screensaver_favoritExit')}</Box>
+                {ignored && <Box>{this.getText('knob_screensaver_favoritIgnored')}</Box>}
+            </Alert>
+        );
+    }
+
+    /** the popup of a long press the knob does not have */
+    private renderKnobPopupHint(): React.JSX.Element | null {
         if (!this.hasKnob()) {
             return null;
         }
         const { draft, objKind, objRole, channelRole } = this.state;
         const role = objKind === 'channel' || objKind === 'device' ? objRole : channelRole;
-        const popupMissing = draft.longPress?.kind === 'popup' && knobItemHintKey(role) !== undefined;
-        if (!draft.action && !popupMissing) {
+        if (draft.longPress?.kind !== 'popup' || knobItemHintKey(role) === undefined) {
             return null;
         }
         return (
             <Alert
                 severity="info"
                 sx={{ mb: 2 }}
-                data-ss="knob-action"
+                data-ss="knob-popup"
             >
-                {draft.action && <Box>{this.getText('knob_screensaver_noTap')}</Box>}
-                {popupMissing && <Box>{this.getText('knob_screensaver_noPopup')}</Box>}
+                {this.getText('knob_screensaver_noPopup')}
             </Alert>
         );
     }
@@ -2361,7 +2380,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
 
                     {fields.action && (known || templateActs) && this.renderActionSection()}
                     {fields.action && (known || templateActs) && this.renderLongPressSection()}
-                    {fields.action && (known || templateActs) && this.renderKnobActionHint()}
+                    {fields.action && (known || templateActs) && this.renderKnobPopupHint()}
+                    {this.renderKnobFavoritHint()}
 
                     {visibility && (
                         <Box sx={{ mb: 1 }}>

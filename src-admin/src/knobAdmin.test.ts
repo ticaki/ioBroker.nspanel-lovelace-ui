@@ -14,6 +14,7 @@ import {
     assignedPanels,
     canUpdateKnob,
     hasHardwareKnob,
+    hasScreensaverAction,
     isKnobSetupUnknown,
     knobCardSupport,
     knobImageOf,
@@ -130,6 +131,23 @@ describe('knobAdmin', () => {
         expect(knobItemHintKey('volume')).to.equal('knob_item_pressOnly');
         expect(knobItemHintKey('hue')).to.equal(undefined);
         expect(knobItemHintKey(null)).to.equal(undefined);
+    });
+
+    it('finds an action the favorite of a knob ignores', () => {
+        const raw = (config: Record<string, unknown>): ScreensaverItemConfig => ({
+            state: '',
+            action: { kind: 'button', state: 'a.0.b' },
+            raw: { format: 'script', config },
+        });
+        expect(hasScreensaverAction({})).to.equal(false);
+        expect(hasScreensaverAction({ action: { kind: 'switch', state: 'a.0.b' } })).to.equal(true);
+        expect(hasScreensaverAction({ longPress: { kind: 'trigger' } })).to.equal(true);
+        // only the raw data count for a raw item
+        expect(hasScreensaverAction(raw({ ScreensaverEntity: 'a.0.b', ScreensaverEntityButton: null }))).to.equal(
+            false,
+        );
+        expect(hasScreensaverAction(raw({ ScreensaverEntityNaviToPage: 'main' }))).to.equal(true);
+        expect(hasScreensaverAction(raw({ ScreensaverEntityLongPressTrigger: true }))).to.equal(true);
     });
 
     it('offers setup and update only with an adapter that knows the knob', () => {

@@ -6,6 +6,7 @@ import {
     type NavigationAssignmentList,
     type PageConfigEntry,
     type ScreensaverEntry,
+    type ScreensaverItemConfig,
 } from '../../src/lib/types/adminShareConfig';
 
 /**
@@ -274,6 +275,21 @@ export function knobItemHintKey(role: string | null | undefined): string | undef
         return 'knob_item_noPopup';
     }
     return KNOB_PRESS_ONLY_ROLES.includes(role) ? 'knob_item_pressOnly' : undefined;
+}
+
+/** fields of a raw script element with an action of a tap or a long press */
+const SCRIPT_ACTION_FIELD = /^ScreensaverEntity(Button|Switch|Cycle|NaviToPage|LongPress)/;
+
+/**
+ * Whether a screensaver item brings along a tap action or a long press - its own fields or the raw script element.
+ *
+ * @param item the item
+ */
+export function hasScreensaverAction(item: Pick<ScreensaverItemConfig, 'action' | 'longPress' | 'raw'>): boolean {
+    if (item.raw) {
+        return Object.entries(item.raw.config).some(([field, value]) => !!value && SCRIPT_ACTION_FIELD.test(field));
+    }
+    return !!item.action || !!item.longPress;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
