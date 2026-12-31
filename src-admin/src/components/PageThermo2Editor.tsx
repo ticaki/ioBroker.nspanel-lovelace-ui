@@ -54,6 +54,8 @@ import { PanelTextField } from './PanelTextField';
 import { withIconFont } from '../iconFontFamily';
 import type { DocTopicKey } from '../docTopics';
 import ChannelConfigDialog from './ChannelConfigDialog';
+import { assignedPanels } from '../knobAdmin';
+import { isKnobModel } from '../../../src/lib/types/knob';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import IconSelect from '../IconSelect';
 import icons from '../icons.json';
@@ -2272,6 +2274,9 @@ export class PageThermo2Editor extends ConfigGeneric<
                     pagesList={this.props.pagesList ?? []}
                     currentPageName={entry.uniqueName}
                     currentPageCard="cardThermo2"
+                    knob={assignedPanels(entry.navigationAssignment, this.props.panels ?? []).some(p =>
+                        isKnobModel(p.model),
+                    )}
                     exportFileName={itemTransferFileName(
                         assignedPanelName(
                             (this.props.entry.navigationAssignment ?? []).map(a => a.topic),

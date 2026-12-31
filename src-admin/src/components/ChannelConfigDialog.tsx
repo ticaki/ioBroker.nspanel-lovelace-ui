@@ -134,6 +134,8 @@ import {
 import { textSizeLabel, textSizeOfOption, textSizeOptions } from '../textSizeOptions';
 import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-page-item';
 import ChannelColorDialog from './ChannelColorDialog';
+import { KnobSecondColorField } from './KnobSecondColorField';
+import { knobItemHintKey, knobSecondColor, withKnobSecondColor } from '../knobAdmin';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import { DocButton, DocHelp, DocHelpList } from './DocHelp';
@@ -240,6 +242,8 @@ type ChannelConfigDialogProps = {
     currentPageCard?: MenuEntry['card'] | Thermo2Entry['card'] | MediaEntry['card'];
     /** suggested name of the file of an export */
     exportFileName?: string;
+    /** the page is assigned to a knob: offers the second color and names items a knob cannot open */
+    knob?: boolean;
     /** cardThermo2: Bezeichnungen der Heizkreise (Index = filter); gesetzt → Heizkreis-Auswahl sichtbar */
     heatCircuits?: string[];
     onSave?: (config: AdminPageItemConfig) => void;
@@ -287,6 +291,9 @@ interface ChannelConfigDialogState {
     trueColor: string;
     falseIcon: string;
     falseColor: string;
+    /** second color of the icon on a knob ('' = one color), kept when no knob shows the page */
+    trueColor2: string;
+    falseColor2: string;
     /** null = nicht geprüft, true = existiert, false = existiert nicht */
     channelExists: boolean | null;
     checkingChannel: boolean;
@@ -460,6 +467,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             trueColor: '',
             falseIcon: '',
             falseColor: '',
+            trueColor2: '',
+            falseColor2: '',
             channelExists: null,
             checkingChannel: false,
             channelRole: null,
@@ -585,6 +594,8 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
             trueColor: data?.trueColor ?? '',
             falseIcon: data?.falseIcon ?? '',
             falseColor: data?.falseColor ?? '',
+            trueColor2: knobSecondColor(data, 'trueColor'),
+            falseColor2: knobSecondColor(data, 'falseColor'),
             channelExists: isNative ? true : null,
             checkingChannel: false,
             channelRole: data?.role ?? null,
@@ -1028,12 +1039,28 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
      * Standardfelder erhalten (für „Zurück zum Standard“), zur Laufzeit gilt nur `native`.
      */
     private buildSaveConfig(): AdminPageItemConfig {
-        const standard = this.buildStandardConfig();
+        const standard = this.withSecondColors(this.buildStandardConfig());
         const { raw } = this.state;
         if (raw) {
             return { ...standard, useNative: true, nativeFormat: raw.format, native: raw.config };
         }
         return standard;
+    }
+
+    /**
+     * Adds the second colors for a knob. A battery list has no colors of its own.
+     *
+     * @param item the item from the standard fields
+     */
+    private withSecondColors(item: AdminPageItemConfig): AdminPageItemConfig {
+        if (this.state.enumList?.kind === 'battery') {
+            return item;
+        }
+        return withKnobSecondColor(
+            withKnobSecondColor(item, 'trueColor', this.state.trueColor2),
+            'falseColor',
+            this.state.falseColor2,
+        );
     }
 
     /** the item from the standard fields of the dialog, regardless of the raw mode */
@@ -2741,6 +2768,62 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
     }
 
     /**
+     * The second color of the icon, only on a page of a knob. With a color scale the adapter ignores it.
+     *
+     * @param isTrue color for true or for false
+     * @param defaultColor default of the first color, '' = none
+     */
+    private renderSecondColor(isTrue: boolean, defaultColor: string): React.JSX.Element | null {
+        if (!this.props.knob || this.state.slot !== null) {
+            return null;
+        }
+        const { scale, trueColor, falseColor, trueColor2, falseColor2 } = this.state;
+        return (
+            <Box>
+                <KnobSecondColorField
+                    value={isTrue ? trueColor2 : falseColor2}
+                    firstColor={(isTrue ? trueColor : falseColor) || defaultColor}
+                    labelKey="knob_secondColor"
+                    onChange={color => {
+                        if (isTrue) {
+                            this.setState({ trueColor2: color });
+                        } else {
+                            this.setState({ falseColor2: color });
+                        }
+                    }}
+                    getText={key => I18n.t(key)}
+                />
+                {scale !== undefined && (
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                    >
+                        {I18n.t('knob_secondColor_scale')}
+                    </Typography>
+                )}
+            </Box>
+        );
+    }
+
+    /** names an item whose popup a knob does not have, only on a page of a knob */
+    private renderKnobHint(): React.JSX.Element | null {
+        const { raw, alexaTimer, enumList, channelRole, slot } = this.state;
+        if (!this.props.knob || raw || enumList !== null || slot !== null || this.itemIsNavigation()) {
+            return null;
+        }
+        const key = knobItemHintKey(alexaTimer !== null ? ALEXA_TIMER_ROLE : channelRole);
+        return key ? (
+            <Alert
+                severity="info"
+                sx={{ mb: 1 }}
+                data-knob="item-hint"
+            >
+                {I18n.t(key)}
+            </Alert>
+        ) : null;
+    }
+
+    /**
      * Rendert eine Bedingungsspalte (true oder false)
      *
      * @param branch
@@ -2930,6 +3013,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         </>
                     )}
                 </Box>
+                {this.renderSecondColor(isTrue, defaultColorHex)}
             </Box>
         );
     }
@@ -3167,6 +3251,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                         </Alert>
                     )}
                     <DialogContent key={`content_${this.state.importCount}`}>
+                        {this.renderKnobHint()}
                         {raw ? (
                             <RawItemNotice
                                 value={raw}
