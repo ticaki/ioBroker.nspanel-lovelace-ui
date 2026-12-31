@@ -65,6 +65,9 @@ import TransformIcon from '@mui/icons-material/Transform';
 import { PanelStatusBadge } from './components/PanelStatusBadge';
 import { resolveTasmotaTimeZone, uniqueTasmotaTimeZones, type TasmotaTimeZone } from './tasmotaTimeZones';
 import { DocButton, DocHelp, DocTooltip } from './components/DocHelp';
+import { KnobPanelSettings } from './components/KnobPanelSettings';
+import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown } from './knobAdmin';
+import { KNOB_WEB_IMAGE_BASE, isKnobModel, knobPanelConfig, type KnobPanelConfig } from '../../src/lib/types/knob';
 
 interface PanelConfig {
     id?: string;
@@ -86,6 +89,8 @@ interface PanelConfig {
     noScript?: boolean;
     /** web panel only: show the two hardware buttons below the display; missing = default of the model */
     webButtons?: boolean;
+    /** model `knob` only: operating mode and focus timeout; missing = defaults */
+    knob?: Partial<KnobPanelConfig>;
 }
 
 /**
@@ -95,7 +100,14 @@ interface PanelConfig {
 const WEB_PANEL_TOPIC_PATTERN = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
 
 /** first path segments the web server uses itself, see `web-server.ts` */
-const WEB_PANEL_RESERVED_SEGMENTS: ReadonlySet<string> = new Set(['assets', 'fonts', 'icons', 'auth', 'ws']);
+const WEB_PANEL_RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
+    'assets',
+    'fonts',
+    'icons',
+    'auth',
+    'ws',
+    KNOB_WEB_IMAGE_BASE.replaceAll('/', ''),
+]);
 
 /**
  * `web_` + 12 random lower-case hex characters, unique within the given panels.
@@ -125,6 +137,8 @@ interface WebPanelDialogState {
     webButtons: boolean;
     /** the user changed webButtons in this dialog - a model change no longer resets it to the default */
     webButtonsTouched: boolean;
+    /** settings of the model `knob` */
+    knob: KnobPanelConfig;
 }
 
 const closedWebPanelDialog: WebPanelDialogState = {
@@ -135,6 +149,7 @@ const closedWebPanelDialog: WebPanelDialogState = {
     model: 'eu',
     webButtons: webPanelButtonsDefault('eu'),
     webButtonsTouched: false,
+    knob: knobPanelConfig(undefined),
 };
 
 /** Antwort eines der drei Einrichtungsschritte, siehe `runInitStep` */
@@ -998,6 +1013,28 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         return answer;
     }
 
+    /**
+     * Asks the adapter whether the device is a knob with its own image, before the setup changes anything on it.
+     *
+     * @param tasmotaIP address of the device
+     * @param model chosen model
+     * @returns translation key of the reason the setup must not start, null = go on
+     */
+    private async knobSetupError(tasmotaIP: unknown, model: string): Promise<string | null> {
+        const answer: unknown = await this.props.oContext.socket.sendTo(
+            `${this.adapterName}.${this.instance}`,
+            KNOB_INIT_CHECK_COMMAND,
+            { tasmotaIP, model },
+        );
+        if (answer === 'timeout') {
+            return 'sendToStepTimeout';
+        }
+        if (!isInitStepAnswer(answer)) {
+            return 'sendToInvalidResponse';
+        }
+        return isKnobSetupUnknown(answer) ? 'knob_setup_unsupported' : (answer.error ?? null);
+    }
+
     // Startet die Initialisierung nach Bestätigung
     private handleConfirmStart = async (): Promise<void> => {
         this.setState({ showConfirm: false, processing: true, error: null, progressMessage: '' });
@@ -1017,6 +1054,14 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 useBetaTFT: this.props.data.useBetaTFT,
                 model: this.props.data._nsPanelModel || 'eu',
             };
+
+            if (isKnobModel(payload.model)) {
+                const error = await this.knobSetupError(payload.tasmotaIP, payload.model);
+                if (error !== null) {
+                    this.setState({ processing: false, error: this.getText(error) || error });
+                    return;
+                }
+            }
 
             // Die drei Schritte laufen nacheinander, jeder meldet seinen Meilenstein
             for (const command of ['nsPanelInitStep1', 'nsPanelInitStep2']) {
@@ -1151,6 +1196,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 model,
                 webButtons: typeof panel?.webButtons === 'boolean' ? panel.webButtons : webPanelButtonsDefault(model),
                 webButtonsTouched: false,
+                knob: knobPanelConfig(panel?.knob),
             },
         });
     };
@@ -1199,6 +1245,10 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         this.setState(prev => ({
             webPanelDialog: { ...prev.webPanelDialog, webButtons: checked, webButtonsTouched: true },
         }));
+    };
+
+    private handleWebPanelKnobChange = (knob: KnobPanelConfig): void => {
+        this.setState(prev => ({ webPanelDialog: { ...prev.webPanelDialog, knob } }));
     };
 
     /**
@@ -1256,9 +1306,16 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         if (!this.isWebPanelDialogValid()) {
             return;
         }
-        const { editId, name, topic, model, webButtons } = this.state.webPanelDialog;
+        const { editId, name, topic, model, webButtons, knob } = this.state.webPanelDialog;
         const panels: PanelConfig[] = this.props.data.panels || [];
-        const values = { name: name.trim(), topic: topic.trim(), model, webButtons: webButtons === true };
+        const values = {
+            name: name.trim(),
+            topic: topic.trim(),
+            model,
+            // the knob has no buttons below the display, its dialog does not offer them
+            webButtons: webButtons === true && !isKnobModel(model),
+            ...(isKnobModel(model) ? { knob } : {}),
+        };
         const updatedPanels =
             editId === null
                 ? [...panels, { ...values, kind: 'web' as const, id: newWebPanelId(panels), ip: '' }]
@@ -1474,6 +1531,18 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
         void this.onChange('panels', updatedPanels).then(() => this.forceUpdate());
     };
 
+    /**
+     * Stores the settings of a knob in the panel table.
+     *
+     * @param panelId Id of the panel.
+     * @param knob Operating mode and focus timeout.
+     */
+    private handleKnobChange = (panelId: string, knob: KnobPanelConfig): void => {
+        const panels: PanelConfig[] = this.props.data.panels || [];
+        const updatedPanels = panels.map((panel: PanelConfig) => (panel.id === panelId ? { ...panel, knob } : panel));
+        void this.onChange('panels', updatedPanels).then(() => this.forceUpdate());
+    };
+
     // Schließt den Message-Dialog
     private handleMessageClose = (): void => {
         this.setState({ showMessageConfirm: false });
@@ -1508,6 +1577,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
 
         // Setze Standardwert für _nsPanelModel, falls nicht vorhanden (EU als Standard)
         const panelModel = data._nsPanelModel || 'eu';
+        const setupKnob = isKnobModel(panelModel);
 
         // Gemeinsame Styles für alle Boxen
         const boxStyle = {
@@ -1684,6 +1754,15 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                             />
                         )}
                     />
+                    {setupKnob && (
+                        <Alert
+                            severity="info"
+                            sx={{ m: 1 }}
+                            data-knob="setup-hint"
+                        >
+                            {this.getText('knob_setup_hint')}
+                        </Alert>
+                    )}
                 </Box>
                 {/* Error Alert */}
                 {error && (
@@ -1717,9 +1796,9 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                         {processing ? (
                             <CircularProgress size={24} />
                         ) : isUpdate ? (
-                            this.getText('nsPanelUpdate')
+                            this.getText(setupKnob ? 'knob_setup_update' : 'nsPanelUpdate')
                         ) : (
-                            this.getText('nsPanelInit')
+                            this.getText(setupKnob ? 'knob_setup_start' : 'nsPanelInit')
                         )}
                     </Button>
                     {/* a web panel is a pure config entry - no adapter interaction, so it does not need alive;
@@ -1766,6 +1845,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
                     {panels.map((panel, index) => {
                         const isWebPanel = panel.kind === 'web';
+                        const isKnob = isKnobModel(panel.model);
                         const leftColor = this.buttonTileColor(panel, 'left');
                         const rightColor = this.buttonTileColor(panel, 'right');
                         return (
@@ -1959,41 +2039,54 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                         />
                                     </DocTooltip>
 
+                                    {/* the knob has no buttons below the display, but settings of its own */}
+                                    {isKnob ? (
+                                        <KnobPanelSettings
+                                            id={`knob-${index}`}
+                                            value={panel.knob}
+                                            onChange={(knob): void => this.handleKnobChange(panel.id ?? '', knob)}
+                                            getText={(key: string): string => this.getText(key)}
+                                            disabled={!panel.id}
+                                        />
+                                    ) : null}
+
                                     {/* Hardware buttons below the display */}
-                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                                        <DocTooltip
-                                            topic={['dialogs.hwButton', 'navigation.hwButtonColors']}
-                                            hint={this.buttonTileTitle(panel, 'left')}
-                                            sx={{ display: 'flex', width: '100%' }}
-                                        >
-                                            <Button
-                                                variant="outlined"
-                                                color={leftColor}
-                                                size="small"
-                                                onClick={() => this.handleButtonConfigOpen(panel, 'left')}
-                                                disabled={!panel.id}
-                                                fullWidth
+                                    {isKnob ? null : (
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
+                                            <DocTooltip
+                                                topic={['dialogs.hwButton', 'navigation.hwButtonColors']}
+                                                hint={this.buttonTileTitle(panel, 'left')}
+                                                sx={{ display: 'flex', width: '100%' }}
                                             >
-                                                {this.getText('hwButtonLeft')}
-                                            </Button>
-                                        </DocTooltip>
-                                        <DocTooltip
-                                            topic={['dialogs.hwButton', 'navigation.hwButtonColors']}
-                                            hint={this.buttonTileTitle(panel, 'right')}
-                                            sx={{ display: 'flex', width: '100%' }}
-                                        >
-                                            <Button
-                                                variant="outlined"
-                                                color={rightColor}
-                                                size="small"
-                                                onClick={() => this.handleButtonConfigOpen(panel, 'right')}
-                                                disabled={!panel.id}
-                                                fullWidth
+                                                <Button
+                                                    variant="outlined"
+                                                    color={leftColor}
+                                                    size="small"
+                                                    onClick={() => this.handleButtonConfigOpen(panel, 'left')}
+                                                    disabled={!panel.id}
+                                                    fullWidth
+                                                >
+                                                    {this.getText('hwButtonLeft')}
+                                                </Button>
+                                            </DocTooltip>
+                                            <DocTooltip
+                                                topic={['dialogs.hwButton', 'navigation.hwButtonColors']}
+                                                hint={this.buttonTileTitle(panel, 'right')}
+                                                sx={{ display: 'flex', width: '100%' }}
                                             >
-                                                {this.getText('hwButtonRight')}
-                                            </Button>
-                                        </DocTooltip>
-                                    </Box>
+                                                <Button
+                                                    variant="outlined"
+                                                    color={rightColor}
+                                                    size="small"
+                                                    onClick={() => this.handleButtonConfigOpen(panel, 'right')}
+                                                    disabled={!panel.id}
+                                                    fullWidth
+                                                >
+                                                    {this.getText('hwButtonRight')}
+                                                </Button>
+                                            </DocTooltip>
+                                        </Box>
+                                    )}
 
                                     {/* Console Button (Tasmota only) */}
                                     {isWebPanel ? null : (
@@ -2053,14 +2146,18 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                     onClose={this.handleConfirmClose}
                 >
                     <DialogTitle sx={{ display: 'flex', alignItems: 'center' }}>
-                        {isUpdate ? this.getText('nsPanelUpdate') : this.getText('nsPanelInit')}
+                        {isUpdate
+                            ? this.getText(setupKnob ? 'knob_setup_update' : 'nsPanelUpdate')
+                            : this.getText(setupKnob ? 'knob_setup_start' : 'nsPanelInit')}
                         <DocHelp topic="navigation.panelCreate" />
                     </DialogTitle>
                     <DialogContent>
                         <DialogContentText>
-                            {isUpdate
-                                ? this.getText('NSPanel_configuration_update_text')
-                                : this.getText('NSPanel_configuration_text')}
+                            {setupKnob
+                                ? this.getText('knob_setup_confirm')
+                                : isUpdate
+                                  ? this.getText('NSPanel_configuration_update_text')
+                                  : this.getText('NSPanel_configuration_text')}
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions>
@@ -2198,18 +2295,31 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                 </FormControl>
                                 <DocHelp topic="navigation.webPanelModel" />
                             </Box>
-                            <FormControlLabel
-                                control={
-                                    <Checkbox
-                                        size="small"
-                                        checked={webPanelDialog.webButtons}
-                                        onChange={this.handleWebPanelButtonsChange}
+                            {isKnobModel(webPanelDialog.model) ? (
+                                <KnobPanelSettings
+                                    id="webpanel-knob"
+                                    value={webPanelDialog.knob}
+                                    onChange={this.handleWebPanelKnobChange}
+                                    getText={(key: string): string => this.getText(key)}
+                                />
+                            ) : (
+                                <>
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                size="small"
+                                                checked={webPanelDialog.webButtons}
+                                                onChange={this.handleWebPanelButtonsChange}
+                                            />
+                                        }
+                                        label={this.getText('webPanelButtons')}
+                                        title={this.getText('webPanelButtonsHelp')}
                                     />
-                                }
-                                label={this.getText('webPanelButtons')}
-                                title={this.getText('webPanelButtonsHelp')}
-                            />
-                            <FormHelperText sx={{ mt: -1 }}>{this.getText('webPanelButtonsHelp')}</FormHelperText>
+                                    <FormHelperText sx={{ mt: -1 }}>
+                                        {this.getText('webPanelButtonsHelp')}
+                                    </FormHelperText>
+                                </>
+                            )}
                         </Box>
                     </DialogContent>
                     <DialogActions>

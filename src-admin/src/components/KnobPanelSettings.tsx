@@ -1,0 +1,101 @@
+/**
+ * The settings of one knob (`native.panels[].knob`): operating mode and focus timeout. Used in the panel card and in the
+ * dialog of a web panel.
+ */
+import React from 'react';
+import { Box, FormControl, InputLabel, MenuItem, Select, TextField, type SelectChangeEvent } from '@mui/material';
+import { KNOB_MODES, isKnobMode, knobPanelConfig, type KnobPanelConfig } from '../../../src/lib/types/knob';
+import { parseFocusTimeout } from '../knobAdmin';
+
+export interface KnobPanelSettingsProps {
+    /** `knob` of the panel, missing values = defaults */
+    value: Partial<KnobPanelConfig> | undefined;
+    onChange: (value: KnobPanelConfig) => void;
+    getText: (key: string) => string;
+    /** prefix of the element ids, unique on the page */
+    id: string;
+    disabled?: boolean;
+}
+
+interface KnobPanelSettingsState {
+    /** text of the timeout while it is edited - may be empty or invalid, only valid values are handed over */
+    timeoutText: string | null;
+}
+
+export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, KnobPanelSettingsState> {
+    constructor(props: KnobPanelSettingsProps) {
+        super(props);
+        this.state = { timeoutText: null };
+    }
+
+    private handleModeChange = (event: SelectChangeEvent<string>): void => {
+        const mode = event.target.value;
+        if (isKnobMode(mode)) {
+            this.props.onChange({ ...knobPanelConfig(this.props.value), mode });
+        }
+    };
+
+    private handleTimeoutChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+        const timeoutText = event.target.value;
+        this.setState({ timeoutText });
+        const focusTimeout = parseFocusTimeout(timeoutText);
+        const current = knobPanelConfig(this.props.value);
+        if (focusTimeout !== undefined && focusTimeout !== current.focusTimeout) {
+            this.props.onChange({ ...current, focusTimeout });
+        }
+    };
+
+    /** the field shows the stored value again, an invalid input is dropped */
+    private handleTimeoutBlur = (): void => {
+        this.setState({ timeoutText: null });
+    };
+
+    render(): React.JSX.Element {
+        const { getText, id, disabled } = this.props;
+        const { mode, focusTimeout } = knobPanelConfig(this.props.value);
+        const text = this.state.timeoutText ?? String(focusTimeout);
+        const invalid = parseFocusTimeout(text) === undefined;
+        return (
+            <Box
+                sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 300 }}
+                data-knob="panel-settings"
+            >
+                <FormControl
+                    size="small"
+                    disabled={disabled}
+                    fullWidth
+                >
+                    <InputLabel id={`${id}-mode-label`}>{getText('knob_mode')}</InputLabel>
+                    <Select
+                        labelId={`${id}-mode-label`}
+                        label={getText('knob_mode')}
+                        value={mode}
+                        onChange={this.handleModeChange}
+                    >
+                        {KNOB_MODES.map(m => (
+                            <MenuItem
+                                key={m}
+                                value={m}
+                            >
+                                {getText(`knob_mode_${m}`)}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+                <TextField
+                    size="small"
+                    type="number"
+                    label={getText('knob_focusTimeout')}
+                    value={text}
+                    onChange={this.handleTimeoutChange}
+                    onBlur={this.handleTimeoutBlur}
+                    disabled={disabled}
+                    error={invalid}
+                    helperText={getText('knob_focusTimeoutHelp')}
+                    slotProps={{ htmlInput: { min: 0, step: 1 } }}
+                    fullWidth
+                />
+            </Box>
+        );
+    }
+}
