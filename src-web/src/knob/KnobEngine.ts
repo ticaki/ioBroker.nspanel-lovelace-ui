@@ -1,0 +1,2396 @@
+/**
+ * State and operation of the round `knob` panel: reads the messages of the adapter, turns steps and presses into the
+ * events of the protocol and holds everything the {@link KnobRenderer} draws. No DOM and no clock of its own: the
+ * time comes with {@link KnobEngine.tick}, so every sequence can be tested.
+ *
+ * The behaviour is the one of the firmware (`doc/web-panel/KNOB.md`): start screen, screensaver, page selection and
+ * page as levels, popups, headline and message on top of them.
+ */
+import { KNOB_MODEL, KNOB_ROTATE_INTERVAL_MS, KNOB_ROTATE_METHOD, type KnobText } from '../../../src/lib/types/knob';
+import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent } from '../protocol/commands';
+import { toNumber } from '../protocol/split';
+import { COLORS, mixColor, pureHue, type RGB } from './colors';
+import {
+    accentColor,
+    EMPTY_PAGE,
+    EMPTY_SAVER,
+    isOn,
+    KNOB_SETTINGS_DEFAULT,
+    type KnobItem,
+    type KnobLightDetail,
+    type KnobNews,
+    type KnobNote,
+    type KnobNoteButton,
+    type KnobPage,
+    type KnobPlaceholder,
+    type KnobSaver,
+    type KnobSettings,
+    parseLight,
+    parseNews,
+    parseLargeNote,
+    parseNote,
+    parsePage,
+    parseSaver,
+    parseSettings,
+    placeholderOf,
+    tenthsText,
+} from './messages';
+import {
+    clamp,
+    type RingParam,
+    ringSelected,
+    ringSnap,
+    type RingState,
+    ringState,
+    ringStep,
+    ringTick,
+    ringWrap,
+} from './motion';
+import { navigationEvent } from './navigation';
+import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
+import { messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
+
+export type KnobScene = 'start' | 'saver' | 'page';
+export type KnobOverlay = 'none' | 'light' | 'note' | 'news';
+/** levels of the light popup */
+export type LampLevel = 'brightness' | 'options' | 'adjust';
+export type LampAdjust = 'white' | 'hue' | 'saturation';
+export type LampOption = 'brightness' | 'power' | 'white' | 'color' | 'close';
+
+/** encoder steps (about 60 per turn) per place, page and value */
+export const STEPS = { place: 3, page: 2 } as const;
+const LONG_PRESS = 0.6;
+const DOUBLE_CLICK = 0.3;
+/** seconds without a step until the ring catches a place and a started page change is dropped */
+const CATCH = 1;
+/** seconds until the ring of the screensaver goes back to the favorit */
+const HOME = 10;
+/** seconds without an answer of the adapter until the old page is back */
+const LOAD_TIMEOUT = 3;
+/** duration of the way from the page selection into a page */
+const ENTER_TIME = 0.8;
+/** placeholder to content */
+const REVEAL_TIME = 0.5;
+/** seconds per text of the picture between start screen and first page */
+export const READY_TIME = 0.75;
+export const READY_TEXTS = 3;
+/** seconds per section of a message */
+const MESSAGE_TIME = 3;
+/** own changes win over values of the adapter this long */
+const OWN_VALUE_TIME = 2.5;
+const VALUE_INTERVAL = 0.25;
+/** a value is sent before the switch, which follows after this time */
+const SWITCH_DELAY = 0.2;
+const TEMPERATURE_DELAY = 0.8;
+/** seconds the information on the start screen stays */
+const INFO_TIME = 10;
+/** the start picture shows the title, later "waiting for content" and at last "taking longer than usual" */
+const START_TITLE = 4.8;
+const START_LONGER = 11.2;
+
+export interface Lamp {
+    id: string;
+    name: string;
+    on: boolean;
+    /** 1-100 */
+    value: number;
+    /** the brightness that is taken when it is switched on in the menu */
+    keep: number;
+    /** 0 cold - 100 warm */
+    warm: number;
+    hue: number;
+    saturation: number;
+    /** shows a color, not a tone of white */
+    colored: boolean;
+    /** the color was set here, otherwise the one of the adapter counts */
+    own: boolean;
+    shown: RGB;
+    /** the content has arrived */
+    ready: boolean;
+    canSwitch: boolean;
+    canDim: boolean;
+    canWhite: boolean;
+    canColor: boolean;
+}
+
+export interface KnobEngineOptions {
+    /** sends a display event (`event,…`) */
+    recv: (payload: string) => void;
+    /** acknowledges a command with the `seq` of its frame */
+    ack: (seq: number | undefined) => void;
+    /** widths of texts, decides how many sections a message has */
+    measure: TextMeasure;
+    log?: (message: string) => void;
+    /**
+     * With "screensaver only by hand" the light popup stays open after the timeout, at the brightness: turning in the
+     * dark dims the lamp. A proposal, `false` switches it off.
+     */
+    keepLightOpen?: boolean;
+}
+
+function newLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): Lamp {
+    return {
+        id: item.id,
+        name: item.name,
+        on,
+        value: 100,
+        keep: 100,
+        warm: 50,
+        hue: 0,
+        saturation: 0,
+        colored: false,
+        own: false,
+        shown: item.color,
+        ready: false,
+        canSwitch: true,
+        canDim: false,
+        canWhite: false,
+        canColor: false,
+    };
+}
+
+/** a tone of white, 0 cold - 1 warm */
+export function whiteTone(v: number): RGB {
+    const middle = { r: 255, g: 243, b: 226 };
+    return v < 0.5
+        ? mixColor({ r: 176, g: 208, b: 255 }, middle, v * 2)
+        : mixColor(middle, { r: 255, g: 170, b: 84 }, v * 2 - 1);
+}
+
+/** the color a lamp shows, on or off */
+export function lampColor(lamp: Lamp): RGB {
+    if (!lamp.own) {
+        return lamp.shown;
+    }
+    if (lamp.colored) {
+        return mixColor(COLORS.pureWhite, pureHue(lamp.hue), lamp.saturation);
+    }
+    return lamp.canWhite ? whiteTone(lamp.warm / 100) : lamp.shown;
+}
+
+/**
+ * `colorWheel` of the HMI: a point on a disc of 160 px, red on the right, counterclockwise.
+ *
+ * @param hue degrees
+ * @param saturation 0-1
+ */
+export function colorWheelValue(hue: number, saturation: number): string {
+    const w = (hue * Math.PI) / 180;
+    const x = Math.round(80 + 79 * saturation * Math.cos(w));
+    const y = Math.round(80 - 79 * saturation * Math.sin(w));
+    return `${x}|${y}|160`;
+}
+
+function hueOf(c: RGB): { hue: number; saturation: number } {
+    const hi = Math.max(c.r, c.g, c.b);
+    const d = hi - Math.min(c.r, c.g, c.b);
+    if (d < 1) {
+        return { hue: 0, saturation: 0 };
+    }
+    const sector = hi === c.r ? (c.g - c.b) / d : hi === c.g ? 2 + (c.b - c.r) / d : 4 + (c.r - c.g) / d;
+    return { hue: (sector * 60 + 360) % 360, saturation: d / hi };
+}
+
+export class KnobEngine {
+    private readonly options: KnobEngineOptions;
+    private version = '1.0.0';
+
+    // ---- what is shown -------------------------------------------------------------------------------------------
+    scene: KnobScene = 'start';
+    overlay: KnobOverlay = 'none';
+    /** page selection: the page is dimmed, turning browses */
+    browse = false;
+    page: KnobPage = EMPTY_PAGE;
+    saver: KnobSaver = EMPTY_SAVER;
+    private saverItems: readonly KnobItem[] = saverRing(EMPTY_SAVER);
+    settings: KnobSettings = KNOB_SETTINGS_DEFAULT;
+    time = '--:--';
+    date = '';
+    /** the clock is red right now */
+    clockRed = false;
+    /** ring, menu or buttons */
+    ring: RingState = ringState();
+
+    /** page selection: the second targets of the navigation count, a double click switches */
+    second = false;
+    /** 0 = first, 1 = second targets, on its way for the color of the arc */
+    secondFade = 0;
+
+    /** 1 = page selection, 0 = entered */
+    enter = 0;
+    /** 1 = the place at the top is highlighted */
+    focus = 1;
+    /** the change to another scene: `out` until the old one is gone, then `in` */
+    change: 'none' | 'out' | 'in' = 'none';
+    changeTime = 0;
+    /** cross-fade from the picture before, 1 = still the old one */
+    fade = 0;
+    private fadeTime = 0.2;
+    /** counts the moments whose picture has to be kept for {@link fade} */
+    fadeSerial = 0;
+    /** counts the moments the colors change at once instead of gliding */
+    snapSerial = 0;
+    /** counts new pages of the same scene */
+    contentSerial = 0;
+    /** blurred stand-in, undefined = the page itself */
+    placeholder: KnobPlaceholder | undefined;
+    title = '';
+    titleAlpha = 1;
+    /** a page is requested, its content is not there yet */
+    loading = false;
+    /** arrow that kicks out after a page change, 1 = just now */
+    kick = 0;
+    kickDir: 1 | -1 = 1;
+    /** a started page change pushes arrow and title, -1..1 */
+    pushPos = 0;
+    /** place of the ring when the page was left */
+    holdPos = 0;
+    /** seconds the name in the middle of the screensaver, the number of a long list and a hint still stay */
+    showName = 0;
+    showList = 0;
+    hint = 0;
+    hintText: KnobText = 'notDisplayable';
+    /** circle behind a pressed entry, seconds, -1 = none */
+    pulse = -1;
+    pulseColor: RGB = COLORS.white;
+
+    // start screen
+    startTime = 0;
+    /** picture between start screen and first page: number of its text, -1 = not yet */
+    ready = -1;
+    readyTime = 0;
+    /** 1 = the start animation is still to be seen */
+    readyFade = 0;
+    info = false;
+    infoFade = 0;
+    private infoTime = 0;
+
+    // popups, message, headline
+    /** 0 closed - 1 open */
+    open = 0;
+    closing = false;
+    /** counts the moments the picture below an overlay has to be kept */
+    overlaySerial = 0;
+    note: KnobNote | undefined;
+    noteLeft = 0;
+    /** curved lines of the look with the big icon */
+    noteSections: string[] = [''];
+    /** pages of the looks like a headline */
+    notePages: NewsPage[] = [];
+    news: KnobNews | undefined;
+    newsPages: NewsPage[] = [];
+    textPage = 0;
+    textTime = 0;
+    /** cross-fade between two sections of a message */
+    textFade = 0;
+    textSerial = 0;
+    /** seconds since the overlay opened, icons and rims blink with it */
+    overlayTime = 0;
+
+    lamp: Lamp = newLamp({ id: '', name: '', color: COLORS.white }, false);
+    level: LampLevel = 'brightness';
+    adjust: LampAdjust = 'white';
+    lampOptions: LampOption[] = [];
+    /** cross-fade between the levels */
+    cross = 0;
+    crossSerial = 0;
+    /** values on their way: brightness 0-1, white 0-1, saturation 0-1, hue in degrees (without a limit) */
+    lampShown = 0;
+    whiteShown = 0;
+    saturationShown = 0;
+    hueShown = 0;
+    private hueTarget = 0;
+
+    // thermostat
+    /** target in tenths of a degree, as set here */
+    heatSet = 0;
+    heatFocus = false;
+    heatFade = 0;
+    heatShown = 0;
+
+    // ---- operation -----------------------------------------------------------------------------------------------
+    private idle = 0;
+    private lock = 0;
+    private slip = 0;
+    private down = false;
+    /** the press is used up, nothing happens on release */
+    private downDone = false;
+    private downMute = false;
+    private downWake = false;
+    downTime = 0;
+    /** seconds since a click that waits for a second one, -1 = none */
+    clickWait = -1;
+    private clickSecond = false;
+    private rushed = false;
+    private lastStep = 0;
+    private pushCount = 0;
+    private pushIdle = 0;
+    private rotation = 0;
+    private rotationIn = 0;
+    private savedRing: RingState = ringState();
+
+    // ---- messages ------------------------------------------------------------------------------------------------
+    private timeout = 0;
+    private standby = 20;
+    private active = 100;
+    private awake = false;
+    /** the dark display was woken since it was dimmed or loaded */
+    private woken = false;
+    /** a page is dimmed instead of the change to the screensaver: turning works at once, a press only wakes */
+    private dimmed = false;
+    /** seconds a page still counts as the answer to a press on the screensaver */
+    private pageExpected = 0;
+    /** seconds the screensaver waits to be left, further presses are dropped */
+    private leaving = 0;
+    private blinkClock = false;
+    private blinkTime = 0;
+    private nextCard = '';
+    private nextPage: KnobPage = EMPTY_PAGE;
+    /** `pageType` of a card is there, its content is not */
+    private awaiting = false;
+    private contentReady = false;
+    private sameCard = false;
+    private popupBack = false;
+    /** page type of a message whose content is not there yet */
+    private noteDue: 'popupNotify' | 'popupNotify3' | undefined;
+    private newsDue = false;
+    private saverFresh = false;
+    private typeKnown: KnobPlaceholder | undefined;
+    private queued = 0;
+    private wantClick = false;
+    private loadTime = 0;
+    private changeScene: KnobScene = 'saver';
+    private changeBrowse = false;
+    private changeSwap = false;
+    private startTarget: KnobScene = 'saver';
+    /** the first content after the start is there */
+    private seen = false;
+
+    // ---- values to send ------------------------------------------------------------------------------------------
+    private valueText = '';
+    private valueGap = 0;
+    private switchText = '';
+    private switchIn = 0;
+    private temperatureIn = -1;
+    private heatOwn = 0;
+    private lampRest = 9;
+    private lampWait = 0;
+    private heldDetail: KnobLightDetail | undefined;
+    private levelTime = 0;
+
+    constructor(options: KnobEngineOptions) {
+        this.options = options;
+    }
+
+    // ---- information ---------------------------------------------------------------------------------------------
+
+    text(key: KnobText): string {
+        return this.settings.texts[key];
+    }
+
+    get direct(): boolean {
+        return this.settings.mode === 'direct';
+    }
+
+    get isThermo(): boolean {
+        return this.scene === 'page' && this.page.view === 'thermo';
+    }
+
+    /** a card the knob cannot show, it can only be passed */
+    get isNotice(): boolean {
+        return this.scene === 'page' && this.page.view === 'notice';
+    }
+
+    /** the button is held and still counts */
+    get pressed(): boolean {
+        return this.down && !this.downDone && !this.downMute;
+    }
+
+    /** part of the long press that is over, 0 = nothing to show */
+    get holdPart(): number {
+        if (!this.pressed || (this.overlay === 'none' && this.scene !== 'page')) {
+            return 0;
+        }
+        return clamp((this.downTime - 0.15) / (LONG_PRESS - 0.15), 0, 1);
+    }
+
+    /** 0 = title, 1 = waiting for content, 2 = taking longer than usual */
+    get startPhase(): 0 | 1 | 2 {
+        return this.startTime < START_TITLE ? 0 : this.startTime < START_TITLE + START_LONGER ? 1 : 2;
+    }
+
+    /**
+     * Entries of the ring. On the screensaver the first one is the favorit, the place the ring rests at. On a thermostat with "select at once" the target temperature is the first one.
+     */
+    get items(): readonly KnobItem[] {
+        if (this.scene !== 'page') {
+            return this.saverItems;
+        }
+        return this.hasSetItem ? [this.setItem(), ...this.page.items] : this.page.items;
+    }
+
+    private get hasSetItem(): boolean {
+        return this.direct && this.isThermo;
+    }
+
+    private setItem(): KnobItem {
+        const { unit } = this.page.heat;
+        return {
+            kind: 'number',
+            id: '',
+            icon: '\uE392',
+            color: COLORS.orange,
+            name: `${tenthsText(this.heatSet)} ${unit}`,
+            value: '',
+            second: false,
+        };
+    }
+
+    /** number of places, never 0 */
+    private get count(): number {
+        return Math.max(1, this.items.length);
+    }
+
+    get selected(): number {
+        return ringSelected(this.ring, this.count);
+    }
+
+    /** the entry at the top; exactly between two the one the ring will catch */
+    get topIndex(): number {
+        const n = this.count;
+        const near =
+            Math.abs(this.ring.pos - this.ring.target) < 0.01 ? ringSnap(this.ring) : Math.round(this.ring.pos);
+        return ((near % n) + n) % n;
+    }
+
+    /** a lamp switches or the brightness is set: turning changes a value, every step counts */
+    private get valueMode(): boolean {
+        return this.overlay === 'light'
+            ? this.level !== 'options'
+            : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
+    }
+
+    /** the display is off, any input only wakes it */
+    private get dark(): boolean {
+        return (
+            this.scene === 'saver' &&
+            !this.awake &&
+            this.standby === 0 &&
+            (this.overlay === 'none' || this.overlay === 'news')
+        );
+    }
+
+    /**
+     * Brightness (0-100) relative to the active one, like `PanelStore.brightness`: only the screensaver that nobody
+     * touched is dimmed.
+     */
+    get brightness(): number {
+        if (this.dimmed) {
+            return this.standbyPart;
+        }
+        if (this.scene !== 'saver' || this.awake || this.overlay === 'light' || this.overlay === 'note') {
+            return 100;
+        }
+        return this.standbyPart;
+    }
+
+    private get standbyPart(): number {
+        return clamp(Math.round((this.standby / Math.max(this.active, 1)) * 100), 0, 100);
+    }
+
+    /** the adapter is already at another page than the display: no event about an entry, its number would be wrong */
+    get changing(): boolean {
+        return (
+            this.loading ||
+            this.awaiting ||
+            this.noteDue !== undefined ||
+            this.changeSwap ||
+            (this.scene === 'saver' && !this.saverFresh)
+        );
+    }
+
+    /** a direction of the page has two targets */
+    get hasSecondTarget(): boolean {
+        return this.scene === 'page' && !!(this.page.left.second ?? this.page.right.second);
+    }
+
+    /** where turning goes nowhere the arrow is pale */
+    canBrowse(dir: 1 | -1): boolean {
+        return this.loading || (dir > 0 ? this.page.right.there : this.page.left.there);
+    }
+
+    /** name of the shown state, also for the tests: `start`, `ready`, `saver`, `browse`, `page`, `light`, `note`, `news` */
+    get stateName(): string {
+        if (this.overlay !== 'none') {
+            return this.overlay;
+        }
+        if (this.scene === 'start') {
+            return this.ready >= 0 ? 'ready' : 'start';
+        }
+        return this.browse ? 'browse' : this.scene;
+    }
+
+    /**
+     * Everything the picture depends on, rounded: the same text = the same picture.
+     */
+    get signature(): string {
+        const r = (v: number): number => Math.round(v * 1000);
+        const m = this.ring;
+        const parts: (string | number | boolean | undefined)[] = [
+            ...[this.scene, this.overlay, this.browse, this.contentSerial, this.change, this.placeholder, this.title],
+            ...[r(m.pos), r(m.target), r(m.speed), r(this.enter), r(this.focus), r(this.changeTime), r(this.fade)],
+            ...[
+                this.second,
+                r(this.secondFade),
+                this.time,
+                this.date,
+                this.clockRed,
+                r(this.titleAlpha),
+                this.loading,
+                r(this.kick),
+                r(this.pushPos),
+            ],
+            ...[r(this.showName), r(this.showList), r(this.hint), r(this.pulse), this.pressed, r(this.holdPart)],
+            ...[this.clickWait >= 0, r(this.heatShown), r(this.heatFade), this.heatSet, this.heatFocus],
+        ];
+        if (this.scene === 'start') {
+            parts.push(r(this.startTime), this.ready, r(this.readyTime), r(this.infoFade));
+        }
+        if (this.overlay !== 'none') {
+            const seconds = Math.floor(this.overlayTime);
+            parts.push(r(this.open), this.textPage, r(this.textFade), seconds, Math.ceil(this.noteLeft * 4));
+            parts.push(this.overlay === 'news' ? r(Math.min(1, this.textTime)) : 0);
+        }
+        if (this.overlay === 'light') {
+            const l = this.lamp;
+            parts.push(this.level, this.adjust, l.on, l.value, l.ready, r(l.warm), r(l.hue), r(l.saturation), l.own);
+            parts.push(r(this.lampShown), r(this.whiteShown), r(this.saturationShown), r(this.hueShown), r(this.cross));
+            parts.push(this.lampOptions.join('+'), l.shown.r, l.shown.g, l.shown.b);
+        }
+        return parts.join('|');
+    }
+
+    // ---- start ---------------------------------------------------------------------------------------------------
+
+    /**
+     * A new connection: start screen and startup event.
+     *
+     * @param version version of the knob firmware the adapter expects (`tftVersion` of the hello)
+     */
+    reset(version: string): void {
+        this.version = version;
+        this.settings = KNOB_SETTINGS_DEFAULT;
+        this.down = false;
+        this.toStart();
+        this.sendStartup();
+    }
+
+    /** `event,startup,1,knob,<version>` */
+    private sendStartup(): void {
+        this.options.recv(startupEvent(1, KNOB_MODEL, this.version));
+    }
+
+    private toStart(): void {
+        this.closeNow();
+        this.valueText = '';
+        this.switchText = '';
+        this.temperatureIn = -1;
+        this.awaiting = false;
+        this.noteDue = undefined;
+        this.newsDue = false;
+        this.dimmed = false;
+        this.popupBack = false;
+        this.enterScene('start', false);
+        this.startTime = 0;
+        this.info = false;
+        this.infoFade = 0;
+        this.seen = false;
+        this.startTarget = 'saver';
+    }
+
+    // ---- input ---------------------------------------------------------------------------------------------------
+
+    /**
+     * One step of the encoder.
+     *
+     * @param dir 1 = right
+     * @param time time stamp of the step in ms, the speed comes from it
+     */
+    step(dir: 1 | -1, time: number): void {
+        const dt = Math.max(0.001, (time - this.lastStep) / 1000);
+        this.lastStep = time;
+        this.idle = 0;
+        // on a dimmed page the first step wakes and already counts
+        this.wakePage();
+        if (this.change === 'out') {
+            this.finishOut();
+        }
+        if (this.scene === 'start' && this.overlay === 'none') {
+            return;
+        }
+        if (this.scene === 'saver') {
+            const { dark } = this;
+            this.wake();
+            if (this.overlay === 'none') {
+                this.rotation += dir;
+            } else if (dark) {
+                this.options.recv(saverExitEvent('wake', false));
+            }
+        }
+        // pressing moves the ring by a step easily: only the second one counts as turning
+        this.slip += dir;
+        const slipped = Math.abs(this.slip) < 2;
+        if (!slipped) {
+            this.rushed = true;
+            if (this.clickWait >= 0) {
+                this.clickWait = -1;
+                this.clickSecond = false;
+                this.click();
+            }
+            if (this.down) {
+                this.downDone = true;
+            }
+        }
+        if (this.overlay === 'note') {
+            this.turnNote(dir, dt);
+        } else if (this.overlay === 'news') {
+            this.push(dir);
+        } else if (this.down && this.valueMode && slipped) {
+            // slipped while pressing: leave the value alone
+        } else if (this.overlay === 'light') {
+            if (!this.closing) {
+                this.turnLamp(dir, dt);
+            }
+        } else if (this.isThermo && !this.browse && !this.heatFocus) {
+            this.turnTemperature(dir);
+        } else if (this.scene === 'page' && this.browse) {
+            this.push(dir);
+        } else {
+            ringStep(this.ring, this.ringParam(), dir, dt);
+            this.showName = 3;
+            this.showList = 1.5;
+            this.hint = 0;
+        }
+    }
+
+    private turnNote(dir: 1 | -1, dt: number): void {
+        const buttons = this.note?.buttons.length ?? 0;
+        if (this.closing) {
+            return;
+        }
+        const target = this.ring.target + dir / STEPS.place;
+        const beyond = target < -0.01 || target > Math.max(1, buttons) - 0.99;
+        if (beyond && this.canTurnText(dir)) {
+            this.push(dir);
+            return;
+        }
+        this.pushCount = 0;
+        if (buttons > 1) {
+            ringStep(this.ring, this.ringParam(buttons - 1), dir, dt);
+        }
+    }
+
+    /**
+     * The button goes down or up.
+     *
+     * @param pressed true = down
+     */
+    key(pressed: boolean): void {
+        if (pressed) {
+            if (this.down) {
+                return;
+            }
+            this.slip = 0;
+            if (this.change === 'out') {
+                this.finishOut();
+            }
+            this.idle = 0;
+            // nobody knows what a press hits on a dimmed display: the whole gesture only wakes
+            this.downWake = this.wakePage();
+            const wake = this.dark;
+            if (this.scene === 'saver') {
+                this.wake();
+            }
+            this.down = true;
+            this.downTime = 0;
+            this.downDone = wake || this.downWake;
+            if (wake) {
+                this.options.recv(saverExitEvent('wake', false));
+            }
+            this.downMute = this.lock > 0;
+            if (!this.downMute && this.scene === 'page' && !this.browse && this.enter > 0) {
+                this.rushed = true;
+            }
+            if (this.clickWait >= 0) {
+                this.clickSecond = true;
+            }
+            if (this.overlay !== 'note') {
+                this.ring.target = ringSnap(this.ring);
+                this.ring.settling = true;
+            }
+            return;
+        }
+        if (!this.down) {
+            return;
+        }
+        this.down = false;
+        if (this.downWake) {
+            // also the second press of a double click
+            this.downWake = false;
+            this.lock = Math.max(this.lock, DOUBLE_CLICK);
+        }
+        if (this.downDone || this.downMute) {
+            return;
+        }
+        if (this.clickWait >= 0) {
+            this.clickWait = -1;
+            this.clickSecond = false;
+            this.doubleClick();
+        } else if (this.waitsForSecond) {
+            this.clickWait = 0;
+            this.clickSecond = false;
+        } else {
+            this.shortClick();
+        }
+    }
+
+    /** the button is let go without any effect (window left, connection lost) */
+    cancelKey(): void {
+        this.down = false;
+        this.clickWait = -1;
+        this.clickSecond = false;
+    }
+
+    /** a long press at once (key "back") */
+    longPressNow(): void {
+        if (this.down || this.lock > 0) {
+            return;
+        }
+        this.idle = 0;
+        if (this.wakePage()) {
+            return;
+        }
+        if (this.dark) {
+            this.key(true);
+            this.key(false);
+            return;
+        }
+        this.longPress();
+    }
+
+    // ---- one frame -----------------------------------------------------------------------------------------------
+
+    /**
+     * Time goes on.
+     *
+     * @param dt seconds since the last call
+     */
+    tick(dt: number): void {
+        const less = (v: number, by = dt): number => Math.max(0, v - by);
+        this.idle += dt;
+        this.lock = less(this.lock);
+        this.showName = less(this.showName);
+        this.showList = less(this.showList);
+        this.hint = less(this.hint);
+        this.pageExpected = less(this.pageExpected);
+        this.leaving = less(this.leaving);
+        this.kick = less(this.kick, dt / 0.25);
+        this.fade = less(this.fade, dt / this.fadeTime);
+        if (this.pulse >= 0) {
+            this.pulse += dt;
+            if (this.pulse > 0.2) {
+                this.pulse = -1;
+            }
+        }
+        this.tickKey(dt);
+        this.tickRing(dt);
+        this.tickChange(dt);
+        // 1 = page selection, 0 = entered. Who already operates does not wait: the rest runs three times as fast
+        const way = this.browse ? 1 : this.rushed ? -3 : -1;
+        this.enter = clamp(this.enter + (way * dt) / ENTER_TIME, 0, 1);
+        this.tickLoad(dt);
+        this.tickPush(dt);
+        if (this.browse || this.enter === 0) {
+            this.rushed = false;
+        }
+        const { focusTimeout } = this.settings;
+        if (this.second && (!this.hasSecondTarget || (focusTimeout > 0 && this.idle > focusTimeout))) {
+            this.second = false;
+        }
+        this.secondFade = clamp(this.secondFade + (this.second ? dt : -dt) / 0.2, 0, 1);
+        const focused = this.scene !== 'page' || !this.browse;
+        this.focus = clamp(this.focus + ((focused ? 1 : -1) * dt) / 0.2, 0, 1);
+        if (this.scene === 'start') {
+            this.tickStart(dt);
+        }
+        this.tickSend(dt);
+        this.tickThermo(dt);
+        if (this.overlay === 'light') {
+            this.tickLamp(dt);
+        }
+        if (this.overlay !== 'none') {
+            this.tickOverlay(dt);
+        } else if (
+            !this.down &&
+            this.scene === 'saver' &&
+            this.idle > HOME &&
+            this.ring.settling &&
+            this.ring.target !== 0
+        ) {
+            this.ringHome();
+        }
+        if (
+            this.newsDue &&
+            this.scene === 'saver' &&
+            this.saverFresh &&
+            this.change === 'none' &&
+            this.fade <= 0 &&
+            (this.overlay === 'none' || this.overlay === 'news')
+        ) {
+            this.showNews();
+        }
+        this.blinkTime += dt;
+        this.clockRed = this.blinkClock && this.blinkTime % 1 < 0.5;
+        this.tickRotation(dt);
+        this.tickTimeout();
+    }
+
+    private tickKey(dt: number): void {
+        if (this.down && !this.downDone) {
+            this.downTime += dt;
+            if (this.downTime >= LONG_PRESS) {
+                this.downDone = true;
+                this.clickWait = -1;
+                if (!this.downMute) {
+                    this.longPress();
+                }
+            }
+        }
+        if (this.clickWait >= 0 && !this.clickSecond) {
+            this.clickWait += dt;
+            if (this.clickWait >= DOUBLE_CLICK) {
+                this.clickWait = -1;
+                this.shortClick();
+            }
+        }
+    }
+
+    private tickRing(dt: number): void {
+        if (this.overlay === 'note') {
+            ringTick(this.ring, this.ringParam(Math.max(0, (this.note?.buttons.length ?? 0) - 1)), dt);
+        } else if (this.overlay === 'light') {
+            const p = this.lampParam();
+            ringTick(this.ring, p, dt);
+            if (!p.bounded) {
+                ringWrap(this.ring, this.lampOptions.length);
+            }
+        } else {
+            ringTick(this.ring, this.ringParam(), dt);
+            ringWrap(this.ring, this.count);
+        }
+    }
+
+    private tickChange(dt: number): void {
+        if (this.change === 'none') {
+            return;
+        }
+        this.changeTime += dt;
+        if (this.change === 'out' && this.changeTime >= 0.12) {
+            this.finishOut();
+        } else if (this.change === 'in' && this.changeTime >= 0.18) {
+            this.change = 'none';
+        }
+    }
+
+    /** the sum of the steps on the screensaver, at most every 250 ms */
+    private tickRotation(dt: number): void {
+        if (this.rotation === 0 && this.rotationIn <= 0) {
+            this.rotationIn = 0;
+            return;
+        }
+        this.rotationIn += dt;
+        if (this.rotationIn >= KNOB_ROTATE_INTERVAL_MS / 1000) {
+            this.rotationIn = 0;
+            this.flushRotation();
+        }
+    }
+
+    private flushRotation(): void {
+        if (this.rotation !== 0) {
+            this.send(`${KNOB_ROTATE_METHOD},${this.rotation}`);
+            this.rotation = 0;
+        }
+    }
+
+    private tickStart(dt: number): void {
+        this.startTime += dt;
+        if (this.info) {
+            this.infoTime += dt;
+            if (this.infoTime > INFO_TIME) {
+                this.info = false;
+            }
+        }
+        this.infoFade = clamp(this.infoFade + (this.info ? dt : -dt) / 0.25, 0, 1);
+        if (this.ready < 0) {
+            if (this.seen && this.overlay === 'none') {
+                this.keepPicture(0.2);
+                this.fade = 0;
+                this.info = false;
+                this.infoFade = 0;
+                this.ready = 0;
+                this.readyTime = 0;
+                this.readyFade = 1;
+            }
+            return;
+        }
+        this.readyTime += dt;
+        this.readyFade = Math.max(0, this.readyFade - dt / 0.25);
+        if (this.readyTime < READY_TIME || this.overlay !== 'none') {
+            return;
+        }
+        if (this.ready < READY_TEXTS - 1) {
+            this.ready++;
+            this.readyTime = 0;
+            return;
+        }
+        // softly into what the adapter sent last
+        this.keepPicture(0.7);
+        const { fade } = this;
+        this.enterScene(this.startTarget, this.startTarget === 'page' && this.page.view === 'notice');
+        if (this.settings.manualScreensaver) {
+            this.heatFocus = false;
+        }
+        this.fade = fade;
+    }
+
+    /** the timeout is counted by the display, every input starts it again */
+    private tickTimeout(): void {
+        if (this.timeout <= 0 || this.idle <= this.timeout || this.down) {
+            return;
+        }
+        if (this.scene === 'saver' && this.overlay !== 'light') {
+            if (this.awake && this.overlay !== 'note') {
+                this.sleepDim();
+            }
+            return;
+        }
+        const { manualScreensaver } = this.settings;
+        if (this.overlay === 'light') {
+            if (this.closing || this.dimmed) {
+                return;
+            }
+            if (
+                this.scene === 'page' &&
+                this.lamp.ready &&
+                this.settings.manualScreensaver &&
+                this.options.keepLightOpen !== false
+            ) {
+                const rest = this.lamp.canDim ? 'brightness' : 'options';
+                if (this.level !== rest) {
+                    this.setLevel(rest);
+                }
+                this.dimPage();
+                return;
+            }
+            this.closeLamp();
+            this.idle = 0;
+            return;
+        }
+        if (this.scene !== 'page' || this.overlay !== 'none' || this.changing || this.change !== 'none') {
+            return;
+        }
+        if (!manualScreensaver) {
+            this.toSaver();
+        } else if (!this.dimmed) {
+            this.restPage();
+            this.dimPage();
+        }
+    }
+
+    // ---- page without an automatic screensaver -------------------------------------------------------------------
+
+    /** the page as it waits for the next turn: entered, nothing focused, a ring back at its first entry */
+    private restPage(): void {
+        this.second = false;
+        this.pushCount = 0;
+        this.hint = 0;
+        this.clickWait = -1;
+        this.heatFocus = false;
+        if (this.browse && this.page.view !== 'notice') {
+            this.browse = false;
+            this.ring = ringState();
+        } else if (this.ring.target !== 0) {
+            this.ringHome();
+        }
+    }
+
+    private dimPage(): void {
+        this.dimmed = true;
+        this.send(`standby,${this.page.card},1,${this.standby}`);
+    }
+
+    /** full brightness again, true if the page was dimmed */
+    private wakePage(): boolean {
+        if (!this.dimmed) {
+            return false;
+        }
+        this.dimmed = false;
+        this.send(`standby,${this.page.card},0,${this.active}`);
+        return true;
+    }
+
+    /** slowly back to the first entry, the short way round */
+    private ringHome(): void {
+        if (this.ring.target > this.count / 2) {
+            this.ring.target -= this.count;
+            this.ring.pos -= this.count;
+        }
+        this.ring.target = 0;
+        this.ring.settling = true;
+        this.ring.tauHome = 0.18;
+    }
+
+    // ---- ring ----------------------------------------------------------------------------------------------------
+
+    /** @param last last place of a bounded list, undefined = endless */
+    private ringParam(last?: number): RingParam {
+        return {
+            stepsPerUnit: STEPS.place,
+            follow: 0.35,
+            tauMin: 0.008,
+            tauMax: 0.055,
+            tauSettle: 0.12,
+            stillMin: CATCH,
+            stillMax: CATCH,
+            bump: 0.12,
+            bounded: last !== undefined,
+            lo: 0,
+            hi: last ?? 0,
+        };
+    }
+
+    /** from three options on in a circle, with two the same one would be there twice */
+    private lampParam(): RingParam {
+        return this.ringParam(this.lampOptions.length > 2 ? undefined : this.lampOptions.length - 1);
+    }
+
+    // ---- browsing ------------------------------------------------------------------------------------------------
+
+    /**
+     * Pages and texts change only in the moment the second step comes. A single one pushes the arrow and is dropped
+     * after a second, the shown page stays.
+     */
+    private push(dir: 1 | -1): void {
+        this.pushIdle = 0;
+        this.pushCount += dir;
+        if (Math.abs(this.pushCount) < (this.overlay === 'none' ? STEPS.page : STEPS.place)) {
+            return;
+        }
+        this.pushCount = 0;
+        if (this.overlay !== 'none') {
+            if (this.canTurnText(dir)) {
+                this.showText(this.textPage + dir);
+            }
+        } else if (this.scene === 'page' && this.browse) {
+            this.browseTo(dir);
+        }
+    }
+
+    private tickPush(dt: number): void {
+        if (this.pushCount !== 0) {
+            this.pushIdle += dt;
+            if (this.pushIdle > CATCH) {
+                this.pushCount = 0;
+            }
+        }
+        const to = this.overlay === 'none' ? this.pushCount / STEPS.page : 0;
+        this.pushPos += (to - this.pushPos) * (1 - Math.exp(-dt / (this.pushCount ? 0.03 : 0.09)));
+        if (Math.abs(this.pushPos - to) < 0.01) {
+            this.pushPos = to;
+        }
+    }
+
+    /** asks for the next or previous page; only one request is on its way, further steps are counted */
+    private browseTo(dir: 1 | -1): void {
+        this.kick = 1;
+        this.kickDir = dir;
+        this.enter = 1;
+        if (this.loading) {
+            this.queued = clamp(this.queued + dir, -9, 9);
+            this.wantClick = false;
+            return;
+        }
+        const target = dir > 0 ? this.page.right : this.page.left;
+        if (!target.there || this.changing) {
+            this.kick = 0;
+            return;
+        }
+        this.flushTemperature();
+        this.send(navigationEvent(target, this.second));
+        this.startLoad();
+    }
+
+    private startLoad(): void {
+        this.loading = true;
+        this.loadTime = 0;
+        this.typeKnown = undefined;
+        this.contentReady = false;
+        this.awaiting = false;
+        this.wantClick = false;
+    }
+
+    /**
+     * Type of the page: placeholder, content: page. Until the type is there the old picture stays, a placeholder for
+     * an unknown page in between would only flicker, it comes after 0.35 s.
+     */
+    private tickLoad(dt: number): void {
+        if (this.loading && this.overlay === 'none') {
+            this.loadTime += dt;
+            if (this.scene === 'page' && this.browse && this.change !== 'out') {
+                if (this.contentReady) {
+                    this.showContent();
+                } else {
+                    const late = this.placeholder === undefined && this.loadTime > 0.35;
+                    const want = this.typeKnown ?? (late ? 'unknown' : this.placeholder);
+                    if (want !== this.placeholder) {
+                        this.keepPicture(0.2);
+                        this.placeholder = want;
+                    }
+                    // once the type is there the adapter is at the new page: its content is waited for
+                    if (this.loadTime > LOAD_TIMEOUT && this.typeKnown === undefined) {
+                        this.giveUp();
+                    }
+                }
+            }
+        }
+        this.titleAlpha = clamp(this.titleAlpha + (this.loading ? -dt / 0.1 : dt / 0.15), 0, 1);
+    }
+
+    /** the content of the requested page is there */
+    private showContent(): void {
+        this.keepPicture(this.placeholder === undefined ? 0.2 : REVEAL_TIME);
+        this.loading = false;
+        this.contentReady = false;
+        this.placeholder = undefined;
+        this.swapPage();
+        this.second = false;
+        this.secondFade = 0;
+        this.title = this.page.title;
+        this.titleAlpha = 0;
+        this.holdPos = 0;
+        this.ring = ringState();
+        this.snapSerial++;
+        this.idle = 0;
+        if (this.queued !== 0) {
+            const dir = this.queued > 0 ? 1 : -1;
+            this.queued -= dir;
+            this.browseTo(dir);
+        } else if (this.wantClick) {
+            this.wantClick = false;
+            this.click();
+        }
+    }
+
+    /** no answer: the old page again */
+    private giveUp(): void {
+        this.loading = false;
+        this.wantClick = false;
+        this.queued = 0;
+        if (this.placeholder !== undefined) {
+            this.keepPicture(0.2);
+            this.placeholder = undefined;
+        }
+        this.hint = 2;
+        this.hintText = 'noAnswer';
+    }
+
+    /** a new picture of the favorit fades in, if nothing else moves */
+    fadePicture(): void {
+        if (this.scene === 'saver' && this.overlay === 'none' && this.change === 'none' && this.fade <= 0) {
+            this.keepPicture(0.5);
+            this.snapSerial++;
+        }
+    }
+
+    /** the picture that is shown now is faded into the next one */
+    private keepPicture(seconds: number): void {
+        this.fadeSerial++;
+        this.fade = 1;
+        this.fadeTime = seconds;
+    }
+
+    // ---- scenes --------------------------------------------------------------------------------------------------
+
+    private enterScene(scene: KnobScene, browse: boolean): void {
+        this.scene = scene;
+        this.browse = browse && scene === 'page';
+        this.second = false;
+        this.secondFade = 0;
+        this.enter = this.browse ? 1 : 0;
+        this.focus = this.browse ? 0 : 1;
+        this.fade = 0;
+        this.kick = 0;
+        this.ring = ringState();
+        this.showName = 0;
+        this.showList = 0;
+        this.hint = 0;
+        this.clickWait = -1;
+        this.pulse = -1;
+        this.idle = 0;
+        this.change = 'none';
+        this.ready = -1;
+        this.loading = false;
+        this.contentReady = false;
+        this.queued = 0;
+        this.wantClick = false;
+        this.pushCount = 0;
+        this.pushPos = 0;
+        this.placeholder = undefined;
+        this.holdPos = 0;
+        if (scene === 'page') {
+            this.title = this.page.title;
+            this.snapSerial++;
+        }
+        this.titleAlpha = 1;
+        this.heatFocus = this.direct && this.isThermo && !this.browse;
+    }
+
+    /**
+     * Change of the scene: the old one goes out, then the new one comes in.
+     *
+     * @param scene the new one
+     * @param browse start in the page selection
+     * @param swap the page that was just read is shown with it
+     */
+    private go(scene: KnobScene, browse: boolean, swap = false): void {
+        if (this.overlay === 'news' && scene !== 'saver') {
+            this.closeNow();
+        }
+        this.flushTemperature();
+        this.flushRotation();
+        if (this.change === 'out') {
+            this.finishOut();
+        }
+        this.loading = false;
+        this.change = 'out';
+        this.changeTime = 0;
+        this.changeScene = scene;
+        this.changeBrowse = browse;
+        this.changeSwap = swap;
+    }
+
+    private finishOut(): void {
+        const { loading, contentReady, queued } = this;
+        if (this.changeSwap) {
+            this.swapPage();
+            this.changeSwap = false;
+        }
+        this.enterScene(this.changeScene, this.changeBrowse);
+        if (loading) {
+            // the page is requested but not there yet
+            this.loading = true;
+            this.contentReady = contentReady;
+            this.queued = queued;
+            this.titleAlpha = 0;
+            this.title = '';
+            this.placeholder = this.typeKnown ?? 'unknown';
+        }
+        this.change = 'in';
+        this.changeTime = 0;
+    }
+
+    private swapPage(): void {
+        this.page = this.nextPage;
+        this.contentSerial++;
+        this.heatOwn = 0;
+        this.heatSet = this.page.heat.set;
+    }
+
+    /** the same page with new content: the selection stays at its entry */
+    private keepPlace(): void {
+        const at = this.selected;
+        const id = this.items[at]?.id;
+        const { heatSet, heatOwn } = this;
+        this.swapPage();
+        if (heatOwn > 0) {
+            this.heatSet = clamp(heatSet, this.page.heat.low, this.page.heat.high);
+            this.heatOwn = heatOwn;
+        }
+        const now = Math.max(
+            0,
+            this.items.findIndex(item => item.id === id),
+        );
+        if (now !== at) {
+            this.ring = ringState(now);
+        }
+        this.title = this.page.title;
+    }
+
+    /** asks for the screensaver and shows it at once */
+    private toSaver(): void {
+        this.flushTemperature();
+        this.send(`sleepReached,${this.page.card}`);
+        this.saverFresh = false;
+        this.awake = false;
+        this.woken = false;
+        this.go('saver', false);
+    }
+
+    // ---- messages ------------------------------------------------------------------------------------------------
+
+    /**
+     * Processes one command, acknowledges it with its `seq` and sends what the display would send.
+     *
+     * @param payload the CustomSend payload
+     * @param seq running number of the frame
+     */
+    dispatch(payload: string, seq?: number): void {
+        const { cmd, args } = parseCommand(payload);
+        const after: (() => void)[] = [];
+        switch (cmd) {
+            case 'pageType':
+                this.onPageType(args, after);
+                break;
+            case 'entityUpd':
+                this.onPage(args);
+                break;
+            case 'entityUpdateDetail':
+                this.onDetail(args);
+                break;
+            case 'weatherUpdate':
+                this.onWeather(args);
+                break;
+            case 'notify':
+                this.onNotify(args);
+                break;
+            case 'time':
+                this.time = args[0] ?? '';
+                break;
+            case 'date':
+                this.date = args[0] ?? '';
+                break;
+            case 'timeout':
+                this.timeout = Math.max(0, toNumber(args[0], 0));
+                this.idle = 0;
+                break;
+            case 'dimmode':
+                this.standby = clamp(toNumber(args[0], this.standby), 0, 100);
+                this.active = clamp(toNumber(args[1], this.active), 0, 100);
+                if (this.scene === 'saver' && !this.awake) {
+                    after.push(() => this.sendStandby());
+                } else if (this.dimmed) {
+                    after.push(() => this.send(`standby,${this.page.card},1,${this.standby}`));
+                }
+                break;
+            case 'statusUpdate': {
+                const blink = args[6] === '1';
+                if (blink && !this.blinkClock) {
+                    this.blinkTime = 0;
+                }
+                this.blinkClock = blink;
+                break;
+            }
+            case 'knobCfg':
+                this.settings = parseSettings(args, this.settings);
+                this.contentSerial++;
+                break;
+            case 'color':
+                // colors of the NSPanel screensaver, the knob takes them from the picture
+                break;
+            default:
+                this.options.log?.(`${cmd} not handled`);
+                break;
+        }
+        this.options.ack(seq);
+        for (const fn of after) {
+            fn();
+        }
+    }
+
+    /** sends an event, without the leading `event,` */
+    private send(event: string): void {
+        this.options.recv(`event,${event}`);
+    }
+
+    private onPageType(args: readonly string[], after: (() => void)[]): void {
+        const pageType = args[0] ?? '';
+        if (pageType === 'pageStartup') {
+            if (this.scene !== 'start' || this.ready >= 0) {
+                this.toStart();
+            }
+            this.seen = false;
+            after.push(() => this.sendStartup());
+            return;
+        }
+        if (isScreensaverPage(pageType)) {
+            this.closePopup();
+            this.popupBack = false;
+            this.awaiting = false;
+            this.saverFresh = false;
+            this.awake = false;
+            this.woken = false;
+            this.leaving = 0;
+            this.dimmed = false;
+            after.push(
+                () => this.options.recv(renderCurrentPageEvent(pageType)),
+                () => this.sendStandby(),
+            );
+            if (this.overlay === 'news') {
+                this.closeOverlay();
+            }
+            if (this.scene === 'start') {
+                this.startTarget = 'saver';
+            } else if (this.scene !== 'saver' && !(this.change === 'out' && this.changeScene === 'saver')) {
+                this.go('saver', false);
+            }
+            return;
+        }
+        if (pageType.startsWith('card')) {
+            const back = this.popupBack && pageType === this.page.card;
+            after.push(() => this.wakePage());
+            this.closePopup();
+            this.popupBack = false;
+            this.sameCard = back && this.scene === 'page';
+            this.nextCard = pageType;
+            if (this.scene === 'saver' && this.pageExpected > 0 && this.change === 'none') {
+                this.go('page', true);
+                this.startLoad();
+            }
+            this.pageExpected = 0;
+            this.leaving = 0;
+            this.awaiting = true;
+            // values for an entry of the page before must not reach the new one
+            this.valueText = '';
+            this.switchText = '';
+            this.temperatureIn = -1;
+            this.typeKnown = placeholderOf(pageType);
+            after.push(() => this.options.recv(renderCurrentPageEvent(pageType)));
+            return;
+        }
+        if (pageType === 'popupNotify' || pageType === 'popupNotify3') {
+            after.push(() => this.wakePage());
+            this.noteDue = pageType;
+            return;
+        }
+        const id = args[2] ?? '';
+        if (pageType.startsWith('popupLight') && id !== '') {
+            // long press of an indicator, the adapter opens the popup
+            this.openLamp({ id, name: args[1] ?? '', color: COLORS.white }, true);
+            after.push(() => this.send(`pageOpenDetail,popupLight,${id}`));
+            return;
+        }
+        this.options.log?.(`pageType ${pageType} not handled`);
+    }
+
+    private onPage(args: readonly string[]): void {
+        if (this.scene === 'start' || this.loading || this.awaiting) {
+            this.idle = 0;
+        }
+        if (this.scene === 'start') {
+            this.nextPage = parsePage(this.awaiting ? this.nextCard : this.page.card, args);
+            this.awaiting = false;
+            this.startTarget = 'page';
+            this.swapPage();
+            this.seen = true;
+            return;
+        }
+        if (!this.awaiting) {
+            if (this.changeSwap || this.contentReady) {
+                // new state of the page that is just coming
+                this.nextPage = parsePage(this.nextCard, args);
+            } else if (this.scene === 'page' && !this.loading) {
+                this.nextPage = parsePage(this.page.card, args);
+                this.keepPlace();
+            }
+            return;
+        }
+        this.awaiting = false;
+        this.nextPage = parsePage(this.nextCard, args);
+        if (this.loading) {
+            this.contentReady = true;
+        } else if (this.sameCard && this.nextPage.title === this.page.title) {
+            // back from a popup: level and selection stay
+            this.keepPlace();
+        } else {
+            // the page changed on its own: entered at once
+            this.go('page', this.nextPage.view === 'notice', true);
+        }
+    }
+
+    private onWeather(args: readonly string[]): void {
+        this.saverFresh = true;
+        const at = this.scene === 'saver' ? this.selected : 0;
+        const before = this.saverItems[at];
+        this.saver = parseSaver(args);
+        this.saverItems = saverRing(this.saver);
+        const now = this.saverItems[at];
+        if (this.scene === 'saver' && at > 0 && (now?.id !== before?.id || now?.name !== before?.name)) {
+            this.ring = ringState();
+        }
+        this.contentSerial++;
+        if (this.scene === 'start') {
+            this.startTarget = 'saver';
+            this.seen = true;
+        }
+    }
+
+    private sendStandby(): void {
+        this.send(`standby,screensaver5,1,${this.standby}`);
+    }
+
+    /** any input on the screensaver: full brightness until the timeout */
+    private wake(): void {
+        this.woken ||= this.dark;
+        this.awake = true;
+    }
+
+    private sleepDim(): void {
+        this.awake = false;
+        this.woken = false;
+        this.sendStandby();
+    }
+
+    // ---- press ---------------------------------------------------------------------------------------------------
+
+    /** the click waits 300 ms only where a second one does something */
+    private get waitsForSecond(): boolean {
+        if (this.overlay !== 'none' || this.changing || this.change !== 'none') {
+            return false;
+        }
+        if (this.scene === 'page' && this.browse) {
+            return this.hasSecondTarget;
+        }
+        const item = this.items[this.selected];
+        if (!item?.second) {
+            return false;
+        }
+        if (this.scene === 'saver') {
+            return item.id !== '';
+        }
+        if (this.scene !== 'page' || (this.isThermo && !this.heatFocus)) {
+            return false;
+        }
+        return item.kind === 'light' || item.kind === 'switch' || item.kind === 'button' || item.kind === 'text';
+    }
+
+    private shortClick(): void {
+        const before = [this.overlay, this.scene, this.browse, this.change].join();
+        this.click();
+        if (this.closing || this.loading || before !== [this.overlay, this.scene, this.browse, this.change].join()) {
+            // after a change of the level a hasty second click does not count
+            this.lock = DOUBLE_CLICK;
+        }
+    }
+
+    private click(): void {
+        if (this.closing) {
+            return;
+        }
+        switch (this.overlay) {
+            case 'note':
+                this.clickNote();
+                return;
+            case 'news':
+                this.options.recv(saverExitEvent('dismiss', this.woken));
+                this.closeOverlay();
+                return;
+            case 'light':
+                this.clickLamp();
+                return;
+            default:
+                break;
+        }
+        if (this.scene === 'start') {
+            if (this.ready < 0) {
+                this.info = !this.info;
+                this.infoTime = 0;
+            }
+            return;
+        }
+        if (this.scene === 'saver') {
+            this.pressSaver(false);
+            return;
+        }
+        if (this.changing) {
+            // entering is remembered, everything else is dropped
+            this.wantClick = this.browse && this.loading;
+            return;
+        }
+        this.pushCount = 0;
+        if (this.browse) {
+            if (this.page.view !== 'notice') {
+                this.browse = false;
+                this.second = false;
+                this.idle = 0;
+                this.rushed = false;
+                this.ring = ringState();
+                this.heatFocus = this.direct && this.isThermo;
+            }
+            return;
+        }
+        if (this.isThermo && !this.heatFocus) {
+            this.focusThermo(true);
+        } else if (this.hasSetItem && this.selected === 0) {
+            this.focusThermo(false);
+        } else {
+            this.clickItem(false);
+        }
+    }
+
+    /**
+     * An indicator goes to the adapter, any other entry and always the favorit leave the screensaver. In both cases
+     * the adapter decides: a page that follows is shown in the page selection, otherwise the screensaver stays.
+     */
+    private pressSaver(second: boolean): void {
+        const item = this.items[this.selected];
+        if (this.leaving > 0 || (item?.id && this.changing)) {
+            return;
+        }
+        this.flushRotation();
+        this.pulse = 0;
+        this.pulseColor = item ? accentColor(item) : COLORS.white;
+        this.pageExpected = LOAD_TIMEOUT;
+        if (item?.id) {
+            this.options.recv(saverIndicatorEvent(item.id, this.woken, second));
+        } else {
+            this.leaving = LOAD_TIMEOUT;
+            this.options.recv(saverExitEvent('leave', this.woken));
+        }
+    }
+
+    private clickItem(second: boolean): void {
+        const item = this.items[this.selected];
+        if (!item || this.changing) {
+            return;
+        }
+        this.flushTemperature();
+        this.pulse = 0;
+        this.pulseColor = accentColor(item);
+        if (item.kind === 'shutter' || item.kind === 'select' || item.kind === 'timer') {
+            // their popups follow later
+            this.hint = 1.2;
+            this.hintText = 'notDisplayable';
+            this.pulseColor = COLORS.red;
+        } else if (second && item.kind === 'light') {
+            this.openLamp(item, isOn(item));
+            this.send(`pageOpenDetail,popupLight,${item.id}`);
+        } else {
+            this.send(`${second ? 'buttonPress3' : 'buttonPress2'},${item.id},button`);
+        }
+    }
+
+    private doubleClick(): void {
+        if (this.changing) {
+            return;
+        }
+        if (this.scene === 'saver') {
+            this.pressSaver(true);
+            return;
+        }
+        if (this.browse) {
+            // a page change that was started belongs to the targets before
+            this.second = !this.second;
+            this.pushCount = 0;
+            return;
+        }
+        this.clickItem(true);
+    }
+
+    /** always exactly one level back */
+    private longPress(): void {
+        if (this.closing) {
+            return;
+        }
+        if (this.overlay === 'light') {
+            this.backLamp();
+            return;
+        }
+        if (this.overlay === 'note') {
+            this.exitNote();
+            return;
+        }
+        if (this.overlay === 'news') {
+            this.click();
+            return;
+        }
+        if (this.scene !== 'page' || (this.loading && this.loadTime < LOAD_TIMEOUT) || this.change === 'out') {
+            return;
+        }
+        if (this.isThermo && !this.browse && this.heatFocus && !this.direct) {
+            this.focusThermo(false);
+            return;
+        }
+        if (this.browse) {
+            this.toSaver();
+            return;
+        }
+        this.browse = true;
+        this.heatFocus = false;
+        this.hint = 0;
+        this.holdPos = this.ring.pos;
+        this.ring = ringState();
+    }
+
+    // ---- overlays ------------------------------------------------------------------------------------------------
+
+    private openOverlay(overlay: KnobOverlay): void {
+        if (this.overlay === 'none') {
+            this.savedRing = this.ring;
+            this.ring = ringState();
+            this.overlaySerial++;
+        }
+        this.overlay = overlay;
+        this.pushCount = 0;
+        this.textFade = 0;
+        this.fade = 0;
+        this.closing = false;
+        this.open = 0;
+        this.textPage = 0;
+        this.textTime = 0;
+        this.overlayTime = 0;
+        this.clickWait = -1;
+        this.idle = 0;
+        this.cross = 0;
+    }
+
+    private closeOverlay(): void {
+        if (this.overlay !== 'none' && !this.closing) {
+            this.closing = true;
+            // the timeout of the page starts again
+            this.idle = 0;
+        }
+    }
+
+    /** after `bExit` the adapter sends the card again */
+    private leavePopup(): void {
+        this.popupBack = true;
+        this.closeOverlay();
+    }
+
+    /** the adapter shows something else: closed without `bExit` */
+    private closePopup(): void {
+        this.noteDue = undefined;
+        if (this.overlay === 'note' || this.overlay === 'light') {
+            this.closeOverlay();
+        }
+    }
+
+    private closeNow(): void {
+        if (this.overlay === 'none') {
+            return;
+        }
+        this.overlay = 'none';
+        this.closing = false;
+        this.open = 0;
+        this.ring = this.savedRing;
+        this.contentSerial++;
+        this.snapSerial++;
+    }
+
+    private tickOverlay(dt: number): void {
+        const duration = this.overlay === 'news' ? 0.35 : this.closing ? 0.16 : 0.22;
+        if (this.closing) {
+            this.open -= dt / duration;
+            if (this.open <= 0) {
+                this.closeNow();
+                this.lock = 0.3;
+                return;
+            }
+        } else {
+            this.open = Math.min(1, this.open + dt / duration);
+        }
+        this.textTime += dt;
+        this.overlayTime += dt;
+        this.textFade = Math.max(0, this.textFade - dt / 0.4);
+        if (this.textPages > 1 && !this.closing) {
+            const large = this.overlay === 'note' && this.note?.look === 'large';
+            const pages = this.overlay === 'news' ? this.newsPages : this.notePages;
+            const show = large ? MESSAGE_TIME : Math.max(4, 1 + (pages[this.textPage]?.length ?? 0) / 15);
+            if (this.textTime > show) {
+                this.showText((this.textPage + 1) % this.textPages);
+            }
+        }
+        if (this.overlay === 'note' && !this.closing && this.note && this.note.seconds > 0) {
+            this.noteLeft -= dt;
+            if (this.noteLeft <= 0) {
+                this.noteLeft = 0;
+                this.exitNote();
+            }
+        }
+    }
+
+    /** the buttons of the message; without any there is one that closes it */
+    get noteButtons(): readonly KnobNoteButton[] {
+        return this.note?.buttons.length
+            ? this.note.buttons
+            : [{ text: this.text('close'), icon: '', color: COLORS.gray, number: 0 }];
+    }
+
+    private layoutNote(note: KnobNote): void {
+        const { measure } = this.options;
+        if (note.look === 'large') {
+            this.noteSections = messageSections(measure, note.text);
+        } else {
+            this.notePages = newsPages(measure, note.heading, note.text, noteFrame(note.look === 'icon'));
+        }
+    }
+
+    /** sections of the shown text */
+    get textPages(): number {
+        if (this.overlay === 'news') {
+            return this.newsPages.length;
+        }
+        if (this.overlay === 'note') {
+            return this.note?.look === 'large' ? this.noteSections.length : this.notePages.length;
+        }
+        return 1;
+    }
+
+    private canTurnText(dir: 1 | -1): boolean {
+        const to = this.textPage + dir;
+        return to >= 0 && to < this.textPages;
+    }
+
+    private showText(page: number): void {
+        if (this.overlay === 'note' && this.note?.look === 'large') {
+            this.textSerial++;
+            this.textFade = 1;
+        }
+        this.textPage = page;
+        this.textTime = 0;
+    }
+
+    /** the fonts are loaded only now: the texts are wrapped again */
+    relayout(): void {
+        if (this.note) {
+            this.layoutNote(this.note);
+        }
+        if (this.news) {
+            this.newsPages = newsPages(this.options.measure, this.news.heading, this.news.text);
+        }
+        this.textPage = Math.min(this.textPage, Math.max(0, this.textPages - 1));
+        this.contentSerial++;
+    }
+
+    // message
+
+    private onDetail(args: readonly string[]): void {
+        const id = args[0] ?? '';
+        if (this.noteDue !== undefined) {
+            const large = this.noteDue === 'popupNotify3';
+            this.noteDue = undefined;
+            this.showNote(large ? parseLargeNote(args) : parseNote(args), true);
+        } else if (this.overlay === 'note' && !this.closing && id === this.note?.id) {
+            this.showNote(this.note.look === 'large' ? parseLargeNote(args) : parseNote(args), false);
+        } else if (this.overlay === 'light' && id === this.lamp.id) {
+            this.onLight(parseLight(args));
+        }
+    }
+
+    /**
+     * Shows a message or its new content.
+     *
+     * @param note the message
+     * @param fresh it is another one: a press that is on its way must not hit it, the right button is selected
+     */
+    private showNote(note: KnobNote, fresh: boolean): void {
+        const before = fresh ? undefined : this.note;
+        this.note = note;
+        this.noteLeft = note.seconds;
+        this.contentSerial++;
+        if (this.overlay === 'note') {
+            // the next message in the place of the one before, below it still stands the same picture
+            this.closing = false;
+        } else {
+            this.closeNow();
+            if (this.change === 'out') {
+                this.finishOut();
+            }
+            this.openOverlay('note');
+        }
+        if (fresh) {
+            this.lock = 0.5;
+            this.overlayTime = 0;
+        }
+        if (note.text !== before?.text || note.heading !== before.heading || note.look !== before.look) {
+            this.layoutNote(note);
+            this.textPage = 0;
+            this.textTime = 0;
+            this.textFade = 0;
+        }
+        if (note.buttons.length !== before?.buttons.length) {
+            this.ring = ringState(Math.max(0, note.buttons.length - 1));
+        }
+    }
+
+    private clickNote(): void {
+        const buttons = this.noteButtons;
+        const button = buttons[clamp(ringSnap(this.ring), 0, buttons.length - 1)];
+        if (button?.number) {
+            this.send(`buttonPress2,${this.note?.id ?? ''},notifyAction,button${button.number}`);
+            this.leavePopup();
+        } else {
+            this.exitNote();
+        }
+    }
+
+    /** closes the message without an answer */
+    private exitNote(): void {
+        this.send(`buttonPress2,${this.note?.look === 'large' ? 'popupNotify3' : 'popupNotify'},bExit`);
+        this.leavePopup();
+    }
+
+    // headline
+
+    private onNotify(args: readonly string[]): void {
+        const news = parseNews(args);
+        if (!news) {
+            if (this.overlay === 'news') {
+                this.closeOverlay();
+            }
+            this.newsDue = false;
+            return;
+        }
+        const toSaver = this.change === 'out' && this.changeScene === 'saver';
+        if (this.scene === 'page' && !toSaver) {
+            // like the NSPanel: a headline belongs to the screensaver, the adapter sends it again there
+            return;
+        }
+        this.news = news;
+        // shown as soon as the screensaver stands
+        this.newsDue = true;
+    }
+
+    private showNews(): void {
+        if (!this.news) {
+            return;
+        }
+        this.newsDue = false;
+        this.newsPages = newsPages(this.options.measure, this.news.heading, this.news.text);
+        const open = this.overlay === 'news' ? this.open : 0;
+        this.openOverlay('news');
+        this.open = open;
+        this.lock = 0.35;
+        this.contentSerial++;
+    }
+
+    // ---- light popup ---------------------------------------------------------------------------------------------
+
+    /** the level the popup starts with and the focus timeout goes back to */
+    private get baseLevel(): LampLevel {
+        return this.direct || !this.lamp.canDim ? 'options' : 'brightness';
+    }
+
+    /** shows at once what the ring knows, the rest comes with `entityUpdateDetail` */
+    private openLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): void {
+        this.flushLamp();
+        this.closeNow();
+        this.lamp = newLamp(item, on);
+        this.lampWait = 0;
+        this.heldDetail = undefined;
+        this.lampRest = 9;
+        this.openOverlay('light');
+        this.lock = 0.35;
+        this.lampShown = on ? 1 : 0;
+        this.setLevel(this.direct ? 'options' : 'brightness');
+        this.cross = 0;
+    }
+
+    /**
+     * Some adapters report the old value once more before they take a new one. After an own change only what is shown
+     * here counts for a while, then the last report.
+     */
+    private onLight(detail: KnobLightDetail): void {
+        if (this.lamp.ready && this.lampRest < OWN_VALUE_TIME) {
+            this.heldDetail = detail;
+        } else {
+            this.heldDetail = undefined;
+            this.readLamp(detail);
+        }
+    }
+
+    private readLamp(detail: KnobLightDetail): void {
+        const l = this.lamp;
+        const first = !l.ready;
+        l.canSwitch = detail.on !== undefined;
+        l.canDim = detail.brightness !== undefined;
+        l.canWhite = detail.white !== undefined;
+        l.canColor = detail.tint;
+        if (detail.color) {
+            l.shown = detail.color;
+            l.own = false;
+        }
+        l.on = detail.on ?? true;
+        if (detail.brightness !== undefined) {
+            if (detail.brightness < 1) {
+                l.on = l.on && !l.canSwitch;
+            } else {
+                l.value = detail.brightness;
+                l.keep = detail.brightness;
+            }
+        }
+        l.warm = detail.white ?? l.warm;
+        if (this.level !== 'adjust') {
+            const { hue, saturation } = hueOf(l.shown);
+            l.hue = hue;
+            l.saturation = saturation;
+            l.colored = l.canColor && !(l.canWhite && saturation < 0.5);
+        }
+        l.ready = true;
+        if (first) {
+            this.lampShown = this.lampPart;
+            if (this.level !== this.baseLevel) {
+                this.setLevel(this.baseLevel);
+                this.cross = 0;
+            } else {
+                this.buildOptions();
+            }
+        } else if (this.level === 'options') {
+            this.buildOptions();
+        }
+    }
+
+    /** brightness 0-1 as it is drawn */
+    private get lampPart(): number {
+        const l = this.lamp;
+        return l.on ? (l.canDim ? l.value / 100 : 1) : 0;
+    }
+
+    private setLevel(level: LampLevel): void {
+        this.crossSerial++;
+        this.cross = 1;
+        this.level = level;
+        this.levelTime = 0;
+        if (level === 'options') {
+            this.lampOptions = [];
+            this.buildOptions();
+        }
+    }
+
+    private buildOptions(): void {
+        const l = this.lamp;
+        const options: LampOption[] = [];
+        if (this.direct && l.canDim) {
+            options.push('brightness');
+        }
+        if (l.canSwitch) {
+            options.push('power');
+        }
+        if (l.canWhite) {
+            options.push('white');
+        }
+        if (l.canColor) {
+            options.push('color');
+        }
+        options.push('close');
+        if (options.join() !== this.lampOptions.join()) {
+            this.lampOptions = options;
+            this.ring = ringState();
+        }
+    }
+
+    /** the option at the top */
+    get lampOption(): LampOption {
+        return this.lampOptions[ringSelected(this.ring, Math.max(1, this.lampOptions.length))] ?? 'close';
+    }
+
+    private turnLamp(dir: 1 | -1, dt: number): void {
+        const l = this.lamp;
+        if (!l.ready) {
+            return;
+        }
+        this.levelTime = 0;
+        if (this.level === 'options') {
+            ringStep(this.ring, this.lampParam(), dir, dt);
+            return;
+        }
+        // fast turning takes bigger steps, but neither the color wheel nor the thermostat
+        const step = dir * (dt > 0.04 ? 1 : dt > 0.022 ? 2 : dt > 0.012 ? 3 : 5);
+        if (this.level === 'brightness') {
+            this.turnBrightness(step);
+        } else {
+            l.own = true;
+            if (this.adjust === 'white') {
+                l.warm = clamp(l.warm + step, 0, 100);
+                l.colored = false;
+                this.sendValue(`buttonPress2,${l.id},colorTempSlider,${Math.round(l.warm)}`);
+            } else {
+                if (this.adjust === 'hue') {
+                    // one turn of the knob is once through all colors
+                    this.hueTarget += 6 * dir;
+                    l.hue = ((this.hueTarget % 360) + 360) % 360;
+                } else {
+                    l.saturation = clamp(l.saturation + step / 100, 0, 1);
+                }
+                this.sendValue(`buttonPress2,${l.id},colorWheel,${colorWheelValue(l.hue, l.saturation)}`);
+            }
+            if (!l.on) {
+                this.switchLamp(true);
+            }
+        }
+        this.lampRest = 0;
+    }
+
+    private turnBrightness(step: number): void {
+        const l = this.lamp;
+        if (!l.on) {
+            // turning up switches on at 1 %: first the value, then the switch, or it would flash with the old one
+            if (step > 0) {
+                l.on = true;
+                l.value = 1;
+                this.sendValue(`buttonPress2,${l.id},brightnessSlider,1`);
+                this.sendSwitch(true);
+            }
+            return;
+        }
+        const value = l.value + step;
+        if (value >= 1) {
+            l.value = Math.min(100, value);
+            this.sendValue(`buttonPress2,${l.id},brightnessSlider,${l.value}`);
+        } else if (l.canSwitch) {
+            l.on = false;
+            this.valueText = '';
+            this.sendSwitch(false);
+        }
+    }
+
+    private switchLamp(on: boolean): void {
+        const l = this.lamp;
+        if (on === l.on || !l.canSwitch) {
+            return;
+        }
+        l.on = on;
+        if (on) {
+            l.value = l.keep;
+        } else {
+            this.valueText = '';
+        }
+        this.sendSwitch(on);
+        this.lampRest = 0;
+    }
+
+    private clickLamp(): void {
+        const l = this.lamp;
+        if (!l.ready) {
+            return;
+        }
+        if (this.level === 'brightness') {
+            this.setLevel('options');
+            return;
+        }
+        if (this.level === 'adjust') {
+            if (this.adjust === 'hue') {
+                this.adjust = 'saturation';
+                this.saturationShown = l.saturation;
+                this.setLevel('adjust');
+            } else {
+                this.setLevel('options');
+            }
+            return;
+        }
+        switch (this.lampOption) {
+            case 'brightness':
+                this.setLevel('brightness');
+                break;
+            case 'power': {
+                this.switchLamp(!l.on);
+                // press, press: switches and is back at the brightness
+                if (this.levelTime < 0.6 && this.baseLevel === 'brightness') {
+                    this.setLevel('brightness');
+                } else {
+                    this.levelTime = 1;
+                }
+                break;
+            }
+            case 'white':
+                this.adjust = 'white';
+                l.colored = false;
+                l.own = true;
+                this.whiteShown = l.warm / 100;
+                this.lampRest = 0;
+                this.setLevel('adjust');
+                break;
+            case 'color':
+                this.adjust = 'hue';
+                if (!l.colored || l.saturation < 0.1) {
+                    l.saturation = 1;
+                }
+                l.colored = true;
+                l.own = true;
+                l.hue = (6 * Math.round(l.hue / 6)) % 360;
+                this.hueTarget = l.hue;
+                this.hueShown = l.hue;
+                this.lampRest = 0;
+                this.setLevel('adjust');
+                break;
+            default:
+                this.closeLamp();
+                break;
+        }
+    }
+
+    private closeLamp(): void {
+        this.flushLamp();
+        this.send('buttonPress2,popupLight,bExit');
+        this.leavePopup();
+    }
+
+    private backLamp(): void {
+        if (this.level === 'adjust') {
+            this.setLevel('options');
+        } else if (this.level === this.baseLevel) {
+            this.closeLamp();
+        } else {
+            this.setLevel(this.baseLevel);
+        }
+    }
+
+    private tickLamp(dt: number): void {
+        const l = this.lamp;
+        this.lampRest += dt;
+        if (this.heldDetail && this.lampRest >= OWN_VALUE_TIME && !this.valueText && !this.switchText) {
+            this.onLight(this.heldDetail);
+        }
+        if (this.lampRest > 1 && l.on) {
+            // the last brightness is one that stood for a moment
+            l.keep = l.value;
+        }
+        this.levelTime += dt;
+        this.cross = Math.max(0, this.cross - dt / 0.18);
+        const near = (from: number, to: number, tau: number, end: number): number => {
+            const v = from + (to - from) * (1 - Math.exp(-dt / tau));
+            return Math.abs(v - to) < end ? to : v;
+        };
+        this.lampShown = near(this.lampShown, this.lampPart, 0.045, 0.002);
+        this.whiteShown = near(this.whiteShown, l.warm / 100, 0.045, 0.002);
+        this.saturationShown = near(this.saturationShown, l.saturation, 0.045, 0.002);
+        this.hueShown = near(this.hueShown, this.hueTarget, 0.03, 0.2);
+        if (this.closing) {
+            return;
+        }
+        const { focusTimeout } = this.settings;
+        if (!this.dimmed && l.ready && this.level !== this.baseLevel && focusTimeout > 0 && this.idle > focusTimeout) {
+            this.setLevel(this.baseLevel);
+        }
+        if (!l.ready) {
+            this.lampWait += dt;
+            if (this.lampWait > 2) {
+                this.closeLamp();
+            }
+        }
+    }
+
+    // values: at once, then at most every 250 ms, the last one always
+
+    private sendValue(event: string): void {
+        this.valueText = event;
+    }
+
+    private sendSwitch(on: boolean): void {
+        this.switchText = `buttonPress2,${this.lamp.id},OnOff,${on ? 1 : 0}`;
+        this.switchIn = this.valueGap > VALUE_INTERVAL - SWITCH_DELAY || this.valueText !== '' ? SWITCH_DELAY : 0;
+    }
+
+    private tickSend(dt: number): void {
+        this.valueGap = Math.max(0, this.valueGap - dt);
+        if (this.valueText !== '') {
+            if (this.valueGap <= 0) {
+                this.send(this.valueText);
+                this.valueText = '';
+                this.valueGap = VALUE_INTERVAL;
+            }
+        } else if (this.switchText !== '') {
+            this.switchIn -= dt;
+            if (this.switchIn <= 0) {
+                this.send(this.switchText);
+                this.switchText = '';
+            }
+        }
+    }
+
+    private flushLamp(): void {
+        for (const event of [this.valueText, this.switchText]) {
+            if (event !== '') {
+                this.send(event);
+            }
+        }
+        this.valueText = '';
+        this.switchText = '';
+    }
+
+    // ---- thermostat ----------------------------------------------------------------------------------------------
+
+    /** a value as part of the scale, 0-1 */
+    heatPart(value: number): number {
+        const { low, high } = this.page.heat;
+        return clamp((value - low) / (high - low), 0, 1);
+    }
+
+    private turnTemperature(dir: 1 | -1): void {
+        const { step, low, high, off } = this.page.heat;
+        if (off || this.changing) {
+            return;
+        }
+        // onto the grid of the steps, odd values vanish
+        const next =
+            dir > 0 ? (Math.floor(this.heatSet / step) + 1) * step : (Math.ceil(this.heatSet / step) - 1) * step;
+        this.heatSet = clamp(next, low, high);
+        this.heatOwn = OWN_VALUE_TIME;
+        this.temperatureIn = TEMPERATURE_DELAY;
+    }
+
+    private flushTemperature(): void {
+        if (this.temperatureIn >= 0) {
+            this.temperatureIn = -1;
+            this.heatOwn = OWN_VALUE_TIME;
+            this.send(`buttonPress2,${this.page.heat.id},tempUpd,${this.heatSet}`);
+        }
+    }
+
+    private focusThermo(on: boolean): void {
+        if (on && !this.items.length) {
+            return;
+        }
+        this.heatFocus = on;
+        this.idle = 0;
+        this.ring = ringState(this.selected);
+    }
+
+    private tickThermo(dt: number): void {
+        if (this.temperatureIn >= 0) {
+            this.temperatureIn -= dt;
+            if (this.temperatureIn <= 0) {
+                this.temperatureIn = 0;
+                this.flushTemperature();
+            }
+        }
+        if (this.heatOwn > 0) {
+            this.heatOwn -= dt;
+            if (this.heatOwn <= 0 && this.isThermo) {
+                this.heatSet = this.page.heat.set;
+            }
+        }
+        const part = this.page.heat.off ? 0 : this.heatPart(this.heatSet);
+        if (!this.isThermo) {
+            this.heatFocus = false;
+            this.heatFade = 0;
+            this.heatShown = part;
+            return;
+        }
+        const { focusTimeout } = this.settings;
+        if (this.browse) {
+            this.heatFocus = false;
+        } else if (
+            !this.dimmed &&
+            this.heatFocus !== this.direct &&
+            focusTimeout > 0 &&
+            this.idle > focusTimeout &&
+            this.overlay === 'none'
+        ) {
+            this.focusThermo(this.direct);
+        }
+        this.heatFade = clamp(this.heatFade + (this.heatFocus ? dt : -dt) / 0.2, 0, 1);
+        const shown = this.heatShown + (part - this.heatShown) * (1 - Math.exp(-dt / 0.045));
+        this.heatShown = Math.abs(shown - part) < 0.002 ? part : shown;
+    }
+}

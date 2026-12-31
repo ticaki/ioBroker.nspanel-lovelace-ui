@@ -1,0 +1,511 @@
+/**
+ * Messages of the adapter for the knob: the fields of the NSPanel messages plus the extensions of
+ * `src/lib/types/knob.ts` (two colors, mask of the second functions, favorit and picture, `knobCfg`).
+ * Pure functions, the state is kept by the {@link KnobEngine}.
+ */
+import {
+    isKnobMode,
+    KNOB_CFG_FIELDS,
+    KNOB_CFG_MODE,
+    KNOB_IMAGE_BASE_MAX_LENGTH,
+    KNOB_IMAGE_ID_PATTERN,
+    KNOB_ITEM_FIELDS,
+    KNOB_ITEMS_FIRST_FIELD,
+    KNOB_MAX_ITEMS,
+    KNOB_MODES,
+    KNOB_SCREENSAVER_SLOTS,
+    KNOB_SECOND_FUNCTION_FIELD,
+    KNOB_TEXT_SEPARATOR,
+    KNOB_TEXTS,
+    KNOB_WEATHER_FIELDS,
+    knobHasSecondFunction,
+    type KnobMode,
+    type KnobText,
+    parseKnobColors,
+} from '../../../src/lib/types/knob';
+import { color565ToRgb } from '../protocol/color';
+import { field, toNumber } from '../protocol/split';
+import { COLORS, mixColor, type RGB } from './colors';
+import { type KnobNavigation, parseKnobNavigation } from './navigation';
+
+/** what an entry does, the types of the protocol grouped by behaviour */
+export type KnobItemKind = 'text' | 'light' | 'switch' | 'button' | 'fan' | 'number' | 'shutter' | 'select' | 'timer';
+
+const KINDS: Readonly<Record<string, KnobItemKind>> = {
+    light: 'light',
+    light2: 'light',
+    switch: 'switch',
+    button: 'button',
+    fan: 'fan',
+    number: 'number',
+    shutter: 'shutter',
+    shutter2: 'shutter',
+    input_sel: 'select',
+    timer: 'timer',
+};
+
+export interface KnobItem {
+    kind: KnobItemKind;
+    id: string;
+    /** icon character or, as on the NSPanel, a short text instead of it */
+    icon: string;
+    /** color, with two colors the one of the lower end */
+    color: RGB;
+    /** color of the upper end, only with two colors */
+    top?: RGB;
+    name: string;
+    value: string;
+    /** a double click does something else than a click */
+    second: boolean;
+}
+
+/** what the knob draws for a card */
+export type KnobView = 'ring' | 'thermo' | 'notice';
+
+/** blurred picture that stands for a page until its content arrives, order of `assets/placeholders.webp` */
+export type KnobPlaceholder = 'grid' | 'thermo' | 'media' | 'chart' | 'shutter' | 'unknown';
+export const KNOB_PLACEHOLDERS: readonly KnobPlaceholder[] = ['grid', 'thermo', 'media', 'chart', 'shutter', 'unknown'];
+
+export interface KnobHeatLine {
+    icon: string;
+    color: RGB;
+    /** measured value in tenths, undefined without a value */
+    tenths: number | undefined;
+    text: string;
+}
+
+export interface KnobHeat {
+    id: string;
+    /** tenths of a degree */
+    set: number;
+    low: number;
+    high: number;
+    step: number;
+    unit: string;
+    mode: string;
+    off: boolean;
+    lines: readonly [KnobHeatLine, KnobHeatLine];
+}
+
+export interface KnobPage {
+    card: string;
+    view: KnobView;
+    title: string;
+    left: KnobNavigation;
+    right: KnobNavigation;
+    /** without the empty places */
+    items: readonly KnobItem[];
+    heat: KnobHeat;
+}
+
+export interface KnobSaver {
+    favorit: KnobItem | undefined;
+    items: readonly KnobItem[];
+    /** id of the picture, empty = none */
+    picture: string;
+}
+
+/** `entityUpdateDetail` of popupLight */
+export interface KnobLightDetail {
+    id: string;
+    color: RGB | undefined;
+    /** undefined = no switch */
+    on: boolean | undefined;
+    /** 0-100, undefined = no dimmer */
+    brightness: number | undefined;
+    /** 0 cold - 100 warm, undefined = no color temperature */
+    white: number | undefined;
+    /** the color can be set */
+    tint: boolean;
+}
+
+export interface KnobNoteButton {
+    text: string;
+    /** the big message has an icon instead of a text */
+    icon: string;
+    color: RGB;
+    /** the action is `button<number>`: 1 left, 2 middle, 3 right */
+    number: number;
+}
+
+/**
+ * Looks of a message: `text` = like the headline, `icon` = the same with the icon above, `large` = popupNotify3, a big
+ * icon in the middle and one curved line of text at a time.
+ */
+export type KnobNoteLook = 'text' | 'icon' | 'large';
+
+/** `entityUpdateDetail` of popupNotify and popupNotify3 */
+export interface KnobNote {
+    id: string;
+    look: KnobNoteLook;
+    heading: string;
+    headingColor: RGB;
+    buttons: readonly KnobNoteButton[];
+    text: string;
+    textColor: RGB;
+    /** 0 = stays until it is answered */
+    seconds: number;
+    icon: string;
+    color: RGB;
+    /** the icon blinks between `color` and this one */
+    color2: RGB | undefined;
+}
+
+/** `notify` on the screensaver */
+export interface KnobNews {
+    heading: string;
+    text: string;
+    headingColor: RGB;
+    textColor: RGB;
+    ground: RGB;
+    /** the rim blinks */
+    ground2: RGB | undefined;
+}
+
+/**
+ * Field of `knobCfg` with the option "screensaver only by hand": 1 = the page stays after the timeout and is only
+ * dimmed. The coding is a proposal, so it is not part of `KNOB_CFG_FIELDS` yet.
+ */
+const MANUAL_SCREENSAVER_FIELD = 5;
+
+export interface KnobSettings {
+    mode: KnobMode;
+    /** the timeout never leads to the screensaver, it only dims the page */
+    manualScreensaver: boolean;
+    /** seconds, 0 = never */
+    focusTimeout: number;
+    /** start of the picture addresses, empty = no pictures */
+    imageBase: string;
+    texts: Readonly<Record<KnobText, string>>;
+}
+
+/** used until the adapter sends `knobCfg`, the texts are the ones of the firmware */
+export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
+    mode: 'focus',
+    manualScreensaver: false,
+    focusTimeout: 30,
+    imageBase: '',
+    texts: {
+        on: 'On',
+        off: 'Off',
+        close: 'Close',
+        whiteTone: 'White',
+        color: 'Color',
+        saturation: 'Saturation',
+        brightness: 'Brightness',
+        notDisplayable: 'Not available here',
+        noAnswer: 'No answer',
+    },
+};
+
+/**
+ * A single character of the icon font of the adapter. A longer text or an ordinary character in an icon field is
+ * drawn as text.
+ *
+ * @param text the icon field
+ */
+export function isIconGlyph(text: string): boolean {
+    return /^[\uE000-\uFDFF]$/u.test(text);
+}
+
+/** cuts the font suffix `¬<n>`, line breaks become blanks */
+export function cleanText(text: string): string {
+    return text
+        .replace(/¬\d$/, '')
+        .replace(/[\r\n ]+/g, ' ')
+        .trimEnd();
+}
+
+function color(text: string, fallback = 65_535): RGB {
+    return color565ToRgb(toNumber(text, fallback));
+}
+
+/**
+ * The fields of a message by the numbers of the interface document: 1 is the first field behind the command.
+ */
+class Fields {
+    constructor(private readonly args: readonly string[]) {}
+    text(n: number): string {
+        return field(this.args, n - 1);
+    }
+    clean(n: number): string {
+        return cleanText(this.text(n));
+    }
+    number(n: number, fallback = 0): number {
+        return toNumber(this.args[n - 1], fallback);
+    }
+    has(n: number): boolean {
+        const text = this.text(n);
+        return text !== '' && text !== 'disable';
+    }
+}
+
+function isEmptyPlace(f: Fields, at: number): boolean {
+    const [type, id, icon] = [f.text(at), f.text(at + 1), f.text(at + 2)];
+    return (type === '' && id === '' && icon === '') || type === 'delete' || id === 'delete';
+}
+
+function readItem(f: Fields, at: number, second = false): KnobItem {
+    const colors = parseKnobColors(f.text(at + 3));
+    const item: KnobItem = {
+        kind: KINDS[f.text(at)] ?? 'text',
+        id: f.text(at + 1),
+        icon: f.clean(at + 2),
+        color: colors ? color565ToRgb(colors.bottom) : COLORS.white,
+        name: f.clean(at + 4),
+        value: f.clean(at + 5),
+        second,
+    };
+    if (colors?.top !== undefined) {
+        item.top = color565ToRgb(colors.top);
+    }
+    return item;
+}
+
+/** one color for the text and the light that belong to an entry */
+export function accentColor(item: KnobItem): RGB {
+    return item.top ? mixColor(item.color, item.top, 0.5) : item.color;
+}
+
+/** switched on: the value is `1` */
+export function isOn(item: KnobItem): boolean {
+    return item.value === '1';
+}
+
+/** entries whose value is only on or off */
+export function isToggle(item: KnobItem): boolean {
+    return item.kind === 'light' || item.kind === 'switch' || item.kind === 'fan';
+}
+
+/** the ring shows these cards, nothing tells them apart */
+function isRingCard(card: string): boolean {
+    return card.startsWith('cardGrid') || card === 'cardEntities' || card === 'cardSchedule';
+}
+
+export function placeholderOf(card: string): KnobPlaceholder {
+    if (isRingCard(card)) {
+        return 'grid';
+    }
+    if (card.startsWith('cardThermo')) {
+        return 'thermo';
+    }
+    return card === 'cardMedia' ? 'media' : card === 'cardPChart' ? 'chart' : 'unknown';
+}
+
+/** tenths as `21,5`, always with a comma like the device */
+export function tenthsText(tenths: number): string {
+    const v = Math.abs(tenths);
+    return `${tenths < 0 ? '-' : ''}${Math.floor(v / 10)},${v % 10}`;
+}
+
+function readHeatLine(f: Fields, at: number): KnobHeatLine {
+    // three places: icon, value times ten, unit - each of them in the icon field
+    const colors = parseKnobColors(f.text(at + 3));
+    const icon = f.text(at + 2);
+    const value = Number.parseFloat(f.text(at + 8));
+    const unit = f.clean(at + 14);
+    const line: KnobHeatLine = {
+        icon: isIconGlyph(icon) ? icon : '',
+        color: colors ? color565ToRgb(colors.bottom) : COLORS.white,
+        tenths: undefined,
+        text: '',
+    };
+    if (Number.isFinite(value)) {
+        const tenths = Math.round(value);
+        line.tenths = tenths;
+        const number = tenths % 10 === 0 && unit.startsWith('%') ? String(tenths / 10) : tenthsText(tenths);
+        line.text = unit ? `${number} ${unit}` : number;
+    }
+    return line;
+}
+
+function readHeat(f: Fields): KnobHeat {
+    const low = f.number(16);
+    return {
+        id: f.text(14),
+        set: Math.round(f.number(15)),
+        low,
+        high: Math.max(low + 1, f.number(17, 300)),
+        step: Math.max(1, Math.round(f.number(18, 5))),
+        unit: f.clean(19),
+        mode: f.clean(59),
+        off: f.text(62) === '0',
+        lines: [readHeatLine(f, 21), readHeatLine(f, 39)],
+    };
+}
+
+/** first field and number of the entries of cardThermo2 */
+const HEAT_ITEMS_FIRST_FIELD = 63;
+const HEAT_MAX_ITEMS = 9;
+
+/**
+ * `entityUpd` of any card.
+ *
+ * @param card page type of the card
+ * @param args fields behind `entityUpd`
+ */
+export function parsePage(card: string, args: readonly string[]): KnobPage {
+    const f = new Fields(args);
+    const view: KnobView = isRingCard(card) ? 'ring' : card === 'cardThermo2' ? 'thermo' : 'notice';
+    const items: KnobItem[] = [];
+    if (view !== 'notice') {
+        const ring = view === 'ring';
+        const first = ring ? KNOB_ITEMS_FIRST_FIELD : HEAT_ITEMS_FIRST_FIELD;
+        const mask = ring ? f.number(KNOB_SECOND_FUNCTION_FIELD) : 0;
+        for (let k = 0; k < (ring ? KNOB_MAX_ITEMS : HEAT_MAX_ITEMS); k++) {
+            const at = first + KNOB_ITEM_FIELDS * k;
+            if (!isEmptyPlace(f, at)) {
+                const item = readItem(f, at);
+                item.second = ring ? knobHasSecondFunction(mask, k) : item.kind === 'light';
+                items.push(item);
+            }
+        }
+    }
+    return {
+        card,
+        view,
+        title: f.clean(1),
+        left: parseKnobNavigation(args, 1),
+        right: parseKnobNavigation(args, 7),
+        items,
+        heat: readHeat(f),
+    };
+}
+
+export const EMPTY_PAGE: KnobPage = parsePage('', []);
+export const EMPTY_SAVER: KnobSaver = { favorit: undefined, items: [], picture: '' };
+
+/** `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture */
+export function parseSaver(args: readonly string[]): KnobSaver {
+    const f = new Fields(args);
+    const mask = f.number(KNOB_WEATHER_FIELDS.longPressMask);
+    const items: KnobItem[] = [];
+    const read = (first: number, places: number, second: (k: number) => boolean): void => {
+        for (let k = 0; k < places; k++) {
+            const at = first + KNOB_ITEM_FIELDS * k;
+            if (!isEmptyPlace(f, at)) {
+                items.push(readItem(f, at, second(k)));
+            }
+        }
+    };
+    read(KNOB_WEATHER_FIELDS.bottom, KNOB_SCREENSAVER_SLOTS.bottom, () => false);
+    read(KNOB_WEATHER_FIELDS.indicator, KNOB_SCREENSAVER_SLOTS.indicator, k => knobHasSecondFunction(mask, k));
+    const picture = f.text(KNOB_WEATHER_FIELDS.image);
+    return {
+        favorit: isEmptyPlace(f, KNOB_WEATHER_FIELDS.favorit) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.favorit),
+        items,
+        picture: KNOB_IMAGE_ID_PATTERN.test(picture) ? picture : '',
+    };
+}
+
+/** `entityUpdateDetail` of popupLight */
+export function parseLight(args: readonly string[]): KnobLightDetail {
+    const f = new Fields(args);
+    return {
+        id: f.text(1),
+        color: f.has(3) ? color(f.text(3)) : undefined,
+        on: f.text(4) === 'disable' ? undefined : f.text(4) === '1',
+        brightness: f.has(5) ? Math.max(0, Math.min(100, Math.round(f.number(5)))) : undefined,
+        white: f.has(6) ? Math.max(0, Math.min(100, Math.round(f.number(6)))) : undefined,
+        tint: f.text(7) === 'enable',
+    };
+}
+
+/** `entityUpdateDetail` of popupNotify, a button without a text does not exist */
+export function parseNote(args: readonly string[]): KnobNote {
+    const f = new Fields(args);
+    // an unknown name of an icon comes as plain text, that is a message without one
+    const icon = /^[\uE000-\uFDFF]/.exec(f.text(14))?.[0] ?? '';
+    return {
+        id: f.text(1),
+        look: icon === '' ? 'text' : 'icon',
+        heading: f.clean(2),
+        headingColor: color(f.text(3)),
+        buttons: [1, 2, 3]
+            .map(number => ({
+                text: f.clean(2 + 2 * number),
+                icon: '',
+                color: color(f.text(3 + 2 * number)),
+                number,
+            }))
+            .filter(button => button.text !== ''),
+        text: f.clean(10),
+        textColor: color(f.text(11)),
+        seconds: Math.max(0, f.number(12)),
+        icon,
+        color: color(f.text(15)),
+        color2: f.text(16) === '' ? undefined : color(f.text(16)),
+    };
+}
+
+/** `entityUpdateDetail` of popupNotify3: no heading, a left and a right button with an icon each, never a middle one */
+export function parseLargeNote(args: readonly string[]): KnobNote {
+    const f = new Fields(args);
+    const iconColor = color(f.text(3));
+    return {
+        id: f.text(1),
+        look: 'large',
+        heading: '',
+        headingColor: iconColor,
+        buttons: [
+            { text: '', icon: f.text(7), color: color(f.text(8)), number: 1 },
+            { text: '', icon: f.text(9), color: color(f.text(10)), number: 3 },
+        ].filter(button => button.icon !== ''),
+        text: f.clean(4),
+        textColor: color(f.text(5)),
+        seconds: Math.max(0, f.number(11)),
+        icon: isIconGlyph(f.text(2)) ? f.text(2) : '',
+        color: iconColor,
+        color2: f.text(12) === '' ? undefined : color(f.text(12)),
+    };
+}
+
+/** `notify`, undefined = both texts are empty, the headline is removed */
+export function parseNews(args: readonly string[]): KnobNews | undefined {
+    const f = new Fields(args);
+    if (f.text(1) === '' && f.text(2) === '') {
+        return undefined;
+    }
+    return {
+        heading: f.clean(1),
+        text: f.clean(2),
+        headingColor: color(f.text(3)),
+        textColor: color(f.text(4)),
+        ground: color(f.text(5), 0),
+        ground2: f.text(6) === '' ? undefined : color(f.text(6)),
+    };
+}
+
+/**
+ * `knobCfg`; a missing or empty field keeps its value, only an empty picture address means "no pictures".
+ *
+ * @param args fields behind `knobCfg`
+ * @param prev the settings so far
+ */
+export function parseSettings(args: readonly string[], prev: KnobSettings): KnobSettings {
+    const f = new Fields(args);
+    const mode = KNOB_MODES.find(m => KNOB_CFG_MODE[m] === f.text(KNOB_CFG_FIELDS.mode));
+    const texts = { ...prev.texts };
+    f.text(KNOB_CFG_FIELDS.texts)
+        .split(KNOB_TEXT_SEPARATOR)
+        .forEach((text, i) => {
+            const key = KNOB_TEXTS[i];
+            if (key && text !== '') {
+                texts[key] = cleanText(text);
+            }
+        });
+    const base = f.text(KNOB_CFG_FIELDS.imageBase);
+    return {
+        mode: isKnobMode(mode) ? mode : prev.mode,
+        manualScreensaver:
+            f.text(MANUAL_SCREENSAVER_FIELD) === '' ? prev.manualScreensaver : f.text(MANUAL_SCREENSAVER_FIELD) === '1',
+        focusTimeout: Math.max(0, f.number(KNOB_CFG_FIELDS.focusTimeout, prev.focusTimeout)),
+        imageBase:
+            args.length < KNOB_CFG_FIELDS.imageBase
+                ? prev.imageBase
+                : base.length <= KNOB_IMAGE_BASE_MAX_LENGTH
+                  ? base
+                  : '',
+        texts,
+    };
+}
