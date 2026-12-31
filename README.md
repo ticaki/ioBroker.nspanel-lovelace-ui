@@ -168,6 +168,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Development: Oxlint and Oxfmt (`@iobroker/ox-config`) replace ESLint and Prettier, TypeScript 7
 - (ticaki) Dependencies updated, among them aedes 2.2.1 (internal MQTT server) and mqtt 5.18.1 with security fixes; Node.js >= 22.19 is required now
 - (ticaki) Internal MQTT server: retained messages (e.g. the `LWT` of a panel) are no longer lost for connected clients when they arrive together with other messages
+- (ticaki) Sonoff NSKnob (experimental, firmware 0.0.x): new panel model `knob` with its own web panel twin and admin settings
 
 ### 2.12.0 (2026-12-23)
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)
