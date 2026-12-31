@@ -1106,6 +1106,7 @@
     "jc_tasmota_expertMode": "Mode expert",
     "jc_tasmota_relearnFingerprint": "Réapprendre l'empreinte TLS",
     "jc_tasmota_restart": "Redémarrer",
+    "knob-Version": "NSKnob (rond)",
     "labelPowersupply": "Sélection pour les alimentations",
     "lockClosed": "Verrouillage fermé",
     "lockOpen": "Verrouiller",

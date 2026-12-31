@@ -135,7 +135,8 @@ export interface DeviceDetailNameField {
  * - web-l / web-p: one line (`white-space: nowrap`, cut at the field edge). The 18 px Noto Sans of the web panel is
  *   as wide as font 0 of the tables (measured in the browser: 0.93 ... 1.05 per character, about +3 % for digits and
  *   capitals). The narrowest name box of a row (value text, button, selection) is 121 px on web-p and 321 px on
- *   web-l - the widths leave about 3.5 % for the wider glyphs of the browser.
+ *   web-l - the widths leave about 3.5 % for the wider glyphs of the browser,
+ * - knob: the values of eu.
  */
 export const DEVICE_DETAIL_NAME_FIELD: Readonly<Record<NSpanelModel, DeviceDetailNameField>> = {
     eu: { width: 184, lines: 1 },
@@ -143,6 +144,7 @@ export const DEVICE_DETAIL_NAME_FIELD: Readonly<Record<NSpanelModel, DeviceDetai
     'us-p': { width: 115, lines: 2 },
     'web-l': { width: 310, lines: 1 },
     'web-p': { width: 117, lines: 1 },
+    knob: { width: 184, lines: 1 },
 };
 
 /**

@@ -72,13 +72,14 @@ const notifyIconFont: FontLookup = {
 const lookups = new Map<FontWidthTable, FontLookup>();
 
 /**
- * The table model of a panel model (web models use the table of their template).
+ * The table model of a panel model (web models use the table of their template, the knob the one of eu).
  *
  * @param model panel model
  */
 export function fontWidthModel(model: NSpanelModel): FontWidthModel {
     switch (model) {
         case 'web-l':
+        case 'knob':
             return 'eu';
         case 'web-p':
             return 'us-p';

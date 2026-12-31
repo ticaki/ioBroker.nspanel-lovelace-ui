@@ -1,0 +1,5 @@
+# NSKnob popupNotify: two buttons (left, right), stays until it is answered (field 12 = 0).
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify
+entityUpdateDetail~popupNotify~Wasser~65504~Ignorieren~65504~~~OK~2016~Leck im Keller~65535~0~3~~63488

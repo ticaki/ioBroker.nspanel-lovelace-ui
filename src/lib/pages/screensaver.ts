@@ -34,6 +34,7 @@ import {
     screensaverNotifyLines,
     type ScreensaverClockTimer,
 } from '../types/adminShareConfig';
+import { isKnobModel } from '../types/knob';
 import {
     applyScreensaverNotify,
     mergeScreensaverNotify,
@@ -199,14 +200,14 @@ export function indicatorLongPressMask(supported: readonly boolean[]): number {
 /**
  * Number of indicator slots (from the first one on) of the screensaver `tiles` that can show a text below the icon
  * (ScreensaverEntityShowText): the top row of the landscape models (eu / us-l f1-f5, web-l 7 columns), every slot of
- * the portrait models (us-p, web-p). The others (eu f6/f7 beside the clock) stay icon only.
+ * the portrait models (us-p, web-p) and of the knob. The others (eu f6/f7 beside the clock) stay icon only.
  *
  * @param model model of the panel
  * @param slots indicator slots of the model
  * @returns the number of slots
  */
 export function indicatorTextSlotCount(model: string, slots: number): number {
-    if (model === 'us-p' || model === 'web-p') {
+    if (model === 'us-p' || model === 'web-p' || isKnobModel(model)) {
         return slots;
     }
     return Math.min(slots, model === 'web-l' ? 7 : 5);

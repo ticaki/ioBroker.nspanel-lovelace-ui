@@ -222,6 +222,7 @@ __export(adminShareConfig_exports, {
 module.exports = __toCommonJS(adminShareConfig_exports);
 var import_Color = require("../const/Color");
 var import_media_players = __toESM(require("../../../templates/media-players.json"));
+var import_knob = require("./knob");
 const ALL_PANELS_SPECIAL_ID = "///ALL_PANELS_SPECIAL";
 const SENDTO_GET_PANEL_NAVIGATION_COMMAND = "getPanelNavigation";
 const SAVE_PANEL_NAVIGATION_COMMAND = "savePanelNavigation";
@@ -253,8 +254,8 @@ function headlineFontOf(value) {
 }
 const screensaverModes = ["standard", "alternate", "advanced", "easyview", "tiles"];
 const screensaverAreas = ["favorit", "alternate", "left", "bottom", "indicator"];
-const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l"];
-const hardwarePanelModels = ["eu", "us-l", "us-p"];
+const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l", "knob"];
+const hardwarePanelModels = ["eu", "us-l", "us-p", "knob"];
 function isPanelModel(value) {
   return typeof value === "string" && panelModels.includes(value);
 }
@@ -265,7 +266,7 @@ function isWebPanelModel(model) {
   return model === "web-p" || model === "web-l";
 }
 function webPanelButtonsDefault(model) {
-  return !isWebPanelModel(model);
+  return !isWebPanelModel(model) && !(0, import_knob.isKnobModel)(model);
 }
 const screensaverSlotLimits = {
   standard: {
@@ -301,11 +302,11 @@ const screensaverSlotLimits = {
     mricon: { eu: 2 }
   },
   tiles: {
-    favorit: { eu: 0 },
+    favorit: { eu: 0, knob: 1 },
     alternate: { eu: 0 },
     left: { eu: 0 },
-    bottom: { eu: 5, "us-p": 4, "web-l": 7, "web-p": 8 },
-    indicator: { eu: 7, "us-p": 8, "web-l": 11, "web-p": 8 },
+    bottom: { eu: 5, "us-p": 4, "web-l": 7, "web-p": 8, knob: 5 },
+    indicator: { eu: 7, "us-p": 8, "web-l": 11, "web-p": 8, knob: 7 },
     mricon: { eu: 2 }
   }
 };
@@ -973,18 +974,18 @@ const scrollCards = [
   "cardMedia"
 ];
 const menuCardItemLimits = {
-  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8 },
-  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11 },
-  cardGrid: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 8, "web-p": 10 },
-  cardGrid2: { eu: 8, "us-l": 8, "us-p": 9, "web-l": 10, "web-p": 15 },
-  cardGrid3: { eu: 4, "us-l": 4, "us-p": 4, "web-l": 6, "web-p": 8 },
-  cardMedia: { eu: 5, "us-l": 5, "us-p": 5, "web-l": 6, "web-p": 8 },
-  cardThermo2: { eu: 9, "us-l": 9, "us-p": 9, "web-l": 9, "web-p": 9 }
+  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8, knob: 20 },
+  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11, knob: 20 },
+  cardGrid: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 8, "web-p": 10, knob: 20 },
+  cardGrid2: { eu: 8, "us-l": 8, "us-p": 9, "web-l": 10, "web-p": 15, knob: 20 },
+  cardGrid3: { eu: 4, "us-l": 4, "us-p": 4, "web-l": 6, "web-p": 8, knob: 20 },
+  cardMedia: { eu: 5, "us-l": 5, "us-p": 5, "web-l": 6, "web-p": 8, knob: 5 },
+  cardThermo2: { eu: 9, "us-l": 9, "us-p": 9, "web-l": 9, "web-p": 9, knob: 9 }
 };
 const menuCardGridColumns = {
-  cardGrid: { eu: 3, "us-l": 3, "us-p": 2, "web-l": 4, "web-p": 2 },
-  cardGrid2: { eu: 4, "us-l": 4, "us-p": 3, "web-l": 5, "web-p": 3 },
-  cardGrid3: { eu: 2, "us-l": 2, "us-p": 2, "web-l": 3, "web-p": 2 }
+  cardGrid: { eu: 3, "us-l": 3, "us-p": 2, "web-l": 4, "web-p": 2, knob: 1 },
+  cardGrid2: { eu: 4, "us-l": 4, "us-p": 3, "web-l": 5, "web-p": 3, knob: 1 },
+  cardGrid3: { eu: 2, "us-l": 2, "us-p": 2, "web-l": 3, "web-p": 2, knob: 1 }
 };
 const scrollHalfCards = ["cardGrid", "cardGrid2", "cardGrid3", "cardThermo2"];
 const scrollAutoTimingDefault = 15;

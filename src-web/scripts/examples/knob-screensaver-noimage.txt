@@ -1,0 +1,9 @@
+# NSKnob screensaver without a picture (field 80 empty, the favorit is no weather icon) and with empty places:
+# 2 entries bottom, indicators 1 and 3, no long press. statusUpdate field 7 = 1: the clock blinks.
+timeout~20
+dimmode~15~80~0~65535
+pageType~screensaver5~~0?65535?65504?50712
+time~14:05
+date~Do., 31. Dez. 2026
+weatherUpdate~~~~64512~~21,5°C~~~~64512~Außen~21,5°C~~~~1055~Feuchte~48%~~~~~~~~~~~~~~~~~~~~1?8~~2016~Haustür~zu~~~~~~~~1?10~~64000:65430~Licht~3~~~~~~~~~~~~~~~~~~~~~~~~~0~
+statusUpdate~~~~~~~1

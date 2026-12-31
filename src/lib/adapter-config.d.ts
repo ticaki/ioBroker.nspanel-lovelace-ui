@@ -3,6 +3,7 @@
 import {NSpanelModel} from "./types/types";
 import type { DeviceDetailsLearned } from "./types/deviceDetails";
 import type { AdminButtonDoubleFunction, AdminButtonFunction, NavigationOverride, PageLinkEntry, PChartEntry, ScreensaverEntry, ScreensaverNotifyConfig } from "./types/adminShareConfig";
+import type { KnobPanelConfig } from "./types/knob";
 
 // Augment the globally declared type ioBroker.AdapterConfig
 declare global {
@@ -45,6 +46,10 @@ declare global {
              * true = it may use more (currently used by popupNotify3: every MDI icon as big icon and button icon)
              */
             webAllowExtensions: boolean;
+            /** port of the HTTP server the knobs load their pictures from */
+            knobPort: number;
+            /** address the knobs reach the adapter on (Docker, NAT); '' = detected automatically */
+            knobHost: string;
             Testconfig2: Partial<Panel.panelConfigPartial>[];
             timezone: string;
             useBetaTFT: boolean;
@@ -96,9 +101,11 @@ declare global {
                 noScript?: boolean,
                 /**
                  * standalone web panel only: show the two virtual hardware buttons below the display;
-                 * missing = by model (true for eu/us-l/us-p, false for web-p/web-l)
+                 * missing = by model (true for eu/us-l/us-p, false for web-p/web-l/knob)
                  */
                 webButtons?: boolean,
+                /** panel model `knob` only: operating mode and focus timeout; missing = KNOB_PANEL_DEFAULTS (knob.ts) */
+                knob?: Partial<KnobPanelConfig>,
             }[];
             pw1: string;
 

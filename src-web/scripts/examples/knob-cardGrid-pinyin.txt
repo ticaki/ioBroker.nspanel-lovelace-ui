@@ -1,0 +1,5 @@
+# NSKnob grid of a Chinese installation: the adapter sends pinyin with tone marks instead of Chinese characters.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardGrid
+entityUpd~Kètīng~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~light2~7?0~~64000:65430~Kètīng~1~switch~7?1~~64512~Diànshì~0~text~7?2~~64512~Wēndù~21,5°C~light~7?3~~65504~Lǜsè dēng~1~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9

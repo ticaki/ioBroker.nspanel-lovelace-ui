@@ -65,7 +65,7 @@ const PORTRAIT: Notify3TextLayout = { width: 304, lines: { 0: 4, 2: 3, 3: 2 } };
 /**
  * Text field of popupNotify3 per model (eu/us-l: 434 px, font 3/2 one line, font 0 two lines). The web models
  * use the font tables of their template (text-width.ts); the web panel has no frame: web-l uses its wider stage
- * (640 px, x 8..631), web-p the width of us-p.
+ * (640 px, x 8..631), web-p the width of us-p. The knob never gets the page (popupNotify instead), its entry is eu.
  */
 export const NOTIFY3_TEXT: Readonly<Record<NSpanelModel, Notify3TextLayout>> = {
     eu: LANDSCAPE,
@@ -73,6 +73,7 @@ export const NOTIFY3_TEXT: Readonly<Record<NSpanelModel, Notify3TextLayout>> = {
     'us-p': PORTRAIT,
     'web-l': { ...LANDSCAPE, width: 624 },
     'web-p': PORTRAIT,
+    knob: LANDSCAPE,
 };
 
 /** maximum bytes of the text field (tText maxl) */

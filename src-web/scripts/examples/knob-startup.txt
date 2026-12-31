@@ -1,0 +1,3 @@
+# NSKnob -> adapter: start event. <fixed 1>,<model>,<version of the knob firmware> - the version stands behind the model.
+# Direction device -> adapter, not a payload for the panel: {"CustomRecv":"<line>"} on tele/RESULT.
+event,startup,1,knob,0.0.9

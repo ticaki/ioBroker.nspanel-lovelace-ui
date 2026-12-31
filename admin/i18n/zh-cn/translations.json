@@ -1106,6 +1106,7 @@
     "jc_tasmota_expertMode": "专家模式",
     "jc_tasmota_relearnFingerprint": "重新学习 TLS 指纹",
     "jc_tasmota_restart": "重启",
+    "knob-Version": "NSKnob（圆形）",
     "labelPowersupply": "选择电源",
     "lockClosed": "锁关闭",
     "lockOpen": "锁定",

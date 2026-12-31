@@ -216,6 +216,8 @@
     "webCertChained": "",
     "webFido": false,
     "webAllowExtensions": false,
+    "knobPort": 8091,
+    "knobHost": "",
     "panels": [],
     "pageQRpwd1": "",
     "pageQRpwd2": "",

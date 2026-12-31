@@ -1,0 +1,7 @@
+# NSKnob -> adapter: turning on the screensaver without a headline. Sum of the steps since the last event, at most every 250 ms,
+# right = positive without a plus sign, never 0.
+# Direction device -> adapter, not payloads for the panel: {"CustomRecv":"<line>"} on tele/RESULT.
+event,rotate,-3
+event,rotate,1
+event,rotate,1
+event,rotate,12

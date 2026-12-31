@@ -560,7 +560,8 @@ export const DEVICE_PAGE_FIELDS_WEB_P: Readonly<Record<DevicePageLayout, DeviceP
 
 /**
  * The text fields of the device pages of every model: `eu` and `us-l` share the geometry of the EU HMI (us-l is the
- * eu page 15 px to the right), `us-p` has its own HMI pages, `web-l` and `web-p` the layouts of the web panel.
+ * eu page 15 px to the right), `us-p` has its own HMI pages, `web-l` and `web-p` the layouts of the web panel. `knob` has
+ * no device pages, its entry is the one of eu.
  */
 export const DEVICE_PAGE_FIELDS_BY_MODEL: Readonly<
     Record<PanelModel, Readonly<Record<DevicePageLayout, DevicePageLayoutFields>>>
@@ -570,6 +571,7 @@ export const DEVICE_PAGE_FIELDS_BY_MODEL: Readonly<
     'us-p': DEVICE_PAGE_FIELDS_US_P,
     'web-l': DEVICE_PAGE_FIELDS_WEB_L,
     'web-p': DEVICE_PAGE_FIELDS_WEB_P,
+    knob: DEVICE_PAGE_FIELDS,
 };
 
 /**

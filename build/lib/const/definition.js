@@ -1349,7 +1349,8 @@ const genericStateObjects = {
                 "us-p": "us-p-Version",
                 "us-l": "us-l-Version",
                 "web-p": "web-p-Version",
-                "web-l": "web-l-Version"
+                "web-l": "web-l-Version",
+                knob: "knob-Version"
               }
             },
             native: {}
@@ -2984,19 +2985,19 @@ const ScreenSaverConst = {
       maxEntries: { eu: 0 }
     },
     bottom: {
-      maxEntries: { eu: 5, "us-p": 4, "web-l": 7, "web-p": 8 }
+      maxEntries: { eu: 5, "us-p": 4, "web-l": 7, "web-p": 8, knob: 5 }
     },
     alternate: {
       maxEntries: { eu: 0 }
     },
     indicator: {
-      maxEntries: { eu: 7, "us-p": 8, "web-l": 11, "web-p": 8 }
+      maxEntries: { eu: 7, "us-p": 8, "web-l": 11, "web-p": 8, knob: 7 }
     },
     mricon: {
       maxEntries: { eu: 2 }
     },
     favorit: {
-      maxEntries: { eu: 0 }
+      maxEntries: { eu: 0, knob: 1 }
     },
     time: {
       maxEntries: { eu: 1 }

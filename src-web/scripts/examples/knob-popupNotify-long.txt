@@ -1,0 +1,6 @@
+# NSKnob popupNotify: long text in one piece (the adapter does not page it for the knob), three buttons, closes after 60 s,
+# icon blinks between two colors (field 16). \r\n = line break of the adapter, the knob replaces it by a blank.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify
+entityUpdateDetail~popupNotify~Waschmaschine~65535~Ignorieren~65504~Später~65535~OK~2016~Die Waschmaschine ist seit 30 Minuten fertig.\r\nBitte die Wäsche aufhängen, danach den Wasserhahn zudrehen und die Tür einen Spalt offen lassen, damit die Trommel trocknen kann.~65535~60~3~~1055~65535

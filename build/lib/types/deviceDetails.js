@@ -306,7 +306,8 @@ const DEVICE_PAGE_FIELDS_BY_MODEL = {
   "us-l": DEVICE_PAGE_FIELDS,
   "us-p": DEVICE_PAGE_FIELDS_US_P,
   "web-l": DEVICE_PAGE_FIELDS_WEB_L,
-  "web-p": DEVICE_PAGE_FIELDS_WEB_P
+  "web-p": DEVICE_PAGE_FIELDS_WEB_P,
+  knob: DEVICE_PAGE_FIELDS
 };
 function devicePageFields(layout, model) {
   return DEVICE_PAGE_FIELDS_BY_MODEL[model][layout];

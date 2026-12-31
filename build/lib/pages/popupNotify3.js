@@ -70,7 +70,8 @@ const NOTIFY3_TEXT = {
   "us-l": LANDSCAPE,
   "us-p": PORTRAIT,
   "web-l": { ...LANDSCAPE, width: 624 },
-  "web-p": PORTRAIT
+  "web-p": PORTRAIT,
+  knob: LANDSCAPE
 };
 const NOTIFY3_TEXT_MAX_BYTES = 199;
 function supportsPopupNotify3(target) {

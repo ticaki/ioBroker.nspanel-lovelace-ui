@@ -77,7 +77,8 @@ const POPUP_NOTIFY_TEXT_WIDTH = {
   "us-l": { text: 397, withIcon: 285 },
   "us-p": { text: 307, withIcon: 306 },
   "web-l": { text: 560, withIcon: 446 },
-  "web-p": { text: 272, withIcon: 272 }
+  "web-p": { text: 272, withIcon: 272 },
+  knob: { text: 397, withIcon: 285 }
 };
 function screensaverInfoText(text, font, model, withIcon) {
   const widths = POPUP_NOTIFY_TEXT_WIDTH[model];

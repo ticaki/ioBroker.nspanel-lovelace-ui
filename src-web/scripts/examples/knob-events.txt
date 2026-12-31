@@ -1,0 +1,34 @@
+# NSKnob -> adapter: the events of the gestures.
+# Direction device -> adapter, not payloads for the panel: {"CustomRecv":"<line>"} on tele/RESULT.
+# acknowledge: cards and screensaver, everything else
+event,renderCurrentPage,55119
+event,ack,58843
+# screensaver: only woken up (1), headline removed (2), leave (3); indicator 3 short and long; dimmed again
+event,buttonPress2,screensaver,bExit,1
+event,buttonPress2,screensaver,bExit,2
+event,buttonPress2,screensaver,bExit,3
+event,buttonPress3,1?10,button,2
+event,standby,screensaver5,1,15
+# page selection: next, previous, page above (long press on bUp), back to the screensaver
+event,buttonPress2,bSubNext,button
+event,buttonPress2,bSubPrev,button
+event,buttonPress3,bUp,button
+event,sleepReached,cardGrid
+# entries: click, double click with a bit in the mask, light popup
+event,buttonPress2,3?1,button
+event,buttonPress3,3?3,button
+event,pageOpenDetail,popupLight,3?0
+# light popup: brightness, on / off, color temperature, color (red), close
+event,buttonPress2,3?0,brightnessSlider,60
+event,buttonPress2,3?0,OnOff,1
+event,buttonPress2,3?0,OnOff,0
+event,buttonPress2,3?0,colorTempSlider,40
+event,buttonPress2,3?0,colorWheel,159|80|160
+event,buttonPress2,popupLight,bExit
+# thermostat: target temperature 22.0
+event,buttonPress2,bad,tempUpd,220
+# message: left, middle, right button, close
+event,buttonPress2,popupNotify,notifyAction,button1
+event,buttonPress2,popupNotify,notifyAction,button2
+event,buttonPress2,popupNotify,notifyAction,button3
+event,buttonPress2,popupNotify,bExit

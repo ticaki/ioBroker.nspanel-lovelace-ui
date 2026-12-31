@@ -1,0 +1,6 @@
+# NSKnob grid with 6 entries (closed ring): color light with two colors in the color field (<bottom>:<top>), 20 places,
+# mask of the second functions in field 134: 13 = entries 0 and 2 (lights) and 3 (button with a long press of its own).
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardGrid
+entityUpd~Wohnen~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~light2~3?0~~64000:65430~Decke~1~switch~3?1~~64512~TV~0~light~3?2~~65504~Stehlampe~1~button~3?3~~65535~Filmabend~~shutter2~3?4~~2047~Rollladen~~text~3?5~~64512~Temperatur~21,5°C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~13

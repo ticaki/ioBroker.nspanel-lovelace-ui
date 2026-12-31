@@ -1106,6 +1106,7 @@
     "jc_tasmota_expertMode": "Режим эксперта",
     "jc_tasmota_relearnFingerprint": "Заново изучить отпечаток TLS",
     "jc_tasmota_restart": "Перезапуск",
+    "knob-Version": "NSKnob (круглый)",
     "labelPowersupply": "Выбор для источников питания",
     "lockClosed": "Замок закрыт",
     "lockOpen": "Заблокировать открыть",

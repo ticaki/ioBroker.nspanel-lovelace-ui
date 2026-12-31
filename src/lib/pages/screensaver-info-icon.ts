@@ -105,7 +105,7 @@ export interface PopupNotifyTextWidth {
  * Text field of the classic popupNotify per model (HMI 6.2.0): eu/us-l tText 397 px, tTextAlt next to the icon
  * 285 px; us-p tText 307 px, tTextAlt below the icon 306 px. Web panels (src-web PopupNotify.tsx, notifyGeometry):
  * web-l x 24..584 (560 px), next to the icon x 138..584 (446 px); web-p x 24..296 (272 px, the icon sits in the
- * heading).
+ * heading). The knob wraps the text itself, its entry is eu.
  */
 export const POPUP_NOTIFY_TEXT_WIDTH: Readonly<Record<NSpanelModel, PopupNotifyTextWidth>> = {
     eu: { text: 397, withIcon: 285 },
@@ -113,6 +113,7 @@ export const POPUP_NOTIFY_TEXT_WIDTH: Readonly<Record<NSpanelModel, PopupNotifyT
     'us-p': { text: 307, withIcon: 306 },
     'web-l': { text: 560, withIcon: 446 },
     'web-p': { text: 272, withIcon: 272 },
+    knob: { text: 397, withIcon: 285 },
 };
 
 /** what the popup of the info icon shows */

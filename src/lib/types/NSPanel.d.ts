@@ -293,7 +293,7 @@ export namespace NSPanel {
         | 'date'
         | 'notify';
 
-    type NSpanelModel = 'eu' | 'us-p' | 'us-l' | 'web-p' | 'web-l';
+    type NSpanelModel = 'eu' | 'us-p' | 'us-l' | 'web-p' | 'web-l' | 'knob';
 
     type IconScaleElement = IconColorElement | IconSelectElement;
 
@@ -1620,7 +1620,16 @@ export namespace NSPanel {
     type ColorEntryType = Record<BooleanUnion, RGB | undefined> & { scale?: IconScaleElement };
 
     type ColorEntryTypeBooleanStandard =
-        | (Partial<Record<BooleanUnion, { color: RGB }>> & {
+        | (Partial<
+              Record<
+                  BooleanUnion,
+                  {
+                      color: RGB;
+                      /** panel model `knob` only: second color of the icon, bottom to top (src/lib/types/knob.ts, knobTwoColors) */
+                      color2?: RGB;
+                  }
+              >
+          > & {
               scale?: IconScaleElement | undefined;
               maxBri?: string;
               minBri?: string;

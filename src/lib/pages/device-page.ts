@@ -86,8 +86,8 @@ export function devicePageName(pageName: string, deviceId: string): string {
 export const CARD_DEVICE_MIN_TFT = '6.3.0';
 
 /**
- * models that have the device pages: every model - the HMIs of eu, us-l and us-p and the web panel in the layouts of
- * web-l and web-p
+ * models that have the device pages: every model except the knob - the HMIs of eu, us-l and us-p and the web panel in
+ * the layouts of web-l and web-p
  */
 export const CARD_DEVICE_MODELS: ReadonlySet<NSpanelModel> = new Set<NSpanelModel>([
     'eu',
@@ -153,7 +153,7 @@ export interface CardDeviceTarget {
 }
 
 /**
- * true if the panel has the device pages: a model of {@link CARD_DEVICE_MODELS} (all of them), a web panel always
+ * true if the panel has the device pages: a model of {@link CARD_DEVICE_MODELS}, a web panel with it always
  * (web-l, web-p and the web clones of hardware panels), a hardware panel from {@link CARD_DEVICE_MIN_TFT} on.
  * Otherwise (an older or unknown TFT) the long press opens the detail page.
  *
@@ -172,7 +172,7 @@ export function supportsCardDevice(target: CardDeviceTarget): boolean {
 
 /**
  * The pages and nodes of a panel without the device pages: for a model that has none ({@link CARD_DEVICE_MODELS} -
- * today every model has them) - its device items open the detail page instead, a device page would be a broken page.
+ * the knob) - its device items open the detail page instead, a device page would be a broken page.
  *
  * @param pages the pages of the panel
  * @param navigation its navigation nodes

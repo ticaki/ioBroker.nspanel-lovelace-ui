@@ -46,6 +46,7 @@ const lookups = /* @__PURE__ */ new Map();
 function fontWidthModel(model) {
   switch (model) {
     case "web-l":
+    case "knob":
       return "eu";
     case "web-p":
       return "us-p";

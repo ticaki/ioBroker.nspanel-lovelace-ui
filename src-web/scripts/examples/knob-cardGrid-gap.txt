@@ -1,0 +1,6 @@
+# NSKnob grid with empty places: the ring skips them, the number of the place still counts for the mask (33 = places 0 and 5).
+# Navigation: left to the page above (bUp), nothing on the right (empty type).
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardGrid
+entityUpd~Lücken~button~bUp~~65535~~~~~~~~~light2~3?0~~64000:65430~Decke~1~~~~~~~switch~3?1~~64512~TV~0~~~~~~~~~~~~~light~3?2~~65504~Stehlampe~1~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~33

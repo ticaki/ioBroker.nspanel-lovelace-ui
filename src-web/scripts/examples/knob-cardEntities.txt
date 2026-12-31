@@ -1,0 +1,5 @@
+# NSKnob: a service or detail page arrives as cardEntities - same fields and the same ring as the grid.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardEntities
+entityUpd~Service~button~bUp~~65535~~~~~~~~~text~6?0~~65535~Adapter~6.4.1~switch~6?1~~2016~Tür~1~button~6?2~~65535~Neustart~Start~text~6?3~~64512~Temperatur~21,5°C~number~6?4~~65535~Lautstärke~35|0|100~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~16

@@ -99,6 +99,7 @@ var import_Color = require("../const/Color");
 var import_icon_mapping = require("./icon_mapping");
 var globals = __toESM(require("../types/function-and-const"));
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_page_item_defaults = require("./page-item-defaults");
 var import_text_width = require("./text-width");
 const messageItemDefault = {
@@ -1180,13 +1181,13 @@ function isWebModel(model) {
   return model === "web-p" || model === "web-l";
 }
 const MENU_MAX_ITEMS = {
-  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8 },
-  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11 },
-  cardGrid: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 8, "web-p": 10 },
-  cardGrid2: { eu: 8, "us-l": 8, "us-p": 9, "web-l": 10, "web-p": 15 },
-  cardGrid3: { eu: 4, "us-l": 4, "us-p": 4, "web-l": 6, "web-p": 8 },
-  cardMedia: { eu: 5, "us-l": 5, "us-p": 5, "web-l": 6, "web-p": 8 },
-  cardThermo2: { eu: 9, "us-l": 9, "us-p": 9, "web-l": 9, "web-p": 9 }
+  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8, knob: 20 },
+  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11, knob: 20 },
+  cardGrid: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 8, "web-p": 10, knob: 20 },
+  cardGrid2: { eu: 8, "us-l": 8, "us-p": 9, "web-l": 10, "web-p": 15, knob: 20 },
+  cardGrid3: { eu: 4, "us-l": 4, "us-p": 4, "web-l": 6, "web-p": 8, knob: 20 },
+  cardMedia: { eu: 5, "us-l": 5, "us-p": 5, "web-l": 6, "web-p": 8, knob: 5 },
+  cardThermo2: { eu: 9, "us-l": 9, "us-p": 9, "web-l": 9, "web-p": 9, knob: 9 }
 };
 function menuMaxItems(card, model) {
   return MENU_MAX_ITEMS[card][model];
@@ -1196,7 +1197,9 @@ const NOTIFY_LINES = {
   "us-l": [7, 5, 5, 4, 2, 1, 4, 4, 1],
   "us-p": [7, 5, 5, 4, 2, 1, 4, 4, 1],
   "web-l": [7, 5, 5, 4, 2, 1, 4, 4, 1],
-  "web-p": [20, 15, 15, 10, 6, 3, 10, 10, 3]
+  "web-p": [20, 15, 15, 10, 6, 3, 10, 10, 3],
+  // the knob wraps and pages the text itself, it gets the whole text
+  knob: [99, 99, 99, 99, 99, 99, 99, 99, 99]
 };
 function notifyLines(textSize, model) {
   const lines = NOTIFY_LINES[model];
@@ -1221,14 +1224,15 @@ function popupTextSize(textSize) {
   return isPopupTextSize(n) ? n : POPUP_TEXT_SIZE_DEFAULT;
 }
 function webButtonsVisible(model, webButtons) {
-  return webButtons ?? !isWebModel(model);
+  return webButtons ?? (!isWebModel(model) && !(0, import_knob.isKnobModel)(model));
 }
 const HEADLINE_MAX_CHARS = {
   eu: 28,
   "us-l": 28,
   "us-p": 13,
   "web-p": 16,
-  "web-l": 45
+  "web-l": 45,
+  knob: 24
 };
 function headlineMaxChars(model) {
   return HEADLINE_MAX_CHARS[model];

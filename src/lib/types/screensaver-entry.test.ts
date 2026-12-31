@@ -132,7 +132,14 @@ describe('lib/types - screensaver entry (admin tab)', () => {
     });
 
     it('has the menu card items per model of SMARTPHONE.md', () => {
-        expect(menuCardItemLimits.cardGrid2).to.deep.equal({ eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15 });
+        expect(menuCardItemLimits.cardGrid2).to.deep.equal({
+            eu: 8,
+            'us-l': 8,
+            'us-p': 9,
+            'web-l': 10,
+            'web-p': 15,
+            knob: 20,
+        });
         expect(menuCardItemLimits.cardEntities['web-p']).to.equal(8);
         expect(menuCardItemLimits.cardSchedule['web-p']).to.equal(11);
         for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3'] as const) {

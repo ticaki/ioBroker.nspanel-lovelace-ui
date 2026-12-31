@@ -1,0 +1,6 @@
+# NSKnob cardThermo2: field 14 id, 15-19 target 21.5, min 15, max 30, step 0.5 (tenths of a degree), unit; 21-62 info entries,
+# 63-116 up to 9 entries in the order of the configuration (no two columns), no mask. The last place is empty.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardThermo2
+entityUpd~Bad~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~bad~215~150~300~5~°C~1~text~bad.0~~2016~~~text~bad.1~240~2016~~~text~bad.2~°C~2016~~~text~bad.3~~63519~~~text~bad.4~480~63519~~~text~bad.5~%~63519~~~text~bad.6~Automatik~65363~~1~button~bad?0~~2016~Heizkreis 1~1~button~bad?1~~35921~Heizkreis 2~1~button~bad?2~~2016~Ein~1~button~bad?3~~64512~Boost~1~button~bad?4~~2016~Eco~1~button~bad?5~~1055~Frostschutz~1~button~bad?6~~63488~Fenster~1~input_sel~bad?7~~65535~Betriebsart~Automatik~~~~~~

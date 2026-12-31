@@ -1106,6 +1106,7 @@
     "jc_tasmota_expertMode": "Expert mode",
     "jc_tasmota_relearnFingerprint": "Relearn TLS fingerprint",
     "jc_tasmota_restart": "Restart",
+    "knob-Version": "NSKnob (round)",
     "labelPowersupply": "Selection for power supplies",
     "lockClosed": "Lock closed",
     "lockOpen": "Lock open",

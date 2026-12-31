@@ -1,0 +1,7 @@
+# NSKnob popupLight: dimmer only, no color temperature and no color (disable), switched off.
+# The knob opens the popup itself (double click on the entry) and asks with event,pageOpenDetail,popupLight,3?2; the adapter
+# answers with entityUpdateDetail only. pageType~popupLight stands here to open the page for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupLight~3?2~Stehlampe~
+entityUpdateDetail~3?2~~33808~0~20~disable~disable~~~Helligkeit~disable

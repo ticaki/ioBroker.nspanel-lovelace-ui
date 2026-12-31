@@ -1106,6 +1106,7 @@
     "jc_tasmota_expertMode": "Tryb eksperta",
     "jc_tasmota_relearnFingerprint": "Naucz ponownie odcisku TLS",
     "jc_tasmota_restart": "Uruchom ponownie",
+    "knob-Version": "NSKnob (okrągły)",
     "labelPowersupply": "Wybór zasilaczy",
     "lockClosed": "Zamknij zamknięty",
     "lockOpen": "Zamknij otwarte",

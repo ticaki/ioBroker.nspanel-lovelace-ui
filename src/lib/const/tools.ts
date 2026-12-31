@@ -6,6 +6,7 @@ import type { ChangeTypeOfKeys, cardEntitiesTypes, cardGridTypes } from '../type
 import * as globals from '../types/function-and-const';
 import type { NSPanel } from '../types/NSPanel';
 import { formatEntryNumber, isIconTextSize } from '../types/adminShareConfig';
+import { isKnobModel } from '../types/knob';
 import { getShutterIconByPosition, pageItemDefaults, SHUTTER_POSITION_ICON } from './page-item-defaults';
 import { ELLIPSIS } from './text-width';
 
@@ -1677,13 +1678,13 @@ export type MenuCard = cardEntitiesTypes | cardGridTypes;
 
 /** Number of items per menu card and model (see doc/web-panel/SMARTPHONE.md). */
 const MENU_MAX_ITEMS: Record<MenuCard, Record<NSPanel.NSpanelModel, number>> = {
-    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8 },
-    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11 },
-    cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10 },
-    cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15 },
-    cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8 },
-    cardMedia: { eu: 5, 'us-l': 5, 'us-p': 5, 'web-l': 6, 'web-p': 8 },
-    cardThermo2: { eu: 9, 'us-l': 9, 'us-p': 9, 'web-l': 9, 'web-p': 9 },
+    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: 20 },
+    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: 20 },
+    cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10, knob: 20 },
+    cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15, knob: 20 },
+    cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8, knob: 20 },
+    cardMedia: { eu: 5, 'us-l': 5, 'us-p': 5, 'web-l': 6, 'web-p': 8, knob: 5 },
+    cardThermo2: { eu: 9, 'us-l': 9, 'us-p': 9, 'web-l': 9, 'web-p': 9, knob: 9 },
 };
 
 /**
@@ -1706,6 +1707,8 @@ const NOTIFY_LINES: Record<NSPanel.NSpanelModel, readonly number[]> = {
     'us-p': [7, 5, 5, 4, 2, 1, 4, 4, 1],
     'web-l': [7, 5, 5, 4, 2, 1, 4, 4, 1],
     'web-p': [20, 15, 15, 10, 6, 3, 10, 10, 3],
+    // the knob wraps and pages the text itself, it gets the whole text
+    knob: [99, 99, 99, 99, 99, 99, 99, 99, 99],
 };
 
 /**
@@ -1754,10 +1757,11 @@ export function popupTextSize(textSize: unknown): PopupTextSize | undefined {
  * Whether a web panel shows the two virtual hardware buttons below the display.
  *
  * @param model panel model
- * @param webButtons option of the panel table entry; undefined = by model (hardware models true, web models false)
+ * @param webButtons option of the panel table entry; undefined = by model (hardware models true, web models and the
+ *     knob false)
  */
 export function webButtonsVisible(model: NSPanel.NSpanelModel, webButtons?: boolean): boolean {
-    return webButtons ?? !isWebModel(model);
+    return webButtons ?? (!isWebModel(model) && !isKnobModel(model));
 }
 
 /** characters of a page headline (title line) per model, longer headlines are shortened with '...' */
@@ -1767,6 +1771,7 @@ const HEADLINE_MAX_CHARS: Record<NSPanel.NSpanelModel, number> = {
     'us-p': 13,
     'web-p': 16,
     'web-l': 45,
+    knob: 24,
 };
 
 /**

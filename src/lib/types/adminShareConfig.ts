@@ -2,6 +2,7 @@ import { Color, type RGB } from '../const/Color';
 import mediaPlayersJson from '../../../templates/media-players.json';
 import type { DeviceDetailsConfig } from './deviceDetails';
 import type { EnumListAdminConfig } from './enumList';
+import { isKnobModel, type KnobPanelConfig } from './knob';
 
 // Zentrale Definition aller verfügbaren Card-Typen
 export type AdminCardTypes =
@@ -77,6 +78,8 @@ export type AdminPanelConfig = {
     noScript?: boolean;
     /** web panel only: show the two hardware buttons below the display; missing = {@link webPanelButtonsDefault} */
     webButtons?: boolean;
+    /** panel model `knob` only: operating mode and focus timeout; missing = KNOB_PANEL_DEFAULTS (knob.ts) */
+    knob?: Partial<KnobPanelConfig>;
 };
 
 export type PanelsResponse = PanelInfo[];
@@ -365,16 +368,17 @@ export const screensaverAreas: readonly ScreensaverArea[] = ['favorit', 'alterna
 
 /**
  * Panel models; same values as NSpanelModel in types.ts (a test keeps both equal). The web models
- * `web-p` (smartphone portrait) and `web-l` (smartphone landscape) exist only for standalone web panels.
+ * `web-p` (smartphone portrait) and `web-l` (smartphone landscape) exist only for standalone web panels. `knob` is the
+ * Sonoff NSKnob (src/lib/types/knob.ts).
  */
-export type PanelModel = 'eu' | 'us-p' | 'us-l' | 'web-p' | 'web-l';
+export type PanelModel = 'eu' | 'us-p' | 'us-l' | 'web-p' | 'web-l' | 'knob';
 /** panel models that change the number of places (ScreenSaverConst in definition.ts) */
 export type ScreensaverPanelModel = PanelModel;
 
 /** all panel models; the web models (smartphone) exist only for standalone web panels */
-export const panelModels: readonly PanelModel[] = ['eu', 'us-l', 'us-p', 'web-p', 'web-l'];
+export const panelModels: readonly PanelModel[] = ['eu', 'us-l', 'us-p', 'web-p', 'web-l', 'knob'];
 /** panel models a hardware panel can have */
-export const hardwarePanelModels: readonly PanelModel[] = ['eu', 'us-l', 'us-p'];
+export const hardwarePanelModels: readonly PanelModel[] = ['eu', 'us-l', 'us-p', 'knob'];
 
 /**
  * Type guard for a panel model string.
@@ -387,10 +391,10 @@ export function isPanelModel(value: unknown): value is PanelModel {
 }
 
 /**
- * Type guard for a panel model a hardware panel (and its TFT firmware) can have.
+ * Type guard for a panel model a hardware panel (and its display firmware) can have.
  *
  * @param value value to check
- * @returns true if the value is eu, us-l or us-p
+ * @returns true if the value is eu, us-l, us-p or knob
  */
 export function isHardwarePanelModel(value: unknown): value is PanelModel {
     return typeof value === 'string' && (hardwarePanelModels as readonly string[]).includes(value);
@@ -408,13 +412,13 @@ export function isWebPanelModel(model: PanelModel): boolean {
 
 /**
  * Whether a web panel shows the two hardware buttons below the display when `webButtons` is not set:
- * on for the hardware models (eu, us-l, us-p), off for the smartphone models.
+ * on for the models with these buttons (eu, us-l, us-p), off for the smartphone models and the knob.
  *
  * @param model panel model of the web panel
  * @returns default of `webButtons`
  */
 export function webPanelButtonsDefault(model: PanelModel): boolean {
-    return !isWebPanelModel(model);
+    return !isWebPanelModel(model) && !isKnobModel(model);
 }
 
 /** maximum number of items per area, mode and panel model - copy of ScreenSaverConst (definition.ts), kept equal by a test */
@@ -455,11 +459,11 @@ export const screensaverSlotLimits: Record<
         mricon: { eu: 2 },
     },
     tiles: {
-        favorit: { eu: 0 },
+        favorit: { eu: 0, knob: 1 },
         alternate: { eu: 0 },
         left: { eu: 0 },
-        bottom: { eu: 5, 'us-p': 4, 'web-l': 7, 'web-p': 8 },
-        indicator: { eu: 7, 'us-p': 8, 'web-l': 11, 'web-p': 8 },
+        bottom: { eu: 5, 'us-p': 4, 'web-l': 7, 'web-p': 8, knob: 5 },
+        indicator: { eu: 7, 'us-p': 8, 'web-l': 11, 'web-p': 8, knob: 7 },
         mricon: { eu: 2 },
     },
 };
@@ -2292,20 +2296,20 @@ export type ScrollCard = (typeof scrollCards)[number];
  * The adapter (pageMenu.ts) uses the same numbers; a test can compare both. us-l is the same as eu.
  */
 export const menuCardItemLimits: Record<ScrollCard, Record<PanelModel, number>> = {
-    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8 },
-    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11 },
-    cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10 },
-    cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15 },
-    cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8 },
-    cardMedia: { eu: 5, 'us-l': 5, 'us-p': 5, 'web-l': 6, 'web-p': 8 },
-    cardThermo2: { eu: 9, 'us-l': 9, 'us-p': 9, 'web-l': 9, 'web-p': 9 },
+    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: 20 },
+    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: 20 },
+    cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10, knob: 20 },
+    cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15, knob: 20 },
+    cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8, knob: 20 },
+    cardMedia: { eu: 5, 'us-l': 5, 'us-p': 5, 'web-l': 6, 'web-p': 8, knob: 5 },
+    cardThermo2: { eu: 9, 'us-l': 9, 'us-p': 9, 'web-l': 9, 'web-p': 9, knob: 9 },
 };
 
 /** columns of the grid cards per panel model (the list cards have one column) */
 export const menuCardGridColumns: Record<'cardGrid' | 'cardGrid2' | 'cardGrid3', Record<PanelModel, number>> = {
-    cardGrid: { eu: 3, 'us-l': 3, 'us-p': 2, 'web-l': 4, 'web-p': 2 },
-    cardGrid2: { eu: 4, 'us-l': 4, 'us-p': 3, 'web-l': 5, 'web-p': 3 },
-    cardGrid3: { eu: 2, 'us-l': 2, 'us-p': 2, 'web-l': 3, 'web-p': 2 },
+    cardGrid: { eu: 3, 'us-l': 3, 'us-p': 2, 'web-l': 4, 'web-p': 2, knob: 1 },
+    cardGrid2: { eu: 4, 'us-l': 4, 'us-p': 3, 'web-l': 5, 'web-p': 3, knob: 1 },
+    cardGrid3: { eu: 2, 'us-l': 2, 'us-p': 2, 'web-l': 3, 'web-p': 2, knob: 1 },
 };
 
 /** cards that can scroll by half a page - same list as CARD_MENU_HALF_PAGE_SCROLL_TYPES of the adapter */

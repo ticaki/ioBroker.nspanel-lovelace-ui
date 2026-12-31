@@ -47,6 +47,7 @@ var import_pageItem = require("./pageItem");
 var import_Color = require("../const/Color");
 var import_screensaver_info_icon = require("./screensaver-info-icon");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_screensaver_notify_queue = require("./screensaver-notify-queue");
 var import_screensaver_timer = require("./screensaver-timer");
 function isScreensaverConfig(config) {
@@ -91,7 +92,7 @@ function indicatorLongPressMask(supported) {
   return mask;
 }
 function indicatorTextSlotCount(model, slots) {
-  if (model === "us-p" || model === "web-p") {
+  if (model === "us-p" || model === "web-p" || (0, import_knob.isKnobModel)(model)) {
     return slots;
   }
   return Math.min(slots, model === "web-l" ? 7 : 5);

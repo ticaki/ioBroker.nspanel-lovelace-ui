@@ -1,0 +1,5 @@
+# NSKnob grid with 20 lights in two colors: the longest names are shortened (...), the message stays within 1017 bytes.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardGrid3
+entityUpd~Alle Lampen im Haus~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~light2~5?0~~64000:65430~Deckenleuchte...~0~light2~5?1~~64000:65430~Stehlampe Lese...~1~light2~5?2~~64000:65430~Hängelampe Ess...~0~light2~5?3~~64000:65430~Vitrinenbeleuc...~1~light2~5?4~~64000:65430~Fensterbank links~0~light2~5?5~~64000:65430~Fensterbank re...~1~light2~5?6~~64000:65430~Regalbeleuchtung~0~light2~5?7~~64000:65430~Fernseher Ambi...~1~light2~5?8~~64000:65430~Küchenzeile~0~light2~5?9~~64000:65430~Dunstabzug~1~light2~5?10~~64000:65430~Speisekammer~0~light2~5?11~~64000:65430~Flur Garderobe...~1~light2~5?12~~64000:65430~Treppe unten~0~light2~5?13~~64000:65430~Treppe oben~1~light2~5?14~~64000:65430~Schlafzimmer D...~0~light2~5?15~~64000:65430~Nachttisch links~1~light2~5?16~~64000:65430~Nachttisch rechts~0~light2~5?17~~64000:65430~Badezimmerspiegel~1~light2~5?18~~64000:65430~Duschkabine Gä...~0~light2~5?19~~64000:65430~Kinderzimmer~1~1048575
