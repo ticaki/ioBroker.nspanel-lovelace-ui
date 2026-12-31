@@ -38,6 +38,8 @@ var import_tools = require("../const/tools");
 var globals = __toESM(require("../types/function-and-const"));
 var import_data_collection_functions = require("./data-collection-functions");
 var import_enum_list = require("./enum-list");
+var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 class PageMenu extends import_Page.Page {
   autoLoopTimeout;
   maxItems = 4;
@@ -51,6 +53,8 @@ class PageMenu extends import_Page.Page {
   arrowPageItem;
   nextArrow = false;
   tempItems;
+  /** the item of every place of the last {@link getOptions}, undefined = empty place or arrow */
+  placedItems = [];
   /**
    * The shown items of the lists of room enums (src/lib/pages/enum-list.ts) with their place in their list: filtered
    * by min / max, sorted and limited to maxItems when the page is shown (the first getOptions after
@@ -125,8 +129,18 @@ class PageMenu extends import_Page.Page {
     }
     this.arrowPageItem = temp[0];
   }
+  /**
+   * The page shows other items of its list next. A knob gets a `pageType` for it like for another page: it holds back
+   * the presses until the new items are there.
+   */
+  announceOtherItems() {
+    if ((0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model)) {
+      this.sendType(true);
+    }
+  }
   nextTick() {
     this.step++;
+    this.announceOtherItems();
     void this.update();
   }
   autoLoop() {
@@ -200,6 +214,7 @@ class PageMenu extends import_Page.Page {
     const items = this.tempItems ?? [];
     const total = items.length;
     const maxItems = Math.max(0, this.maxItems | 0);
+    this.placedItems = [];
     for (let i = 0; i < maxItems; i++) {
       result[i] = result[i] ?? "~~~~~";
     }
@@ -220,6 +235,7 @@ class PageMenu extends import_Page.Page {
       const tasks = [];
       for (let i = start; i < end; i++, outIdx++) {
         const item = items[i];
+        this.placedItems[outIdx] = item;
         if (item) {
           tasks.push(
             item.getPageItemPayload().then((p) => p ?? "~~~~~").catch(() => "~~~~~")
@@ -254,6 +270,7 @@ class PageMenu extends import_Page.Page {
       for (let i = 0; i < maxItems - (shouldShowArrow ? 1 : 0); i++) {
         const idx = start + i;
         const item = items[idx];
+        this.placedItems[i] = item;
         if (item) {
           tasks.push(
             item.getPageItemPayload().then((p) => p ?? "~~~~~").catch(() => "~~~~~")
@@ -432,6 +449,7 @@ class PageMenu extends import_Page.Page {
       super.goLeft(short);
     } else {
       this.step -= 1;
+      this.announceOtherItems();
       void this.update();
     }
   }
@@ -457,6 +475,7 @@ class PageMenu extends import_Page.Page {
       super.goRight(short);
     } else {
       this.step += 1;
+      this.announceOtherItems();
       void this.update();
     }
   }
@@ -503,6 +522,7 @@ class PageMenu extends import_Page.Page {
   async onButtonEvent(event) {
     if (this.nextArrow && event.id.endsWith("-NextPageArrow")) {
       this.step++;
+      this.announceOtherItems();
       await this.update();
     }
   }
@@ -514,11 +534,32 @@ class PageMenu extends import_Page.Page {
     this.step = 0;
   }
   getMessage(message) {
-    return (0, import_tools.getPayload)(
+    const head = (0, import_tools.getPayload)(
       (0, import_tools.getPayloadRemoveTilde)("entityUpd", this.shortHeadline(message.headline)),
-      message.navigation,
-      (0, import_tools.getPayloadArray)(message.options)
+      message.navigation
     );
+    if ((0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model)) {
+      return this.getKnobMessage(head, message.options);
+    }
+    return (0, import_tools.getPayload)(head, (0, import_tools.getPayloadArray)(message.options));
+  }
+  /**
+   * The list for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
+   * functions behind the last place.
+   *
+   * @param head command, headline and navigation
+   * @param options the items of all places
+   * @returns the message
+   */
+  getKnobMessage(head, options) {
+    const mask = globals.isCardGridType(this.card) ? [
+      String(
+        (0, import_knob.knobSecondFunctionMask)(
+          options.map((payload, i) => (0, import_knob_message.hasKnobSecondFunction)(payload, this.placedItems[i]?.knobTraits))
+        )
+      )
+    ] : [];
+    return (0, import_knob_message.fitKnobItems)(head, options, mask);
   }
   onInternalCommand = async (_id, _state) => {
     throw new Error("Method not implemented.");

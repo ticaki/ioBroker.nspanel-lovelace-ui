@@ -78,6 +78,10 @@ var import_berry_driver = require("../const/berry-driver");
 var import_popupNotify3 = require("../pages/popupNotify3");
 var import_screensaver_info_icon = require("../pages/screensaver-info-icon");
 var import_screensaver_notify_queue = require("../pages/screensaver-notify-queue");
+var import_knob = require("../types/knob");
+var import_knob_firmware = require("../tools/knob-firmware");
+var import_knob_message = require("../pages/knob-message");
+var import_knob_texts = require("../const/knob-texts");
 var import_display_diagnosis = require("./display-diagnosis");
 const DefaultOptions = {
   format: {
@@ -158,6 +162,8 @@ class Panel extends import_library.BaseClass {
   tasmotaSleep = void 0;
   screenSaver;
   lastCard = "";
+  /** page that sent the last `pageType` (or was shown without one) */
+  lastTypePage = void 0;
   notifyIndex = -1;
   _initDone = false;
   /** The last startup event that arrived before {@link markInitDone} - handled right after it */
@@ -346,11 +352,25 @@ class Panel extends import_library.BaseClass {
   get status() {
     return this._status;
   }
+  /**
+   * Whether the display has what a TFT brought with this version. A knob reports the version of its own firmware
+   * (0.0.x) in the place of the TFT version, it has everything the adapter ties to a TFT version.
+   *
+   * @param version TFT version
+   * @returns true if the display has it
+   */
   meetsVersion(version) {
+    if (this.isKnob) {
+      return true;
+    }
     if (this.info?.nspanel?.displayVersion) {
       return (0, import_tools.isVersionGreaterOrEqual)(this.info.nspanel.displayVersion, version);
     }
     return false;
+  }
+  /** A NSKnob or its browser twin */
+  get isKnob() {
+    return (0, import_knob.isKnobModel)(this.info.nspanel.model);
   }
   static async create(adapter, options) {
     const result = new Panel(adapter, options);
@@ -427,6 +447,10 @@ class Panel extends import_library.BaseClass {
     this.topic = options.topic;
     this.info.internal.scriptName = options.scriptName.split(".").slice(2).join(".") || options.scriptName;
     this.info.nspanel.model = Panel.checkedModel(options.model, this.friendlyName, (msg) => this.log.warn(msg));
+    if (this.isKnob) {
+      this.blockTouchEventsForMs = 0;
+      this.blockScreensaverTouchEventsForMs = 0;
+    }
     if (typeof this.panelSend.addMessage === "function") {
       this.sendToPanelClass = this.panelSend.addMessage;
     }
@@ -445,7 +469,7 @@ class Panel extends import_library.BaseClass {
       }
     }
     this.info.nspanel.scriptVersion = (0, import_no_script.isNoScriptPanel)(this.adapter.config.panels, this.topic) ? "none" : options.scriptVersion || "unknown";
-    this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+    this.info.tasmota.onlineVersion = this.tasmotaOnlineVersion;
     this.statesControler = options.controller.statesControler;
     this.statesControler.clearObjectDatabase();
   }
@@ -601,6 +625,16 @@ class Panel extends import_library.BaseClass {
           throw new Error(`Page config is missing for page ${pageConfig.uniqueID}`);
         }
         pageConfig.config.model = this.info.nspanel.model;
+        if (this.isKnob && "mode" in pageConfig.config && pageConfig.config.mode !== "tiles") {
+          this.log.warn(
+            `Screensaver '${pageConfig.uniqueID}': a NSKnob shows the screensaver 'tiles' only - used instead of '${pageConfig.config.mode}'.`
+          );
+          pageConfig = {
+            ...pageConfig,
+            config: { ...pageConfig.config, card: "screensaver5", mode: "tiles" }
+          };
+          ssconfig.card = "screensaver5";
+        }
         return new import_screensaver.Screensaver(ssconfig, pageConfig);
       }
       default: {
@@ -706,6 +740,13 @@ class Panel extends import_library.BaseClass {
       void 0,
       definition.genericStateObjects.panel.panels.buttons.right
     );
+    if (this.isKnob && !this.isClone) {
+      await this.library.writedp(
+        `panels.${this.name}.buttons.rotate`,
+        void 0,
+        definition.genericStateObjects.panel.panels.buttons.rotate
+      );
+    }
     await this.handleDoubleButtonStates();
     const keys = Object.keys(this.dim);
     for (const key of keys) {
@@ -1514,7 +1555,7 @@ class Panel extends import_library.BaseClass {
     }
   };
   sendRules() {
-    if (this.isVirtual) {
+    if (this.isVirtual || this.isKnob) {
       return;
     }
     this.rulesBerryWatchdog = (0, import_berry_driver.hasBerryWatchdog)(this.info.nspanel.berryDriverVersion);
@@ -1922,6 +1963,24 @@ class Panel extends import_library.BaseClass {
     this.log.debug(`Set screeensaver timeout to ${sec}s.`);
     this.sendToPanel(`timeout~${sec}`, false);
   }
+  /** the row of the panel table of the instance, a clone uses the one of its hardware panel */
+  get panelTableEntry() {
+    const topic = this.options.sourceTopic ?? this.topic;
+    return this.adapter.config.panels.find((p) => p && p.topic === topic);
+  }
+  /** Sends the settings of a NSKnob (`knobCfg`), before the first page of a startup - nothing to any other panel */
+  sendKnobCfg() {
+    if (!this.isKnob) {
+      return;
+    }
+    const entry = this.panelTableEntry;
+    const images = this.adapter.knobImages;
+    const imageBase = this.isVirtual ? images ? import_knob.KNOB_WEB_IMAGE_BASE : "" : images?.baseUrl(this.info.tasmota.net.IPAddress || entry?.ip) ?? "";
+    this.sendToPanel(
+      (0, import_knob_message.knobCfgPayload)((0, import_knob.knobPanelConfig)(entry?.knob), imageBase, (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage())),
+      false
+    );
+  }
   sendDimmode() {
     const hour = (/* @__PURE__ */ new Date()).getHours();
     const oldDayMode = this.dim.dayMode;
@@ -2083,7 +2142,7 @@ class Panel extends import_library.BaseClass {
       this.displayOfflineSinceTs = 0;
       return;
     }
-    if ((0, import_berry_driver.isEmulatorDriverVersion)(this.info.nspanel.berryDriverVersion)) {
+    if (this.isKnob || (0, import_berry_driver.isEmulatorDriverVersion)(this.info.nspanel.berryDriverVersion)) {
       return;
     }
     if (this.displayOfflineSinceTs === 0) {
@@ -2306,6 +2365,17 @@ class Panel extends import_library.BaseClass {
     }
     return this.pages.findIndex((a) => a && a.name && a.name === uniqueID);
   }
+  /** available firmware of a NSKnob, from the versions json */
+  get knobFirmware() {
+    return (0, import_knob_firmware.getKnobFirmware)(
+      this.controller.globalPanelInfo.availableTftFirmwareVersion,
+      this.adapter.config.useBetaTFT === true
+    );
+  }
+  /** available Tasmota version of this panel - a NSKnob has an image of its own */
+  get tasmotaOnlineVersion() {
+    return this.isKnob ? this.knobFirmware.tasmota : this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+  }
   async writeInfo() {
     if (this.isVirtual) {
       this.info.nspanel.onlineVersion = this.info.nspanel.displayVersion;
@@ -2323,10 +2393,14 @@ class Panel extends import_library.BaseClass {
       );
       return;
     }
-    this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
-    const modelSuffix = this.info.nspanel.model == "eu" ? "" : `-${this.info.nspanel.model}`;
-    const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
-    this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
+    this.info.tasmota.onlineVersion = this.tasmotaOnlineVersion;
+    if (this.isKnob) {
+      this.info.nspanel.onlineVersion = this.knobFirmware.knob;
+    } else {
+      const modelSuffix = this.info.nspanel.model == "eu" ? "" : `-${this.info.nspanel.model}`;
+      const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
+      this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
+    }
     const def = structuredClone(definition.genericStateObjects);
     if (this.info.tasmota.sensors?.TempUnit === "F") {
       def.panel.panels.info.tasmota.sensors.ANALOG.Temperature1.common.unit = "\xB0F";
@@ -2458,12 +2532,15 @@ class Panel extends import_library.BaseClass {
       this.requestStatusTasmota();
       this.sendToTasmota(`${this.topic}/cmnd/POWER1`, "");
       this.sendToTasmota(`${this.topic}/cmnd/POWER2`, "");
-      this.sendToTasmota(`${this.topic}/cmnd/GetDriverVersion`, "");
+      if (!this.isKnob) {
+        this.sendToTasmota(`${this.topic}/cmnd/GetDriverVersion`, "");
+      }
       this.sendRules();
       await this.adapter.delay(1);
     }
     await this.writeInfo();
     this.sendDimmode();
+    this.sendKnobCfg();
     this.navigation.resetPosition(true);
     const start = this.navigation.getCurrentMainPage();
     if (start === void 0) {
@@ -2474,6 +2551,7 @@ class Panel extends import_library.BaseClass {
       await this._activePage.setVisibility(false);
     }
     this.lastCard = "";
+    this.lastTypePage = void 0;
     await start.setVisibility(true);
     this._activePage = start;
     if (this.screenSaver) {
@@ -2481,7 +2559,8 @@ class Panel extends import_library.BaseClass {
       await this.screenSaver.HandleDate();
       await this.screenSaver.HandleTime();
     }
-    if (start.alwaysOn === "none") {
+    const staysOnPage = this.isKnob && (0, import_knob.knobPanelConfig)(this.panelTableEntry?.knob).manualScreensaver;
+    if (start.alwaysOn === "none" && !staysOnPage) {
       this.sendScreensaverTimeout(2);
     }
     await this.setStatus("online");
@@ -2636,10 +2715,29 @@ class Panel extends import_library.BaseClass {
         await this.onDetachButtonEvent("right");
         break;
       }
+      case "rotate": {
+        await this.onRotate(event.id);
+        break;
+      }
       default: {
         this.log.warn("Missing method in HandleIncomingMessage()");
       }
     }
+  }
+  /**
+   * The knob was turned on its screensaver (`event,rotate,<steps>`): every event writes `buttons.rotate`, also with
+   * the same value as before, and it is never set back to 0.
+   *
+   * @param field steps since the last event, right = positive
+   */
+  async onRotate(field) {
+    const steps = /^-?\d{1,5}$/.test(field) ? Number(field) : 0;
+    if (!this.isKnob || steps === 0) {
+      this.log.debug(`Ignore rotate event '${field}'`);
+      return;
+    }
+    await this.setStandby(false);
+    await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
   }
   /**
    * A hardware button was pressed: on the display, in the browser or through the state `cmd.buttons.<side>`.
@@ -3159,7 +3257,11 @@ class Panel extends import_library.BaseClass {
           if (typeof state.val === "number" && globals.isScreenSaverModeAsNumber(state.val)) {
             if (this.screenSaver) {
               this.screenSaver.overwriteModel(state.val);
-              await this.library.writedp(`panels.${this.name}.cmd.screenSaver.layout`, state.val);
+              await this.library.writedp(
+                `panels.${this.name}.cmd.screenSaver.layout`,
+                // a knob keeps its screensaver
+                this.isKnob ? import_screensaver.Screensaver.mapModeToNumber(this.screenSaver.mode) : state.val
+              );
             }
           }
           break;

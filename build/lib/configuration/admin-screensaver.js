@@ -34,6 +34,7 @@ __export(admin_screensaver_exports, {
 });
 module.exports = __toCommonJS(admin_screensaver_exports);
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_Color = require("../const/Color");
 var import_admin_screensaver_item = require("./admin-screensaver-item");
 var import_admin_screensaver_item2 = require("./admin-screensaver-item");
@@ -192,6 +193,9 @@ function applyScreensaverEntry(page, entry) {
   config.screensaverSwipe = !!entry.screensaverSwipe;
   if (entry.clockTimer?.enabled) {
     config.clockTimer = entry.clockTimer;
+  }
+  if ((0, import_knob.isKnobImageSetting)(entry.knobImage)) {
+    config.knobImage = entry.knobImage;
   }
   for (const raw of page.pageItems ?? []) {
     const item = raw;

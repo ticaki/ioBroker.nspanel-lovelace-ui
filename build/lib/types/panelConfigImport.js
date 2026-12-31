@@ -41,6 +41,7 @@ __export(panelConfigImport_exports, {
 module.exports = __toCommonJS(panelConfigImport_exports);
 var import_adminShareConfig = require("./adminShareConfig");
 var import_panelConfigExport = require("./panelConfigExport");
+var import_knob = require("./knob");
 var import_screensaver_info_font = require("../const/screensaver-info-font");
 function isDict(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -121,6 +122,9 @@ function miscGroupProblem(value) {
   }
   if (value.noScript !== void 0 && typeof value.noScript !== "boolean") {
     return "groups.misc.noScript";
+  }
+  if (value.knob !== void 0 && !isDict(value.knob)) {
+    return "groups.misc.knob";
   }
   for (const [i, o] of value.navigationOverrides.entries()) {
     if (!isDict(o) || typeof o.page !== "string" || !isNavigationLinks(o.navigation)) {
@@ -273,7 +277,7 @@ function panelConfiguredGroups(native, topic, states) {
     out.push("screensaver");
   }
   const panel = (native.panels ?? []).find((p) => p && p.topic === topic);
-  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.buttonLeftDouble || !!panel.buttonRightDouble || !!panel.noScript) || (native.navigationOverrides ?? []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
+  if (panel && (panel.buttonLeft !== void 0 || panel.buttonRight !== void 0 || !!panel.buttonLeftDouble || !!panel.buttonRightDouble || !!panel.noScript || !!panel.knob) || (native.navigationOverrides ?? []).some((o) => o && o.panelTopic === topic) || Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== void 0 && states[id] !== def)) {
     out.push("misc");
   }
   return out;
@@ -973,6 +977,9 @@ function applyPanelImport(input, plan) {
           }
         }
       }
+      if (miscFile?.knob && (0, import_knob.isKnobModel)(panel.model)) {
+        panel.knob = (0, import_knob.knobPanelConfig)(miscFile.knob);
+      }
       if (overwrite) {
         report.scriptDisabled = panel.noScript !== true;
         panel.noScript = true;
@@ -1093,7 +1100,8 @@ function panelImportChanges(input, plan, targetStates) {
         buttonRight: p?.buttonRight,
         buttonLeftDouble: p?.buttonLeftDouble ?? void 0,
         buttonRightDouble: p?.buttonRightDouble ?? void 0,
-        noScript: !!p?.noScript
+        noScript: !!p?.noScript,
+        knob: p?.knob
       };
     };
     const overrides = (list) => (list ?? []).filter((o) => o && o.panelTopic === topic).map((o) => ({ page: o.page, navigation: o.navigation, scriptLinks: o.scriptLinks })).sort((a, b) => a.page.localeCompare(b.page));

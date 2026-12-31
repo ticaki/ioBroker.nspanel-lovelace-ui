@@ -95,7 +95,7 @@ Every other message is internal to the admin UI and must not be used.
 
 STATES (nspanel-lovelace-ui.0.panels.<panelId>.\u2026; write without ack to control)
 status: number 0 offline, 1 initializing, 2 connecting, 3 connected, 4 online, 5 flashing, 6 error, 7 setup, 8 deactivated.
-info.isOnline (boolean), info.unreachable, info.standby (display in standby), info.nspanel.currentPage (page shown), info.nspanel.displayVersion (TFT), info.nspanel.model (eu|us-p|us-l|web-p|web-l), info.tasmota.firmwareversion.
+info.isOnline (boolean), info.unreachable, info.standby (display in standby), info.nspanel.currentPage (page shown), info.nspanel.displayVersion (TFT), info.nspanel.model (eu|us-p|us-l|web-p|web-l|knob), info.tasmota.firmwareversion.
 cmd.goToNavigationPoint: string - writing a navigation name opens that page (common.states lists the names; empty = "main").
 cmd.mainNavigationPoint: string - start page of the panel.
 cmd.screenSaver.activate: button - shows the screensaver now. cmd.screenSaver.timeout: number s. cmd.screenSaver.layout: 0 standard, 1 alternate, 2 advanced, 3 easyview, 4 tiles.

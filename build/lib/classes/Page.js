@@ -42,6 +42,7 @@ var import_Color = require("../const/Color");
 var import_enum_list = require("../pages/enum-list");
 var import_headline_font = require("../const/headline-font");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 class Page extends import_baseClassPage.BaseClassPage {
   /** a page sends at most one update per this time because of running timers (ms), a little less than 2 ticks */
   static timerListInterval = 1900;
@@ -390,6 +391,10 @@ class Page extends import_baseClassPage.BaseClassPage {
         convertColorScaleBest.exhaustiveCheck(this.card);
         break;
     }
+    if (!this.isScreensaver && (0, import_knob.isKnobModel)(this.basePanel.info?.nspanel?.model) && this.basePanel.lastTypePage !== this) {
+      forceSend = true;
+    }
+    this.basePanel.lastTypePage = this;
     if (forceSend || this.basePanel.lastCard !== this.card) {
       this.basePanel.lastSendTypeDate = Date.now();
       this.log.debug(

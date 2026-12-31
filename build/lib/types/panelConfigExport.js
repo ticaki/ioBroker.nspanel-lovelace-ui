@@ -36,6 +36,7 @@ __export(panelConfigExport_exports, {
 });
 module.exports = __toCommonJS(panelConfigExport_exports);
 var import_adminShareConfig = require("./adminShareConfig");
+var import_knob = require("./knob");
 const PANEL_CONFIG_FORMAT = "nspanel-lovelace-ui.panelConfig";
 const PANEL_CONFIG_VERSION = 1;
 const panelConfigGroups = ["pages", "screensaver", "misc"];
@@ -189,6 +190,9 @@ function exportMiscOfPanel(native, panel, states) {
   }
   if (panel.noScript) {
     out.noScript = true;
+  }
+  if (panel.knob && (0, import_knob.isKnobModel)(panel.model)) {
+    out.knob = structuredClone(panel.knob);
   }
   for (const s of panelSettingStates) {
     const val = states[s.id];

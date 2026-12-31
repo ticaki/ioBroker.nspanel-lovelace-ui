@@ -48,6 +48,7 @@ var import_Color = require("../const/Color");
 var import_screensaver_info_icon = require("./screensaver-info-icon");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 var import_screensaver_notify_queue = require("./screensaver-notify-queue");
 var import_screensaver_timer = require("./screensaver-timer");
 function isScreensaverConfig(config) {
@@ -1946,7 +1947,8 @@ class Screensaver extends import_Page.Page {
   }
   /**
    * The first tap on a shown timer switches to the clock: no gesture, no notification, no page change. Taps of the
-   * same double click that follow are swallowed, see {@link Screensaver.timerTapWindow}.
+   * same double click that follow are swallowed, see {@link Screensaver.timerTapWindow}. Not on a knob: there the press
+   * on the favorit is the way out of the screensaver, a timer must not use it up.
    *
    * @param action action of the event
    * @param opt taps counted by the HMI
@@ -1954,7 +1956,7 @@ class Screensaver extends import_Page.Page {
    */
   async onTimerTap(action, opt) {
     this.onTouch(Screensaver.tapCount(opt));
-    if (action !== "bExit" || !this.clockTimer) {
+    if (action !== "bExit" || !this.clockTimer || this.isKnob) {
       return false;
     }
     const now = Date.now();
@@ -2013,9 +2015,11 @@ class Screensaver extends import_Page.Page {
       if (this.blockButtons || this.unload || this.adapter.unload) {
         return;
       }
-      this.blockButtons = this.adapter.setTimeout(() => {
-        this.blockButtons = void 0;
-      }, 500);
+      if (!this.isKnob) {
+        this.blockButtons = this.adapter.setTimeout(() => {
+          this.blockButtons = void 0;
+        }, 500);
+      }
       await this.onNotifyPress(event.opt);
       this.lastUpdateTs = 0;
       await this.releaseTriggerThrottle();
@@ -2056,11 +2060,15 @@ class Screensaver extends import_Page.Page {
   /**
    * true when a tap on the indicator does something itself: an action configured at the item - button, switch,
    * cycle values, page or popup. `confirm` only guards such an action, alone it is none; a state that is merely
-   * writable is no action either (a blind never moves).
+   * writable is no action either (a blind never moves). On a knob only the indicators can be keys, whatever a script
+   * gives the favorit or another item: a press there leaves the screensaver.
    *
    * @param item the indicator item
    */
   isIndicatorKey(item) {
+    if (this.isKnob && item?.config?.modeScr !== "indicator") {
+      return false;
+    }
     const entry = item?.dataItems;
     if (!entry || entry.type !== "button" && entry.type !== "switch") {
       return false;
@@ -2155,6 +2163,9 @@ class Screensaver extends import_Page.Page {
    * @param item the indicator item
    */
   hasIndicatorLongPress(item) {
+    if (this.isKnob && item?.config?.modeScr !== "indicator") {
+      return false;
+    }
     if (this.longPressPopupItem(item)) {
       return true;
     }
@@ -2182,6 +2193,12 @@ class Screensaver extends import_Page.Page {
       ...message.options.alternate || [],
       ...message.options.indicator || []
     ];
+    if (this.isKnob) {
+      return (0, import_knob_message.fitKnobItems)("weatherUpdate", arr, [
+        String(indicatorLongPressMask(message.indicatorLongPress ?? [])),
+        this.knobImageId(message)
+      ]);
+    }
     const msg = tools.getPayload("weatherUpdate", tools.getPayloadArray(arr));
     if (!this.sendsLongPressMask()) {
       return msg;
@@ -2191,6 +2208,27 @@ class Screensaver extends import_Page.Page {
       mask += indicatorTextBit(message.options.indicator.length);
     }
     return tools.getPayload(msg, String(mask));
+  }
+  /** the panel is a NSKnob or its browser twin */
+  get isKnob() {
+    return (0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model);
+  }
+  /**
+   * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
+   * is shown.
+   *
+   * @param message the places of the screensaver
+   * @returns id of the picture, '' = none
+   */
+  knobImageId(message) {
+    const config = this.config;
+    const setting = config && "knobImage" in config ? config.knobImage : void 0;
+    if (setting) {
+      return setting === "none" ? "" : setting;
+    }
+    const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split("~")[2] ?? "");
+    const image = (0, import_knob.knobWeatherImage)(glyph);
+    return image && this.adapter.knobImages?.weatherImageId(image) || "";
   }
   /**
    * true when a long press of the indicator does something: a long press of its own, a popup
@@ -2314,6 +2352,12 @@ class Screensaver extends import_Page.Page {
   }
   overwriteModel(mode, init = false) {
     if (mode === Screensaver.mapModeToNumber(this.mode)) {
+      return;
+    }
+    if (this.isKnob) {
+      if (!init) {
+        this.log.warn(`A NSKnob shows the screensaver 'tiles' only - ${mode} is ignored.`);
+      }
       return;
     }
     switch (mode) {

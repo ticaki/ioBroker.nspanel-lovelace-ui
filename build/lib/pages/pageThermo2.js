@@ -36,6 +36,8 @@ var import_pageMenu = require("./pageMenu");
 var import_Color = require("../const/Color");
 var import_common_states = require("../const/common-states");
 var configManagerConst = __toESM(require("../const/config-manager-const"));
+var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 const PageThermo2MessageDefault = {
   event: "entityUpd",
   headline: "Page Thermo",
@@ -250,7 +252,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         }
       }
       let arr = (await this.getOptions([])).slice(0, this.maxItems);
-      if (arr && this.config.sortOrder !== "V") {
+      if (arr && this.config.sortOrder !== "V" && !(0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model)) {
         const temp = new Array(this.maxItems).fill("~~~~~");
         let sort = [];
         switch (this.config.sortOrder) {
@@ -306,7 +308,7 @@ class PageThermo2 extends import_pageMenu.PageMenu {
     await super.onButtonEvent(event);
   }
   getMessage(message) {
-    return tools.getPayload(
+    const head = tools.getPayload(
       tools.getPayloadRemoveTilde("entityUpd", this.shortHeadline(message.headline)),
       message.navigation,
       tools.getPayloadRemoveTilde(
@@ -317,9 +319,9 @@ class PageThermo2 extends import_pageMenu.PageMenu {
         message.tempStep,
         message.unit,
         !message.power ? "1" : "1"
-      ),
-      tools.getPayloadArray(message.options)
+      )
     );
+    return (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model) ? (0, import_knob_message.fitKnobItems)(head, message.options) : tools.getPayload(head, tools.getPayloadArray(message.options));
   }
   /**
    * Selects the default heating circuit of the page (`config.defaultCircuit`) when the page becomes visible

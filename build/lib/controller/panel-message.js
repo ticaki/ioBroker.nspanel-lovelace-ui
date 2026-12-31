@@ -27,6 +27,7 @@ var import_definition = require("../const/definition");
 var import_library = require("./library");
 var import_crc16 = require("../tools/crc16");
 var import_berry_driver = require("../const/berry-driver");
+var import_knob = require("../types/knob");
 const STARTUP_PAGE = "pageType~pageStartup";
 const STALE_DONE_WINDOW = 1e3;
 const DONE_NEXT_DELAY = 250;
@@ -399,14 +400,14 @@ class PanelSend extends import_library.BaseClass {
   /**
    * A Berry driver of generation {@link BERRY_DRIVER_CRC_PREFIX} or newer takes the crc from the adapter:
    * `^XXXX^<payload>`. The emulator counts with its generation (-12 yes, -1 no).
-   * A web panel gets the payload as it is.
+   * A knob has no Berry driver, its firmware always takes the crc. A web panel gets the payload as it is.
    *
    * @param msg the queued message
    * @returns what goes to the CustomSend topic
    */
   withCrcPrefix(msg) {
     const panel = this.panel;
-    if (!panel || panel.isVirtual || !((0, import_berry_driver.driverGeneration)(panel.info?.nspanel?.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX)) {
+    if (!panel || panel.isVirtual || !((0, import_knob.isKnobModel)(panel.info?.nspanel?.model) || (0, import_berry_driver.driverGeneration)(panel.info?.nspanel?.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX)) {
       return msg.payload;
     }
     return `${(0, import_crc16.crcPrefix)(msg.crc)}${msg.payload}`;
@@ -415,13 +416,14 @@ class PanelSend extends import_library.BaseClass {
    * Checks whether the payload fits into the receive buffer of the display. A longer message hangs the display,
    * so it is never queued - it is dropped with an error log. Measured is the UTF-8 payload without the crc
    * prefix `^XXXX^`: the Berry driver strips that prefix, the display receives only the payload.
-   * A web panel has no such buffer and is never limited.
+   * A web panel has no such buffer and is not limited - except the browser twin of a knob: it gets the messages of
+   * the device.
    *
    * @param payload the message for the panel (without crc prefix)
    * @returns true if the message must be dropped
    */
   isTooLong(payload) {
-    if (this.panel?.isVirtual) {
+    if (this.panel?.isVirtual && !(0, import_knob.isKnobModel)(this.panel.info?.nspanel?.model)) {
       return false;
     }
     const bytes = Buffer.byteLength(payload, "utf8");

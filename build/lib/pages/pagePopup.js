@@ -30,6 +30,8 @@ var import_popupNotify3 = require("./popupNotify3");
 var import_notify_icon_text = require("./notify-icon-text");
 var import_headline_font = require("../const/headline-font");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 class PagePopup extends import_Page.Page {
   config;
   lastpage = [];
@@ -278,6 +280,10 @@ ${message.text}`;
     ];
     if (message.iconBlinkColor) {
       fields.push(message.iconBlinkColor);
+    }
+    if ((0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model)) {
+      const textField = 10;
+      return (0, import_knob_message.fitKnobText)((text) => (0, import_tools.getPayloadRemoveTilde)(...fields.with(textField, text)), fields[textField]);
     }
     return (0, import_tools.getPayloadRemoveTilde)(...fields);
   }

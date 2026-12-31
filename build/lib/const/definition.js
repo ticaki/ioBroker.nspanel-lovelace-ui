@@ -249,6 +249,18 @@ const genericStateObjects = {
           },
           native: {}
         },
+        rotate: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "Steps of the rotary knob, right = positive",
+            type: "number",
+            role: "value",
+            read: true,
+            write: false
+          },
+          native: {}
+        },
         indicator: {
           _id: "",
           type: "state",

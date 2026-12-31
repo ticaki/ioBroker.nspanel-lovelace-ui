@@ -71,6 +71,17 @@ function withAdminIndex(result, item) {
   }
   return result;
 }
+function setKnobIconColors(result, on, off) {
+  const color2 = (color) => import_Color.Color.isScriptRGB(color) ? { color2: { type: "const", constVal: import_Color.Color.convertScriptRGBtoRGB(color) } } : void 0;
+  const icon = { true: color2(on), false: color2(off) };
+  if (result.type !== "empty" && (icon.true || icon.false)) {
+    result.data = (0, import_tools.deepAssign)(result.data ?? {}, { icon });
+  }
+}
+function withKnobColors(result, item) {
+  setKnobIconColors(result, item.ScreensaverEntityOnColor2, item.ScreensaverEntityOffColor2);
+  return result;
+}
 class ConfigManager extends import_library.BaseClass {
   //private test: ConfigManager.DeviceState;
   //colorOn: RGB = Color.On;
@@ -2299,6 +2310,9 @@ class ConfigManager extends import_library.BaseClass {
    */
   async getPageItemConfig(item, page, messages = []) {
     const result = await this.buildPageItemConfig(item, page, messages);
+    if (result.itemConfig && !this.isNativePageItem(item) && ("onColor2" in item || "offColor2" in item)) {
+      setKnobIconColors(result.itemConfig, item.onColor2, item.offColor2);
+    }
     const filter = item.filter;
     if (filter != null && result.itemConfig) {
       if (this.isNativePageItem(item) && result.itemConfig === item.native) {
@@ -3880,7 +3894,7 @@ class ConfigManager extends import_library.BaseClass {
         return [];
       }
       const tasks = items.map(
-        (item) => this.getEntityData(item, mode, config).then((result) => withAdminIndex(result, item)).catch((err) => {
+        (item) => this.getEntityData(item, mode, config).then((result) => withKnobColors(withAdminIndex(result, item), item)).catch((err) => {
           const msg = `${errorLabel} - ${String(err)}`;
           messages.push(msg);
           this.log.error(msg);
@@ -3916,7 +3930,7 @@ class ConfigManager extends import_library.BaseClass {
         if (item.type === "weather") {
           return Promise.resolve(ConfigManager.screensaverWeatherElementItem(item, mode, weather));
         }
-        return this.getEntityData(item, mode, config).then((result) => withAdminIndex(result, item)).then(async (result) => {
+        return this.getEntityData(item, mode, config).then((result) => withKnobColors(withAdminIndex(result, item), item)).then(async (result) => {
           if ((mode === "indicator" || mode === "bottom") && item.ScreensaverEntityPinned === true) {
             result.pinnedSlot = index;
           }
@@ -4591,7 +4605,9 @@ class ConfigManager extends import_library.BaseClass {
         "ScreensaverEntityLongPressSwitch",
         "ScreensaverEntityLongPressPopup",
         "ScreensaverEntityLongPressTrigger",
-        "ScreensaverEntityShowText"
+        "ScreensaverEntityShowText",
+        "ScreensaverEntityOnColor2",
+        "ScreensaverEntityOffColor2"
       ]) {
         delete temp[key];
       }

@@ -115,6 +115,7 @@ function adminPageItemToScriptItem(preItem, onInvalidColor = () => void 0) {
     item.icon2 = preItem.falseIcon || void 0;
     item.onColor = hexToScriptColor(preItem.trueColor, onInvalidColor);
     item.offColor = hexToScriptColor(preItem.falseColor, onInvalidColor);
+    setKnobColors(item, preItem, onInvalidColor);
     item.longPress = preItem.longPress || void 0;
     item.targetPageLongPress = preItem.targetPageLongPress || void 0;
     item.name = preItem.name || void 0;
@@ -163,7 +164,21 @@ function enumListScriptItem(preItem, enumList, onInvalidColor) {
     colorScale: (0, import_adminShareConfig.isIconColorScaleElement)(preItem.scale) ? { ...preItem.scale } : void 0
   };
   setItemIcons(item, preItem);
+  setKnobColors(item, preItem, onInvalidColor);
   return item;
+}
+function setKnobColors(item, preItem, onInvalidColor) {
+  if ("native" in item) {
+    return;
+  }
+  const onColor2 = hexToScriptColor(preItem.trueColor2, onInvalidColor);
+  if (onColor2) {
+    item.onColor2 = onColor2;
+  }
+  const offColor2 = hexToScriptColor(preItem.falseColor2, onInvalidColor);
+  if (offColor2) {
+    item.offColor2 = offColor2;
+  }
 }
 function setItemIcons(item, preItem) {
   if ("native" in item) {

@@ -26,6 +26,8 @@ __export(virtual_panel_manager_exports, {
 module.exports = __toCommonJS(virtual_panel_manager_exports);
 var import_library = require("../controller/library");
 var import_tools = require("../const/tools");
+var import_knob = require("../types/knob");
+var import_knob_firmware = require("../tools/knob-firmware");
 var import_virtual_panel_channel = require("./virtual-panel-channel");
 const WEB_PANEL_GRACE_MS = 24 * 60 * 60 * 1e3;
 const MAX_PENDING_ACKS = 256;
@@ -195,7 +197,7 @@ class VirtualPanelManager extends import_library.BaseClass {
       friendlyName: panel.friendlyName,
       tftVersion: this.tftVersion(panel.info.nspanel.model),
       kind: entry.kind,
-      buttons: entry.kind === "clone" ? true : (0, import_tools.webButtonsVisible)(
+      buttons: entry.kind === "clone" ? !(0, import_knob.isKnobModel)(panel.info.nspanel.model) : (0, import_tools.webButtonsVisible)(
         panel.info.nspanel.model,
         this.adapter.config.panels.find((p) => p.topic === entry.topic)?.webButtons
       ),
@@ -443,6 +445,10 @@ class VirtualPanelManager extends import_library.BaseClass {
   tftVersion(model) {
     if ((0, import_tools.isWebModel)(model)) {
       return WEB_PANEL_FALLBACK_TFT_VERSION;
+    }
+    if ((0, import_knob.isKnobModel)(model)) {
+      const versions = this.controller.globalPanelInfo.availableTftFirmwareVersion;
+      return (0, import_knob_firmware.getKnobFirmware)(versions, this.adapter.config.useBetaTFT === true).knob || WEB_PANEL_FALLBACK_TFT_VERSION;
     }
     const suffix = model === "eu" ? "" : `-${model}`;
     const key = this.adapter.config.useBetaTFT ? `tft${suffix}-beta` : `tft${suffix}`;

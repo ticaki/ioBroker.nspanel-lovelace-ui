@@ -106,6 +106,7 @@ function isEventMethod(F) {
     case "ack":
     case "button1":
     case "button2":
+    case "rotate":
       return true;
     default:
       throw new Error(`Please report to developer: Unknown EventMethod: ${F} `);

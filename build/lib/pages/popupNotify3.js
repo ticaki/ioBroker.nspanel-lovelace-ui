@@ -54,9 +54,11 @@ var import_popup_notify3_icons = __toESM(require("../../../templates/popup-notif
 var import_icon_mapping = require("../const/icon_mapping");
 var import_text_width = require("../const/text-width");
 var import_tools = require("../const/tools");
+var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 const POPUP_NOTIFY3 = "popupNotify3";
 const POPUP_NOTIFY3_MIN_VERSION = "6.2.0";
-const POPUP_NOTIFY3_MODELS = /* @__PURE__ */ new Set(["eu", "us-l", "us-p"]);
+const POPUP_NOTIFY3_MODELS = /* @__PURE__ */ new Set(["eu", "us-l", "us-p", "knob"]);
 const POPUP_NOTIFY3_ICONS = import_popup_notify3_icons.default;
 const ICON_SET = new Set(POPUP_NOTIFY3_ICONS);
 const BUTTON_FONT = 4;
@@ -75,7 +77,7 @@ const NOTIFY3_TEXT = {
 };
 const NOTIFY3_TEXT_MAX_BYTES = 199;
 function supportsPopupNotify3(target) {
-  if (target.isVirtual) {
+  if (target.isVirtual || (0, import_knob.isKnobModel)(target.model)) {
     return true;
   }
   return POPUP_NOTIFY3_MODELS.has(target.model) && !!target.displayVersion && (0, import_tools.isVersionGreaterOrEqual)(target.displayVersion, POPUP_NOTIFY3_MIN_VERSION);
@@ -85,7 +87,7 @@ function isKnownIcon(name) {
 }
 const NOTIFY3_FALLBACK_ICON = "information-outline";
 function drawsAllIcons(target) {
-  return target.isVirtual && target.allowWebExtensions;
+  return (0, import_knob.isKnobModel)(target.model) || target.isVirtual && target.allowWebExtensions;
 }
 function notify3Icon(details, target) {
   const icon = typeof details.icon === "string" ? details.icon.trim() : "";
@@ -146,6 +148,9 @@ function cutUtf8(text, maxBytes) {
   return cps.slice(0, n).join("").replace(/\r$/, "");
 }
 function notify3Text(text, font, model) {
+  if ((0, import_knob.isKnobModel)(model)) {
+    return (0, import_tools.toPanelLineBreaks)(text);
+  }
   const layout = NOTIFY3_TEXT[model];
   const lines = notifyTextLines(text, font, model, layout.width, layout.lines[font]);
   return cutUtf8(lines.join("\r\n"), NOTIFY3_TEXT_MAX_BYTES);
@@ -203,7 +208,8 @@ function popupNotify3Message(input) {
   if (details.iconBlinkColor) {
     fields.push(dec565(details.iconBlinkColor, import_Color.Color.White));
   }
-  const payload = (0, import_tools.getPayloadRemoveTilde)(...fields);
+  const textField = 4;
+  const payload = (0, import_knob.isKnobModel)(target.model) ? (0, import_knob_message.fitKnobText)((text) => (0, import_tools.getPayloadRemoveTilde)(...fields.with(textField, text)), fields[textField]) : (0, import_tools.getPayloadRemoveTilde)(...fields);
   return { payload, warnings: buttons.warnings };
 }
 // Annotate the CommonJS export names for ESM import in node:

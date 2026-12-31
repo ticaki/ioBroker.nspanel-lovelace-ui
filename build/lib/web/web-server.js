@@ -47,6 +47,8 @@ var import_library = require("../controller/library");
 var import_web_protocol = require("./web-protocol");
 var import_fido = require("./fido");
 var import_used_resources = require("../tools/used-resources");
+var import_knob_image_server = require("../tools/knob-image-server");
+var import_knob = require("../types/knob");
 const WS_PING_INTERVAL_MS = 3e4;
 const WEB_TOKEN_COOKIE = "nspanel_web_token";
 const WEB_TOKEN_COOKIE_MAX_AGE = 31536e4;
@@ -410,6 +412,13 @@ class WebServer extends import_library.BaseClass {
       if (!this.authorize(req)) {
         this.reply(res, 401, "text/html; charset=utf-8", this.pinPage(pathname));
         return;
+      }
+      if (pathname.startsWith(import_knob.KNOB_WEB_IMAGE_BASE)) {
+        const image = await this.options.knobImages?.getFile(pathname.slice(import_knob.KNOB_WEB_IMAGE_BASE.length));
+        if (image) {
+          (0, import_knob_image_server.sendKnobImage)(req, res, image);
+          return;
+        }
       }
       if (pathname === "/" || pathname === "") {
         this.reply(res, 200, "text/html; charset=utf-8", this.indexPage());

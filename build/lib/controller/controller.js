@@ -582,7 +582,7 @@ class Controller extends Library.BaseClass {
     if (panel.kind !== "web" && model && (0, import_tools.isWebModel)(model)) {
       this.adapter.testSuccessful = false;
       this.log.error(
-        `Panel ${panel.friendlyName} (${panel.topic}) is a hardware panel with the web model ${model} - not created. Choose eu, us-l or us-p.`
+        `Panel ${panel.friendlyName} (${panel.topic}) is a hardware panel with the web model ${model} - not created. Choose eu, us-l, us-p or knob.`
       );
       return false;
     }
@@ -939,7 +939,7 @@ class Controller extends Library.BaseClass {
       const TasmotaVersionOnline = (0, import_tools.getTasmotaVersionFromJson)(result, this.adapter.config.useBetaTFT === true);
       this.globalPanelInfo.availableTasmotaFirmwareVersion = TasmotaVersionOnline;
       for (const panel of this.panels) {
-        panel.info.tasmota.onlineVersion = this.globalPanelInfo.availableTasmotaFirmwareVersion;
+        panel.info.tasmota.onlineVersion = panel.tasmotaOnlineVersion;
         await panel.writeInfo();
       }
     } catch {

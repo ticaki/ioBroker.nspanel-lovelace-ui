@@ -44,6 +44,7 @@ var import_data_item = require("../controller/data-item");
 var import_function_and_const = require("../types/function-and-const");
 var import_baseClassPage = require("../classes/baseClassPage");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_deviceDetails = require("../types/deviceDetails");
 var import_device_details = require("./device-details");
 var import_device_page = require("./device-page");
@@ -351,6 +352,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
    */
   screensaverShowsName() {
     const place = this.config?.modeScr;
+    if ((0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model)) {
+      return true;
+    }
     if (place === "indicator") {
       return false;
     }
@@ -377,12 +381,74 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
    * empty there like without the option. The value is built like the one of a bottom item, also for a button
    * indicator, and the value text of the role `combined` goes into the value field instead of the icon field.
    *
+   * A knob shows every indicator with its value, there the option is not needed.
+   *
    * @returns true for an indicator with the option on screensaver5
    */
   screensaverShowsIndicatorText() {
-    return this.config?.modeScr === "indicator" && this.config.screensaverShowText === true && this.parent.card === "screensaver5";
+    return this.config?.modeScr === "indicator" && (this.config.screensaverShowText === true || (0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model)) && this.parent.card === "screensaver5";
   }
+  /**
+   * The item as it is sent: 6 fields. A knob gets it with two colors ({@link getKnobPayload}).
+   *
+   * @param skipEnabledCheck build it also for a disabled item
+   * @returns the item, '' for a disabled one
+   */
   async getPageItemPayload(skipEnabledCheck = false) {
+    const payload = await this.buildPageItemPayload(skipEnabledCheck);
+    return (0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model) ? await this.getKnobPayload(payload) : payload;
+  }
+  /**
+   * The item for the panel model `knob`: the color field takes the second color of the icon (`color2`), the value of
+   * a blind (icons and releases of its buttons) stays empty - the popup brings it.
+   *
+   * @param payload the item for every other panel
+   * @returns the item for the knob
+   */
+  async getKnobPayload(payload) {
+    const fields = payload.split("~");
+    if (fields.length !== import_knob.KNOB_ITEM_FIELDS || !fields[0]) {
+      return payload;
+    }
+    if (fields[0] === "shutter" || fields[0] === "shutter2") {
+      fields[5] = "";
+    }
+    const top = await this.getSecondIconColor(fields[3]);
+    if (top !== void 0) {
+      fields[3] = (0, import_knob.knobTwoColors)(fields[3], top);
+    }
+    return fields.join("~");
+  }
+  /**
+   * The second color that belongs to the color the icon is shown with. A color from a scale or of a lamp (hue, color
+   * temperature, dimmed) is none of the configured ones - then there is no second color.
+   *
+   * @param color color field of the item (RGB565)
+   * @returns the second color (RGB565), undefined for none
+   */
+  async getSecondIconColor(color) {
+    const data = this.dataItems?.data;
+    const icon = data && "icon" in data ? data.icon : void 0;
+    if (!icon || !data || !icon.true?.color2 && !icon.false?.color2 || await icon.scale?.getObject()) {
+      return void 0;
+    }
+    const isOn = await icon.true?.color?.getRGBDec() === color;
+    const isOff = await icon.false?.color?.getRGBDec() === color;
+    if (!isOn && !isOff) {
+      return void 0;
+    }
+    const on = isOn && isOff && "entity1" in data ? await tools.getValueEntryBoolean(data.entity1) ?? true : isOn;
+    return await (on ? icon.true : icon.false)?.color2?.getRGBDec() ?? void 0;
+  }
+  /** What the knob needs to know about a second function of this item, see hasKnobSecondFunction */
+  get knobTraits() {
+    const entry = this.dataItems;
+    return {
+      role: this.config?.role,
+      longPress: !!this.config?.deviceDetails || !!entry && (entry.type === "button" || entry.type === "switch") && !!(entry.data.longPress || entry.data.setNaviLongPress)
+    };
+  }
+  async buildPageItemPayload(skipEnabledCheck) {
     await this.controller.statesControler.activateTrigger(this);
     this.lastPopupType = void 0;
     if (this.dataItems && this.config) {
@@ -749,7 +815,11 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 this.confirmClick = "lock";
               }
             }
-            if (valueAsText) {
+            if (valueAsText && this.config.screensaverShowText !== true) {
+              if (item.entity2?.value?.type === "boolean" && !item.text1) {
+                message.optionalValue = "";
+              }
+            } else if (valueAsText) {
               const own = await tools.getEntryTextOnOff(item.text, true) ?? "";
               if (own !== "") {
                 message.optionalValue = own;

@@ -22,7 +22,6 @@ __export(knob_exports, {
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
-  KNOB_DELAY_MS: () => KNOB_DELAY_MS,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION: () => KNOB_IMAGE_EXTENSION,
@@ -70,7 +69,11 @@ function isKnobTasmotaVersion(version) {
   return typeof version === "string" && KNOB_IMAGE_TAG_PATTERN.test(version);
 }
 const KNOB_MODES = ["focus", "direct"];
-const KNOB_PANEL_DEFAULTS = { mode: "focus", focusTimeout: 30 };
+const KNOB_PANEL_DEFAULTS = {
+  mode: "focus",
+  focusTimeout: 30,
+  manualScreensaver: false
+};
 function isKnobMode(value) {
   return value === "focus" || value === "direct";
 }
@@ -79,10 +82,10 @@ function knobPanelConfig(config) {
   const timeout = config?.focusTimeout;
   return {
     mode: isKnobMode(mode) ? mode : KNOB_PANEL_DEFAULTS.mode,
-    focusTimeout: typeof timeout === "number" && Number.isFinite(timeout) && timeout >= 0 ? Math.round(timeout) : KNOB_PANEL_DEFAULTS.focusTimeout
+    focusTimeout: typeof timeout === "number" && Number.isFinite(timeout) && timeout >= 0 ? Math.round(timeout) : KNOB_PANEL_DEFAULTS.focusTimeout,
+    manualScreensaver: config?.manualScreensaver === true
   };
 }
-const KNOB_DELAY_MS = 50;
 const KNOB_PORT_DEFAULT = 8091;
 const KNOB_CFG = "knobCfg";
 const KNOB_CFG_FIELDS = {
@@ -93,7 +96,9 @@ const KNOB_CFG_FIELDS = {
   /** start of the picture address with a slash at the end, empty = no pictures */
   imageBase: 3,
   /** {@link KNOB_TEXTS}, separated by {@link KNOB_TEXT_SEPARATOR} */
-  texts: 4
+  texts: 4,
+  /** 1 = the screensaver is opened by hand only (`manualScreensaver`), 0 = after the timeout */
+  manualScreensaver: 5
 };
 const KNOB_CFG_MODE = { focus: "0", direct: "1" };
 const KNOB_TEXT_SEPARATOR = "?";
@@ -262,7 +267,6 @@ function knobWeatherImage(glyph) {
   KNOB_CFG_FIELDS,
   KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR,
-  KNOB_DELAY_MS,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION,
