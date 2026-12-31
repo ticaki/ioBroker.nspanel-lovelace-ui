@@ -1,14 +1,30 @@
+import { isKnobModel, KNOB_MODEL, type KnobModel } from '../../../src/lib/types/knob';
+
 /**
- * Panel models - the NSPanel hardware `eu` and `us-l` (landscape 480x320) and `us-p` (portrait
- * 320x480), plus the models of standalone web panels on phones and tablets: `web-p` (portrait
+ * Panel models the cards draw - the NSPanel hardware `eu` and `us-l` (landscape 480x320) and `us-p`
+ * (portrait 320x480), plus the models of standalone web panels on phones and tablets: `web-p` (portrait
  * 320x640) and `web-l` (landscape 640x320), see `doc/web-panel/SMARTPHONE.md`.
  */
 export type PanelModel = 'eu' | 'us-l' | 'us-p' | 'web-p' | 'web-l';
 
-export const PANEL_MODELS: readonly PanelModel[] = ['eu', 'us-l', 'us-p', 'web-p', 'web-l'];
+/**
+ * Every model the adapter may announce in `hello`: the ones with cards plus the round `knob`, which has a
+ * user interface of its own without cards (`src/knob`, see `doc/web-panel/KNOB.md`).
+ */
+export type AnyPanelModel = PanelModel | KnobModel;
 
-export function isPanelModel(value: unknown): value is PanelModel {
-    return typeof value === 'string' && (PANEL_MODELS as readonly string[]).includes(value);
+/** the models that are drawn with the cards */
+export const CARD_MODELS: readonly PanelModel[] = ['eu', 'us-l', 'us-p', 'web-p', 'web-l'];
+
+export const PANEL_MODELS: readonly AnyPanelModel[] = [...CARD_MODELS, KNOB_MODEL];
+
+/** `true` for a model the cards draw, `false` for the `knob` and unknown values */
+export function isCardModel(value: unknown): value is PanelModel {
+    return CARD_MODELS.some(model => model === value);
+}
+
+export function isPanelModel(value: unknown): value is AnyPanelModel {
+    return isCardModel(value) || isKnobModel(value);
 }
 
 /**
@@ -97,7 +113,7 @@ export function isWebPanelKind(value: unknown): value is WebPanelKind {
 /** server -> client frames (see doc/web-panel/ARCHITECTURE.md 2.6) */
 export interface HelloFrame {
     t: 'hello';
-    model: PanelModel;
+    model: AnyPanelModel;
     /** topic of the endpoint (hardware panel or standalone web panel) */
     topic: string;
     /** name of the panel (= id) */

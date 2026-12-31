@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyEntity } from '../../protocol/split';
-import { PANEL_MODELS, type Entity6 } from '../../protocol/types';
+import { CARD_MODELS, type Entity6 } from '../../protocol/types';
 import { stageSize, theme } from '../../style/theme';
 import type { NextionAlign } from '../cardEntities/shared/widgets';
 import { US_L_GEOMETRY, US_L_SHIFT } from './geometryHmi';
@@ -159,7 +159,7 @@ function compact(layout: DeviceLayout, mask: number): number {
 
 describe('device page geometry: models', () => {
     it('has the slot kinds of the protocol on every model, a slot the stage covers has no boxes', () => {
-        for (const model of PANEL_MODELS) {
+        for (const model of CARD_MODELS) {
             for (const layout of LAYOUTS) {
                 for (const stage of stagesOf(layout)) {
                     const g = deviceGeometry(layout, model, additional(layout, 0b111), stage);
@@ -174,7 +174,7 @@ describe('device page geometry: models', () => {
     });
 
     it('has the cells of the status icon grid on every model: column by column, neighbours share the frame', () => {
-        for (const model of PANEL_MODELS) {
+        for (const model of CARD_MODELS) {
             for (const layout of LAYOUTS) {
                 const g = deviceGeometry(layout, model);
                 const rows = DEVICE_GRID_ROWS[layout];
@@ -209,7 +209,7 @@ describe('device page geometry: models', () => {
     });
 
     it('keeps every page inside the stage and below the title bar, without overlapping elements', () => {
-        for (const model of PANEL_MODELS) {
+        for (const model of CARD_MODELS) {
             const stage = stageSize(model);
             for (const layout of LAYOUTS) {
                 for (const v of variants(layout)) {
@@ -337,7 +337,7 @@ describe('device page geometry: additional slots of the web models leave no hole
 describe('device page geometry: names of neighbouring buttons', () => {
     it('keep at least 4 px between them on every model, page and mask (eu: 104 px every 108 px)', () => {
         let rows = 0;
-        for (const model of PANEL_MODELS) {
+        for (const model of CARD_MODELS) {
             for (const layout of LAYOUTS) {
                 for (const v of variants(layout)) {
                     const g = deviceGeometry(layout, model, v.extras, v.stage);

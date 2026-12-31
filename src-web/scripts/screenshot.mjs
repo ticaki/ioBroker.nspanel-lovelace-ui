@@ -5,7 +5,7 @@
  * Renders a list of CustomSend payloads in the web panel (mock mode) and saves a
  * screenshot of the stage (native size of the model) at 2x.
  *
- *   node scripts/screenshot.mjs --in commands.txt --out shot.png [--port 4174] [--wait 300] [--model eu|us-l|us-p|web-p|web-l]
+ *   node scripts/screenshot.mjs --in commands.txt --out shot.png [--port 4174] [--wait 300] [--model eu|us-l|us-p|web-p|web-l|knob]
  *       [--frame] [--buttons 0] [--extensions 1]
  *
  * `--frame` saves the whole device (stage plus the two hardware buttons below it) instead of
@@ -18,7 +18,9 @@
  * touch on the stage (resets the screensaver timeout, enables audio), `@click <selector>`
  * taps the first element matching the css selector inside the stage (e.g. a tile or the
  * icon of an entity row - the frontend then opens the popup itself with the entity colour,
- * the payload lines after it play the answer of the adapter). `\r` and `\n` in a payload
+ * the payload lines after it play the answer of the adapter). The `knob` has no touch: `@turn <steps>` turns it by
+ * so many steps of the encoder (negative = left, 60 ms each), `@press`, `@double` and `@hold` use its button; lines
+ * starting with `event,` (direction device -> adapter) are skipped. `\r` and `\n` in a payload
  * stand for the line breaks the adapter sends (e.g. in `notify~…`).
  */
 import { createRequire } from 'node:module';
@@ -44,10 +46,14 @@ const STAGES = {
     'us-p': { width: 320, height: 480 },
     'web-p': { width: 320, height: 640 },
     'web-l': { width: 640, height: 320 },
+    knob: { width: 240, height: 240 },
 };
 const stage = STAGES[model] ?? STAGES.eu;
+const isKnob = model === 'knob';
+// housing around the round display and help below it, see KnobPanel.tsx
+const KNOB_FRAME = { width: 200, height: 116 };
 const frame = process.argv.includes('--frame');
-const showButtons = arg('buttons', '1') !== '0';
+const showButtons = !isKnob && arg('buttons', '1') !== '0';
 const extensions = arg('extensions', '0') === '1';
 // theme.hardwareButtonsHeight
 const HARDWARE_BUTTONS_HEIGHT = 68;
@@ -75,8 +81,8 @@ const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] 
 try {
     const page = await browser.newPage();
     await page.setViewport({
-        width: stage.width,
-        height: stage.height + (showButtons ? HARDWARE_BUTTONS_HEIGHT : 0),
+        width: stage.width + (isKnob ? KNOB_FRAME.width : 0),
+        height: stage.height + (isKnob ? KNOB_FRAME.height : showButtons ? HARDWARE_BUTTONS_HEIGHT : 0),
         deviceScaleFactor: scale,
     });
     page.on('pageerror', err => console.error(`page error: ${err.message}`));
@@ -90,9 +96,31 @@ try {
     // icons are fetched after mount - wait until the page renders
     await page.waitForSelector('[data-stage] [data-page]', { timeout: 10_000 });
 
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const press = async ms => {
+        await page.keyboard.down('Space');
+        await sleep(ms);
+        await page.keyboard.up('Space');
+    };
     for (const line of lines) {
         if (line.startsWith('@sleep')) {
-            await new Promise(r => setTimeout(r, Number(line.split(/\s+/)[1] ?? '100')));
+            await sleep(Number(line.split(/\s+/)[1] ?? '100'));
+        } else if (line.startsWith('@turn ')) {
+            const steps = Number(line.split(/\s+/)[1]);
+            for (let i = 0; i < Math.abs(steps); i++) {
+                await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
+                await sleep(60);
+            }
+        } else if (line === '@press') {
+            await press(50);
+        } else if (line === '@double') {
+            await press(50);
+            await sleep(60);
+            await press(50);
+        } else if (line === '@hold') {
+            await press(700);
+        } else if (line.startsWith('event,')) {
+            continue;
         } else if (line.startsWith('@click ')) {
             const selector = line.slice('@click '.length).trim();
             const handle = await page.$(`[data-stage] ${selector}`);
