@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import type { ScreensaverArea, ScreensaverItemConfig } from '../../src/lib/types/adminShareConfig';
 import { screensaverItemToScript } from '../../src/lib/configuration/admin-screensaver-item';
 import { parseScreensaverItemFile, screensaverItemFile, type ScreensaverStateKind } from './itemTransfer';
+import { knobSecondColor, withKnobSecondColor } from './knobAdmin';
 import { buildScreensaverItem, screensaverColorMode, type ScreensaverItemBuildInput } from './screensaverItemBuild';
 
 /** a migrated window contact: a number 0 / 1 with an icon for 0 */
@@ -179,6 +180,25 @@ describe('screensaverItemBuild', () => {
             pinned: true,
             showText: true,
         });
+    });
+
+    it('the second color of a knob goes where the first one goes', () => {
+        const fixed: ScreensaverItemConfig = {
+            state: 'a.0.b',
+            iconOn: 'home',
+            colorOn: '#ff0000',
+            colorOff: '#0000ff',
+        };
+        const two = withKnobSecondColor(withKnobSecondColor(fixed, 'colorOn', '#00ff00'), 'colorOff', '#00ffff');
+        const colors = (change: Partial<ScreensaverItemBuildInput>, kind: ScreensaverStateKind): string[] => {
+            const item = buildScreensaverItem({ ...opened(two, kind), loaded: null, ...change });
+            return [knobSecondColor(item, 'colorOn'), knobSecondColor(item, 'colorOff')];
+        };
+        expect(buildScreensaverItem(opened(two, 'number'))).to.deep.equal(two);
+        expect(colors({}, 'boolean')).to.deep.equal(['#00ff00', '#00ffff']);
+        expect(colors({}, 'number')).to.deep.equal(['#00ff00', '']);
+        expect(colors({ colorMode: 'scale' }, 'number')).to.deep.equal(['', '']);
+        expect(colors({ colorMode: 'state' }, 'boolean')).to.deep.equal(['', '']);
     });
 
     it('an incomplete action is not stored', () => {

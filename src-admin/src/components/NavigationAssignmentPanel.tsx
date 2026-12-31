@@ -32,6 +32,8 @@ import Tooltip from '@mui/material/Tooltip';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { I18n } from '@iobroker/gui-components';
 import { DocHelp } from './DocHelp';
+import { knobPageIssueKey, knobPageSupport, type KnobPageIssue } from '../knobAdmin';
+import { isKnobModel } from '../../../src/lib/types/knob';
 import type {
     PanelInfo,
     NavigationAssignmentList,
@@ -1272,6 +1274,23 @@ class NavigationAssignmentPanel extends ConfigGeneric<
     }
 
     /**
+     * What a panel makes of the selected page, if it is a knob that cannot show it.
+     *
+     * @param topic topic of the panel
+     * @returns undefined for every other panel and for a page the knob shows
+     */
+    private knobIssueOf(topic: string): KnobPageIssue['support'] | undefined {
+        const panels: unknown = this.props.data?.panels;
+        const isKnob =
+            Array.isArray(panels) &&
+            panels.some((p: { topic?: string; model?: string }) => p?.topic === topic && isKnobModel(p.model));
+        const entries = this.props.allEntries ?? [];
+        const entry = isKnob ? entries.find(e => e.uniqueName === this.props.uniqueName) : undefined;
+        const support = entry ? knobPageSupport(entry, entries) : undefined;
+        return support === 'full' ? undefined : support;
+    }
+
+    /**
      * Anzeigename eines Panels anhand seines Topics.
      *
      * @param topic Panel-Topic.
@@ -1871,14 +1890,24 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                     {/* Only show panels that are not already added */}
                                     {this.state.available
                                         .filter(p => !this.state.added.some(a => a.panelTopic === p.panelTopic))
-                                        .map(p => (
-                                            <MenuItem
-                                                key={p.panelTopic}
-                                                value={p.panelTopic}
-                                            >
-                                                {p.friendlyName}
-                                            </MenuItem>
-                                        ))}
+                                        .map(p => {
+                                            // a knob is not offered for a page it cannot show
+                                            const notForKnob = this.knobIssueOf(p.panelTopic) !== undefined;
+                                            return (
+                                                <MenuItem
+                                                    key={p.panelTopic}
+                                                    value={p.panelTopic}
+                                                    disabled={notForKnob}
+                                                >
+                                                    {notForKnob
+                                                        ? I18n.t('knob_assign_notOffered').replace(
+                                                              '%s',
+                                                              () => p.friendlyName,
+                                                          )
+                                                        : p.friendlyName}
+                                                </MenuItem>
+                                            );
+                                        })}
                                 </Select>
                                 <Button
                                     size="small"
@@ -1912,6 +1941,7 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                                         // an orphaned assignment can always be removed, also from the main page
                                                         const orphaned = this.isOrphanedTopic(topic);
                                                         const locked = lockAssignment && !orphaned;
+                                                        const knobIssue = this.knobIssueOf(topic);
                                                         // only render list item here; notices are shown in the lower summary
                                                         return (
                                                             <React.Fragment key={topic}>
@@ -2030,6 +2060,22 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                                                             >
                                                                                 <WarningAmberIcon
                                                                                     fontSize="small"
+                                                                                    sx={{
+                                                                                        color: 'warning.main',
+                                                                                        mr: 1,
+                                                                                    }}
+                                                                                />
+                                                                            </Tooltip>
+                                                                        )}
+                                                                        {knobIssue && (
+                                                                            <Tooltip
+                                                                                title={I18n.t(
+                                                                                    knobPageIssueKey(knobIssue),
+                                                                                ).replace('%s', () => a.friendlyName)}
+                                                                            >
+                                                                                <WarningAmberIcon
+                                                                                    fontSize="small"
+                                                                                    data-knob="page-issue"
                                                                                     sx={{
                                                                                         color: 'warning.main',
                                                                                         mr: 1,

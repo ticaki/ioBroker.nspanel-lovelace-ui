@@ -20,6 +20,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import ConfirmDialog from './ConfirmDialog';
 import { CardTypeIcon } from './CardTypeBadge';
 import NavigationAssignmentPanel from './NavigationAssignmentPanel';
+import { KnobPageNotice } from './KnobPageNotice';
 import { DocButton, DocHelp } from './DocHelp';
 import { cardDocTopic } from '../docTopics';
 import { pageTypeDocTopic } from '../docTopics/pages1';
@@ -534,6 +535,15 @@ export class PageConfigLayout extends React.Component<PageConfigLayoutProps, Pag
                             sx={{ fontSize: LIST_TYPE_ICON_SIZE, flexShrink: 0, color: 'text.secondary' }}
                         />
                     </Tooltip>
+                ) : null}
+                {entry ? (
+                    <KnobPageNotice
+                        entry={entry}
+                        entries={entries}
+                        panels={this.props.panels ?? []}
+                        getText={this.props.getText}
+                        variant="icon"
+                    />
                 ) : null}
             </Typography>
         );

@@ -48,6 +48,7 @@ import { PageThermoEditor } from './components/PageThermoEditor';
 import { PageMediaEditor } from './components/PageMediaEditor';
 import type { PageCommonFields } from './components/NavigationAssignmentPanel';
 import { PageLinkEditor } from './components/PageLinkEditor';
+import { KnobPageNotice } from './components/KnobPageNotice';
 import { DocHelp } from './components/DocHelp';
 
 interface PageConfigManagerState extends ConfigGenericState {
@@ -849,6 +850,15 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                         : undefined,
                 }}
             >
+                {currentEntry && (
+                    <KnobPageNotice
+                        entry={currentEntry}
+                        entries={this.state.entries}
+                        panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
+                        getText={(key: string) => this.getText(key)}
+                        variant="alert"
+                    />
+                )}
                 {this.renderMiddlePanel()}
             </PageConfigLayout>
         );

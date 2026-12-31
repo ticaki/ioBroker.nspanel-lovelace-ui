@@ -42,6 +42,8 @@ import {
     isMainPageEntry,
 } from '../../../src/lib/types/adminShareConfig';
 import ChannelConfigDialog from './ChannelConfigDialog';
+import { knobCardSupport } from '../knobAdmin';
+import { KNOB_MAX_ITEMS, KNOB_MAX_PAYLOAD_BYTES, isKnobModel } from '../../../src/lib/types/knob';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { DocHelp } from './DocHelp';
 import icons from '../icons.json';
@@ -70,6 +72,9 @@ interface CardSlotInfo {
     mixed: boolean;
 }
 
+/** columns of the preview of a grid for the knob - its ring has no columns, one tile per row would be too long */
+const KNOB_PREVIEW_COLUMNS = 5;
+
 /**
  * Spalten einer Karte für ein Modell; Listenkarten haben eine Spalte.
  *
@@ -81,7 +86,7 @@ function columnsOf(card: MenuEntry['card'], model: PanelModel): number {
         case 'cardGrid':
         case 'cardGrid2':
         case 'cardGrid3':
-            return menuCardGridColumns[card][model];
+            return isKnobModel(model) ? KNOB_PREVIEW_COLUMNS : menuCardGridColumns[card][model];
         default:
             return 1;
     }
@@ -1058,6 +1063,9 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
         const slotInfo = this.getCardSlotInfo(entry.card, models);
         const baseSlots = slotInfo.slots;
         const isGridCard = ['cardGrid', 'cardGrid2', 'cardGrid3'].includes(entry.card);
+        const knob = models.some(isKnobModel);
+        // a page only knobs show: the list cards are not offered, they stay choosable for the other models
+        const onlyKnobs = knob && models.every(isKnobModel);
         // adapter default is classic, the setting itself lives in the page details
         const scrollPresentation = entry.scrollPresentation ?? 'classic';
         // the panel reserves the arrow on every scroll card (pageMenu.ts), not only on the grids
@@ -1198,11 +1206,13 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                                     <FormControlLabel
                                         value="cardEntities"
                                         control={<Radio />}
+                                        disabled={onlyKnobs && knobCardSupport('cardEntities') !== 'full'}
                                         label={this.cardLabel('cardEntities', models)}
                                     />
                                     <FormControlLabel
                                         value="cardSchedule"
                                         control={<Radio />}
+                                        disabled={onlyKnobs && knobCardSupport('cardSchedule') !== 'full'}
                                         label={this.cardLabel('cardSchedule', models)}
                                     />
                                 </RadioGroup>
@@ -1224,6 +1234,18 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                         {this.renderModelHint(slotInfo)}
                         <DocHelp topic="pages1.menuTiles" />
                     </Typography>
+                    {knob && (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block', mb: 1 }}
+                            data-knob="item-limit"
+                        >
+                            {this.getText('knob_page_limits')
+                                .replace('%s', String(KNOB_MAX_ITEMS))
+                                .replace('%s', String(KNOB_MAX_PAYLOAD_BYTES))}
+                        </Typography>
+                    )}
                     {Array.from({ length: totalPages }, (_, pageIdx) => {
                         const startIdx = pageIdx * effectiveSlots;
                         const pageHasItems = (entry.pageItems ?? [])
@@ -1323,6 +1345,7 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                     pagesList={this.state.filteredPagesList}
                     currentPageName={this.props.entry.uniqueName}
                     currentPageCard={this.props.entry.card}
+                    knob={knob}
                     exportFileName={itemTransferFileName(
                         assignedPanelName(
                             (this.props.entry.navigationAssignment ?? []).map(a => a.topic),

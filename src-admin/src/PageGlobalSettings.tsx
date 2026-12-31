@@ -17,6 +17,8 @@ import {
 } from '@mui/material';
 import { DocHelp } from './components/DocHelp';
 import { StateLinkTooltip } from './components/StateLinkTooltip';
+import { KNOB_PORT_DEFAULT, isKnobModel } from '../../src/lib/types/knob';
+import { hasHardwareKnob } from './knobAdmin';
 
 interface WeatherEntity {
     label: string;
@@ -40,6 +42,8 @@ interface PageGlobalSettingsState extends ConfigGenericState {
     rememberLastSite?: boolean;
     writeTasmotaTele?: boolean;
     alive?: boolean;
+    /** text of the port of the picture server while it is edited - only a valid port is stored */
+    knobPortText?: string;
 }
 
 class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: any }, PageGlobalSettingsState> {
@@ -205,6 +209,84 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
             void this.onChange('pw1', value);
         }
     };
+
+    /**
+     * @param text input of the port field
+     * @returns the port, undefined for an invalid one
+     */
+    private static parsePort(text: string): number | undefined {
+        const port = /^\d{1,5}$/.test(text.trim()) ? Number(text) : 0;
+        return port >= 1 && port <= 65_535 ? port : undefined;
+    }
+
+    private handleKnobPortChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+        const knobPortText = event.target.value;
+        this.setState({ knobPortText });
+        const port = PageGlobalSettings.parsePort(knobPortText);
+        if (port !== undefined) {
+            void this.onChange('knobPort', port);
+        }
+    };
+
+    /** the field shows the stored port again, an invalid input is dropped */
+    private handleKnobPortBlur = (): void => {
+        this.setState({ knobPortText: undefined });
+    };
+
+    private handleKnobHostChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+        void this.onChange('knobHost', event.target.value.trim());
+    };
+
+    /**
+     * The server the knobs load their pictures from - only with a real knob, or while one is being set up.
+     *
+     * @param boxStyle look of the boxes of this page
+     */
+    private renderKnobBox(boxStyle: Record<string, unknown>): React.JSX.Element | null {
+        const data = this.props.data || {};
+        const panels = Array.isArray(data.panels) ? data.panels : [];
+        if (!hasHardwareKnob(panels) && !isKnobModel(data._nsPanelModel)) {
+            return null;
+        }
+        const { alive, knobPortText } = this.state;
+        const port = knobPortText ?? String(data.knobPort ?? KNOB_PORT_DEFAULT);
+        const portError = PageGlobalSettings.parsePort(port) === undefined;
+        return (
+            <Box
+                sx={boxStyle}
+                data-knob="picture-server"
+            >
+                <Typography
+                    variant="h6"
+                    gutterBottom
+                >
+                    {this.getText('knob_server')}
+                </Typography>
+                <TextField
+                    sx={{ m: 1, minWidth: 120 }}
+                    size="small"
+                    type="number"
+                    label={this.getText('knob_port')}
+                    value={port}
+                    onChange={this.handleKnobPortChange}
+                    onBlur={this.handleKnobPortBlur}
+                    disabled={!alive}
+                    error={portError}
+                    slotProps={{ htmlInput: { min: 1, max: 65_535 } }}
+                />
+                <TextField
+                    sx={{ m: 1, minWidth: 200 }}
+                    size="small"
+                    label={this.getText('knob_host')}
+                    value={typeof data.knobHost === 'string' ? data.knobHost : ''}
+                    onChange={this.handleKnobHostChange}
+                    disabled={!alive}
+                    helperText={this.getText('knob_hostHelp')}
+                />
+                <FormHelperText>{this.getText('knob_serverHelp')}</FormHelperText>
+            </Box>
+        );
+    }
 
     renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element {
         // Exper Mode from props (provided by json-config system)
@@ -523,6 +605,9 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
                     />
                     <FormHelperText>{this.getText('rememberLastSiteHint')}</FormHelperText>
                 </Box>
+
+                {/* NSKnob: picture server */}
+                {this.renderKnobBox(boxStyle)}
 
                 {/* Write Tasmota Telemetry Checkbox */}
                 {/* <Box sx={boxStyle}>

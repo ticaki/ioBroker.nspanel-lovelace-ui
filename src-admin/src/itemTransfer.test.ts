@@ -27,6 +27,7 @@ import {
     parseScreensaverItemFile,
     screensaverItemFile,
 } from './itemTransfer';
+import { withKnobSecondColor } from './knobAdmin';
 
 const channel = (valueStateId: string): AdminPageItemConfig['channelId'] => ({
     valueStateId,
@@ -82,6 +83,19 @@ describe('itemTransfer', () => {
         expect(
             parseScreensaverItemFile(JSON.stringify(screensaverItemFile(ssItem, 'indicator')), 'indicator', undefined),
         ).to.deep.equal({ ok: true, item: { item: ssItem, from: 'indicator' } });
+    });
+
+    it('second colors of a knob', () => {
+        const page = withKnobSecondColor(pageItem, 'trueColor', '#00ff00');
+        expect(parsePageItemFile(JSON.stringify(pageItemFile(page)))).to.deep.equal({ ok: true, item: page });
+        const item = withKnobSecondColor(ssItem, 'colorOff', '#00ff00');
+        expect(
+            parseScreensaverItemFile(JSON.stringify(screensaverItemFile(item, 'indicator')), 'bottom', undefined),
+        ).to.have.nested.property('item.item.colorOff2', '#00ff00');
+        expect(pageError(pageText({ ...pageItem, trueColor2: 5 }))).to.deep.equal({
+            key: 'importErrorStructure',
+            detail: 'item.trueColor2',
+        });
     });
 
     it('raw page item', () => {

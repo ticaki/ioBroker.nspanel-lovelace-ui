@@ -35,6 +35,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { getLightSurfaceTheme } from './themeUtils';
 import { DocButton, DocHelp, DocPageThemeContext, DocTooltip } from './components/DocHelp';
 import type { DocTopicKey } from './docTopics';
+import { isKnobModel } from '../../src/lib/types/knob';
 
 interface PanelinfoInfo {
     _Headline: string;
@@ -105,6 +106,13 @@ const tasmotaOnlyStates: ReadonlySet<string> = new Set([
     'info.tasmota.sts.Wifi.Signal',
     'cmd.wifiPowerSave',
     'info.nspanel.firmwareUpdate',
+]);
+
+/** States ohne Bedeutung am Knob: er hat keinen Temperaturfühler und nur einen Bildschirmschoner */
+const notForKnobStates: ReadonlySet<string> = new Set([
+    'cmd.tempOffset',
+    'info.tasmota.sensors.ANALOG.Temperature1',
+    'cmd.screenSaver.layout',
 ]);
 
 // Optionale States mit bedingter Anzeige (z.B. nur für Tasmota-Modelle)
@@ -1060,8 +1068,10 @@ class TabPanelinfo extends ConfigGeneric<ConfigGenericProps & PanelinfoProps, Pa
                             const panelConfig = panelsConfig.find(p => p.topic === panel._topic);
                             // a web panel has no Tasmota: no sensors, no wifi signal, no firmware, no console
                             const isWebPanel = panelConfig?.kind === 'web';
+                            const isKnob = isKnobModel(panelConfig?.model);
                             const isShown = (statePath: string): boolean =>
-                                !isWebPanel || !tasmotaOnlyStates.has(statePath);
+                                (!isWebPanel || !tasmotaOnlyStates.has(statePath)) &&
+                                (!isKnob || !notForKnobStates.has(statePath));
                             const card = (
                                 <Box
                                     key={panel._id || index}

@@ -16,6 +16,7 @@ import {
     Switch,
     IconButton,
     Chip,
+    Tooltip,
 } from '@mui/material';
 import { grey, orange, blue, yellow } from '@mui/material/colors';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -27,6 +28,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import { getLightSurfaceTheme } from './themeUtils';
 import { DocButton, DocHelp, DocPageThemeContext, DocTooltip } from './components/DocHelp';
 import type { DocTopicKey } from './docTopics';
+import { KNOB_MODEL, isKnobModel } from '../../src/lib/types/knob';
+import { canUpdateKnob, knobUpdatePending } from './knobAdmin';
 import {
     defaultWebLinkSettings,
     loadWebLinkSettings,
@@ -97,7 +100,7 @@ interface ConfirmDialogState {
     open: boolean;
     title: string;
     text: string;
-    onConfirm: () => void;
+    onConfirm: () => void | Promise<void>;
     /** help topic shown as `?` next to the title */
     help?: DocTopicKey;
 }
@@ -372,7 +375,12 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
         }
     }
 
-    private showConfirmDialog(title: string, text: string, onConfirm: () => void, help?: DocTopicKey): void {
+    private showConfirmDialog(
+        title: string,
+        text: string,
+        onConfirm: () => void | Promise<void>,
+        help?: DocTopicKey,
+    ): void {
         this.confirmDialog = {
             open: true,
             title,
@@ -432,46 +440,68 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
         this.showConfirmDialog(
             this.getText('tftInstallSendToMQTT'),
             `${this.getText('tftInstallSendToMQTTText')}\n\nPanel: ${panel._name}\nTFT - Version: ${panel._tftVersion}`,
-            async () => {
-                this.closeConfirmDialog();
-                if (this._isMounted) {
-                    this.setState({ processingPanel: panel._name });
-                }
-
-                try {
-                    console.log('[Maintain] Sending TFT install command to MQTT for panel:', panel._name);
-                    this.onPanelOnlineChanged('', null);
-                    const result = await this.props.oContext.socket.sendTo(
-                        `${this.adapterName}.${this.instance}`,
-                        'tftInstallSendToMQTT',
-                        {
-                            tasmotaIP: panel._ip,
-                            topic: panel._topic,
-                            internalServerIp: this.props.data.internalServerIp,
-                            useBetaTFT: this.props.data.useBetaTFT || false,
-                            online: panel._online,
-                            model: panel._nsPanelModel,
-                        },
-                    );
-                    if (!this._isMounted) {
-                        return;
-                    }
-                    if (result && typeof result === 'object' && 'error' in result) {
-                        this.setState({ error: this.getText(String(result.error)), processingPanel: null });
-                    } else {
-                        await this.refreshPanels();
-                        if (this._isMounted) {
-                            this.setState({ processingPanel: null });
-                        }
-                    }
-                } catch (err) {
-                    if (this._isMounted) {
-                        this.setState({ error: String(err), processingPanel: null });
-                    }
-                }
-            },
+            () => this.sendTftInstall(panel, panel._nsPanelModel),
             'maintain.tftUpdate',
         );
+    }
+
+    /**
+     * Update of a knob: one image with Tasmota and the knob firmware. It runs over the command of the TFT, never over
+     * `updateTasmota` - an adapter that does not know the knob has no image there and sends nothing.
+     *
+     * @param panel row of the maintain table
+     */
+    private handleKnobUpdate(panel: MaintainPanelInfo): void {
+        this.showConfirmDialog(
+            this.getText('knob_update'),
+            `${this.getText('knob_updateText')}\n\nPanel: ${panel._name}\n${this.getText('knob_firmware')}: ${panel._tftVersion}\n${this.getText('vTasmota')}: ${panel._tasmotaVersion}`,
+            () => this.sendTftInstall(panel, KNOB_MODEL),
+        );
+    }
+
+    /**
+     * Sends the confirmed update of the display firmware.
+     *
+     * @param panel row of the maintain table
+     * @param model model the adapter looks up the firmware for
+     */
+    private async sendTftInstall(panel: MaintainPanelInfo, model: string): Promise<void> {
+        this.closeConfirmDialog();
+        if (this._isMounted) {
+            this.setState({ processingPanel: panel._name });
+        }
+
+        try {
+            console.log('[Maintain] Sending TFT install command to MQTT for panel:', panel._name);
+            this.onPanelOnlineChanged('', null);
+            const result = await this.props.oContext.socket.sendTo(
+                `${this.adapterName}.${this.instance}`,
+                'tftInstallSendToMQTT',
+                {
+                    tasmotaIP: panel._ip,
+                    topic: panel._topic,
+                    internalServerIp: this.props.data.internalServerIp,
+                    useBetaTFT: this.props.data.useBetaTFT || false,
+                    online: panel._online,
+                    model,
+                },
+            );
+            if (!this._isMounted) {
+                return;
+            }
+            if (result && typeof result === 'object' && 'error' in result) {
+                this.setState({ error: this.getText(String(result.error)), processingPanel: null });
+            } else {
+                await this.refreshPanels();
+                if (this._isMounted) {
+                    this.setState({ processingPanel: null });
+                }
+            }
+        } catch (err) {
+            if (this._isMounted) {
+                this.setState({ error: String(err), processingPanel: null });
+            }
+        }
     }
 
     private handleBerryInstall(panel: MaintainPanelInfo): void {
@@ -735,6 +765,66 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
         return disabled ? [topic, 'maintain.greyButton'] : [topic];
     }
 
+    /**
+     * Firmware of a knob: Tasmota and the knob firmware are two versions of one image, so there is one button in the
+     * second row. No Berry driver, no TFT and never the standard Tasmota.
+     *
+     * @param panel row of the maintain table
+     * @param busy a command is running or the adapter is offline
+     * @param buttonColor color of the button when both versions are up to date
+     */
+    private renderKnobFirmware(panel: MaintainPanelInfo, busy: boolean, buttonColor: string): React.JSX.Element {
+        const supported = canUpdateKnob(panel);
+        const disabled = !supported || panel._online === 'no' || panel._flashing || !panel._ip || busy;
+        const color = knobUpdatePending(panel) ? blue[600] : buttonColor === 'primary' ? 'primary' : blue[200];
+        const versionSx = { flex: '1 1 250px', minWidth: 200, maxWidth: 300 };
+        return (
+            <>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                    <TextField
+                        label={this.getText('vTasmota')}
+                        value={panel._tasmotaVersion}
+                        slotProps={{ input: { readOnly: true } }}
+                        size="small"
+                        sx={versionSx}
+                    />
+                </Box>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                    <TextField
+                        label={this.getText('knob_firmware')}
+                        value={panel._tftVersion}
+                        slotProps={{ input: { readOnly: true } }}
+                        size="small"
+                        sx={versionSx}
+                    />
+                    <Tooltip title={supported ? '' : this.getText('knob_update_unsupported')}>
+                        <span>
+                            <Button
+                                variant="contained"
+                                onClick={() => this.handleKnobUpdate(panel)}
+                                disabled={disabled}
+                                size="small"
+                                sx={{
+                                    minWidth: 200,
+                                    ...(color !== 'primary' && {
+                                        backgroundColor: color,
+                                        '&:hover': { backgroundColor: color, filter: 'brightness(0.9)' },
+                                    }),
+                                }}
+                            >
+                                {busy && this.state.processingPanel === panel._name ? (
+                                    <CircularProgress size={20} />
+                                ) : (
+                                    this.getText('knob_update')
+                                )}
+                            </Button>
+                        </span>
+                    </Tooltip>
+                </Box>
+            </>
+        );
+    }
+
     renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element {
         // Expert Mode from props (provided by json-config system)
         //const isExpertMode = this.props.expertMode ?? false;
@@ -796,6 +886,9 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                             const panelConfig = panelsConfig.find(p => p.topic === panel._topic);
                             // a web panel has no Tasmota: no firmware, no TFT flash, no console
                             const isWebPanel = panelConfig?.kind === 'web';
+                            // the configured model counts, the device may not have reported yet
+                            const isKnob =
+                                !isWebPanel && (isKnobModel(panelConfig?.model) || isKnobModel(panel._nsPanelModel));
                             const busy = processingPanel === panel._name || !alive;
                             const tasmotaDisabled = !this.isPanelUpdateable(panel) || busy;
                             const tftDisabled = panel._online === 'no' || panel._flashing || !panel._ip || busy;
@@ -910,8 +1003,10 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                                                 </Alert>
                                             </DocTooltip>
                                         ) : null}
+                                        {/* NSKnob: one image for both versions */}
+                                        {isKnob ? this.renderKnobFirmware(panel, busy, cardStyle.buttonTftColor) : null}
                                         {/* Tasmota */}
-                                        {isWebPanel ? null : (
+                                        {isWebPanel || isKnob ? null : (
                                             <Box
                                                 sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
                                             >
@@ -959,7 +1054,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                                         )}
 
                                         {/* Berry driver - not for web panels; the emulator has none */}
-                                        {isWebPanel || (panel._noBerry && !panel._isEmulator) ? null : (
+                                        {isWebPanel || isKnob || (panel._noBerry && !panel._isEmulator) ? null : (
                                             <Box
                                                 sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
                                             >
@@ -1011,7 +1106,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                                         )}
 
                                         {/* TFT */}
-                                        {isWebPanel ? null : (
+                                        {isWebPanel || isKnob ? null : (
                                             <Box
                                                 sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
                                             >
@@ -1191,7 +1286,7 @@ class MaintainPanel extends ConfigGeneric<ConfigGenericProps & MaintainPanelProp
                             <Button
                                 onClick={() => {
                                     if (confirmDialog.onConfirm) {
-                                        confirmDialog.onConfirm();
+                                        void confirmDialog.onConfirm();
                                     }
                                 }}
                                 variant="contained"

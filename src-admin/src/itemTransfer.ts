@@ -17,6 +17,7 @@ import {
 } from '../../src/lib/types/adminShareConfig';
 import { Color } from '../../src/lib/const/Color';
 import { isDateFormatOptions } from './dateFormatOptions';
+import { KNOB_SECOND_COLOR_FIELDS, type KnobSecondColorField } from './knobAdmin';
 import { devicePageConfigOf, isDeviceDetailsConfig } from '../../src/lib/types/deviceDetails';
 import { isEnumListAdminConfig } from '../../src/lib/types/enumList';
 
@@ -104,8 +105,21 @@ const isDevice: Check = value =>
     optional(oneOf('details', 'devicePage'))(value.longPress) &&
     optional(isRawItemObject)(value.devicePage);
 
+/** the second colors of a page item for a knob, not part of its type yet */
+const knobPageItemFields = {
+    [KNOB_SECOND_COLOR_FIELDS.trueColor]: isString,
+    [KNOB_SECOND_COLOR_FIELDS.falseColor]: isString,
+};
+
+/** the second colors of a screensaver item for a knob, not part of its type yet */
+const knobScreensaverItemChecks = {
+    [KNOB_SECOND_COLOR_FIELDS.colorOn]: isString,
+    [KNOB_SECOND_COLOR_FIELDS.colorOff]: isString,
+};
+
 /** the fields of a page item the file may hold, the ones of its place are left out */
-const pageItemFields: Record<keyof PageItemTransfer, Check> = {
+const pageItemFields: Record<Exclude<keyof PageItemTransfer, KnobSecondColorField>, Check> = {
+    ...knobPageItemFields,
     channelId: isChannelValue,
     role: isString,
     name: isString,
@@ -142,7 +156,8 @@ const pageItemFields: Record<keyof PageItemTransfer, Check> = {
     device: isDevice,
 };
 
-const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
+const screensaverItemChecks: Record<Exclude<keyof ScreensaverItemConfig, KnobSecondColorField>, Check> = {
+    ...knobScreensaverItemChecks,
     state: isString,
     template: isString,
     headline: isString,

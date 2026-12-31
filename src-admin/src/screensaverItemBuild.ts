@@ -1,5 +1,6 @@
 import type { ScreensaverItemConfig, ScreensaverItemSource } from '../../src/lib/types/adminShareConfig';
 import type { ScreensaverStateKind } from './itemTransfer';
+import { dropKnobSecondColor } from './knobAdmin';
 
 /**
  * The item the screensaver item dialog stores, built from its fields - pure logic without React, so it can be tested.
@@ -115,10 +116,14 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
             case 'scale':
                 // colorOn / colorOff are the ends of the scale, empty = default color of the theme
                 delete out.colorState;
+                dropKnobSecondColor(out, 'colorOn');
+                dropKnobSecondColor(out, 'colorOff');
                 break;
             case 'state':
                 delete out.colorOn;
                 delete out.colorOff;
+                dropKnobSecondColor(out, 'colorOn');
+                dropKnobSecondColor(out, 'colorOff');
                 delete out.colorScale;
                 break;
             default:
@@ -126,6 +131,7 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
                 delete out.colorState;
                 if (kind !== 'boolean') {
                     delete out.colorOff;
+                    dropKnobSecondColor(out, 'colorOff');
                 }
         }
     }
@@ -152,6 +158,7 @@ function dropFieldsOfOtherKinds(
     valueKind: ScreensaverStateKind = kind,
 ): void {
     if (kind !== 'boolean') {
+        dropKnobSecondColor(item, 'colorOff');
         // a number has an icon for 0, and with a scale colorOff is the color of the lower end
         if (kind !== 'number') {
             delete item.iconOff;
