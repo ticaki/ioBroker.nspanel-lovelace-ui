@@ -3,5 +3,5 @@
 # answers with entityUpdateDetail only. pageType~popupLight stands here to open the page for the test.
 timeout~20
 dimmode~15~80~0~65535
-pageType~popupLight~3?0~Decke~
+pageType~popupLight~Decke~3?0~
 entityUpdateDetail~3?0~~64000~1~75~42~enable~Farbe~Weißton~Helligkeit~disable

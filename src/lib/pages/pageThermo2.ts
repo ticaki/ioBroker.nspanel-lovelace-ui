@@ -9,6 +9,8 @@ import { Color } from '../const/Color';
 import { DEFAULT_CLIMATE_MODES, withCommonStates } from '../const/common-states';
 import * as configManagerConst from '../const/config-manager-const';
 import type { NSPanel } from '../types/NSPanel';
+import { isKnobModel } from '../types/knob';
+import { fitKnobItems } from './knob-message';
 
 const PageThermo2MessageDefault: pages.PageThermo2Message = {
     event: 'entityUpd',
@@ -268,7 +270,8 @@ export class PageThermo2 extends PageMenu {
                 }
             }
             let arr = (await this.getOptions([])).slice(0, this.maxItems);
-            if (arr && this.config.sortOrder !== 'V') {
+            // the knob shows the entries one behind the other, there are no columns to sort for
+            if (arr && this.config.sortOrder !== 'V' && !isKnobModel(this.basePanel.info.nspanel.model)) {
                 // slots 0-7 (left and right column) follow the sort order, slot 8 (between minus and plus) stays
                 const temp: string[] = new Array<string>(this.maxItems).fill('~~~~~');
                 let sort = [];
@@ -336,7 +339,7 @@ export class PageThermo2 extends PageMenu {
     }
 
     protected getMessage(message: pages.PageThermo2Message): string {
-        return tools.getPayload(
+        const head = tools.getPayload(
             tools.getPayloadRemoveTilde('entityUpd', this.shortHeadline(message.headline)),
             message.navigation,
             tools.getPayloadRemoveTilde(
@@ -348,8 +351,10 @@ export class PageThermo2 extends PageMenu {
                 message.unit,
                 !message.power ? '1' : '1',
             ),
-            tools.getPayloadArray(message.options),
         );
+        return isKnobModel(this.basePanel.info.nspanel.model)
+            ? fitKnobItems(head, message.options)
+            : tools.getPayload(head, tools.getPayloadArray(message.options));
     }
     /**
      * Selects the default heating circuit of the page (`config.defaultCircuit`) when the page becomes visible

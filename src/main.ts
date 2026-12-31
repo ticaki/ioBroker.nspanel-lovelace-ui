@@ -42,6 +42,18 @@ import { formatErrorForLog } from './lib/tools/error-format';
 import { writePanelOnline } from './lib/tools/panel-online';
 import { shouldFlashTft, type TftFlashTarget } from './lib/tools/tft-version';
 import {
+    checkKnobSetup,
+    describeKnobVersion,
+    getKnobFirmware,
+    installKnobFirmware,
+    isKnobTarget,
+    KNOB_TASMOTA_TEMPLATE,
+    parseFirmwareVersion,
+    type KnobUpdateError,
+} from './lib/tools/knob-firmware';
+import { KnobImageServer } from './lib/tools/knob-image-server';
+import { isKnobModel, KNOB_PORT_DEFAULT } from './lib/types/knob';
+import {
     getBerryCommitCommand,
     findBerryInstallTopic,
     getBerryDownloadCommand,
@@ -155,6 +167,8 @@ interface NsPanelInitSession {
     panelName: string;
     /** true, wenn statt eines Panels der Emulator antwortet - dann entfallen Berry und TFT */
     isEmulator: boolean;
+    /** true bei einem NSKnob (Kennung im Image und gewähltes Modell geprüft): eigenes Template, kein Berry, kein TFT */
+    isKnob: boolean;
     /** Zeitpunkt des letzten Schritts, für das Aufräumen abgebrochener Einrichtungen */
     ts: number;
 }
@@ -166,6 +180,8 @@ class NspanelLovelaceUi extends utils.Adapter {
     library: Library;
     mqttClient: MQTT.MQTTClientClass | undefined;
     mqttServer: MQTT.MQTTServerClass | undefined;
+    /** pictures of the NSKnobs, undefined without a panel of this model */
+    knobImages: KnobImageServer | undefined;
     controller: Controller | undefined;
     /** HTTP/WebSocket server of the web panels, undefined when disabled */
     webServer: WebServer | undefined;
@@ -982,6 +998,8 @@ class NspanelLovelaceUi extends utils.Adapter {
             }
             const mem = process.memoryUsage().heapUsed / 1024;
             this.log.debug(String(`${mem}k`));
+            // before the panels start: their settings contain the address of the pictures
+            await this.startKnobImages();
             // an instance created before this option exists has no value yet - enabled by default
             const webEnabled = this.config.webEnabled !== false;
             this.controller = new Controller(this, {
@@ -1004,6 +1022,36 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
     }
 
+    /** @returns the secret of the ioBroker system, '' if there is none */
+    private async readSystemSecret(): Promise<string> {
+        try {
+            const systemConfig = await this.getForeignObjectAsync('system.config');
+            return typeof systemConfig?.native?.secret === 'string' ? systemConfig.native.secret : '';
+        } catch {
+            return '';
+        }
+    }
+
+    /**
+     * Pictures of the NSKnobs: loaded as soon as a panel of this model is configured, served on an own port only for
+     * real devices - a web panel gets them from the web panel server.
+     */
+    private async startKnobImages(): Promise<void> {
+        const knobs = (this.config.panels ?? []).filter(p => p && isKnobModel(p.model));
+        if (knobs.length === 0) {
+            return;
+        }
+        this.knobImages = new KnobImageServer(this, {
+            templatePath: path.join(__dirname, '..', 'templates', 'knob'),
+            secret: (await this.readSystemSecret()) || this.namespace,
+            host: this.config.knobHost,
+            serverIp: this.config.internalServerIp,
+        });
+        if (knobs.some(p => p.kind !== 'web' && this.library.isPanelActivated(p.id))) {
+            await this.knobImages.start(Number(this.config.knobPort) || KNOB_PORT_DEFAULT);
+        }
+    }
+
     /**
      * Start the HTTP/WebSocket server of the web panels (browser shows the panel UI).
      *
@@ -1016,13 +1064,7 @@ class NspanelLovelaceUi extends utils.Adapter {
             return;
         }
         // the PIN token is an HMAC with the instance secret - the same secret the credentials use
-        let secret = '';
-        try {
-            const systemConfig = await this.getForeignObjectAsync('system.config');
-            secret = typeof systemConfig?.native?.secret === 'string' ? systemConfig.native.secret : '';
-        } catch {
-            // handled below
-        }
+        let secret = await this.readSystemSecret();
         if (!secret) {
             this.log.warn('system.config has no secret - the PIN token of the web panels uses a fallback key');
             secret = this.namespace;
@@ -1059,6 +1101,7 @@ class NspanelLovelaceUi extends utils.Adapter {
             secret,
             tls,
             fido,
+            knobImages: this.knobImages,
         });
         if (!(await this.webServer.start())) {
             // the manager stays: the standalone web panels keep their channels, only no browser can reach them
@@ -1118,7 +1161,8 @@ class NspanelLovelaceUi extends utils.Adapter {
             try {
                 const state = this.library.readdb(`panels.${tasmota.id}.info.nspanel.firmwareUpdate`);
                 if (state && typeof state.val === 'number' && state.val >= 100) {
-                    if (await this.isTasmotaFlashing(tasmota.ip)) {
+                    // a knob has no Berry driver that could be flashing
+                    if (!isKnobModel(tasmota.model) && (await this.isTasmotaFlashing(tasmota.ip))) {
                         this.log.info(`Panel with ip ${tasmota.ip} is flashing a TFT right now - no restart sent.`);
                         return;
                     }
@@ -1267,6 +1311,8 @@ class NspanelLovelaceUi extends utils.Adapter {
                 await this.webServer.delete();
                 this.webServer = undefined;
             }
+            await this.knobImages?.stop();
+            this.knobImages = undefined;
             if (this.tftServer) {
                 await this.tftServer.delete();
                 this.tftServer = undefined;
@@ -2016,6 +2062,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                     break;
                 }
 
+                case 'knobInitCheck': {
+                    // before the setup of a NSKnob, see 'nsPanelInitStep1' - an older adapter does not know the command
+                    this.answerMessage(obj, await this.knobInitCheck(obj.message));
+                    break;
+                }
+
                 case 'nsPanelInitStep3': {
                     await this.nsPanelInitStep3(obj);
                     break;
@@ -2024,6 +2076,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
 
                 case 'berryInstallSendTo': {
+                    if (this.isKnobRequest(obj.message)) {
+                        this.log.warn('A NSKnob has no Berry driver - nothing installed.');
+                        this.answerMessage(obj, { error: 'sendToKnobNoBerry' });
+                        break;
+                    }
                     if (obj.message) {
                         if (obj.message.tasmotaIP) {
                             try {
@@ -2111,6 +2168,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                     break;
                 }
                 case 'tftInstallSendTo': {
+                    if (this.isKnobRequest(obj.message)) {
+                        await this.knobUpdateSendTo(obj);
+                        break;
+                    }
                     if (obj.message) {
                         if (obj.message.tasmotaIP /*&& obj.message.internalServerIp*/) {
                             try {
@@ -2165,6 +2226,10 @@ class NspanelLovelaceUi extends utils.Adapter {
                     break;
                 }
                 case 'tftInstallSendToMQTT': {
+                    if (this.isKnobRequest(obj.message)) {
+                        await this.knobUpdateSendTo(obj);
+                        break;
+                    }
                     if (obj.message) {
                         if (obj.message.topic /*&& obj.message.internalServerIp*/) {
                             try {
@@ -2394,7 +2459,7 @@ class NspanelLovelaceUi extends utils.Adapter {
 
                     // Berry driver generation online ("11" or "11_…"), only fetched if a Tasmota panel exists
                     let berryOnline = 0;
-                    if (this.controller?.panels.some(a => !a.isVirtual)) {
+                    if (this.controller?.panels.some(a => !a.isVirtual && !isKnobModel(a.info.nspanel.model))) {
                         const versions = await this.getVersionsJson();
                         const useBeta =
                             typeof obj.message?.useBetaTFT === 'boolean'
@@ -2488,11 +2553,31 @@ class NspanelLovelaceUi extends utils.Adapter {
                                 }
                                 nv = nv ? `v${nv}` : '';
                             }
+                            const isKnob = !a.isVirtual && isKnobModel(a.info?.nspanel?.model);
+                            if (isKnob) {
+                                // one image, two versions: the Tasmota base with four parts, the firmware of the knob
+                                const texts = { update: updateText, downgrade: downgradeText };
+                                const base = describeKnobVersion(
+                                    a.info.tasmota.firmwareversion,
+                                    a.info.tasmota.onlineVersion,
+                                    texts,
+                                );
+                                const knob = describeKnobVersion(
+                                    a.info.nspanel.displayVersion,
+                                    a.info.nspanel.onlineVersion,
+                                    texts,
+                                );
+                                tv = base.text;
+                                nv = knob.text;
+                                check_tasmota = base.differs;
+                                check_tft = knob.differs;
+                                check = check_script || base.differs || knob.differs;
+                            }
                             // Berry driver: integer generation from nlui_driver_version,
                             // negative = emulator (absolute value = generation, -1 = old emulator), 0 = unknown
                             const bv = parseDriverVersion(a.info?.nspanel?.berryDriverVersion);
-                            const isEmulator = isEmulatorDriverVersion(bv);
-                            const noBerry = a.isVirtual || isEmulator;
+                            const isEmulator = !isKnob && isEmulatorDriverVersion(bv);
+                            const noBerry = a.isVirtual || isEmulator || isKnob;
                             let check_berry = false;
                             let bvText = '???';
                             if (isEmulator) {
@@ -2590,7 +2675,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                                 _tftVersion: '---',
                                 _tasmotaVersion: '---',
                                 _berryVersion: '---',
-                                _noBerry: a.kind === 'web',
+                                _noBerry: a.kind === 'web' || isKnobModel(a.model),
                                 _ScriptVersion: noScript ? '---' : sv ? `v${sv}` : '???',
                                 _noScript: noScript,
                                 _nsPanelModel: a.model,
@@ -2673,6 +2758,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                     break;
                 }
                 case 'updateTasmota': {
+                    if (this.isKnobRequest(obj.message)) {
+                        // never the normal image: it has no driver for the display of the knob
+                        await this.knobUpdateSendTo(obj);
+                        break;
+                    }
                     let language = this.library.getLocalLanguage();
                     language = language === 'zh-cn' ? 'en' : language;
                     const result = await this.getVersionsJson();
@@ -3009,7 +3099,10 @@ class NspanelLovelaceUi extends utils.Adapter {
      */
     private customTftPanels(): Panel[] {
         return (this.controller?.panels ?? []).filter(
-            p => !p.isVirtual && parseDriverVersion(p.info.nspanel.berryDriverVersion) > 0,
+            p =>
+                !p.isVirtual &&
+                !isKnobModel(p.info.nspanel.model) &&
+                parseDriverVersion(p.info.nspanel.berryDriverVersion) > 0,
         );
     }
 
@@ -3303,6 +3396,22 @@ class NspanelLovelaceUi extends utils.Adapter {
                 return;
             }
 
+            // Image und Modell müssen zusammenpassen, bevor irgendetwas zum Gerät geht: das Template eines NSPanels
+            // belegt am NSKnob die falschen Pins und umgekehrt.
+            const knobError = checkKnobSetup(msg.model, (await this.getTasmotaFirmware(msg.tasmotaIP)) ?? '');
+            if (knobError) {
+                this.log.error(
+                    knobError === 'sendToKnobImageMissing'
+                        ? `Setup of ${topic}: the device does not run the image of the NSKnob - nothing changed.`
+                        : `Setup of ${topic}: the device is a NSKnob, but the model ${msg.model} is chosen - nothing changed.`,
+                );
+                this.answerMessage(obj, { error: knobError });
+                if (panel) {
+                    void panel.setStatus('error');
+                }
+                return;
+            }
+
             // Das Gerät wird über seine MAC wiedererkannt - Name, Topic und IP dürfen sich ändern.
             const panels = this.config.panels ?? [];
             // Namen kollidieren, wenn sie dieselbe Skript-ID ergeben.
@@ -3358,12 +3467,48 @@ class NspanelLovelaceUi extends utils.Adapter {
                 panelTopic,
                 panelName: match.isNew ? '' : item.name,
                 isEmulator: false,
+                isKnob: isKnobModel(msg.model),
                 ts: Date.now(),
             });
             this.answerMessage(obj, { result: 'sendToNSPanelInitStep1Done', step: 1 });
         } catch (e: unknown) {
             this.failNsPanelInitStep1(obj, topic, panel, msg.tasmotaIP, e, 'sendToRequestFail4');
         }
+    }
+
+    /**
+     * @param tasmotaIP - IP-Adresse des Tasmota-Geräts
+     * @returns die Firmware-Version aus `Status 2`, '' wenn die Antwort keine enthält, undefined ohne Antwort
+     */
+    private async getTasmotaFirmware(tasmotaIP: string): Promise<string | undefined> {
+        try {
+            return parseFirmwareVersion(
+                await this.fetch(getTasmotaCommandUrl(tasmotaIP, 'Status 2', this.getTasmotaLogin()), undefined, 5000),
+            );
+        } catch (e: unknown) {
+            this.log.debug(`Tasmota ${tasmotaIP}: Status 2 failed: ${formatErrorForLog(e)}`);
+            return undefined;
+        }
+    }
+
+    /**
+     * Prüfung vor der Einrichtung eines NSKnob: läuft auf dem Gerät das Image mit dem Display-Treiber?
+     *
+     * @param message - `{ tasmotaIP, model }` aus dem Admin
+     * @returns leer, wenn die Einrichtung beginnen kann, sonst der Fehlerkey
+     */
+    private async knobInitCheck(message: unknown): Promise<{ error?: string }> {
+        const { tasmotaIP, model }: { tasmotaIP?: unknown; model?: unknown } =
+            typeof message === 'object' && message !== null ? message : {};
+        if (typeof tasmotaIP !== 'string' || !tasmotaIP) {
+            return { error: 'sendToDeviceNotFound' };
+        }
+        const version = await this.getTasmotaFirmware(tasmotaIP);
+        if (version === undefined) {
+            return { error: 'sendToTasmotaNotReachable' };
+        }
+        const error = checkKnobSetup(model, version);
+        return error ? { error } : {};
     }
 
     /**
@@ -3411,12 +3556,14 @@ class NspanelLovelaceUi extends utils.Adapter {
             // SetOption13 1: single press only, executed at once. With detached hardware buttons
             // (Rule3 `ON Button1#state do Publish …`) Tasmota's multi press logic would still switch
             // relay 2 on a double press of button 1 - with SetOption13 it becomes two single presses.
+            const template = session.isKnob
+                ? ` Template ${KNOB_TASMOTA_TEMPLATE};`
+                : ` WebLog 2;SetOption111 1;SetOption13 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1};`;
             let u = new URL(
                 this.getTasmotaCommandUrl(
                     msg.tasmotaIP,
                     `Backlog${encodeURIComponent(
-                        ` WebLog 2;SetOption111 1;SetOption13 1; template {"NAME":"${msg.tasmotaName}", "GPIO":[0,0,0,0,3872,0,0,0,0,0,32,0,0,0,0,225,0,480,224,1,0,0,0,33,0,0,0,0,0,0,0,0,0,0,4736,0],"FLAG":0,"BASE":1};` +
-                            ` Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ''}; restart 1`,
+                        `${template} Module 0;${this.config.timezone ? definition.getTasmotaTimeZone(this.config.timezone) : ''}; restart 1`,
                     )}`,
                 ),
             );
@@ -3434,27 +3581,33 @@ class NspanelLovelaceUi extends utils.Adapter {
                 return;
             }
 
-            u = new URL(this.getTasmotaCommandUrl(msg.tasmotaIP, encodeURIComponent(`AdcParam 2,14600,10000,3950`)));
-            await this.fetch(u.href);
-            await this.delay(150);
+            if (!session.isKnob) {
+                u = new URL(
+                    this.getTasmotaCommandUrl(msg.tasmotaIP, encodeURIComponent(`AdcParam 2,14600,10000,3950`)),
+                );
+                await this.fetch(u.href);
+                await this.delay(150);
+            }
 
-            session.item.model = msg.model || 'eu';
+            session.item.model = session.isKnob ? 'knob' : msg.model || 'eu';
             session.item.name = msg.tasmotaName;
             session.item.topic = topic;
             session.item.id = this.library.cleandp(r.StatusNET.Mac);
             session.item.ip = r.StatusNET.IPAddress;
 
-            let driver: Record<string, string> | undefined = undefined;
-            try {
-                driver = (await this.fetch(
-                    this.getTasmotaCommandUrl(msg.tasmotaIP, `GetDriverVersion`),
-                    undefined,
-                    3000,
-                )) as Record<string, string> | undefined;
-            } catch {
-                //ignore
+            if (!session.isKnob) {
+                let driver: Record<string, string> | undefined = undefined;
+                try {
+                    driver = (await this.fetch(
+                        this.getTasmotaCommandUrl(msg.tasmotaIP, `GetDriverVersion`),
+                        undefined,
+                        3000,
+                    )) as Record<string, string> | undefined;
+                } catch {
+                    //ignore
+                }
+                session.isEmulator = isEmulatorDriverVersion(driver?.nlui_driver_version);
             }
-            session.isEmulator = isEmulatorDriverVersion(driver?.nlui_driver_version);
             session.ts = Date.now();
 
             this.answerMessage(obj, { result: 'sendToNSPanelInitStep2Done', step: 2 });
@@ -3484,7 +3637,9 @@ class NspanelLovelaceUi extends utils.Adapter {
         const panel = this.controller?.panels.find(a => a.topic === session.panelTopic);
         try {
             const versionsJson = await this.getVersionsJson();
-            if (!session.isEmulator) {
+            if (session.isKnob) {
+                this.log.info(`NSKnob ${msg.tasmotaName} (${msg.tasmotaIP}): no Berry driver and no TFT to install.`);
+            } else if (!session.isEmulator) {
                 try {
                     if (!versionsJson) {
                         this.log.error('No version found!');
@@ -3906,6 +4061,11 @@ class NspanelLovelaceUi extends utils.Adapter {
         alpha: string,
         result?: Record<string, string>,
     ): Promise<(TftFlashTarget & { cmnd: string }) | null> {
+        if (isKnobModel(model)) {
+            // the knob has no Nextion display, its firmware is the Tasmota image (updateKnob)
+            this.log.error('A NSKnob has no TFT - no flash command.');
+            return null;
+        }
         // unknown or missing models (undefined, "undefined", '', web models) get the eu firmware
         const m: PanelModel = isHardwarePanelModel(model) ? model : 'eu';
         if (!result) {
@@ -3967,6 +4127,63 @@ class NspanelLovelaceUi extends utils.Adapter {
             definition.genericStateObjects.panel.panels.info.nspanel.firmwareUpdate,
         );
     }
+    /**
+     * @param message message of the admin
+     * @returns true if it is meant for a NSKnob - by the panel table, the model in the message or the running panel
+     */
+    private isKnobRequest(message: unknown): boolean {
+        if (isKnobTarget(message, this.config.panels)) {
+            return true;
+        }
+        const topic = typeof message === 'object' && message !== null && 'topic' in message ? message.topic : undefined;
+        return (this.controller?.panels ?? []).some(p => p.topic === topic && isKnobModel(p.info.nspanel.model));
+    }
+
+    /**
+     * Every update button of the maintenance tab for a NSKnob: Tasmota and the driver of the display are one image.
+     *
+     * @param obj message of the admin with `topic` and / or `tasmotaIP`, `useBetaTFT`
+     */
+    private async knobUpdateSendTo(obj: ioBroker.Message): Promise<void> {
+        const message: Record<string, unknown> = obj.message;
+        const beta = typeof message.useBetaTFT === 'boolean' ? message.useBetaTFT : this.config.useBetaTFT === true;
+        let error: string | undefined;
+        try {
+            error = await this.updateKnob(message.topic, message.tasmotaIP, beta);
+        } catch (e: unknown) {
+            this.log.error(`NSKnob update: ${formatErrorForLog(e)}`);
+            error = 'sendToRequestFail8';
+        }
+        this.answerMessage(obj, error ? { error } : { result: 'ok' });
+    }
+
+    /**
+     * Updates the firmware of a NSKnob with its own image. Nothing is sent without an address of the image or when
+     * the partition of the device is too small for it.
+     *
+     * @param topic topic of the panel
+     * @param tasmotaIP ip of the device, missing or no address (`offline - waiting`) = the one of the panel
+     * @param beta use the beta image
+     * @returns why nothing was sent, undefined = the update was sent
+     */
+    private async updateKnob(topic: unknown, tasmotaIP: unknown, beta: boolean): Promise<KnobUpdateError | undefined> {
+        const entry = this.config.panels.find(
+            p => p && ((!!topic && p.topic === topic) || (!topic && !!tasmotaIP && p.ip === tasmotaIP)),
+        );
+        const panel = this.controller?.panels.find(p => !p.isVirtual && p.topic === (entry?.topic ?? topic));
+        const ip = [panel?.info.tasmota.net.IPAddress, entry?.ip, tasmotaIP].find(
+            (a): a is string => typeof a === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(a),
+        );
+        return await installKnobFirmware({
+            firmware: getKnobFirmware(await this.getVersionsJson(), beta),
+            ip,
+            command: async cmnd =>
+                await this.fetch(getTasmotaCommandUrl(ip ?? '', cmnd, this.getTasmotaLogin()), undefined, 5000),
+            beforeInstall: async () => await this.markTftFlashStarting(panel?.name ?? entry?.id),
+            log: this.log,
+        });
+    }
+
     /** @returns login of the Tasmota web interface from the adapter config */
     private getTasmotaLogin(): TasmotaLogin {
         return { useAdmin: this.config.useTasmotaAdmin, password: this.config.tasmotaAdminPassword };

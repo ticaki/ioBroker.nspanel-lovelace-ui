@@ -8,5 +8,11 @@
     "tft-us-p": "6.4.0",
     "tft-beta": "6.4.0",
     "tft-us-l-beta": "6.4.0",
-    "tft-us-p-beta": "6.4.0"
+    "tft-us-p-beta": "6.4.0",
+    "tasmota-knob": "16.1.0.1",
+    "tft-knob": "0.0.9",
+    "tasmota-knob-url": "",
+    "tasmota-knob-beta": "16.1.0.1",
+    "tft-knob-beta": "0.0.9",
+    "tasmota-knob-beta-url": ""
 }

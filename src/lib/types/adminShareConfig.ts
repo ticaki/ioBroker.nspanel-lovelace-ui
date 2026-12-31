@@ -2,7 +2,7 @@ import { Color, type RGB } from '../const/Color';
 import mediaPlayersJson from '../../../templates/media-players.json';
 import type { DeviceDetailsConfig } from './deviceDetails';
 import type { EnumListAdminConfig } from './enumList';
-import { isKnobModel, type KnobPanelConfig } from './knob';
+import { isKnobModel, type KnobImageSetting, type KnobPanelConfig } from './knob';
 
 // Zentrale Definition aller verfügbaren Card-Typen
 export type AdminCardTypes =
@@ -1260,6 +1260,11 @@ export type ScreensaverEntry = {
     /** seconds between the pages of an area with more items than places, 0 = off */
     rotationTime?: number;
     screensaverSwipe?: boolean;
+    /**
+     * panel model `knob` only: the picture in the middle, `none` or an own one; undefined = the weather picture that
+     * belongs to the icon of the favorit
+     */
+    knobImage?: KnobImageSetting;
 };
 
 export type ScreensaverConfig = ScreensaverEntry[];

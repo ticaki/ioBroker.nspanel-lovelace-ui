@@ -3,6 +3,8 @@ import { BaseClass, type AdapterClassDefinition } from '../controller/library';
 import type { Panel, panelConfigPartial } from '../controller/panel';
 import type { NSpanelModel } from '../types/types';
 import { isWebModel, webButtonsVisible } from '../const/tools';
+import { isKnobModel } from '../types/knob';
+import { getKnobFirmware } from '../tools/knob-firmware';
 import { VirtualPanelChannel } from './virtual-panel-channel';
 import type { ClientFrame, ServerFrame, WebPanelKind } from './web-protocol';
 
@@ -249,7 +251,7 @@ export class VirtualPanelManager extends BaseClass {
             kind: entry.kind,
             buttons:
                 entry.kind === 'clone'
-                    ? true
+                    ? !isKnobModel(panel.info.nspanel.model)
                     : webButtonsVisible(
                           panel.info.nspanel.model,
                           this.adapter.config.panels.find(p => p.topic === entry.topic)?.webButtons,
@@ -522,6 +524,13 @@ export class VirtualPanelManager extends BaseClass {
         // the smartphone models have no TFT of their own
         if (isWebModel(model)) {
             return WEB_PANEL_FALLBACK_TFT_VERSION;
+        }
+        if (isKnobModel(model)) {
+            const versions = this.controller.globalPanelInfo.availableTftFirmwareVersion;
+            return (
+                getKnobFirmware(versions, this.adapter.config.useBetaTFT === true).knob ||
+                WEB_PANEL_FALLBACK_TFT_VERSION
+            );
         }
         const suffix = model === 'eu' ? '' : `-${model}`;
         const key = this.adapter.config.useBetaTFT ? `tft${suffix}-beta` : `tft${suffix}`;

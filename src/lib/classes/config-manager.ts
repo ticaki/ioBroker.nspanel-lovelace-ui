@@ -52,7 +52,7 @@ import { PageThermo2 } from '../pages/pageThermo2';
 import { PageMedia } from '../pages/pageMedia';
 import { isPageItemDataItemsOptions } from '../types/type-pageItem';
 import { copyEnumListConfig, ENUM_LIST_DEFAULT_ICON, isEnumListConfig } from '../types/enumList';
-import { getVersionAsNumber } from '../const/tools';
+import { deepAssign, getVersionAsNumber } from '../const/tools';
 import { recordGeneratedPage } from '../configuration/navigation-overrides';
 import { mergeGlobalConfig } from '../configuration/global-config-merge';
 
@@ -92,6 +92,44 @@ function withAdminIndex(
     if (item.adminIndex !== undefined) {
         result.adminIndex = item.adminIndex;
     }
+    return result;
+}
+
+/**
+ * The second colors of the icon for the panel model `knob` (src/lib/types/knob.ts) on the runtime item, next to the
+ * colors they belong to. Without second colors the item stays as it is.
+ *
+ * @param result runtime item
+ * @param on second color for true
+ * @param off second color for false
+ */
+function setKnobIconColors(
+    result: NSPanel.PageItemDataItemsOptions,
+    on: ScriptConfig.RGB | undefined,
+    off: ScriptConfig.RGB | undefined,
+): void {
+    const color2 = (color: ScriptConfig.RGB | undefined): object | undefined =>
+        Color.isScriptRGB(color)
+            ? { color2: { type: 'const', constVal: Color.convertScriptRGBtoRGB(color) } }
+            : undefined;
+    const icon = { true: color2(on), false: color2(off) };
+    if (result.type !== 'empty' && (icon.true || icon.false)) {
+        result.data = deepAssign(result.data ?? {}, { icon });
+    }
+}
+
+/**
+ * The second colors of a screensaver element for the panel model `knob` on the runtime item.
+ *
+ * @param result runtime item
+ * @param item script element it was built from
+ * @returns the runtime item
+ */
+function withKnobColors(
+    result: NSPanel.PageItemDataItemsOptions,
+    item: ScriptConfig.ScreenSaverElement,
+): NSPanel.PageItemDataItemsOptions {
+    setKnobIconColors(result, item.ScreensaverEntityOnColor2, item.ScreensaverEntityOffColor2);
     return result;
 }
 
@@ -2692,6 +2730,9 @@ export class ConfigManager extends BaseClass {
         pageConfig?: ScriptConfig.PageType;
     }> {
         const result = await this.buildPageItemConfig(item, page, messages);
+        if (result.itemConfig && !this.isNativePageItem(item) && ('onColor2' in item || 'offColor2' in item)) {
+            setKnobIconColors(result.itemConfig, item.onColor2, item.offColor2);
+        }
         const filter = item.filter;
         if (filter != null && result.itemConfig) {
             if (this.isNativePageItem(item) && result.itemConfig === item.native) {
@@ -4717,7 +4758,7 @@ export class ConfigManager extends BaseClass {
             }
             const tasks = items.map(item =>
                 this.getEntityData(item, mode, config)
-                    .then(result => withAdminIndex(result, item))
+                    .then(result => withKnobColors(withAdminIndex(result, item), item))
                     .catch(err => {
                         const msg = `${errorLabel} - ${String(err)}`;
                         messages.push(msg);
@@ -4767,7 +4808,7 @@ export class ConfigManager extends BaseClass {
                     return Promise.resolve(ConfigManager.screensaverWeatherElementItem(item, mode, weather));
                 }
                 return this.getEntityData(item, mode, config)
-                    .then(result => withAdminIndex(result, item))
+                    .then(result => withKnobColors(withAdminIndex(result, item), item))
                     .then(async result => {
                         if ((mode === 'indicator' || mode === 'bottom') && item.ScreensaverEntityPinned === true) {
                             // the index of the list (empty places included) is the slot - the filter below drops the gaps
@@ -5584,6 +5625,8 @@ export class ConfigManager extends BaseClass {
                 'ScreensaverEntityLongPressPopup',
                 'ScreensaverEntityLongPressTrigger',
                 'ScreensaverEntityShowText',
+                'ScreensaverEntityOnColor2',
+                'ScreensaverEntityOffColor2',
             ]) {
                 delete (temp as Record<string, unknown>)[key];
             }

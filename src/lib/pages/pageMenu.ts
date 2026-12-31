@@ -10,6 +10,8 @@ import { handleCardRole } from './data-collection-functions';
 import type { PageItem } from './pageItem';
 import { arrangeEnumListGroup, enumListRanks, enumListSortOf, placeEnumListGroups } from './enum-list';
 import type { EnumListConfig } from '../types/enumList';
+import { isKnobModel, knobSecondFunctionMask } from '../types/knob';
+import { fitKnobItems, hasKnobSecondFunction } from './knob-message';
 
 export class PageMenu extends Page {
     declare config: pages.PageMenuConfig;
@@ -28,6 +30,9 @@ export class PageMenu extends Page {
     private nextArrow: boolean = false;
 
     private tempItems: (PageItem | undefined)[] | undefined;
+
+    /** the item of every place of the last {@link getOptions}, undefined = empty place or arrow */
+    private placedItems: (PageItem | undefined)[] = [];
 
     /**
      * The shown items of the lists of room enums (src/lib/pages/enum-list.ts) with their place in their list: filtered
@@ -107,8 +112,19 @@ export class PageMenu extends Page {
         this.arrowPageItem = temp[0];
     }
 
+    /**
+     * The page shows other items of its list next. A knob gets a `pageType` for it like for another page: it holds back
+     * the presses until the new items are there.
+     */
+    private announceOtherItems(): void {
+        if (isKnobModel(this.basePanel.info.nspanel.model)) {
+            this.sendType(true);
+        }
+    }
+
     protected nextTick(): void {
         this.step++;
+        this.announceOtherItems();
         void this.update();
     }
     protected autoLoop(): void {
@@ -205,6 +221,7 @@ export class PageMenu extends Page {
         const items = this.tempItems ?? [];
         const total = items.length;
         const maxItems = Math.max(0, this.maxItems | 0);
+        this.placedItems = [];
 
         // prefill with placeholders
         for (let i = 0; i < maxItems; i++) {
@@ -243,6 +260,7 @@ export class PageMenu extends Page {
 
             for (let i = start; i < end; i++, outIdx++) {
                 const item = items[i];
+                this.placedItems[outIdx] = item;
                 if (item) {
                     tasks.push(
                         item
@@ -292,6 +310,7 @@ export class PageMenu extends Page {
             for (let i = 0; i < maxItems - (shouldShowArrow ? 1 : 0); i++) {
                 const idx = start + i;
                 const item = items[idx];
+                this.placedItems[i] = item;
                 if (item) {
                     tasks.push(
                         item
@@ -496,6 +515,7 @@ export class PageMenu extends Page {
             super.goLeft(short);
         } else {
             this.step -= 1;
+            this.announceOtherItems();
             void this.update();
         }
     }
@@ -527,6 +547,7 @@ export class PageMenu extends Page {
             super.goRight(short);
         } else {
             this.step += 1;
+            this.announceOtherItems();
             void this.update();
         }
     }
@@ -584,6 +605,7 @@ export class PageMenu extends Page {
     async onButtonEvent(event: IncomingEvent): Promise<void> {
         if (this.nextArrow && event.id.endsWith('-NextPageArrow')) {
             this.step++;
+            this.announceOtherItems();
             await this.update();
         }
     }
@@ -597,11 +619,35 @@ export class PageMenu extends Page {
     }
 
     protected getMessage(message: any): string {
-        return getPayload(
+        const head = getPayload(
             getPayloadRemoveTilde('entityUpd', this.shortHeadline(message.headline)),
             message.navigation,
-            getPayloadArray(message.options),
         );
+        if (isKnobModel(this.basePanel.info.nspanel.model)) {
+            return this.getKnobMessage(head, message.options);
+        }
+        return getPayload(head, getPayloadArray(message.options));
+    }
+
+    /**
+     * The list for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
+     * functions behind the last place.
+     *
+     * @param head command, headline and navigation
+     * @param options the items of all places
+     * @returns the message
+     */
+    private getKnobMessage(head: string, options: readonly string[]): string {
+        const mask = globals.isCardGridType(this.card)
+            ? [
+                  String(
+                      knobSecondFunctionMask(
+                          options.map((payload, i) => hasKnobSecondFunction(payload, this.placedItems[i]?.knobTraits)),
+                      ),
+                  ),
+              ]
+            : [];
+        return fitKnobItems(head, options, mask);
     }
     onInternalCommand = async (_id: string, _state: nsPanelState | undefined): Promise<nsPanelStateVal> => {
         throw new Error('Method not implemented.');

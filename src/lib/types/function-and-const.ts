@@ -63,6 +63,7 @@ export function isEventMethod(F: string): F is EventMethod {
         case 'ack':
         case 'button1':
         case 'button2':
+        case 'rotate':
             return true;
         default:
             // Have to talk about this.

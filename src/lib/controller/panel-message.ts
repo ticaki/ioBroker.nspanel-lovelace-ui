@@ -6,6 +6,7 @@ import type { PanelChannel } from '../classes/panel-channel';
 import type { Panel } from './panel';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
 import { driverGeneration } from '../const/berry-driver';
+import { isKnobModel } from '../types/knob';
 
 type QueuedMessage = {
     payload: string;
@@ -468,7 +469,7 @@ export class PanelSend extends BaseClass {
     /**
      * A Berry driver of generation {@link BERRY_DRIVER_CRC_PREFIX} or newer takes the crc from the adapter:
      * `^XXXX^<payload>`. The emulator counts with its generation (-12 yes, -1 no).
-     * A web panel gets the payload as it is.
+     * A knob has no Berry driver, its firmware always takes the crc. A web panel gets the payload as it is.
      *
      * @param msg the queued message
      * @returns what goes to the CustomSend topic
@@ -478,7 +479,10 @@ export class PanelSend extends BaseClass {
         if (
             !panel ||
             panel.isVirtual ||
-            !(driverGeneration(panel.info?.nspanel?.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX)
+            !(
+                isKnobModel(panel.info?.nspanel?.model) ||
+                driverGeneration(panel.info?.nspanel?.berryDriverVersion) >= BERRY_DRIVER_CRC_PREFIX
+            )
         ) {
             return msg.payload;
         }
@@ -489,13 +493,14 @@ export class PanelSend extends BaseClass {
      * Checks whether the payload fits into the receive buffer of the display. A longer message hangs the display,
      * so it is never queued - it is dropped with an error log. Measured is the UTF-8 payload without the crc
      * prefix `^XXXX^`: the Berry driver strips that prefix, the display receives only the payload.
-     * A web panel has no such buffer and is never limited.
+     * A web panel has no such buffer and is not limited - except the browser twin of a knob: it gets the messages of
+     * the device.
      *
      * @param payload the message for the panel (without crc prefix)
      * @returns true if the message must be dropped
      */
     private isTooLong(payload: string): boolean {
-        if (this.panel?.isVirtual) {
+        if (this.panel?.isVirtual && !isKnobModel(this.panel.info?.nspanel?.model)) {
             return false;
         }
         const bytes = Buffer.byteLength(payload, 'utf8');

@@ -21,6 +21,7 @@ import {
     type ScreensaverEntry,
     type ScreensaverNotifyConfig,
 } from './adminShareConfig';
+import { isKnobModel, type KnobPanelConfig } from './knob';
 
 /** format marker of an exported panel configuration */
 export const PANEL_CONFIG_FORMAT = 'nspanel-lovelace-ui.panelConfig';
@@ -78,6 +79,8 @@ export type ExportedMiscGroup = {
     buttonLeftDouble?: AdminButtonDoubleFunction;
     buttonRightDouble?: AdminButtonDoubleFunction;
     noScript?: boolean;
+    /** panel model `knob`: operating mode and focus timeout, missing = defaults */
+    knob?: Partial<KnobPanelConfig>;
     navigationOverrides: ExportedNavigationOverride[];
     /** values of the settings states, key = id below `panels.<id>.cmd.` (see {@link panelSettingStates}) */
     states: Record<string, PanelSettingValue>;
@@ -122,6 +125,7 @@ export type ExportPanel = {
     buttonLeftDouble?: AdminButtonDoubleFunction | null;
     buttonRightDouble?: AdminButtonDoubleFunction | null;
     noScript?: boolean;
+    knob?: Partial<KnobPanelConfig>;
 };
 
 /** the part of `native` the export reads */
@@ -368,6 +372,9 @@ export function exportMiscOfPanel(
     }
     if (panel.noScript) {
         out.noScript = true;
+    }
+    if (panel.knob && isKnobModel(panel.model)) {
+        out.knob = structuredClone(panel.knob);
     }
     for (const s of panelSettingStates) {
         const val = states[s.id];

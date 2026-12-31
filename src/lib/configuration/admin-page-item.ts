@@ -15,6 +15,7 @@ import {
     type AdminPageItemConfig,
 } from '../types/adminShareConfig';
 import { deviceShortPressOf } from '../types/deviceDetails';
+import { knobPageItemFields } from '../types/knob';
 import { copyEnumListConfig, isEnumListAdminConfig, type EnumListAdminConfig } from '../types/enumList';
 
 /**
@@ -152,6 +153,7 @@ export function adminPageItemToScriptItem(
         item.icon2 = preItem.falseIcon || undefined;
         item.onColor = hexToScriptColor(preItem.trueColor, onInvalidColor);
         item.offColor = hexToScriptColor(preItem.falseColor, onInvalidColor);
+        setKnobColors(item, preItem, onInvalidColor);
         item.longPress = preItem.longPress || undefined;
         item.targetPageLongPress = preItem.targetPageLongPress || undefined;
         item.name = preItem.name || undefined;
@@ -232,7 +234,34 @@ function enumListScriptItem(
         colorScale: isIconColorScaleElement(preItem.scale) ? { ...preItem.scale } : undefined,
     };
     setItemIcons(item, preItem);
+    setKnobColors(item, preItem, onInvalidColor);
     return item;
+}
+
+/**
+ * The second colors of the icon for the panel model `knob` - only set when the item has them.
+ *
+ * @param item a script item, gets the colors
+ * @param preItem item of the admin
+ * @param onInvalidColor called with every color that cannot be read
+ */
+function setKnobColors(
+    item: ScriptConfig.PageItem,
+    preItem: AdminPageItemConfig,
+    onInvalidColor: (color: string) => void,
+): void {
+    if ('native' in item) {
+        return;
+    }
+    const { trueColor2, falseColor2 } = knobPageItemFields(preItem);
+    const onColor2 = hexToScriptColor(trueColor2, onInvalidColor);
+    if (onColor2) {
+        item.onColor2 = onColor2;
+    }
+    const offColor2 = hexToScriptColor(falseColor2, onInvalidColor);
+    if (offColor2) {
+        item.offColor2 = offColor2;
+    }
 }
 
 /**

@@ -73,6 +73,10 @@ import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
 import type { NSPanel } from '../types/NSPanel';
+import { isKnobModel, KNOB_WEB_IMAGE_BASE, knobPanelConfig } from '../types/knob';
+import { getKnobFirmware, type KnobFirmware } from '../tools/knob-firmware';
+import { knobCfgPayload } from '../pages/knob-message';
+import { knobTexts } from '../const/knob-texts';
 import {
     buildDisplayDiagnosisMessage,
     DISPLAY_DIAGNOSIS_ANSWER_TIMEOUT_MS,
@@ -251,6 +255,8 @@ export class Panel extends BaseClass {
     private tasmotaSleep: number | undefined = undefined;
     public screenSaver: Screensaver | undefined;
     public lastCard: string = '';
+    /** page that sent the last `pageType` (or was shown without one) */
+    public lastTypePage: Page | undefined = undefined;
     public notifyIndex: number = -1;
     private _initDone: boolean = false;
     /** The last startup event that arrived before {@link markInitDone} - handled right after it */
@@ -450,11 +456,26 @@ export class Panel extends BaseClass {
         return this._status;
     }
 
+    /**
+     * Whether the display has what a TFT brought with this version. A knob reports the version of its own firmware
+     * (0.0.x) in the place of the TFT version, it has everything the adapter ties to a TFT version.
+     *
+     * @param version TFT version
+     * @returns true if the display has it
+     */
     meetsVersion(version: string): boolean {
+        if (this.isKnob) {
+            return true;
+        }
         if (this.info?.nspanel?.displayVersion) {
             return isVersionGreaterOrEqual(this.info.nspanel.displayVersion, version);
         }
         return false;
+    }
+
+    /** A NSKnob or its browser twin */
+    get isKnob(): boolean {
+        return isKnobModel(this.info.nspanel.model);
     }
 
     static async create(adapter: AdapterClassDefinition, options: panelConfigPartial): Promise<Panel> {
@@ -538,6 +559,11 @@ export class Panel extends BaseClass {
         this.topic = options.topic;
         this.info.internal.scriptName = options.scriptName.split('.').slice(2).join('.') || options.scriptName;
         this.info.nspanel.model = Panel.checkedModel(options.model, this.friendlyName, msg => this.log.warn(msg));
+        if (this.isKnob) {
+            // nobody touches a display by accident: the firmware itself holds back the input while a page changes
+            this.blockTouchEventsForMs = 0;
+            this.blockScreensaverTouchEventsForMs = 0;
+        }
         if (typeof this.panelSend.addMessage === 'function') {
             this.sendToPanelClass = this.panelSend.addMessage;
         }
@@ -560,7 +586,7 @@ export class Panel extends BaseClass {
         this.info.nspanel.scriptVersion = isNoScriptPanel(this.adapter.config.panels, this.topic)
             ? 'none'
             : options.scriptVersion || 'unknown';
-        this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+        this.info.tasmota.onlineVersion = this.tasmotaOnlineVersion;
         //this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion;
         // remove unused pages except screensaver - pages must be in navigation
 
@@ -749,6 +775,16 @@ export class Panel extends BaseClass {
                     throw new Error(`Page config is missing for page ${pageConfig.uniqueID}`);
                 }
                 pageConfig.config.model = this.info.nspanel.model;
+                if (this.isKnob && 'mode' in pageConfig.config && pageConfig.config.mode !== 'tiles') {
+                    this.log.warn(
+                        `Screensaver '${pageConfig.uniqueID}': a NSKnob shows the screensaver 'tiles' only - used instead of '${pageConfig.config.mode}'.`,
+                    );
+                    pageConfig = {
+                        ...pageConfig,
+                        config: { ...pageConfig.config, card: 'screensaver5', mode: 'tiles' },
+                    };
+                    ssconfig.card = 'screensaver5';
+                }
 
                 return new Screensaver(ssconfig, pageConfig);
             }
@@ -870,6 +906,13 @@ export class Panel extends BaseClass {
             undefined,
             definition.genericStateObjects.panel.panels.buttons.right,
         );
+        if (this.isKnob && !this.isClone) {
+            await this.library.writedp(
+                `panels.${this.name}.buttons.rotate`,
+                undefined,
+                definition.genericStateObjects.panel.panels.buttons.rotate,
+            );
+        }
         await this.handleDoubleButtonStates();
         const keys = Object.keys(this.dim);
         for (const key of keys) {
@@ -1812,7 +1855,8 @@ export class Panel extends BaseClass {
     };
 
     sendRules(): void {
-        if (this.isVirtual) {
+        if (this.isVirtual || this.isKnob) {
+            // a knob has its watchdog in the firmware and no Tasmota buttons
             return;
         }
         this.rulesBerryWatchdog = hasBerryWatchdog(this.info.nspanel.berryDriverVersion);
@@ -2262,6 +2306,30 @@ export class Panel extends BaseClass {
         this.sendToPanel(`timeout~${sec}`, false);
     }
 
+    /** the row of the panel table of the instance, a clone uses the one of its hardware panel */
+    private get panelTableEntry(): ioBroker.AdapterConfig['panels'][number] | undefined {
+        const topic = this.options.sourceTopic ?? this.topic;
+        return this.adapter.config.panels.find(p => p && p.topic === topic);
+    }
+
+    /** Sends the settings of a NSKnob (`knobCfg`), before the first page of a startup - nothing to any other panel */
+    private sendKnobCfg(): void {
+        if (!this.isKnob) {
+            return;
+        }
+        const entry = this.panelTableEntry;
+        const images = this.adapter.knobImages;
+        const imageBase = this.isVirtual
+            ? images
+                ? KNOB_WEB_IMAGE_BASE
+                : ''
+            : (images?.baseUrl(this.info.tasmota.net.IPAddress || entry?.ip) ?? '');
+        this.sendToPanel(
+            knobCfgPayload(knobPanelConfig(entry?.knob), imageBase, knobTexts(this.library.getLocalLanguage())),
+            false,
+        );
+    }
+
     sendDimmode(): void {
         const hour = new Date().getHours();
         const oldDayMode = this.dim.dayMode;
@@ -2439,8 +2507,8 @@ export class Panel extends BaseClass {
             this.displayOfflineSinceTs = 0;
             return;
         }
-        if (isEmulatorDriverVersion(this.info.nspanel.berryDriverVersion)) {
-            // emulator - no real display behind it
+        if (this.isKnob || isEmulatorDriverVersion(this.info.nspanel.berryDriverVersion)) {
+            // emulator - no real display behind it; knob - the diagnosis explains the template of the NSPanel
             return;
         }
         if (this.displayOfflineSinceTs === 0) {
@@ -2680,6 +2748,21 @@ export class Panel extends BaseClass {
         return this.pages.findIndex(a => a && a.name && a.name === uniqueID);
     }
 
+    /** available firmware of a NSKnob, from the versions json */
+    private get knobFirmware(): KnobFirmware {
+        return getKnobFirmware(
+            this.controller.globalPanelInfo.availableTftFirmwareVersion,
+            this.adapter.config.useBetaTFT === true,
+        );
+    }
+
+    /** available Tasmota version of this panel - a NSKnob has an image of its own */
+    get tasmotaOnlineVersion(): string {
+        return this.isKnob
+            ? this.knobFirmware.tasmota
+            : this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
+    }
+
     async writeInfo(): Promise<void> {
         if (this.isVirtual) {
             // a web panel has no firmware to update
@@ -2700,10 +2783,14 @@ export class Panel extends BaseClass {
             );
             return;
         }
-        this.info.tasmota.onlineVersion = this.controller.globalPanelInfo.availableTasmotaFirmwareVersion;
-        const modelSuffix = this.info.nspanel.model == 'eu' ? '' : `-${this.info.nspanel.model}`;
-        const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
-        this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
+        this.info.tasmota.onlineVersion = this.tasmotaOnlineVersion;
+        if (this.isKnob) {
+            this.info.nspanel.onlineVersion = this.knobFirmware.knob;
+        } else {
+            const modelSuffix = this.info.nspanel.model == 'eu' ? '' : `-${this.info.nspanel.model}`;
+            const key = this.adapter.config.useBetaTFT ? `tft${modelSuffix}-beta` : `tft${modelSuffix}`;
+            this.info.nspanel.onlineVersion = this.controller.globalPanelInfo.availableTftFirmwareVersion[key];
+        }
 
         const def = structuredClone(definition.genericStateObjects);
         if (this.info.tasmota.sensors?.TempUnit === 'F') {
@@ -2845,7 +2932,9 @@ export class Panel extends BaseClass {
             this.requestStatusTasmota();
             this.sendToTasmota(`${this.topic}/cmnd/POWER1`, '');
             this.sendToTasmota(`${this.topic}/cmnd/POWER2`, '');
-            this.sendToTasmota(`${this.topic}/cmnd/GetDriverVersion`, '');
+            if (!this.isKnob) {
+                this.sendToTasmota(`${this.topic}/cmnd/GetDriverVersion`, '');
+            }
             this.sendRules();
             // the answers from tasmota (STATUS0, STATUS10, SENSOR, nlui_driver_version, POWER) write their info
             // themselves when they arrive (writeInfo or their own state), so we don't wait for them here -
@@ -2855,6 +2944,7 @@ export class Panel extends BaseClass {
         await this.writeInfo();
 
         this.sendDimmode();
+        this.sendKnobCfg();
 
         this.navigation.resetPosition(true);
 
@@ -2869,6 +2959,7 @@ export class Panel extends BaseClass {
 
         // set last card to nothing, else the card will not be loaded if it is the same as the last one
         this.lastCard = '';
+        this.lastTypePage = undefined;
         await start.setVisibility(true);
         // too be sure, that the page is set correctly
         this._activePage = start;
@@ -2879,7 +2970,9 @@ export class Panel extends BaseClass {
             await this.screenSaver.HandleTime();
         }
 
-        if (start.alwaysOn === 'none') {
+        // a knob with the screensaver by hand only stays on its start page
+        const staysOnPage = this.isKnob && knobPanelConfig(this.panelTableEntry?.knob).manualScreensaver;
+        if (start.alwaysOn === 'none' && !staysOnPage) {
             this.sendScreensaverTimeout(2);
         }
         await this.setStatus('online');
@@ -3077,10 +3170,31 @@ export class Panel extends BaseClass {
                 await this.onDetachButtonEvent('right');
                 break;
             }
+            case 'rotate': {
+                await this.onRotate(event.id);
+                break;
+            }
             default: {
                 this.log.warn('Missing method in HandleIncomingMessage()');
             }
         }
+    }
+
+    /**
+     * The knob was turned on its screensaver (`event,rotate,<steps>`): every event writes `buttons.rotate`, also with
+     * the same value as before, and it is never set back to 0.
+     *
+     * @param field steps since the last event, right = positive
+     */
+    private async onRotate(field: string): Promise<void> {
+        const steps = /^-?\d{1,5}$/.test(field) ? Number(field) : 0;
+        if (!this.isKnob || steps === 0) {
+            this.log.debug(`Ignore rotate event '${field}'`);
+            return;
+        }
+        // like a touch: the display is bright
+        await this.setStandby(false);
+        await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
     }
 
     /**
@@ -3625,7 +3739,11 @@ export class Panel extends BaseClass {
                     if (typeof state.val === 'number' && globals.isScreenSaverModeAsNumber(state.val)) {
                         if (this.screenSaver) {
                             this.screenSaver.overwriteModel(state.val);
-                            await this.library.writedp(`panels.${this.name}.cmd.screenSaver.layout`, state.val);
+                            await this.library.writedp(
+                                `panels.${this.name}.cmd.screenSaver.layout`,
+                                // a knob keeps its screensaver
+                                this.isKnob ? Screensaver.mapModeToNumber(this.screenSaver.mode) : state.val,
+                            );
                         }
                     }
                     break;

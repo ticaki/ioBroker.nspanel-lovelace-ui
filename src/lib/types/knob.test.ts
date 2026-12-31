@@ -72,7 +72,7 @@ describe('lib/types - panel model knob', () => {
         expect(indicatorTextSlotCount('knob', 7)).to.equal(7);
         expect(webButtonsVisible('knob')).to.equal(false);
         expect(webPanelButtonsDefault('knob')).to.equal(false);
-        expect(POPUP_NOTIFY3_MODELS.has('knob')).to.equal(false);
+        expect(POPUP_NOTIFY3_MODELS.has('knob')).to.equal(true);
         expect(CARD_DEVICE_MODELS.has('knob')).to.equal(false);
     });
 
@@ -86,10 +86,11 @@ describe('lib/types - panel model knob', () => {
     });
 
     it('fills missing and invalid settings with the defaults', () => {
-        expect(KNOB_PANEL_DEFAULTS).to.deep.equal({ mode: 'focus', focusTimeout: 30 });
+        expect(KNOB_PANEL_DEFAULTS).to.deep.equal({ mode: 'focus', focusTimeout: 30, manualScreensaver: false });
         expect(knobPanelConfig(undefined)).to.deep.equal(KNOB_PANEL_DEFAULTS);
-        expect(knobPanelConfig({ mode: 'direct' })).to.deep.equal({ mode: 'direct', focusTimeout: 30 });
-        expect(knobPanelConfig({ focusTimeout: 0 })).to.deep.equal({ mode: 'focus', focusTimeout: 0 });
+        expect(knobPanelConfig({ mode: 'direct' })).to.deep.equal({ ...KNOB_PANEL_DEFAULTS, mode: 'direct' });
+        expect(knobPanelConfig({ focusTimeout: 0 })).to.deep.equal({ ...KNOB_PANEL_DEFAULTS, focusTimeout: 0 });
+        expect(knobPanelConfig({ manualScreensaver: true }).manualScreensaver).to.equal(true);
         expect(knobPanelConfig({ focusTimeout: -1 })).to.deep.equal(KNOB_PANEL_DEFAULTS);
         expect(ioPackage.native.knobPort).to.equal(KNOB_PORT_DEFAULT);
         expect(ioPackage.native.knobHost).to.equal('');
@@ -215,7 +216,8 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         const configs = of(KNOB_CFG);
         expect(configs).to.have.length(2);
         for (const { file, fields } of configs) {
-            expect(fields.length - 1, file).to.equal(KNOB_CFG_FIELDS.texts);
+            expect(fields.length - 1, file).to.equal(KNOB_CFG_FIELDS.manualScreensaver);
+            expect(fields[KNOB_CFG_FIELDS.manualScreensaver], file).to.match(/^[01]$/);
             const base = fields[KNOB_CFG_FIELDS.imageBase];
             expect(base === '' || base.endsWith('/'), file).to.equal(true);
             expect(base.length, file).to.be.at.most(KNOB_IMAGE_BASE_MAX_LENGTH);

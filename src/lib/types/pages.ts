@@ -1,6 +1,7 @@
 import type { RGB } from '../const/Color';
 import type * as dataItem from '../controller/data-item';
 import type { PageItem } from '../pages/pageItem';
+import type { KnobImageSetting } from './knob';
 import type { AdminCardTypes, HeadlineFont, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
 import type { NSPanel } from './NSPanel';
 
@@ -628,6 +629,8 @@ export type screensaverDataItemOptions = {
     rotationTime: number;
     model: NSPanel.NSpanelModel;
     screensaverSwipe: boolean;
+    /** panel model `knob`: picture in the middle (ScreensaverEntry.knobImage) */
+    knobImage?: KnobImageSetting;
     /** only from the admin: timer instead of the clock */
     clockTimer?: ScreensaverClockTimer;
     data: undefined;

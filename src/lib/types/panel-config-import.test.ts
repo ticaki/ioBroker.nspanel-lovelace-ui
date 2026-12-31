@@ -993,6 +993,24 @@ describe('lib/types/panelConfigImport', () => {
             expect(page(pages, 'otherOnly')).to.deep.equal(target.pageConfig?.[5]);
             expect(page(pages, 'wecker').navigationAssignment).to.deep.equal([{ topic: DST, navigation: undefined }]);
         });
+        it('settings of a knob reach a knob only', () => {
+            const knob = { mode: 'direct', focusTimeout: 5, manualScreensaver: true } as const;
+            const withKnob = structuredClone(file);
+            if (withKnob.groups.misc) {
+                withKnob.groups.misc.knob = knob;
+            }
+            for (const [model, expected] of [
+                ['knob', knob],
+                ['eu', undefined],
+            ] as const) {
+                const start = {
+                    ...input({ ...target, panels: [panels[0], { ...panels[1], model }, panels[2]] }, withKnob),
+                    script,
+                };
+                const r = applyPanelImport(start, planPanelImport(start));
+                expect(r.native.panels?.[1].knob, model).to.deep.equal(expected);
+            }
+        });
         it('panel script switched off, overrides of the target replaced, other panels keep theirs', () => {
             const r = applyPanelImport(overwrite(), planPanelImport(overwrite()));
             expect(r.native.panels?.[1]).to.have.property('noScript', true);

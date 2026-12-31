@@ -1,0 +1,6 @@
+# NSKnob popupNotify3: long text in one piece (the adapter does not cut it to the width of the NSPanel), one button, closes
+# after 60 s, the icon blinks between two colors (field 12). \r\n = line break of the adapter, the knob replaces it by a blank.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify3
+entityUpdateDetail~popupNotify~~1055~Die Waschmaschine ist seit 30 Minuten fertig.\r\nBitte die Wäsche aufhängen, danach den Wasserhahn zudrehen und die Tür einen Spalt offen lassen, damit die Trommel trocknen kann.~65535~3~~~~2016~60~65535

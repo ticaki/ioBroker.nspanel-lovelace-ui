@@ -1,0 +1,5 @@
+# NSKnob popupNotify without an icon (field 14 empty): looks like the headline of the screensaver.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify
+entityUpdateDetail~popupNotify~Müllabfuhr~65504~~~~~OK~2016~Morgen wird die Biotonne abgeholt.~65535~20~3~~

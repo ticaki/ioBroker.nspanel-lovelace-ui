@@ -1,0 +1,177 @@
+/**
+ * Messages of the panel model `knob`, as far as they differ from those of the NSPanel (src/lib/types/knob.ts): the mask
+ * of the second functions, the second color of an icon, the settings and the shortening to the size of one message.
+ */
+import {
+    KNOB_CFG,
+    KNOB_CFG_MODE,
+    KNOB_COLOR_SEPARATOR,
+    KNOB_ITEM_FIELDS,
+    KNOB_MAX_PAYLOAD_BYTES,
+    KNOB_TEXT_SEPARATOR,
+    KNOB_TEXTS,
+    type KnobPanelConfig,
+    type KnobText,
+} from '../types/knob';
+
+/** What a shortened text ends with */
+const DOTS = '...';
+/** A name or value is never shortened to less than one character and the dots */
+const MIN_CHARS = DOTS.length + 1;
+
+const NAME = 4;
+const VALUE = 5;
+const COLOR = 3;
+
+const byteLength = (text: string): number => Buffer.byteLength(text, 'utf8');
+
+/**
+ * Shortens a text to a number of characters.
+ *
+ * @param text the text
+ * @param maxChars longest text, the dots included
+ * @returns the text, or its beginning with `...`
+ */
+function cutChars(text: string, maxChars: number): string {
+    const chars = Array.from(text);
+    return chars.length <= maxChars
+        ? text
+        : `${chars
+              .slice(0, maxChars - DOTS.length)
+              .join('')
+              .trimEnd()}${DOTS}`;
+}
+
+/**
+ * Whether the value of an item is a text that may be shortened: not the state of a switch (1 / 0) and no value with
+ * sub fields (`42|0|100` of a number).
+ *
+ * @param value value field of an item
+ * @returns true for a text
+ */
+function isTextValue(value: string): boolean {
+    return value !== '1' && value !== '0' && !value.includes('|');
+}
+
+/**
+ * Builds a message with items and shortens it to the size of one message, only as far as needed: first the names of
+ * the items (the longest first), then their values, then the second colors are left out. The number of fields never
+ * changes. A message that is still too long is given back as short as possible - the send queue drops it.
+ *
+ * @param head everything in front of the first item, without a separator at the end
+ * @param items items with 6 fields each, '' = empty place
+ * @param tail fields behind the last item
+ * @param maxBytes largest message in bytes
+ * @returns the message
+ */
+export function fitKnobItems(
+    head: string,
+    items: readonly string[],
+    tail: readonly string[] = [],
+    maxBytes: number = KNOB_MAX_PAYLOAD_BYTES,
+): string {
+    const empty = '~'.repeat(KNOB_ITEM_FIELDS - 1);
+    let fields = items.map(item => (item || empty).split('~'));
+    const build = (): string => [head, ...fields.map(f => f.join('~')), ...tail].join('~');
+    const fits = (): boolean => byteLength(build()) <= maxBytes;
+
+    for (const [index, allowed] of [
+        [NAME, (): boolean => true],
+        [VALUE, isTextValue],
+    ] as const) {
+        if (fits()) {
+            return build();
+        }
+        const original = fields;
+        const shortenable = (f: string[]): boolean => f.length === KNOB_ITEM_FIELDS && allowed(f[index]);
+        const longest = Math.max(0, ...original.filter(shortenable).map(f => Array.from(f[index]).length));
+        for (let max = longest - 1; max >= MIN_CHARS && !fits(); max--) {
+            fields = original.map(f => (shortenable(f) ? f.with(index, cutChars(f[index], max)) : f));
+        }
+    }
+    if (!fits()) {
+        fields = fields.map(f =>
+            f.length === KNOB_ITEM_FIELDS ? f.with(COLOR, f[COLOR].split(KNOB_COLOR_SEPARATOR)[0]) : f,
+        );
+    }
+    return build();
+}
+
+/**
+ * Shortens one text of a message to the size of one message.
+ *
+ * @param build builds the message with the text
+ * @param text the text
+ * @param maxBytes largest message in bytes
+ * @returns the message, the text ends with `...` when it was shortened
+ */
+export function fitKnobText(
+    build: (text: string) => string,
+    text: string,
+    maxBytes: number = KNOB_MAX_PAYLOAD_BYTES,
+): string {
+    const message = build(text);
+    if (byteLength(message) <= maxBytes) {
+        return message;
+    }
+    const room = maxBytes - byteLength(build('')) - DOTS.length;
+    let cut = '';
+    let bytes = 0;
+    for (const char of text) {
+        bytes += byteLength(char);
+        if (bytes > room) {
+            break;
+        }
+        cut += char;
+    }
+    return build(`${cut.trimEnd()}${DOTS}`);
+}
+
+/** What decides about the second function of an item, see {@link hasKnobSecondFunction} */
+export interface KnobItemTraits {
+    /** role of the item */
+    role?: string;
+    /** the item has a long press of its own: a state, a page or the details of a device */
+    longPress: boolean;
+}
+
+/** Types of an item that have a popup behind a second press */
+const SECOND_FUNCTION_TYPES: ReadonlySet<string> = new Set(['light', 'light2', 'fan', 'number']);
+
+/**
+ * Whether a double click on an item does something else than two clicks. Only there the knob waits for a second click.
+ *
+ * @param payload the item as sent
+ * @param traits what the payload does not tell
+ * @returns true when the item has a second function
+ */
+export function hasKnobSecondFunction(payload: string, traits: KnobItemTraits | undefined): boolean {
+    const type = payload.split('~', 1)[0];
+    if (!type || !traits) {
+        return false;
+    }
+    return traits.longPress || (SECOND_FUNCTION_TYPES.has(type) && traits.role !== 'volume.mute');
+}
+
+/**
+ * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>`.
+ *
+ * @param config settings of the panel
+ * @param imageBase start of the picture address, '' = no pictures
+ * @param texts texts of the user interface
+ * @returns the message
+ */
+export function knobCfgPayload(
+    config: KnobPanelConfig,
+    imageBase: string,
+    texts: Readonly<Record<KnobText, string>>,
+): string {
+    return [
+        KNOB_CFG,
+        KNOB_CFG_MODE[config.mode],
+        String(config.focusTimeout),
+        imageBase,
+        KNOB_TEXTS.map(key => texts[key]).join(KNOB_TEXT_SEPARATOR),
+        config.manualScreensaver ? '1' : '0',
+    ].join('~');
+}

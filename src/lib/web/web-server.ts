@@ -10,6 +10,8 @@ import type { WebClient, VirtualPanelManager, WebPanelEntry } from './virtual-pa
 import { parseClientFrame, parseWebBuildId, type ServerFrame } from './web-protocol';
 import { relyingPartyFromHost, type FidoService } from './fido';
 import { registerUsedResource } from '../tools/used-resources';
+import { sendKnobImage, type KnobImageServer } from '../tools/knob-image-server';
+import { KNOB_WEB_IMAGE_BASE } from '../types/knob';
 
 /** Dead browsers are detected by a ping every ... ms */
 const WS_PING_INTERVAL_MS = 30_000;
@@ -78,6 +80,8 @@ export type WebServerOptions = {
      * refuses WebAuthn on plain http); without it the `/auth/fido/*` routes answer 404.
      */
     fido?: FidoService;
+    /** pictures for the browser twins of a NSKnob, served below {@link KNOB_WEB_IMAGE_BASE} */
+    knobImages?: Pick<KnobImageServer, 'getFile'>;
 };
 
 /** key, certificate and optional chain as PEM (what `getCertificatesAsync` returns) */
@@ -243,6 +247,7 @@ export class PinGuard {
  * - `POST /auth`                 PIN form (`pin`, `next`)
  * - `GET /auth/check`            204 if authorized, else 401
  * - `GET /assets/*` `/fonts/*` `/icons/*`  static files from www/, without PIN
+ * - `GET /knobimg/<id>.rgb`      pictures of the NSKnob
  * - `WS  /ws/<topicOrId>`        the message channel of one web panel
  * - `GET /auth/fido/register`, `POST /auth/fido/{register,login}/{options,verify}`  FIDO2 (see 2.5.3)
  *
@@ -485,6 +490,14 @@ export class WebServer extends BaseClass {
             if (!this.authorize(req)) {
                 this.reply(res, 401, 'text/html; charset=utf-8', this.pinPage(pathname));
                 return;
+            }
+            if (pathname.startsWith(KNOB_WEB_IMAGE_BASE)) {
+                // only an existing picture - a panel may have a topic below this path
+                const image = await this.options.knobImages?.getFile(pathname.slice(KNOB_WEB_IMAGE_BASE.length));
+                if (image) {
+                    sendKnobImage(req, res, image);
+                    return;
+                }
             }
             if (pathname === '/' || pathname === '') {
                 this.reply(res, 200, 'text/html; charset=utf-8', this.indexPage());

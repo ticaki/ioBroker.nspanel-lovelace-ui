@@ -4,12 +4,15 @@ import type { Library } from '../controller/library';
 import type { Controller } from '../controller/controller';
 import type { MQTTClientClass, MQTTServerClass } from '../classes/mqtt';
 import type { NSPanel } from './NSPanel';
+import type { KnobImageServer } from '../tools/knob-image-server';
 
 declare class NspanelLovelaceUi extends utils.Adapter {
     library: Library;
     mqttClient: MQTTClientClass | undefined;
     mqttServer: MQTTServerClass | undefined;
     controller: Controller | undefined;
+    /** pictures of the knobs, undefined without a panel of the model `knob` */
+    knobImages?: KnobImageServer;
     unload: boolean;
     testSuccessful: boolean;
     async fetch(url: string, init?: RequestInit, timeout?: number): Promise<unknown>;

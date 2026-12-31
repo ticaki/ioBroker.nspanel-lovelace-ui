@@ -17,9 +17,11 @@ import { Color } from '../const/Color';
 import popupNotify3IconsJson from '../../../templates/popup-notify3-icons.json';
 import { Icons } from '../const/icon_mapping';
 import { fitText, hasGlyph, wrapText } from '../const/text-width';
-import { getPayloadRemoveTilde, isVersionGreaterOrEqual } from '../const/tools';
+import { getPayloadRemoveTilde, isVersionGreaterOrEqual, toPanelLineBreaks } from '../const/tools';
 import type { PagePopupDataDetails } from '../types/pages';
 import type { NSpanelModel } from '../types/types';
+import { isKnobModel } from '../types/knob';
+import { fitKnobText } from './knob-message';
 
 /** name of the HMI page (pageType~popupNotify3, id of its bExit event) */
 export const POPUP_NOTIFY3 = 'popupNotify3';
@@ -27,8 +29,8 @@ export const POPUP_NOTIFY3 = 'popupNotify3';
 /** first TFT version with the page */
 export const POPUP_NOTIFY3_MIN_VERSION = '6.2.0';
 
-/** hardware models whose HMI has the page from POPUP_NOTIFY3_MIN_VERSION on */
-export const POPUP_NOTIFY3_MODELS: ReadonlySet<NSpanelModel> = new Set<NSpanelModel>(['eu', 'us-l', 'us-p']);
+/** hardware models that have the page: the HMIs from POPUP_NOTIFY3_MIN_VERSION on, the knob with every version */
+export const POPUP_NOTIFY3_MODELS: ReadonlySet<NSpanelModel> = new Set<NSpanelModel>(['eu', 'us-l', 'us-p', 'knob']);
 
 /**
  * The icons of the big icon font (font 9) of popupNotify3 - only these can be drawn on the panel.
@@ -65,7 +67,7 @@ const PORTRAIT: Notify3TextLayout = { width: 304, lines: { 0: 4, 2: 3, 3: 2 } };
 /**
  * Text field of popupNotify3 per model (eu/us-l: 434 px, font 3/2 one line, font 0 two lines). The web models
  * use the font tables of their template (text-width.ts); the web panel has no frame: web-l uses its wider stage
- * (640 px, x 8..631), web-p the width of us-p. The knob never gets the page (popupNotify instead), its entry is eu.
+ * (640 px, x 8..631), web-p the width of us-p. The knob wraps the text itself, its entry (eu) is not used.
  */
 export const NOTIFY3_TEXT: Readonly<Record<NSpanelModel, Notify3TextLayout>> = {
     eu: LANDSCAPE,
@@ -95,12 +97,12 @@ export interface Notify3Target {
 
 /**
  * true if the display has the page popupNotify3: every web panel, a hardware panel from TFT 6.2.0 on if its model
- * has the page.
+ * has the page. A knob has it with every version, the one it reports (0.0.x) is no TFT version.
  *
  * @param target model, web/hardware and TFT version
  */
 export function supportsPopupNotify3(target: Notify3Target): boolean {
-    if (target.isVirtual) {
+    if (target.isVirtual || isKnobModel(target.model)) {
         return true;
     }
     return (
@@ -125,13 +127,13 @@ function isKnownIcon(name: string): boolean {
 export const NOTIFY3_FALLBACK_ICON = 'information-outline';
 
 /**
- * Whether the display draws every MDI icon: only a web panel with web extensions allowed, every other display
+ * Whether the display draws every MDI icon: a knob, and a web panel with web extensions allowed - every other display
  * has the icons of the hardware fonts only.
  *
  * @param target the display
  */
 function drawsAllIcons(target: Notify3Target): boolean {
-    return target.isVirtual && target.allowWebExtensions;
+    return isKnobModel(target.model) || (target.isVirtual && target.allowWebExtensions);
 }
 
 /**
@@ -236,6 +238,10 @@ export function cutUtf8(text: string, maxBytes: number): string {
  * @param model panel model
  */
 export function notify3Text(text: string, font: Notify3Font, model: NSpanelModel): string {
+    if (isKnobModel(model)) {
+        // the knob wraps and pages the text itself, only the size of the message limits it (popupNotify3Message)
+        return toPanelLineBreaks(text);
+    }
     const layout = NOTIFY3_TEXT[model];
     const lines = notifyTextLines(text, font, model, layout.width, layout.lines[font]);
     return cutUtf8(lines.join('\r\n'), NOTIFY3_TEXT_MAX_BYTES);
@@ -370,6 +376,9 @@ export function popupNotify3Message(input: Notify3MessageInput): { payload: stri
     if (details.iconBlinkColor) {
         fields.push(dec565(details.iconBlinkColor, Color.White));
     }
-    const payload = getPayloadRemoveTilde(...fields);
+    const textField = 4;
+    const payload = isKnobModel(target.model)
+        ? fitKnobText(text => getPayloadRemoveTilde(...fields.with(textField, text)), fields[textField])
+        : getPayloadRemoveTilde(...fields);
     return { payload, warnings: buttons.warnings };
 }

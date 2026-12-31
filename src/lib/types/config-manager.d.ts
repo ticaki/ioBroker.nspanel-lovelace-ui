@@ -702,6 +702,9 @@ declare namespace ScriptConfig {
         name?: string;
         onColor?: RGB | string;
         offColor?: RGB | string;
+        /** panel model `knob` only: second color of the icon, bottom to top (admin `trueColor2` / `falseColor2`) */
+        onColor2?: RGB;
+        offColor2?: RGB;
         colorScale?: IconScaleElement;
         buttonText?: string;
         /** cardThermo2: heat circuit of the item (0-based), undefined = every circuit */
@@ -751,6 +754,9 @@ declare namespace ScriptConfig {
         shutterIcons?: [shutterIcons?, shutterIcons?, shutterIcons?] | null;
         colorScale?: IconScaleElement;
         offColor?: RGB;
+        /** panel model `knob` only: second color of the icon, bottom to top (admin `trueColor2` / `falseColor2`) */
+        onColor2?: RGB;
+        offColor2?: RGB;
 
         /**
          * Wird vom Skript verwendet um zu entscheiden welches Popup verwendet wird.
@@ -1005,6 +1011,9 @@ declare namespace ScriptConfig {
          * a state whose value is shown with the unit of its object (at most 14 bytes).
          */
         ScreensaverEntityShowText?: boolean;
+        /** panel model `knob` only: second color of the icon, bottom to top (admin `colorOn2` / `colorOff2`) */
+        ScreensaverEntityOnColor2?: RGB;
+        ScreensaverEntityOffColor2?: RGB;
     } & (
         | ({
               type: 'script';

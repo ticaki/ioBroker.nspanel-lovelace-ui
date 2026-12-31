@@ -61,6 +61,7 @@ import {
     type PanelConfigGroup,
     type PanelSettingValue,
 } from './panelConfigExport';
+import { isKnobModel, knobPanelConfig } from './knob';
 import { SCREENSAVER_INFO_FONT_DEFAULT } from '../const/screensaver-info-font';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -200,6 +201,9 @@ function miscGroupProblem(value: unknown): string | undefined {
     }
     if (value.noScript !== undefined && typeof value.noScript !== 'boolean') {
         return 'groups.misc.noScript';
+    }
+    if (value.knob !== undefined && !isDict(value.knob)) {
+        return 'groups.misc.knob';
     }
     for (const [i, o] of value.navigationOverrides.entries()) {
         if (!isDict(o) || typeof o.page !== 'string' || !isNavigationLinks(o.navigation)) {
@@ -445,7 +449,8 @@ export function panelConfiguredGroups(
                 panel.buttonRight !== undefined ||
                 !!panel.buttonLeftDouble ||
                 !!panel.buttonRightDouble ||
-                !!panel.noScript)) ||
+                !!panel.noScript ||
+                !!panel.knob)) ||
         (native.navigationOverrides ?? []).some(o => o && o.panelTopic === topic) ||
         Object.entries(panelSettingDefaults).some(([id, def]) => states[id] !== undefined && states[id] !== def)
     ) {
@@ -1560,6 +1565,9 @@ export function applyPanelImport(input: PanelImportInput, plan: PanelImportPlan)
                     }
                 }
             }
+            if (miscFile?.knob && isKnobModel(panel.model)) {
+                panel.knob = knobPanelConfig(miscFile.knob);
+            }
             // the panel script belongs to the target - overwrite switches it off, merge leaves it as it is
             if (overwrite) {
                 report.scriptDisabled = panel.noScript !== true;
@@ -1768,6 +1776,7 @@ export function panelImportChanges(
                 buttonLeftDouble: p?.buttonLeftDouble ?? undefined,
                 buttonRightDouble: p?.buttonRightDouble ?? undefined,
                 noScript: !!p?.noScript,
+                knob: p?.knob,
             };
         };
         const overrides = (list: readonly NavigationOverride[] | undefined): unknown =>

@@ -147,7 +147,9 @@ export type EventMethod =
     | 'renderCurrentPage'
     | 'ack'
     | 'button1'
-    | 'button2';
+    | 'button2'
+    /** only the panel model `knob`: `event,rotate,<steps>` */
+    | 'rotate';
 
 export type panelRecvType = {
     event: 'event';

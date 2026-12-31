@@ -55,10 +55,16 @@ export interface KnobPanelConfig {
     mode: KnobMode;
     /** seconds until the focus is dropped, 0 = never */
     focusTimeout: number;
+    /** the page stays after the timeout and is only dimmed, the screensaver is opened by hand only */
+    manualScreensaver: boolean;
 }
 
 /** settings of a panel without `knob`, also the values the knob uses until the first `knobCfg` */
-export const KNOB_PANEL_DEFAULTS: Readonly<KnobPanelConfig> = { mode: 'focus', focusTimeout: 30 };
+export const KNOB_PANEL_DEFAULTS: Readonly<KnobPanelConfig> = {
+    mode: 'focus',
+    focusTimeout: 30,
+    manualScreensaver: false,
+};
 
 /**
  * Type guard for the operating mode.
@@ -85,20 +91,15 @@ export function knobPanelConfig(config: Partial<KnobPanelConfig> | null | undefi
             typeof timeout === 'number' && Number.isFinite(timeout) && timeout >= 0
                 ? Math.round(timeout)
                 : KNOB_PANEL_DEFAULTS.focusTimeout,
+        manualScreensaver: config?.manualScreensaver === true,
     };
 }
-
-/**
- * Milliseconds from the arrival of a `CustomSend` at the knob to its acknowledge. Only assumed until it is measured on
- * the device; the waiting times that cover the Berry driver and the TFT of the NSPanel are shortened with it.
- */
-export const KNOB_DELAY_MS = 50;
 
 /** default of `native.knobPort`: the HTTP server the knobs load their pictures from */
 export const KNOB_PORT_DEFAULT = 8091;
 
 // ---------------------------------------------------------------------------------------------------------------
-// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>
+// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>
 
 /** name of the message with the settings */
 export const KNOB_CFG = 'knobCfg';
@@ -113,6 +114,8 @@ export const KNOB_CFG_FIELDS = {
     imageBase: 3,
     /** {@link KNOB_TEXTS}, separated by {@link KNOB_TEXT_SEPARATOR} */
     texts: 4,
+    /** 1 = the screensaver is opened by hand only (`manualScreensaver`), 0 = after the timeout */
+    manualScreensaver: 5,
 } as const;
 
 /** operating mode as sent in field 1 */
@@ -220,6 +223,52 @@ export function parseKnobColors(field: string): KnobColors | undefined {
     return top === undefined ? { bottom } : { bottom, top };
 }
 
+/** second color of a page item of the admin (`#rrggbb`), next to `trueColor` / `falseColor` */
+export interface KnobPageItemFields {
+    trueColor2?: string;
+    falseColor2?: string;
+}
+
+/** second colors of a screensaver item of the admin, next to `colorOn` / `colorOff` (`#rrggbb`) */
+export interface KnobScreensaverItemFields {
+    colorOn2?: string;
+    colorOff2?: string;
+}
+
+/**
+ * Reads the fields of the knob from a page item of the admin.
+ *
+ * @param item the stored item
+ * @returns the fields that are set
+ */
+export function knobPageItemFields(item: object): KnobPageItemFields {
+    const out: KnobPageItemFields = {};
+    if ('trueColor2' in item && typeof item.trueColor2 === 'string' && item.trueColor2) {
+        out.trueColor2 = item.trueColor2;
+    }
+    if ('falseColor2' in item && typeof item.falseColor2 === 'string' && item.falseColor2) {
+        out.falseColor2 = item.falseColor2;
+    }
+    return out;
+}
+
+/**
+ * Reads the fields of the knob from a screensaver item of the admin.
+ *
+ * @param item the stored item
+ * @returns the fields that are set
+ */
+export function knobScreensaverItemFields(item: object): KnobScreensaverItemFields {
+    const out: KnobScreensaverItemFields = {};
+    if ('colorOn2' in item && typeof item.colorOn2 === 'string' && item.colorOn2) {
+        out.colorOn2 = item.colorOn2;
+    }
+    if ('colorOff2' in item && typeof item.colorOff2 === 'string' && item.colorOff2) {
+        out.colorOff2 = item.colorOff2;
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // E4: weatherUpdate of the screensaver `tiles` (page screensaver5)
 
@@ -289,11 +338,11 @@ export const KNOB_IMAGE_HEADER = {
     crc32: 12,
 } as const;
 
-/** picture of the favorit: `none` or the id of an own picture; not set = weather picture of the shown icon */
+/** picture of the screensaver: `none` or the id of an own picture; not set = weather picture of the favorit icon */
 export type KnobImageSetting = 'none' | `u-${string}`;
 
 /**
- * Type guard for the picture of the favorit.
+ * Type guard for the picture of the screensaver.
  *
  * @param value value to check
  * @returns true for `none` and the id of an own picture (`u-<8 hex>`)

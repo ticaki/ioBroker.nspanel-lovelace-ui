@@ -3,13 +3,21 @@
 # acknowledge: cards and screensaver, everything else
 event,renderCurrentPage,55119
 event,ack,58843
-# screensaver: only woken up (1), headline removed (2), leave (3); indicator 3 short and long; dimmed again
-event,buttonPress2,screensaver,bExit,1
+# screensaver: the last field counts the presses like on the NSPanel - favorit or an entry without id: leave (2); indicator
+# 3: click (its action, without one the adapter leaves the screensaver) and double click with a bit in the mask
 event,buttonPress2,screensaver,bExit,2
-event,buttonPress2,screensaver,bExit,3
+event,buttonPress2,1?10,button,2
 event,buttonPress3,1?10,button,2
+# headline shown: removed (1). Dark display (standby 0): woken up (1), headline removed (2), leave or indicator (3)
+event,buttonPress2,screensaver,bExit,1
+event,buttonPress2,screensaver,bExit,3
+# dimmed again
 event,standby,screensaver5,1,15
-# page selection: next, previous, page above (long press on bUp), back to the screensaver
+# screensaver by hand only: the page is dimmed after the timeout, and bright again
+event,standby,cardGrid,1,15
+event,standby,cardGrid,0,80
+# page selection: next, previous; second target of a direction after a double click (left: page above); long press: back
+# to the screensaver
 event,buttonPress2,bSubNext,button
 event,buttonPress2,bSubPrev,button
 event,buttonPress3,bUp,button
@@ -32,3 +40,7 @@ event,buttonPress2,popupNotify,notifyAction,button1
 event,buttonPress2,popupNotify,notifyAction,button2
 event,buttonPress2,popupNotify,notifyAction,button3
 event,buttonPress2,popupNotify,bExit
+# message with a large icon: left, right button (never button2), close
+event,buttonPress2,popupNotify,notifyAction,button1
+event,buttonPress2,popupNotify,notifyAction,button3
+event,buttonPress2,popupNotify3,bExit

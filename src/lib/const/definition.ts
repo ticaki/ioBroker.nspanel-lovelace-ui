@@ -97,6 +97,7 @@ export const genericStateObjects: {
                 right: ioBroker.StateObject;
                 leftDouble: ioBroker.StateObject;
                 rightDouble: ioBroker.StateObject;
+                rotate: ioBroker.StateObject;
                 indicator: ioBroker.StateObject;
                 indicatorLong: ioBroker.StateObject;
                 infoIcon: ioBroker.StateObject;
@@ -329,6 +330,18 @@ export const genericStateObjects: {
                         read: true,
                         write: false,
                         def: false,
+                    },
+                    native: {},
+                },
+                rotate: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'Steps of the rotary knob, right = positive',
+                        type: 'number',
+                        role: 'value',
+                        read: true,
+                        write: false,
                     },
                     native: {},
                 },

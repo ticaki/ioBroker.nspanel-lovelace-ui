@@ -1,0 +1,6 @@
+# NSKnob popupNotify3 (large icon): icon and color, text and color, font, left and right button as icon and color, stays until
+# it is answered (field 11 = 0). No headline and no button in the middle.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify3
+entityUpdateDetail~popupNotify~~63488~Leck im Keller~65535~3~~65504~~2016~0

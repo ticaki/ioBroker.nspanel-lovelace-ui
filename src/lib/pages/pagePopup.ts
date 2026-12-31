@@ -17,6 +17,8 @@ import { POPUP_NOTIFY3, popupNotify3Message, usePopupNotify3, type Notify3Target
 import { removedNotifyIconsWarning, resolveNotifyIcons } from './notify-icon-text';
 import { withHeadlineFont } from '../const/headline-font';
 import { isHeadlineFont } from '../types/adminShareConfig';
+import { isKnobModel } from '../types/knob';
+import { fitKnobText } from './knob-message';
 
 /** the HMI page an entry is shown on */
 type NotifyHmiPage = 'popupNotify' | typeof POPUP_NOTIFY3;
@@ -297,6 +299,11 @@ export class PagePopup extends Page {
         // field 16 (TFT 6.4.0): second icon colour, the icon blinks - only when set, older TFTs ignore it
         if (message.iconBlinkColor) {
             fields.push(message.iconBlinkColor);
+        }
+        if (isKnobModel(this.basePanel.info.nspanel.model)) {
+            // the knob gets the whole text at once, as far as it fits into one message
+            const textField = 10;
+            return fitKnobText(text => getPayloadRemoveTilde(...fields.with(textField, text)), fields[textField]);
         }
         return getPayloadRemoveTilde(...fields);
     }

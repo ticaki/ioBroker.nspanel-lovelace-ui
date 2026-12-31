@@ -12,6 +12,7 @@ import type { NSPanel } from '../types/NSPanel';
 import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
 import { HEADLINE_FONT_TEXT_MAX_BYTES, withHeadlineFont } from '../const/headline-font';
 import { isHeadlineFont, type HeadlineFont } from '../types/adminShareConfig';
+import { isKnobModel } from '../types/knob';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -431,6 +432,15 @@ export class Page extends BaseClassPage {
                 convertColorScaleBest.exhaustiveCheck(this.card);
                 break;
         }
+        if (
+            !this.isScreensaver &&
+            isKnobModel(this.basePanel.info?.nspanel?.model) &&
+            this.basePanel.lastTypePage !== this
+        ) {
+            // a knob tells another page of the same card only by its pageType
+            forceSend = true;
+        }
+        this.basePanel.lastTypePage = this;
         if (forceSend || this.basePanel.lastCard !== this.card) {
             this.basePanel.lastSendTypeDate = Date.now();
             this.log.debug(
