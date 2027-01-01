@@ -23,6 +23,7 @@ import {
     type WeightedColor,
     withLuminance,
 } from './colors';
+import type { KnobText } from '../../../src/lib/types/knob';
 import { type KnobEngine, lampColor, type LampOption, whiteTone } from './KnobEngine';
 import {
     accentColor,
@@ -38,6 +39,7 @@ import {
 } from './messages';
 import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
+import { drawMenu, drawPopup, isPlain, type MenuOption, popupColor } from './popupDrawing';
 import {
     buildMount,
     type Mount,
@@ -71,7 +73,6 @@ import {
 type Context = CanvasRenderingContext2D;
 
 const RING: RingLayout = { places: 8, radius: 94, radiusTop: 86, icon: 24, iconTop: 36, iconPreview: 16 };
-const MENU: RingLayout = { ...RING, iconTop: 32 };
 /** the ring is closed up to this number of entries */
 const CLOSED_MAX = 8;
 /** radius of the scales and half their angle */
@@ -339,6 +340,9 @@ export class KnobRenderer {
             case 'light':
                 this.renderLamp(e);
                 break;
+            case 'popup':
+                this.renderPopup(e);
+                break;
             case 'note':
                 this.renderNote(e);
                 break;
@@ -419,11 +423,13 @@ export class KnobRenderer {
         this.rim = snap ? rim : move(this.rim, rim, 0.13);
         this.field = snap ? field : move(this.field, field, 0.13);
         let gliding = !sameColor(this.rim, rim) || !sameColor(this.field, field);
-        if (e.overlay === 'light' || e.overlay === 'note') {
+        if (e.overlay === 'light' || e.overlay === 'popup' || e.overlay === 'note') {
             const popup =
-                e.overlay === 'light'
-                    ? rimColor(e.lamp.on ? lampColor(e.lamp) : COLORS.off)
-                    : rimColor((e.note?.look === 'large' ? e.note.color : e.note?.headingColor) ?? COLORS.white);
+                e.overlay === 'popup' && e.popup
+                    ? rimColor(popupColor(e.popup))
+                    : e.overlay === 'light'
+                      ? rimColor(e.lamp.on ? lampColor(e.lamp) : COLORS.off)
+                      : rimColor((e.note?.look === 'large' ? e.note.color : e.note?.headingColor) ?? COLORS.white);
             this.popup = this.popupOpen ? move(this.popup, popup, 0.09) : popup;
             this.popupOpen = true;
             gliding ||= !sameColor(this.popup, popup);
@@ -474,7 +480,7 @@ export class KnobRenderer {
     /**
      * One line around a middle. What does not fit is cut hard, never with an ellipsis.
      */
-    private text(
+    text(
         g: Context,
         text: string,
         cx: number,
@@ -587,7 +593,7 @@ export class KnobRenderer {
     }
 
     /** an icon by its name, with two colors from the lower to the upper end */
-    private namedIcon(
+    namedIcon(
         g: Context,
         name: string,
         cx: number,
@@ -649,7 +655,7 @@ export class KnobRenderer {
         }
     }
 
-    private disc(g: Context, x: number, y: number, r: number, color: RGB, alpha = 1): void {
+    disc(g: Context, x: number, y: number, r: number, color: RGB, alpha = 1): void {
         g.fillStyle = css(color, clamp(alpha, 0, 1));
         g.beginPath();
         g.arc(x, y, r, 0, 2 * Math.PI);
@@ -657,7 +663,7 @@ export class KnobRenderer {
     }
 
     /** a piece of a circle line, degrees with 0 at the top */
-    private arc(
+    arc(
         g: Context,
         from: number,
         to: number,
@@ -679,7 +685,7 @@ export class KnobRenderer {
     }
 
     /** a line in many colors, each piece reaches a bit under the next one */
-    private colorArc(g: Context, limit: number, part: number, color: (f: number) => RGB): void {
+    colorArc(g: Context, limit: number, part: number, color: (f: number) => RGB): void {
         if (part <= 0.001) {
             return;
         }
@@ -698,13 +704,13 @@ export class KnobRenderer {
     }
 
     /** the groove of a scale */
-    private groove(g: Context, limit: number): void {
+    groove(g: Context, limit: number): void {
         this.arc(g, -limit, limit, ARC_RADIUS, 17, { r: 9, g: 10, b: 13 }, { round: true });
         this.arc(g, -limit, limit, ARC_RADIUS, 12, { r: 57, g: 60, b: 67 }, { round: true });
     }
 
     /** the handle on a scale */
-    private handle(g: Context, angle: number, fill?: RGB): void {
+    handle(g: Context, angle: number, fill?: RGB): void {
         const { x, y } = onCircle(angle, ARC_RADIUS);
         this.disc(g, x, y, 9.5, COLORS.black);
         this.disc(g, x, y, 8, COLORS.white);
@@ -1079,18 +1085,20 @@ export class KnobRenderer {
         }
     }
 
-    /** value of the favorit as long as it does not stand at the top itself, while turning the name of the entry there */
+    /** value of the favorit, while turning the name of the entry at the top */
     private drawSaverCenter(g: Context, e: KnobEngine, view: View): void {
         const zone = this.favoritPicture.value;
-        const n = Math.max(1, e.items.length);
-        const away = Math.min(Math.abs(view.pos), Math.abs(n - view.pos));
-        const name = smooth(e.showName / 0.3);
+        const item = e.items[view.top];
+        if (e.hint > 0) {
+            const color = ensureContrast(COLORS.red, zone.luminance, 4.5, zone.dark);
+            this.text(g, e.text(e.hintText), 120, 148, 12, color, { max: fieldWidth(28, 6) });
+            return;
+        }
+        const label = item ? item.name || item.value : '';
+        const name = label ? smooth(e.showName / 0.3) : 0;
         const max = fieldWidth(28, 6);
         const ink = zone.dark ? COLORS.black : COLORS.white;
-        const alpha = (1 - name) * smooth(2 * away);
-        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha, max });
-        const item = e.items[view.top];
-        const label = item ? item.name || item.value : '';
+        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha: 1 - name, max });
         if (item && label) {
             const size = this.measure(label, 14) <= max ? 14 : 12;
             const color = ensureContrast(accentColor(item), zone.luminance, 4.5, zone.dark);
@@ -1440,10 +1448,55 @@ export class KnobRenderer {
         } else {
             this.drawAdjust(g, e);
         }
+        this.finishPopup(e, g);
+    }
+
+    private renderPopup(e: KnobEngine): void {
+        const { popup } = e;
+        if (!popup || e.closing) {
+            this.showOver(this.target, e.open);
+            return;
+        }
+        const g = this.overLayer;
+        this.label = key => e.text(key);
+        if (isPlain(popup)) {
+            g.fillStyle = css(withLuminance(this.popup, 0.022, 0.6));
+            g.fillRect(0, 0, SIZE, SIZE);
+        } else {
+            this.popupMount(g);
+        }
+        const mark: RimMark = {
+            angle: 0,
+            width: 26,
+            soft: 16,
+            color: markColor(popup.option?.color ?? COLORS.white, this.popup),
+            alpha: 0.3 + 0.7 * centerAlpha(popup.ring.pos),
+        };
+        this.paintRim(g, this.popup, popup.ready && popup.level === 'options' ? mark : undefined);
+        drawPopup(this, g, popup, luminance(withLuminance(this.popup, 0.022, 0.6)), e.pressed);
+        this.finishPopup(e, g);
+    }
+
+    /** cross-fade between the levels; a popup page has faded in from the page before and is kept as one */
+    private finishPopup(e: KnobEngine, g: Context): void {
         if (e.cross > 0) {
             copy(g, this.crossLayer, smooth(e.cross));
         }
-        this.showOver(this.target, e.open);
+        if (e.pagePopup === undefined) {
+            this.showOver(this.target, e.open);
+            return;
+        }
+        copy(g, this.oldLayer, smooth(e.fade));
+        copy(this.pageLayer, g);
+        copy(this.target, g);
+    }
+
+    /** a text of the user interface */
+    label: (key: KnobText) => string = key => key;
+
+    /** width of a text */
+    width(text: string, size: FontSize): number {
+        return this.measure(text, size);
     }
 
     /** the glass fills with the brightness, the glow gets stronger */
@@ -1483,48 +1536,13 @@ export class KnobRenderer {
     }
 
     private drawOptions(g: Context, e: KnobEngine): void {
-        const options = e.lampOptions;
-        const n = options.length;
-        const { pos, speed } = e.ring;
-        const labels = labelAlpha(speed);
-        const places: number[] = [];
-        for (let k = Math.ceil(pos - 1.7); k <= pos + 1.7; k++) {
-            if (n > 2 || (k >= 0 && k < n)) {
-                places.push(k);
-            }
-        }
-        places.sort((a, b) => Math.abs(b - pos) - Math.abs(a - pos));
-        for (const k of places) {
-            const option = options[((k % n) + n) % n];
-            const d = k - pos;
-            const o = ringPlace(MENU, 'window', n, d);
-            if (!option || o.alpha <= 0.02) {
-                continue;
-            }
+        const options = e.lampOptions.map((option): MenuOption => {
             const switchOn = option === 'power' && !e.lamp.on;
             const look = LAMP_OPTIONS[option];
-            const label = option === 'power' ? (switchOn ? 'on' : 'off') : option === 'white' ? 'whiteTone' : option;
-            const color = switchOn ? COLORS.off : look.bottom;
-            const { x, y } = onCircle(o.angle, o.radius);
-            const cx = Math.round(x);
-            const cy = Math.round(y);
-            const big = labelBig(d);
-            const small = Math.abs(d) < 0.8 ? labelSmall(d) : o.small;
-            const lift = Math.round(6 * small + 8 * big);
-            let size = o.icon;
-            if (Math.abs(d) < 0.5 && e.pressed) {
-                size = 28;
-                this.disc(g, cx, cy - lift, 21, color, 0.22);
-            }
-            this.namedIcon(g, look.icon, cx, cy - lift, size, color, { top: look.top, alpha: o.alpha });
-            const text = e.text(label);
-            this.text(g, text, cx, cy + 12, 12, COLORS.gray, {
-                alpha: o.alpha * small * labels,
-                max: 66,
-                shadow: true,
-            });
-            this.text(g, text, cx, cy + 17, 16, COLORS.white, { alpha: big * labels, max: 84, shadow: true });
-        }
+            const text = option === 'power' ? (switchOn ? 'on' : 'off') : option === 'white' ? 'whiteTone' : option;
+            return { icon: look.icon, text: e.text(text), color: switchOn ? COLORS.off : look.bottom, top: look.top };
+        });
+        drawMenu(this, g, options, e.ring, e.pressed);
     }
 
     private drawAdjust(g: Context, e: KnobEngine): void {

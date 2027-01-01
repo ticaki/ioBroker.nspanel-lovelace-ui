@@ -293,9 +293,9 @@ export class PanelStore {
                 const popup = ADAPTER_POPUPS[pageType];
                 const id = args[2] ?? '';
                 if (popup && id) {
-                    // like the HMI: name (not taken by popupLight2), id and icon go into the popup, which asks for
-                    // its content when it is loaded - it sends no renderCurrentPage
-                    this.enterPage(popup, [id, pageType === 'popupLight2' ? '' : (args[1] ?? ''), args[3] ?? '', '']);
+                    // like the HMI: name, id and icon go into the popup, which asks for its content when it is loaded -
+                    // it sends no renderCurrentPage
+                    this.enterPage(popup, [id, args[1] ?? '', args[3] ?? '', '']);
                     openDetail = pageOpenDetailEvent(popup, id);
                     if (!this.page.module) {
                         this.options.log?.(`unknown popup ${popup}`);

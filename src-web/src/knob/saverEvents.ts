@@ -1,8 +1,8 @@
 /**
  * A press on the screensaver (interface document 5.5):
  *
- * - The favorit is place 0 of the ring and the place it rests at. It never has an id, so a press on it always leaves
- *   the screensaver. The place exists without a favorit as well, with a clock as icon.
+ * - The main icon is place 0 of the ring and the place it rests at. It never has an id, so a press on it always leaves
+ *   the screensaver. The place exists without a main icon as well, with a clock. The favorit is not part of the ring.
  * - A press on an indicator, an entry with an id, goes to the adapter. It triggers the action, or it leaves the
  *   screensaver for an indicator without one.
  * - A press on any other entry leaves the screensaver.
@@ -17,11 +17,11 @@ import type { KnobItem, KnobSaver } from './messages';
 /** glyph of `clock-outline` */
 const CLOCK_ICON = '\uE14F';
 
-/** the places of the ring: the favorit, then the entries */
+/** the places of the ring: the main icon, then the entries */
 export function saverRing(saver: KnobSaver): readonly KnobItem[] {
-    const { favorit } = saver;
-    const first: KnobItem = favorit
-        ? { ...favorit, id: '', second: false }
+    const { mainIcon } = saver;
+    const first: KnobItem = mainIcon
+        ? { ...mainIcon, id: '', second: false }
         : { kind: 'text', id: '', icon: CLOCK_ICON, color: COLORS.white, name: '', value: '', second: false };
     return [first, ...saver.items];
 }

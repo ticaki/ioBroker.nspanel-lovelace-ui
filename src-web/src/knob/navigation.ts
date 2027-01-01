@@ -3,10 +3,11 @@
  * short press on the arrow of the NSPanel, the second one its long press. A double click in the page selection
  * switches between them.
  *
- * How a second target is recognized is a proposal that is not decided yet, it is only read here: the adapter fills
- * the two fields of the direction that are empty otherwise with icon and color of the *first* target.
+ * With two targets the icon and the color field of a direction carry both, `<first>:<second>`. An icon without a colon
+ * is a single target, also behind `bUp` and `bHome`. The colon is safe: an icon is exactly one character of the icon
+ * font.
  */
-import { parseKnobColors } from '../../../src/lib/types/knob';
+import { parseKnobColors, parseKnobNavigationPair } from '../../../src/lib/types/knob';
 import { glyphToName } from '../icons/iconData';
 import { color565ToRgb } from '../protocol/color';
 import { field } from '../protocol/split';
@@ -27,11 +28,6 @@ export interface KnobNavigation {
     second: KnobTarget | undefined;
 }
 
-function target(icon: string, color: string): KnobTarget {
-    const colors = parseKnobColors(color);
-    return { icon, color: colors ? color565ToRgb(colors.bottom) : COLORS.white };
-}
-
 /**
  * Reads the six fields of a direction.
  *
@@ -40,15 +36,17 @@ function target(icon: string, color: string): KnobTarget {
  */
 export function parseKnobNavigation(args: readonly string[], offset: number): KnobNavigation {
     const type = field(args, offset);
-    const shown = target(field(args, offset + 2), field(args, offset + 3));
-    const firstIcon = field(args, offset + 4);
+    const icon = parseKnobNavigationPair(field(args, offset + 2));
     const there = type !== '' && type !== 'delete';
-    const both = there && firstIcon !== '';
+    // the same form as the two colors of an entry; without a second color the first one counts for both
+    const colors = parseKnobColors(field(args, offset + 3));
+    const first = colors ? color565ToRgb(colors.bottom) : COLORS.white;
+    const second = colors?.top === undefined ? first : color565ToRgb(colors.top);
     return {
         id: field(args, offset + 1),
         there,
-        first: both ? target(firstIcon, field(args, offset + 5)) : shown,
-        second: both ? shown : undefined,
+        first: { icon: icon.first, color: first },
+        second: there && icon.second ? { icon: icon.second, color: second } : undefined,
     };
 }
 

@@ -31,17 +31,63 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | Nachricht | Darstellung |
 |---|---|
 | `pageType~pageStartup` | Startanimation, danach drei Texte zu je 0,75 s |
-| `screensaver5` mit `weatherUpdate`, `time`, `date`, `statusUpdate` (Feld 7) | Bild mit Uhr, Ring aus Favorit (Platz 0), 5 Einträgen, 7 Indikatoren |
+| `screensaver5` mit `weatherUpdate`, `time`, `date`, `statusUpdate` (Feld 7) | Bild mit Uhr und Wert des Favoriten, Ring aus Zenitsymbol (Platz 0, ohne Eintrag eine Uhr), 5 Einträgen, 7 Indikatoren |
 | `notify` | Schlagzeile, nur auf dem Bildschirmschoner |
 | `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule` | Ring, bis 8 Einträge geschlossen |
 | `cardThermo2` | Thermostat |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
-| `popupLight` | Licht-Popup |
+| `popupLight` | Licht |
+| `popupShutter`, `popupShutter2` | Rollladen |
+| `popupTimer`, `popupFan`, `popupSlider` | Timer, Lüfter, bis zu drei Regler |
+| `popupInSel`, `popupThermo` | gibt es am Knob nicht: kurzer Hinweis, dann `bExit` |
 | `popupNotify` | Meldung im Stil der Schlagzeile, ein Icon steht darüber, Buttons unten |
 | `popupNotify3` | große Meldung: Icon in der Mitte, gebogener Text, Buttons mit Icons oben |
 | `knobCfg`, `timeout`, `dimmode` | Einstellungen, Abdunkeln |
 
 ![Popups und Meldungen](../Pictures/nsknob/web/popups.png)
+
+### Rollladen, Timer, Lüfter, Regler
+
+![Rollladen, Timer, Lüfter und Regler](../Pictures/nsknob/web/controls.png)
+
+| Popup | öffnet | Drehen | Klick |
+|---|---|---|---|
+| Rollladen | Klick | wählt Auf, Stopp, Zu, Zusatztasten, Position, Lamellen | löst aus. „Position“ und „Lamellen“ öffnen das Stellen: Drehen verschiebt nur das Ziel (5 % je Schritt), erst der nächste Klick sendet. Langes Drücken oder 10 s Ruhe verwerfen |
+| Timer | Klick | Minuten. Läuft er: wählt die Optionen | Optionen, erste Taste vorgewählt. „Zeit“ stellt Minuten und Sekunden |
+| Lüfter | Doppelklick | Stufe, unter 1 aus, ab 11 Stufen in 5er-Schritten | Optionen: An/Aus, jede Betriebsart |
+| Regler | Doppelklick | Wert, ein Schritt = Schrittweite, nur ganze Zahlen | bei mehreren: Regler wählen |
+
+- Vorgewählt ist beim Rollladen der weitere Weg: bis 50 % offen „Auf“, ab 51 % „Zu“. Fährt er, ist es „Stopp“.
+- Das Bild folgt der Position. Ob Rollladen, Markise oder Rolltor, entscheidet nur das Icon des Eintrags
+  (`knobCoverKind`), bei `popupShutter` auch Feld 5. Die Icons der Zusatztasten zählen nicht. Jalousie, Vorhang und
+  Fenster sehen vorerst aus wie ein Rollladen. Eine andere Art als Rollladen gilt, bis das Popup schließt.
+- „Schließen“ liegt einen Platz gegen den Uhrzeigersinn neben der Vorwahl. Langes Drücken geht eine Ebene zurück.
+- Eine gerade benutzte Option, die der Adapter danach sperrt, bleibt grau oben stehen. Nichts rutscht unter dem Finger nach.
+
+- Rollladen und Timer stehen ohne die Metallbahn auf einer glatten Fläche, Bild und Zeit sind dadurch viel größer. Oben
+  stehen drei Icons, Text nur unter der gewählten Option. Licht, Lüfter und Regler behalten die Bahn.
+- Noch offen: Text unter der gewählten Option oder gar keiner. Umschalten mit `PLAIN = plainLayout('selected' | 'none')`
+  in `popupDrawing.ts`, dort stehen auch alle Maße.
+
+![Rollladen, Markise, Rolltor, beide Fassungen](../Pictures/nsknob/web/covers2.png)
+
+![Timer, beide Fassungen](../Pictures/nsknob/web/timer2.png)
+
+### Popup oder Seite
+
+Was der Zwilling nach dem Typ des Eintrags selbst öffnet, ist ein Popup. Was der Adapter mit `pageType~popupLight…`
+oder `pageType~popupTimer` öffnet, ist eine **Seite**. Ausnahme: Ist die Zahl vor dem `?` der ID dieselbe wie bei den
+Indikatoren des Bildschirmschoners, ist es das Popup eines Indikators. Den Inhalt fordert er immer mit
+`pageOpenDetail` an.
+
+| | Popup | Seite |
+|---|---|---|
+| nach `timeout` | schließt mit `bExit` | `sleepReached,<seite>`; mit „Bildschirmschoner nur von Hand“ bleibt sie stehen und wird gedimmt |
+| langes Drücken auf der obersten Ebene | `bExit`, der Eintrag bleibt gewählt | `bExit`. Sie bleibt stehen, bis die vorige Seite da ist, die erscheint in der Seitenwahl |
+| der Inhalt bleibt aus | schließt nach 2 s | fragt alle 2 s erneut |
+
+Ein laufender Timer hält Popup und Seite offen, denn jede Nachricht startet `timeout` neu. Läuft er auf einer gedimmten
+Seite ab, geht das Display an.
 
 **Bild des Favoriten:** Geladen wird `<bildbasis><kennung>.rgb` aus `knobCfg`, geprüft auf Größe, Kopf und
 Prüfsumme, immer vom eigenen Server (`/knobimg/`). Fehlt das Bild, zeigt der Zwilling das Symbol des Favoriten groß.
@@ -65,6 +111,7 @@ so weit, dass man noch etwas lesen kann. Nur 0 ist dunkel.
 | `KnobRenderer.ts` | zeichnet den Zustand auf ein Canvas |
 | `mount.ts`, `colors.ts` | Metallbahn, Kante, Schleier über dem Bild, Farbwahl, Punkt für Punkt |
 | `motion.ts` | Bewegung des Rings, dieselben Zahlen wie `ringmotion.h` der Firmware |
+| `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler: Zustand und Ereignisse, Zeichnung |
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen |
 | `images.ts` | Bild des Favoriten laden und prüfen |
@@ -77,13 +124,6 @@ Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der geme
 für Punkt gerechnet wird, entsteht in Arrays und geht nur mit `putImageData` hinaus, alles andere machen die
 Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zeitstempel. Ein Test sucht danach.
 
-**Noch nicht entschieden, deshalb an einer Stelle gekapselt:**
-
-| Punkt | Wo |
-|---|---|
-| Kennung einer doppelt belegten Navigation in den Feldern 6, 7, 12, 13 | `navigation.ts` |
-| Licht-Popup bleibt dabei nach dem Timeout offen | Option `keepLightOpen` der `KnobEngine` |
-
 ## Testen
 
 - `npm test` in `src-web` spielt die Beispielnachrichten `scripts/examples/knob-*.txt` ein und prüft Zustände und
@@ -94,7 +134,7 @@ Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zei
 - Bilder: `node scripts/screenshot.mjs --model knob --in scripts/examples/knob-cardGrid-6.txt --wait 4000`. Eigene
   Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`.
 - Das Canvas trägt den Zustand als Attribute: `data-page` (`start`, `ready`, `saver`, `browse`, `page`, `light`,
-  `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
+  `shutter`, `timer`, `fan`, `slider`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
   `data-picture`.
 
 ## Unterschiede zum Gerät
@@ -103,5 +143,6 @@ Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zei
 - Kein Watchdog: Ob der Adapter da ist, sagt die WebSocket-Verbindung.
 - Nach einem Druck auf dem Startbildschirm stehen Verbindung, Name, Version und Topic, nicht WLAN und IP.
 - Im Licht-Popup fehlen die Namen der Farbtöne. Sie stehen nur in der Firmware, `knobCfg` kennt sie nicht.
+- Beim Timer fehlen Hinweise wie „fertig um 17:41“ oder „angehalten“, `knobCfg` hat dafür keine Texte.
 - Hängen mehrere Browser am selben Zwilling, sieht nur der bediente die Seitenwahl. Für die anderen ist es ein
   Sprung, sie zeigen die Seite gleich betreten.

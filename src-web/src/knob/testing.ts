@@ -1,5 +1,5 @@
 /** Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`. */
-import { KnobEngine, type KnobEngineOptions } from './KnobEngine';
+import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';
 
 const files = import.meta.glob<string>('../../scripts/examples/knob-*.txt', {
@@ -32,6 +32,12 @@ export function exampleLine(name: string, command: string): string {
     return line;
 }
 
+/** the `weatherUpdate` of the example with the main icon (house, two colors) in the fields 81 to 86 */
+export const WEATHER_MAIN = [
+    ...exampleLine('screensaver', 'weatherUpdate').split('~').slice(0, 81),
+    ...['text', '', '\uE2DB', '64512:65504', 'Haus', '20,8°C'],
+].join('~');
+
 /** the example of popupNotify3 (cross on the left, check on the right) with a long text */
 export const LARGE_NOTE = exampleLine('popupNotify3', 'entityUpdateDetail').replace(
     'Leck im Keller',
@@ -51,13 +57,12 @@ export class Bench {
     drawing = true;
     readonly engine: KnobEngine;
 
-    constructor(options: Pick<KnobEngineOptions, 'keepLightOpen'> = {}) {
+    constructor() {
         this.engine = new KnobEngine({
             recv: payload => this.sent.push(payload),
             ack: seq => this.acks.push(seq),
             log: message => this.log.push(message),
             measure,
-            ...options,
         });
     }
 
