@@ -293,6 +293,9 @@ class PanelSend extends import_library.BaseClass {
     if (force === true) {
       this.resetMessageDB();
     }
+    if (payload.startsWith("pageType~")) {
+      this.dropWaitingParts();
+    }
     const replaced = this.findReplaceable(payload, ackForType, opt, lastPageType);
     if (replaced) {
       replaced.payload = payload;
@@ -319,6 +322,11 @@ class PanelSend extends import_library.BaseClass {
    * out on purpose, it is sent only rarely. Nothing moves in the queue. A message that was sent waits for its ack and
    * stays as it is, so ack and retry only ever see what was really sent. A pageType ends the page.
    *
+   * A knob gets a list in several messages, the parts ({@link knobPartKey}): there a part only takes the place of a
+   * waiting part with the same key - the same first entry and, in the selection popup, the same item. A part never
+   * replaces a message that is no part and the other way round. For every other model and every other message nothing
+   * of this applies.
+   *
    * @param payload the new message
    * @param ackForType kind of ack of the new message
    * @param opt options of the new message
@@ -326,6 +334,17 @@ class PanelSend extends import_library.BaseClass {
    * @returns the queued message to overwrite
    */
   findReplaceable(payload, ackForType, opt, lastPageType) {
+    const knob = (0, import_knob.isKnobModel)(this.panel?.info?.nspanel?.model);
+    const key = knob ? (0, import_knob.knobPartKey)(payload) : void 0;
+    if (key !== void 0) {
+      for (let i = this.messageDb.length - 1; i > lastPageType; i--) {
+        const queued = this.messageDb[i];
+        if (queued.sent === 0 && queued.ackForType === ackForType && queued.opt === opt && (0, import_knob.knobPartKey)(queued.payload) === key) {
+          return queued;
+        }
+      }
+      return void 0;
+    }
     const fields = payload.split("~", 2);
     const isPage = fields[0] === "entityUpd" || fields[0] === "weatherUpdate" || fields[0] === "statusUpdate";
     const isDetail = fields[0] === "entityUpdateDetail";
@@ -335,11 +354,36 @@ class PanelSend extends import_library.BaseClass {
     for (let i = this.messageDb.length - 1; i > lastPageType; i--) {
       const queued = this.messageDb[i];
       const other = queued.payload.split("~", 2);
-      if (queued.sent === 0 && queued.ackForType === ackForType && queued.opt === opt && other[0] === fields[0] && (isPage || other[1] === fields[1])) {
+      if (queued.sent === 0 && queued.ackForType === ackForType && queued.opt === opt && other[0] === fields[0] && (isPage || other[1] === fields[1]) && !(knob && (0, import_knob.knobPartKey)(queued.payload) !== void 0)) {
         return queued;
       }
     }
     return void 0;
+  }
+  /**
+   * Removes the parts of a list ({@link knobPartKey}) that were not sent yet: a `pageType` clears the list on the knob,
+   * and a list that is divided anew goes out as a whole. A part that was sent waits for its ack and stays. Only a knob
+   * gets parts, for every other model nothing happens.
+   *
+   * @param kind only the parts of a list page (`list`) or of the selection popup (`select`), not given = all
+   */
+  dropWaitingParts(kind) {
+    if (!(0, import_knob.isKnobModel)(this.panel?.info?.nspanel?.model)) {
+      return;
+    }
+    this.messageDb = this.messageDb.filter((queued) => {
+      if (queued.sent !== 0) {
+        return true;
+      }
+      const key = (0, import_knob.knobPartKey)(queued.payload);
+      if (key === void 0 || kind !== void 0 && !key.startsWith(`${kind} `)) {
+        return true;
+      }
+      if (this.adapter.config.debugLogMqtt) {
+        this.log.debug(`Drop waiting part ${key}`);
+      }
+      return false;
+    });
   }
   sendMessageLoop = async () => {
     if (this.messageDb[0]?.answered) {

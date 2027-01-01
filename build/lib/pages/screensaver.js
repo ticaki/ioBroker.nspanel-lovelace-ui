@@ -2145,7 +2145,7 @@ class Screensaver extends import_Page.Page {
    * getScreensaverIndicatorPopup)
    *
    * @param item the indicator item
-   * @returns the page item, undefined when the indicator has none or the panel cannot show its popup
+   * @returns the page item, undefined when the indicator has none
    */
   longPressPopupItem(item) {
     const index = item?.config?.longPressPopup;
@@ -2156,7 +2156,7 @@ class Screensaver extends import_Page.Page {
     if (!popupItem || popupItem.config?.modeScr) {
       return void 0;
     }
-    return this.isKnob && popupItem.config?.type === "input_sel" ? void 0 : popupItem;
+    return popupItem;
   }
   /**
    * true for a page item whose popup a long press of an indicator opens

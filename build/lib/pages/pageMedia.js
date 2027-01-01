@@ -641,16 +641,6 @@ class PageMedia extends import_pageMenu.PageMenu {
     }
     return this.knobCoverWait.done;
   }
-  /**
-   * A knob has no list to select from yet: it gets the next items it can operate instead of those with a selection
-   * popup. The order stays, and nothing changes for any other panel.
-   *
-   * @param items the items after enabled / filterType
-   * @returns the items the page places
-   */
-  filterPlacedItems(items) {
-    return (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model) ? items.filter((item) => item?.dataItems?.type !== "input_sel") : items;
-  }
   async getMediaState() {
     if (!this.currentItem) {
       return null;
@@ -946,12 +936,12 @@ class PageMedia extends import_pageMenu.PageMenu {
     } else if (globals.isPopupType(popup) && action !== "bExit") {
       this.basePanel.lastCard = "";
       await this.basePanel.setActivePage(false);
-      msg = await item.GeneratePopup(popup);
+      msg = await item.generatePopupMessages(popup, true);
       this.sleep = false;
     }
     if (msg !== null) {
       this.sleep = true;
-      this.sendToPanel(msg, false);
+      this.sendPopupToPanel(msg);
     }
   }
   /**

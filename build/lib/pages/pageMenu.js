@@ -63,6 +63,13 @@ class PageMenu extends import_Page.Page {
    */
   enumListShown;
   /**
+   * List page of a knob: the parts it got last, by the number of their first entry, and the number of entries per
+   * part. Empty whenever the page is shown: then all parts go out.
+   */
+  knobListMemo;
+  /** list page of a knob: the numbers of entries the cut list was reported with */
+  knobListCutReported;
+  /**
    * The page is on the display. Closing a popup wakes the page below it and shows it again without hiding it first
    * (`setVisibility(true)` on a visible page) - the scroll position stays then, only a page that was hidden starts
    * at the first items.
@@ -138,6 +145,16 @@ class PageMenu extends import_Page.Page {
       this.sendType(true);
     }
   }
+  /**
+   * A knob shows `cardEntities` and `cardSchedule` as a list it rolls through itself: it gets all entries in several
+   * messages. Paging, the paging arrow and the automatic advance do not exist there, the navigation always shows the
+   * neighbour pages.
+   *
+   * @returns true for a list page on a knob
+   */
+  isKnobList() {
+    return (0, import_knob.isKnobListCard)(this.card) && (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model);
+  }
   nextTick() {
     this.step++;
     this.announceOtherItems();
@@ -147,7 +164,7 @@ class PageMenu extends import_Page.Page {
     if (this.autoLoopTimeout) {
       this.adapter.clearTimeout(this.autoLoopTimeout);
     }
-    if (!this.config || this.config.scrollPresentation !== "auto") {
+    if (!this.config || this.config.scrollPresentation !== "auto" || this.isKnobList()) {
       return;
     }
     if (this.unload || this.adapter.unload) {
@@ -210,7 +227,10 @@ class PageMenu extends import_Page.Page {
       }
       this.tempItems = filtered;
     }
-    this.tempItems = this.filterPlacedItems(await this.arrangeEnumLists(this.tempItems));
+    this.tempItems = await this.arrangeEnumLists(this.tempItems);
+    if (this.isKnobList()) {
+      return this.getKnobListOptions(result, this.tempItems);
+    }
     const items = this.tempItems ?? [];
     const total = items.length;
     const maxItems = Math.max(0, this.maxItems | 0);
@@ -294,13 +314,85 @@ class PageMenu extends import_Page.Page {
     return result;
   }
   /**
-   * Lets a page leave out items a panel model cannot show; the places behind them move up.
+   * The entries of a list page of a knob: all items after filter and sorting, the ones without content left out, at
+   * most {@link KNOB_LIST_MAX_ENTRIES}. `scrollPresentation`, `scrollType` and the scroll position do not count.
    *
+   * @param result array to fill with the entries, without gaps
    * @param items the items after enabled / filterType and the lists of room enums
-   * @returns the items the page places
+   * @returns `result`
    */
-  filterPlacedItems(items) {
-    return items;
+  async getKnobListOptions(result, items) {
+    this.placedItems = [];
+    this.nextArrow = false;
+    this.step = 0;
+    result.length = 0;
+    let next = 0;
+    while (result.length < import_knob.KNOB_LIST_MAX_ENTRIES && next < items.length) {
+      const batch = items.slice(next, next + import_knob.KNOB_LIST_MAX_ENTRIES - result.length);
+      next += batch.length;
+      const payloads = await Promise.all(
+        batch.map((item) => item ? item.getPageItemPayload().catch(() => "") : Promise.resolve(""))
+      );
+      payloads.forEach((payload, i) => {
+        if (payload && payload.split("~", 1)[0] !== "") {
+          this.placedItems.push(batch[i]);
+          result.push(payload);
+        }
+      });
+    }
+    const more = items.slice(next).filter((item) => item !== void 0).length;
+    if (more > 0) {
+      const count = result.length + more;
+      this.knobListCutReported ??= /* @__PURE__ */ new Set();
+      if (!this.knobListCutReported.has(count)) {
+        this.knobListCutReported.add(count);
+        this.log.warn(
+          `Page ${this.name} has ${count} entries, the knob shows the first ${import_knob.KNOB_LIST_MAX_ENTRIES}`
+        );
+      }
+    }
+    return result;
+  }
+  /**
+   * Sends the list page of a knob in its parts ({@link splitKnobList}): every part with the mask of the second
+   * functions of its entries (`cardSchedule` has none) and the kind of the list from the setting of the page. With
+   * the parts divided as before only the changed ones go out. With another number of entries, or when a part does
+   * not fit any more, the waiting parts leave the queue and all parts go out, ascending.
+   *
+   * @param message the page
+   * @param message.headline headline
+   * @param message.navigation both directions
+   * @param message.options the entries of {@link getOptions}
+   */
+  sendKnobList(message) {
+    const head = (0, import_tools.getPayload)(
+      (0, import_tools.getPayloadRemoveTilde)("entityUpd", this.shortHeadline(message.headline)),
+      message.navigation
+    );
+    const secondFunctions = this.card === "cardEntities" ? message.options.map((payload, i) => (0, import_knob_message.hasKnobSecondFunction)(payload, this.placedItems[i]?.knobTraits)) : [];
+    const kind = this.config.knobListEllipse === true ? "ellipse" : "roller";
+    const split = (0, import_knob_message.splitKnobList)(head, message.options, secondFunctions, kind, {
+      layout: this.knobListMemo?.layout
+    });
+    let memo = this.knobListMemo;
+    if (!memo || memo.layout.length !== split.layout.length || memo.layout.some((count, i) => count !== split.layout[i])) {
+      this.basePanel.panelSend.dropWaitingParts("list");
+      memo = { layout: split.layout, sent: /* @__PURE__ */ new Map() };
+      this.knobListMemo = memo;
+    }
+    for (const part of split.parts) {
+      if (memo.sent.get(part.first) !== part.payload) {
+        memo.sent.set(part.first, part.payload);
+        this.sendPartToPanel(part.payload);
+      }
+    }
+  }
+  resetLastMessage() {
+    super.resetLastMessage();
+    this.knobListMemo = void 0;
+  }
+  onPageTypeSent() {
+    this.knobListMemo = void 0;
   }
   /**
    * @param item an item of the page
@@ -433,7 +525,7 @@ class PageMenu extends import_Page.Page {
     await super.onVisibilityChange(val);
   }
   goLeft(short = false) {
-    if (this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
+    if (this.isKnobList() || this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
       super.goLeft(short);
       return;
     }
@@ -463,7 +555,7 @@ class PageMenu extends import_Page.Page {
     }
   }
   goRight(short = false) {
-    if (this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
+    if (this.isKnobList() || this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
       super.goRight(short);
       return;
     }
@@ -489,7 +581,7 @@ class PageMenu extends import_Page.Page {
     }
   }
   getNavigation() {
-    if (this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
+    if (this.isKnobList() || this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
       return super.getNavigation();
     }
     const total = this.tempItems && this.tempItems.length || this.pageItems && this.pageItems.length || 0;
@@ -553,8 +645,8 @@ class PageMenu extends import_Page.Page {
     return (0, import_tools.getPayload)(head, (0, import_tools.getPayloadArray)(message.options));
   }
   /**
-   * The list for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
-   * functions behind the last place.
+   * The ring for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
+   * functions behind the last place. The list pages go another way ({@link sendKnobList}).
    *
    * @param head command, headline and navigation
    * @param options the items of all places

@@ -32,6 +32,7 @@ __export(admin_exports, {
   ITEM_MESSAGE_REPEAT_MS: () => ITEM_MESSAGE_REPEAT_MS,
   adminScreensaverMessage: () => adminScreensaverMessage,
   alarmButtonData: () => alarmButtonData,
+  applyScrollFields: () => applyScrollFields,
   buildMediaScriptPage: () => buildMediaScriptPage,
   buildThermo2ScriptPage: () => buildThermo2ScriptPage,
   buildThermoScriptPage: () => buildThermoScriptPage,
@@ -53,6 +54,7 @@ var import_system_templates = require("../templates/system-templates");
 var ShareConfig = __toESM(require("../types/adminShareConfig"));
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_function_and_const = require("../types/function-and-const");
+var import_knob = require("../types/knob");
 var import_credentials = require("../credentials");
 var import_pageChart = require("../pages/pageChart");
 var import_pageChartPie = require("../pages/pageChartPie");
@@ -1370,6 +1372,9 @@ function applyScrollFields(page, entry) {
   if (scroll.scrollPresentation === "auto" && config.scrollPresentation === "auto") {
     config.scrollAutoTiming = scroll.scrollAutoTiming;
   }
+  if (entry.knobListEllipse === true && (0, import_knob.isKnobListCard)(config.card)) {
+    config.knobListEllipse = true;
+  }
 }
 function isAlwaysOnMode(F) {
   const R = F;
@@ -1479,6 +1484,7 @@ function dataForcardTrash(entry, stateHeadline) {
   ITEM_MESSAGE_REPEAT_MS,
   adminScreensaverMessage,
   alarmButtonData,
+  applyScrollFields,
   buildMediaScriptPage,
   buildThermo2ScriptPage,
   buildThermoScriptPage,

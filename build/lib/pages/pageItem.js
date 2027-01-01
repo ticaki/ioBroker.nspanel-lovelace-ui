@@ -45,6 +45,7 @@ var import_function_and_const = require("../types/function-and-const");
 var import_baseClassPage = require("../classes/baseClassPage");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
 var import_deviceDetails = require("../types/deviceDetails");
 var import_device_details = require("./device-details");
 var import_device_page = require("./device-page");
@@ -89,6 +90,10 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
   dataItems;
   id;
   lastPopupType = void 0;
+  /** selection popup of a knob: what the last {@link GeneratePopup} found, for {@link generatePopupMessages} */
+  knobSelection;
+  /** selection popup of a knob: the parts it got last, by the number of their first entry, and the entries per part */
+  knobSelectMemo;
   parent;
   tempData = void 0;
   // use this to save some data while object is active
@@ -1860,6 +1865,77 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
     }
   }
   /**
+   * The content of a popup of this item as it goes to the panel: one message ({@link GeneratePopup}) - except the
+   * selection popup of a knob. That one gets the whole list in parts ({@link splitKnobSelection}), the part with the
+   * active entry first, and the item remembers the parts it sent: with the parts divided as before only the changed
+   * ones go out, with another division the waiting parts leave the queue and all parts go out.
+   *
+   * @param mode the popup
+   * @param opened true when the panel asks for a popup it just opened: it has nothing of it yet, all parts go out
+   * @returns the messages, null without a popup
+   */
+  async generatePopupMessages(mode, opened) {
+    this.takeKnobSelection();
+    const msg = await this.GeneratePopup(mode);
+    const selection = this.takeKnobSelection();
+    if (msg === null) {
+      return null;
+    }
+    if (!selection) {
+      return { messages: [msg], parts: false };
+    }
+    if (opened) {
+      this.knobSelectMemo = void 0;
+    }
+    const split = (0, import_knob_message.splitKnobSelection)(selection.head, selection.texts, selection.active, {
+      layout: this.knobSelectMemo?.layout
+    });
+    let memo = this.knobSelectMemo;
+    if (!memo || memo.layout.length !== split.layout.length || memo.layout.some((count, i) => count !== split.layout[i])) {
+      this.basePanel.panelSend.dropWaitingParts("select");
+      memo = { layout: split.layout, sent: /* @__PURE__ */ new Map() };
+      this.knobSelectMemo = memo;
+    }
+    const messages = [];
+    for (const part of split.parts) {
+      if (memo.sent.get(part.first) !== part.payload) {
+        memo.sent.set(part.first, part.payload);
+        messages.push(part.payload);
+      }
+    }
+    return { messages, parts: true };
+  }
+  /**
+   * @returns what the last {@link GeneratePopup} found for the selection popup of a knob, once
+   */
+  takeKnobSelection() {
+    const selection = this.knobSelection;
+    this.knobSelection = void 0;
+    return selection;
+  }
+  /**
+   * The selection popup of a knob: the entries in full and on one line - the knob wraps and scrolls them itself, and
+   * the list goes out in as many messages as it needs. {@link generatePopupMessages} takes it from here.
+   *
+   * @param message the popup as far as it is known: id, color and headline
+   * @param texts the entries, at most 48
+   * @param active number of the active entry in the list, undefined = none
+   * @param current the current value as text, shown when no entry is active
+   * @returns the first message of the list
+   */
+  knobSelectionPopup(message, texts, active, current) {
+    const inList = active !== void 0 && Number.isInteger(active) && active >= 0 && active < texts.length;
+    const head = {
+      id: message.entityName ?? this.id,
+      color: message.textColor ?? String(import_Color.Color.rgb_dec565(import_Color.Color.White)),
+      headline: message.headline ?? "",
+      ...inList ? {} : { current }
+    };
+    this.knobSelection = { head, texts, active: inList ? active : void 0 };
+    this.triggerParent = false;
+    return (0, import_knob_message.splitKnobSelection)(head, texts, this.knobSelection.active).parts[0].payload;
+  }
+  /**
    * @param item data of the item
    * @returns what the popup of a timer shows
    */
@@ -2169,6 +2245,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         if (!(message.type === "insel")) {
           return null;
         }
+        const knobSelection = mode === "popupInSel" && (0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model);
         let value = await tools.getValueEntryNumber(item.entityInSel) ?? await tools.getValueEntryBoolean(item.entityInSel);
         if (entry.role === "alexa-speaker") {
           value = this.parent.currentItem === this.parent.items[0];
@@ -2188,7 +2265,16 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         );
         if (sList !== void 0 && sList.list !== void 0 && sList.value !== void 0) {
           if (sList.list.length > 0) {
-            sList.list.splice(48);
+            sList.list.splice(import_knob.KNOB_LIST_MAX_ENTRIES);
+            if (knobSelection) {
+              const active = sList.list.indexOf(sList.value);
+              return this.knobSelectionPopup(
+                message,
+                sList.list,
+                active < 0 ? void 0 : active,
+                this.library.getTranslation(sList.value)
+              );
+            }
             message.list = Array.isArray(sList.list) ? sList.list.map((a) => tools.formatInSelText(a.replace("?", ""))).join("?") : "";
             message.currentState = tools.formatInSelText(this.library.getTranslation(sList.value));
             if (mode !== "popupThermo") {
@@ -2223,10 +2309,19 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             list = list.split("?");
           }
           if (Array.isArray(list)) {
-            list.splice(48);
+            list.splice(import_knob.KNOB_LIST_MAX_ENTRIES);
           }
         } else {
           list = [];
+        }
+        if (knobSelection) {
+          const texts = Array.isArray(list) ? list.map((a) => this.library.getTranslation(String(a))) : [];
+          return this.knobSelectionPopup(
+            message,
+            texts,
+            await tools.getValueEntryNumber(item.entityInSel) ?? 0,
+            message.currentState ?? ""
+          );
         }
         list = list.map((a) => tools.formatInSelText(this.library.getTranslation(a)));
         message.list = list.map((a) => a.replace("?", "")).join("?");
@@ -3509,9 +3604,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         await this.parent.onPopupRequest(this.id, "popupThermo", "", "", null);
         return;
       }
-      const msg = await this.GeneratePopup(this.lastPopupType);
-      if (msg) {
-        this.sendToPanel(msg, false);
+      const popup = await this.generatePopupMessages(this.lastPopupType, false);
+      if (popup && (popup.parts || popup.messages[0])) {
+        this.sendPopupToPanel(popup);
       }
     }
     if (from && this.parent.basePanel.isOnline && this.parent === this.parent.basePanel.screenSaver && this.parent.basePanel.screenSaver) {
@@ -3576,9 +3671,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         if (isAlexaSpeaker(speaker) && speaker.id && this.parent.card == "cardMedia") {
           await this.parent.updateCurrentPlayer(speaker.id, speaker.name);
         }
-        const msg = await this.GeneratePopup("popupInSel");
-        if (msg) {
-          this.sendToPanel(msg, false);
+        const popup = await this.generatePopupMessages("popupInSel", false);
+        if (popup && (popup.parts || popup.messages[0])) {
+          this.sendPopupToPanel(popup);
         }
         return true;
       } else if (entry.role === "alexa-playlist" && sList.list !== void 0 && sList.list[parseInt(value)] !== void 0 && sList.states && sList.states[parseInt(value)] !== void 0 && this.tempData.length > 0) {

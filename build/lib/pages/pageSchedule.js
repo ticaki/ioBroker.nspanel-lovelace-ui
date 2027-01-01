@@ -70,6 +70,10 @@ class PageSchedule extends import_pageMenu.PageMenu {
     );
     message.navigation = this.getNavigation();
     const msg = { ...structuredClone(PageScheduleMessageDefault), ...message };
+    if (this.isKnobList()) {
+      this.sendKnobList(msg);
+      return;
+    }
     this.sendToPanel(this.getMessage(msg), false);
   }
   async onStateTrigger() {

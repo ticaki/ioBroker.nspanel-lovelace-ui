@@ -402,6 +402,7 @@ class Page extends import_baseClassPage.BaseClassPage {
         `Register last send type ${this.basePanel.name}-${this.card} block for ${this.basePanel.blockTouchEventsForMs}ms`
       );
       this.sendToPanel(this.getPageTypePayload(), renderCurrentPage);
+      this.onPageTypeSent();
     } else {
       if (this.lastCardCounter++ > 31) {
         this.lastCardCounter = 0;
@@ -410,9 +411,16 @@ class Page extends import_baseClassPage.BaseClassPage {
           `Register last send type ${this.card} block for ${this.basePanel.blockTouchEventsForMs}ms`
         );
         this.sendToPanel(this.getPageTypePayload(), renderCurrentPage);
+        this.onPageTypeSent();
       }
     }
     this.basePanel.lastCard = this.card;
+  }
+  /**
+   * The `pageType` of this page went to the panel: the panel starts the page anew. A page that remembers what the
+   * panel has of it forgets it here.
+   */
+  onPageTypeSent() {
   }
   /**
    * Creates PageItem instances from configuration.
@@ -718,11 +726,11 @@ class Page extends import_baseClassPage.BaseClassPage {
       return;
     } else if (convertColorScaleBest.isPopupType(popup) && action !== "bExit") {
       this.basePanel.lastCard = "";
-      msg = await item.GeneratePopup(popup);
+      msg = await item.generatePopupMessages(popup, true);
     }
     if (msg !== null) {
       this.sleep = true;
-      this.sendToPanel(msg, false);
+      this.sendPopupToPanel(msg);
     }
   }
   async onButtonPress3(id, _popup, action, value, _event = null) {

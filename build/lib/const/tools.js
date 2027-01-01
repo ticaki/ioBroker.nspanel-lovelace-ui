@@ -1214,8 +1214,8 @@ function isWebModel(model) {
   return model === "web-p" || model === "web-l";
 }
 const MENU_MAX_ITEMS = {
-  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8, knob: 20 },
-  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11, knob: 20 },
+  cardEntities: { eu: 4, "us-l": 4, "us-p": 5, "web-l": 4, "web-p": 8, knob: import_knob.KNOB_LIST_MAX_ENTRIES },
+  cardSchedule: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 6, "web-p": 11, knob: import_knob.KNOB_LIST_MAX_ENTRIES },
   cardGrid: { eu: 6, "us-l": 6, "us-p": 6, "web-l": 8, "web-p": 10, knob: 20 },
   cardGrid2: { eu: 8, "us-l": 8, "us-p": 9, "web-l": 10, "web-p": 15, knob: 20 },
   cardGrid3: { eu: 4, "us-l": 4, "us-p": 4, "web-l": 6, "web-p": 8, knob: 20 },

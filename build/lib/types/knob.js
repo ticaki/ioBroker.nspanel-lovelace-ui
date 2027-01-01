@@ -44,6 +44,18 @@ __export(knob_exports, {
   KNOB_IMAGE_TAG_PATTERN: () => KNOB_IMAGE_TAG_PATTERN,
   KNOB_ITEMS_FIRST_FIELD: () => KNOB_ITEMS_FIRST_FIELD,
   KNOB_ITEM_FIELDS: () => KNOB_ITEM_FIELDS,
+  KNOB_LIST_CARDS: () => KNOB_LIST_CARDS,
+  KNOB_LIST_END_STEPS: () => KNOB_LIST_END_STEPS,
+  KNOB_LIST_FIELD_COUNT: () => KNOB_LIST_FIELD_COUNT,
+  KNOB_LIST_KIND: () => KNOB_LIST_KIND,
+  KNOB_LIST_KIND_FIELD: () => KNOB_LIST_KIND_FIELD,
+  KNOB_LIST_MAX_ENTRIES: () => KNOB_LIST_MAX_ENTRIES,
+  KNOB_LIST_NAME_CHARS: () => KNOB_LIST_NAME_CHARS,
+  KNOB_LIST_NO_WRAP_ENTRIES: () => KNOB_LIST_NO_WRAP_ENTRIES,
+  KNOB_LIST_POSITION_FIELD: () => KNOB_LIST_POSITION_FIELD,
+  KNOB_LIST_POSITION_SEPARATOR: () => KNOB_LIST_POSITION_SEPARATOR,
+  KNOB_LIST_STEPS: () => KNOB_LIST_STEPS,
+  KNOB_LIST_VALUE_CHARS: () => KNOB_LIST_VALUE_CHARS,
   KNOB_MAX_ITEMS: () => KNOB_MAX_ITEMS,
   KNOB_MAX_PAYLOAD_BYTES: () => KNOB_MAX_PAYLOAD_BYTES,
   KNOB_MEDIA_ACTIONS: () => KNOB_MEDIA_ACTIONS,
@@ -71,10 +83,15 @@ __export(knob_exports, {
   KNOB_PORT_DEFAULT: () => KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS: () => KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD: () => KNOB_ROTATE_METHOD,
-  KNOB_SAVER_ANALOG_MIN_FIRMWARE: () => KNOB_SAVER_ANALOG_MIN_FIRMWARE,
   KNOB_SAVER_KINDS: () => KNOB_SAVER_KINDS,
   KNOB_SCREENSAVER_SLOTS: () => KNOB_SCREENSAVER_SLOTS,
   KNOB_SECOND_FUNCTION_FIELD: () => KNOB_SECOND_FUNCTION_FIELD,
+  KNOB_SELECT_ACTIVE_FIELD: () => KNOB_SELECT_ACTIVE_FIELD,
+  KNOB_SELECT_ENTRY_CHARS: () => KNOB_SELECT_ENTRY_CHARS,
+  KNOB_SELECT_FIELDS: () => KNOB_SELECT_FIELDS,
+  KNOB_SELECT_FIELD_COUNT: () => KNOB_SELECT_FIELD_COUNT,
+  KNOB_SELECT_POSITION_FIELD: () => KNOB_SELECT_POSITION_FIELD,
+  KNOB_SELECT_SEPARATOR: () => KNOB_SELECT_SEPARATOR,
   KNOB_TEXTS: () => KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR: () => KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS: () => KNOB_WEATHER_FIELDS,
@@ -88,10 +105,12 @@ __export(knob_exports, {
   KNOB_ZENITH_ROTATES: () => KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT: () => KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration: () => clampKnobAcceleration,
+  cutKnobListText: () => cutKnobListText,
   cutKnobMediaText: () => cutKnobMediaText,
   isKnobCoverImageId: () => isKnobCoverImageId,
   isKnobImageSetting: () => isKnobImageSetting,
   isKnobLargeImageId: () => isKnobLargeImageId,
+  isKnobListCard: () => isKnobListCard,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
   isKnobSaverKind: () => isKnobSaverKind,
@@ -104,6 +123,8 @@ __export(knob_exports, {
   knobImageFormatOfId: () => knobImageFormatOfId,
   knobImageSizeOf: () => knobImageSizeOf,
   knobImageSizeOfId: () => knobImageSizeOfId,
+  knobListPlaceholderColor: () => knobListPlaceholderColor,
+  knobListPosition: () => knobListPosition,
   knobMediaExtension: () => knobMediaExtension,
   knobMediaItemAction: () => knobMediaItemAction,
   knobMediaOptionKey: () => knobMediaOptionKey,
@@ -116,6 +137,7 @@ __export(knob_exports, {
   knobNumberField: () => knobNumberField,
   knobOwnImageId: () => knobOwnImageId,
   knobPanelConfig: () => knobPanelConfig,
+  knobPartKey: () => knobPartKey,
   knobRotateEvent: () => knobRotateEvent,
   knobSecondFunctionMask: () => knobSecondFunctionMask,
   knobTwoColors: () => knobTwoColors,
@@ -126,10 +148,14 @@ __export(knob_exports, {
   knobZenithStep: () => knobZenithStep,
   knobZenithTarget: () => knobZenithTarget,
   parseKnobColors: () => parseKnobColors,
+  parseKnobListKind: () => parseKnobListKind,
+  parseKnobListPart: () => parseKnobListPart,
+  parseKnobListPosition: () => parseKnobListPosition,
   parseKnobMedia: () => parseKnobMedia,
   parseKnobNavigationPair: () => parseKnobNavigationPair,
   parseKnobRotate: () => parseKnobRotate,
   parseKnobSaverKind: () => parseKnobSaverKind,
+  parseKnobSelectPart: () => parseKnobSelectPart,
   parseKnobWeatherExtension: () => parseKnobWeatherExtension
 });
 module.exports = __toCommonJS(knob_exports);
@@ -144,7 +170,6 @@ function isKnobTasmotaVersion(version) {
 }
 const KNOB_MODES = ["focus", "direct"];
 const KNOB_SAVER_KINDS = ["ring", "analog"];
-const KNOB_SAVER_ANALOG_MIN_FIRMWARE = "0.0.16";
 function isKnobSaverKind(value) {
   return value === "ring" || value === "analog";
 }
@@ -236,7 +261,8 @@ const KNOB_TEXTS = [
   "next",
   "pause",
   "play",
-  "shuffle"
+  "shuffle",
+  "noEntries"
 ];
 const KNOB_MAX_ITEMS = 20;
 const KNOB_ITEM_FIELDS = 6;
@@ -254,6 +280,174 @@ function knobSecondFunctionMask(items) {
 }
 function knobHasSecondFunction(mask, k) {
   return Math.floor(mask / 2 ** k) % 2 === 1;
+}
+const KNOB_LIST_CARDS = ["cardEntities", "cardSchedule"];
+function isKnobListCard(card) {
+  return card === "cardEntities" || card === "cardSchedule";
+}
+const KNOB_LIST_MAX_ENTRIES = 48;
+const KNOB_LIST_POSITION_FIELD = KNOB_SECOND_FUNCTION_FIELD + 1;
+const KNOB_LIST_KIND_FIELD = KNOB_SECOND_FUNCTION_FIELD + 2;
+const KNOB_LIST_FIELD_COUNT = KNOB_LIST_KIND_FIELD;
+const KNOB_LIST_POSITION_SEPARATOR = "?";
+const KNOB_LIST_KIND = { roller: "0", ellipse: "1" };
+const KNOB_LIST_NAME_CHARS = 48;
+const KNOB_LIST_VALUE_CHARS = 32;
+const KNOB_LIST_STEPS = 3;
+const KNOB_LIST_END_STEPS = 6;
+const KNOB_LIST_NO_WRAP_ENTRIES = 3;
+const KNOB_SELECT_FIELDS = {
+  id: 1,
+  /** always empty */
+  reserved: 2,
+  /** RGB565, accent color of the popup */
+  color: 3,
+  headline: 4,
+  /** the active entry as text - only used when field 7 is missing */
+  current: 5,
+  /** the entries of this part, separated by {@link KNOB_SELECT_SEPARATOR} */
+  entries: 6,
+  /** number of the active entry in the whole list, from 0; empty = none */
+  active: 7,
+  /** `<first>?<total>` like {@link KNOB_LIST_POSITION_FIELD} */
+  position: 8
+};
+const KNOB_SELECT_ACTIVE_FIELD = KNOB_SELECT_FIELDS.active;
+const KNOB_SELECT_POSITION_FIELD = KNOB_SELECT_FIELDS.position;
+const KNOB_SELECT_FIELD_COUNT = 8;
+const KNOB_SELECT_SEPARATOR = "?";
+const KNOB_SELECT_ENTRY_CHARS = 48;
+function knobListPosition(first, total) {
+  return `${Math.max(0, Math.trunc(first))}${KNOB_LIST_POSITION_SEPARATOR}${Math.max(0, Math.trunc(total))}`;
+}
+function parseKnobListPosition(field) {
+  const match = /^(\d{1,6})\?(\d{1,6})$/.exec(field ?? "");
+  return match ? { first: Number(match[1]), total: Number(match[2]) } : void 0;
+}
+function parseKnobListKind(field) {
+  return field === KNOB_LIST_KIND.ellipse ? "ellipse" : "roller";
+}
+function knobListPlaceholderColor(n) {
+  const hue = (Math.trunc(n) * 137 % 360 + 360) % 360 / 60;
+  const saturation = 0.7;
+  const lightness = 0.6;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(hue % 2 - 1));
+  const m = lightness - chroma / 2;
+  const [r, g, b] = hue < 1 ? [chroma, x, 0] : hue < 2 ? [x, chroma, 0] : hue < 3 ? [0, chroma, x] : hue < 4 ? [0, x, chroma] : hue < 5 ? [x, 0, chroma] : [chroma, 0, x];
+  const channel = (value) => Math.round((value + m) * 255);
+  return { r: channel(r), g: channel(g), b: channel(b) };
+}
+function cutKnobListText(text, maxChars) {
+  const chars = Array.from(text);
+  return chars.length <= maxChars ? text : `${chars.slice(0, Math.max(0, maxChars - 3)).join("").trimEnd()}...`;
+}
+function parseKnobListPart(fields) {
+  const field = (n) => fields[n] ?? "";
+  const mask = /^\d{1,7}$/.test(field(KNOB_SECOND_FUNCTION_FIELD)) ? Number(field(KNOB_SECOND_FUNCTION_FIELD)) : 0;
+  const places = [];
+  for (let k = 0; k < KNOB_MAX_ITEMS; k++) {
+    const at = KNOB_ITEMS_FIRST_FIELD + k * KNOB_ITEM_FIELDS;
+    if (field(at) === "") {
+      break;
+    }
+    places.push({
+      type: field(at),
+      id: field(at + 1),
+      icon: field(at + 2),
+      color: field(at + 3),
+      name: field(at + 4),
+      value: field(at + 5),
+      secondFunction: knobHasSecondFunction(mask, k)
+    });
+  }
+  const part = {
+    headline: field(1),
+    kind: parseKnobListKind(fields[KNOB_LIST_KIND_FIELD]),
+    valid: true,
+    first: 0,
+    total: 0,
+    entries: [],
+    dropped: 0
+  };
+  const raw = field(KNOB_LIST_POSITION_FIELD);
+  const position = raw === "" ? { first: 0, total: places.length } : parseKnobListPosition(raw);
+  if (!position || position.first >= position.total && (position.total > 0 || position.first > 0)) {
+    part.valid = false;
+    return part;
+  }
+  part.first = position.first;
+  part.total = Math.min(KNOB_LIST_MAX_ENTRIES, position.total);
+  places.forEach((entry, k) => {
+    const index = position.first + k;
+    if (index < part.total) {
+      part.entries.push({ index, entry });
+    } else {
+      part.dropped++;
+    }
+  });
+  return part;
+}
+function parseKnobSelectPart(fields) {
+  const field = (n) => fields[n] ?? "";
+  const plain = (text) => text.replace(/[\r\n]+/g, " ").trim();
+  const raw = field(KNOB_SELECT_FIELDS.entries);
+  const texts = raw === "" ? [] : raw.split(KNOB_SELECT_SEPARATOR).map(plain);
+  const part = {
+    id: field(KNOB_SELECT_FIELDS.id),
+    color: field(KNOB_SELECT_FIELDS.color),
+    headline: field(KNOB_SELECT_FIELDS.headline),
+    valid: true,
+    first: 0,
+    total: 0,
+    entries: [],
+    dropped: 0
+  };
+  const rawPosition = field(KNOB_SELECT_FIELDS.position);
+  const position = rawPosition === "" ? { first: 0, total: texts.length } : parseKnobListPosition(rawPosition);
+  if (fields.length > KNOB_SELECT_FIELDS.active) {
+    const active = field(KNOB_SELECT_FIELDS.active);
+    if (/^\d{1,6}$/.test(active)) {
+      part.active = Number(active);
+    }
+  } else if (rawPosition === "") {
+    const current = plain(field(KNOB_SELECT_FIELDS.current));
+    const found = texts.indexOf(current);
+    if (current !== "" && found >= 0) {
+      part.active = found;
+    }
+  }
+  if (!position || position.first >= position.total && (position.total > 0 || position.first > 0)) {
+    part.valid = false;
+    return part;
+  }
+  part.first = position.first;
+  part.total = Math.min(KNOB_LIST_MAX_ENTRIES, position.total);
+  if (part.active !== void 0 && part.active >= part.total) {
+    part.active = void 0;
+  }
+  texts.forEach((text, k) => {
+    const index = position.first + k;
+    if (index < part.total) {
+      part.entries.push({ index, text });
+    } else {
+      part.dropped++;
+    }
+  });
+  return part;
+}
+function knobPartKey(payload) {
+  if (payload.startsWith("entityUpd~")) {
+    const fields = payload.split("~");
+    const position = parseKnobListPosition(fields[KNOB_LIST_POSITION_FIELD]);
+    return position && fields.length === KNOB_LIST_FIELD_COUNT + 1 ? `list ${position.first}` : void 0;
+  }
+  if (payload.startsWith("entityUpdateDetail2~")) {
+    const fields = payload.split("~");
+    const position = parseKnobListPosition(fields[KNOB_SELECT_FIELDS.position]);
+    return position && fields.length === KNOB_SELECT_FIELD_COUNT + 1 ? `select ${fields[KNOB_SELECT_FIELDS.id]} ${position.first}` : void 0;
+  }
+  return void 0;
 }
 const KNOB_COLOR_SEPARATOR = ":";
 function knobTwoColors(bottom, top) {
@@ -288,7 +482,8 @@ const KNOB_POPUPS = [
   "popupFan",
   "popupSlider",
   "popupNotify",
-  "popupNotify3"
+  "popupNotify3",
+  "popupInSel"
 ];
 const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 };
 const KNOB_WEATHER_FIELD_COUNT = 86;
@@ -688,6 +883,8 @@ function knobMediaItemAction(type) {
       return "popupShutter";
     case "shutter2":
       return "popupShutter2";
+    case "input_sel":
+      return "popupInSel";
   }
   return void 0;
 }
@@ -919,6 +1116,18 @@ function knobCoverKind(glyph) {
   KNOB_IMAGE_TAG_PATTERN,
   KNOB_ITEMS_FIRST_FIELD,
   KNOB_ITEM_FIELDS,
+  KNOB_LIST_CARDS,
+  KNOB_LIST_END_STEPS,
+  KNOB_LIST_FIELD_COUNT,
+  KNOB_LIST_KIND,
+  KNOB_LIST_KIND_FIELD,
+  KNOB_LIST_MAX_ENTRIES,
+  KNOB_LIST_NAME_CHARS,
+  KNOB_LIST_NO_WRAP_ENTRIES,
+  KNOB_LIST_POSITION_FIELD,
+  KNOB_LIST_POSITION_SEPARATOR,
+  KNOB_LIST_STEPS,
+  KNOB_LIST_VALUE_CHARS,
   KNOB_MAX_ITEMS,
   KNOB_MAX_PAYLOAD_BYTES,
   KNOB_MEDIA_ACTIONS,
@@ -946,10 +1155,15 @@ function knobCoverKind(glyph) {
   KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD,
-  KNOB_SAVER_ANALOG_MIN_FIRMWARE,
   KNOB_SAVER_KINDS,
   KNOB_SCREENSAVER_SLOTS,
   KNOB_SECOND_FUNCTION_FIELD,
+  KNOB_SELECT_ACTIVE_FIELD,
+  KNOB_SELECT_ENTRY_CHARS,
+  KNOB_SELECT_FIELDS,
+  KNOB_SELECT_FIELD_COUNT,
+  KNOB_SELECT_POSITION_FIELD,
+  KNOB_SELECT_SEPARATOR,
   KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS,
@@ -963,10 +1177,12 @@ function knobCoverKind(glyph) {
   KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration,
+  cutKnobListText,
   cutKnobMediaText,
   isKnobCoverImageId,
   isKnobImageSetting,
   isKnobLargeImageId,
+  isKnobListCard,
   isKnobMode,
   isKnobModel,
   isKnobSaverKind,
@@ -979,6 +1195,8 @@ function knobCoverKind(glyph) {
   knobImageFormatOfId,
   knobImageSizeOf,
   knobImageSizeOfId,
+  knobListPlaceholderColor,
+  knobListPosition,
   knobMediaExtension,
   knobMediaItemAction,
   knobMediaOptionKey,
@@ -991,6 +1209,7 @@ function knobCoverKind(glyph) {
   knobNumberField,
   knobOwnImageId,
   knobPanelConfig,
+  knobPartKey,
   knobRotateEvent,
   knobSecondFunctionMask,
   knobTwoColors,
@@ -1001,10 +1220,14 @@ function knobCoverKind(glyph) {
   knobZenithStep,
   knobZenithTarget,
   parseKnobColors,
+  parseKnobListKind,
+  parseKnobListPart,
+  parseKnobListPosition,
   parseKnobMedia,
   parseKnobNavigationPair,
   parseKnobRotate,
   parseKnobSaverKind,
+  parseKnobSelectPart,
   parseKnobWeatherExtension
 });
 //# sourceMappingURL=knob.js.map
