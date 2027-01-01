@@ -21,7 +21,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | langes Drücken (0,6 s) | halten | Leertaste halten oder Rücktaste | ● halten |
 
 - Auf dem Display lässt sich nichts antippen, ein Klick irgendwo auf dem Display ist ein Druck auf den Knopf.
-- 3 Schritte je Platz in Ring, Menü und Buttons, 2 je Seite, 1 je Wert.
+- 3 Schritte je Platz in Ring, Menü, Buttons und Listen, 2 je Seite, 1 je Wert.
 - Gezeichnet wird in den Koordinaten des Displays (240 × 240), aber in der Auflösung des Bildschirms, höchstens
   720 CSS-Pixel groß. Punkt für Punkt vergrößert sähe es aus wie ein Mosaik, am Gerät sieht niemand die Bildpunkte.
 - Ohne Verbindung verfallen alle Eingaben.
@@ -34,14 +34,16 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `screensaver5` mit `weatherUpdate`, `time`, `date`, `statusUpdate` (Feld 7) | Bild mit Uhr und Wert des Favoriten, Ring aus Zenitsymbol (Platz 0, ohne Eintrag eine Uhr), 5 Einträgen, 7 Indikatoren |
 | dasselbe mit `knobCfg` Feld 7 = `1` | [Analoguhr](#analoguhr): großes Bild, Zeiger, Datumsfenster, im Rand der Wert des Zenitsymbols |
 | `notify` | Schlagzeile, nur auf dem Bildschirmschoner |
-| `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule` | Ring, bis 8 Einträge geschlossen |
+| `cardGrid`, `cardGrid2`, `cardGrid3` | Ring, bis 8 Einträge geschlossen |
+| `cardEntities`, `cardSchedule` | [Liste](#listen): Walze oder gespiegelte Ellipse, bis 48 Einträge in mehreren Nachrichten |
 | `cardThermo2` | Thermostat |
 | `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
 | `popupShutter`, `popupShutter2` | Rollladen |
 | `popupTimer`, `popupFan`, `popupSlider` | Timer, Lüfter, bis zu drei Regler |
-| `popupInSel`, `popupThermo` | gibt es am Knob nicht: kurzer Hinweis, dann `bExit` |
+| `popupInSel` mit `entityUpdateDetail2` | [Auswahl-Popup](#auswahl-popup): Walze aus Texten, Haken am aktiven Eintrag |
+| `popupThermo` | gibt es am Knob nicht: kurzer Hinweis, dann `bExit` |
 | `popupNotify` | Meldung im Stil der Schlagzeile, ein Icon steht darüber, Buttons unten |
 | `popupNotify3` | große Meldung: Icon in der Mitte, gebogener Text, Buttons mit Icons oben |
 | `knobCfg`, `timeout`, `dimmode` | Einstellungen, Abdunkeln |
@@ -58,6 +60,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | Timer | Klick | Minuten. Läuft er: wählt die Optionen | Optionen in der Reihenfolge Start, Pause, Fertig, Abbrechen, die erste ist vorgewählt. „Zeit“ stellt Minuten und Sekunden |
 | Lüfter | Doppelklick | Stufe, unter 1 aus, ab 11 Stufen in 5er-Schritten | Optionen: An/Aus, jede Betriebsart |
 | Regler | Doppelklick | Wert, ein Schritt = Schrittweite, nur ganze Zahlen | bei mehreren: Regler wählen |
+| Auswahl | Klick auf einen Eintrag vom Typ `input_sel`, im Ring wie in der Liste | wählt einen Eintrag | wählt und schließt |
 
 - Vorgewählt ist beim Rollladen der weitere Weg: bis 50 % offen „Auf“, ab 51 % „Zu“. Ohne Position (z. B. ein Schloss)
   ist es immer die untere Taste „Zu“. Fehlt sie oder ist sie gesperrt: „Stopp“, sonst „Auf“.
@@ -194,9 +197,8 @@ set the datapoint" at the main icon the adapter writes its datapoint while you t
 Die Mediaseite `cardMedia` (Firmware ab 0.0.17, Schnittstelle in `10-mediaplayer.md` des Knob-Projekts). Der Knob
 bekommt dieselbe Nachricht wie ein NSPanel, aber mit anderem Inhalt in einigen Feldern und vier Feldern mehr
 (`src/lib/types/knob.ts`, `KNOB_MEDIA_FIELDS`): Überschrift = Name des Geräts (außer an der Seite steht ein eigener
-Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, in der Leiste keine Plätze mit Auswahlliste
-(die nächsten rücken nach), dahinter Feld 59 Cover-Kennung, 60 Zustand, 61 Dauer und 62 Position in Sekunden. Immer
-62 Felder.
+Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, dahinter Feld 59 Cover-Kennung, 60 Zustand,
+61 Dauer und 62 Position in Sekunden. Immer 62 Felder.
 
 | Ruhe, ohne Fokus | Lautstärke stellen | Auswahl | Auswahl, gedreht | Pause | kein Titel | „sofort auswählen“ |
 |---|---|---|---|---|---|---|
@@ -219,7 +221,8 @@ Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, in der L
 - **Optionen:** Pause/Start `media-pause`, Weiter `media-next`, Zurück `media-back`, Zufall `media-shuffle` (nur wenn
   Feld 22 nicht leer ist), Aus `media-OnOff` (nicht bei `disable` in Feld 21), die Plätze der Leiste nach ihrem Typ:
   `button`, `switch`, `text`, `light`, `fan` senden `buttonPress2,<id>,button`; `number` öffnet den Regler, `timer` den
-  Timer. Plätze mit Auswahlliste (`input_sel`) gibt es am Knob noch nicht.
+  Timer, ein Platz mit Auswahlliste (`input_sel`: Lautsprecher, Playlist, Favoriten …) das
+  [Auswahl-Popup](#auswahl-popup).
 - **Pause greift vor:** Symbol, Text, abgedunkeltes Cover und die stehende Position erscheinen sofort, die Felder 20
   und 60 des Adapters zählen danach 2,5 s lang nicht. Reagiert der Player nicht, springt die Anzeige zurück.
 - **Position:** Der Knob zählt sie selbst weiter, solange es läuft, bis zur Dauer. Der Adapter schickt sie nur neu,
@@ -251,10 +254,137 @@ Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, in der L
 **English:** The media page of the knob (firmware 0.0.17 or newer). It shows the cover as a circle, the name of the
 device, the times, title and artist as scrolling texts and the volume. Turning sets the volume at once; a press brings
 an arch with the options: previous, pause/play, next, and further on shuffle, off and the entries of the toolbar.
-Toolbar entries that open a selection list (speaker, playlist, favorites ...) do not appear on the knob yet. A long
+A toolbar entry with a selection list (speaker, playlist, favorites ...) opens the selection popup. A long
 press goes back one level. With "select at once" the page starts in the selection and the volume is an option right of
 "next". The adapter fetches the cover of the player (alexa2, sonos, spotify-premium, squeezeboxrpc; JPEG or PNG, up to
 5 MB), scales it to 112 x 112 and serves it to the knob; it is kept in memory only.
+
+## Listen
+
+Die Listenkarten `cardEntities` und `cardSchedule` (Service- und Fehlerlisten, Akku-Listen, Termine, Geräte-Details)
+sind am Knob kein Ring, sondern eine Liste in einer von zwei Darstellungen. Vorgabe ist die **Walze**. Mit dem Haken
+**„Am Knob als Ellipse zeigen“** an der Seite im Admin (nur bei diesen beiden Karten und nur für ein Knob-Panel)
+zeigt die Seite die **gespiegelte Ellipse**. Nachrichten, Ereignisse, Rasten und Klicks sind in beiden gleich, sie
+unterscheiden sich nur im Bild und am Listenende. Das Grid bleibt ein Ring.
+
+| Walze in Ruhe | zwischen zwei Einträgen | Listenende, 5. Raste | Lauftext | Ellipse in Ruhe | zwischen zwei Einträgen | in der Lücke |
+|---|---|---|---|---|---|---|
+| ![Walze](../Pictures/nsknob/web/listen-walze-ruhe.png) | ![halb](../Pictures/nsknob/web/listen-walze-halb.png) | ![Ende](../Pictures/nsknob/web/listen-walze-ende.png) | ![Lauftext](../Pictures/nsknob/web/listen-walze-lauftext.png) | ![Ellipse](../Pictures/nsknob/web/listen-ellipse-ruhe.png) | ![halb](../Pictures/nsknob/web/listen-ellipse-halb.png) | ![Lücke](../Pictures/nsknob/web/listen-ellipse-luecke.png) |
+
+- **Ein Eintrag** hat Icon (34 px), den Namen über höchstens zwei Zeilen (16 px) und darunter den Wert (18 px) in
+  der Farbe des Icons: bei Schaltern, Lampen und Lüftern „An“ / „Aus“ (Texte Nr. 1 und 2 aus `knobCfg`), bei einer
+  Zahl der Wert, bei einem Rollladen nichts, sonst der Text des Eintrags. Ohne Wert steht der Name allein.
+- **Walze:** Der gewählte Eintrag steht in einer Kapsel in der Mitte, ihr Rand hat seine Farbe und verblasst beim
+  Drehen. Voriger und nächster stehen kleiner und blasser darüber und darunter, weitere laufen zum Rand hin aus. Rechts
+  am Rand die Positionsmarke: Länge 52° / Anzahl, mindestens 6°.
+- **Ellipse** (Entwurf 3c): großes Icon links bei 9 Uhr, Text rechts davon, Nachbarn darüber und darunter, die
+  übernächsten als kleines Icon, alle weiteren als Bogenstücke längs im Rand in der Farbe ihres Eintrags. Das Feld des
+  gewählten Eintrags ist eine Lasche, die links offen in den Rand läuft, die Kante nimmt dort seine Farbe an. Bis
+  4 Einträge ist der Kranz leer.
+- **Überschrift:** oben in einem Rechteck mit runden Enden (18 px hoch, Text höchstens 84 px, danach hart
+  abgeschnitten), es liegt über der Liste. In der Seitenwahl steht sie wie bei jeder Seite groß zwischen den Pfeilen
+  und wandert beim Betreten in ihr Feld.
+- **Drehen:** 3 Rasten je Eintrag, nie beschleunigt. Nach 1 s ohne Raste läuft die Liste auf den nächsten ganzen
+  Eintrag, wie der Ring. Rechts drehen führt zum nächsten Eintrag.
+- **Klick, Doppelklick, langer Druck** wie im Grid: `buttonPress2,<id>,button`, mit Bit der Maske (Feld 134) beim
+  Doppelklick `buttonPress3,<id>,button` oder das Popup von Licht, Lüfter und Regler. Rollladen und Timer öffnen ihr
+  Popup mit dem Klick, `input_sel` das [Auswahl-Popup](#auswahl-popup). Termine haben nie eine Zweitfunktion. Ein
+  langer Druck führt in die Seitenwahl, dort steht die Liste gedämpft auf dem ersten Eintrag.
+- **Zu lange Namen:** Es gibt nur eine Schriftgröße. Passt der Name nicht in eine Zeile, stehen so viele Wörter wie
+  möglich in der ersten und der ganze Rest in der zweiten. Passt schon das erste Wort nicht, bleibt er einzeilig. Zu
+  lang kann also nur die letzte Zeile sein, sie ist am Feldrand hart abgeschnitten. Beim gewählten Eintrag läuft sie
+  als **Lauftext**: erst nach 2 s Ruhe, mit 24 px/s zum Ende, dort 2 s, in 0,6 s zurück. Die erste Raste setzt sie
+  auf den Anfang, ein neuer Name ebenso, ein neuer Wert lässt sie weiterlaufen. In der Seitenwahl, unter einem Popup
+  und auf der gedimmten Seite steht sie.
+- **Leere Liste** (`0?0`): Überschrift und Text Nr. 24 „Keine Einträge“.
+
+### Mehrere Nachrichten
+
+Eine Liste hat bis zu **48 Einträge**, eine Nachricht nur 20 Plätze. Der Adapter verteilt die Liste deshalb auf
+mehrere `entityUpd`, die **Teile**. Jeder Teil ist eine ganze Nachricht mit Kopf, 20 Plätzen und der Maske in Feld 134
+wie beim Grid, dahinter:
+
+| Feld | Inhalt |
+|---|---|
+| 135 | Lage `<erster>?<gesamt>`: Nummer des Eintrags auf dem ersten Platz in der ganzen Liste (ab 0) und Länge der Liste |
+| 136 | Art: `0` oder leer = Walze, `1` = Ellipse |
+
+| halb angekommen, Walze | halb angekommen, Ellipse | vollständig, 30 Einträge | Termine | Termine als Ellipse | leere Liste | Seitenwahl |
+|---|---|---|---|---|---|---|
+| ![Walze](../Pictures/nsknob/web/listen-walze-teile.png) | ![Ellipse](../Pictures/nsknob/web/listen-ellipse-teile.png) | ![30](../Pictures/nsknob/web/listen-ellipse-30.png) | ![Termine](../Pictures/nsknob/web/listen-termine.png) | ![Termine](../Pictures/nsknob/web/listen-termine-ellipse.png) | ![leer](../Pictures/nsknob/web/listen-leer.png) | ![Seitenwahl](../Pictures/nsknob/web/listen-seitenwahl.png) |
+
+- Der Knob führt einen Speicher mit `<gesamt>` Plätzen (`listStore.ts`). Ein Teil überschreibt seine Einträge, alles
+  andere bleibt. Die Länge gilt ab dem ersten Teil, Positionsmarke und Kranz stimmen also sofort.
+- Ein Eintrag, den noch kein Teil gebracht hat, ist **unbekannt**: in der Walze ein leerer Platz, im Kranz der Ellipse
+  ein Bogenstück in einer festen Farbe aus seiner Nummer (`knobListPlaceholderColor`, Farbton Nummer × 137°). Man kann
+  hinrollen, ein Klick bewirkt nichts. Kommt der Teil, erscheint der Eintrag an seinem Platz, nichts verschiebt sich.
+- Ändert sich ein Wert, kommt nur der betroffene Teil. Gewählter Eintrag, Lage und Lauftext bleiben.
+- Ändert sich die Länge, bleibt die gewählte **Nummer**. Liegt sie hinter dem neuen Ende, gleitet die Liste auf den
+  letzten Eintrag.
+- `pageType` leert den Speicher der kommenden Seite. Kehrt dieselbe Karte mit derselben Überschrift nach einem Popup
+  zurück, bleiben Speicher, Ebene und gewählter Eintrag.
+- **Grenze 48:** Ein `<gesamt>` über 48 gilt als 48, Einträge mit einer Nummer ab 48 werden verworfen. Ist die Lage
+  da, aber falsch (keine Zahlen, `<erster>` nicht kleiner als `<gesamt>`), zählt nur der Kopf. Ohne Feld 135 ist die
+  Nachricht die ganze Liste, ohne Feld 136 eine Walze.
+
+### Listenende
+
+- **Walze, „schweres Umspringen“:** Wer am Ende weiterdreht, dehnt die Liste. Sie rückt bis 16 px nach, die Abstände
+  wachsen um bis zu 25 %, der Rand der Kapsel blendet aus, und der Eintrag vom anderen Ende lugt blass herein, bei der
+  5. Raste 81 px entfernt. Mit der 6. Raste springt sie in 180 ms um. 0,6 s ohne Raste: alles federt zurück, der
+  Zähler beginnt bei 0. Zurückdrehen nimmt erst die Dehnung heraus. Gewählt bleibt dabei der letzte Eintrag, ein
+  Klick wirkt auf ihn. Mit 1 bis 3 Einträgen springt nichts um, die Liste gibt nur zwei Rasten weit nach.
+- **Ellipse, die Lücke:** Der Kranz ist rund. Zwischen dem letzten und dem ersten Eintrag liegt ein leerer Platz mit
+  einem Umlaufzeichen und einer Linie, im Kranz eine dünne Querlinie. Von Ende zu Anfang sind es 6 Rasten. In der
+  Lücke rastet nichts: Nach 1 bis 4 Rasten läuft die Liste auf den Eintrag zurück, von dem man kam, ab der 5. zieht
+  sie hinüber. Ein Klick in der Lücke bewirkt nichts.
+
+### Auswahl-Popup
+
+`popupInSel` für Einträge vom Typ `input_sel` (Lautsprecher, Playlist, Szenen …): im Ring, in einer Liste, auf einem
+Platz der Mediaseite und nach dem langen Druck auf einen Indikator, den der Adapter mit `pageType~popupInSel~…`
+beantwortet. Der Zwilling fragt mit `event,pageOpenDetail,popupInSel,<id>`, der Adapter antwortet mit
+`entityUpdateDetail2`:
+
+| Feld | Inhalt |
+|---|---|
+| 1, 3, 4 | ID, Akzentfarbe, Überschrift |
+| 5 | aktueller Eintrag als Text, nur ohne Feld 7 benutzt |
+| 6 | die Einträge dieses Teils, mit `?` getrennt, ohne Zeilenumbruch |
+| 7 | Nummer des aktiven Eintrags in der ganzen Liste |
+| 8 | Lage `<erster>?<gesamt>` wie in Feld 135 der Listen, höchstens 48 |
+
+| Auswahl | 48 Einträge, erst ein Teil da |
+|---|---|
+| ![Auswahl](../Pictures/nsknob/web/listen-auswahl.png) | ![48](../Pictures/nsknob/web/listen-auswahl-48.png) |
+
+- Immer eine Walze, ohne Icons und Werte: Haken im Kreis beim aktiven Eintrag, sonst ein leerer Kreis. Dieselben
+  Regeln für Umbruch, Lauftext, Teile, unbekannte Einträge und das Listenende wie auf der Seite.
+- Es **öffnet beim aktiven Eintrag**. Der Adapter schickt den Teil mit ihm zuerst, die übrigen füllen nach.
+- **Klick:** `event,buttonPress2,<id>,mode-insel,<nummer in der ganzen Liste>`, danach
+  `event,buttonPress2,popupInSel,bExit`. Er wählt und schließt, auch beim schon aktiven Eintrag.
+- **Langer Druck** und `timeout` brechen ab: nur `bExit`. Kommt 2 s lang keine Antwort, schließt es mit `bExit`, und
+  auf einer Listenseite steht kurz Text Nr. 9 („Keine Antwort“).
+- Ein `entityUpdateDetail2` für ein geschlossenes Popup wird ignoriert.
+
+`data-page` des Canvas ist im Popup `select`. Für Liste und Popup stehen dort außerdem `data-list-kind` (`roller`,
+`ellipse`), `data-list-total`, `data-list-known` (angekommene Einträge), `data-list-pos` (Lage in Einträgen) und
+`data-selected` (Nummer des gewählten Eintrags, leer in der Lücke und in einer leeren Liste), im Popup
+`data-list-active`.
+
+Beispiele: `knob-cardEntities.txt` (Walze, 12 Einträge), `-ellipse`, `-empty`, `-30` (zwei Teile), `-update` (danach
+nur ein Teil mit einem neuen Wert), `-shrink` (30 → 25), `-48-long` (fünf Teile), `knob-cardSchedule.txt`,
+`knob-popupInSel.txt`, `knob-popupInSel-48.txt` (drei Teile, der mit dem aktiven Eintrag zuerst).
+
+**English:** The list cards `cardEntities` and `cardSchedule` are no ring on the knob: they are a list, drawn as a
+roller (default) or, with the checkbox "Show as an ellipse on the knob" at the page in the admin, as a mirrored
+ellipse with the other entries on the rim. An entry shows its icon, its name on up to two lines and its value; the last
+line of a name that is too long scrolls while its entry is selected. A list has up to 48 entries. The adapter sends
+them in several `entityUpd` messages (field 135 `<first>?<total>`, field 136 the kind), the knob shows the first one at
+once and fills in the rest. At the end of the list the roller stretches and jumps to the other end with the sixth
+step; the ellipse has a gap of six steps. An entry of the type `input_sel` opens the selection popup (`popupInSel`,
+content in `entityUpdateDetail2` with the active entry in field 7 and the position in field 8): it opens at the active
+entry, a click selects and closes, a long press cancels.
 
 ## Aufbau (`src-web/src/knob/`)
 
@@ -264,9 +394,11 @@ press goes back one level. With "select at once" the page starts in the selectio
 | `KnobRenderer.ts` | zeichnet den Zustand auf ein Canvas |
 | `mount.ts`, `colors.ts` | Metallbahn, Kante, Schleier über dem Bild, Farbwahl, Punkt für Punkt |
 | `motion.ts` | Bewegung des Rings, dieselben Zahlen wie `ringmotion.h` der Firmware |
-| `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler: Zustand und Ereignisse, Zeichnung |
+| `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler, Auswahl: Zustand und Ereignisse, Zeichnung |
+| `list.ts`, `listDrawing.ts` | Listen: Maße von Walze und Ellipse, Bewegung mit Dehnung, Umspringen und Lücke (`ListRoll`), Zeichnung für Seite und Auswahl-Popup |
+| `listStore.ts` | Speicher einer Liste aus mehreren Nachrichten: Länge, bekannt / unbekannt, überschreiben, Grenze 48 |
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
-| `text.ts` | Schriften, Umbruch, Seiten von Meldungen |
+| `text.ts` | Schriften, Umbruch, Seiten von Meldungen, Umbruch der Namen einer Liste |
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
 | `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr; Cover der Mediaseite 112 × 112 mit Speicher für vier |
 | `media.ts` | Mediaseite: eigene Lautstärke und eigener Zustand mit Haltezeit, Position, Ebenen, Lauftext, Optionen |
@@ -318,7 +450,7 @@ firmware 0.0.15.
 - Bilder: `node scripts/screenshot.mjs --model knob --in scripts/examples/knob-cardGrid-6.txt --wait 4000`. Eigene
   Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`.
 - Das Canvas trägt den Zustand als Attribute: `data-page` (`start`, `ready`, `saver`, `browse`, `page`, `light`,
-  `shutter`, `timer`, `fan`, `slider`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
+  `shutter`, `timer`, `fan`, `slider`, `select`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
   `data-picture`, `data-saver` (`ring` oder `analog`, nur im Bildschirmschoner).
 - Analoguhr: `knob-cfg-analog.txt` und `knob-screensaver-analog-*.txt` hintereinander einspielen. Der Vite-Server und
   `vite preview` liefern dazu auch die großen Wetterbilder des Pakets unter `/knobimg/w197-<name>-<8 Hex>.rgb`.
@@ -332,5 +464,9 @@ firmware 0.0.15.
 - Nach einem Druck auf dem Startbildschirm stehen Verbindung, Name, Version und Topic, nicht WLAN und IP.
 - Im Licht-Popup fehlen die Namen der Farbtöne. Sie stehen nur in der Firmware, `knobCfg` kennt sie nicht.
 - Beim Timer fehlt der Hinweis „angehalten“, `knobCfg` hat dafür keinen Text.
+- Das Licht-Popup hat keine Option „Szenen“. Das Auswahl-Popup selbst gibt es, der Adapter kann es jederzeit mit
+  `pageType~popupInSel~…` öffnen.
+- Listen: Einträge und Texte sind in der Auflösung des Bildschirms gezeichnet und stufenlos vergrößert, nicht aus
+  vorgerechneten Blöcken kopiert wie am Gerät.
 - Hängen mehrere Browser am selben Zwilling, sieht nur der bediente die Seitenwahl. Für die anderen ist es ein
   Sprung, sie zeigen die Seite gleich betreten.
