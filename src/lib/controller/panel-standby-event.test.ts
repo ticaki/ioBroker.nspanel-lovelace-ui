@@ -17,6 +17,7 @@ function setup(stored?: boolean): { panel: Panel; logs: string[]; written: [stri
         _isOnline: true,
         options: {},
         screenSaver: {},
+        info: { nspanel: { model: 'eu' } },
         panelSend: { onDisplayAck: noop },
         library: {
             writedp: async (id: string, val: unknown): Promise<void> => {

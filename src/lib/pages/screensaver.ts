@@ -1608,10 +1608,11 @@ export class Screensaver extends Page {
     }
 
     /**
-     * A knob was turned on the screensaver: that woke the display and counts as the first press, so the next press
-     * comes with opt 2 and no opt 1 starts a new run - an old {@link wakeTapRun} must not take it for its own.
+     * The knob counts its presses anew without a press of opt 1: it was dimmed, or turned on the screensaver (that
+     * wakes the display and counts as the first press, so the next one comes with opt 2). An old {@link wakeTapRun}
+     * must not take that press for its own.
      */
-    onRotate(): void {
+    endWakeTapRun(): void {
         this.wakeTapRun = false;
     }
 

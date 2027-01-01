@@ -3027,6 +3027,9 @@ export class Panel extends BaseClass {
             }
             case 'standby': {
                 // a screensaver reached its standby brightness (TFT 6.4.0, web panel): `event,standby,<page>,1,<brightness>`
+                if (this.isKnob && event.action === '1') {
+                    this.screenSaver?.endWakeTapRun();
+                }
                 await this.setStandby(event.action === '1');
                 break;
             }
@@ -3194,7 +3197,7 @@ export class Panel extends BaseClass {
             return;
         }
         // like a touch: the display is bright
-        this.screenSaver?.onRotate();
+        this.screenSaver?.endWakeTapRun();
         await this.setStandby(false);
         await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
     }

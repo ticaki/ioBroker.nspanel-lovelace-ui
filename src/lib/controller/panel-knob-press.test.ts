@@ -66,7 +66,13 @@ function scene(standby: number, doubleClick: boolean, model: NSpanelModel = 'kno
         adapter: { unload: false, setTimeout: (): number => 1, clearTimeout: noop },
         library,
         basePanel: panel,
-        HandleNotification: async (): Promise<void> => Promise.resolve(),
+        // a headline that needs no confirmation still stands after a press
+        HandleNotification: async (): Promise<void> => {
+            if (headline.config.role === '' && Reflect.get(saver, 'activeNotification') === true) {
+                Object.assign(saver, { activeNotifyId: '0?3' });
+            }
+            return Promise.resolve();
+        },
     });
     Object.assign(panel, {
         name: 'A0',
@@ -178,6 +184,21 @@ describe('lib/controller/panel - press on the screensaver of a knob', () => {
         // dark again, then turned: without the reset the press would only take a headline away that is long gone
         await s.send('rotate,-2');
         expect(await s.send(`${FAVORIT}2`)).to.deep.equal(['leave']);
+    });
+
+    it('dimming ends them as well: a later headline is not taken for the one of before', async () => {
+        const press = async (model: NSpanelModel): Promise<string[]> => {
+            const s = scene(0, true, model);
+            s.headline(false);
+            expect(await s.send(`${FAVORIT}1`)).to.deep.equal([]);
+            await s.send(`${FAVORIT}2`);
+            // dark again, the next headline comes, the display is woken by turning its text: no rotate event
+            await s.send('standby,screensaver5,1,0');
+            s.headline(false);
+            return await s.send(`${FAVORIT}2`);
+        };
+        expect(await press('knob')).to.deep.equal(['leave']);
+        expect(await press('eu')).to.deep.equal([]);
     });
 
     it('every other model as before: the option is only for leaving, without a headline it also leaves the dark one', async () => {
