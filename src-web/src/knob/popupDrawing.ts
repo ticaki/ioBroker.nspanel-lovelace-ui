@@ -130,6 +130,43 @@ export function drawMenu(
  */
 const ARCH_FADE = { from: 45, length: 25 } as const;
 
+/** how metal and ground get the same material */
+interface ArchStyle {
+    /** tone of the metal: 0 = its own, 1 = the one of the ground; undefined = the black metal as it is */
+    tint: number | undefined;
+    /** color of the ground: 1 = the one of the content, 0 = anthracite like the metal */
+    content: number;
+}
+
+/** drafts, the decision is open */
+const ARCH_STYLES = {
+    /** black metal on a colored ground */
+    now: { tint: undefined, content: 1 },
+    /** A: the metal takes the color of the ground, half or completely */
+    tintedLight: { tint: 0.5, content: 1 },
+    tinted: { tint: 1, content: 1 },
+    /** B: the ground is anthracite like the metal, without or with a breath of the color */
+    neutral: { tint: 1, content: 0 },
+    neutralHint: { tint: 1, content: 0.3 },
+} satisfies Readonly<Record<string, ArchStyle>>;
+const ARCH_STYLE: ArchStyle = ARCH_STYLES.now;
+/** usual tone of the metal */
+const ANTHRACITE = hex(0x1b1e23);
+
+/**
+ * The plain ground below the arch.
+ *
+ * @param content dark tone of the color of the content, the ground of the other popups
+ */
+export function archGround(content: RGB): RGB {
+    return mixColor(ANTHRACITE, content, ARCH_STYLE.content);
+}
+
+/** tone the relief of the metal is laid on, undefined = the black metal as it is */
+export function archTone(ground: RGB): RGB | undefined {
+    return ARCH_STYLE.tint === undefined ? undefined : mixColor(ANTHRACITE, ground, ARCH_STYLE.tint);
+}
+
 /**
  * Fades everything on a layer with the arch and its options.
  *

@@ -24,6 +24,22 @@ describe('mount of the knob', () => {
         }
     });
 
+    it('splits the metal into light and shadow on its usual tone', () => {
+        const { metal, shine, shade } = buildMount(240);
+        for (const [x, y] of [
+            [120, 20],
+            [60, 60],
+            [200, 160],
+        ] as const) {
+            // never both, and nothing in the field
+            expect(Math.min(at(shine.data, shine.size, x, y)[3] ?? 0, at(shade.data, shade.size, x, y)[3] ?? 0)).toBe(
+                0,
+            );
+        }
+        expect(metal.size).toBe(shine.size);
+        expect([shine, shade].map(l => at(l.data, l.size, 120, 120)[3])).toEqual([0, 0]);
+    });
+
     it('lights the rim, a mark reaches deeper only where it stands', () => {
         const mount = buildMount(240);
         const layer = (mark: boolean): Uint8ClampedArray => {

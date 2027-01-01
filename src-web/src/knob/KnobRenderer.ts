@@ -40,7 +40,17 @@ import {
 import type { KnobPopup } from './popups';
 import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
-import { drawArchMenu, drawMenu, drawPopup, hasArch, maskArch, type MenuOption, popupColor } from './popupDrawing';
+import {
+    archGround,
+    archTone,
+    drawArchMenu,
+    drawMenu,
+    drawPopup,
+    hasArch,
+    maskArch,
+    type MenuOption,
+    popupColor,
+} from './popupDrawing';
 import {
     buildMount,
     type Mount,
@@ -211,6 +221,8 @@ export class KnobRenderer {
     private readonly paths = new Map<string, Path2D | null>();
 
     private readonly metal: Context;
+    private readonly shine: Context;
+    private readonly shade: Context;
     private readonly shadow: Context;
     private readonly joint: Context;
     /** the joint in its color */
@@ -270,6 +282,8 @@ export class KnobRenderer {
         this.measure = measure;
         this.mount = buildMount(size);
         this.metal = pixelLayer(this.mount.metal);
+        this.shine = pixelLayer(this.mount.shine);
+        this.shade = pixelLayer(this.mount.shade);
         this.shadow = pixelLayer(this.mount.shadow);
         this.joint = pixelLayer(this.mount.joint);
         this.jointColored = layer(size);
@@ -455,18 +469,26 @@ export class KnobRenderer {
         this.copyJoint(g, joint);
     }
 
+    /** a layer of which only the opacity counts, in a color */
+    private copyColored(g: Context, mask: Context, color: RGB): void {
+        const q = this.jointColored;
+        this.jointKey = '';
+        q.globalCompositeOperation = 'copy';
+        copy(q, mask);
+        q.globalCompositeOperation = 'source-in';
+        q.fillStyle = css(color);
+        q.fillRect(0, 0, SIZE, SIZE);
+        q.globalCompositeOperation = 'source-over';
+        copy(g, q);
+    }
+
     /** the line of light between metal and field */
     private copyJoint(g: Context, color: RGB): void {
         const key = css(color);
         if (key !== this.jointKey) {
+            this.copyColored(g, this.joint, color);
             this.jointKey = key;
-            const q = this.jointColored;
-            q.globalCompositeOperation = 'copy';
-            copy(q, this.joint);
-            q.globalCompositeOperation = 'source-in';
-            q.fillStyle = key;
-            q.fillRect(0, 0, SIZE, SIZE);
-            q.globalCompositeOperation = 'source-over';
+            return;
         }
         copy(g, this.jointColored);
     }
@@ -1467,8 +1489,10 @@ export class KnobRenderer {
         }
         const g = this.overLayer;
         this.label = key => e.text(key);
+        const field = withLuminance(this.popup, 0.022, 0.6);
+        const ground = hasArch(popup) ? archGround(field) : field;
         if (hasArch(popup)) {
-            g.fillStyle = css(withLuminance(this.popup, 0.022, 0.6));
+            g.fillStyle = css(ground);
             g.fillRect(0, 0, SIZE, SIZE);
         } else {
             this.popupMount(g);
@@ -1482,18 +1506,26 @@ export class KnobRenderer {
         };
         const options = popup.ready && popup.level === 'options';
         if (options && hasArch(popup)) {
-            this.drawArch(g, e, popup);
+            this.drawArch(g, e, popup, ground);
         }
         this.paintRim(g, this.popup, options ? mark : undefined);
-        drawPopup(this, g, popup, luminance(withLuminance(this.popup, 0.022, 0.6)), e.pressed);
+        drawPopup(this, g, popup, luminance(ground), e.pressed);
         this.finishPopup(e, g);
     }
 
     /** the upper arch of the metal track with the options, both fade to the sides */
-    private drawArch(g: Context, e: KnobEngine, popup: KnobPopup): void {
+    private drawArch(g: Context, e: KnobEngine, popup: KnobPopup, ground: RGB): void {
         const arch = this.archLayer;
         arch.clearRect(0, 0, SIZE, SIZE);
-        copy(arch, this.metal);
+        const tone = archTone(ground);
+        if (tone) {
+            // metal of another color: its tone, then the shape as light and shadow
+            this.copyColored(arch, this.metal, tone);
+            this.copyColored(arch, this.shade, { r: 0, g: 0, b: 0 });
+            this.copyColored(arch, this.shine, mixColor(COLORS.pureWhite, this.popup, 0.35));
+        } else {
+            copy(arch, this.metal);
+        }
         this.copyJoint(arch, this.popup);
         drawArchMenu(this, arch, popup, e.pressed);
         maskArch(arch);
