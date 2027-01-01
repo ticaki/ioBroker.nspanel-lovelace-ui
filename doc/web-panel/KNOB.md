@@ -64,7 +64,14 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 - „Schließen“ liegt einen Platz gegen den Uhrzeigersinn neben der Vorwahl. Langes Drücken geht eine Ebene zurück.
 - Eine gerade benutzte Option, die der Adapter danach sperrt, bleibt grau oben stehen. Nichts rutscht unter dem Finger nach.
 
-![Rollladen, Markise, Rolltor](../Pictures/nsknob/web/covers.png)
+- Rollladen und Timer stehen ohne die Metallbahn auf einer glatten Fläche, Bild und Zeit sind dadurch viel größer. Oben
+  stehen drei Icons, Text nur unter der gewählten Option. Licht, Lüfter und Regler behalten die Bahn.
+- Noch offen: Text unter der gewählten Option oder gar keiner. Umschalten mit `PLAIN = plainLayout('selected' | 'none')`
+  in `popupDrawing.ts`, dort stehen auch alle Maße.
+
+![Rollladen, Markise, Rolltor, beide Fassungen](../Pictures/nsknob/web/covers2.png)
+
+![Timer, beide Fassungen](../Pictures/nsknob/web/timer2.png)
 
 ### Popup oder Seite
 
