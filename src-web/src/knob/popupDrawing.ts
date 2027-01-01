@@ -15,7 +15,7 @@ import {
     SliderPopup,
     TimerPopup,
 } from './popups';
-import { circleWidth, labelBig, labelSmall } from './text';
+import { circleWidth, type FontSize, labelBig, labelSmall } from './text';
 
 type Context = CanvasRenderingContext2D;
 type Pen = Pick<
@@ -27,6 +27,8 @@ type Pen = Pick<
 const LIMIT = 135;
 const TIMER_SET = hex(0xffb870);
 const TIMER_OVER = hex(0xff5a3c);
+/** a scale without its value */
+const SCALE_GROUND: RGB = { r: 57, g: 60, b: 67 };
 
 /** color of the light in the rim */
 export function popupColor(popup: KnobPopup): RGB {
@@ -56,14 +58,31 @@ export interface MenuOption {
     top?: RGB | undefined;
 }
 
+/** where the three places stand and what is written below them */
+interface MenuLook {
+    layout: RingLayout;
+    /** angle between two places as a part of the one of the metal track */
+    spread: number;
+    /** `all` = below every icon, `selected` = only below the one at the top, `none` = icons only */
+    labels: 'all' | 'selected' | 'none';
+}
+
+/** on the metal track */
+const TRACK_MENU: MenuLook = {
+    layout: { places: 8, radius: 94, radiusTop: 86, icon: 24, iconTop: 32, iconPreview: 16 },
+    spread: 1,
+    labels: 'all',
+};
+
 /**
- * The options on the ring: three places at the top, the middle one is chosen.
+ * The options at the top: three places, the middle one is chosen.
  *
  * @param pen the renderer
  * @param g where to draw
  * @param options all of them
  * @param ring where the ring stands
  * @param pressed the button is held
+ * @param look places and labels
  */
 export function drawMenu(
     pen: Pick<Pen, 'text' | 'namedIcon' | 'disc'>,
@@ -71,8 +90,8 @@ export function drawMenu(
     options: readonly MenuOption[],
     ring: RingState,
     pressed: boolean,
+    look: MenuLook = TRACK_MENU,
 ): void {
-    const layout: RingLayout = { places: 8, radius: 94, radiusTop: 86, icon: 24, iconTop: 32, iconPreview: 16 };
     const n = options.length;
     const { pos, speed } = ring;
     const labels = labelAlpha(speed);
@@ -86,17 +105,17 @@ export function drawMenu(
     for (const k of places) {
         const option = options[((k % n) + n) % n];
         const d = k - pos;
-        const o = ringPlace(layout, 'window', n, d);
+        const o = ringPlace(look.layout, 'window', n, d);
         if (!option || o.alpha <= 0.02) {
             continue;
         }
-        const w = (o.angle * Math.PI) / 180;
+        const w = (o.angle * look.spread * Math.PI) / 180;
         const cx = Math.round(120 + o.radius * Math.sin(w));
         const cy = Math.round(120 - o.radius * Math.cos(w));
         const big = labelBig(d);
         const small = Math.abs(d) < 0.8 ? labelSmall(d) : o.small;
         // an icon without a text stands in the middle of the track
-        const lift = option.text === '' ? 0 : Math.round(6 * small + 8 * big);
+        const lift = look.labels !== 'all' || option.text === '' ? 0 : Math.round(6 * small + 8 * big);
         let size = o.icon;
         if (Math.abs(d) < 0.5 && pressed) {
             size = 28;
@@ -104,13 +123,70 @@ export function drawMenu(
         }
         const name = isIconGlyph(option.icon) ? (glyphToName(option.icon) ?? '') : option.icon;
         pen.namedIcon(g, name, cx, cy - lift, size, option.color, { top: option.top, alpha: o.alpha });
-        const alpha = o.alpha * small * labels;
-        pen.text(g, option.text, cx, cy + 12, 12, COLORS.gray, { alpha, max: 66, shadow: true });
-        pen.text(g, option.text, cx, cy + 17, 16, COLORS.white, { alpha: big * labels, max: 84, shadow: true });
+        if (look.labels === 'all') {
+            const alpha = o.alpha * small * labels;
+            pen.text(g, option.text, cx, cy + 12, 12, COLORS.gray, { alpha, max: 66, shadow: true });
+            pen.text(g, option.text, cx, cy + 17, 16, COLORS.white, { alpha: big * labels, max: 84, shadow: true });
+        } else if (look.labels === 'selected') {
+            pen.text(g, option.text, cx, cy + 25, 14, COLORS.white, { alpha: big * labels, max: 80 });
+        }
     }
 }
 
-/** the field in the middle and the scale on the track; `ground` = luminance of the field */
+/** a line of text below the picture: its middle and font */
+interface TextLine {
+    y: number;
+    size: FontSize;
+}
+
+/** sizes of the popups without the metal track, shutter and timer */
+interface PlainLayout {
+    menu: MenuLook;
+    /** the picture of a shutter without its frame, `bar` = height of the box above it */
+    cover: { x: number; y: number; width: number; height: number; bar: number };
+}
+
+/**
+ * The options are closer together than on the track, so there is room for the picture between the neighbours and the
+ * number.
+ *
+ * @param labels `selected` = text below the chosen option, `none` = icons only, the picture gets the room of the text
+ */
+function plainLayout(labels: 'selected' | 'none'): PlainLayout {
+    const y = labels === 'selected' ? 60 : 56;
+    return {
+        menu: {
+            layout: { places: 8, radius: 97, radiusTop: 94, icon: 24, iconTop: 32, iconPreview: 16 },
+            spread: 36 / 44,
+            labels,
+        },
+        cover: { x: 68, y, width: 104, height: 152 - y, bar: 9 },
+    };
+}
+
+/** which of the two is used is not decided yet */
+const PLAIN = plainLayout('selected');
+/** the scale next to the rim: radius and width */
+const SCALE = { radius: 104, width: 10 } as const;
+/** circles that limit the texts: within the scale and within the rim */
+const SCALE_EDGE = 94;
+const RIM_EDGE = 106;
+
+/** number, name and state below the picture of a shutter */
+const SHUTTER_NUMBER: TextLine = { y: 170, size: 24 };
+const SHUTTER_NAME: TextLine = { y: 189, size: 14 };
+const SHUTTER_STATE: TextLine = { y: 205, size: 12 };
+
+/** the time of a timer, smaller from 100 minutes on */
+const TIMER = { y: 122, sizes: [64, 56, 40], width: 184, line: 60, icon: { y: 68, size: 40 } } as const;
+const TIMER_NAME: TextLine = { y: 168, size: 16 };
+
+/** the popup stands on a plain ground, without the metal track, so its picture has more room */
+export function isPlain(popup: KnobPopup): boolean {
+    return popup instanceof ShutterPopup || popup instanceof TimerPopup;
+}
+
+/** everything within the rim; `ground` = luminance of the field or of the plain ground */
 export function drawPopup(pen: Pen, g: Context, popup: KnobPopup, ground: number, pressed: boolean): void {
     if (!popup.ready) {
         pen.text(g, '…', 120, 137, 24, COLORS.gray);
@@ -127,7 +203,7 @@ export function drawPopup(pen: Pen, g: Context, popup: KnobPopup, ground: number
         drawSlider(pen, g, popup, ground);
     }
     if (popup.level === 'options') {
-        drawMenu(pen, g, popup.options.map(menuOption), popup.ring, pressed);
+        drawMenu(pen, g, popup.options.map(menuOption), popup.ring, pressed, isPlain(popup) ? PLAIN.menu : TRACK_MENU);
     }
 }
 
@@ -147,8 +223,6 @@ function bigValue(pen: Pen, g: Context, value: string, unit: string, y: number):
 
 // ---- shutter -----------------------------------------------------------------------------------------------------
 
-/** place and size of the picture, `bar` = height of the box above it */
-const COVER = { x: 84, y: 72, width: 72, height: 48, bar: 6 } as const;
 const FRAME = '#c9d1d9';
 
 /** there is no picture of blinds, curtains and windows yet, they look like a shutter */
@@ -165,7 +239,7 @@ function rect(g: Context, color: string, x: number, y: number, width: number, he
 
 /** what is seen when it is open: a window with a view, the door to a terrace or a garage */
 function drawBehind(g: Context, look: CoverLook): void {
-    const { x, y, width, height, bar } = COVER;
+    const { x, y, width, height, bar } = PLAIN.cover;
     const top = y + bar;
     const ground = y + height;
     if (look === 'gate') {
@@ -186,23 +260,24 @@ function drawBehind(g: Context, look: CoverLook): void {
     view.addColorStop(1, '#3a7340');
     if (look === 'awning') {
         rect(g, '#d9cdb8', x, top, width, ground - top);
-        rect(g, '#b3a58c', x, ground - 4, width, 4);
-        rect(g, '#f2f4f6', x + 18, top + 6, width - 36, ground - top - 10);
+        rect(g, '#b3a58c', x, ground - 7, width, 7);
+        rect(g, '#f2f4f6', x + 24, top + 13, width - 48, ground - top - 20);
         g.fillStyle = view;
-        g.fillRect(x + 20, top + 8, width - 40, ground - top - 12);
-        rect(g, '#f2f4f6', x + width / 2 - 1, top + 8, 2, ground - top - 12);
+        g.fillRect(x + 27, top + 16, width - 54, ground - top - 26);
+        rect(g, '#f2f4f6', x + width / 2 - 1.5, top + 16, 3, ground - top - 26);
         return;
     }
     g.fillStyle = view;
     g.fillRect(x, top, width, ground - top);
-    rect(g, FRAME, x + width / 2 - 1, top, 2, ground - top);
+    rect(g, FRAME, x + width / 2 - 1.5, top, 3, ground - top);
 }
 
 /** the slats of a shutter or the wide fields of a gate, they come out of the box */
 function drawSlats(g: Context, gate: boolean, length: number): void {
-    const { x, y, width, bar } = COVER;
+    const { x, y, width, height, bar } = PLAIN.cover;
     const top = y + bar;
-    const slat = gate ? 10.5 : 5;
+    // whole slats and fields when it is closed
+    const slat = (height - bar) / (gate ? 4 : 11);
     g.beginPath();
     g.rect(x, top, width, length);
     g.clip();
@@ -213,8 +288,8 @@ function drawSlats(g: Context, gate: boolean, length: number): void {
         rect(g, '#5f6c78', x, at + slat - 1, width, 1);
         if (gate) {
             const field = (width - 4) / 4;
-            for (let k = 0; k < 4; k++) {
-                rect(g, '#8593a0', x + 4 + k * field, at + 3, field - 4, slat - 6.5);
+            for (let i = 0; i < 4; i++) {
+                rect(g, '#8593a0', x + 5 + i * field, at + 5, field - 6, slat - 10);
             }
         }
     }
@@ -222,11 +297,11 @@ function drawSlats(g: Context, gate: boolean, length: number): void {
 
 /** striped cloth that gets wider towards the front, with a waved edge */
 function drawCloth(g: Context, length: number): void {
-    const { x, y, width, height, bar } = COVER;
+    const { x, y, width, height, bar } = PLAIN.cover;
     const top = y + bar;
     const stripes = 8;
-    const wave = Math.min(4, length);
-    const out = (9 * length) / (height - bar);
+    const wave = Math.min(6, length);
+    const out = (10 * length) / (height - bar);
     const upper = (k: number): number => x + 3 + (k * (width - 6)) / stripes;
     const lower = (k: number): number => x + 3 - out + (k * (width - 6 + 2 * out)) / stripes;
     const edge = top + length - wave;
@@ -252,7 +327,7 @@ function drawCloth(g: Context, length: number): void {
  * @param target open part that is set, drawn half transparent and with a line
  */
 function drawCover(g: Context, kind: KnobCoverKind, open: number, target: number | undefined): void {
-    const { x, y, width, height, bar } = COVER;
+    const { x, y, width, height, bar } = PLAIN.cover;
     const look = coverLook(kind);
     const gate = look === 'gate';
     const top = y + bar;
@@ -272,7 +347,7 @@ function drawCover(g: Context, kind: KnobCoverKind, open: number, target: number
         g.restore();
     };
     g.save();
-    rect(g, gate ? '#8a949e' : FRAME, x - 3, y, width + 6, height + (gate ? 0 : 3));
+    rect(g, gate ? '#8a949e' : FRAME, x - 4, y, width + 8, height + (gate ? 0 : 4));
     drawBehind(g, look);
     cover(1 - open, 1);
     if (target !== undefined) {
@@ -280,12 +355,39 @@ function drawCover(g: Context, kind: KnobCoverKind, open: number, target: number
             cover(1 - target, 0.45);
         }
         const at = top + way * (1 - target);
-        rect(g, '#000', x - 6, at - 2, width + 12, 4);
-        rect(g, '#ffc24a', x - 6, at - 1, width + 12, 2);
+        rect(g, '#000', x - 7, at - 2.5, width + 14, 5);
+        rect(g, '#ffc24a', x - 7, at - 1.5, width + 14, 3);
     }
-    rect(g, gate ? '#aeb8c2' : '#e8edf1', x - 5, y, width + 10, bar);
-    rect(g, '#9aa6b1', x - 5, y + bar - 1, width + 10, 1);
+    rect(g, gate ? '#aeb8c2' : '#e8edf1', x - 6, y, width + 12, bar);
+    rect(g, '#9aa6b1', x - 6, y + bar - 1, width + 12, 1);
     g.restore();
+}
+
+/** the scale for the position around the picture, `now` = where it stands, `target` = what is set, both in percent */
+function drawPositionScale(pen: Pen, g: Context, target: number, now: number | undefined): void {
+    const { radius, width } = SCALE;
+    const angle = (percent: number): number => -LIMIT + (2 * LIMIT * percent) / 100;
+    pen.arc(g, -LIMIT, LIMIT, radius, width, SCALE_GROUND, { round: true });
+    if (target > 0) {
+        pen.arc(g, -LIMIT, angle(target), radius, width, onMetal(COLORS.blue, 3), { round: true });
+    }
+    if (now !== undefined) {
+        pen.arc(g, angle(now) - 1.3, angle(now) + 1.3, radius, width + 4, COLORS.white);
+    }
+    drawKnob(pen, g, angle(target));
+}
+
+/** the handle on the scale next to the rim */
+function drawKnob(pen: Pen, g: Context, angle: number): void {
+    const w = (angle * Math.PI) / 180;
+    const [x, y] = [120 + SCALE.radius * Math.sin(w), 120 - SCALE.radius * Math.cos(w)];
+    pen.disc(g, x, y, 8.5, COLORS.black);
+    pen.disc(g, x, y, 7, COLORS.white);
+}
+
+/** a line in the middle, cut at the circle with the radius `edge` */
+function drawLine(pen: Pen, g: Context, text: string, { y, size }: TextLine, color: RGB, edge: number): void {
+    pen.text(g, text, 120, y, size, color, { max: circleWidth(y, size / 3, edge) });
 }
 
 function drawShutter(pen: Pen, g: Context, popup: ShutterPopup, ground: number): void {
@@ -293,34 +395,25 @@ function drawShutter(pen: Pen, g: Context, popup: ShutterPopup, ground: number):
     const tone = ensureContrast(COLORS.blue, ground, 3);
     if (popup.level === 'adjust') {
         const tilt = popup.adjusting === 'tilt';
-        const light = onMetal(COLORS.blue, 3);
-        pen.groove(g, LIMIT);
-        pen.colorArc(g, LIMIT, popup.targetShown, () => light);
-        const now = tilt ? popup.tilt : position;
-        if (now !== undefined) {
-            // where it stands now
-            const at = -LIMIT + (2 * LIMIT * now) / 100;
-            pen.arc(g, at - 1.5, at + 1.5, 93, 17, COLORS.white);
-        }
-        pen.handle(g, -LIMIT + 2 * LIMIT * popup.targetShown);
+        drawPositionScale(pen, g, popup.targetShown * 100, tilt ? popup.tilt : position);
         if (tilt) {
-            pen.namedIcon(g, 'blinds-horizontal', 120, 97, 44, tone, { shadow: false });
+            pen.namedIcon(g, 'blinds-horizontal', 120, 104, 80, tone, { shadow: false });
         } else {
             drawCover(g, popup.cover, popup.openShown, popup.openPart(popup.targetShown * 100));
         }
-        pen.text(g, `${popup.target} %`, 120, 140, 24, COLORS.white, { max: room(140) });
-        pen.text(g, pen.label(popup.adjusting), 120, 161, 12, COLORS.gray, { max: room(161) });
+        drawLine(pen, g, `${popup.target} %`, SHUTTER_NUMBER, COLORS.white, SCALE_EDGE);
+        drawLine(pen, g, pen.label(popup.adjusting), SHUTTER_NAME, COLORS.gray, SCALE_EDGE);
         return;
     }
     drawCover(g, popup.cover, popup.openShown, popup.sent === undefined ? undefined : popup.openPart(popup.sent));
     if (position === undefined) {
-        pen.text(g, popup.title, 120, 141, 14, COLORS.white, { max: room(141) });
-        pen.text(g, popup.stateText, 120, 160, 12, COLORS.gray, { max: room(160) });
+        drawLine(pen, g, popup.title, { ...SHUTTER_NUMBER, size: 16 }, COLORS.white, RIM_EDGE);
+        drawLine(pen, g, popup.stateText, SHUTTER_NAME, COLORS.gray, RIM_EDGE);
         return;
     }
-    pen.text(g, `${position} %`, 120, 135, 24, popup.drives ? tone : COLORS.white, { max: room(137) });
-    pen.text(g, popup.title, 120, 153, 12, COLORS.white, { max: room(153) });
-    pen.text(g, popup.stateText, 120, 167, 12, COLORS.gray, { max: room(167) });
+    drawLine(pen, g, `${position} %`, SHUTTER_NUMBER, popup.drives ? tone : COLORS.white, RIM_EDGE);
+    drawLine(pen, g, popup.title, SHUTTER_NAME, COLORS.white, RIM_EDGE);
+    drawLine(pen, g, popup.stateText, SHUTTER_STATE, COLORS.gray, RIM_EDGE);
 }
 
 // ---- timer -------------------------------------------------------------------------------------------------------
@@ -331,36 +424,35 @@ function drawTimer(pen: Pen, g: Context, popup: TimerPopup, ground: number): voi
     const two = (v: number): string => String(v).padStart(2, '0');
     const setting = popup.level === 'adjust';
     const end = 360 * popup.arcShown;
-    const light = onMetal(color, 3);
     if (popup.level === 'options') {
-        // the track belongs to the options, the time that is left runs in the rim like the one of a message
-        pen.arc(g, 0, popup.over ? 0 : end, 117, 3.2, COLORS.white);
+        // the options stand where the scale is, the time that is left runs in the rim like the one of a message
+        pen.arc(g, 0, popup.over ? 0 : end, 117, 4, COLORS.white);
     } else {
-        pen.groove(g, 180);
-        pen.arc(g, 0, end, 93, 12, light);
+        pen.arc(g, 0, 360, SCALE.radius, SCALE.width, SCALE_GROUND);
+        pen.arc(g, 0, end, SCALE.radius, SCALE.width, onMetal(color, 3));
         if (popup.left > 0) {
-            pen.handle(g, end);
+            drawKnob(pen, g, end);
         }
-        pen.namedIcon(g, 'timer-outline', 120, 89, 32, own, { shadow: false });
+        pen.namedIcon(g, 'timer-outline', 120, TIMER.icon.y, TIMER.icon.size, own, { shadow: false });
     }
-    const y = popup.level === 'options' ? 118 : 128;
+    const { y } = TIMER;
     const minutes = two(popup.minutes);
-    const digits = pen.width(minutes, 40);
-    const colon = pen.width(':', 40);
-    const seconds = pen.width('00', 40);
+    const size = TIMER.sizes.find(q => pen.width(`${minutes}:00`, q) <= TIMER.width) ?? 40;
+    const digits = pen.width(minutes, size);
+    const colon = pen.width(':', size);
+    const seconds = pen.width('00', size);
     const left = 120 - (digits + colon + seconds) / 2;
     const at = [left + digits / 2, left + digits + colon + seconds / 2] as const;
     const ink = (part: 'minutes' | 'seconds'): RGB => (setting && popup.part !== part ? COLORS.gray : COLORS.white);
-    pen.text(g, minutes, at[0], y, 40, popup.over ? own : ink('minutes'));
-    pen.text(g, ':', left + digits + colon / 2, y - 2, 40, popup.over ? own : COLORS.gray);
-    pen.text(g, two(popup.seconds), at[1], y, 40, popup.over ? own : ink('seconds'));
+    pen.text(g, minutes, at[0], y, size, popup.over ? own : ink('minutes'));
+    pen.text(g, ':', left + digits + colon / 2, y - 3, size, popup.over ? own : COLORS.gray);
+    pen.text(g, two(popup.seconds), at[1], y, size, popup.over ? own : ink('seconds'));
     if (setting) {
         g.fillStyle = css(own);
-        g.fillRect(Math.round(at[popup.part === 'minutes' ? 0 : 1] - 22), y + 20, 44, 3);
+        g.fillRect(Math.round(at[popup.part === 'minutes' ? 0 : 1] - TIMER.line / 2), y + 28, TIMER.line, 4);
     }
-    pen.text(g, popup.title, 120, y + 33, 12, popup.level === 'options' ? COLORS.white : COLORS.gray, {
-        max: room(y + 33),
-    });
+    const options = popup.level === 'options';
+    drawLine(pen, g, popup.title, TIMER_NAME, options ? COLORS.white : COLORS.gray, options ? RIM_EDGE : SCALE_EDGE);
 }
 
 // ---- fan ---------------------------------------------------------------------------------------------------------

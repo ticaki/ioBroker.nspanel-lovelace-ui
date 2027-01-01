@@ -39,7 +39,7 @@ import {
 } from './messages';
 import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
-import { drawMenu, drawPopup, type MenuOption, popupColor } from './popupDrawing';
+import { drawMenu, drawPopup, isPlain, type MenuOption, popupColor } from './popupDrawing';
 import {
     buildMount,
     type Mount,
@@ -1459,7 +1459,12 @@ export class KnobRenderer {
         }
         const g = this.overLayer;
         this.label = key => e.text(key);
-        this.popupMount(g);
+        if (isPlain(popup)) {
+            g.fillStyle = css(withLuminance(this.popup, 0.022, 0.6));
+            g.fillRect(0, 0, SIZE, SIZE);
+        } else {
+            this.popupMount(g);
+        }
         const mark: RimMark = {
             angle: 0,
             width: 26,

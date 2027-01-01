@@ -5,7 +5,7 @@
 import { smooth } from './motion';
 
 /** font sizes of the firmware, 12 px is medium, the others are semi-bold */
-export type FontSize = 12 | 14 | 16 | 18 | 20 | 22 | 24 | 40;
+export type FontSize = 12 | 14 | 16 | 18 | 20 | 22 | 24 | 40 | 56 | 64;
 
 /** width of a text in px */
 export type TextMeasure = (text: string, size: FontSize) => number;
