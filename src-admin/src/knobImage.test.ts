@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
 import { crc32 as zlibCrc32 } from 'node:zlib';
 import { expect } from 'chai';
-import { KNOB_IMAGE, KNOB_IMAGE_ID_PATTERN, isKnobImageSetting } from '../../src/lib/types/knob';
+import {
+    KNOB_IMAGE,
+    KNOB_IMAGE_ID_PATTERN,
+    KNOB_IMAGE_LARGE,
+    isKnobImageSetting,
+    isKnobLargeImageId,
+    knobImageSizeOfId,
+} from '../../src/lib/types/knob';
 import {
     KNOB_CROP_DEFAULT,
     KNOB_CROP_MAX_ZOOM,
@@ -14,6 +21,7 @@ import {
     knobFieldCoverage,
     knobImageFile,
     knobImageId,
+    knobLargeImageId,
     sha256Hex,
     shadeKnobPreview,
 } from './knobImage';
@@ -73,6 +81,50 @@ describe('knobImage', () => {
         expect(isKnobOwnImageId(id)).to.equal(true);
         expect(isKnobOwnImageId('none')).to.equal(false);
         expect(isKnobOwnImageId(undefined)).to.equal(false);
+    });
+
+    it('writes the large picture of the analog clock in the same format', () => {
+        const pixels = new Uint8ClampedArray(KNOB_IMAGE_LARGE.width * KNOB_IMAGE_LARGE.height * 4);
+        for (let i = 0; i < pixels.length / 4; i++) {
+            pixels.set([i & 0xff, (i >> 8) & 0xff, (i * 7) & 0xff, 0xff], i * 4);
+        }
+        const file = Buffer.from(encodeKnobImage(pixels, 'large'));
+        expect(file.length).to.equal(116_443);
+        expect(file.toString('latin1', 0, 4)).to.equal('KIMG');
+        expect([file[4], file[5]]).to.deep.equal([1, 1]);
+        expect([file.readUInt16LE(6), file.readUInt16LE(8), file.readUInt16LE(10)]).to.deep.equal([197, 197, 0]);
+        expect(file.readUInt32LE(12)).to.equal(zlibCrc32(file.subarray(16)));
+        const second = 16 + 197 * 3;
+        expect([...file.subarray(second, second + 3)]).to.deep.equal([...pixels.subarray(197 * 4, 197 * 4 + 3)]);
+        // every size only takes its own pixels and files
+        expect(() => encodeKnobImage(pixels)).to.throw();
+        expect(() => encodeKnobImage(testPixels(), 'large')).to.throw();
+        expect(decodeKnobImage(file, 'large')).to.deep.equal(pixels);
+        expect(decodeKnobImage(file)).to.equal(undefined);
+        expect(decodeKnobImage(encodeKnobImage(testPixels()), 'large')).to.equal(undefined);
+
+        const id = knobLargeImageId(file);
+        expect(id).to.equal(`u197-${createHash('sha256').update(file).digest('hex').slice(0, 8)}`);
+        expect(isKnobLargeImageId(id)).to.equal(true);
+        expect(id).to.match(KNOB_IMAGE_ID_PATTERN);
+        expect(id && knobImageSizeOfId(id)).to.equal('large');
+        expect(id && knobImageFile(id)).to.equal(`knob/${id}.rgb`);
+    });
+
+    it('cuts the square of the analog clock around the same center', () => {
+        const crop = { zoom: 2, x: 0.4, y: 0.6 };
+        const small = knobCropRect(2000, 1500, crop);
+        const large = knobCropRect(2000, 1500, crop, KNOB_IMAGE_LARGE);
+        expect(large.width).to.be.closeTo(large.height, 1e-6);
+        expect(large.width).to.be.closeTo(750, 1e-6);
+        expect(large.x + large.width / 2).to.be.closeTo(small.x + small.width / 2, 1e-6);
+        expect(large.y + large.height / 2).to.be.closeTo(small.y + small.height / 2, 1e-6);
+        // as much as possible of a picture that is wider than high, and never outside of it
+        const whole = knobCropRect(4000, 1320, KNOB_CROP_DEFAULT, KNOB_IMAGE_LARGE);
+        expect([whole.width, whole.height, whole.y]).to.deep.equal([1320, 1320, 0]);
+        const corner = knobCropRect(900, 700, { zoom: 1, x: 1, y: 1 }, KNOB_IMAGE_LARGE);
+        expect(corner.x + corner.width).to.be.at.most(900 + 1e-6);
+        expect(corner.y + corner.height).to.be.at.most(700 + 1e-6);
     });
 
     it('crops as much as possible in the proportions of the field', () => {

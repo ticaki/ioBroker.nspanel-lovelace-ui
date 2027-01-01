@@ -1,7 +1,7 @@
 /**
- * The settings of one knob (`native.panels[].knob`): operating mode, focus timeout and whether the screensaver only opens
- * by hand. Below them the acceleration of turning, which is a state and not part of the configuration. Used in the
- * panel card and in the dialog of a web panel.
+ * The settings of one knob (`native.panels[].knob`): operating mode, focus timeout, which screensaver it shows (ring or
+ * analog clock) and whether the screensaver only opens by hand. Below them the acceleration of turning, which is a
+ * state and not part of the configuration. Used in the panel card and in the dialog of a web panel.
  */
 import React from 'react';
 import {
@@ -16,7 +16,15 @@ import {
     TextField,
     type SelectChangeEvent,
 } from '@mui/material';
-import { KNOB_MODES, isKnobMode, knobPanelConfig, type KnobPanelConfig } from '../../../src/lib/types/knob';
+import {
+    KNOB_MODES,
+    KNOB_SAVER_ANALOG_MIN_FIRMWARE,
+    KNOB_SAVER_KINDS,
+    isKnobMode,
+    isKnobSaverKind,
+    knobPanelConfig,
+    type KnobPanelConfig,
+} from '../../../src/lib/types/knob';
 import { parseFocusTimeout } from '../knobAdmin';
 import { KnobAccelerationSlider, type KnobAccelerationSocket } from './KnobAccelerationSlider';
 
@@ -50,6 +58,14 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
         }
     };
 
+    // only the kind changes - the entries of the ring stay stored in the screensaver
+    private handleSaverChange = (event: SelectChangeEvent<string>): void => {
+        const screensaver = event.target.value;
+        if (isKnobSaverKind(screensaver)) {
+            this.props.onChange({ ...knobPanelConfig(this.props.value), screensaver });
+        }
+    };
+
     private handleTimeoutChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
         const timeoutText = event.target.value;
         this.setState({ timeoutText });
@@ -71,7 +87,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
 
     render(): React.JSX.Element {
         const { getText, id, disabled, acceleration } = this.props;
-        const { mode, focusTimeout, manualScreensaver } = knobPanelConfig(this.props.value);
+        const { mode, focusTimeout, manualScreensaver, screensaver } = knobPanelConfig(this.props.value);
         const text = this.state.timeoutText ?? String(focusTimeout);
         const invalid = parseFocusTimeout(text) === undefined;
         return (
@@ -114,6 +130,34 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                     slotProps={{ htmlInput: { min: 0, step: 1 } }}
                     fullWidth
                 />
+                <FormControl
+                    size="small"
+                    disabled={disabled}
+                    fullWidth
+                    data-knob="saver-kind"
+                >
+                    <InputLabel id={`${id}-saver-label`}>{getText('knob_saver')}</InputLabel>
+                    <Select
+                        labelId={`${id}-saver-label`}
+                        label={getText('knob_saver')}
+                        value={screensaver}
+                        onChange={this.handleSaverChange}
+                    >
+                        {KNOB_SAVER_KINDS.map(kind => (
+                            <MenuItem
+                                key={kind}
+                                value={kind}
+                            >
+                                {getText(`knob_saver_${kind}`)}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                    <FormHelperText>
+                        {getText(`knob_saver_${screensaver}Help`)}
+                        {screensaver === 'analog' &&
+                            ` ${getText('knob_saver_firmware').replace('%s', KNOB_SAVER_ANALOG_MIN_FIRMWARE)}`}
+                    </FormHelperText>
+                </FormControl>
                 <Box data-knob="manual-screensaver">
                     <FormControlLabel
                         control={

@@ -58,7 +58,7 @@ import { commonNameText, screensaverEntryObjectIds, screensaverItemLabel } from 
 import { loadAdapterColorTheme, rgbToHex } from '../adapterColorTheme';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
 import { KnobImageSettings } from './KnobImageSettings';
-import { knobImageOf, withKnobImage } from '../knobAdmin';
+import { analogClockPanels, knobImageLargeOf, knobImageOf, withKnobImage } from '../knobAdmin';
 import { KNOB_SCREENSAVER_SLOTS, isKnobModel } from '../../../src/lib/types/knob';
 import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
 import icons from '../icons.json';
@@ -1028,6 +1028,18 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             return 'none';
         }
         return models.every(isKnobModel) ? 'all' : 'some';
+    }
+
+    /** panels of this screensaver that show it as analog clock: all of them, some or none */
+    private analog(): 'all' | 'some' | 'none' {
+        const assigned: AdminPanelConfig[] = [];
+        for (const topic of this.props.entry.panels ?? []) {
+            const panel = this.panelOf(topic);
+            if (panel) {
+                assigned.push(panel);
+            }
+        }
+        return analogClockPanels(assigned);
     }
 
     /** layout of the shown version for the model of the first assigned panel */
@@ -2464,20 +2476,30 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         win: number,
         pages: number,
     ): React.JSX.Element {
+        // every panel of the screensaver shows the analog clock: the entries stay editable, but nobody sees them
+        const unused = this.analog() === 'all';
+        const title = this.getText(`screensaver_area_${area}`);
         return (
             <Tooltip
                 key={area}
-                title={this.getText(`screensaver_area_${area}`)}
+                title={unused ? `${title} – ${this.getText('knob_analog_notShown')}` : title}
                 placement="top"
             >
                 <Box
                     sx={{ position: 'absolute', ...KNOB_DISPLAY, pointerEvents: 'none' }}
                     data-ss={`area-${area}`}
+                    data-knob-unused={unused ? 'analog' : undefined}
                 >
                     {slots.map((slot, i) => (
                         <Box
                             key={`place-${i}`}
-                            sx={{ position: 'absolute', ...ring.places[i], display: 'flex', pointerEvents: 'auto' }}
+                            sx={{
+                                position: 'absolute',
+                                ...ring.places[i],
+                                display: 'flex',
+                                pointerEvents: 'auto',
+                                opacity: unused ? 0.35 : undefined,
+                            }}
                         >
                             {slot}
                         </Box>
@@ -2986,7 +3008,9 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     // another screensaver starts without the preview and the errors of the one before
                     key={entry.name}
                     value={knobImageOf(entry)}
-                    onChange={image => this.props.onEntryChange(withKnobImage(this.props.entry, image))}
+                    large={knobImageLargeOf(entry)}
+                    analog={this.analog() !== 'none'}
+                    onChange={(image, large) => this.props.onEntryChange(withKnobImage(this.props.entry, image, large))}
                     getText={this.props.getText}
                     socket={oContext.socket}
                     namespace={`${oContext.adapterName}.${oContext.instance ?? 0}`}
@@ -3395,6 +3419,17 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                                     {this.getText('knob_screensaver_hint')}
                                 </Typography>
                             )}
+                            {this.analog() !== 'none' && (
+                                <Alert
+                                    severity="info"
+                                    sx={{ mt: 1 }}
+                                    data-ss="knob-analog"
+                                >
+                                    {this.getText(
+                                        this.analog() === 'all' ? 'knob_analog_hintAll' : 'knob_analog_hintSome',
+                                    )}
+                                </Alert>
+                            )}
                         </Box>
                         {this.renderSideColumn()}
                     </Box>
@@ -3434,6 +3469,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     area={editing?.area ?? 'bottom'}
                     mode={this.shownMode()}
                     knob={this.knobs()}
+                    analog={this.analog()}
                     index={editing?.index ?? 0}
                     count={editing ? this.placeCount(editing.area) : 0}
                     slots={editing ? this.limit(editing.area) : 0}

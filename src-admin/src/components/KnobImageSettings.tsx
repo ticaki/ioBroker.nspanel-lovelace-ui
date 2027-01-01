@@ -7,21 +7,28 @@ import React from 'react';
 import { Alert, Box, Button, FormControl, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import type { ConfigGenericProps } from '@iobroker/json-config';
-import { KNOB_IMAGE, type KnobImageSetting } from '../../../src/lib/types/knob';
+import { KNOB_IMAGE, type KnobImageSetting, type KnobLargeImageId } from '../../../src/lib/types/knob';
 import {
     decodeKnobImage,
     isKnobOwnImageId,
     knobImageFile,
     knobImageId,
+    knobLargeImageId,
     shadeKnobPreview,
     type KnobOwnImageId,
+    type KnobOwnPicture,
 } from '../knobImage';
 import { KnobImageDialog } from './KnobImageDialog';
 
 interface KnobImageSettingsProps {
     /** missing = weather picture */
     value: KnobImageSetting | undefined;
-    onChange: (value: KnobImageSetting | undefined) => void;
+    /** the own picture in the size of the analog clock, missing = an upload from before the analog clock */
+    large?: KnobLargeImageId;
+    /** `large` only comes with an own picture that was just stored */
+    onChange: (value: KnobImageSetting | undefined, large?: KnobLargeImageId) => void;
+    /** a panel of the screensaver shows the analog clock - it needs the large picture */
+    analog?: boolean;
     getText: (key: string) => string;
     socket: ConfigGenericProps['oContext']['socket'];
     /** `<adapter>.<instance>`, the file storage of the pictures */
@@ -113,16 +120,20 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
     };
 
     /**
-     * Stores the converted picture and chooses it.
+     * Stores the converted picture in both sizes and chooses it.
      *
-     * @param file content of the file
+     * @param picture content of the two files
      */
-    private handlePicture = async (file: Uint8Array<ArrayBuffer>): Promise<void> => {
+    private handlePicture = async (picture: KnobOwnPicture): Promise<void> => {
         const { socket, namespace, onChange, getText } = this.props;
-        const id = knobImageId(file);
+        const id = knobImageId(picture.small);
+        const large = knobLargeImageId(picture.large);
         this.setState({ dialogOpen: false, saving: true, error: '' });
         try {
-            await socket.writeFile64(namespace, knobImageFile(id), file.buffer);
+            await socket.writeFile64(namespace, knobImageFile(id), picture.small.buffer);
+            if (large) {
+                await socket.writeFile64(namespace, knobImageFile(large), picture.large.buffer);
+            }
         } catch (e) {
             if (this.mounted) {
                 this.setState({ saving: false, error: `${getText('knob_image_saveFailed')} ${String(e)}` });
@@ -132,7 +143,7 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
         if (this.mounted) {
             // another file may stand behind the same choice: read it again
             this.setState({ saving: false, stored: undefined }, () => {
-                onChange(id);
+                onChange(id, large);
                 void this.loadStored();
             });
         }
@@ -151,7 +162,7 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
     };
 
     render(): React.JSX.Element {
-        const { value, getText, disabled } = this.props;
+        const { value, large, analog, getText, disabled } = this.props;
         const { stored, dialogOpen, error, saving } = this.state;
         const own = isKnobOwnImageId(value);
         const current = own && stored?.id === value ? stored : undefined;
@@ -218,6 +229,15 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
                         {getText('knob_image_missing')}
                     </Alert>
                 )}
+                {own && analog && !large && (
+                    <Alert
+                        severity="info"
+                        sx={{ mt: 1 }}
+                        data-knob="image-large-missing"
+                    >
+                        {getText('knob_image_largeMissing')}
+                    </Alert>
+                )}
                 {error && (
                     <Alert
                         severity="error"
@@ -237,7 +257,7 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
                 <KnobImageDialog
                     open={dialogOpen}
                     onClose={this.handleDialogClose}
-                    onApply={file => void this.handlePicture(file)}
+                    onApply={picture => void this.handlePicture(picture)}
                     getText={getText}
                 />
             </Box>

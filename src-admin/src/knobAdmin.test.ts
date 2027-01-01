@@ -11,6 +11,7 @@ import {
     type ScreensaverItemConfig,
 } from '../../src/lib/types/adminShareConfig';
 import {
+    analogClockPanels,
     assignedPanels,
     canUpdateKnob,
     hasHardwareKnob,
@@ -18,9 +19,11 @@ import {
     isKnobSetupUnknown,
     knobAccelerationStateId,
     knobCardSupport,
+    knobImageLargeOf,
     knobImageOf,
     knobItemHintKey,
     knobPageIssue,
+    knobRotateCanSet,
     knobUpdatePending,
     parseFocusTimeout,
     withKnobImage,
@@ -113,6 +116,40 @@ describe('knobAdmin', () => {
         expect(knobImageOf(own)).to.equal('u-0123abcd');
         expect(withKnobImage(own, undefined)).to.deep.equal(entry);
         expect(knobImageOf(Object.assign({}, entry, { knobImage: '../x' }))).to.equal(undefined);
+    });
+
+    it('keeps the large picture only next to an own picture', () => {
+        const entry = emptyScreensaverEntry('knob', 'tiles');
+        const own = withKnobImage(entry, 'u-0123abcd', 'u197-89abcdef');
+        expect(own.knobImageLarge).to.equal('u197-89abcdef');
+        expect(knobImageLargeOf(own)).to.equal('u197-89abcdef');
+        // an upload without the large picture, another choice: the large one of the picture before is gone
+        expect(withKnobImage(own, 'u-11111111')).to.not.have.property('knobImageLarge');
+        expect(withKnobImage(own, 'none')).to.not.have.property('knobImageLarge');
+        expect(withKnobImage(own, undefined)).to.deep.equal(entry);
+        expect(knobImageLargeOf(Object.assign({}, entry, { knobImageLarge: 'u197-89abcdef' }))).to.equal(undefined);
+        expect(knobImageLargeOf(Object.assign({}, own, { knobImageLarge: 'u-89abcdef' }))).to.equal(undefined);
+    });
+
+    it('counts the panels that show the analog clock', () => {
+        const ring = { model: 'knob' };
+        const analog = { model: 'knob', knob: { screensaver: 'analog' as const } };
+        expect(analogClockPanels([])).to.equal('none');
+        expect(analogClockPanels([ring, { model: 'eu' }])).to.equal('none');
+        expect(analogClockPanels([analog])).to.equal('all');
+        expect(analogClockPanels([analog, ring])).to.equal('some');
+        expect(analogClockPanels([analog, { model: 'eu' }])).to.equal('some');
+        // the setting of a knob on another model counts for nothing
+        expect(analogClockPanels([{ model: 'eu', knob: { screensaver: 'analog' } }])).to.equal('none');
+    });
+
+    it('lets turning set a writable number or boolean only', () => {
+        expect(knobRotateCanSet('number', true)).to.equal(true);
+        expect(knobRotateCanSet('boolean', undefined)).to.equal(true);
+        expect(knobRotateCanSet('number', false)).to.equal(false);
+        expect(knobRotateCanSet('string', true)).to.equal(false);
+        expect(knobRotateCanSet('mixed', true)).to.equal(false);
+        expect(knobRotateCanSet(null, true)).to.equal(false);
     });
 
     it('takes whole seconds as focus timeout', () => {

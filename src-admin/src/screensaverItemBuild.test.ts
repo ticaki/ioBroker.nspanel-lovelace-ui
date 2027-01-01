@@ -182,6 +182,19 @@ describe('screensaverItemBuild', () => {
         });
     });
 
+    it('keeps what turning does at the main icon, also next to a template', () => {
+        const item: ScreensaverItemConfig = { state: '0_userdata.0.lamp', iconOn: 'lamp', knobRotate: 'set' };
+        expect(buildScreensaverItem(opened(item, 'number'))).to.include({ knobRotate: 'set' });
+        // a state item that becomes a template item: only what the template does not bring is kept
+        const { loaded } = opened(item, 'number');
+        const template = { ...item, template: 'text.x' };
+        expect(buildScreensaverItem({ ...opened(template, 'number', { loaded }), source: 'template' })).to.deep.equal({
+            state: item.state,
+            template: 'text.x',
+            knobRotate: 'set',
+        });
+    });
+
     it('the second color of a knob goes where the first one goes', () => {
         const fixed: ScreensaverItemConfig = {
             state: 'a.0.b',

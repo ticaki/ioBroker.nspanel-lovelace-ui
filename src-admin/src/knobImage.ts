@@ -1,9 +1,14 @@
 import {
     KNOB_IMAGE,
     KNOB_IMAGE_EXTENSION,
+    KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
     isKnobImageSetting,
+    isKnobLargeImageId,
+    knobOwnImageId,
     type KnobImageSetting,
+    type KnobImageSize,
+    type KnobLargeImageId,
 } from '../../src/lib/types/knob';
 
 /**
@@ -16,6 +21,21 @@ import {
 
 /** id of an own picture, `none` is no picture */
 export type KnobOwnImageId = Exclude<KnobImageSetting, 'none'>;
+
+/** width and height of a picture file (KNOB_IMAGE or KNOB_IMAGE_LARGE) */
+export interface KnobImageDimensions {
+    width: number;
+    height: number;
+}
+
+/**
+ * An own picture as it is stored: the file for the ring (148 x 132) and the one for the analog clock (197 x 197), both
+ * cut from the same uploaded picture.
+ */
+export interface KnobOwnPicture {
+    small: Uint8Array<ArrayBuffer>;
+    large: Uint8Array<ArrayBuffer>;
+}
 
 /** folder of the own pictures in the file storage of the instance */
 const KNOB_IMAGE_FOLDER = 'knob';
@@ -51,13 +71,18 @@ function clamp(value: number, min: number, max: number): number {
  * @param width width of the uploaded picture
  * @param height height of the uploaded picture
  * @param crop chosen center and zoom
- * @returns the part in pixels of the picture, in the proportions of KNOB_IMAGE
+ * @param field size of the field the part fills, the picture of the ring by default
+ * @returns the part in pixels of the picture, in the proportions of the field
  */
-export function knobCropRect(width: number, height: number, crop: KnobCrop): KnobCropRect {
-    const scale =
-        Math.min(width / KNOB_IMAGE.width, height / KNOB_IMAGE.height) / clamp(crop.zoom, 1, KNOB_CROP_MAX_ZOOM);
-    const w = KNOB_IMAGE.width * scale;
-    const h = KNOB_IMAGE.height * scale;
+export function knobCropRect(
+    width: number,
+    height: number,
+    crop: KnobCrop,
+    field: KnobImageDimensions = KNOB_IMAGE,
+): KnobCropRect {
+    const scale = Math.min(width / field.width, height / field.height) / clamp(crop.zoom, 1, KNOB_CROP_MAX_ZOOM);
+    const w = field.width * scale;
+    const h = field.height * scale;
     return {
         x: clamp(crop.x * width - w / 2, 0, width - w),
         y: clamp(crop.y * height - h / 2, 0, height - h),
@@ -184,15 +209,17 @@ export function sha256Hex(bytes: Uint8Array): string {
 /**
  * The file of a picture.
  *
- * @param rgba pixels in the size of KNOB_IMAGE as R, G, B, A (ImageData), the alpha is ignored
- * @returns header and pixels, always KNOB_IMAGE.fileBytes long
+ * @param rgba pixels in the size of the picture as R, G, B, A (ImageData), the alpha is ignored
+ * @param size `small` = picture of the ring (KNOB_IMAGE), `large` = picture of the analog clock (KNOB_IMAGE_LARGE)
+ * @returns header and pixels, always `fileBytes` of the size long
  */
-export function encodeKnobImage(rgba: ArrayLike<number>): Uint8Array<ArrayBuffer> {
-    const pixels = KNOB_IMAGE.width * KNOB_IMAGE.height;
+export function encodeKnobImage(rgba: ArrayLike<number>, size: KnobImageSize = 'small'): Uint8Array<ArrayBuffer> {
+    const format = KNOB_IMAGE_FORMATS[size];
+    const pixels = format.width * format.height;
     if (rgba.length !== pixels * 4) {
         throw new Error(`expected ${pixels * 4} bytes, got ${rgba.length}`);
     }
-    const out = new Uint8Array(KNOB_IMAGE.fileBytes);
+    const out = new Uint8Array(format.fileBytes);
     for (let i = 0; i < pixels; i++) {
         for (let channel = 0; channel < KNOB_IMAGE.bytesPerPixel; channel++) {
             out[KNOB_IMAGE.headerBytes + i * KNOB_IMAGE.bytesPerPixel + channel] = rgba[i * 4 + channel];
@@ -204,8 +231,8 @@ export function encodeKnobImage(rgba: ArrayLike<number>): Uint8Array<ArrayBuffer
     }
     view.setUint8(KNOB_IMAGE_HEADER.version, KNOB_IMAGE.version);
     view.setUint8(KNOB_IMAGE_HEADER.format, KNOB_IMAGE.format);
-    view.setUint16(KNOB_IMAGE_HEADER.width, KNOB_IMAGE.width, true);
-    view.setUint16(KNOB_IMAGE_HEADER.height, KNOB_IMAGE.height, true);
+    view.setUint16(KNOB_IMAGE_HEADER.width, format.width, true);
+    view.setUint16(KNOB_IMAGE_HEADER.height, format.height, true);
     view.setUint16(KNOB_IMAGE_HEADER.reserved, 0, true);
     view.setUint32(KNOB_IMAGE_HEADER.crc32, crc32(out.subarray(KNOB_IMAGE.headerBytes)), true);
     return out;
@@ -215,10 +242,15 @@ export function encodeKnobImage(rgba: ArrayLike<number>): Uint8Array<ArrayBuffer
  * The pixels of a stored picture, for the preview.
  *
  * @param file content of the file
- * @returns R, G, B, A in the size of KNOB_IMAGE, undefined for a file the knob would refuse as well
+ * @param size size the file has to have
+ * @returns R, G, B, A in that size, undefined for a file the knob would refuse as well
  */
-export function decodeKnobImage(file: Uint8Array): Uint8ClampedArray<ArrayBuffer> | undefined {
-    if (file.length !== KNOB_IMAGE.fileBytes) {
+export function decodeKnobImage(
+    file: Uint8Array,
+    size: KnobImageSize = 'small',
+): Uint8ClampedArray<ArrayBuffer> | undefined {
+    const format = KNOB_IMAGE_FORMATS[size];
+    if (file.length !== format.fileBytes) {
         return undefined;
     }
     const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
@@ -227,13 +259,13 @@ export function decodeKnobImage(file: Uint8Array): Uint8ClampedArray<ArrayBuffer
         magic !== KNOB_IMAGE.magic ||
         view.getUint8(KNOB_IMAGE_HEADER.version) !== KNOB_IMAGE.version ||
         view.getUint8(KNOB_IMAGE_HEADER.format) !== KNOB_IMAGE.format ||
-        view.getUint16(KNOB_IMAGE_HEADER.width, true) !== KNOB_IMAGE.width ||
-        view.getUint16(KNOB_IMAGE_HEADER.height, true) !== KNOB_IMAGE.height ||
+        view.getUint16(KNOB_IMAGE_HEADER.width, true) !== format.width ||
+        view.getUint16(KNOB_IMAGE_HEADER.height, true) !== format.height ||
         view.getUint32(KNOB_IMAGE_HEADER.crc32, true) !== crc32(file.subarray(KNOB_IMAGE.headerBytes))
     ) {
         return undefined;
     }
-    const pixels = KNOB_IMAGE.width * KNOB_IMAGE.height;
+    const pixels = format.width * format.height;
     const out = new Uint8ClampedArray(pixels * 4);
     for (let i = 0; i < pixels; i++) {
         for (let channel = 0; channel < KNOB_IMAGE.bytesPerPixel; channel++) {
@@ -263,10 +295,19 @@ export function knobImageId(file: Uint8Array): KnobOwnImageId {
 }
 
 /**
- * @param id id of an own picture
+ * @param file content of the file of the large picture
+ * @returns its id `u197-<8 hex>`, undefined never happens for a hash (the guard only narrows the type)
+ */
+export function knobLargeImageId(file: Uint8Array): KnobLargeImageId | undefined {
+    const id = knobOwnImageId(sha256Hex(file).slice(0, 8), 'large');
+    return isKnobLargeImageId(id) ? id : undefined;
+}
+
+/**
+ * @param id id of an own picture, small or large
  * @returns name of its file in the file storage of the instance (`<adapter>.<instance>`)
  */
-export function knobImageFile(id: KnobOwnImageId): string {
+export function knobImageFile(id: KnobOwnImageId | KnobLargeImageId): string {
     return `${KNOB_IMAGE_FOLDER}/${id}${KNOB_IMAGE_EXTENSION}`;
 }
 

@@ -16,6 +16,7 @@ import {
     DialogTitle,
     FormControl,
     FormControlLabel,
+    FormHelperText,
     FormLabel,
     IconButton,
     InputLabel,
@@ -26,6 +27,7 @@ import {
     TextField,
     Tooltip,
     Typography,
+    type SelectChangeEvent,
 } from '@mui/material';
 import ClearIcon from '@mui/icons-material/Clear';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -43,7 +45,14 @@ import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
 import { templateFitsArea } from '../screensaverMainIcon';
-import { KNOB_SECOND_COLOR_FIELDS, hasScreensaverAction, knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
+import {
+    KNOB_SECOND_COLOR_FIELDS,
+    hasScreensaverAction,
+    knobItemHintKey,
+    knobRotateCanSet,
+    withKnobSecondColor,
+} from '../knobAdmin';
+import { KNOB_ZENITH_ROTATES, KNOB_ZENITH_ROTATE_DEFAULT, knobZenithRotate } from '../../../src/lib/types/knob';
 import {
     isEmptyScreensaverItem,
     itemTransferErrorText,
@@ -107,6 +116,11 @@ export interface ScreensaverItemDialogProps {
     count: number;
     /** the panels of the screensaver are knobs: all of them, some or none (undefined) - fields only a knob has or lacks */
     knob?: 'all' | 'some' | 'none';
+    /**
+     * panels of the screensaver that show it as analog clock: all, some or none (undefined) - only there turning can set
+     * the state of the main icon
+     */
+    analog?: 'all' | 'some' | 'none';
     /** slots of the area on the model of the panel (one window) - a pin works on the places below it only */
     slots?: number;
     /** the place shows icon and text side by side */
@@ -147,6 +161,8 @@ interface ScreensaverItemDialogState {
     dateFormatText: string;
     /** common.type of the state, null = not found, undefined = not checked */
     objType: string | null | undefined;
+    /** common.write of the state, undefined = unknown */
+    objWrite: boolean | undefined;
     objUnit: string;
     objName: string;
     objRole: string;
@@ -268,6 +284,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             dateFormatCustom: false,
             dateFormatText: '',
             objType: undefined,
+            objWrite: undefined,
             objUnit: '',
             objName: '',
             objRole: '',
@@ -316,6 +333,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 colorMode,
                 loaded: item ? { state: draft.state, source, colorMode, kind: 'unknown' } : null,
                 objType: undefined,
+                objWrite: undefined,
                 objUnit: '',
                 objName: '',
                 objRole: '',
@@ -381,7 +399,15 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     private async loadObject(id: string): Promise<void> {
         const trimmed = id.trim();
         if (!trimmed) {
-            this.setState({ objType: undefined, objUnit: '', objName: '', objRole: '', channelRole: '', objKind: '' });
+            this.setState({
+                objType: undefined,
+                objWrite: undefined,
+                objUnit: '',
+                objName: '',
+                objRole: '',
+                channelRole: '',
+                objKind: '',
+            });
             return;
         }
         try {
@@ -432,6 +458,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     loaded:
                         loaded?.kind === 'unknown' && loaded.state.trim() === trimmed ? { ...loaded, kind } : loaded,
                     objType: obj ? String(obj.common?.type ?? '') : null,
+                    objWrite: obj && objKind === 'state' ? obj.common?.write !== false : undefined,
                     objUnit: obj ? String(obj.common?.unit ?? '') : '',
                     objName: objectName(obj, this.lang()),
                     objRole,
@@ -443,7 +470,15 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             if (this.state.draft.state.trim() !== trimmed) {
                 return;
             }
-            this.setState({ objType: null, objUnit: '', objName: '', objRole: '', channelRole: '', objKind: '' });
+            this.setState({
+                objType: null,
+                objWrite: undefined,
+                objUnit: '',
+                objName: '',
+                objRole: '',
+                channelRole: '',
+                objKind: '',
+            });
         }
     }
 
@@ -1247,6 +1282,94 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 {mainIcon && <Box>{this.getText('knob_screensaver_mainIconHint')}</Box>}
                 {ignored && <Box>{this.getText('knob_screensaver_actionIgnored')}</Box>}
             </Alert>
+        );
+    }
+
+    private handleKnobRotateChange = (event: SelectChangeEvent<string>): void => {
+        const value = knobZenithRotate(event.target.value);
+        this.setState(prev => {
+            const draft = { ...prev.draft };
+            if (value === KNOB_ZENITH_ROTATE_DEFAULT) {
+                delete draft.knobRotate;
+            } else {
+                draft.knobRotate = value;
+            }
+            return { draft };
+        });
+    };
+
+    /**
+     * What turning does at the main icon of the analog clock: only report the steps or set the state. Not offered for
+     * the ring, there the main icon is the way out of the screensaver and a stored choice has no effect.
+     */
+    private renderKnobRotate(): React.JSX.Element | null {
+        if ((this.props.analog ?? 'none') === 'none' || this.props.area !== 'mainIcon') {
+            return null;
+        }
+        const { draft, objType, objWrite, objKind } = this.state;
+        const known = objKind === 'state' && typeof objType === 'string';
+        const canSet = !known || knobRotateCanSet(objType, objWrite);
+        const value = knobZenithRotate(draft.knobRotate);
+        return (
+            <Box
+                sx={{ mb: 2 }}
+                data-ss="knob-rotate"
+            >
+                <Typography
+                    variant="subtitle2"
+                    sx={{ mb: 1 }}
+                >
+                    {this.getText('knob_rotate_title')}
+                </Typography>
+                <FormControl
+                    size="small"
+                    sx={{ minWidth: 260 }}
+                >
+                    <InputLabel id="ss-knob-rotate-label">{this.getText('knob_rotate')}</InputLabel>
+                    <Select
+                        labelId="ss-knob-rotate-label"
+                        label={this.getText('knob_rotate')}
+                        value={value}
+                        onChange={this.handleKnobRotateChange}
+                    >
+                        {KNOB_ZENITH_ROTATES.map(r => (
+                            <MenuItem
+                                key={r}
+                                value={r}
+                                disabled={r === 'set' && !canSet}
+                            >
+                                {this.getText(`knob_rotate_${r}`)}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                    <FormHelperText>{this.getText(`knob_rotate_${value}Help`)}</FormHelperText>
+                </FormControl>
+                {!canSet && (
+                    <Alert
+                        severity={value === 'set' ? 'warning' : 'info'}
+                        sx={{ mt: 1 }}
+                    >
+                        {this.getText('knob_rotate_notSettable')}
+                    </Alert>
+                )}
+                {value === 'set' && (
+                    <Alert
+                        severity="info"
+                        sx={{ mt: 1 }}
+                    >
+                        {this.getText('knob_rotate_scriptWarning')}
+                    </Alert>
+                )}
+                {this.props.analog === 'some' && (
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', mt: 0.5 }}
+                    >
+                        {this.getText('knob_rotate_analogOnly')}
+                    </Typography>
+                )}
+            </Box>
         );
     }
 
@@ -2394,6 +2517,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     {fields.action && (known || templateActs) && this.renderLongPressSection()}
                     {fields.action && (known || templateActs) && this.renderKnobPopupHint()}
                     {this.renderKnobExitHint()}
+                    {this.renderKnobRotate()}
 
                     {visibility && (
                         <Box sx={{ mb: 1 }}>

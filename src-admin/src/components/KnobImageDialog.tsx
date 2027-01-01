@@ -1,6 +1,7 @@
 /**
  * Dialog that turns any picture the browser can read into a picture for the middle of the knob screensaver: choose a
- * file, drag and zoom it, the preview darkens what the ring hides. The result is the finished file (KNOB_IMAGE).
+ * file, drag and zoom it, the preview darkens what the ring hides. The result are the finished files: the picture of
+ * the ring (KNOB_IMAGE) and, around the same center, the square one of the analog clock (KNOB_IMAGE_LARGE).
  */
 import React from 'react';
 import {
@@ -15,7 +16,7 @@ import {
     Typography,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
-import { KNOB_IMAGE } from '../../../src/lib/types/knob';
+import { KNOB_IMAGE, KNOB_IMAGE_FORMATS, type KnobImageSize } from '../../../src/lib/types/knob';
 import {
     KNOB_CROP_DEFAULT,
     KNOB_CROP_MAX_ZOOM,
@@ -24,6 +25,7 @@ import {
     knobCropRect,
     shadeKnobPreview,
     type KnobCrop,
+    type KnobOwnPicture,
 } from '../knobImage';
 
 /** enlargement of the preview */
@@ -32,8 +34,8 @@ const PREVIEW_SCALE = 2;
 interface KnobImageDialogProps {
     open: boolean;
     onClose: () => void;
-    /** the finished file */
-    onApply: (file: Uint8Array<ArrayBuffer>) => void;
+    /** the finished files, for the ring and for the analog clock */
+    onApply: (picture: KnobOwnPicture) => void;
     getText: (key: string) => string;
 }
 
@@ -91,18 +93,20 @@ export class KnobImageDialog extends React.Component<KnobImageDialogProps, KnobI
     };
 
     /**
-     * The chosen part in the size of the field.
+     * The chosen part in the size of a picture file.
      *
+     * @param size `small` = field of the ring, `large` = the square of the analog clock around the same center
      * @returns the pixels, undefined without a picture
      */
-    private pixels(): ImageData | undefined {
+    private pixels(size: KnobImageSize = 'small'): ImageData | undefined {
+        const format = KNOB_IMAGE_FORMATS[size];
         const { picture, crop } = this.state;
         if (!picture) {
             return undefined;
         }
         const canvas = document.createElement('canvas');
-        canvas.width = KNOB_IMAGE.width;
-        canvas.height = KNOB_IMAGE.height;
+        canvas.width = format.width;
+        canvas.height = format.height;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         if (!context) {
             return undefined;
@@ -111,7 +115,7 @@ export class KnobImageDialog extends React.Component<KnobImageDialogProps, KnobI
         context.fillStyle = '#000';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.imageSmoothingQuality = 'high';
-        const rect = knobCropRect(picture.naturalWidth, picture.naturalHeight, crop);
+        const rect = knobCropRect(picture.naturalWidth, picture.naturalHeight, crop, format);
         context.drawImage(picture, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
         return context.getImageData(0, 0, canvas.width, canvas.height);
     }
@@ -159,9 +163,13 @@ export class KnobImageDialog extends React.Component<KnobImageDialogProps, KnobI
     };
 
     private handleApply = (): void => {
-        const image = this.pixels();
-        if (image) {
-            this.props.onApply(encodeKnobImage(image.data));
+        const small = this.pixels('small');
+        const large = this.pixels('large');
+        if (small && large) {
+            this.props.onApply({
+                small: encodeKnobImage(small.data, 'small'),
+                large: encodeKnobImage(large.data, 'large'),
+            });
         }
     };
 

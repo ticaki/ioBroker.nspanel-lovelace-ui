@@ -1,4 +1,12 @@
-import { isKnobImageSetting, isKnobModel, knobPanelConfig, type KnobImageSetting } from '../../src/lib/types/knob';
+import {
+    isKnobImageSetting,
+    isKnobLargeImageId,
+    isKnobModel,
+    knobPanelConfig,
+    type KnobImageSetting,
+    type KnobLargeImageId,
+    type KnobPanelConfig,
+} from '../../src/lib/types/knob';
 import {
     ALL_PANELS_SPECIAL_ID,
     isPageLinkEntry,
@@ -80,16 +88,65 @@ export function knobImageOf(entry: ScreensaverEntry): KnobImageSetting | undefin
 /**
  * @param entry screensaver, stays unchanged
  * @param image picture, undefined = weather picture
+ * @param large the same own picture in the size of the analog clock; it only belongs to an own picture and is dropped
+ *   with every other choice
  * @returns a copy of the screensaver
  */
-export function withKnobImage(entry: ScreensaverEntry, image: KnobImageSetting | undefined): ScreensaverEntry {
+export function withKnobImage(
+    entry: ScreensaverEntry,
+    image: KnobImageSetting | undefined,
+    large?: KnobLargeImageId,
+): ScreensaverEntry {
     const out = { ...entry };
     if (image === undefined) {
         delete out.knobImage;
     } else {
         out.knobImage = image;
     }
+    if (image !== undefined && image !== 'none' && isKnobLargeImageId(large)) {
+        out.knobImageLarge = large;
+    } else {
+        delete out.knobImageLarge;
+    }
     return out;
+}
+
+/**
+ * @param entry screensaver
+ * @returns the own picture in the size of the analog clock, undefined without one (older upload) or without an own
+ *   picture
+ */
+export function knobImageLargeOf(entry: ScreensaverEntry): KnobLargeImageId | undefined {
+    const image = knobImageOf(entry);
+    return image !== undefined && image !== 'none' && isKnobLargeImageId(entry.knobImageLarge)
+        ? entry.knobImageLarge
+        : undefined;
+}
+
+/**
+ * How many of the panels of a screensaver show it as analog clock (`knob.screensaver` of a knob).
+ *
+ * @param panels the panels the screensaver is assigned to
+ * @returns `all` = every panel is a knob with the analog clock, `some` = at least one, `none` = no panel
+ */
+export function analogClockPanels(
+    panels: readonly { model?: string; knob?: Partial<KnobPanelConfig> }[],
+): 'all' | 'some' | 'none' {
+    const analog = panels.filter(p => isKnobModel(p.model) && knobPanelConfig(p.knob).screensaver === 'analog');
+    if (analog.length === 0) {
+        return 'none';
+    }
+    return analog.length === panels.length ? 'all' : 'some';
+}
+
+/**
+ * Whether turning the knob can set the state of a main icon itself: only a writable number or boolean.
+ *
+ * @param type common.type of the state, null / undefined = unknown
+ * @param write common.write of the state
+ */
+export function knobRotateCanSet(type: string | null | undefined, write: boolean | undefined): boolean {
+    return (type === 'number' || type === 'boolean') && write !== false;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

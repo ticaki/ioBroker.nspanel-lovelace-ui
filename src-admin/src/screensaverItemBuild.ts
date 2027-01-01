@@ -101,6 +101,10 @@ export function buildScreensaverItem(input: ScreensaverItemBuildInput): Screensa
         if (out.showText === true) {
             kept.showText = true;
         }
+        // what turning does at the main icon of the analog clock is no part of the template
+        if (out.knobRotate === 'set') {
+            kept.knobRotate = 'set';
+        }
         return kept;
     }
     if (!out.state) {
