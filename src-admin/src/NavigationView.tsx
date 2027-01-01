@@ -247,6 +247,7 @@ import { filterNamesByText } from './components/PageConfigLayout';
 import NodePageInfoPanel from './components/NodePageInfoPanel';
 import { DocButton, DocHelp } from './components/DocHelp';
 import { openPageConfig } from './pageConfigLink';
+import { isPopupPageCard, popupPageNames } from './popupPage';
 import ConfirmDialog from './components/ConfirmDialog';
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
@@ -2039,7 +2040,22 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
      * @param entry Entry of the node.
      */
     private isEditableEntry(entry: NavigationMapEntry | undefined): boolean {
-        return this.isAdminEntry(entry) || this.isScriptEntry(entry);
+        return !this.isPopupPage(entry) && (this.isAdminEntry(entry) || this.isScriptEntry(entry));
+    }
+
+    /**
+     * The popup of a light or timer as a page: it has no links of its own and is no part of the prev/next chain.
+     *
+     * @param entry Entry of the node.
+     */
+    private isPopupPage(entry: NavigationMapEntry | undefined): boolean {
+        if (!entry) {
+            return false;
+        }
+        return (
+            isPopupPageCard(entry.pageInfo?.card) ||
+            (!!entry.adminPageName && popupPageNames(this.getPageConfig()).has(entry.adminPageName))
+        );
     }
 
     /**
@@ -2056,13 +2072,22 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
      *
      * @param sourceNodeId Node the link starts at.
      * @param targetNodeId Node under the pointer, if any.
+     * @param kind Which link: a light / timer page is no target of prev and next.
      */
-    private isValidLinkTarget(sourceNodeId: string, targetNodeId: string | undefined): targetNodeId is string {
+    private isValidLinkTarget(
+        sourceNodeId: string,
+        targetNodeId: string | undefined,
+        kind: NavigationLinkKind,
+    ): targetNodeId is string {
         if (!targetNodeId || targetNodeId === sourceNodeId) {
             return false;
         }
         const target = this.entryOfNode(targetNodeId);
-        return !!target && target.nodeType !== 'stateRef';
+        return (
+            !!target &&
+            target.nodeType !== 'stateRef' &&
+            !((kind === 'prev' || kind === 'next') && this.isPopupPage(target))
+        );
     }
 
     /**
@@ -2375,7 +2400,7 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
         if (!kind || !this.isEditableEntry(this.entryOfNode(connection.source))) {
             return false;
         }
-        return this.isValidLinkTarget(connection.source, connection.target);
+        return this.isValidLinkTarget(connection.source, connection.target, kind);
     };
 
     /**
@@ -2388,7 +2413,7 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
             return;
         }
         const kind = SOURCE_HANDLE_KIND[connection.sourceHandle ?? ''];
-        if (!kind || !this.isValidLinkTarget(connection.source, connection.target)) {
+        if (!kind || !this.isValidLinkTarget(connection.source, connection.target, kind)) {
             return;
         }
         this.connectApplied = true;
@@ -2422,7 +2447,7 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
         }
         const nodeElement = document.elementFromPoint(point.clientX, point.clientY)?.closest('.react-flow__node');
         const targetNodeId = nodeElement instanceof HTMLElement ? nodeElement.dataset.id : undefined;
-        if (!this.isValidLinkTarget(sourceNodeId, targetNodeId)) {
+        if (!this.isValidLinkTarget(sourceNodeId, targetNodeId, kind)) {
             return;
         }
         this.applyNavigationLink(sourceNodeId, kind, targetNodeId);
@@ -2447,7 +2472,10 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
         ) {
             return;
         }
-        if (connection.target === oldEdge.target || !this.isValidLinkTarget(connection.source, connection.target)) {
+        if (
+            connection.target === oldEdge.target ||
+            !this.isValidLinkTarget(connection.source, connection.target, kind)
+        ) {
             return;
         }
         this.connectApplied = true;

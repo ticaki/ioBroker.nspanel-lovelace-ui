@@ -20,6 +20,7 @@ import {
     type Thermo2CircuitSocket,
 } from './Thermo2CircuitSelect';
 import { PageHeadlineField } from './PageHeadlineField';
+import { isPopupPageCard } from '../popupPage';
 
 export interface PageLinkEditorProps {
     entry: PageLinkEntry;
@@ -99,7 +100,14 @@ export class PageLinkEditor extends React.Component<PageLinkEditorProps, PageLin
     render(): React.JSX.Element {
         const { entry, entries, alive } = this.props;
         const targets = entries
-            .filter(e => e && !isPageLinkEntry(e) && e.uniqueName !== entry.uniqueName)
+            .filter(
+                e =>
+                    e &&
+                    !isPageLinkEntry(e) &&
+                    e.uniqueName !== entry.uniqueName &&
+                    // a light / timer page has no navigation a link could replace; a stored target stays
+                    (!isPopupPageCard(e.card) || e.uniqueName === entry.target),
+            )
             .sort((a, b) => a.uniqueName.localeCompare(b.uniqueName));
         const target = targets.find(e => e.uniqueName === entry.target);
         const problem = pageLinkProblem(entry, entries);

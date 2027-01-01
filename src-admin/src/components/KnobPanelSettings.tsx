@@ -126,6 +126,9 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                     <FormHelperText>
                         {getText('knob_manualScreensaverNoDim').replace('%s', () => getText('alwaysOn_always'))}
                     </FormHelperText>
+                    <FormHelperText>
+                        {getText('knob_manualScreensaverTips').replace('%s', () => getText('page_type_popupPage'))}
+                    </FormHelperText>
                 </Box>
             </Box>
         );

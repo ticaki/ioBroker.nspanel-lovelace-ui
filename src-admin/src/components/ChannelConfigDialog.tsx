@@ -136,6 +136,7 @@ import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-
 import ChannelColorDialog from './ChannelColorDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
 import { knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
+import { isPopupPageCard, isPopupPageItemRefused, popupPageCard, popupPageRoles } from '../popupPage';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import { DocButton, DocHelp, DocHelpList } from './DocHelp';
@@ -205,6 +206,7 @@ const ALEXA_TIMER_CARDS: readonly string[] = [
     'cardSchedule',
     'cardThermo2',
     'cardMedia',
+    popupPageCard,
 ];
 
 /** role an item of kind "Alexa timer" is stored with: icons and defaults of a timer */
@@ -239,7 +241,7 @@ type ChannelConfigDialogProps = {
     /** Name der aktuellen Seite – wird aus der Zielseiten-Auswahl gefiltert */
     currentPageName?: string;
     /** Card-Typ der aktuellen Seite – wird für CheckPageItemConfig benötigt */
-    currentPageCard?: MenuEntry['card'] | Thermo2Entry['card'] | MediaEntry['card'];
+    currentPageCard?: MenuEntry['card'] | Thermo2Entry['card'] | MediaEntry['card'] | typeof popupPageCard;
     /** suggested name of the file of an export */
     exportFileName?: string;
     /** the page is assigned to a knob: offers the second color and names items a knob cannot open */
@@ -1489,6 +1491,25 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         }
     };
 
+    /** roles of the channels that are offered: a light / timer page takes nothing else */
+    private offeredRoles(): readonly string[] {
+        return isPopupPageCard(this.props.currentPageCard) ? popupPageRoles : CHANNEL_ROLES_LIST;
+    }
+
+    /** the page is a light / timer page and the item neither a light nor a timer */
+    private isRefusedByPopupPage(): boolean {
+        const { raw, alexaTimer, enumList, device, isNavigation, isCustom, channelRole } = this.state;
+        return (
+            isPopupPageCard(this.props.currentPageCard) &&
+            isPopupPageItemRefused({
+                raw: raw !== null,
+                alexaTimer: alexaTimer !== null,
+                otherKind: isNavigation || isCustom || device !== null || enumList !== null,
+                role: channelRole,
+            })
+        );
+    }
+
     private async loadValidChannels(): Promise<void> {
         const { socket } = this.props;
         if (!socket) {
@@ -1497,7 +1518,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         try {
             const objects: Record<string, ioBroker.Object> | null | undefined =
                 await socket.getObjectViewSystem('channel');
-            this.setState({ validChannelIds: Object.keys(channelRolesOf(objects, CHANNEL_ROLES_LIST)) });
+            this.setState({ validChannelIds: Object.keys(channelRolesOf(objects, this.offeredRoles())) });
         } catch (e) {
             console.warn('[ChannelConfigDialog] loadValidChannels failed', e);
         }
@@ -3073,7 +3094,9 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const { slot } = this.state;
         // a slot of the device page: its source is chosen and checked at the slot, the settings can always be saved
         const hasDatapointProblems = slot === null && saveState.datapointProblems;
-        const canSave = slot !== null || saveState.canSave;
+        const popupPage = isPopupPageCard(this.props.currentPageCard);
+        const refused = this.isRefusedByPopupPage();
+        const canSave = slot !== null || (saveState.canSave && !refused);
         // raw mode: role and datapoint checks do not apply - the raw data are saved as they are
         const errorSaveDetails = slot === null && saveState.roleProblem;
         /** Felder sperren wenn noch keine gültige ID ausgewählt ist */
@@ -3252,6 +3275,15 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                     )}
                     <DialogContent key={`content_${this.state.importCount}`}>
                         {this.renderKnobHint()}
+                        {refused && (
+                            <Alert
+                                severity="warning"
+                                sx={{ mb: 1 }}
+                                data-kind="popup-page"
+                            >
+                                {I18n.t('popupPage_itemRefused')}
+                            </Alert>
+                        )}
                         {raw ? (
                             <RawItemNotice
                                 value={raw}
@@ -3282,7 +3314,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                     }}
                                 >
                                     {/* Navigation-Checkbox - a slot: only where its short tap can navigate */}
-                                    {(slot === null || slot.tap) && (
+                                    {(slot === null ? !popupPage || isNavigation : slot.tap) && (
                                         <FormControlLabel
                                             control={
                                                 <Checkbox
@@ -3297,7 +3329,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
                                             }
                                         />
                                     )}
-                                    {!this.props.hideChannelSelection && (
+                                    {!this.props.hideChannelSelection && (!popupPage || isCustom) && (
                                         <FormControlLabel
                                             control={
                                                 <Checkbox

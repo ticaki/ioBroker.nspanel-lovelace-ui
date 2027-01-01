@@ -7,6 +7,7 @@ import type {
     MenuEntry,
     AdminPanelConfig,
     PowerEntry,
+    ScrollCard,
 } from '../../src/lib/types/adminShareConfig';
 import { closeNavigationChain } from '../../src/lib/types/navigationEdit';
 import { deviceDetailsLearnedOf, type DeviceDetailsLearned } from '../../src/lib/types/deviceDetails';
@@ -49,7 +50,17 @@ import { PageMediaEditor } from './components/PageMediaEditor';
 import type { PageCommonFields } from './components/NavigationAssignmentPanel';
 import { PageLinkEditor } from './components/PageLinkEditor';
 import { KnobPageNotice } from './components/KnobPageNotice';
+import { PopupPageEditor } from './components/PopupPageEditor';
+import { emptyPopupPageEntry, isPopupPageCard, popupPageCard, popupPageOf, toPageEntry } from './popupPage';
 import { DocHelp } from './components/DocHelp';
+
+/**
+ * @param entry a page of the configuration
+ * @returns true for a page that pages through its items and has the settings for it
+ */
+function hasScrollFields(entry: PageConfigEntry): entry is Extract<PageConfigEntry, { card: ScrollCard }> {
+    return isScrollCard(entry.card);
+}
 
 interface PageConfigManagerState extends ConfigGenericState {
     entries: PageConfigEntry[];
@@ -432,6 +443,8 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
             newEntry = emptyThermoEntry(name);
         } else if (cardType === 'cardMedia') {
             newEntry = emptyMediaEntry(name);
+        } else if (cardType === popupPageCard) {
+            newEntry = emptyPopupPageEntry(name);
         } else if (cardType === pageLinkCard) {
             newEntry = { card: pageLinkCard, uniqueName: name, headline: '', target: '' };
         } else if (
@@ -643,6 +656,25 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
             );
         }
 
+        const popupPage = popupPageOf(currentEntry);
+        if (popupPage) {
+            return (
+                <PopupPageEditor
+                    // another page starts without the name of the item of the one before
+                    key={popupPage.uniqueName}
+                    entry={popupPage}
+                    onEntryChange={updated => this.handleEntryChange(toPageEntry(updated))}
+                    getText={key => this.getText(key)}
+                    oContext={this.props.oContext}
+                    theme={this.props.theme}
+                    alive={this.state.alive}
+                    panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
+                    pagesList={pagesList}
+                    highlight={this.state.highlightIndex === 0}
+                />
+            );
+        }
+
         // Render different panels based on card type
         if (currentEntry.card === 'cardAlarm') {
             return (
@@ -833,7 +865,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                               // Ohne dieses Feld bleibt die Startseiten-Checkbox immer leer und eine
                               // gesetzte Startseite lässt sich nicht wieder abwählen.
                               isMainPage: isMainPageEntry(currentEntry),
-                              ...(isScrollCard(currentEntry.card) && 'pageItems' in currentEntry
+                              ...(hasScrollFields(currentEntry)
                                   ? {
                                         scrollPresentation: currentEntry.scrollPresentation,
                                         scrollType: currentEntry.scrollType,
@@ -842,6 +874,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                   : {}),
                           }
                         : undefined,
+                    popupPage: isPopupPageCard(currentEntry?.card),
                     scrollCard: currentEntry && isScrollCard(currentEntry.card) ? currentEntry.card : undefined,
                     onCommonFieldsChange: currentEntry
                         ? (fields: Partial<PageCommonFields>) => {

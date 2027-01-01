@@ -21,6 +21,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { CardTypeIcon } from './CardTypeBadge';
 import NavigationAssignmentPanel from './NavigationAssignmentPanel';
 import { KnobPageNotice } from './KnobPageNotice';
+import { popupPageCard } from '../popupPage';
 import { DocButton, DocHelp } from './DocHelp';
 import { cardDocTopic } from '../docTopics';
 import { pageTypeDocTopic } from '../docTopics/pages1';
@@ -84,6 +85,7 @@ export type PageCardType =
     | 'all'
     | 'mainPages' // Filter: alle Seiten mit isMainPage, kein eigener Kartentyp
     | 'cardTrash'
+    | typeof popupPageCard // popup of a light or timer as a page
     | typeof pageLinkCard // Verknüpfung auf eine andere Admin-Seite
     | 'pageMenu'; // 'pageMenu' = Gruppe für alle Menu-Kartentypen
 
@@ -103,6 +105,7 @@ const PAGE_TYPE_OPTIONS: ReadonlyArray<{ value: PageCardType; labelKey: string }
     { value: 'cardThermo2', labelKey: 'page_type_thermo2' },
     { value: 'cardThermo', labelKey: 'page_type_thermo' },
     { value: 'cardMedia', labelKey: 'page_type_media' },
+    { value: popupPageCard, labelKey: 'page_type_popupPage' },
     { value: pageLinkCard, labelKey: 'page_type_pageLink' },
 ];
 
