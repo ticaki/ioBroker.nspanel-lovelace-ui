@@ -23,7 +23,19 @@ import {
     type WeightedColor,
     withLuminance,
 } from './colors';
-import type { KnobText } from '../../../src/lib/types/knob';
+import type { KnobImageSize, KnobText } from '../../../src/lib/types/knob';
+import { color565ToRgb } from '../protocol/color';
+import {
+    DIAL,
+    DIAL_FIELDS,
+    type DialTones,
+    dialPicture,
+    dodge,
+    HANDS,
+    measureDial,
+    paintDial,
+    pictureInk,
+} from './dial';
 import { type KnobEngine, lampColor, type LampOption, whiteTone } from './KnobEngine';
 import {
     accentColor,
@@ -140,6 +152,15 @@ function context(canvas: HTMLCanvasElement): Context {
     g.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
     g.imageSmoothingQuality = 'high';
     return g;
+}
+
+/** the ground of the analog clock for one picture */
+interface DialGround {
+    key: string;
+    tones: DialTones;
+    /** RGBA of the display, 240 x 240: what the contrast of a text on the picture is measured in */
+    ground: Uint8ClampedArray;
+    layer: Context;
 }
 
 /** a layer with calculated pixels */
@@ -279,6 +300,10 @@ export class KnobRenderer {
     private popupOpen = false;
 
     private raw: Uint8ClampedArray | undefined;
+    /** the picture of the analog clock, 197 x 197 */
+    private large: Uint8ClampedArray | undefined;
+    private largeSerial = 0;
+    private dial: DialGround | undefined;
     private neutralKey = '';
     private favoritPicture: PreparedPicture;
 
@@ -342,15 +367,39 @@ export class KnobRenderer {
     /**
      * The picture of the favorit.
      *
-     * @param raw RGBA of the field, undefined = none
+     * @param picture RGBA of the picture, undefined = none
+     * @param size `small` = the field of the ring, `large` = the analog clock; a picture of the other screensaver
+     *   counts as none
      */
-    setPicture(raw: Uint8ClampedArray | undefined): void {
+    setPicture(picture: Uint8ClampedArray | undefined, size: KnobImageSize = 'small'): void {
+        const raw = size === 'small' ? picture : undefined;
         this.raw = raw;
+        this.large = size === 'large' ? picture : undefined;
+        this.largeSerial++;
         this.neutralKey = '';
         if (raw) {
             this.favoritPicture = this.takePicture(raw);
         }
         this.invalidate();
+    }
+
+    /** the ground of the analog clock, calculated once per picture */
+    private dialOf(e: KnobEngine): DialGround {
+        const favorit = e.saver.favorit?.color;
+        const key = this.large ? `picture ${this.largeSerial}` : favorit ? css(favorit) : '';
+        if (this.dial?.key !== key) {
+            const picture = dialPicture(this.large, favorit);
+            const tones = measureDial(picture);
+            const ground = paintDial(SIZE, picture, tones);
+            const size = Math.min(this.target.canvas.width, 2 * SIZE);
+            this.dial = {
+                key,
+                tones,
+                ground: ground.data,
+                layer: pixelLayer(size === SIZE ? ground : paintDial(size, picture, tones)),
+            };
+        }
+        return this.dial;
     }
 
     /**
@@ -428,7 +477,7 @@ export class KnobRenderer {
 
     private sceneColor(e: KnobEngine): RGB {
         if (e.scene !== 'page') {
-            return this.favoritPicture.color;
+            return e.dialMode ? this.dialOf(e).tones.color : this.favoritPicture.color;
         }
         if (e.isThermo) {
             return e.page.heat.off ? COLORS.off : COLORS.orange;
@@ -552,7 +601,12 @@ export class KnobRenderer {
         cy: number,
         size: FontSize,
         color: RGB,
-        { alpha = 1, max = 0, shadow = false }: { alpha?: number; max?: number; shadow?: boolean } = {},
+        {
+            alpha = 1,
+            max = 0,
+            shadow = false,
+            shade,
+        }: { alpha?: number; max?: number; shadow?: boolean; shade?: { color: RGB; alpha: number } } = {},
     ): void {
         if (alpha <= 0.02 || text === '') {
             return;
@@ -568,9 +622,9 @@ export class KnobRenderer {
             g.clip();
         }
         g.font = cssFont(size);
-        if (shadow) {
-            g.globalAlpha = 0.55 * alpha;
-            g.fillStyle = '#000';
+        if (shadow || shade) {
+            g.globalAlpha = (shade?.alpha ?? 0.55) * alpha;
+            g.fillStyle = shade ? css(shade.color) : '#000';
             g.fillText(text, x + 1, y + 1);
         }
         g.globalAlpha = Math.min(1, alpha);
@@ -909,7 +963,11 @@ export class KnobRenderer {
         const view = this.view(e);
         const page = this.pageLayer;
         if (e.scene === 'saver') {
-            this.drawPage(page, e, view);
+            if (e.analog) {
+                this.drawDial(page, e, view.seen);
+            } else {
+                this.drawPage(page, e, view);
+            }
             copy(page, this.oldLayer, smooth(e.fade));
             copy(g, page);
             return;
@@ -1023,6 +1081,216 @@ export class KnobRenderer {
         const color = e.clockRed ? ensureContrast(hex(0xff3b30), clock.luminance, 3, clock.dark) : ink;
         this.text(g, e.time, 120, 123, 40, color, { max: 128 });
         this.text(g, e.date, 120, 164, 12, date.dark ? COLORS.black : COLORS.white, { max: fieldWidth(44, 4) });
+    }
+
+    // ---- analog clock ---------------------------------------------------------------------------------------------
+
+    /**
+     * The analog clock: ground, then temperature and date window, marks, hands and the track in the rim, the light of
+     * the edge, and last what changes while turning. The hands lie above date and temperature like on a wrist watch.
+     */
+    private drawDial(g: Context, e: KnobEngine, seen: number): void {
+        const dial = this.dialOf(e);
+        copy(g, dial.layer);
+        this.drawDialFace(g, e, dial);
+        this.paintRim(g, this.rim);
+        this.drawDialLive(g, e, dial.tones, seen);
+    }
+
+    /** a line with round ends from radius `from` to `to` at an angle, degrees with 0 at the top */
+    private spoke(
+        g: Context,
+        angle: number,
+        from: number,
+        to: number,
+        half: number,
+        color: RGB,
+        { alpha = 1, dx = 0, dy = 0 }: { alpha?: number; dx?: number; dy?: number } = {},
+    ): void {
+        const sin = Math.sin((angle * Math.PI) / 180);
+        const cos = Math.cos((angle * Math.PI) / 180);
+        g.strokeStyle = css(color, alpha);
+        g.lineWidth = 2 * half;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(120 + from * sin + dx, 120 - from * cos + dy);
+        g.lineTo(120 + to * sin + dx, 120 - to * cos + dy);
+        g.stroke();
+        g.lineCap = 'butt';
+    }
+
+    /** the path of a rectangle with round corners, `flat` = straight at the top */
+    private box(g: Context, x0: number, y0: number, x1: number, y1: number, r: number, flat = false): void {
+        g.beginPath();
+        if (flat) {
+            g.moveTo(x0, y0);
+            g.lineTo(x1, y0);
+        } else {
+            g.moveTo(x0 + r, y0);
+            g.arcTo(x1, y0, x1, y0 + r, r);
+        }
+        g.arcTo(x1, y1, x1 - r, y1, r);
+        g.arcTo(x0, y1, x0, y1 - r, r);
+        if (flat) {
+            g.lineTo(x0, y0);
+        } else {
+            g.arcTo(x0, y0, x0 + r, y0, r);
+        }
+        g.closePath();
+    }
+
+    /** what only changes with the minute or a `weatherUpdate` */
+    private drawDialFace(g: Context, e: KnobEngine, { tones, ground }: DialGround): void {
+        const { darkHands } = tones;
+        const hand = darkHands ? COLORS.black : COLORS.white;
+        const line = darkHands ? COLORS.pureWhite : { r: 0, g: 0, b: 0 };
+        const lineAlpha = darkHands ? 0.75 : 0.7;
+        // "clock blinks": hands and date window change between their color and red
+        const now = e.clockRed ? hex(darkHands ? 0xc8281a : 0xff3b30) : hand;
+        const temperature = e.saver.favorit?.value ?? '';
+        const field = DIAL_FIELDS.temperature;
+        const width = Math.min(this.measure(temperature, 16), field.max);
+        if (temperature !== '') {
+            const y = dodge(field.x, width / 2, field.half, e.hour, e.minute);
+            const ink = pictureInk(ground, field.x, y, width, 16, tones.color);
+            if (ink.veil > 0) {
+                g.save();
+                g.translate(field.x, y);
+                g.scale(width / 2 + 12, 16 / 2 + 9);
+                const veil = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+                veil.addColorStop(0, css(ink.veilColor, ink.veil));
+                veil.addColorStop(0.35, css(ink.veilColor, ink.veil));
+                veil.addColorStop(1, css(ink.veilColor, 0));
+                g.fillStyle = veil;
+                g.fillRect(-1, -1, 2, 2);
+                g.restore();
+            }
+            const shade = ink.bright
+                ? { color: COLORS.pureWhite, alpha: 0.55 }
+                : { color: { r: 0, g: 0, b: 0 }, alpha: 0.6 };
+            this.text(g, temperature, field.x, y, 16, ink.color, { max: field.max, shade });
+        }
+        if (e.saver.dateWindow !== '') {
+            // a fixed width, so nothing jumps
+            const { x, halfWidth, half, max } = DIAL_FIELDS.window;
+            const y = dodge(x, halfWidth, half, e.hour, e.minute);
+            this.box(g, x - halfWidth, y - half, x + halfWidth, y + half, 3);
+            g.fillStyle = css(now);
+            g.fill();
+            g.strokeStyle = css(line, lineAlpha);
+            g.lineWidth = 1;
+            g.stroke();
+            this.text(g, e.saver.dateWindow, x, y, 14, darkHands ? COLORS.white : COLORS.black, { max });
+        }
+        for (let i = 0; i < 12; i++) {
+            // no mark where the tab or the temperature stands
+            if ((i === 0 && e.saver.mainIcon) || (i === 9 && temperature !== '' && field.x - width / 2 < 50)) {
+                continue;
+            }
+            const quarter = i % 3 === 0;
+            const from = quarter ? 81 : 84;
+            const half = quarter ? 1.5 : 1;
+            this.spoke(g, i * 30, from, 93, half + 1, line, { alpha: lineAlpha });
+            this.spoke(g, i * 30, from, 93, half, hand);
+        }
+        if (e.hour >= 0) {
+            const hours = (e.hour + e.minute / 60) * 30;
+            const minutes = e.minute * 6;
+            const { hour, minute, back } = HANDS;
+            const shadow = { alpha: 0.28, dx: 1, dy: 2 };
+            this.spoke(g, hours, -back, hour.length, hour.half, { r: 0, g: 0, b: 0 }, shadow);
+            this.spoke(g, minutes, -back, minute.length, minute.half, { r: 0, g: 0, b: 0 }, shadow);
+            this.spoke(g, hours, -back, hour.length, hour.half + 1, line, { alpha: lineAlpha });
+            this.spoke(g, hours, -back, hour.length, hour.half, now);
+            this.spoke(g, minutes, -back, minute.length, minute.half + 1, line, { alpha: lineAlpha });
+            this.spoke(g, minutes, -back, minute.length, minute.half, now);
+            this.disc(g, 120, 120, 5, line, lineAlpha);
+            this.disc(g, 120, 120, 4, now);
+        }
+        // the track: the empty arc
+        const track = { round: true, alpha: tones.rimBright ? 0.3 : 0.55 };
+        const black = { r: 0, g: 0, b: 0 };
+        const kind = e.saver.zenith?.kind;
+        if (kind === 'number') {
+            this.arc(g, DIAL.valueFrom, DIAL.valueTo, DIAL.rimRadius, 2 * DIAL.trackHalf, black, track);
+        } else if (kind === 'boolean') {
+            this.arc(g, DIAL.switchFrom, DIAL.switchTo, DIAL.rimRadius, 2 * DIAL.trackHalf, black, track);
+            this.arc(g, 360 - DIAL.switchTo, 360 - DIAL.switchFrom, DIAL.rimRadius, 2 * DIAL.trackHalf, black, track);
+        }
+    }
+
+    /** value arc or the two pieces of a switch, the main icon with its tab, while turning the end point and the panel */
+    private drawDialLive(g: Context, e: KnobEngine, tones: DialTones, seen: number): void {
+        const { mainIcon, zenith } = e.saver;
+        if (!mainIcon || seen <= 0.02) {
+            return;
+        }
+        const { rim, rimLuminance, rimBright } = tones;
+        const ensure = (c: RGB, min: number): RGB => ensureContrast(c, rimLuminance, min, rimBright);
+        const own = e.dialColor;
+        let symbol = ensure(own, 3);
+        let value = ensure(own, 4.5);
+        const width = 2 * DIAL.valueHalf;
+        if (zenith?.kind === 'number') {
+            // a smooth arc from the main icon on; at the minimum it is empty and the icon is gray
+            const end = DIAL.valueFrom + (DIAL.valueTo - DIAL.valueFrom) * e.dialShown;
+            if (e.dialShown > 0.001) {
+                this.arc(g, DIAL.valueFrom, end, DIAL.rimRadius, width, symbol, { round: true, alpha: seen });
+            } else {
+                symbol = hex(rimBright ? 0x5b646c : 0x8d979f);
+            }
+            if (e.dialPanel > 0.01) {
+                const { x, y } = onCircle(end, DIAL.rimRadius);
+                this.disc(g, x, y, 6, { r: 0, g: 0, b: 0 }, e.dialPanel * seen);
+                this.disc(g, x, y, 4.5, COLORS.white, e.dialPanel * seen);
+            }
+        } else if (zenith?.kind === 'boolean') {
+            // two pieces of 120 degrees, exactly one of them is lit; switching is a cross-fade
+            const p = smooth(e.dialSwitch);
+            const onColor = zenith.colors ? color565ToRgb(zenith.colors.on) : mainIcon.color;
+            const offColor = zenith.colors ? color565ToRgb(zenith.colors.off) : hex(0x5aa9ff);
+            const on = ensure(onColor, 3);
+            const off = ensure(offColor, 3);
+            const { switchFrom: from, switchTo: to, rimRadius } = DIAL;
+            if (p < 0.999) {
+                this.arc(g, 360 - to, 360 - from, rimRadius, width, off, { round: true, alpha: (1 - p) * seen });
+            }
+            if (p > 0.001) {
+                this.arc(g, from, to, rimRadius, width, on, { round: true, alpha: p * seen });
+            }
+            symbol = mixColor(off, on, p);
+            value = ensure(e.dialOn ? onColor : offColor, 4.5);
+        }
+        const pen = rimBright ? COLORS.black : hex(0xe8ecef);
+        const text = e.dialText;
+        if (text !== '') {
+            // the tab in the color of the rim hangs from the rim into the picture
+            const w = Math.max(30, Math.min(this.measure(text, 12), 96) + 14);
+            const x0 = Math.round(120 - w / 2);
+            this.box(g, x0, 20, x0 + w, 39, 8, true);
+            g.fillStyle = css(rim, seen);
+            g.fill();
+            this.text(g, text, 120, 29.5, 12, pen, { alpha: seen, max: 96, shadow: !rimBright });
+        }
+        const name = isIconGlyph(mainIcon.icon) ? glyphToName(mainIcon.icon) : undefined;
+        if (name !== undefined) {
+            this.namedIcon(g, name, 120, 120 - DIAL.rimRadius, 16, symbol, { alpha: seen, shadow: !rimBright });
+        }
+        // the panel with name and value lies above the hands
+        const alpha = e.dialPanel * seen;
+        if (alpha > 0.01 && zenith) {
+            const w =
+                Math.max(Math.min(this.measure(mainIcon.name, 14), 150), Math.min(this.measure(text, 24), 150)) + 22;
+            const x0 = Math.round(120 - w / 2);
+            this.box(g, x0, 146, x0 + w, 196, 10);
+            g.fillStyle = css(rim, 0.82 * alpha);
+            g.fill();
+            g.strokeStyle = css(this.rim, 0.7 * alpha);
+            g.lineWidth = 1;
+            g.stroke();
+            this.text(g, mainIcon.name, 120, 159, 14, pen, { alpha, max: 150, shadow: !rimBright });
+            this.text(g, text, 120, 180, 24, value, { alpha, max: 150, shadow: !rimBright });
+        }
     }
 
     /** the spot of light behind the place at the top */
@@ -1904,14 +2172,22 @@ export class KnobRenderer {
 
     /** luminance behind the text of the headline */
     private newsLuminance = 0;
+    /** most frequent color of the picture of the screensaver that is drawn */
+    private pictureColor: RGB = COLORS.metal;
 
     /** the screensaver without its clock, softened and dimmed, the clock small at the top, the rim in the color of the headline */
     private drawNewsGround(e: KnobEngine, ground: RGB, blink: boolean): void {
         const g = this.newsLayer;
+        this.pictureColor = e.analog ? this.dialOf(e).tones.color : this.favoritPicture.color;
         const view = this.stillView(e, 0, true);
-        this.paintMount(g, this.field, this.rim, true);
-        this.drawGlow(g, e, view);
-        this.drawRing(g, e, view);
+        if (e.analog) {
+            // above the analog clock: only picture and rim, without hands and main icon
+            copy(g, this.dialOf(e).layer);
+        } else {
+            this.paintMount(g, this.field, this.rim, true);
+            this.drawGlow(g, e, view);
+            this.drawRing(g, e, view);
+        }
         this.dampForNews(g, ground);
         const rim = onMetal(withLuminance(ground, 0.25, 1.3), 3);
         this.paintRim(g, blink ? mixColor(COLORS.metal, rim, 0.4) : rim);
@@ -1938,7 +2214,7 @@ export class KnobRenderer {
         g.fillRect(0, 0, SIZE, SIZE);
         g.globalCompositeOperation = 'source-over';
         // about what is left behind the text: the field or the picture, both dimmed
-        const behind = mixColor({ r: 0, g: 0, b: 0 }, this.favoritPicture.color, 0.32);
+        const behind = mixColor({ r: 0, g: 0, b: 0 }, this.pictureColor, 0.32);
         this.newsLuminance = luminance(mixColor(behind, ground, 0.05));
     }
 

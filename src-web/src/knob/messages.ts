@@ -23,8 +23,13 @@ import {
     KNOB_WEATHER_FIELDS,
     knobHasSecondFunction,
     type KnobMode,
+    knobNumberField,
+    type KnobSaverKind,
     type KnobText,
+    type KnobZenithValue,
     parseKnobColors,
+    parseKnobSaverKind,
+    parseKnobWeatherExtension,
 } from '../../../src/lib/types/knob';
 import { color565ToRgb } from '../protocol/color';
 import { field, toNumber } from '../protocol/split';
@@ -121,6 +126,12 @@ export interface KnobSaver {
     items: readonly KnobItem[];
     /** id of the picture, empty = none */
     picture: string;
+    /** analog clock: the value of the main icon for the rim, undefined = none */
+    zenith: KnobZenithValue | undefined;
+    /** analog clock: decimals of the step, the ones of a value set here */
+    stepDecimals: number;
+    /** analog clock: text of the date window, empty = none */
+    dateWindow: string;
 }
 
 /** `entityUpdateDetail` of popupLight */
@@ -188,6 +199,8 @@ export interface KnobSettings {
     focusTimeout: number;
     /** fast turning sets a value in bigger steps: 0 = never, up to 100 */
     acceleration: number;
+    /** the screensaver the adapter wants, the engine takes it over between two screensavers */
+    saverKind: KnobSaverKind;
     /** start of the picture addresses, empty = no pictures */
     imageBase: string;
     texts: Readonly<Record<KnobText, string>>;
@@ -199,6 +212,7 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
     manualScreensaver: false,
     focusTimeout: 30,
     acceleration: KNOB_ACCELERATION_DEFAULT,
+    saverKind: 'ring',
     imageBase: '',
     texts: {
         on: 'On',
@@ -402,9 +416,34 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
 }
 
 export const EMPTY_PAGE: KnobPage = parsePage('', []);
-export const EMPTY_SAVER: KnobSaver = { favorit: undefined, mainIcon: undefined, items: [], picture: '' };
+export const EMPTY_SAVER: KnobSaver = {
+    favorit: undefined,
+    mainIcon: undefined,
+    items: [],
+    picture: '',
+    zenith: undefined,
+    stepDecimals: 0,
+    dateWindow: '',
+};
 
-/** `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture, main icon */
+/** decimals of a number as it stands in a field, without zeros at the end */
+function decimalsOf(value: number): number {
+    const text = knobNumberField(value);
+    const point = text.indexOf('.');
+    return point < 0 ? 0 : text.length - point - 1;
+}
+
+/** the value of the main icon like the firmware keeps it: a number always inside of its range */
+function readZenith(zenith: KnobZenithValue | undefined): KnobZenithValue | undefined {
+    return zenith?.kind === 'number'
+        ? { ...zenith, value: Math.min(zenith.max, Math.max(zenith.min, zenith.value)) }
+        : zenith;
+}
+
+/**
+ * `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture, main icon. For
+ * the analog clock behind them the value of the main icon and the date window (fields 88 to 96).
+ */
 export function parseSaver(args: readonly string[]): KnobSaver {
     const f = new Fields(args);
     const mask = f.number(KNOB_WEATHER_FIELDS.longPressMask);
@@ -420,11 +459,15 @@ export function parseSaver(args: readonly string[]): KnobSaver {
     read(KNOB_WEATHER_FIELDS.bottom, KNOB_SCREENSAVER_SLOTS.bottom, () => false);
     read(KNOB_WEATHER_FIELDS.indicator, KNOB_SCREENSAVER_SLOTS.indicator, k => knobHasSecondFunction(mask, k));
     const picture = f.text(KNOB_WEATHER_FIELDS.image);
+    const { zenith, dateWindow } = parseKnobWeatherExtension(['weatherUpdate', ...args]);
     return {
         favorit: isEmptyPlace(f, KNOB_WEATHER_FIELDS.favorit) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.favorit),
         mainIcon: isEmptyPlace(f, KNOB_WEATHER_FIELDS.mainIcon) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.mainIcon),
         items,
         picture: KNOB_IMAGE_ID_PATTERN.test(picture) ? picture : '',
+        zenith: readZenith(zenith),
+        stepDecimals: zenith ? decimalsOf(zenith.step) : 0,
+        dateWindow: cleanText(dateWindow),
     };
 }
 
@@ -508,7 +551,7 @@ export function parseNews(args: readonly string[]): KnobNews | undefined {
 
 /**
  * `knobCfg`; a missing or empty field keeps its value, only an empty picture address means "no pictures" and a
- * missing acceleration "none" - like the firmware.
+ * missing acceleration "none" and a missing kind of the screensaver the ring - like the firmware.
  *
  * @param args fields behind `knobCfg`
  * @param prev the settings so far
@@ -534,6 +577,7 @@ export function parseSettings(args: readonly string[], prev: KnobSettings): Knob
                 : f.text(KNOB_CFG_FIELDS.manualScreensaver) === '1',
         focusTimeout: Math.max(0, f.number(KNOB_CFG_FIELDS.focusTimeout, prev.focusTimeout)),
         acceleration: clampKnobAcceleration(f.text(KNOB_CFG_FIELDS.acceleration)),
+        saverKind: parseKnobSaverKind(args[KNOB_CFG_FIELDS.saverKind - 1]),
         imageBase:
             args.length < KNOB_CFG_FIELDS.imageBase
                 ? prev.imageBase

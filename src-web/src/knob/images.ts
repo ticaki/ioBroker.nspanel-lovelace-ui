@@ -1,8 +1,16 @@
 /**
  * Picture of the favorit: loads `<imageBase><id>.rgb` from the adapter and checks it. Without one the renderer draws
- * the icon of the favorit.
+ * the icon of the favorit. The ring has a picture of 148 x 132, the analog clock one of 197 x 197; the id says which
+ * one it is.
  */
-import { KNOB_IMAGE, KNOB_IMAGE_EXTENSION, KNOB_IMAGE_HEADER, KNOB_WEB_IMAGE_BASE } from '../../../src/lib/types/knob';
+import {
+    KNOB_IMAGE_EXTENSION,
+    KNOB_IMAGE_FORMATS,
+    KNOB_IMAGE_HEADER,
+    type KnobImageSize,
+    knobImageSizeOfId,
+    KNOB_WEB_IMAGE_BASE,
+} from '../../../src/lib/types/knob';
 
 const LOAD_TIMEOUT_MS = 3000;
 /** the server does not answer: tried again after these times, the last one again and again */
@@ -23,29 +31,31 @@ export function crc32(data: Uint8Array): number {
  * Reads a picture file of the adapter.
  *
  * @param file the whole file
+ * @param size the size the id stands for, a file of the other size is dropped
  * @returns RGBA of the picture, undefined if size, header or checksum is wrong
  */
-export function decodeKnobImage(file: ArrayBuffer): Uint8ClampedArray | undefined {
-    if (file.byteLength !== KNOB_IMAGE.fileBytes) {
+export function decodeKnobImage(file: ArrayBuffer, size: KnobImageSize = 'small'): Uint8ClampedArray | undefined {
+    const format = KNOB_IMAGE_FORMATS[size];
+    if (file.byteLength !== format.fileBytes) {
         return undefined;
     }
     const view = new DataView(file);
     const magic = String.fromCharCode(...new Uint8Array(file, KNOB_IMAGE_HEADER.magic, 4));
     if (
-        magic !== KNOB_IMAGE.magic ||
-        view.getUint8(KNOB_IMAGE_HEADER.version) !== KNOB_IMAGE.version ||
-        view.getUint8(KNOB_IMAGE_HEADER.format) !== KNOB_IMAGE.format ||
-        view.getUint16(KNOB_IMAGE_HEADER.width, true) !== KNOB_IMAGE.width ||
-        view.getUint16(KNOB_IMAGE_HEADER.height, true) !== KNOB_IMAGE.height
+        magic !== format.magic ||
+        view.getUint8(KNOB_IMAGE_HEADER.version) !== format.version ||
+        view.getUint8(KNOB_IMAGE_HEADER.format) !== format.format ||
+        view.getUint16(KNOB_IMAGE_HEADER.width, true) !== format.width ||
+        view.getUint16(KNOB_IMAGE_HEADER.height, true) !== format.height
     ) {
         return undefined;
     }
-    const pixels = new Uint8Array(file, KNOB_IMAGE.headerBytes);
+    const pixels = new Uint8Array(file, format.headerBytes);
     if (crc32(pixels) !== view.getUint32(KNOB_IMAGE_HEADER.crc32, true)) {
         return undefined;
     }
-    const out = new Uint8ClampedArray(4 * KNOB_IMAGE.width * KNOB_IMAGE.height);
-    for (let i = 0; i < KNOB_IMAGE.width * KNOB_IMAGE.height; i++) {
+    const out = new Uint8ClampedArray(4 * format.width * format.height);
+    for (let i = 0; i < format.width * format.height; i++) {
         out.set(pixels.subarray(3 * i, 3 * i + 3), 4 * i);
         out[4 * i + 3] = 255;
     }
@@ -79,6 +89,8 @@ export class KnobImages {
     private retry: ReturnType<typeof setTimeout> | undefined;
     /** RGBA of the wanted picture, undefined = none or not there yet */
     picture: Uint8ClampedArray | undefined;
+    /** size of the wanted picture, by its id */
+    size: KnobImageSize = 'small';
 
     constructor(options: KnobImagesOptions) {
         this.options = options;
@@ -98,6 +110,7 @@ export class KnobImages {
         }
         this.stop();
         this.key = key;
+        this.size = knobImageSizeOfId(id) ?? 'small';
         if (this.picture) {
             this.picture = undefined;
             this.options.onChange();
@@ -128,7 +141,7 @@ export class KnobImages {
         try {
             const res = await this.fetchFn(url, { signal: abort.signal });
             if (res.ok) {
-                picture = decodeKnobImage(await res.arrayBuffer());
+                picture = decodeKnobImage(await res.arrayBuffer(), this.size);
             } else {
                 again = res.status >= 500;
             }

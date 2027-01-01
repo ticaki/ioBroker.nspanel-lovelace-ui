@@ -32,6 +32,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 |---|---|
 | `pageType~pageStartup` | Startanimation, danach drei Texte zu je 0,75 s |
 | `screensaver5` mit `weatherUpdate`, `time`, `date`, `statusUpdate` (Feld 7) | Bild mit Uhr und Wert des Favoriten, Ring aus Zenitsymbol (Platz 0, ohne Eintrag eine Uhr), 5 Einträgen, 7 Indikatoren |
+| dasselbe mit `knobCfg` Feld 7 = `1` | [Analoguhr](#analoguhr): großes Bild, Zeiger, Datumsfenster, im Rand der Wert des Zenitsymbols |
 | `notify` | Schlagzeile, nur auf dem Bildschirmschoner |
 | `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule` | Ring, bis 8 Einträge geschlossen |
 | `cardThermo2` | Thermostat |
@@ -141,6 +142,52 @@ spätestens nach 300 ms (ein Browser im Hintergrund zeichnet nicht).
 **Helligkeit:** Abgedunkelt wird wie beim Bildschirmschoner der anderen Web-Panels, ab Standby-Helligkeit 1 aber nur
 so weit, dass man noch etwas lesen kann. Nur 0 ist dunkel.
 
+## Analoguhr
+
+Der zweite Bildschirmschoner des Knob (Firmware ab 0.0.16). Der Ring bleibt die Vorgabe und unverändert. Gewählt wird
+je Panel im Admin bei den Knob-Einstellungen („Bildschirmschoner: Ring mit Einträgen / Analoguhr“), der Knob erfährt es
+mit `knobCfg` Feld 7. Die Seitenart bleibt `screensaver5`, nur die Darstellung wechselt.
+
+| Zahl in Ruhe | Zahl beim Stellen | Schalter aus | Schalter an | helles Bild | dunkles Bild |
+|---|---|---|---|---|---|
+| ![Zahl](../Pictures/nsknob/web/analog-zahl-ruhe.png) | ![Stellen](../Pictures/nsknob/web/analog-zahl-stellen.png) | ![aus](../Pictures/nsknob/web/analog-schalter-aus.png) | ![an](../Pictures/nsknob/web/analog-schalter-an.png) | ![hell](../Pictures/nsknob/web/analog-bild-hell.png) | ![dunkel](../Pictures/nsknob/web/analog-bild-dunkel.png) |
+
+- **Aufbau:** Wetterbild 197 × 197 (Kennung `w197-…` / `u197-…`, über `/knobimg/`) im Kreis, darum ein Rand von 14 px
+  in einer Farbe aus dem Bild. Stunden- und Minutenzeiger ohne Sekunde, bei 3 Uhr das Datumsfenster (`weatherUpdate`
+  Feld 96), bei 9 Uhr der Wert des Favoriten. Liegt ein Zeiger über einem der beiden Felder, rückt es nach oben oder
+  unten. „Unten“ und Indikatoren zeigt die Analoguhr nicht.
+- **Zenitsymbol:** Symbol oben im Rand, darunter eine Lasche mit seinem Text. Ist sein Datenpunkt eine Zahl
+  (`weatherUpdate` Feld 88 `number`), zeigt der Rand einen glatten Wertbogen, bei einem Schalter (`boolean`) zwei
+  Bogenstücke rechts („an“) und links („aus“), von denen eines leuchtet. Umschalten blendet in 0,35 s über. Ohne
+  Zenitsymbol steht oben die 12-Uhr-Marke, der Rand ist leer.
+- **Drehen:** Am Zenitsymbol wählt man im Admin „Drehen: nur Dreh-State / Datenpunkt stellen“ (nur bei der
+  Analoguhr, im Ring ist das Zenitsymbol der Ausgang aus dem Schoner).
+  - „Datenpunkt stellen“ (Feld 92 über 0): Der Knob greift vor und meldet `event,rotate,<±n>,<wert>`, die erste Raste
+    sofort, danach höchstens alle 250 ms. Zahl: eine Stufe je Raste (Schrittweite aus dem Datenpunkt, sonst 1 % des
+    Bereichs), zuerst aufs Raster, am Anschlag ist Schluss, die Dreh-Beschleunigung gilt. Schalter: rechts an, links
+    aus. 2,5 s nach der letzten eigenen Raste gilt wieder, was der Adapter schickt.
+  - „nur Dreh-State“ (Feld 92 = 0): Der Rand zeigt den Wert, gemeldet wird `event,rotate,<±n>` ohne Wert wie beim
+    Ring, ein eigenes Skript an `buttons.rotate` macht etwas daraus.
+  - Beim Drehen erscheint unten eine Tafel mit Name und Wert, 1,5 s nach der letzten Raste verschwindet sie.
+- **Drücken** verlässt den Schoner wie beim Ring (`bExit` mit Zähler), ein noch nicht gemeldeter Wert geht vorher
+  hinaus. Eine einzelne Raste bei gedrücktem Knopf stellt nichts.
+- **Kontrast:** Zeiger, Marken und Datumsfenster sind dunkel oder hell nach der mittleren Helligkeit der Bildmitte,
+  die Temperatur nach dem Grund unter ihr, notfalls mit einem weichen Schleier. Bogen und Symbol werden gegen den Rand
+  aufgehellt oder abgedunkelt. Gemessen wird in den Bildpunkten der geladenen Datei (`dial.ts`), nie im Canvas.
+- **„Uhr blinkt“** (`statusUpdate` Feld 7): Zeiger und Datumsfenster wechseln zwischen ihrer Farbe und Rot.
+- **Schlagzeile:** darunter nur Bild und Rand, gedämpft, oben die kleine Digitaluhr. Drehen blättert und stellt nichts.
+- **Umschalten im Betrieb:** Ein `knobCfg` mit anderem Feld 7 gilt auf einer Seite sofort, im Schoner ab dem
+  nächsten `pageType~screensaver5`. Ein Bild in der Größe des anderen Schoners gilt als „kein Bild“: Dann steht die
+  Uhr auf einer ruhigen Fläche im Ton des Favoriten.
+
+**English:** The analog clock is the second screensaver of the knob (firmware 0.0.16 or newer), the ring stays the
+default. Choose it per panel in the admin next to the other knob settings ("Screensaver: ring with entries / analog
+clock"). It shows the weather picture in full size with hour and minute hand, a date window and the value of the
+favorite. The rim shows the value of the main icon: an arc for a number, two arc pieces for a switch. With "Turning:
+set the datapoint" at the main icon the adapter writes its datapoint while you turn (number: step of the datapoint or
+1 % of the range; switch: right = on, left = off); with "rotate state only" the knob only reports the steps in
+`buttons.rotate`. Pressing leaves the screensaver. Entries "bottom" and indicators are not shown on the analog clock.
+
 ## Aufbau (`src-web/src/knob/`)
 
 | Datei | Inhalt |
@@ -152,7 +199,8 @@ so weit, dass man noch etwas lesen kann. Nur 0 ist dunkel.
 | `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler: Zustand und Ereignisse, Zeichnung |
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen |
-| `images.ts` | Bild des Favoriten laden und prüfen |
+| `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
+| `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
 
 Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der gemeinsamen Datei mit dem Adapter.
@@ -202,11 +250,15 @@ firmware 0.0.15.
   Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`.
 - Das Canvas trägt den Zustand als Attribute: `data-page` (`start`, `ready`, `saver`, `browse`, `page`, `light`,
   `shutter`, `timer`, `fan`, `slider`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
-  `data-picture`.
+  `data-picture`, `data-saver` (`ring` oder `analog`, nur im Bildschirmschoner).
+- Analoguhr: `knob-cfg-analog.txt` und `knob-screensaver-analog-*.txt` hintereinander einspielen. Der Vite-Server und
+  `vite preview` liefern dazu auch die großen Wetterbilder des Pakets unter `/knobimg/w197-<name>-<8 Hex>.rgb`.
 
 ## Unterschiede zum Gerät
 
 - Volle Farbtiefe statt 16 Bit.
+- Analoguhr: Zeiger, Bögen, Lasche und Tafel sind in der Auflösung des Bildschirms gezeichnet, nicht Punkt für Punkt
+  wie am Gerät. Die Randkante ist die des Zwillings (Licht in der Kante wie auf allen Seiten).
 - Kein Watchdog: Ob der Adapter da ist, sagt die WebSocket-Verbindung.
 - Nach einem Druck auf dem Startbildschirm stehen Verbindung, Name, Version und Topic, nicht WLAN und IP.
 - Im Licht-Popup fehlen die Namen der Farbtöne. Sie stehen nur in der Firmware, `knobCfg` kennt sie nicht.

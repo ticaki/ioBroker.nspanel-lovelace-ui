@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { type Connect, defineConfig, type Plugin } from 'vite';
 
 /**
  * Writes `<meta name="nspanel-web-build" content="<id>">` into the built index.html. The id is a hash
@@ -31,25 +31,33 @@ function webBuildId(): Plugin {
 }
 
 /**
- * The dev server answers `/knobimg/w-<name>-<hash>.rgb` like the adapter with the weather picture of the package, so
- * the mock of the `knob` shows one as well.
+ * The dev server and `vite preview` answer `/knobimg/w-<name>-<hash>.rgb` like the adapter with the weather picture of
+ * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the large one of the analog
+ * clock.
  */
 function knobPictures(): Plugin {
+    const serve: Connect.NextHandleFunction = (req, res) => {
+        const match = /^\/w(197)?-([a-z-]+)-[0-9a-f]{8}\.rgb$/.exec(req.url ?? '');
+        const file = new URL(
+            `../templates/knob/${match?.[1] ? '197/' : ''}${match?.[2] ?? 'none'}.rgb`,
+            import.meta.url,
+        );
+        readFile(file).then(
+            data => res.setHeader('Content-Type', 'application/octet-stream').end(data),
+            () => {
+                res.statusCode = 404;
+                res.end();
+            },
+        );
+    };
     return {
         name: 'nspanel-knob-pictures',
         apply: 'serve',
         configureServer(server) {
-            server.middlewares.use('/knobimg', (req, res) => {
-                const name = /^\/w-([a-z-]+)-[0-9a-f]{8}\.rgb$/.exec(req.url ?? '')?.[1];
-                const file = new URL(`../templates/knob/${name ?? 'none'}.rgb`, import.meta.url);
-                readFile(file).then(
-                    data => res.setHeader('Content-Type', 'application/octet-stream').end(data),
-                    () => {
-                        res.statusCode = 404;
-                        res.end();
-                    },
-                );
-            });
+            server.middlewares.use('/knobimg', serve);
+        },
+        configurePreviewServer(server) {
+            server.middlewares.use('/knobimg', serve);
         },
     };
 }

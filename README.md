@@ -172,6 +172,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Dependencies updated, among them aedes 2.2.1 (internal MQTT server) and mqtt 5.18.1 with security fixes; Node.js >= 22.19 is required now
 - (ticaki) Internal MQTT server: retained messages (e.g. the `LWT` of a panel) are no longer lost for connected clients when they arrive together with other messages
 - (ticaki) Sonoff NSKnob (experimental, firmware 0.0.x): new panel model `knob` with its own web panel twin and admin settings
+- (ticaki) Sonoff NSKnob: second screensaver "analog clock" (knob firmware 0.0.16 or newer), selectable per panel - weather picture in full size with hands and date window, the rim shows the value of the main icon and turning can set its datapoint
 - (ticaki) New page type: the light and the timer popup can be used as a page - X leads to the previous page
 - (ticaki) Web panel: the light popup opened by a long press on a screensaver indicator shows the name of the light
 

@@ -11,11 +11,14 @@ import {
     KNOB_ROTATE_INTERVAL_MS,
     KNOB_ROTATE_METHOD,
     knobAcceleratedSteps,
+    type KnobSaverKind,
     type KnobText,
+    KNOB_ZENITH_HOLD_MS,
 } from '../../../src/lib/types/knob';
 import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent } from '../protocol/commands';
 import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
+import { DIAL, readClock } from './dial';
 import {
     accentColor,
     cleanText,
@@ -234,6 +237,11 @@ export class KnobEngine {
     language: 'de' | 'en' = 'de';
     time = '--:--';
     date = '';
+    /** for the hands of the analog clock: 0-11, -1 = no time that can be read came yet */
+    hour = -1;
+    minute = 0;
+    /** the screensaver that is drawn; the one of `knobCfg` takes its place between two screensavers */
+    saverKind: KnobSaverKind = 'ring';
     /** the clock is red right now */
     clockRed = false;
     /** ring, menu or buttons */
@@ -351,6 +359,31 @@ export class KnobEngine {
     heatFocus = false;
     heatFade = 0;
     heatShown = 0;
+
+    // analog clock: the value of the main icon in the rim
+    /** 0-1, the end of the value arc on its way */
+    dialShown = 0;
+    /** 0 = off, 1 = on, the cross-fade of a switch */
+    dialSwitch = 0;
+    /** 0-1, the panel with name and value while turning */
+    dialPanel = 0;
+    /** the value was set here and is not confirmed yet: value, text and color of the adapter do not count */
+    private zOwn = false;
+    private zValue = 0;
+    private zText = '';
+    private zColor: RGB = COLORS.white;
+    private zKind: 'number' | 'boolean' | undefined;
+    /** seconds the own value still holds, and whether the adapter sent something in that time */
+    private zHold = 0;
+    private zGot = false;
+    /** steps since the last event, direction of the last one, a value waits to be sent, seconds until it may */
+    private zRot = 0;
+    private zLast: 1 | -1 = 1;
+    private zDue = false;
+    private zGap = 0;
+    private zSent = '';
+    /** seconds since the last step */
+    private zTurn = 9;
 
     // ---- operation -----------------------------------------------------------------------------------------------
     private idle = 0;
@@ -521,6 +554,46 @@ export class KnobEngine {
               : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
     }
 
+    /** the analog clock is the screensaver, whatever is shown right now */
+    get dialMode(): boolean {
+        return this.saverKind === 'analog';
+    }
+
+    /** the analog clock is shown */
+    get analog(): boolean {
+        return this.scene === 'saver' && this.dialMode;
+    }
+
+    /** the knob sets the value of the main icon itself: a number or a switch with a step above 0 */
+    private get dialSets(): boolean {
+        const { zenith } = this.saver;
+        return this.analog && this.overlay === 'none' && this.saverFresh && zenith !== undefined && zenith.step > 0;
+    }
+
+    private get dialValue(): number {
+        return this.zOwn ? this.zValue : Number(this.saver.zenith?.value ?? 0);
+    }
+
+    /** a switch is on */
+    get dialOn(): boolean {
+        return this.dialValue !== 0;
+    }
+
+    /** the text in the tab and on the panel */
+    get dialText(): string {
+        return this.zOwn ? this.zText : (this.saver.mainIcon?.value ?? '');
+    }
+
+    /** the color of the value arc and the icon */
+    get dialColor(): RGB {
+        return this.zOwn ? this.zColor : (this.saver.mainIcon?.color ?? COLORS.white);
+    }
+
+    private get dialPart(): number {
+        const { zenith } = this.saver;
+        return zenith?.kind === 'number' ? clamp((this.dialValue - zenith.min) / (zenith.max - zenith.min), 0, 1) : 0;
+    }
+
     /** the screensaver or its headline gets the input, no popup stands above it */
     private get onSaver(): boolean {
         return this.scene === 'saver' && (this.overlay === 'none' || this.overlay === 'news');
@@ -609,6 +682,10 @@ export class KnobEngine {
         if (this.scene === 'start') {
             parts.push(r(this.startTime), this.ready, r(this.readyTime), r(this.infoFade));
         }
+        if (this.dialMode) {
+            parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
+            parts.push(this.zOwn ? this.zText : '');
+        }
         if (this.overlay !== 'none') {
             const seconds = Math.floor(this.overlayTime);
             parts.push(r(this.open), this.textPage, r(this.textFade), seconds, Math.ceil(this.noteLeft * 4));
@@ -638,6 +715,7 @@ export class KnobEngine {
         this.settings = KNOB_SETTINGS_DEFAULT;
         this.down = false;
         this.toStart();
+        this.useSaverKind();
         this.sendStartup();
     }
 
@@ -695,7 +773,8 @@ export class KnobEngine {
         if (this.scene === 'saver') {
             this.awake = true;
             this.presses = Math.max(1, this.presses);
-            if (this.overlay === 'none') {
+            // where the knob sets the value itself it reports the steps with the value (turnDial)
+            if (this.overlay === 'none' && !this.dialSets) {
                 this.rotation += dir;
             }
         }
@@ -737,6 +816,9 @@ export class KnobEngine {
             }
         } else if (this.scene === 'page' && this.browse) {
             this.push(dir);
+        } else if (this.analog) {
+            // no ring: turning sets the value of the main icon
+            this.turnDial(dir, dt);
         } else {
             ringStep(this.ring, ringParam(), dir, dt);
             this.showName = 3;
@@ -936,6 +1018,7 @@ export class KnobEngine {
         this.blinkTime += dt;
         this.clockRed = this.blinkClock && this.blinkTime % 1 < 0.5;
         this.tickRotation(dt);
+        this.tickDial(dt);
         this.tickTimeout();
     }
 
@@ -1004,6 +1087,182 @@ export class KnobEngine {
             this.send(`${KNOB_ROTATE_METHOD},${this.rotation}`);
             this.rotation = 0;
         }
+    }
+
+    // ---- analog clock ---------------------------------------------------------------------------------------------
+
+    /** the kind of `knobCfg` counts from now on */
+    private useSaverKind(): void {
+        if (this.saverKind === this.settings.saverKind) {
+            return;
+        }
+        this.saverKind = this.settings.saverKind;
+        this.zOwn = false;
+        this.zDue = false;
+        this.zHold = 0;
+        this.zRot = 0;
+        this.zTurn = 9;
+        this.dialPanel = 0;
+        this.saverItems = this.ringOf(this.saver);
+        if (this.scene === 'saver') {
+            if (this.overlay === 'none') {
+                this.ring = ringState();
+            } else {
+                this.savedRing = ringState();
+            }
+            this.snapSerial++;
+        }
+        this.readDial(true);
+        this.contentSerial++;
+    }
+
+    /** the places of the screensaver: the analog clock has only the main icon */
+    private ringOf(saver: KnobSaver): readonly KnobItem[] {
+        const ring = saverRing(saver);
+        return this.dialMode ? ring.slice(0, 1) : ring;
+    }
+
+    /**
+     * After every `weatherUpdate`. In the time after a step of its own value, text and color of the adapter do not
+     * count (fields 84, 86 and 89).
+     *
+     * @param first the first content of this screensaver: arc and switch stand right at once
+     */
+    private readDial(first: boolean): void {
+        const { zenith } = this.saver;
+        if (this.zOwn) {
+            if (zenith?.kind !== this.zKind || !zenith || zenith.step <= 0) {
+                this.zOwn = false;
+                this.zHold = 0;
+            } else if (this.zHold > 0) {
+                this.zGot = true;
+                if (zenith.kind === 'number') {
+                    this.zValue = clamp(this.zValue, zenith.min, zenith.max);
+                }
+            } else {
+                this.zOwn = false;
+            }
+        }
+        this.zKind = zenith?.kind;
+        if (first) {
+            this.dialShown = this.dialPart;
+            this.dialSwitch = zenith?.kind === 'boolean' && this.dialOn ? 1 : 0;
+        }
+    }
+
+    /** the text of a value that was set here */
+    private setDialText(): void {
+        const { zenith, mainIcon, stepDecimals } = this.saver;
+        if (zenith?.kind !== 'number') {
+            const on = this.zValue !== 0;
+            this.zText = (on ? zenith?.texts?.on : zenith?.texts?.off) || this.text(on ? 'on' : 'off');
+            return;
+        }
+        const shown = mainIcon?.value ?? '';
+        // as many decimals as the step; a calculated step has more than three, then as many as the text of the adapter
+        const places = stepDecimals > 3 ? Math.min(3, /^\D*\d*[.,](\d*)/.exec(shown)?.[1]?.length ?? 0) : stepDecimals;
+        const number = (Math.abs(this.zValue) < 1e-9 ? 0 : this.zValue).toFixed(places);
+        this.zText = `${shown.includes(',') ? number.replace('.', ',') : number}${zenith.unit}`;
+    }
+
+    /**
+     * One step on the analog clock. A number: steps by the acceleration, first on to the grid, the end of the range
+     * is the end. A switch: right = on, left = off.
+     */
+    private turnDial(dir: 1 | -1, dt: number): void {
+        const { zenith } = this.saver;
+        if (!zenith) {
+            return;
+        }
+        const sets = this.dialSets;
+        if (sets && this.down && Math.abs(this.slip) < 2) {
+            // slipped while pressing: nothing is set
+            return;
+        }
+        // the panel also appears where the knob only shows
+        this.zTurn = 0;
+        if (!sets) {
+            return;
+        }
+        if (!this.zOwn) {
+            this.zValue = Number(zenith.value);
+            this.zColor = this.saver.mainIcon?.color ?? COLORS.white;
+        }
+        if (zenith.kind === 'boolean') {
+            this.zValue = dir > 0 ? 1 : 0;
+        } else {
+            const n = dir * knobAcceleratedSteps(this.settings.acceleration, dt);
+            let k = (this.zValue - zenith.min) / zenith.step;
+            const whole = Math.floor(k + 0.5);
+            // beside the grid: first to the next value of the grid
+            k = Math.abs(k - whole) < 0.01 ? whole + n : dir > 0 ? Math.ceil(k) + (n - 1) : Math.floor(k) + (n + 1);
+            this.zValue = clamp(Number((zenith.min + k * zenith.step).toFixed(6)), zenith.min, zenith.max);
+        }
+        this.setDialText();
+        this.zOwn = true;
+        this.zHold = KNOB_ZENITH_HOLD_MS / 1000;
+        this.zGot = false;
+        this.zRot += dir;
+        this.zLast = dir;
+        this.zDue = true;
+        if (this.zGap <= 0) {
+            // the first step at once, then at most every 250 ms
+            this.flushDial();
+        }
+    }
+
+    /**
+     * `event,rotate,<steps>,<value>`. The last value always goes out. If the steps since the last event cancel each
+     * other, the first field has the direction of the last step: the adapter drops a 0 together with its value.
+     */
+    private flushDial(): void {
+        if (!this.zDue) {
+            return;
+        }
+        this.zDue = false;
+        const value =
+            this.saver.zenith?.kind === 'boolean'
+                ? this.zValue !== 0
+                    ? '1'
+                    : '0'
+                : (Math.abs(this.zValue) < 1e-9 ? 0 : this.zValue).toFixed(3).replace(/\.?0+$/, '');
+        if (this.zRot !== 0 || value !== this.zSent) {
+            this.send(`${KNOB_ROTATE_METHOD},${this.zRot || this.zLast},${value}`);
+            this.zSent = value;
+            this.zGap = KNOB_ROTATE_INTERVAL_MS / 1000;
+        }
+        this.zRot = 0;
+    }
+
+    private tickDial(dt: number): void {
+        this.zGap = Math.max(0, this.zGap - dt);
+        if (this.zDue && this.zGap <= 0) {
+            this.flushDial();
+        }
+        if (this.zHold > 0) {
+            this.zHold -= dt;
+            if (this.zHold <= 0) {
+                this.zHold = 0;
+                // what the adapter sent last counts again; without any answer the own value stays
+                if (this.zGot) {
+                    this.zOwn = false;
+                }
+            }
+        }
+        if (!this.dialMode) {
+            return;
+        }
+        const approach = (value: number, to: number, k: number, end: number): number => {
+            const next = value + (to - value) * k;
+            return Math.abs(next - to) < end ? to : next;
+        };
+        const { zenith } = this.saver;
+        this.zTurn += dt;
+        const panel = this.analog && zenith !== undefined && this.zTurn < DIAL.panelTime;
+        this.dialPanel = approach(this.dialPanel, panel ? 1 : 0, 1 - Math.exp(-dt / 0.1), 0.01);
+        this.dialShown = approach(this.dialShown, this.dialPart, 1 - Math.exp(-dt / 0.08), 0.0015);
+        const on = zenith?.kind === 'boolean' && this.dialOn;
+        this.dialSwitch = clamp(this.dialSwitch + (on ? dt : -dt) / DIAL.switchTime, 0, 1);
     }
 
     private tickStart(dt: number): void {
@@ -1441,9 +1700,14 @@ export class KnobEngine {
             case 'notify':
                 this.onNotify(args);
                 break;
-            case 'time':
+            case 'time': {
                 this.time = args[0] ?? '';
+                const clock = readClock(this.time);
+                if (clock) {
+                    ({ hour: this.hour, minute: this.minute } = clock);
+                }
                 break;
+            }
             case 'date':
                 this.date = args[0] ?? '';
                 break;
@@ -1470,6 +1734,10 @@ export class KnobEngine {
             }
             case 'knobCfg':
                 this.settings = parseSettings(args, this.settings);
+                // on the screensaver a changed kind counts from the next `pageType` on
+                if (this.scene !== 'saver' && !(this.change === 'out' && this.changeScene === 'saver')) {
+                    this.useSaverKind();
+                }
                 if (args[3]) {
                     this.language = this.settings.texts.off === KNOB_SETTINGS_DEFAULT.texts.off ? 'en' : 'de';
                 }
@@ -1512,6 +1780,9 @@ export class KnobEngine {
 
     private onPageType(args: readonly string[], after: (() => void)[]): void {
         const pageType = args[0] ?? '';
+        // a value that is not sent yet is dropped: the adapter is not at the same entry any more
+        this.zDue = false;
+        this.zRot = 0;
         if (pageType === 'pageStartup') {
             if (this.scene !== 'start' || this.ready >= 0) {
                 this.toStart();
@@ -1525,6 +1796,7 @@ export class KnobEngine {
             this.popupBack = false;
             this.awaiting = false;
             this.saverFresh = false;
+            this.useSaverKind();
             this.awake = false;
             this.presses = 0;
             this.dimmed = false;
@@ -1644,11 +1916,13 @@ export class KnobEngine {
     }
 
     private onWeather(args: readonly string[]): void {
+        const first = !this.saverFresh;
         this.saverFresh = true;
         const at = this.scene === 'saver' ? this.selected : 0;
         const before = this.saverItems[at];
         this.saver = parseSaver(args);
-        this.saverItems = saverRing(this.saver);
+        this.saverItems = this.ringOf(this.saver);
+        this.readDial(first);
         const indicator = this.saver.items.find(item => item.id !== '');
         if (indicator) {
             this.saverNumber = pageNumber(indicator.id);
@@ -1784,6 +2058,8 @@ export class KnobEngine {
             return;
         }
         this.flushRotation();
+        // the last value that was set goes out before the press
+        this.flushDial();
         this.pageExpected = LOAD_TIMEOUT;
         if (this.pressCount > 1) {
             this.pulse = 0;

@@ -126,7 +126,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         const images = new KnobImages({
             onChange: () => {
                 this.props.engine.fadePicture();
-                this.renderer?.setPicture(images.picture);
+                this.renderer?.setPicture(images.picture, images.size);
             },
         });
         this.images = images;
@@ -152,7 +152,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         const canvas = this.canvas.current;
         if (canvas) {
             this.renderer = new KnobRenderer(canvas, this.props.measure.width);
-            this.renderer.setPicture(this.images?.picture);
+            this.renderer.setPicture(this.images?.picture, this.images?.size);
             this.setInfo();
         }
     }
@@ -247,6 +247,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         canvas.dataset.loading = String(engine.changing);
         canvas.dataset.look = engine.overlay === 'note' ? (engine.note?.look ?? '') : '';
         canvas.dataset.picture = String(this.images?.picture !== undefined);
+        canvas.dataset.saver = engine.scene === 'saver' ? engine.saverKind : '';
     }
 
     private readonly onFonts = (): void => {
