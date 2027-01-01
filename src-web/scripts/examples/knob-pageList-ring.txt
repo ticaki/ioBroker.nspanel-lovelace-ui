@@ -1,0 +1,5 @@
+# NSKnob page list: a level of 6 pages that closes to a ring, generation 7, the navigation stands on entry 0.
+# Right is doubly assigned on all pages but the first: next page and start page (entry 0). "Akkus" is locked (bit 0).
+# The list comes before the pageType of the page; pageType names generation and position in field 2.
+pageList~7~0?6~0~6~1~Wohnzimmer~cardGrid~5??65535~1??65535~~Heizung~cardThermo2~0??65535~2:0?:?65535:65535~~Küche~cardGrid2~1??65535~3:0?:?65535:65535~~Musik~cardMedia~2??65535~4:0?:?65535:65535~~Akkus~cardEntities~3??65535~5:0?:?65535:65535~1~Verbrauch~cardChart~4??65535~0:0?:?65535:65535~
+pageType~cardGrid~7?0

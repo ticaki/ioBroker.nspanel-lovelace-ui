@@ -92,6 +92,13 @@ export class PageDevice extends Page {
     }
 
     /**
+     * @returns the headline for the page list of a knob: the name of the device, never from a state
+     */
+    public async readListHeadline(): Promise<{ text: string; fromState: boolean }> {
+        return Promise.resolve({ text: this.library.getTranslation(this.headline), fromState: false });
+    }
+
+    /**
      * @param index number of a page item
      * @returns its payload as element, the empty element without item or for an empty item
      */

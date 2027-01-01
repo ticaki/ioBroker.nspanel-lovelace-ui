@@ -1,0 +1,8 @@
+# NSKnob -> adapter: the events of the page list ({"CustomRecv":"<line>"} on tele/RESULT).
+# the selection rests on entry 4 of generation 7 for 300 ms (or a click): show this page
+# target "-" on the right of entry 95, first assignment: show the target of that entry
+# the pageType named a generation the knob does not have (it has 7 / nothing): send the list
+event,pageGo,7,4
+event,pageGo,10,95,r1
+event,pageList,7
+event,pageList,0

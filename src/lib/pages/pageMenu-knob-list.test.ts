@@ -87,6 +87,9 @@ function makePage(card: Card, model: string, items: FakeItem[], config: Record<s
                       : NAVIGATION,
             goLeft: (short: boolean): void => void went.push(`left ${short}`),
             goRight: (short: boolean): void => void went.push(`right ${short}`),
+            // the page list of a knob: these pages are no entry of it
+            knobPageTypeField: (): string => '',
+            onHeadlineShown: noop,
         },
         panelSend: {
             addMessage: (payload: string): void => void sent.push(payload),

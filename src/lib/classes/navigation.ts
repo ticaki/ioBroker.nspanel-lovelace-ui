@@ -7,7 +7,24 @@ import { getPayload, getPayloadRemoveTilde } from '../const/tools';
 import { genericStateObjects } from '../const/definition';
 import { mainPageName } from '../const/default-pages';
 import { navigationErrorPageName, screensaverTargetPage } from '../types/adminShareConfig';
-import { isKnobModel, knobNavigationPair } from '../types/knob';
+import {
+    cutKnobPageHeadline,
+    isKnobModel,
+    KNOB_PAGE_FLAGS,
+    KNOB_PAGE_LIST_MAX_ENTRIES,
+    KNOB_PAGE_LIST_MAX_GENERATION,
+    KNOB_PAGE_LIST_SCREENSAVER,
+    knobNavigationPair,
+    knobPageEntryFields,
+    knobPageListPayloads,
+    knobPageTypePosition,
+    parseKnobNavigationPair,
+    type KnobPageEntry,
+    type KnobPageGo,
+    type KnobPageList,
+    type KnobPageSide,
+    type KnobPageTarget,
+} from '../types/knob';
 import { LOCKED_PAGE_TEXT_KEY, lockedPageNotification } from './navigation-locked';
 
 /** index of the reserved target in the links of the database: it is no node of the navigation */
@@ -89,6 +106,36 @@ type NavigationItem = {
     index: number;
 } | null;
 
+/** the headline of a page as the page list of a knob knows it */
+type PageHeadline = {
+    /** the field of the entry */
+    text: string;
+    /** what the data item of the headline said last, undefined = never read */
+    read: string | undefined;
+    /** the headline comes from a state: it is read again every {@link HEADLINE_READ_INTERVAL} */
+    fromState: boolean;
+    /** the flags the page had when its headline was taken over */
+    flags: number;
+};
+
+/** The pages of a level for a knob: what {@link Navigation.getHeadlinesAndTypes} builds */
+export type NavigationPageList = Omit<KnobPageList, 'generation'> & {
+    /** node of every entry: its index in the navigation, {@link SCREENSAVER_NAV_INDEX} for the screensaver */
+    nodes: number[];
+    /** all nodes of the level in paging order - more than the entries of the level when the list was cut */
+    levelNodes: number[];
+};
+
+/** the page list a knob got last */
+type SentPageList = NavigationPageList & {
+    generation: number;
+    /** the entries as sent, to tell a changed list */
+    content: string;
+};
+
+/** headlines that come from a state are read again this often (ms) */
+export const HEADLINE_READ_INTERVAL = 3_600_000;
+
 export interface NavigationConfig {
     adapter: AdapterClassDefinition;
     panel: Panel;
@@ -106,6 +153,14 @@ export class Navigation extends BaseClass {
     private infityCounter = 0;
     /** links to a node without page that were already reported (`<origin>\u0000<target>`) - one warning per start */
     private reportedMissingTargets = new Set<string>();
+    /** panel model `knob`: the headlines of the pages, for the page list */
+    private pageHeadlines = new Map<Page, PageHeadline>();
+    /** panel model `knob`: the page list sent last, undefined = none since the start of the knob */
+    private sentPageList: SentPageList | undefined;
+    /** generation of the page list sent last, 0 = none yet */
+    private pageListGeneration = 0;
+    private pageListCutReported = false;
+    private headlineInterval: ioBroker.Interval | undefined;
     public get currentItem(): number {
         return this._currentItem;
     }
@@ -141,6 +196,8 @@ export class Navigation extends BaseClass {
 
     async init(): Promise<void> {
         this.database = [];
+        this.sentPageList = undefined;
+        this.pageHeadlines.clear();
         let serviceLeft = '';
         let serviceRight = '';
         let serviceID: number | null = null;
@@ -528,8 +585,15 @@ export class Navigation extends BaseClass {
         };
     }
 
-    buildNavigationString(side?: 'left' | 'right'): string {
-        const item = this.database[this.currentItem];
+    /**
+     * The navigation fields of a page: per direction type, id, icon, color and two empty fields.
+     *
+     * @param side only this direction, not given = both
+     * @param index node of the navigation, not given = the node the navigation stands on
+     * @returns the fields, joined with `~`
+     */
+    buildNavigationString(side?: 'left' | 'right', index: number = this.currentItem): string {
+        const item = this.database[index];
         if (!item) {
             return '';
         }
@@ -697,8 +761,491 @@ export class Navigation extends BaseClass {
             await this.setPageByIndex(page.index);
         }
     }
+    // -----------------------------------------------------------------------------------------------------------
+    // panel model `knob`: the pages of the level as a list (`pageList`), the knob pages through it itself
+
+    private get isKnob(): boolean {
+        return isKnobModel(this.panel?.info?.nspanel?.model);
+    }
+
+    /**
+     * The level of a node: all nodes reached from it with the simple targets (next / prev) alone. Forwards until there
+     * is no target, the screensaver, a node without page or a node already taken, then from the first one backwards
+     * with the same ends.
+     *
+     * @param start node to start from, it has a page
+     * @returns the nodes in paging order, a ring from the start page on
+     */
+    private collectLevel(start: number): number[] {
+        const level = [start];
+        const walk = (from: number, d: 'left' | 'right'): number | undefined => {
+            const target = this.database[from]?.[d].single;
+            return target === undefined ||
+                target === SCREENSAVER_NAV_INDEX ||
+                !this.database[target] ||
+                level.includes(target)
+                ? undefined
+                : target;
+        };
+        for (let next = walk(start, 'right'); next !== undefined; next = walk(next, 'right')) {
+            level.push(next);
+        }
+        for (let prev = walk(level[0], 'left'); prev !== undefined; prev = walk(level[0], 'left')) {
+            level.unshift(prev);
+        }
+        if (level.length > 1 && this.isRing(level)) {
+            // a ring has no first page: it starts with the start page or, without it, with its first node, so the
+            // list is the same wherever the ring was entered
+            const main = this.navigationConfig.findIndex(a => a && a.name === this.mainPage);
+            const first = level.includes(main) ? level.indexOf(main) : level.indexOf(Math.min(...level));
+            return [...level.slice(first), ...level.slice(0, first)];
+        }
+        return level;
+    }
+
+    /**
+     * @param level nodes of a level in paging order
+     * @returns true when the level closes: next of the last one is the first one and prev of the first one the last one
+     */
+    private isRing(level: readonly number[]): boolean {
+        const first = level[0];
+        const last = level[level.length - 1];
+        return this.database[last]?.right.single === first && this.database[first]?.left.single === last;
+    }
+
+    /**
+     * The targets of a direction, by the rule of {@link go}: the first assignment is the simple target or, without
+     * one, the double one; a second assignment exists only with both.
+     *
+     * @param index node
+     * @param d direction
+     * @returns the nodes, undefined without a target
+     */
+    private targetsOf(index: number, d: 'left' | 'right'): { first: number; second?: number } | undefined {
+        const links = this.database[index]?.[d];
+        if (!links) {
+            return undefined;
+        }
+        if (links.single !== undefined) {
+            return links.double !== undefined ? { first: links.single, second: links.double } : { first: links.single };
+        }
+        return links.double !== undefined ? { first: links.double } : undefined;
+    }
+
+    /**
+     * @param nodes nodes of the level that become entries
+     * @param level all nodes of the level
+     * @returns the targets of these nodes outside the level, every node once, in the order they are met
+     */
+    private extraNodesOf(nodes: readonly number[], level: ReadonlySet<number>): number[] {
+        const extra: number[] = [];
+        for (const node of nodes) {
+            for (const d of ['left', 'right'] as const) {
+                const targets = this.targetsOf(node, d);
+                for (const target of targets ? [targets.first, targets.second] : []) {
+                    if (target !== undefined && !level.has(target) && !extra.includes(target)) {
+                        extra.push(target);
+                    }
+                }
+            }
+        }
+        return extra;
+    }
+
+    /**
+     * A level with more than {@link KNOB_PAGE_LIST_MAX_ENTRIES} entries (level and extra entries together): the
+     * entries around the page the navigation stands on stay.
+     *
+     * @param level all nodes of the level in paging order
+     * @param current node the navigation stands on
+     * @returns the nodes of the level that become entries, in paging order
+     */
+    private cutLevel(level: readonly number[], current: number): number[] {
+        const all = new Set(level);
+        const fits = (nodes: readonly number[]): boolean =>
+            nodes.length + this.extraNodesOf(nodes, all).length <= KNOB_PAGE_LIST_MAX_ENTRIES;
+        if (fits(level)) {
+            return [...level];
+        }
+        if (!this.pageListCutReported) {
+            this.pageListCutReported = true;
+            this.log.warn(
+                `The level of page "${this.navigationConfig[current]?.name}" has ${level.length} pages, a knob gets at most ${KNOB_PAGE_LIST_MAX_ENTRIES} entries: only the pages around the shown one are in its page list.`,
+            );
+        }
+        // a ring is opened opposite the shown page, so there are pages on both sides of it
+        let order = [...level];
+        if (this.isRing(level)) {
+            const shift = (level.indexOf(current) + Math.ceil(level.length / 2)) % level.length;
+            order = [...level.slice(shift), ...level.slice(0, shift)];
+        }
+        let from = Math.max(0, order.indexOf(current));
+        let to = from + 1;
+        for (let grown = true; grown;) {
+            grown = false;
+            if (to < order.length && fits(order.slice(from, to + 1))) {
+                to++;
+                grown = true;
+            }
+            if (from > 0 && fits(order.slice(from - 1, to))) {
+                from--;
+                grown = true;
+            }
+        }
+        return order.slice(from, to);
+    }
+
+    /**
+     * @param page a page
+     * @returns the flags of its entry in the page list
+     */
+    private pageFlags(page: Page): number {
+        return (
+            (this.panel.hideCards && page.hidden ? KNOB_PAGE_FLAGS.locked : 0) |
+            (page.knobPagesItself() ? KNOB_PAGE_FLAGS.pagesItself : 0)
+        );
+    }
+
+    /**
+     * @param index node of the navigation or {@link SCREENSAVER_NAV_INDEX}
+     * @returns headline, page type and flags of its entry; a node without page is the system page that names it
+     */
+    private pageEntryOf(index: number): KnobPageEntry {
+        if (index === SCREENSAVER_NAV_INDEX) {
+            return { headline: '', type: KNOB_PAGE_LIST_SCREENSAVER, flags: 0 };
+        }
+        const page =
+            this.database[index]?.page ??
+            this.database[this.navigationConfig.findIndex(a => a && a.name === navigationErrorPageName)]?.page;
+        if (!page) {
+            return { headline: this.navigationConfig[index]?.name ?? '', type: '', flags: 0 };
+        }
+        return {
+            headline: this.pageHeadlines.get(page)?.text ?? '',
+            type: page.getKnobPageType(),
+            flags: this.pageFlags(page),
+        };
+    }
+
+    /**
+     * @param index node of the level
+     * @param d direction
+     * @param entryOf number of the entry of a node, undefined for a node that is no entry
+     * @returns the field of this direction: targets, icons and colors as the page shows them
+     */
+    private pageSideOf(
+        index: number,
+        d: 'left' | 'right',
+        entryOf: (node: number) => number | undefined,
+    ): KnobPageSide | undefined {
+        const targets = this.targetsOf(index, d);
+        if (!targets) {
+            return undefined;
+        }
+        const fields = this.buildNavigationString(d, index).split('~');
+        const icons = parseKnobNavigationPair(fields[2] ?? '');
+        const colors = parseKnobNavigationPair(fields[3] ?? '');
+        const first: KnobPageTarget = { entry: entryOf(targets.first), icon: icons.first, color: colors.first };
+        if (targets.second === undefined) {
+            return { first };
+        }
+        return {
+            first,
+            second: {
+                entry: entryOf(targets.second),
+                icon: icons.second ?? icons.first,
+                color: colors.second ?? colors.first,
+            },
+        };
+    }
+
+    /**
+     * @param levelNodes all nodes of the level in paging order
+     * @param shown the nodes of the level that become entries
+     * @param current node the navigation stands on
+     * @param position entry to name when `current` is none
+     * @returns the list
+     */
+    private buildPageList(
+        levelNodes: readonly number[],
+        shown: readonly number[],
+        current: number,
+        position: number = 0,
+    ): NavigationPageList {
+        const nodes = [...shown, ...this.extraNodesOf(shown, new Set(levelNodes))];
+        const entryOf = (node: number): number | undefined => {
+            const entry = nodes.indexOf(node);
+            return entry === -1 ? undefined : entry;
+        };
+        const entries = nodes.map((node, entry): KnobPageEntry => {
+            const base = this.pageEntryOf(node);
+            if (entry >= shown.length) {
+                // an extra entry: from there the knob goes on with the list of the new level
+                return base;
+            }
+            const left = this.pageSideOf(node, 'left', entryOf);
+            const right = this.pageSideOf(node, 'right', entryOf);
+            return { ...base, ...(left ? { left } : {}), ...(right ? { right } : {}) };
+        });
+        return {
+            position: entryOf(current) ?? position,
+            level: shown.length,
+            ring: shown.length === levelNodes.length && this.isRing(levelNodes),
+            entries,
+            nodes,
+            levelNodes: [...levelNodes],
+        };
+    }
+
+    /**
+     * Panel model `knob`: headline and page type of all pages of the level the navigation stands on, with the targets
+     * of both directions and both assignments. Level = all nodes reached from the current page with next / prev alone;
+     * targets outside of it (page above, start page, screensaver) follow as extra entries. The headlines are the ones
+     * the adapter knows ({@link readPageHeadlines}, {@link onHeadlineShown}), no page is shown for it.
+     *
+     * @returns the list, undefined while the navigation stands on a node without page
+     */
+    getHeadlinesAndTypes(): NavigationPageList | undefined {
+        const current = this.currentItem;
+        if (!this.database[current]) {
+            return undefined;
+        }
+        const level = this.collectLevel(current);
+        return this.buildPageList(level, this.cutLevel(level, current), current);
+    }
+
+    /**
+     * @param list a list
+     * @returns its entries as one text: two lists with the same text have the same content
+     */
+    private static pageListContent(list: NavigationPageList): string {
+        return [list.level, list.ring ? 1 : 0, ...list.entries.map(entry => knobPageEntryFields(entry).join('~'))].join(
+            '~',
+        );
+    }
+
+    /**
+     * Sends a page list to the knob, every part as a message of its own.
+     *
+     * @param list the list
+     * @param generation its generation
+     */
+    private sendPageList(list: NavigationPageList, generation: number): void {
+        this.sentPageList = { ...list, generation, content: Navigation.pageListContent(list) };
+        const payloads = knobPageListPayloads({ ...list, generation });
+        this.log.debug(
+            `Page list ${generation}: ${list.entries.length} entries (${list.level} of the level) in ${payloads.length} message(s), position ${list.position}.`,
+        );
+        for (const payload of payloads) {
+            this.panel.panelSend.addMessage(payload, false);
+        }
+    }
+
+    /**
+     * Sends the list of the level the navigation stands on, with a new generation.
+     *
+     * @returns the list, undefined when there is none
+     */
+    private sendNewPageList(): SentPageList | undefined {
+        const list = this.getHeadlinesAndTypes();
+        if (!list) {
+            return undefined;
+        }
+        this.pageListGeneration =
+            this.pageListGeneration >= KNOB_PAGE_LIST_MAX_GENERATION ? 1 : this.pageListGeneration + 1;
+        this.sendPageList(list, this.pageListGeneration);
+        return this.sentPageList;
+    }
+
+    /**
+     * The list the knob has, built again with what the adapter knows now.
+     *
+     * @param sent the list sent last
+     * @returns the same level and the same entries with their present content
+     */
+    private rebuildPageList(sent: SentPageList): NavigationPageList {
+        return this.buildPageList(sent.levelNodes, sent.nodes.slice(0, sent.level), this.currentItem, sent.position);
+    }
+
+    /**
+     * Something an entry shows may have changed (headline, lock, flags, a target): when the list the knob has differs
+     * from what the adapter knows now, it goes out again with a new generation. Nothing happens before the first list.
+     */
+    refreshPageList(): void {
+        const sent = this.sentPageList;
+        if (!this.isKnob || !sent) {
+            return;
+        }
+        const list = this.rebuildPageList(sent);
+        if (Navigation.pageListContent(list) === sent.content) {
+            return;
+        }
+        this.pageListGeneration =
+            this.pageListGeneration >= KNOB_PAGE_LIST_MAX_GENERATION ? 1 : this.pageListGeneration + 1;
+        this.sendPageList(list, this.pageListGeneration);
+    }
+
+    /**
+     * Panel model `knob`: field 2 of the `pageType` of a card. A page that is the page of the node the navigation
+     * stands on gets generation and entry of the page list; when the node is not in the level of the list sent last
+     * (another level, the first page after a start), the list of its level goes out first. Every other page (generated
+     * below another page, shown without its node) gets no field and no list.
+     *
+     * @param page the page whose `pageType` is sent
+     * @returns `<generation>?<position>`, empty for a page without an entry and for every other panel model
+     */
+    knobPageTypeField(page: Page): string {
+        if (!this.isKnob || this.database[this.currentItem]?.page !== page) {
+            return '';
+        }
+        let sent = this.sentPageList;
+        const entry = sent ? sent.nodes.indexOf(this.currentItem) : -1;
+        if (sent && entry !== -1 && entry < sent.level) {
+            this.refreshPageList();
+            sent = this.sentPageList;
+        } else {
+            sent = this.sendNewPageList();
+        }
+        if (!sent) {
+            return '';
+        }
+        const position = sent.nodes.indexOf(this.currentItem);
+        return position === -1 || position >= sent.level ? '' : knobPageTypePosition(sent.generation, position);
+    }
+
+    /**
+     * The knob asks for the list (`event,pageList,<generation>`), or it named a generation it does not have: the list
+     * sent last goes out again, with the entry the navigation stands on now. Without one the list of the level is sent.
+     */
+    resendPageList(): void {
+        if (!this.isKnob) {
+            return;
+        }
+        const sent = this.sentPageList;
+        if (!sent) {
+            this.sendNewPageList();
+            return;
+        }
+        const position = sent.nodes.indexOf(this.currentItem);
+        this.sendPageList({ ...sent, position: position === -1 ? sent.position : position }, sent.generation);
+    }
+
+    /**
+     * The knob asks for a page of its list (`event,pageGo,<generation>,<position>[,<way>]`): the navigation jumps to
+     * the node of the entry, no page between is shown. With a way the target of the entry in this direction is meant.
+     * With another generation than the one of the list sent last, or an entry beyond it, the navigation stays where
+     * it is and the list goes out again.
+     *
+     * @param go the event, undefined for invalid fields
+     */
+    async onPageGo(go: KnobPageGo | undefined): Promise<void> {
+        if (!this.isKnob) {
+            return;
+        }
+        const sent = this.sentPageList;
+        let node = go && sent && go.generation === sent.generation ? sent.nodes[go.position] : undefined;
+        if (node !== undefined && go?.way) {
+            const targets = this.targetsOf(node, go.way.startsWith('l') ? 'left' : 'right');
+            node = targets ? (go.way.endsWith('2') ? (targets.second ?? targets.first) : targets.first) : undefined;
+            if (node === undefined) {
+                this.log.debug(`pageGo: entry ${go.position} has no target ${go.way}.`);
+                return;
+            }
+        }
+        if (node === undefined) {
+            this.log.debug(
+                `pageGo ${go ? `${go.generation}/${go.position}` : '(invalid)'} does not fit page list ${sent?.generation ?? 'none'} - send the list again.`,
+            );
+            this.resendPageList();
+            return;
+        }
+        await this.setPageByIndex(node);
+    }
+
+    /**
+     * A page sends its content with this headline (panel model `knob`): the entry of the page list follows. The list
+     * goes out again when the headline or the flags of an entry changed.
+     *
+     * @param page the page
+     * @param headline its headline as shown, before it is shortened for the title line
+     */
+    onHeadlineShown(page: Page, headline: string | undefined): void {
+        if (!this.isKnob) {
+            return;
+        }
+        const text = cutKnobPageHeadline(headline);
+        const flags = this.pageFlags(page);
+        const known = this.pageHeadlines.get(page);
+        if (known && known.text === text && known.flags === flags) {
+            return;
+        }
+        this.pageHeadlines.set(page, { text, read: known?.read, fromState: known?.fromState ?? false, flags });
+        this.refreshPageList();
+    }
+
+    /**
+     * Reads the headlines of the pages of the navigation without showing them. A headline a page has shown since stays
+     * until its data item says something new.
+     *
+     * @param onlyStates only the headlines that come from a state
+     */
+    async readPageHeadlines(onlyStates: boolean = false): Promise<void> {
+        for (const item of [...this.database]) {
+            const page = item?.page;
+            const known = page ? this.pageHeadlines.get(page) : undefined;
+            if (!page || (onlyStates && known && !known.fromState)) {
+                continue;
+            }
+            let read: { text: string; fromState: boolean };
+            try {
+                read = await page.readListHeadline();
+            } catch (e: unknown) {
+                this.log.debug(`Cannot read the headline of page "${page.name}": ${String(e)}`);
+                continue;
+            }
+            if (known && known.read === undefined) {
+                // the page has shown its headline already: that one stays until the data item says something new
+                known.read = read.text;
+                known.fromState = read.fromState;
+            } else if (!known || known.read !== read.text) {
+                this.pageHeadlines.set(page, {
+                    text: cutKnobPageHeadline(read.text),
+                    read: read.text,
+                    fromState: read.fromState,
+                    flags: this.pageFlags(page),
+                });
+            } else {
+                known.fromState = read.fromState;
+            }
+        }
+    }
+
+    /**
+     * Start of a knob: it has no page list any more. Reads the headlines of all pages, so the first `pageType` can send
+     * the list, and from now on the ones from a state every {@link HEADLINE_READ_INTERVAL}. Nothing for any other
+     * panel model.
+     */
+    async preparePageList(): Promise<void> {
+        if (!this.isKnob) {
+            return;
+        }
+        this.sentPageList = undefined;
+        await this.readPageHeadlines();
+        if (this.headlineInterval === undefined && !this.unload && !this.adapter.unload) {
+            this.headlineInterval = this.adapter.setInterval(() => {
+                void this.readPageHeadlines(true).then(() => this.refreshPageList());
+            }, HEADLINE_READ_INTERVAL);
+        }
+    }
+
     async delete(): Promise<void> {
         await super.delete();
+        if (this.headlineInterval !== undefined) {
+            this.adapter.clearInterval(this.headlineInterval);
+            this.headlineInterval = undefined;
+        }
+        this.pageHeadlines.clear();
+        this.sentPageList = undefined;
         this.navigationConfig = [];
         this.database = [];
         this.panel = {} as Panel;

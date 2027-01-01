@@ -12,7 +12,8 @@ import type { NSPanel } from '../types/NSPanel';
 import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumListSource } from '../pages/enum-list';
 import { HEADLINE_FONT_TEXT_MAX_BYTES, withHeadlineFont } from '../const/headline-font';
 import { isHeadlineFont, type HeadlineFont } from '../types/adminShareConfig';
-import { isKnobModel } from '../types/knob';
+import { isKnobModel, knobPageEntryType } from '../types/knob';
+import { findHeadlineSource } from './page-headline-source';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -76,8 +77,58 @@ export class Page extends BaseClassPage {
      * @param text headline
      */
     protected shortHeadline(text: string | undefined): string {
+        this.noteHeadline(text);
         const maxBytes = this.headlineFont === undefined ? undefined : HEADLINE_FONT_TEXT_MAX_BYTES;
         return withHeadlineFont(shortenHeadline(text, this.basePanel.info.nspanel.model, maxBytes), this.headlineFont);
+    }
+
+    /**
+     * The page sends its content with this headline. A knob keeps the headlines of the pages in its page list
+     * ({@link Navigation.onHeadlineShown}); for every other panel model nothing happens.
+     *
+     * @param text headline as shown, not shortened
+     */
+    protected noteHeadline(text: string | undefined): void {
+        if (isKnobModel(this.basePanel.info?.nspanel?.model)) {
+            this.basePanel.navigation?.onHeadlineShown(this, text);
+        }
+    }
+
+    /**
+     * The headline of the page for the page list of a knob, read without showing the page: the data item `headline`
+     * of the page, translated like the pages do.
+     *
+     * @returns the headline and whether it comes from a state (then it may change without the page being shown)
+     */
+    public async readListHeadline(): Promise<{ text: string; fromState: boolean }> {
+        const source = findHeadlineSource(this.headlineItems());
+        if (!source) {
+            return { text: '', fromState: false };
+        }
+        const text = (await source.getString()) ?? '';
+        return { text: this.library.getTranslation(text), fromState: source.options.type !== 'const' };
+    }
+
+    /**
+     * @returns the data items of the page that hold its headline (`items` of the page class)
+     */
+    protected headlineItems(): unknown {
+        return Reflect.get(this, 'items');
+    }
+
+    /**
+     * @returns the page type of this page in the page list of a knob: its card
+     */
+    public getKnobPageType(): string {
+        return knobPageEntryType(this.card);
+    }
+
+    /**
+     * @returns true when the navigation arrows of this page page through its own items first (a grid with more items
+     *          than it shows): on such a page a knob sends the relative event instead of paging in its list
+     */
+    public knobPagesItself(): boolean {
+        return false;
     }
 
     constructor(card: PageInterface, pageItemsConfig: pages.PageBase | undefined, isScreensaver: boolean = false) {
@@ -382,7 +433,13 @@ export class Page extends BaseClassPage {
      * @returns `pageType~<card>`
      */
     protected getPageTypePayload(): string {
-        return `pageType~${this.card}`;
+        const payload = `pageType~${this.card}`;
+        if (this.isScreensaver || !isKnobModel(this.basePanel.info?.nspanel?.model)) {
+            return payload;
+        }
+        // a knob: the entry of this page in its page list, the list of another level goes out in front of it
+        const position = this.basePanel.navigation?.knobPageTypeField(this);
+        return position ? `${payload}~${position}` : payload;
     }
 
     /**

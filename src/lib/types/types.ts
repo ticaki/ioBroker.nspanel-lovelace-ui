@@ -149,7 +149,11 @@ export type EventMethod =
     | 'button1'
     | 'button2'
     /** only the panel model `knob`: `event,rotate,<steps>` */
-    | 'rotate';
+    | 'rotate'
+    /** only the panel model `knob`: `event,pageGo,<generation>,<position>[,<way>]` */
+    | 'pageGo'
+    /** only the panel model `knob`: `event,pageList,<generation>` */
+    | 'pageList';
 
 export type panelRecvType = {
     event: 'event';

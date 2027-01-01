@@ -64,6 +64,8 @@ export function isEventMethod(F: string): F is EventMethod {
         case 'button1':
         case 'button2':
         case 'rotate':
+        case 'pageGo':
+        case 'pageList':
             return true;
         default:
             // Have to talk about this.

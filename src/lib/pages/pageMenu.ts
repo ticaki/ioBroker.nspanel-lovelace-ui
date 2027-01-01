@@ -14,6 +14,7 @@ import {
     isKnobListCard,
     isKnobModel,
     KNOB_LIST_MAX_ENTRIES,
+    knobPageEntryType,
     knobSecondFunctionMask,
     type KnobListKind,
 } from '../types/knob';
@@ -22,6 +23,8 @@ import { fitKnobItems, hasKnobSecondFunction, splitKnobList } from './knob-messa
 export class PageMenu extends Page {
     declare config: pages.PageMenuConfig;
     protected autoLoopTimeout: ioBroker.Timeout | undefined;
+    /** number of items the page had when it was shown last, 0 = never shown (see {@link knobPagesItself}) */
+    private knobItemTotal: number = 0;
     protected maxItems: number = 4;
     protected step: number = 0;
     protected iconLeft: string = '';
@@ -146,6 +149,36 @@ export class PageMenu extends Page {
      */
     protected isKnobList(): boolean {
         return isKnobListCard(this.card) && isKnobModel(this.basePanel.info.nspanel.model);
+    }
+
+    /**
+     * @returns the page type in the page list of a knob: a list shown as ellipse carries its kind behind the card
+     */
+    public getKnobPageType(): string {
+        return knobPageEntryType(this.card, this.isKnobList() && this.config?.knobListEllipse === true);
+    }
+
+    /**
+     * @returns true when the arrows page through the items of this page first: more items than the page shows, no
+     *          list of a knob and no paging arrow. Before the page was shown the configured items count.
+     */
+    public knobPagesItself(): boolean {
+        if (
+            this.isKnobList() ||
+            !this.config ||
+            !globals.isPageMenuConfig(this.config) ||
+            (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1)
+        ) {
+            return false;
+        }
+        const shown = this.tempItems?.length || this.pageItems?.length || 0;
+        if (shown) {
+            // the items exist only while the page is shown: afterwards their number is the best guess
+            this.knobItemTotal = shown;
+        }
+        const total = shown || this.knobItemTotal || this.pageItemConfig?.length || 0;
+        const maxItems = Math.max(0, this.maxItems | 0);
+        return maxItems > 0 && total > maxItems;
     }
 
     protected nextTick(): void {

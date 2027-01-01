@@ -81,6 +81,7 @@ import {
     KNOB_ACCELERATION_DEFAULT,
     KNOB_WEB_IMAGE_BASE,
     knobPanelConfig,
+    parseKnobPageGo,
     parseKnobRotate,
     type KnobSaverKind,
 } from '../types/knob';
@@ -3066,6 +3067,10 @@ export class Panel extends BaseClass {
         this.sendKnobCfg();
 
         this.navigation.resetPosition(true);
+        if (this.isKnob) {
+            // a knob gets the pages of the level as a list in front of its first page
+            await this.navigation.preparePageList();
+        }
 
         const start = this.navigation.getCurrentMainPage();
         if (start === undefined) {
@@ -3303,6 +3308,15 @@ export class Panel extends BaseClass {
             }
             case 'rotate': {
                 await this.onRotate(event.id, event.action);
+                break;
+            }
+            case 'pageGo': {
+                // a knob pages through its page list itself and asks for the page it stops on
+                await this.navigation.onPageGo(parseKnobPageGo(event.id, event.action, event.opt));
+                break;
+            }
+            case 'pageList': {
+                this.navigation.resendPageList();
                 break;
             }
             default: {
@@ -3964,6 +3978,8 @@ export class Panel extends BaseClass {
                 case 'cmd/hideCards': {
                     if (this.screenSaver && typeof state.val === 'boolean') {
                         this.hideCards = !!state.val;
+                        // a knob shows the lock of a page in its page list
+                        this.navigation.refreshPageList();
                         await this.library.writedp(`panels.${this.name}.cmd.hideCards`, state.val);
                     }
                     break;

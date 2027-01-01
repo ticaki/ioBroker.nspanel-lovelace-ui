@@ -113,6 +113,10 @@ export class PageChartPie extends PageChart {
         super(config, options);
     }
 
+    protected headlineItems(): unknown {
+        return this.pieItems;
+    }
+
     async init(): Promise<void> {
         const config = structuredClone(this.config);
         this.scriptSource = !!(config && config.card === 'cardPChart' && config.data.value);

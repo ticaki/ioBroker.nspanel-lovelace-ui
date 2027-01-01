@@ -11,7 +11,8 @@
  * `entityUpd` and come in several messages, the selection popup (`popupInSel`) adds the fields 7 and 8 of
  * `entityUpdateDetail2`, text 24 of `knobCfg` belongs to them. The chart pages (`cardChart`, `cardLChart`, `cardPChart`)
  * add a label for the middle to every bar and x tick, two fields behind the values of bars and line, the sum of the
- * pie in field 16 and the texts 25 to 32 of `knobCfg`.
+ * pie in field 16 and the texts 25 to 32 of `knobCfg`. E9: the pages of a level as a list (`pageList`) the knob pages
+ * through itself, field 2 of the `pageType` of a card and the events `pageGo` and `pageList`.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
  */
@@ -1148,6 +1149,450 @@ export function knobNavigationPair(first: string | number, second: string | numb
 export function parseKnobNavigationPair(field: string): { first: string; second?: string } {
     const index = field.indexOf(KNOB_NAVIGATION_SEPARATOR);
     return index < 0 ? { first: field } : { first: field.slice(0, index), second: field.slice(index + 1) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// E9: the pages of the level as a list, the knob pages through it itself
+//
+//   pageList~<generation>~<first>?<total>~<position>~<level>~<ring>~<entry>~<entry>…
+//   entry  <headline>~<page type>~<left>~<right>~<flags>
+//   side   <target>?<icon>?<color>, with two targets <target1>:<target2>?<icon1>:<icon2>?<color1>:<color2>, empty = none
+//
+//   pageType~<card>~<generation>?<position>          the page is an entry of the list
+//   event,pageGo,<generation>,<position>[,<way>]     show this entry, with <way> the target of this entry
+//   event,pageList,<generation>                      send the list
+
+/** name of the message with the pages of the level */
+export const KNOB_PAGE_LIST = 'pageList';
+/** the adapter never sends more entries (level and extra entries together), the knob keeps no more */
+export const KNOB_PAGE_LIST_MAX_ENTRIES = 96;
+/** longest headline of an entry in UTF-8 bytes, cut at a character */
+export const KNOB_PAGE_LIST_HEADLINE_BYTES = 39;
+/** fields of one entry: headline, page type, left, right, flags */
+export const KNOB_PAGE_LIST_ENTRY_FIELDS = 5;
+/** first field of the first entry, counted from 1 behind the command */
+export const KNOB_PAGE_LIST_FIRST_FIELD = 6;
+/** fields of the head of every part, counted from 1 behind the command */
+export const KNOB_PAGE_LIST_FIELDS = { generation: 1, position: 2, current: 3, level: 4, ring: 5 } as const;
+/** separates target, icon and color of a direction, `<first>?<total>` and `<generation>?<position>` */
+export const KNOB_PAGE_LIST_SEPARATOR = '?';
+/** separates the first and the second target of a direction, in each of its three parts */
+export const KNOB_PAGE_LIST_PAIR_SEPARATOR = KNOB_NAVIGATION_SEPARATOR;
+/** a target that exists but is no entry of the list (only beyond {@link KNOB_PAGE_LIST_MAX_ENTRIES}) */
+export const KNOB_PAGE_LIST_NO_ENTRY = '-';
+/** page type of the screensaver as a target */
+export const KNOB_PAGE_LIST_SCREENSAVER = 'screensaver';
+/** a list page shown as ellipse carries this behind its page type: `cardEntities?1` */
+export const KNOB_PAGE_LIST_ELLIPSE = `${KNOB_PAGE_LIST_SEPARATOR}${KNOB_LIST_KIND.ellipse}`;
+/** highest generation, the next one is 1 again; 0 is never sent and means "none" in `event,pageList,0` */
+export const KNOB_PAGE_LIST_MAX_GENERATION = 65_535;
+/** bits of the flags of an entry */
+export const KNOB_PAGE_FLAGS = {
+    /** the page is locked (`hidden` while the panel hides pages): asking for it shows "page locked" */
+    locked: 1,
+    /** the page pages through its own items first: on it the knob sends the relative event of its head */
+    pagesItself: 2,
+} as const;
+/** field of `pageType~<card>~<generation>?<position>`, counted from 1 behind the command */
+export const KNOB_PAGE_TYPE_POSITION_FIELD = 2;
+/** event: show the page of an entry */
+export const KNOB_PAGE_GO_METHOD = 'pageGo';
+/** event: send the list */
+export const KNOB_PAGE_LIST_METHOD = 'pageList';
+/** the selection rests this long before the knob asks for its page (ms) */
+export const KNOB_PAGE_GO_DELAY_MS = 300;
+/** without an answer the request counts as lost after this time (ms) */
+export const KNOB_PAGE_GO_TIMEOUT_MS = 3000;
+
+/** `<way>` of `pageGo`: left or right, first or second assignment */
+export const KNOB_PAGE_WAYS = ['l1', 'r1', 'l2', 'r2'] as const;
+export type KnobPageWay = (typeof KNOB_PAGE_WAYS)[number];
+
+/**
+ * @param value any value
+ * @returns true for a `<way>` of `pageGo`
+ */
+export function isKnobPageWay(value: unknown): value is KnobPageWay {
+    return KNOB_PAGE_WAYS.some(way => way === value);
+}
+
+/** one target of a direction */
+export interface KnobPageTarget {
+    /** number of the entry it leads to, undefined = there is a target that is no entry of the list (`-`) */
+    entry: number | undefined;
+    /** icon of the arrow, as in the navigation of the page */
+    icon: string;
+    /** RGB565 color of the arrow, as sent */
+    color: string;
+}
+
+/** a direction of an entry */
+export interface KnobPageSide {
+    /** first assignment */
+    first: KnobPageTarget;
+    /** second assignment (double click), missing = the first one holds for both */
+    second?: KnobPageTarget;
+}
+
+/** an entry of the page list */
+export interface KnobPageEntry {
+    /** as field 1 of the content of the page, at most {@link KNOB_PAGE_LIST_HEADLINE_BYTES} bytes */
+    headline: string;
+    /** the name of `pageType`, a list as ellipse with {@link KNOB_PAGE_LIST_ELLIPSE} behind it, or `screensaver` */
+    type: string;
+    /** missing = no target; always missing on an extra entry */
+    left?: KnobPageSide;
+    right?: KnobPageSide;
+    /** bits of {@link KNOB_PAGE_FLAGS} */
+    flags: number;
+}
+
+/** the head every part of a list carries */
+export interface KnobPageListHead {
+    /** 1 to {@link KNOB_PAGE_LIST_MAX_GENERATION} */
+    generation: number;
+    /** entry the navigation of the adapter stands on */
+    position: number;
+    /** number of the entries of the level, they come first in paging order; the extra entries follow */
+    level: number;
+    /** the level closes to a ring - for the display only, paging follows the targets */
+    ring: boolean;
+}
+
+/** a whole page list */
+export interface KnobPageList extends KnobPageListHead {
+    entries: KnobPageEntry[];
+}
+
+/** one message of a page list */
+export interface KnobPageListPart extends KnobPageListHead {
+    /** number of the first entry of this part */
+    first: number;
+    /** number of all entries of the list as sent, not limited */
+    total: number;
+    /** the entries of this part that have room in the list */
+    entries: KnobPageEntry[];
+    /** entries beyond {@link KNOB_PAGE_LIST_MAX_ENTRIES}, not kept */
+    dropped: number;
+}
+
+const knobUtf8 = new TextEncoder();
+
+/**
+ * @param text any text
+ * @returns its length in UTF-8 bytes
+ */
+export function knobByteLength(text: string): number {
+    return knobUtf8.encode(text).length;
+}
+
+/**
+ * The headline of an entry: as in the title line of the page, without `~` and at most
+ * {@link KNOB_PAGE_LIST_HEADLINE_BYTES} bytes, cut at a character and without dots.
+ *
+ * @param text the headline of the page, not shortened
+ * @returns the field
+ */
+export function cutKnobPageHeadline(text: string | undefined): string {
+    let result = '';
+    let bytes = 0;
+    for (const char of (text ?? '').replaceAll('~', '-')) {
+        bytes += knobByteLength(char);
+        if (bytes > KNOB_PAGE_LIST_HEADLINE_BYTES) {
+            break;
+        }
+        result += char;
+    }
+    return result;
+}
+
+/**
+ * @param card the card of the page
+ * @param ellipse a list page the knob shows as ellipse
+ * @returns the page type of an entry
+ */
+export function knobPageEntryType(card: string, ellipse: boolean = false): string {
+    return ellipse && isKnobListCard(card) ? `${card}${KNOB_PAGE_LIST_ELLIPSE}` : card;
+}
+
+/**
+ * @param type page type of an entry
+ * @returns the card (or `screensaver`) and whether a list is shown as ellipse
+ */
+export function parseKnobPageEntryType(type: string): { card: string; ellipse: boolean } {
+    return type.endsWith(KNOB_PAGE_LIST_ELLIPSE)
+        ? { card: type.slice(0, -KNOB_PAGE_LIST_ELLIPSE.length), ellipse: true }
+        : { card: type, ellipse: false };
+}
+
+/**
+ * The field of a direction.
+ *
+ * @param side the targets, undefined = none
+ * @returns `<target>?<icon>?<color>`, with two targets each part as `<first>:<second>`, empty without a target
+ */
+export function knobPageSideField(side: KnobPageSide | undefined): string {
+    if (!side) {
+        return '';
+    }
+    const target = (t: KnobPageTarget): string => (t.entry === undefined ? KNOB_PAGE_LIST_NO_ENTRY : String(t.entry));
+    const clean = (text: string): string => text.replaceAll('~', '');
+    const { first, second } = side;
+    const parts = second
+        ? [
+              knobNavigationPair(target(first), target(second)),
+              knobNavigationPair(clean(first.icon), clean(second.icon)),
+              knobNavigationPair(clean(first.color), clean(second.color)),
+          ]
+        : [target(first), clean(first.icon), clean(first.color)];
+    return parts.join(KNOB_PAGE_LIST_SEPARATOR);
+}
+
+/**
+ * Reads the field of a direction.
+ *
+ * @param field content of the field
+ * @returns the targets, undefined for an empty or invalid field. A target beyond the list counts as `-`
+ */
+export function parseKnobPageSide(field: string | undefined): KnobPageSide | undefined {
+    if (!field) {
+        return undefined;
+    }
+    const start = field.indexOf(KNOB_PAGE_LIST_SEPARATOR);
+    const end = field.lastIndexOf(KNOB_PAGE_LIST_SEPARATOR);
+    if (start < 0 || end === start) {
+        return undefined;
+    }
+    const targets = field.slice(0, start).split(KNOB_PAGE_LIST_PAIR_SEPARATOR);
+    const icons = parseKnobNavigationPair(field.slice(start + 1, end));
+    const colors = parseKnobNavigationPair(field.slice(end + 1));
+    const entry = (text: string): number | undefined | null => {
+        if (text === KNOB_PAGE_LIST_NO_ENTRY) {
+            return undefined;
+        }
+        if (!/^\d{1,5}$/.test(text)) {
+            return null;
+        }
+        const n = Number(text);
+        return n < KNOB_PAGE_LIST_MAX_ENTRIES ? n : undefined;
+    };
+    const first = entry(targets[0]);
+    if (first === null || targets.length > 2) {
+        return undefined;
+    }
+    const side: KnobPageSide = { first: { entry: first, icon: icons.first, color: colors.first } };
+    if (targets.length === 2) {
+        const second = entry(targets[1]);
+        if (second === null) {
+            return undefined;
+        }
+        side.second = { entry: second, icon: icons.second ?? icons.first, color: colors.second ?? colors.first };
+    }
+    return side;
+}
+
+/**
+ * The five fields of an entry.
+ *
+ * @param entry the entry
+ * @returns headline, page type, left, right, flags (empty = 0)
+ */
+export function knobPageEntryFields(entry: KnobPageEntry): string[] {
+    return [
+        cutKnobPageHeadline(entry.headline),
+        entry.type.replaceAll('~', ''),
+        knobPageSideField(entry.left),
+        knobPageSideField(entry.right),
+        entry.flags ? String(entry.flags) : '',
+    ];
+}
+
+/**
+ * The messages of a page list: every part has the whole head and whole entries and is filled by bytes.
+ *
+ * @param list the list
+ * @param maxBytes longest message in UTF-8 bytes
+ * @returns the parts in order, one message also for an empty list
+ */
+export function knobPageListPayloads(list: KnobPageList, maxBytes: number = KNOB_MAX_PAYLOAD_BYTES): string[] {
+    const total = list.entries.length;
+    const head = (first: number): string =>
+        [
+            KNOB_PAGE_LIST,
+            list.generation,
+            knobListPosition(first, total),
+            list.position,
+            list.level,
+            list.ring ? '1' : '0',
+        ].join('~');
+    const payloads: string[] = [];
+    let current = head(0);
+    let bytes = knobByteLength(current);
+    let count = 0;
+    list.entries.forEach((entry, index) => {
+        const text = `~${knobPageEntryFields(entry).join('~')}`;
+        const size = knobByteLength(text);
+        if (count > 0 && bytes + size > maxBytes) {
+            payloads.push(current);
+            current = head(index);
+            bytes = knobByteLength(current);
+            count = 0;
+        }
+        current += text;
+        bytes += size;
+        count++;
+    });
+    payloads.push(current);
+    return payloads;
+}
+
+/**
+ * Reads one message of a page list.
+ *
+ * @param fields the fields behind the command, fields[0] is field 1
+ * @returns the part, undefined for an invalid head (generation 0, no position field, a first entry beyond the total)
+ */
+export function parseKnobPageListPart(fields: readonly string[]): KnobPageListPart | undefined {
+    const number = (field: string | undefined): number | undefined =>
+        field !== undefined && /^\d{1,5}$/.test(field) ? Number(field) : undefined;
+    const generation = number(fields[KNOB_PAGE_LIST_FIELDS.generation - 1]);
+    const place = parseKnobListPosition(fields[KNOB_PAGE_LIST_FIELDS.position - 1]);
+    const position = number(fields[KNOB_PAGE_LIST_FIELDS.current - 1]);
+    const level = number(fields[KNOB_PAGE_LIST_FIELDS.level - 1]);
+    if (
+        generation === undefined ||
+        generation < 1 ||
+        generation > KNOB_PAGE_LIST_MAX_GENERATION ||
+        !place ||
+        position === undefined ||
+        level === undefined ||
+        (place.first >= place.total && (place.total > 0 || place.first > 0))
+    ) {
+        return undefined;
+    }
+    const part: KnobPageListPart = {
+        generation,
+        position,
+        level,
+        ring: fields[KNOB_PAGE_LIST_FIELDS.ring - 1] === '1',
+        first: place.first,
+        total: place.total,
+        entries: [],
+        dropped: 0,
+    };
+    const start = KNOB_PAGE_LIST_FIRST_FIELD - 1;
+    const count = Math.floor((fields.length - start) / KNOB_PAGE_LIST_ENTRY_FIELDS);
+    for (let k = 0; k < count; k++) {
+        const at = start + k * KNOB_PAGE_LIST_ENTRY_FIELDS;
+        if (place.first + k >= KNOB_PAGE_LIST_MAX_ENTRIES) {
+            part.dropped++;
+            continue;
+        }
+        const flags = number(fields[at + 4]) ?? 0;
+        const entry: KnobPageEntry = { headline: fields[at], type: fields[at + 1], flags };
+        const left = parseKnobPageSide(fields[at + 2]);
+        const right = parseKnobPageSide(fields[at + 3]);
+        if (left) {
+            entry.left = left;
+        }
+        if (right) {
+            entry.right = right;
+        }
+        part.entries.push(entry);
+    }
+    return part;
+}
+
+/**
+ * Field 2 of the `pageType` of a page that is an entry of the list.
+ *
+ * @param generation generation of the list
+ * @param position number of the entry
+ * @returns `<generation>?<position>`
+ */
+export function knobPageTypePosition(generation: number, position: number): string {
+    return `${generation}${KNOB_PAGE_LIST_SEPARATOR}${position}`;
+}
+
+/**
+ * Reads field 2 of `pageType`.
+ *
+ * @param field content of the field, undefined when it is missing
+ * @returns generation and entry, undefined for a page that is no entry of a list
+ */
+export function parseKnobPageTypePosition(
+    field: string | undefined,
+): { generation: number; position: number } | undefined {
+    const match = /^(\d{1,5})\?(\d{1,5})$/.exec(field ?? '');
+    return match && Number(match[1]) > 0 ? { generation: Number(match[1]), position: Number(match[2]) } : undefined;
+}
+
+/** an event `pageGo` */
+export interface KnobPageGo {
+    generation: number;
+    position: number;
+    /** show the target of the entry in this direction and assignment instead of the entry */
+    way?: KnobPageWay;
+}
+
+/**
+ * Reads the fields of `event,pageGo,<generation>,<position>[,<way>]`.
+ *
+ * @param generation first field
+ * @param position second field
+ * @param way third field, missing or empty = none
+ * @returns the event, undefined when a field is invalid
+ */
+export function parseKnobPageGo(
+    generation: string | undefined,
+    position: string | undefined,
+    way?: string,
+): KnobPageGo | undefined {
+    if (!/^\d{1,5}$/.test(generation ?? '') || !/^\d{1,5}$/.test(position ?? '')) {
+        return undefined;
+    }
+    const go: KnobPageGo = { generation: Number(generation), position: Number(position) };
+    if (way) {
+        if (!isKnobPageWay(way)) {
+            return undefined;
+        }
+        go.way = way;
+    }
+    return go;
+}
+
+/**
+ * The event as the knob sends it in `CustomRecv`.
+ *
+ * @param generation generation of the list the knob holds
+ * @param position number of the entry
+ * @param way with it the target of the entry is meant
+ * @returns `event,pageGo,<generation>,<position>[,<way>]`
+ */
+export function knobPageGoEvent(generation: number, position: number, way?: KnobPageWay): string {
+    return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}${way ? `,${way}` : ''}`;
+}
+
+/**
+ * The event as the knob sends it in `CustomRecv`.
+ *
+ * @param generation generation of the list the knob holds, 0 = none
+ * @returns `event,pageList,<generation>`
+ */
+export function knobPageListEvent(generation: number): string {
+    return `event,${KNOB_PAGE_LIST_METHOD},${generation}`;
+}
+
+/**
+ * The target of a direction for an assignment, by the rule of the navigation: without a second target the first one
+ * holds for both.
+ *
+ * @param side the direction of an entry
+ * @param second the second assignment is chosen
+ * @returns the target, undefined without one
+ */
+export function knobPageTarget(side: KnobPageSide | undefined, second: boolean): KnobPageTarget | undefined {
+    return side ? (second ? (side.second ?? side.first) : side.first) : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

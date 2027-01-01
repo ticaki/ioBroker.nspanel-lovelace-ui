@@ -1,0 +1,5 @@
+# NSKnob page list: an open level of 7 pages (sub level), generation 8, position 2. Three extra entries behind the level:
+# 7 = page above (left.double, on entry 0 the only target on the left), 8 = start page (right.double), 9 = screensaver
+# (right.single of the last page). "Rollläden" pages by itself (bit 1), "Sensoren" is a list shown as ellipse.
+pageList~8~0?10~2~7~0~Licht EG~cardGrid~7??65535~1:8?:?65535:65535~~Licht OG~cardGrid~0:7?:?65535:65535~2:8?:?65535:65535~~Rollläden~cardGrid3~1:7?:?65535:65535~3:8?:?65535:65535~2~Temperatur~cardLChart~2:7?:?65535:65535~4:8?:?65535:65535~~Strom heute~cardPChart~3:7?:?65535:65535~5:8?:?65535:65535~~Termine~cardSchedule~4:7?:?65535:65535~6:8?:?65535:65535~~Sensoren~cardEntities?1~5:7?:?65535:65535~9:8?:?65535:65535~~Übersicht~cardGrid~~~~Wohnzimmer~cardGrid~~~~~screensaver~~~
+pageType~cardGrid3~8?2
