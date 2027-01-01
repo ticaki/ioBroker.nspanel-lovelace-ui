@@ -236,12 +236,12 @@ describe('PanelStore', () => {
         expect(page.pageType).toBe('screensaver2');
     });
 
-    it('shows popupLight2 of the adapter as popupLight without the name, like the HMI page', () => {
+    it('shows popupLight2 of the adapter as popupLight with its name', () => {
         const { store, sent } = makeStore();
         store.dispatch('pageType~popupLight2~Wohnzimmer~0?12~x');
         expect(sent).toEqual(['ack', 'recv:event,pageOpenDetail,popupLight,0?12']);
         expect(store.getSnapshot().page.pageType).toBe('popupLight');
-        expect(store.getSnapshot().page.pageArgs).toEqual(['0?12', '', 'x', '']);
+        expect(store.getSnapshot().page.pageArgs).toEqual(['0?12', 'Wohnzimmer', 'x', '']);
     });
 
     it('stores the icon colour of the entity as pageArgs[3]', () => {
