@@ -3,6 +3,7 @@
  * shown. The tests drive a prototype-based Panel with a real `Page.goLeft/goRight` and a real `Navigation.go` -
  * only the page change itself (`setActivePage`, `Navigation.setPageByIndex`) is recorded instead of executed.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { expect } from 'chai';
 import { Panel } from './panel';
 import { Navigation } from '../classes/navigation';
@@ -41,6 +42,11 @@ function setup(left: Links, right: Links): Setup {
         log,
         database: [{ left, right, page: {}, index: 0 }],
         _currentItem: 0,
+        // the fields of the page switch queue, the constructor does not run here
+        switchContext: new AsyncLocalStorage(),
+        switchQueue: Promise.resolve(),
+        switchRequested: 0,
+        switchWaits: new Set(),
         setPageByIndex: async (index: number): Promise<void> => {
             calls.push(`nav:${index}`);
             return Promise.resolve();

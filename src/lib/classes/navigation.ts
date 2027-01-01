@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Panel } from '../controller/panel';
 import { BaseClass, type AdapterClassDefinition } from '../controller/library';
 import { Color, type RGB } from '../const/Color';
@@ -26,6 +27,17 @@ import {
     type KnobPageTarget,
 } from '../types/knob';
 import { LOCKED_PAGE_TEXT_KEY, lockedPageNotification } from './navigation-locked';
+
+/** a page switch that waits for the one before goes on after this time anyway, a hanging page must not block the panel */
+export const PAGE_SWITCH_MAX_WAIT_MS = 10_000;
+
+/** a page switch of the navigation in its queue */
+interface PageSwitch {
+    /** running number of the request */
+    nr: number;
+    /** what was asked for, for the log */
+    label: string;
+}
 
 /** index of the reserved target in the links of the database: it is no node of the navigation */
 export const SCREENSAVER_NAV_INDEX = -2;
@@ -329,10 +341,150 @@ export class Navigation extends BaseClass {
         }
     }
 
+    // -----------------------------------------------------------------------------------------------------------
+    // page switches run one after the other
+
+    /** the page switch that is running; what it calls itself belongs to it and does not wait */
+    private readonly switchContext = new AsyncLocalStorage<PageSwitch>();
+    private runningSwitch: PageSwitch | undefined;
+    /** the page switch asked for last, undefined when it is done: nothing to wait for */
+    private lastSwitch: PageSwitch | undefined;
+    /** ends with the page switch asked for last */
+    private switchQueue: Promise<void> = Promise.resolve();
+    /** number of the page switch asked for last */
+    private switchRequested = 0;
+    /** a page that was not shown because a newer switch followed; shown after all if that one shows nothing */
+    private skippedPage: { page: Page; nr: number } | undefined;
+    /** ends the waiting of the switches in the queue */
+    private readonly switchWaits = new Set<() => void>();
+
+    /**
+     * Every page switch of the navigation goes through here. They run strictly one after the other: a new one waits
+     * until the running one is done (its page is registered, its content sent), otherwise two quick steps overlap in
+     * `panel.setActivePage`. A switch that is running calls other switches directly (e.g. the skip of a locked page).
+     * A failing switch does not stop the ones behind it.
+     *
+     * @param label what is asked for, for the log
+     * @param run the switch
+     * @returns when the switch is done
+     */
+    private async queuePageSwitch(label: string, run: () => Promise<void>): Promise<void> {
+        const own = this.switchContext.getStore();
+        if (own && own === this.runningSwitch) {
+            // part of the running switch, it would wait for itself
+            await run();
+            return;
+        }
+        const current: PageSwitch = { nr: ++this.switchRequested, label };
+        const before = this.lastSwitch;
+        const previous = this.switchQueue;
+        this.lastSwitch = current;
+        let done: () => void = () => undefined;
+        this.switchQueue = new Promise<void>(resolve => (done = resolve));
+        try {
+            if (before) {
+                const start = Date.now();
+                const inTime = await this.waitForPageSwitch(previous);
+                if (this.unload) {
+                    return;
+                }
+                // Preliminary diagnosis, deliberately on warn: shows whether and how often page switches collide.
+                this.log.warn(
+                    `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})${inTime ? '' : ' and goes on without its end'}.`,
+                );
+            }
+            this.runningSwitch = current;
+            await this.switchContext.run(current, async () => {
+                await run();
+                if (this.skippedPage && !this.isSuperseded(current)) {
+                    // the last switch showed no page (e.g. no target in this direction): the skipped one is the page now
+                    await this.showSkippedPage();
+                }
+            });
+        } finally {
+            if (this.runningSwitch === current) {
+                this.runningSwitch = undefined;
+            }
+            if (this.lastSwitch === current) {
+                this.lastSwitch = undefined;
+            }
+            done();
+        }
+    }
+
+    /**
+     * Waits for the end of the page switch before, at most {@link PAGE_SWITCH_MAX_WAIT_MS}.
+     *
+     * @param previous ends with the page switch before
+     * @returns false if the time ran out
+     */
+    private async waitForPageSwitch(previous: Promise<void>): Promise<boolean> {
+        return new Promise<boolean>(resolve => {
+            let timer: ioBroker.Timeout | undefined = undefined;
+            const finish = (inTime: boolean): void => {
+                this.switchWaits.delete(release);
+                if (timer !== undefined) {
+                    this.adapter.clearTimeout(timer);
+                    timer = undefined;
+                }
+                resolve(inTime);
+            };
+            const release = (): void => finish(false);
+            timer = this.adapter.setTimeout(release, PAGE_SWITCH_MAX_WAIT_MS);
+            this.switchWaits.add(release);
+            void previous.then(() => finish(true));
+        });
+    }
+
+    /**
+     * @param current a page switch, not given = the running one
+     * @returns true if a newer page switch was asked for meanwhile
+     */
+    private isSuperseded(current: PageSwitch | undefined = this.switchContext.getStore()): boolean {
+        return current !== undefined && current.nr < this.switchRequested;
+    }
+
+    /** Shows the page a superseded switch left out, if no page was shown since. */
+    private async showSkippedPage(): Promise<void> {
+        const skipped = this.skippedPage;
+        this.skippedPage = undefined;
+        if (skipped) {
+            await this.panel.setActivePage(skipped.page);
+        }
+    }
+
+    /**
+     * Makes the page of a node the active one. If a newer page switch is already asked for, the page is left out: it
+     * is neither registered nor sent, only the position moved on. A node with actions of its own is always shown.
+     *
+     * @param item the node
+     */
+    private async activateItem(item: NonNullable<NavigationItem>): Promise<void> {
+        const current = this.switchContext.getStore();
+        if (current && this.isSuperseded(current) && !this.navigationConfig[item.index]?.optional) {
+            // Preliminary diagnosis, deliberately on warn (see queuePageSwitch).
+            this.log.warn(
+                `Page switch #${current.nr} to "${item.page.name}" skipped, #${this.switchRequested} followed.`,
+            );
+            this.skippedPage = { page: item.page, nr: current.nr };
+            return;
+        }
+        this.skippedPage = undefined;
+        await this.panel.setActivePage(item.page);
+        await this.optionalActions(item);
+    }
+
     async setPageByIndex(index: number | undefined, d?: 'left' | 'right'): Promise<void> {
+        await this.queuePageSwitch(`node ${this.navigationConfig[index ?? -1]?.name ?? index}`, () =>
+            this.switchToIndex(index, d),
+        );
+    }
+
+    private async switchToIndex(index: number | undefined, d?: 'left' | 'right'): Promise<void> {
         if (index === SCREENSAVER_NAV_INDEX) {
             // the position stays what the screensaver makes of it, also the way back
             this.infityCounter = 0;
+            this.skippedPage = undefined;
             await this.panel.activateScreensaver();
             return;
         }
@@ -346,6 +498,7 @@ export class Navigation extends BaseClass {
             if (item) {
                 if (this.panel.hideCards && item.page.hidden && !d) {
                     // targeted: the position stays on the page shown, the locked page is not entered
+                    await this.showSkippedPage();
                     await this.showLockedPage(item.page.name);
                     return;
                 }
@@ -362,12 +515,11 @@ export class Navigation extends BaseClass {
                         return;
                     }
                     // always the simple target (next/prev) of the skipped page, never its long-press target
-                    this.go(d, true);
+                    await this.go(d, true);
                     return;
                 }
                 this.infityCounter = 0;
-                await this.panel.setActivePage(item.page);
-                await this.optionalActions(item);
+                await this.activateItem(item);
             }
         }
     }
@@ -441,6 +593,7 @@ export class Navigation extends BaseClass {
             false,
         );
         this.currentItem = errorIndex;
+        this.skippedPage = undefined;
         await this.panel.setActivePage(errorItem.page);
     }
 
@@ -453,7 +606,12 @@ export class Navigation extends BaseClass {
     }
 
     async setTargetPageByName(n: string): Promise<void> {
+        await this.queuePageSwitch(`target ${n}`, () => this.switchToName(n));
+    }
+
+    private async switchToName(n: string): Promise<void> {
         if (n === screensaverTargetPage) {
+            this.skippedPage = undefined;
             await this.panel.activateScreensaver();
             return;
         }
@@ -503,12 +661,28 @@ export class Navigation extends BaseClass {
         return result;
     }
     goLeft(short: boolean): void {
-        this.go('left', short);
+        void this.go('left', short);
     }
     goRight(short: boolean): void {
-        this.go('right', short);
+        void this.go('right', short);
     }
-    private go(d: 'left' | 'right', single: boolean = false): void {
+
+    /**
+     * A step in a direction. The target is read when the step is at the turn: two quick steps lead two nodes on.
+     *
+     * @param d direction
+     * @param single the simple target also when there is one for the long press
+     * @returns when the page switch is done
+     */
+    private async go(d: 'left' | 'right', single: boolean = false): Promise<void> {
+        try {
+            await this.queuePageSwitch(`${single ? 'step' : 'long step'} ${d}`, () => this.step(d, single));
+        } catch (e) {
+            this.log.error(`Navigation ${d} failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+    }
+
+    private async step(d: 'left' | 'right', single: boolean): Promise<void> {
         const i = this.database[this.currentItem];
         if (!i) {
             this.log.warn(`No navigation item found for current index ${this.currentItem}`);
@@ -521,18 +695,18 @@ export class Navigation extends BaseClass {
         // longpress
         if (i[d].double !== undefined && i[d].single !== undefined && !single) {
             const index = i[d].double;
-            void this.setPageByIndex(index, d);
+            await this.setPageByIndex(index, d);
             // erster Klick und check obs ein Ziel für den 1. und 2. Klick gibt.
         } else {
             // shortpress
             if (i[d].single !== undefined) {
                 const index = i[d].single;
-                void this.setPageByIndex(index, d);
+                await this.setPageByIndex(index, d);
                 this.log.debug(`Navigation single click with target ${i[d].single} done.`);
                 return;
             } else if (i[d].double !== undefined) {
                 const index = i[d].double;
-                void this.setPageByIndex(index, d);
+                await this.setPageByIndex(index, d);
                 this.log.debug(`Navigation single click (use double target) with target ${i[d].double} done.`);
                 return;
             }
@@ -702,11 +876,14 @@ export class Navigation extends BaseClass {
      * @param page the page
      */
     async showPage(page: Page): Promise<void> {
-        const index = this.database.findIndex(item => item?.page === page);
-        if (index !== -1) {
-            this.currentItem = index;
-        }
-        await this.panel.setActivePage(page);
+        await this.queuePageSwitch(`page ${page.name}`, async () => {
+            const index = this.database.findIndex(item => item?.page === page);
+            if (index !== -1) {
+                this.currentItem = index;
+            }
+            this.skippedPage = undefined;
+            await this.panel.setActivePage(page);
+        });
     }
 
     /**
@@ -1240,6 +1417,11 @@ export class Navigation extends BaseClass {
 
     async delete(): Promise<void> {
         await super.delete();
+        // page switches that wait go on and do nothing
+        for (const release of [...this.switchWaits]) {
+            release();
+        }
+        this.skippedPage = undefined;
         if (this.headlineInterval !== undefined) {
             this.adapter.clearInterval(this.headlineInterval);
             this.headlineInterval = undefined;
