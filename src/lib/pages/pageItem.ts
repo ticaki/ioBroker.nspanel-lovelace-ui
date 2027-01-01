@@ -2626,7 +2626,8 @@ export class PageItem extends BaseTriggeredPage {
                     pos1 = !this.adapter.config.shutterClosedIsZero && typeof pos1 === 'number' ? 100 - pos1 : pos1;
                     message.icon = (await tools.getIconEntryValue(item.icon, pos1, '')) ?? '';
                 } else if (typeof pos2 !== 'string') {
-                    pos2 = !this.adapter.config.shutterClosedIsZero && typeof pos2 === 'number' ? 100 - pos2 : pos2;
+                    // only without a position the tilt is turned around - tiltSlider writes it back the same way
+                    pos2 = tools.isTiltInverted(false, this.adapter.config.shutterClosedIsZero) ? 100 - pos2 : pos2;
                     message.icon = (await tools.getIconEntryValue(item.icon, pos2, '')) ?? '';
                 }
                 const optionalValue = item.valueList
@@ -2824,7 +2825,8 @@ export class PageItem extends BaseTriggeredPage {
                         max = entity.value.common.max;
                     }
                     message[`hSlider${b}MaxVal`] = String(max);
-                    v = v != null ? Color.scale(v, 0, 100, min, max) : v;
+                    // only an entity that is scaled to percent is mapped to the range of the slider
+                    v = tools.sliderValueFromEntity(v, min, max, tools.isScaledToPercent(entity));
                     message[`hSlider${b}CurVal`] = String(v ?? '');
                     const steps = item[`steps${b}`];
                     message[`hSlider${b}Step`] = '1'; // default value
@@ -3737,14 +3739,18 @@ export class PageItem extends BaseTriggeredPage {
                 break;
             }
             /**
-             * zu 100% geschlossen zu 0% geschlossen
+             * The tilt is written as the slider shows it. It is only turned around where popupShutter
+             * turns it around for the display: without a position (see tools.isTiltInverted).
              */
             case 'tiltSlider': {
                 if (entry.type === 'shutter') {
                     const items = entry.data;
                     if (tools.ifValueEntryIs(items.entity2, 'number')) {
                         let v = parseInt(value.trim());
-                        v = !this.adapter.config.shutterClosedIsZero ? 100 - v : v;
+                        const hasPosition =
+                            ((await tools.getValueEntryNumber(items.entity1)) ??
+                                (await tools.getValueEntryBoolean(items.entity1))) !== null;
+                        v = tools.isTiltInverted(hasPosition, this.adapter.config.shutterClosedIsZero) ? 100 - v : v;
                         await tools.setValueEntry(items.entity2, v);
                     }
                 }
@@ -3764,7 +3770,7 @@ export class PageItem extends BaseTriggeredPage {
                         const entity = item[`entity${b}`];
                         if (entity) {
                             {
-                                let v = parseInt(value.trim());
+                                const v = parseInt(value.trim());
                                 const minValue = item[`minValue${b}`];
                                 let min = 0; // default value
                                 if (minValue) {
@@ -3781,8 +3787,11 @@ export class PageItem extends BaseTriggeredPage {
                                     max = entity.value.common.max;
                                 }
 
-                                v = v != null ? Color.scale(v, min, max, 0, 100) : v;
-                                await tools.setScaledNumber(entity, Math.round(v));
+                                // the counterpart of sliderValueFromEntity in GeneratePopup
+                                await tools.setScaledNumber(
+                                    entity,
+                                    tools.sliderValueToEntity(v, min, max, tools.isScaledToPercent(entity)),
+                                );
                             }
                         }
                     }

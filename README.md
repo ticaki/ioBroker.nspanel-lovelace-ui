@@ -163,6 +163,8 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) **Behaviour change** slider popup (`popupSlider`): sliders with a range other than 0-100 showed and wrote wrong values (range 10-30 and value 20 was shown as 14, setting 20 wrote 50; range 0-255 and value 128 was shown as 326). The slider now shows the value of the datapoint and writes exactly the chosen value. Whoever compensated this in a script or alias has to remove that again. Range 0-100 and entities with `minScale`/`maxScale` are unchanged
+- (ticaki) **Behaviour change** shutter popup (`popupShutter`): with the option "closed is zero" switched off the tilt slider wrote the inverted value (shown 30, moved to 40, written 60). The tilt is now written as it is shown; the display of the tilt does not change
 - (ticaki) Panel start: the first initialization of the display is no longer lost when the display answers before Tasmota has confirmed the startup page (the panel stayed on the startup page for about 13 s)
 - (ticaki) Device details: the switch of lamps is found again with zigbee2mqtt 4.x (changed role `switch.light`)
 - (ticaki) Development: Oxlint and Oxfmt (`@iobroker/ox-config`) replace ESLint and Prettier, TypeScript 7

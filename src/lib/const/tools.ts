@@ -248,6 +248,72 @@ export async function setSliderCTFromValue(
     await i.value.setState(Math.round(Color.scale(slider, 0, 100, cold, warm)));
 }
 
+/**
+ * Whether getScaledNumber returns percent (0-100) instead of the value of the datapoint and
+ * setScaledNumber expects percent: minScale/maxScale at the entity or a scale option at its states.
+ *
+ * @param i the entity
+ * @returns true when the entity is read and written in percent
+ */
+export function isScaledToPercent(
+    i: ChangeTypeOfKeys<NSPanel.ScaledNumberType, Dataitem | undefined> | undefined,
+): boolean {
+    if (!i) {
+        return false;
+    }
+    return (
+        (i.minScale !== undefined && i.maxScale !== undefined) ||
+        i.value?.options.scale !== undefined ||
+        i.set?.options.scale !== undefined
+    );
+}
+
+/**
+ * The value popupSlider shows for a value of getScaledNumber: in the range min..max of the slider.
+ * A percent value is mapped to the range, the value of an unscaled datapoint is shown as it is.
+ *
+ * @param value value of getScaledNumber
+ * @param min lower end of the slider
+ * @param max upper end of the slider
+ * @param percent see isScaledToPercent
+ * @returns the value of the slider, null without value
+ */
+export function sliderValueFromEntity(value: number | null, min: number, max: number, percent: boolean): number | null {
+    if (value === null || !percent) {
+        return value;
+    }
+    return Color.scale(value, 0, 100, min, max);
+}
+
+/**
+ * The value for setScaledNumber of a value of popupSlider (min..max) - the counterpart of sliderValueFromEntity.
+ *
+ * @param value value the slider reports
+ * @param min lower end of the slider
+ * @param max upper end of the slider
+ * @param percent see isScaledToPercent
+ * @returns percent for a scaled entity, else the value as it is
+ */
+export function sliderValueToEntity(value: number, min: number, max: number, percent: boolean): number {
+    if (!percent) {
+        return value;
+    }
+    return Math.round(Color.scale(value, min, max, 0, 100));
+}
+
+/**
+ * Whether popupShutter turns the tilt around (100 - value), for the display and for writing alike.
+ * With a position the tilt is never turned around. Without one it follows the position rule, because
+ * it then also chooses the icon of the popup.
+ *
+ * @param hasPosition entity1 of the shutter has a value (number or boolean)
+ * @param shutterClosedIsZero adapter option
+ * @returns true when the tilt is shown and written as 100 - value
+ */
+export function isTiltInverted(hasPosition: boolean, shutterClosedIsZero: boolean): boolean {
+    return !hasPosition && !shutterClosedIsZero;
+}
+
 export async function setScaledNumber(
     i: ChangeTypeOfKeys<NSPanel.ScaledNumberType, Dataitem | undefined>,
     value: number,
