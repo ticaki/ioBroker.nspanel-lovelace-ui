@@ -38,6 +38,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `cardEntities`, `cardSchedule` | [Liste](#listen): Walze oder gespiegelte Ellipse, bis 48 Einträge in mehreren Nachrichten |
 | `cardThermo2` | Thermostat |
 | `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
+| `cardChart`, `cardLChart`, `cardPChart` | [Diagramme](#diagramme): Balken, Linie und Torte um ein Mittelfeld, sie drehen mit dem Rad |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
 | `popupShutter`, `popupShutter2` | Rollladen |
@@ -386,6 +387,94 @@ step; the ellipse has a gap of six steps. An entry of the type `input_sel` opens
 content in `entityUpdateDetail2` with the active entry in field 7 and the position in field 8): it opens at the active
 entry, a click selects and closes, a long press cancels.
 
+## Diagramme
+
+Die drei Diagramm-Karten haben denselben Aufbau: Das Diagramm liegt als Ring um ein **Mittelfeld** und **dreht sich
+mit dem Drehrad**. **Gewählt ist, was oben steht.** Dorthin zeigt eine kleine pfeilartige Erhebung am Rand des
+Mittelfelds, die Mitte zeigt Wert und Bezeichnung der gewählten Stelle. Die Zeit läuft im Uhrzeigersinn, Rechtsdrehen
+führt zu älteren Werten. Gesendet wird im Diagramm nichts: Drehen und Klick bleiben auf dem Gerät. Ein langer Druck
+führt wie überall zur Seitenwahl.
+
+| Balken nach innen | Balken nach außen | 7 Tage, offene Reihe | negative Werte | Linie 24 h | Linie 7 Punkte | Linie 7 Tage |
+|---|---|---|---|---|---|---|
+| ![innen](../Pictures/nsknob/web/diagramm-balken-innen.png) | ![außen](../Pictures/nsknob/web/diagramm-balken-aussen.png) | ![7 Tage](../Pictures/nsknob/web/diagramm-balken-7.png) | ![negativ](../Pictures/nsknob/web/diagramm-negativ.png) | ![Linie](../Pictures/nsknob/web/diagramm-linie-24.png) | ![7 Punkte](../Pictures/nsknob/web/diagramm-linie-7.png) | ![Woche](../Pictures/nsknob/web/diagramm-woche.png) |
+
+| Torte, Übersicht | Stück gewählt | Stück mit 0 | leeres Diagramm | Seitenwahl |
+|---|---|---|---|---|
+| ![Übersicht](../Pictures/nsknob/web/diagramm-torte-uebersicht.png) | ![Stück](../Pictures/nsknob/web/diagramm-torte-stueck.png) | ![0](../Pictures/nsknob/web/diagramm-torte-null.png) | ![leer](../Pictures/nsknob/web/diagramm-leer.png) | ![Seitenwahl](../Pictures/nsknob/web/diagramm-seitenwahl.png) |
+
+### Bedienung
+
+| Diagramm | Drehen | Klick | Ruhestellung |
+|---|---|---|---|
+| **Balken** (`cardChart`) | wie ein Auswahlmenü: **3 Rasten je Balken**, das Diagramm läuft mit und fängt nach einer Sekunde Ruhe den nächsten Balken | zurück zur Ruhestellung | der neueste Balken steht oben |
+| **Linie** (`cardLChart`) | **winkelgleich**: 6° je Raste, eine Umdrehung des Rads dreht das Diagramm einmal herum. Nach kurzem Stillstand fängt es weich die nächste Stelle des Rasters | zurück zur Ruhestellung | das neue Ende der Kurve steht oben |
+| **Torte** (`cardPChart`) | wie ein Auswahlmenü: **3 Rasten je Stück**. Aus der Übersicht holt schon die erste Raste das Nachbarstück der Naht nach oben (rechts das letzte, links das erste) | Übersicht → erstes Stück, Stück → Übersicht | Übersicht: Naht oben, keine Erhebung, Mitte mit Titel und Summe |
+
+- **Nach 30 s** ohne Eingabe gleitet jedes Diagramm auf dem kürzeren Weg in die Ruhestellung zurück.
+- **Naht:** Zwischen dem neuesten und dem ältesten Wert von Balken und Linie steht eine gestrichelte Linie mit einer
+  Kerbe am Rand. Der Ring bleibt geschlossen, es gibt keine Lücke und kein Wort. Bilden die Werte keinen Kreis (Feld
+  „Ring“ = `0`, etwa sieben Wochentage aus einem Skript), bleibt ein Platz frei und die Naht-Linie steht in seiner
+  Mitte. Dort fängt nichts: Die Balken drehen zum anderen Ende weiter, bei der Linie gilt das nähere Ende.
+- **Raster der Linie:** Mit dem Feld „Zeit“ der kleinste Schritt aus 5, 10, 15, 30 min, 1, 2, 3, 6, 12, 24 h, der
+  mindestens 6° ausmacht, auf runden Uhrzeiten, dazu das neue Ende (24 h: 30 min). Ohne Zeit jeder Punkt, über 60
+  Punkte 60 gleich verteilte Stellen. Die Mitte zeigt den Wert der gezeichneten Kurve an dieser Stelle und ihre
+  Uhrzeit, bei einem Fenster über 24 h mit dem Wochentag davor („Fr 15:00“, Texte Nr. 26 bis 32 aus `knobCfg`).
+- **Linie gerade oder weich:** bis 24 Punkte gerade Verbindungen mit eingezeichneten Punkten, darüber eine weiche
+  Kurve (monotone kubische Interpolation über den Winkel, läuft durch jeden Punkt).
+- **Balken** wachsen von außen nach innen. Mit dem Haken **„Am Knob: Balken von innen nach außen“** an der Seite im
+  Admin (nur bei Balken und nur für ein Knob-Panel, `knobBarsOutward`) wachsen sie von der Mitte zum Rand. Bei
+  negativen Werten ist der Kreis der Null der Grundkreis. Die Skala rechnet der Knob selbst (höchstens vier Stufen).
+- **Neue Werte** von Balken und Linie blenden in der Ruhestellung in 0,35 s über. Ist das Diagramm gedreht, wartet die
+  Nachricht, bis es zurück in der Ruhestellung ist: Sonst spränge jeder Wert unter der Erhebung weiter. Die Stücke
+  einer Torte gleiten in 0,5 s auf ihre neuen Winkel, das gewählte Stück bleibt oben. Eine andere Anzahl von Stücken
+  ist ein neues Diagramm.
+- **Torte:** Ein Stück unter 5° wird auf 5° verbreitert, seine Prozentzahl bleibt die echte. Ein Stück mit 0 hat keine
+  Fläche, bleibt aber wählbar. Der Legendenmodus bestimmt, was in Stück und Mitte steht (0 Name, 1 Name und Wert, 2
+  Name und Prozent, 3 alles). Die Summe in der Übersicht gibt es nur in den Modi 1 und 3 und nur, wenn alle Stücke
+  dieselbe Einheit haben.
+- **Leeres Diagramm** (keine Balken, weniger als zwei Punkte, alle Stücke 0): Mittelfeld ohne Erhebung mit der
+  Überschrift und Text Nr. 25 („Keine Daten“). Drehen und Klick bewirken nichts.
+
+### Nachrichten
+
+Ein Diagramm ist immer **eine** Nachricht. Alle Zahlen von Balken und Linie sind ganze Zahlen im Zehnfachen.
+
+```
+Balken  entityUpd~<Kopf, Felder 1-13>~<Farbe>~<Einheit>~<Y-Stufen>~<Wert>^<Rand>^<Mitte>~ … ~~<Ring>~<Richtung>
+Linie   entityUpd~<Kopf>~<Farbe>~<Einheit>~<Y-Stufen>~<x>^<Rand>^<Mitte>+ … ~<x>:<y>~ … ~~<Ring>~<Zeit>
+Torte   entityUpd~<Kopf>~~<Legendenmodus>~<Summe>~<Name>~<Zahl>~<Werttext>~<Farbe>~ …
+```
+
+| Teil | Bedeutung |
+|---|---|
+| `<Wert>^<Rand>^<Mitte>` | Balken oder X-Strich mit Beschriftung am Rand (dreht mit, höchstens 8 Zeichen) und Bezeichnung für die Mitte (höchstens 12 Zeichen). `3^0:00` = beides gleich, `2^^1:00` = nur in der Mitte, `84^Mo^Montag` = beide |
+| leeres Feld | beendet die Werte, dahinter stehen die beiden Zusatzfelder |
+| „Ring“ | `1` = der letzte Wert schließt an den ersten an (rollendes Zeitfenster aus der Datenbank), `0` = offene Reihe mit freiem Platz (Skript-Datenpunkt) |
+| „Richtung“ (Balken) | `0` = von außen nach innen, `1` = von innen nach außen |
+| „Zeit“ (Linie) | Minute der Woche bei x = 0 in Ortszeit (Montag 00:00 = 0), x zählt dann Minuten. Leer = x hat keine Zeitbedeutung, die Mitte zeigt die Bezeichnung des X-Strichs am gewählten Punkt |
+| Summe (Torte, Feld 16) | fertiger Text wie `11,50 kWh`, leer = keine |
+
+Was der Adapter für den Knob anders macht als für ein NSPanel (dessen Nachrichten bleiben, wie sie sind):
+
+- **Balken aus der Datenbank:** jede Stunde mit ihrer Uhrzeit für die Mitte, am Rand dieselben Beschriftungen wie am
+  NSPanel. Mehr als 60 Stunden fasst der Adapter zusammen (Mittelwert), mit dem kleinsten Block aus 2, 3, 4, 6, 12,
+  24 Stunden, der höchstens 60 Balken ergibt: sieben Tage sind 56 Balken zu 3 Stunden, bezeichnet mit Wochentag und
+  Anfangszeit, am Rand steht der Wochentag, wo er beginnt. Der Admin zeigt dazu einen Hinweis.
+- **Balken aus einem Skript-Datenpunkt:** der Text unverändert, ein leerer Wert wird `0`, von mehr als 60 Balken
+  bleiben die letzten (Warnung im Log). Ist die Nachricht zu lang, kürzt der Adapter nur so weit wie nötig: Mitte auf
+  8 Zeichen, Rand auf 4, keine eigene Mitte, wo ein Rand steht, Rand nur an jedem vierten Balken und ohne Mitte,
+  zuletzt ohne Beschriftung. Die Werte bleiben immer.
+- **Linie aus der Datenbank:** echte Werte ohne den automatischen Faktor des NSPanel (keine Einheit „W x10“), Y-Stufen
+  in 1-2-5-Schritten ohne die Zwei-Zeichen-Grenze, X-Striche auf vollen Stunden, „Ring“ `1` und „Zeit“. Die Punkte
+  werden wie bisher ausgedünnt, bis die Nachricht in 1017 Byte passt (rund 120 Punkte bei Werten bis 99,9, rund 70 bei
+  fünfstelligen). Fenster über 24 h: ein Strich mit dem Wochentag an jeder Mitternacht.
+- **Torte:** Namen bis 32 Zeichen, Werttexte mit Komma, die Summe in Feld 16, „Sonstiges“ mit Werttext, wenn alle
+  Stücke dieselbe Einheit haben.
+
+Der Knob behält die letzten 60 Balken, die ersten 240 Punkte, 32 X-Striche und 8 Stücke. Beispiele:
+`scripts/examples/knob-cardChart*.txt`, `knob-cardLChart*.txt`, `knob-cardPChart*.txt`.
+
 ## Aufbau (`src-web/src/knob/`)
 
 | Datei | Inhalt |
@@ -401,6 +490,7 @@ entry, a click selects and closes, a long press cancels.
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen, Umbruch der Namen einer Liste |
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
 | `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr; Cover der Mediaseite 112 × 112 mit Speicher für vier |
+| `chart.ts`, `chartDrawing.ts` | Diagramme: Lage auf dem Kreis, Skala, Raster und Kurve der Linie, Winkel der Torte, Drehen und Fangen, zurückgehaltene Werte (`ChartDeck`); Zeichnung mit Mittelfeld, Erhebung, Randschrift und Naht |
 | `media.ts` | Mediaseite: eigene Lautstärke und eigener Zustand mit Haltezeit, Position, Ebenen, Lauftext, Optionen |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
 
@@ -468,5 +558,9 @@ firmware 0.0.15.
   `pageType~popupInSel~…` öffnen.
 - Listen: Einträge und Texte sind in der Auflösung des Bildschirms gezeichnet und stufenlos vergrößert, nicht aus
   vorgerechneten Blöcken kopiert wie am Gerät.
+- Diagramme: in der Auflösung des Bildschirms gezeichnet. Die Fläche und die Kante haben wie auf allen Seiten des
+  Zwillings die Farbe des Diagramms (Stil A2), keine Metallfassung. Die Darstellungs-Schalter der Firmware
+  (`NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam`) gibt es im Zwilling nicht. Eine zurückgehaltene
+  Nachricht hält nur die Werte zurück, eine neue Überschrift gilt sofort.
 - Hängen mehrere Browser am selben Zwilling, sieht nur der bediente die Seitenwahl. Für die anderen ist es ein
   Sprung, sie zeigen die Seite gleich betreten.
