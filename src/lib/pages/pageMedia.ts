@@ -18,6 +18,9 @@ import { PageItem } from './pageItem';
 import type { BaseTriggeredPage } from '../classes/baseClassPage';
 import type { NSPanel } from '../types/NSPanel';
 import { mediaHeadline } from './media-headline';
+import { cutKnobMediaText, isKnobModel, KNOB_MEDIA_COVER_WAIT_MS, knobMediaExtension } from '../types/knob';
+import { fitKnobMedia } from './knob-message';
+import { type KnobMediaClock, knobMediaClock, KnobMediaPosition, parseMediaTime } from './media-knob';
 type MediaServiceName = 'alexa2' | 'spotify-premium' | 'mpd' | 'sonos' | 'squeezeboxrpc' | '';
 
 function isMediaServiceName(name: string | undefined): name is MediaServiceName {
@@ -82,6 +85,11 @@ export class PageMedia extends PageMenu {
      * restarts.
      */
     public moveMusic: boolean;
+    /** panel model `knob`: what it was told about the position */
+    private readonly knobPosition = new KnobMediaPosition();
+    /** panel model `knob`: the cover a message waits for, at most {@link KNOB_MEDIA_COVER_WAIT_MS} */
+    private knobCoverWait: { key: string; done: Promise<string> } | undefined;
+    private knobCoverTimeout: ioBroker.Timeout | undefined;
     get logo(): PageItem | undefined {
         return this.currentItem?.logoItem;
     }
@@ -242,6 +250,7 @@ export class PageMedia extends PageMenu {
             this.headlinePos = 0;
             this.titelPos = 0;
             this.artistPos = 0;
+            this.knobPosition.reset();
         } else {
             for (const item of this.items) {
                 if (item.logoItem) {
@@ -346,14 +355,18 @@ export class PageMedia extends PageMenu {
             return;
         }
         await super.update();
+        // a knob scrolls the texts and counts the position itself: it gets a message only when something changed
+        const knob = isKnobModel(this.basePanel.info.nspanel.model);
         // update all 5 seconds
         if (this.updateViewTimeout) {
             this.adapter.clearTimeout(this.updateViewTimeout);
         }
-        this.updateViewTimeout = this.adapter.setTimeout(async () => {
-            this.updateViewTimeout = null;
-            await this.update();
-        }, 5000);
+        if (!knob) {
+            this.updateViewTimeout = this.adapter.setTimeout(async () => {
+                this.updateViewTimeout = null;
+                await this.update();
+            }, 5000);
+        }
 
         // Find current item by player ident, fallback to first item
         if (this.coordinator) {
@@ -404,7 +417,8 @@ export class PageMedia extends PageMenu {
             if (!headline) {
                 const ident = item.ident ?? '';
                 headline = mediaHeadline({
-                    mode: this.config.headlineMode,
+                    // a knob always shows the name of the device or room, the title has its own line
+                    mode: knob ? 'device' : this.config.headlineMode,
                     title,
                     ident,
                     playerName: this.playerName,
@@ -458,6 +472,8 @@ export class PageMedia extends PageMenu {
                 album = v;
             }
         }
+
+        const knobHeadline = message.headline;
 
         // ---------------------
         // Headline scrolling
@@ -619,7 +635,7 @@ export class PageMedia extends PageMenu {
         // ---------------------
         // Logo
         // ---------------------
-        if (item.logoItem) {
+        if (item.logoItem && !knob) {
             message.logo = tools.getPayload(await item.logoItem.getPageItemPayload());
         }
 
@@ -639,7 +655,135 @@ export class PageMedia extends PageMenu {
             options: pageItems.map(o => (o ? o : '~~~~~')),
         };
 
+        if (knob) {
+            await this.sendKnobMessage(item, {
+                ...msg,
+                headline: knobHeadline,
+                name: title,
+                // without an artist the station, never the album
+                artist: artist || station,
+                station,
+            });
+            return;
+        }
         this.sendToPanel(this.getMessage(msg), false);
+    }
+
+    /**
+     * The message for the panel model `knob`: headline, title and artist whole, the logo empty, behind the places the
+     * cover, the state and the times as numbers (fields 59 to 62). It only goes out when something changed - the
+     * position is no change as long as the knob counts it right.
+     *
+     * @param item the data of the current player
+     * @param message the message with the texts as the player reports them
+     */
+    private async sendKnobMessage(
+        item: pages.cardMediaDataItems,
+        message: pages.PageMediaMessage & { station: string },
+    ): Promise<void> {
+        const playing = message.iconplaypause === 'pause';
+        const now = Date.now();
+        let clock: KnobMediaClock | undefined;
+        if (!message.station && item.data.duration && item.data.elapsed) {
+            const elapsed = item.data.elapsed;
+            clock = knobMediaClock(
+                {
+                    durationMs: await item.data.duration.getNumber(),
+                    elapsedMs:
+                        elapsed.type === 'string'
+                            ? parseMediaTime(await elapsed.getString())
+                            : await elapsed.getNumber(),
+                    ts: (await elapsed.getState())?.ts,
+                    playing,
+                },
+                now,
+            );
+        }
+        const cover = await this.getKnobCover(item);
+        if (!this.visibility || this.sleep || this.unload) {
+            // the page was left while the cover was loading
+            return;
+        }
+        const clean = (text: string): string => text.replaceAll('~', '-');
+        const build = (times: KnobMediaClock | undefined): string =>
+            fitKnobMedia({
+                headline: clean(
+                    cutKnobMediaText(message.headline, tools.headlineMaxChars(this.basePanel.info.nspanel.model)),
+                ),
+                navigation: message.navigation,
+                title: clean(message.name),
+                titleColor: message.titelColor,
+                artist: clean(message.artist),
+                artistColor: message.artistColor,
+                volume: message.volume,
+                playIcon: Icons.GetIcon(message.iconplaypause),
+                power: message.onoffbuttonColor,
+                shuffle: Icons.GetIcon(message.shuffle_icon),
+                items: message.options,
+                extension: knobMediaExtension({ cover, playing, duration: times?.duration, position: times?.position }),
+            });
+        const times = this.knobPosition.times(clock, playing, now);
+        if (this.isLastMessage(build(times.last))) {
+            return;
+        }
+        this.sendToPanel(build(times.now), false);
+        this.knobPosition.told(times.now, playing, now);
+    }
+
+    /**
+     * The cover of the current title for the panel model `knob`. A cover that has to be loaded holds the message back
+     * at most {@link KNOB_MEDIA_COVER_WAIT_MS}; when it arrives later the page is updated again.
+     *
+     * @param item the data of the current player
+     * @returns id of the picture, '' = none (yet)
+     */
+    private async getKnobCover(item: pages.cardMediaDataItems): Promise<string> {
+        const covers = this.adapter.knobImages?.covers;
+        const state = covers && item.data.cover ? await item.data.cover.getState() : null;
+        const source = typeof state?.val === 'string' ? state.val.trim() : '';
+        if (!covers || !state || !source) {
+            return '';
+        }
+        // a file that keeps its name for every title is told apart by the time it was written
+        const key = source.startsWith('/') && !source.includes('?') ? `${source}#${state.lc}` : source;
+        const known = covers.known(key);
+        if (known !== undefined) {
+            return known;
+        }
+        if (this.knobCoverWait?.key !== key) {
+            const loading = covers.load(key);
+            void loading.then(id => {
+                if (id && this.visibility && !this.sleep && !this.unload) {
+                    this.update().catch((e: unknown) => this.log.debug(`update with the cover failed: ${String(e)}`));
+                }
+            });
+            if (this.knobCoverTimeout) {
+                this.adapter.clearTimeout(this.knobCoverTimeout);
+            }
+            this.knobCoverWait = {
+                key,
+                done: Promise.race([
+                    loading,
+                    new Promise<string>(resolve => {
+                        this.knobCoverTimeout = this.adapter.setTimeout(() => resolve(''), KNOB_MEDIA_COVER_WAIT_MS);
+                    }),
+                ]),
+            };
+        }
+        return this.knobCoverWait.done;
+    }
+
+    /**
+     * A knob has no list to select from yet: it gets the next items it can operate instead of those with a selection
+     * popup. The order stays, and nothing changes for any other panel.
+     *
+     * @param items the items after enabled / filterType
+     * @returns the items the page places
+     */
+    protected filterPlacedItems(items: (PageItem | undefined)[]): (PageItem | undefined)[] {
+        return isKnobModel(this.basePanel.info.nspanel.model)
+            ? items.filter(item => item?.dataItems?.type !== 'input_sel')
+            : items;
     }
 
     private async getMediaState(): Promise<boolean | null> {
@@ -1112,6 +1256,11 @@ export class PageMedia extends PageMenu {
             this.adapter.clearTimeout(this.updateViewTimeout);
             this.updateViewTimeout = null;
         }
+        if (this.knobCoverTimeout) {
+            this.adapter.clearTimeout(this.knobCoverTimeout);
+            this.knobCoverTimeout = undefined;
+        }
+        this.knobCoverWait = undefined;
         this.coordinator = undefined;
         for (const item of this.items) {
             if (item.logoItem) {

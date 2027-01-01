@@ -725,6 +725,11 @@ export type PageMediaBaseConfig = {
     coordinator?: boolean;
     /** power state of the player, toggled by the on/off button if present */
     power?: boolean;
+    /**
+     * address (http, https) or ioBroker file (`/<adapter>/<path>`) of the cover of the current title - only a NSKnob
+     * shows it (knob-cover.ts)
+     */
+    cover?: string;
 };
 
 type PageGridBaseConfig = {

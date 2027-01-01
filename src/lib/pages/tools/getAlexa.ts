@@ -91,6 +91,14 @@ export async function getPageAlexa(
             data: {
                 headline: page.media.name ? await configManager.getFieldAsDataItemConfig(page.media.name) : undefined,
 
+                // cover of the current title for a NSKnob: address at Amazon (https)
+                cover: {
+                    mode: 'auto',
+                    type: 'triggered',
+                    role: '',
+                    regexp: /.?\.Player\.mainArtUrl$/,
+                    dp: '',
+                },
                 album: {
                     mode: 'auto',
                     type: 'state',

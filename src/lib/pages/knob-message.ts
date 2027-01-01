@@ -1,15 +1,22 @@
 /**
  * Messages of the panel model `knob`, as far as they differ from those of the NSPanel (src/lib/types/knob.ts): the mask
- * of the second functions, the second color of an icon, the settings and the shortening to the size of one message.
+ * of the second functions, the second color of an icon, the settings, the media page and the shortening to the size of
+ * one message.
  */
 import {
     clampKnobAcceleration,
+    cutKnobMediaText,
     KNOB_CFG,
     KNOB_CFG_MODE,
     KNOB_CFG_SAVER_KIND,
     KNOB_COLOR_SEPARATOR,
     KNOB_ITEM_FIELDS,
     KNOB_MAX_PAYLOAD_BYTES,
+    KNOB_MEDIA_ARTIST_MAX_CHARS,
+    KNOB_MEDIA_ARTIST_MIN_CHARS,
+    KNOB_MEDIA_ID,
+    KNOB_MEDIA_ITEMS,
+    KNOB_MEDIA_TITLE_MAX_CHARS,
     KNOB_TEXT_SEPARATOR,
     KNOB_TEXTS,
     type KnobPanelConfig,
@@ -189,4 +196,86 @@ export function knobCfgPayload(
         String(clampKnobAcceleration(acceleration)),
         KNOB_CFG_SAVER_KIND[config.screensaver] ?? KNOB_CFG_SAVER_KIND.ring,
     ].join('~');
+}
+
+/** the parts of the `entityUpd` of the media page of a knob; no text may contain `~` */
+export interface KnobMediaMessage {
+    headline: string;
+    /** the 12 fields of both directions */
+    navigation: string;
+    title: string;
+    titleColor: string;
+    artist: string;
+    artistColor: string;
+    /** 0 to 100, '' = no volume */
+    volume: string;
+    /** character of the icon pause or play */
+    playIcon: string;
+    /** color of the on/off button or `disable` */
+    power: string;
+    /** character of the icon of shuffle, '' = none */
+    shuffle: string;
+    /** the places of the toolbar, 6 fields each, '' = empty place */
+    items: readonly string[];
+    /** the fields 59 to 62 (knobMediaExtension) */
+    extension: readonly string[];
+}
+
+/**
+ * The `entityUpd` of the media page of a knob, always with 62 fields: title and artist whole up to their limits, the
+ * logo empty, a place with a selection list left empty. A message that is too long is shortened only as far as needed:
+ * first the places like in every list ({@link fitKnobItems}), then the artist down to
+ * {@link KNOB_MEDIA_ARTIST_MIN_CHARS} characters, then the title - both without dots. Headline, navigation and the
+ * fields 59 to 62 are never shortened; what is still too long then is dropped by the send queue.
+ *
+ * @param message the parts of the message
+ * @param maxBytes largest message in bytes
+ * @returns the message
+ */
+export function fitKnobMedia(message: KnobMediaMessage, maxBytes: number = KNOB_MAX_PAYLOAD_BYTES): string {
+    const items = Array.from({ length: KNOB_MEDIA_ITEMS }, (_unused, k) => {
+        const item = message.items[k] ?? '';
+        return item.startsWith('input_sel~') ? '' : item;
+    });
+    const build = (title: string, artist: string): string =>
+        fitKnobItems(
+            [
+                'entityUpd',
+                message.headline,
+                message.navigation,
+                KNOB_MEDIA_ID,
+                title,
+                message.titleColor,
+                artist,
+                message.artistColor,
+                message.volume,
+                message.playIcon,
+                message.power,
+                message.shuffle,
+                // the logo: six fields the knob ignores
+                '~'.repeat(KNOB_ITEM_FIELDS - 1),
+            ].join('~'),
+            items,
+            message.extension,
+            { maxBytes },
+        );
+    let title = cutKnobMediaText(message.title, KNOB_MEDIA_TITLE_MAX_CHARS);
+    let artist = cutKnobMediaText(message.artist, KNOB_MEDIA_ARTIST_MAX_CHARS);
+    let result = build(title, artist);
+    for (const [text, min, set] of [
+        [artist, KNOB_MEDIA_ARTIST_MIN_CHARS, (value: string): string => (artist = value)],
+        [title, 0, (value: string): string => (title = value)],
+    ] as const) {
+        const chars = Array.from(text);
+        let over = byteLength(result) - maxBytes;
+        if (over <= 0) {
+            break;
+        }
+        while (over > 0 && chars.length > min) {
+            over -= byteLength(chars.pop() ?? '');
+        }
+        set(chars.join('').trimEnd());
+        result = build(title, artist);
+    }
+    return result;
 }

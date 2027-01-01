@@ -54,6 +54,14 @@ export async function getPageSpotify(
             data: {
                 headline: page.media.name ? await configManager.getFieldAsDataItemConfig(page.media.name) : undefined,
 
+                // cover of the current title for a NSKnob: address at Spotify (https)
+                cover: {
+                    mode: 'auto',
+                    type: 'triggered',
+                    role: '',
+                    regexp: /.?\.player\.albumImageUrl$/,
+                    dp: '',
+                },
                 album: {
                     mode: 'auto',
                     type: 'state',

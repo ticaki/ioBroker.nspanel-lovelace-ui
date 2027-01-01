@@ -37,10 +37,12 @@
     "aedes-persistence-level": "^9.2.0",
     "aedes-server-factory": "^0.2.1",
     "colord": "^2.14.1",
+    "jpeg-js": "^0.4.4",
     "level": "^10.0.0",
     "mqtt": "^5.18.1",
     "node-forge": "^1.4.5",
     "node-ical": "^0.27.7",
+    "pngjs": "^7.0.0",
     "source-map-support": "^0.5.21",
     "ws": "^8.23.4"
   },

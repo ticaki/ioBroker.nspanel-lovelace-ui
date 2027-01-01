@@ -1,7 +1,8 @@
 /**
  * Pictures in the middle of the screensaver of a NSKnob: the weather pictures of the adapter (`templates/knob`) and the
- * pictures the admin stored in the files of the instance (`knob/<id>.rgb`). The knob loads them over plain HTTP from a
- * port of its own, the browser twin over the web panel server ({@link KnobImageServer.getFile}).
+ * pictures the admin stored in the files of the instance (`knob/<id>.rgb`), and the covers of its media page
+ * ({@link KnobCovers}, in memory only). The knob loads them over plain HTTP from a port of its own, the browser twin
+ * over the web panel server ({@link KnobImageServer.getFile}).
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -9,9 +10,11 @@ import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
+    isKnobCoverImageId,
     isKnobImageSetting,
     isKnobLargeImageId,
     KNOB_IMAGE,
+    KNOB_IMAGE_COVER,
     KNOB_IMAGE_EXTENSION,
     KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
@@ -23,6 +26,7 @@ import {
     type KnobImageSize,
     type KnobWeatherImage,
 } from '../types/knob';
+import { KnobCovers } from './knob-cover';
 import { isUsableServerIp } from './tft-server';
 import { registerUsedResource } from './used-resources';
 
@@ -47,11 +51,11 @@ export interface KnobImageServerOptions {
  * Whether a file is a picture the knob takes: size and header.
  *
  * @param data content of the file
- * @param size size of the picture: `small` for the ring, `large` for the analog clock
+ * @param size size of the picture: `small` for the ring, `large` for the analog clock, `cover` for the media page
  * @returns true for a picture of this size
  */
-export function isKnobImageFile(data: Buffer, size: KnobImageSize = 'small'): boolean {
-    const format = KNOB_IMAGE_FORMATS[size];
+export function isKnobImageFile(data: Buffer, size: KnobImageSize | 'cover' = 'small'): boolean {
+    const format = size === 'cover' ? KNOB_IMAGE_COVER : KNOB_IMAGE_FORMATS[size];
     return (
         data.length === format.fileBytes &&
         data.toString('latin1', 0, KNOB_IMAGE.magic.length) === format.magic &&
@@ -119,6 +123,8 @@ export class KnobImageServer {
         small: new Map(),
         large: new Map(),
     };
+    /** the covers of the media pages, made while a knob shows one */
+    readonly covers: KnobCovers;
     private server: http.Server | undefined;
     private port = 0;
 
@@ -129,6 +135,7 @@ export class KnobImageServer {
     constructor(adapter: ioBroker.Adapter, options: KnobImageServerOptions) {
         this.adapter = adapter;
         this.options = options;
+        this.covers = new KnobCovers(adapter);
         this.key = createHmac('sha256', options.secret).update('knob-images').digest('hex').slice(0, KEY_LENGTH);
         for (const size of KNOB_IMAGE_SIZES) {
             const folder =
@@ -172,6 +179,9 @@ export class KnobImageServer {
         const id = name.slice(0, -KNOB_IMAGE_EXTENSION.length);
         if (!KNOB_IMAGE_ID_PATTERN.test(id)) {
             return undefined;
+        }
+        if (isKnobCoverImageId(id)) {
+            return this.covers.getFile(id);
         }
         const weather = this.weather.get(id);
         const large = isKnobLargeImageId(id);
@@ -272,6 +282,7 @@ export class KnobImageServer {
 
     /** Stops the server */
     async stop(): Promise<void> {
+        this.covers.stop();
         const server = this.server;
         this.server = undefined;
         if (server) {
