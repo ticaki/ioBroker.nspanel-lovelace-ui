@@ -536,6 +536,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       options: pageItems.map((o) => o ? o : "~~~~~")
     };
     if (knob) {
+      this.noteHeadline(knobHeadline);
       await this.sendKnobMessage(item, {
         ...msg,
         headline: knobHeadline,
@@ -657,6 +658,29 @@ class PageMedia extends import_pageMenu.PageMenu {
       }
     }
     return null;
+  }
+  /**
+   * The headline for the page list of a knob: the own text of the page, otherwise the name of the start device -
+   * what the knob shows while nobody chose another device.
+   *
+   * @returns the headline and whether it comes from a state
+   */
+  async readListHeadline() {
+    const own = await super.readListHeadline();
+    if (own.text) {
+      return own;
+    }
+    return {
+      text: (0, import_media_headline.mediaHeadline)({
+        mode: "device",
+        title: "",
+        ident: this.items[0]?.ident ?? "",
+        playerName: "",
+        originalName: this.originalName,
+        deviceName: this.originalName
+      }),
+      fromState: own.fromState
+    };
   }
   getMessage(message) {
     return tools.getPayload(

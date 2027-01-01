@@ -90,6 +90,9 @@ class PageChartPie extends import_pageChart.PageChart {
   constructor(config, options) {
     super(config, options);
   }
+  headlineItems() {
+    return this.pieItems;
+  }
   async init() {
     const config = structuredClone(this.config);
     this.scriptSource = !!(config && config.card === "cardPChart" && config.data.value);

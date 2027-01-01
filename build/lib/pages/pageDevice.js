@@ -59,6 +59,12 @@ class PageDevice extends import_Page.Page {
     this.minUpdateInterval = 1e3;
   }
   /**
+   * @returns the headline for the page list of a knob: the name of the device, never from a state
+   */
+  async readListHeadline() {
+    return Promise.resolve({ text: this.library.getTranslation(this.headline), fromState: false });
+  }
+  /**
    * @param index number of a page item
    * @returns its payload as element, the empty element without item or for an empty item
    */

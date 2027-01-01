@@ -42,6 +42,8 @@ var import_knob = require("../types/knob");
 var import_knob_message = require("./knob-message");
 class PageMenu extends import_Page.Page {
   autoLoopTimeout;
+  /** number of items the page had when it was shown last, 0 = never shown (see {@link knobPagesItself}) */
+  knobItemTotal = 0;
   maxItems = 4;
   step = 0;
   iconLeft = "";
@@ -154,6 +156,28 @@ class PageMenu extends import_Page.Page {
    */
   isKnobList() {
     return (0, import_knob.isKnobListCard)(this.card) && (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model);
+  }
+  /**
+   * @returns the page type in the page list of a knob: a list shown as ellipse carries its kind behind the card
+   */
+  getKnobPageType() {
+    return (0, import_knob.knobPageEntryType)(this.card, this.isKnobList() && this.config?.knobListEllipse === true);
+  }
+  /**
+   * @returns true when the arrows page through the items of this page first: more items than the page shows, no
+   *          list of a knob and no paging arrow. Before the page was shown the configured items count.
+   */
+  knobPagesItself() {
+    if (this.isKnobList() || !this.config || !globals.isPageMenuConfig(this.config) || this.config.scrollPresentation && ["arrow", "auto"].indexOf(this.config.scrollPresentation) !== -1) {
+      return false;
+    }
+    const shown = this.tempItems?.length || this.pageItems?.length || 0;
+    if (shown) {
+      this.knobItemTotal = shown;
+    }
+    const total = shown || this.knobItemTotal || this.pageItemConfig?.length || 0;
+    const maxItems = Math.max(0, this.maxItems | 0);
+    return maxItems > 0 && total > maxItems;
   }
   nextTick() {
     this.step++;

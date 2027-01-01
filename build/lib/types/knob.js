@@ -98,6 +98,25 @@ __export(knob_exports, {
   KNOB_MODES: () => KNOB_MODES,
   KNOB_NAVIGATION_FIELDS: () => KNOB_NAVIGATION_FIELDS,
   KNOB_NAVIGATION_SEPARATOR: () => KNOB_NAVIGATION_SEPARATOR,
+  KNOB_PAGE_FLAGS: () => KNOB_PAGE_FLAGS,
+  KNOB_PAGE_GO_DELAY_MS: () => KNOB_PAGE_GO_DELAY_MS,
+  KNOB_PAGE_GO_METHOD: () => KNOB_PAGE_GO_METHOD,
+  KNOB_PAGE_GO_TIMEOUT_MS: () => KNOB_PAGE_GO_TIMEOUT_MS,
+  KNOB_PAGE_LIST: () => KNOB_PAGE_LIST,
+  KNOB_PAGE_LIST_ELLIPSE: () => KNOB_PAGE_LIST_ELLIPSE,
+  KNOB_PAGE_LIST_ENTRY_FIELDS: () => KNOB_PAGE_LIST_ENTRY_FIELDS,
+  KNOB_PAGE_LIST_FIELDS: () => KNOB_PAGE_LIST_FIELDS,
+  KNOB_PAGE_LIST_FIRST_FIELD: () => KNOB_PAGE_LIST_FIRST_FIELD,
+  KNOB_PAGE_LIST_HEADLINE_BYTES: () => KNOB_PAGE_LIST_HEADLINE_BYTES,
+  KNOB_PAGE_LIST_MAX_ENTRIES: () => KNOB_PAGE_LIST_MAX_ENTRIES,
+  KNOB_PAGE_LIST_MAX_GENERATION: () => KNOB_PAGE_LIST_MAX_GENERATION,
+  KNOB_PAGE_LIST_METHOD: () => KNOB_PAGE_LIST_METHOD,
+  KNOB_PAGE_LIST_NO_ENTRY: () => KNOB_PAGE_LIST_NO_ENTRY,
+  KNOB_PAGE_LIST_PAIR_SEPARATOR: () => KNOB_PAGE_LIST_PAIR_SEPARATOR,
+  KNOB_PAGE_LIST_SCREENSAVER: () => KNOB_PAGE_LIST_SCREENSAVER,
+  KNOB_PAGE_LIST_SEPARATOR: () => KNOB_PAGE_LIST_SEPARATOR,
+  KNOB_PAGE_TYPE_POSITION_FIELD: () => KNOB_PAGE_TYPE_POSITION_FIELD,
+  KNOB_PAGE_WAYS: () => KNOB_PAGE_WAYS,
   KNOB_PANEL_DEFAULTS: () => KNOB_PANEL_DEFAULTS,
   KNOB_PIE_MAX_SLICES: () => KNOB_PIE_MAX_SLICES,
   KNOB_PIE_NAME_CHARS: () => KNOB_PIE_NAME_CHARS,
@@ -136,6 +155,7 @@ __export(knob_exports, {
   cutKnobChartText: () => cutKnobChartText,
   cutKnobListText: () => cutKnobListText,
   cutKnobMediaText: () => cutKnobMediaText,
+  cutKnobPageHeadline: () => cutKnobPageHeadline,
   isKnobChartCard: () => isKnobChartCard,
   isKnobChartEmpty: () => isKnobChartEmpty,
   isKnobCoverImageId: () => isKnobCoverImageId,
@@ -144,9 +164,11 @@ __export(knob_exports, {
   isKnobListCard: () => isKnobListCard,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
+  isKnobPageWay: () => isKnobPageWay,
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
+  knobByteLength: () => knobByteLength,
   knobChartBarBlock: () => knobChartBarBlock,
   knobChartLabel: () => knobChartLabel,
   knobChartNumber: () => knobChartNumber,
@@ -172,6 +194,14 @@ __export(knob_exports, {
   knobNavigationPair: () => knobNavigationPair,
   knobNumberField: () => knobNumberField,
   knobOwnImageId: () => knobOwnImageId,
+  knobPageEntryFields: () => knobPageEntryFields,
+  knobPageEntryType: () => knobPageEntryType,
+  knobPageGoEvent: () => knobPageGoEvent,
+  knobPageListEvent: () => knobPageListEvent,
+  knobPageListPayloads: () => knobPageListPayloads,
+  knobPageSideField: () => knobPageSideField,
+  knobPageTarget: () => knobPageTarget,
+  knobPageTypePosition: () => knobPageTypePosition,
   knobPanelConfig: () => knobPanelConfig,
   knobPartKey: () => knobPartKey,
   knobRotateEvent: () => knobRotateEvent,
@@ -195,6 +225,11 @@ __export(knob_exports, {
   parseKnobListPosition: () => parseKnobListPosition,
   parseKnobMedia: () => parseKnobMedia,
   parseKnobNavigationPair: () => parseKnobNavigationPair,
+  parseKnobPageEntryType: () => parseKnobPageEntryType,
+  parseKnobPageGo: () => parseKnobPageGo,
+  parseKnobPageListPart: () => parseKnobPageListPart,
+  parseKnobPageSide: () => parseKnobPageSide,
+  parseKnobPageTypePosition: () => parseKnobPageTypePosition,
   parseKnobPieChart: () => parseKnobPieChart,
   parseKnobRotate: () => parseKnobRotate,
   parseKnobSaverKind: () => parseKnobSaverKind,
@@ -720,6 +755,214 @@ function knobNavigationPair(first, second) {
 function parseKnobNavigationPair(field) {
   const index = field.indexOf(KNOB_NAVIGATION_SEPARATOR);
   return index < 0 ? { first: field } : { first: field.slice(0, index), second: field.slice(index + 1) };
+}
+const KNOB_PAGE_LIST = "pageList";
+const KNOB_PAGE_LIST_MAX_ENTRIES = 96;
+const KNOB_PAGE_LIST_HEADLINE_BYTES = 39;
+const KNOB_PAGE_LIST_ENTRY_FIELDS = 5;
+const KNOB_PAGE_LIST_FIRST_FIELD = 6;
+const KNOB_PAGE_LIST_FIELDS = { generation: 1, position: 2, current: 3, level: 4, ring: 5 };
+const KNOB_PAGE_LIST_SEPARATOR = "?";
+const KNOB_PAGE_LIST_PAIR_SEPARATOR = KNOB_NAVIGATION_SEPARATOR;
+const KNOB_PAGE_LIST_NO_ENTRY = "-";
+const KNOB_PAGE_LIST_SCREENSAVER = "screensaver";
+const KNOB_PAGE_LIST_ELLIPSE = `${KNOB_PAGE_LIST_SEPARATOR}${KNOB_LIST_KIND.ellipse}`;
+const KNOB_PAGE_LIST_MAX_GENERATION = 65535;
+const KNOB_PAGE_FLAGS = {
+  /** the page is locked (`hidden` while the panel hides pages): asking for it shows "page locked" */
+  locked: 1,
+  /** the page pages through its own items first: on it the knob sends the relative event of its head */
+  pagesItself: 2
+};
+const KNOB_PAGE_TYPE_POSITION_FIELD = 2;
+const KNOB_PAGE_GO_METHOD = "pageGo";
+const KNOB_PAGE_LIST_METHOD = "pageList";
+const KNOB_PAGE_GO_DELAY_MS = 300;
+const KNOB_PAGE_GO_TIMEOUT_MS = 3e3;
+const KNOB_PAGE_WAYS = ["l1", "r1", "l2", "r2"];
+function isKnobPageWay(value) {
+  return KNOB_PAGE_WAYS.some((way) => way === value);
+}
+const knobUtf8 = new TextEncoder();
+function knobByteLength(text) {
+  return knobUtf8.encode(text).length;
+}
+function cutKnobPageHeadline(text) {
+  let result = "";
+  let bytes = 0;
+  for (const char of (text ?? "").replaceAll("~", "-")) {
+    bytes += knobByteLength(char);
+    if (bytes > KNOB_PAGE_LIST_HEADLINE_BYTES) {
+      break;
+    }
+    result += char;
+  }
+  return result;
+}
+function knobPageEntryType(card, ellipse = false) {
+  return ellipse && isKnobListCard(card) ? `${card}${KNOB_PAGE_LIST_ELLIPSE}` : card;
+}
+function parseKnobPageEntryType(type) {
+  return type.endsWith(KNOB_PAGE_LIST_ELLIPSE) ? { card: type.slice(0, -KNOB_PAGE_LIST_ELLIPSE.length), ellipse: true } : { card: type, ellipse: false };
+}
+function knobPageSideField(side) {
+  if (!side) {
+    return "";
+  }
+  const target = (t) => t.entry === void 0 ? KNOB_PAGE_LIST_NO_ENTRY : String(t.entry);
+  const clean = (text) => text.replaceAll("~", "");
+  const { first, second } = side;
+  const parts = second ? [
+    knobNavigationPair(target(first), target(second)),
+    knobNavigationPair(clean(first.icon), clean(second.icon)),
+    knobNavigationPair(clean(first.color), clean(second.color))
+  ] : [target(first), clean(first.icon), clean(first.color)];
+  return parts.join(KNOB_PAGE_LIST_SEPARATOR);
+}
+function parseKnobPageSide(field) {
+  if (!field) {
+    return void 0;
+  }
+  const start = field.indexOf(KNOB_PAGE_LIST_SEPARATOR);
+  const end = field.lastIndexOf(KNOB_PAGE_LIST_SEPARATOR);
+  if (start < 0 || end === start) {
+    return void 0;
+  }
+  const targets = field.slice(0, start).split(KNOB_PAGE_LIST_PAIR_SEPARATOR);
+  const icons = parseKnobNavigationPair(field.slice(start + 1, end));
+  const colors = parseKnobNavigationPair(field.slice(end + 1));
+  const entry = (text) => {
+    if (text === KNOB_PAGE_LIST_NO_ENTRY) {
+      return void 0;
+    }
+    if (!/^\d{1,5}$/.test(text)) {
+      return null;
+    }
+    const n = Number(text);
+    return n < KNOB_PAGE_LIST_MAX_ENTRIES ? n : void 0;
+  };
+  const first = entry(targets[0]);
+  if (first === null || targets.length > 2) {
+    return void 0;
+  }
+  const side = { first: { entry: first, icon: icons.first, color: colors.first } };
+  if (targets.length === 2) {
+    const second = entry(targets[1]);
+    if (second === null) {
+      return void 0;
+    }
+    side.second = { entry: second, icon: icons.second ?? icons.first, color: colors.second ?? colors.first };
+  }
+  return side;
+}
+function knobPageEntryFields(entry) {
+  return [
+    cutKnobPageHeadline(entry.headline),
+    entry.type.replaceAll("~", ""),
+    knobPageSideField(entry.left),
+    knobPageSideField(entry.right),
+    entry.flags ? String(entry.flags) : ""
+  ];
+}
+function knobPageListPayloads(list, maxBytes = KNOB_MAX_PAYLOAD_BYTES) {
+  const total = list.entries.length;
+  const head = (first) => [
+    KNOB_PAGE_LIST,
+    list.generation,
+    knobListPosition(first, total),
+    list.position,
+    list.level,
+    list.ring ? "1" : "0"
+  ].join("~");
+  const payloads = [];
+  let current = head(0);
+  let bytes = knobByteLength(current);
+  let count = 0;
+  list.entries.forEach((entry, index) => {
+    const text = `~${knobPageEntryFields(entry).join("~")}`;
+    const size = knobByteLength(text);
+    if (count > 0 && bytes + size > maxBytes) {
+      payloads.push(current);
+      current = head(index);
+      bytes = knobByteLength(current);
+      count = 0;
+    }
+    current += text;
+    bytes += size;
+    count++;
+  });
+  payloads.push(current);
+  return payloads;
+}
+function parseKnobPageListPart(fields) {
+  const number = (field) => field !== void 0 && /^\d{1,5}$/.test(field) ? Number(field) : void 0;
+  const generation = number(fields[KNOB_PAGE_LIST_FIELDS.generation - 1]);
+  const place = parseKnobListPosition(fields[KNOB_PAGE_LIST_FIELDS.position - 1]);
+  const position = number(fields[KNOB_PAGE_LIST_FIELDS.current - 1]);
+  const level = number(fields[KNOB_PAGE_LIST_FIELDS.level - 1]);
+  if (generation === void 0 || generation < 1 || generation > KNOB_PAGE_LIST_MAX_GENERATION || !place || position === void 0 || level === void 0 || place.first >= place.total && (place.total > 0 || place.first > 0)) {
+    return void 0;
+  }
+  const part = {
+    generation,
+    position,
+    level,
+    ring: fields[KNOB_PAGE_LIST_FIELDS.ring - 1] === "1",
+    first: place.first,
+    total: place.total,
+    entries: [],
+    dropped: 0
+  };
+  const start = KNOB_PAGE_LIST_FIRST_FIELD - 1;
+  const count = Math.floor((fields.length - start) / KNOB_PAGE_LIST_ENTRY_FIELDS);
+  for (let k = 0; k < count; k++) {
+    const at = start + k * KNOB_PAGE_LIST_ENTRY_FIELDS;
+    if (place.first + k >= KNOB_PAGE_LIST_MAX_ENTRIES) {
+      part.dropped++;
+      continue;
+    }
+    const flags = number(fields[at + 4]) ?? 0;
+    const entry = { headline: fields[at], type: fields[at + 1], flags };
+    const left = parseKnobPageSide(fields[at + 2]);
+    const right = parseKnobPageSide(fields[at + 3]);
+    if (left) {
+      entry.left = left;
+    }
+    if (right) {
+      entry.right = right;
+    }
+    part.entries.push(entry);
+  }
+  return part;
+}
+function knobPageTypePosition(generation, position) {
+  return `${generation}${KNOB_PAGE_LIST_SEPARATOR}${position}`;
+}
+function parseKnobPageTypePosition(field) {
+  const match = /^(\d{1,5})\?(\d{1,5})$/.exec(field ?? "");
+  return match && Number(match[1]) > 0 ? { generation: Number(match[1]), position: Number(match[2]) } : void 0;
+}
+function parseKnobPageGo(generation, position, way) {
+  if (!/^\d{1,5}$/.test(generation ?? "") || !/^\d{1,5}$/.test(position ?? "")) {
+    return void 0;
+  }
+  const go = { generation: Number(generation), position: Number(position) };
+  if (way) {
+    if (!isKnobPageWay(way)) {
+      return void 0;
+    }
+    go.way = way;
+  }
+  return go;
+}
+function knobPageGoEvent(generation, position, way) {
+  return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}${way ? `,${way}` : ""}`;
+}
+function knobPageListEvent(generation) {
+  return `event,${KNOB_PAGE_LIST_METHOD},${generation}`;
+}
+function knobPageTarget(side, second) {
+  return side ? second ? side.second ?? side.first : side.first : void 0;
 }
 const KNOB_POPUPS = [
   "popupLight",
@@ -1417,6 +1660,25 @@ function knobCoverKind(glyph) {
   KNOB_MODES,
   KNOB_NAVIGATION_FIELDS,
   KNOB_NAVIGATION_SEPARATOR,
+  KNOB_PAGE_FLAGS,
+  KNOB_PAGE_GO_DELAY_MS,
+  KNOB_PAGE_GO_METHOD,
+  KNOB_PAGE_GO_TIMEOUT_MS,
+  KNOB_PAGE_LIST,
+  KNOB_PAGE_LIST_ELLIPSE,
+  KNOB_PAGE_LIST_ENTRY_FIELDS,
+  KNOB_PAGE_LIST_FIELDS,
+  KNOB_PAGE_LIST_FIRST_FIELD,
+  KNOB_PAGE_LIST_HEADLINE_BYTES,
+  KNOB_PAGE_LIST_MAX_ENTRIES,
+  KNOB_PAGE_LIST_MAX_GENERATION,
+  KNOB_PAGE_LIST_METHOD,
+  KNOB_PAGE_LIST_NO_ENTRY,
+  KNOB_PAGE_LIST_PAIR_SEPARATOR,
+  KNOB_PAGE_LIST_SCREENSAVER,
+  KNOB_PAGE_LIST_SEPARATOR,
+  KNOB_PAGE_TYPE_POSITION_FIELD,
+  KNOB_PAGE_WAYS,
   KNOB_PANEL_DEFAULTS,
   KNOB_PIE_MAX_SLICES,
   KNOB_PIE_NAME_CHARS,
@@ -1455,6 +1717,7 @@ function knobCoverKind(glyph) {
   cutKnobChartText,
   cutKnobListText,
   cutKnobMediaText,
+  cutKnobPageHeadline,
   isKnobChartCard,
   isKnobChartEmpty,
   isKnobCoverImageId,
@@ -1463,9 +1726,11 @@ function knobCoverKind(glyph) {
   isKnobListCard,
   isKnobMode,
   isKnobModel,
+  isKnobPageWay,
   isKnobSaverKind,
   isKnobTasmotaVersion,
   knobAcceleratedSteps,
+  knobByteLength,
   knobChartBarBlock,
   knobChartLabel,
   knobChartNumber,
@@ -1491,6 +1756,14 @@ function knobCoverKind(glyph) {
   knobNavigationPair,
   knobNumberField,
   knobOwnImageId,
+  knobPageEntryFields,
+  knobPageEntryType,
+  knobPageGoEvent,
+  knobPageListEvent,
+  knobPageListPayloads,
+  knobPageSideField,
+  knobPageTarget,
+  knobPageTypePosition,
   knobPanelConfig,
   knobPartKey,
   knobRotateEvent,
@@ -1514,6 +1787,11 @@ function knobCoverKind(glyph) {
   parseKnobListPosition,
   parseKnobMedia,
   parseKnobNavigationPair,
+  parseKnobPageEntryType,
+  parseKnobPageGo,
+  parseKnobPageListPart,
+  parseKnobPageSide,
+  parseKnobPageTypePosition,
   parseKnobPieChart,
   parseKnobRotate,
   parseKnobSaverKind,

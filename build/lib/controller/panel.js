@@ -2642,6 +2642,9 @@ class Panel extends import_library.BaseClass {
     this.sendDimmode();
     this.sendKnobCfg();
     this.navigation.resetPosition(true);
+    if (this.isKnob) {
+      await this.navigation.preparePageList();
+    }
     const start = this.navigation.getCurrentMainPage();
     if (start === void 0) {
       this.log.error("No start page defined!");
@@ -2827,6 +2830,14 @@ class Panel extends import_library.BaseClass {
       }
       case "rotate": {
         await this.onRotate(event.id, event.action);
+        break;
+      }
+      case "pageGo": {
+        await this.navigation.onPageGo((0, import_knob.parseKnobPageGo)(event.id, event.action, event.opt));
+        break;
+      }
+      case "pageList": {
+        this.navigation.resendPageList();
         break;
       }
       default: {
@@ -3460,6 +3471,7 @@ class Panel extends import_library.BaseClass {
         case "cmd/hideCards": {
           if (this.screenSaver && typeof state.val === "boolean") {
             this.hideCards = !!state.val;
+            this.navigation.refreshPageList();
             await this.library.writedp(`panels.${this.name}.cmd.hideCards`, state.val);
           }
           break;
