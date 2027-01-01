@@ -53,11 +53,21 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | Popup | öffnet | Drehen | Klick |
 |---|---|---|---|
 | Rollladen | Klick | wählt Auf, Stopp, Zu, Zusatztasten, Position, Lamellen | löst aus. „Position“ und „Lamellen“ öffnen das Stellen: Drehen verschiebt nur das Ziel (5 % je Schritt), erst der nächste Klick sendet. Langes Drücken oder 10 s Ruhe verwerfen |
-| Timer | Klick | Minuten. Läuft er: wählt die Optionen | Optionen, erste Taste vorgewählt. „Zeit“ stellt Minuten und Sekunden |
+| Timer | Klick | Minuten. Läuft er: wählt die Optionen | Optionen in der Reihenfolge Start, Pause, Fertig, Abbrechen, die erste ist vorgewählt. „Zeit“ stellt Minuten und Sekunden |
 | Lüfter | Doppelklick | Stufe, unter 1 aus, ab 11 Stufen in 5er-Schritten | Optionen: An/Aus, jede Betriebsart |
 | Regler | Doppelklick | Wert, ein Schritt = Schrittweite, nur ganze Zahlen | bei mehreren: Regler wählen |
 
-- Vorgewählt ist beim Rollladen der weitere Weg: bis 50 % offen „Auf“, ab 51 % „Zu“. Fährt er, ist es „Stopp“.
+- Vorgewählt ist beim Rollladen der weitere Weg: bis 50 % offen „Auf“, ab 51 % „Zu“. Ohne Position (z. B. ein Schloss)
+  ist es immer die untere Taste „Zu“. Fehlt sie oder ist sie gesperrt: „Stopp“, sonst „Auf“.
+- Nach einem Druck auf „Auf“ oder „Zu“ läuft die Auswahl von selbst auf „Stopp“, der zweite Druck hält an. Bei den
+  Lamellentasten und den Zusatztasten springt nichts.
+- Fährt der Rollladen schon, läuft die Auswahl ebenfalls auf „Stopp“: wenn sich die Position im frisch geöffneten Popup
+  ändert, bevor jemand gedreht oder gedrückt hat, und wenn dasselbe Popup binnen 3 s nach einer Änderung wieder
+  geöffnet wird. Ein anderer Wert beim Öffnen allein sagt nichts, er kann Stunden alt sein.
+- Regler, Lüfter und Timer stellen streng linear, ein Schritt ist eine Stufe. Nur die Helligkeit des Lichts
+  beschleunigt bei schnellem Drehen.
+
+![Vorwahl und „Stopp“](../Pictures/nsknob/web/shutter-select.png)
 - Das Bild folgt der Position. Ob Rollladen, Markise oder Rolltor, entscheidet nur das Icon des Eintrags
   (`knobCoverKind`), bei `popupShutter` auch Feld 5. Die Icons der Zusatztasten zählen nicht. Jalousie, Vorhang und
   Fenster sehen vorerst aus wie ein Rollladen. Eine andere Art als Rollladen gilt, bis das Popup schließt.
@@ -68,12 +78,30 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
   und Zeit. Licht, Lüfter und Regler behalten die ganze Bahn.
 - Der Bogen ist, von der Mitte aus gesehen, bis 45° neben oben voll da und bei 70° verschwunden. Symbole und Texte
   blenden mit demselben Verlauf aus. Winkel: `ARCH_FADE` in `popupDrawing.ts`, dort stehen auch die übrigen Maße.
-- Das Metall des Bogens hat den Ton der Fläche darunter (`ARCH_STYLE` = `tinted` in `popupDrawing.ts`), nur Licht und
-  Schatten der Bahn liegen darüber. So wirken Bogen und Fläche wie aus einem Material.
+- Das Metall hat den Ton der Fläche darunter (`ARCH_STYLE` = `tinted` in `popupDrawing.ts`, Entwurf A2), nur Licht und
+  Schatten der Bahn liegen darüber, der Glanz mit 35 % der Farbe des Popups. So wirken Metall und Fläche wie aus einem
+  Material. Das gilt für den Bogen und für den ganzen Ring von Licht, Lüfter und Regler.
+- Die Linie an der Innenkante des Bogens läuft bis zum Rand durch (`ARCH_LINE` in `popupDrawing.ts`, Geometrie in
+  `buildArchLine` in `mount.ts`, dieselbe wie in der Firmware). Sie folgt der Fuge bis 50° neben oben. `2` (Vorgabe):
+  Kreisbogen mit Radius 14 bis in die Waagerechte, dann gerade zum Rand. `1`: Schwung, der bei 80° in die Kante
+  mündet. `0`: keine durchlaufende Linie, die Fuge läuft mit dem Metall aus.
+- Bei `1` und `2` steht unter der Linie kein Metall, und Symbole und Texte der Optionen sind an ihr hart abgeschnitten.
+  Oberhalb laufen sie weiter nach dem Winkel aus.
+
+![Linie am Bogen: 0, 1 und 2](../Pictures/nsknob/web/line.png)
+
+![Licht, Lüfter, Regler](../Pictures/nsknob/web/ring-a2.png)
 
 ![Rollladen, Markise, Rolltor](../Pictures/nsknob/web/covers3.png)
 
 ![Timer](../Pictures/nsknob/web/timer3.png)
+
+**„Fertig um“:** Unter dem Namen des Timers stehen das Symbol `clock-check-outline` und die Uhrzeit des Zwillings plus
+Restzeit, auf die Minute gerundet. Nur bei einem sicheren Countdown: Der Timer läuft (Feld 7 nicht `1`, nicht
+abgelaufen) und er wurde hier gestartet oder die Restzeit kam zweimal nacheinander kleiner. Eine größere Restzeit oder
+Feld 7 = `1` setzt das zurück, also nie bei einer Stoppuhr und nie beim Wecker. Ohne Uhrzeit der Form `HH:MM`
+(24 Stunden, nicht mit AM/PM) steht nichts da. Das Ende bleibt stehen, solange die neue Rechnung höchstens eine Minute
+abweicht.
 
 ### Popup oder Seite
 
@@ -88,8 +116,9 @@ Indikatoren des Bildschirmschoners, ist es das Popup eines Indikators. Den Inhal
 | langes Drücken auf der obersten Ebene | `bExit`, der Eintrag bleibt gewählt | `bExit`. Sie bleibt stehen, bis die vorige Seite da ist, die erscheint in der Seitenwahl |
 | der Inhalt bleibt aus | schließt nach 2 s | fragt alle 2 s erneut |
 
-Ein laufender Timer hält Popup und Seite offen, denn jede Nachricht startet `timeout` neu. Läuft er auf einer gedimmten
-Seite ab, geht das Display an.
+Ein laufender Timer hält Popup und Seite offen und hell, denn wie in der HMI startet jede Nachricht des Timers
+`timeout` neu. Der Ablauf weckt nichts: Ein gedimmtes Display bleibt dunkel, und weil der Adapter danach schweigt,
+läuft `timeout` ab.
 
 **Bild des Favoriten:** Geladen wird `<bildbasis><kennung>.rgb` aus `knobCfg`, geprüft auf Größe, Kopf und
 Prüfsumme, immer vom eigenen Server (`/knobimg/`). Fehlt das Bild, zeigt der Zwilling das Symbol des Favoriten groß.
@@ -145,6 +174,6 @@ Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zei
 - Kein Watchdog: Ob der Adapter da ist, sagt die WebSocket-Verbindung.
 - Nach einem Druck auf dem Startbildschirm stehen Verbindung, Name, Version und Topic, nicht WLAN und IP.
 - Im Licht-Popup fehlen die Namen der Farbtöne. Sie stehen nur in der Firmware, `knobCfg` kennt sie nicht.
-- Beim Timer fehlen Hinweise wie „fertig um 17:41“ oder „angehalten“, `knobCfg` hat dafür keine Texte.
+- Beim Timer fehlt der Hinweis „angehalten“, `knobCfg` hat dafür keinen Text.
 - Hängen mehrere Browser am selben Zwilling, sieht nur der bediente die Seitenwahl. Für die anderen ist es ein
   Sprung, sie zeigen die Seite gleich betreten.
