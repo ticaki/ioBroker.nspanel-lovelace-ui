@@ -18,8 +18,10 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var chart_scale_exports = {};
 __export(chart_scale_exports, {
+  buildKnobLineScale: () => buildKnobLineScale,
   buildLineScale: () => buildLineScale,
   niceStep: () => niceStep,
+  niceStepUnbounded: () => niceStepUnbounded,
   ticksFor: () => ticksFor
 });
 module.exports = __toCommonJS(chart_scale_exports);
@@ -31,13 +33,21 @@ function niceStep(span) {
   const raw = Math.max(span, 10) / 5;
   return NICE_STEPS.find((step) => step >= raw) ?? NICE_STEPS[NICE_STEPS.length - 1];
 }
-function ticksFor(values) {
+function niceStepUnbounded(span) {
+  const raw = Math.max(span, 10) / 5;
+  let step = 10;
+  for (let i = 0; step < raw; i++) {
+    step *= i % 3 === 1 ? 2.5 : 2;
+  }
+  return step;
+}
+function ticksFor(values, stepFor = niceStep) {
   if (values.length === 0) {
     return [];
   }
   const rawMax = Math.max(...values);
   const rawMin = Math.min(...values);
-  const step = niceStep(rawMax - rawMin);
+  const step = stepFor(rawMax - rawMin);
   const lo = Math.floor(rawMin / step) * step;
   const hi = Math.ceil(rawMax / step) * step;
   const ticks = [];
@@ -60,10 +70,15 @@ function buildLineScale(values) {
     factor *= 10;
   }
 }
+function buildKnobLineScale(values) {
+  return { factor: 1, values: [...values], ticks: ticksFor(values, niceStepUnbounded) };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  buildKnobLineScale,
   buildLineScale,
   niceStep,
+  niceStepUnbounded,
   ticksFor
 });
 //# sourceMappingURL=chart-scale.js.map

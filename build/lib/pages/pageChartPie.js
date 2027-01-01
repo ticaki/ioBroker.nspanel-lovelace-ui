@@ -26,6 +26,7 @@ __export(pageChartPie_exports, {
 module.exports = __toCommonJS(pageChartPie_exports);
 var import_tools = require("../const/tools");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob_chart = require("./knob-chart");
 var import_pageChart = require("./pageChart");
 var import_pie_scale = require("./pie-scale");
 const PCHART_OTHER_KEY = "pchart_other";
@@ -84,6 +85,8 @@ class PageChartPie extends import_pageChart.PageChart {
    * panel then shows another page or the screensaver) and on delete.
    */
   lastPayload;
+  /** panel model `knob`: sum and slices of the message that is being built */
+  knobSlices;
   constructor(config, options) {
     super(config, options);
   }
@@ -124,6 +127,7 @@ class PageChartPie extends import_pageChart.PageChart {
     await super.delete();
   }
   async getUpdateMessage() {
+    this.knobSlices = void 0;
     const message = {
       navigation: this.getNavigation(),
       headline: this.name,
@@ -141,8 +145,25 @@ class PageChartPie extends import_pageChart.PageChart {
     const legendMode = (0, import_pie_scale.pieLegendMode)((data.legendMode && await data.legendMode.getNumber()) ?? null);
     message.text = String(legendMode);
     const otherName = this.library.getTranslation(PCHART_OTHER_KEY);
+    if (this.isKnob) {
+      const decimals = this.scriptSource ? void 0 : (data.decimals && await data.decimals.getNumber()) ?? import_adminShareConfig.pchartDefaults.decimals;
+      const pie = (0, import_knob_chart.knobPie)(await this.getPieSlices(), { legendMode, otherName, decimals });
+      message.ticks = [pie.sum];
+      message.value = (0, import_pie_scale.pieSlicesToPayload)(pie.slices);
+      this.knobSlices = pie;
+      return message;
+    }
     message.value = (0, import_pie_scale.pieSlicesToPayload)((0, import_pie_scale.finishPieSlices)(await this.getPieSlices(), legendMode, otherName));
     return message;
+  }
+  /**
+   * The entityUpd of a knob: the sum in field 16, behind it the slices; names and value texts are shortened when the
+   * message would not fit.
+   *
+   * @param head command, headline, navigation, the empty field 14 and the legend mode
+   */
+  getKnobMessage(head) {
+    return (0, import_knob_chart.fitKnobPie)(head, this.knobSlices ?? { sum: "", slices: [] });
   }
   /**
    * The slices in legend order with their unscaled numbers, not yet limited to what the panel reads
@@ -171,7 +192,7 @@ class PageChartPie extends import_pageChart.PageChart {
         const unit = (slice.unit && await slice.unit.getString()) ?? meta.unit;
         const color = (slice.color && await slice.color.getRGBDec()) ?? (0, import_pie_scale.pieColorToDec)(void 0);
         const value = this.pieDetails ? await this.getSliceAverage(slice.value, this.pieDetails, dbAlive) : await slice.value.getNumber() ?? 0;
-        return { name, value, text: (0, import_pie_scale.formatPieValueText)(value, decimals, unit), color };
+        return { name, value, text: (0, import_pie_scale.formatPieValueText)(value, decimals, unit), color, unit };
       })
     );
   }

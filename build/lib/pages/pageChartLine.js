@@ -25,6 +25,9 @@ module.exports = __toCommonJS(pageChartLine_exports);
 var import_pageChart = require("./pageChart");
 var import_chart_scale = require("./chart-scale");
 var import_chart_thin = require("./chart-thin");
+var import_knob_texts = require("../const/knob-texts");
+var import_knob = require("../types/knob");
+var import_knob_chart = require("./knob-chart");
 const LINE_CHART_MAX_MESSAGE_BYTES = 1e3;
 const POINT_PATTERN = /^(-?\d+):(-?\d+)$/;
 class PageChartLine extends import_pageChart.PageChart {
@@ -70,6 +73,18 @@ class PageChartLine extends import_pageChart.PageChart {
           aggregate: "average",
           count: Math.min(hoursRangeFromNow * 12, 500)
         });
+        if (this.isKnob && dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
+          const end = /* @__PURE__ */ new Date();
+          end.setSeconds(0, 0);
+          const texts = (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage());
+          const knob = (0, import_knob_chart.knobLineFromHistory)((0, import_knob_chart.historyRows)(dbDaten), end.getTime(), {
+            hours: hoursRangeFromNow,
+            maxTicks: maxXAxisTicks,
+            maxLabels: maxXAxisLabels,
+            days: import_knob.KNOB_DAY_TEXTS.map((day) => texts[day])
+          });
+          return { ticksChart: knob.ticks, valuesChart: knob.values, factor: 1, ring: true, time: knob.time };
+        }
         if (dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
           const date = /* @__PURE__ */ new Date();
           date.setSeconds(0, 0);
@@ -132,6 +147,9 @@ class PageChartLine extends import_pageChart.PageChart {
    */
   getMessage(message) {
     const payload = super.getMessage(message);
+    if (this.isKnob) {
+      return payload;
+    }
     const bytesBefore = Buffer.byteLength(payload, "utf8");
     if (bytesBefore <= LINE_CHART_MAX_MESSAGE_BYTES || typeof message.value !== "string") {
       return payload;
@@ -154,6 +172,25 @@ class PageChartLine extends import_pageChart.PageChart {
       `Line chart thinned out: ${points.length} -> ${thinned.length} points, ${bytesBefore} -> ${Buffer.byteLength(result, "utf8")} bytes`
     );
     return result;
+  }
+  /**
+   * The entityUpd of a knob: x ticks and points, behind them the empty field, "ring" and "time". The points are
+   * thinned out until all of it fits into one message of the knob.
+   *
+   * @param head command, headline, navigation, color and unit
+   * @param message the fields of the page
+   */
+  getKnobMessage(head, message) {
+    const { payload, points, sent } = (0, import_knob_chart.knobLinePayload)(
+      [...head, (0, import_knob_chart.knobChartTicks)(message.ticks)],
+      message.value,
+      this.knobRing,
+      this.knobTime
+    );
+    if (sent < points) {
+      this.log.debug(`Line chart thinned out for the knob: ${points} -> ${sent} points`);
+    }
+    return payload;
   }
 }
 // Annotate the CommonJS export names for ESM import in node:

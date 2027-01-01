@@ -27,6 +27,8 @@ var import_Page = require("../classes/Page");
 var import_Color = require("../const/Color");
 var import_tools = require("../const/tools");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
+var import_knob_chart = require("./knob-chart");
 const PageChartMessageDefault = {
   event: "entityUpd",
   headline: "Page Chart",
@@ -50,8 +52,10 @@ function buildChartPageConfig(entry, stateHeadline) {
     factor: entry.factorCardChart ?? d.factorCardChart,
     maxLabels: entry.maxXAxisLabels ?? d.maxXAxisLabels
   } : void 0;
+  const card = entry.selChartType || d.selChartType;
   return {
-    card: entry.selChartType || d.selChartType,
+    card,
+    ...entry.knobBarsOutward === true && card === "cardChart" ? { knobBarsOutward: true } : {},
     data: {
       headline: stateHeadline ?? { type: "const", constVal: entry.headline || "Page Chart" },
       text: { type: "const", constVal: entry.txtLabelYAchse || "" },
@@ -70,6 +74,11 @@ class PageChart extends import_Page.Page {
   chartTimeouts = /* @__PURE__ */ new Map();
   /** last history result per state id, returned while a query for the same state is still running */
   oldDatabaseData = /* @__PURE__ */ new Map();
+  /** panel model `knob`: what the last chart data said about ring and time (fields behind the values) */
+  knobRing = false;
+  knobTime;
+  /** panel model `knob`: the warning about more than 60 bars was logged */
+  knobBarsWarned = false;
   constructor(config, options) {
     if (!chartCards.includes(config.card)) {
       throw new Error("PageChart: invalid config card");
@@ -135,7 +144,9 @@ class PageChart extends import_Page.Page {
     message.value = "~";
     if (this.items) {
       const items = this.items;
-      const { valuesChart, ticksChart, factor } = await this.getChartData();
+      const { valuesChart, ticksChart, factor, ring, time } = await this.getChartData();
+      this.knobRing = ring === true;
+      this.knobTime = time;
       message.headline = (items.data.headline && await items.data.headline.getTranslatedString()) ?? this.name;
       message.color = await (0, import_tools.getIconEntryColor)(items.data.color, true, import_Color.Color.White);
       const text = (items.data.text && await items.data.text.getString()) ?? "";
@@ -305,18 +316,41 @@ class PageChart extends import_Page.Page {
       }
     });
   }
+  /** the panel is a knob: it gets the charts in its own form (src/lib/types/knob.ts, "chart pages") */
+  get isKnob() {
+    return (0, import_knob.isKnobModel)(this.basePanel?.info?.nspanel?.model);
+  }
   getMessage(_message) {
     let result = PageChartMessageDefault;
     result = { ...result, ..._message };
-    return (0, import_tools.getPayload)(
-      "entityUpd",
-      this.shortHeadline(result.headline),
-      result.navigation,
-      result.color,
-      result.text,
-      result.ticks.join(":"),
-      result.value
+    const head = ["entityUpd", this.shortHeadline(result.headline), result.navigation, result.color, result.text];
+    if (this.isKnob) {
+      return this.getKnobMessage(head, result);
+    }
+    return (0, import_tools.getPayload)(...head, result.ticks.join(":"), result.value);
+  }
+  /**
+   * The entityUpd of a knob; the base builds the bar chart: every bar with its labels, behind the bars the empty
+   * field, "ring" and "direction". More than 60 bars of a script data point: the last 60, logged once.
+   *
+   * @param head command, headline, navigation, color and unit
+   * @param message the fields of the page
+   */
+  getKnobMessage(head, message) {
+    const outward = this.config?.card === "cardChart" && this.config.knobBarsOutward === true;
+    const { payload, dropped } = (0, import_knob_chart.knobBarsPayload)(
+      [...head, (0, import_knob_chart.knobChartTicks)(message.ticks)],
+      message.value,
+      this.knobRing,
+      outward
     );
+    if (dropped > 0 && !this.knobBarsWarned) {
+      this.knobBarsWarned = true;
+      this.log.warn(
+        `PageChart: ${this.name} - ${dropped} bars too many for the knob, it shows the last ones only`
+      );
+    }
+    return payload;
   }
   async onVisibilityChange(val) {
     if (val) {

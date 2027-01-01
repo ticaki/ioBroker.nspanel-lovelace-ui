@@ -46,7 +46,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pause",
     play: "Play",
     shuffle: "Shuffle",
-    noEntries: "No entries"
+    noEntries: "No entries",
+    noData: "No data",
+    monday: "Mo",
+    tuesday: "Tu",
+    wednesday: "We",
+    thursday: "Th",
+    friday: "Fr",
+    saturday: "Sa",
+    sunday: "Su"
   },
   de: {
     on: "An",
@@ -72,7 +80,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pause",
     play: "Start",
     shuffle: "Zufall",
-    noEntries: "Keine Eintr\xE4ge"
+    noEntries: "Keine Eintr\xE4ge",
+    noData: "Keine Daten",
+    monday: "Mo",
+    tuesday: "Di",
+    wednesday: "Mi",
+    thursday: "Do",
+    friday: "Fr",
+    saturday: "Sa",
+    sunday: "So"
   },
   es: {
     on: "Encendido",
@@ -98,7 +114,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pausa",
     play: "Reproducir",
     shuffle: "Aleatorio",
-    noEntries: "Sin entradas"
+    noEntries: "Sin entradas",
+    noData: "Sin datos",
+    monday: "Lu",
+    tuesday: "Ma",
+    wednesday: "Mi",
+    thursday: "Ju",
+    friday: "Vi",
+    saturday: "S\xE1",
+    sunday: "Do"
   },
   fr: {
     on: "Allum\xE9",
@@ -124,7 +148,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pause",
     play: "Lecture",
     shuffle: "Al\xE9atoire",
-    noEntries: "Aucune entr\xE9e"
+    noEntries: "Aucune entr\xE9e",
+    noData: "Aucune donn\xE9e",
+    monday: "Lu",
+    tuesday: "Ma",
+    wednesday: "Me",
+    thursday: "Je",
+    friday: "Ve",
+    saturday: "Sa",
+    sunday: "Di"
   },
   it: {
     on: "Acceso",
@@ -150,7 +182,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pausa",
     play: "Riproduci",
     shuffle: "Casuale",
-    noEntries: "Nessuna voce"
+    noEntries: "Nessuna voce",
+    noData: "Nessun dato",
+    monday: "Lu",
+    tuesday: "Ma",
+    wednesday: "Me",
+    thursday: "Gi",
+    friday: "Ve",
+    saturday: "Sa",
+    sunday: "Do"
   },
   nl: {
     on: "Aan",
@@ -176,7 +216,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pauze",
     play: "Afspelen",
     shuffle: "Willekeurig",
-    noEntries: "Geen items"
+    noEntries: "Geen items",
+    noData: "Geen gegevens",
+    monday: "Ma",
+    tuesday: "Di",
+    wednesday: "Wo",
+    thursday: "Do",
+    friday: "Vr",
+    saturday: "Za",
+    sunday: "Zo"
   },
   pl: {
     on: "W\u0142.",
@@ -202,7 +250,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pauza",
     play: "Odtw\xF3rz",
     shuffle: "Losowo",
-    noEntries: "Brak wpis\xF3w"
+    noEntries: "Brak wpis\xF3w",
+    noData: "Brak danych",
+    monday: "Pn",
+    tuesday: "Wt",
+    wednesday: "\u015Ar",
+    thursday: "Cz",
+    friday: "Pt",
+    saturday: "So",
+    sunday: "Nd"
   },
   pt: {
     on: "Ligado",
@@ -228,7 +284,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "Pausa",
     play: "Reproduzir",
     shuffle: "Aleat\xF3rio",
-    noEntries: "Sem entradas"
+    noEntries: "Sem entradas",
+    noData: "Sem dados",
+    monday: "Seg",
+    tuesday: "Ter",
+    wednesday: "Qua",
+    thursday: "Qui",
+    friday: "Sex",
+    saturday: "S\xE1b",
+    sunday: "Dom"
   },
   ru: {
     on: "\u0412\u043A\u043B.",
@@ -254,7 +318,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "\u041F\u0430\u0443\u0437\u0430",
     play: "\u0421\u0442\u0430\u0440\u0442",
     shuffle: "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u043E",
-    noEntries: "\u041D\u0435\u0442 \u0437\u0430\u043F\u0438\u0441\u0435\u0439"
+    noEntries: "\u041D\u0435\u0442 \u0437\u0430\u043F\u0438\u0441\u0435\u0439",
+    noData: "\u041D\u0435\u0442 \u0434\u0430\u043D\u043D\u044B\u0445",
+    monday: "\u041F\u043D",
+    tuesday: "\u0412\u0442",
+    wednesday: "\u0421\u0440",
+    thursday: "\u0427\u0442",
+    friday: "\u041F\u0442",
+    saturday: "\u0421\u0431",
+    sunday: "\u0412\u0441"
   },
   uk: {
     on: "\u0423\u0432\u0456\u043C\u043A.",
@@ -280,7 +352,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "\u041F\u0430\u0443\u0437\u0430",
     play: "\u0421\u0442\u0430\u0440\u0442",
     shuffle: "\u0412\u0438\u043F\u0430\u0434\u043A\u043E\u0432\u043E",
-    noEntries: "\u041D\u0435\u043C\u0430\u0454 \u0437\u0430\u043F\u0438\u0441\u0456\u0432"
+    noEntries: "\u041D\u0435\u043C\u0430\u0454 \u0437\u0430\u043F\u0438\u0441\u0456\u0432",
+    noData: "\u041D\u0435\u043C\u0430\u0454 \u0434\u0430\u043D\u0438\u0445",
+    monday: "\u041F\u043D",
+    tuesday: "\u0412\u0442",
+    wednesday: "\u0421\u0440",
+    thursday: "\u0427\u0442",
+    friday: "\u041F\u0442",
+    saturday: "\u0421\u0431",
+    sunday: "\u041D\u0434"
   },
   "zh-cn": {
     on: "\u5F00",
@@ -306,7 +386,15 @@ const KNOB_INTERFACE_TEXTS = {
     pause: "\u6682\u505C",
     play: "\u64AD\u653E",
     shuffle: "\u968F\u673A",
-    noEntries: "\u6CA1\u6709\u6761\u76EE"
+    noEntries: "\u6CA1\u6709\u6761\u76EE",
+    noData: "\u6CA1\u6709\u6570\u636E",
+    monday: "Mo",
+    tuesday: "Tu",
+    wednesday: "We",
+    thursday: "Th",
+    friday: "Fr",
+    saturday: "Sa",
+    sunday: "Su"
   }
 };
 function knobTexts(language) {

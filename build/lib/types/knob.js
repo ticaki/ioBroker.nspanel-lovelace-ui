@@ -25,10 +25,30 @@ __export(knob_exports, {
   KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
   KNOB_CFG_SAVER_KIND: () => KNOB_CFG_SAVER_KIND,
+  KNOB_CHART_BARS: () => KNOB_CHART_BARS,
+  KNOB_CHART_CARDS: () => KNOB_CHART_CARDS,
+  KNOB_CHART_CENTER_CHARS: () => KNOB_CHART_CENTER_CHARS,
+  KNOB_CHART_CENTER_CHARS_SHORT: () => KNOB_CHART_CENTER_CHARS_SHORT,
+  KNOB_CHART_FIELDS: () => KNOB_CHART_FIELDS,
+  KNOB_CHART_HOME_SECONDS: () => KNOB_CHART_HOME_SECONDS,
+  KNOB_CHART_LABEL_SEPARATOR: () => KNOB_CHART_LABEL_SEPARATOR,
+  KNOB_CHART_MAX_BARS: () => KNOB_CHART_MAX_BARS,
+  KNOB_CHART_MAX_POINTS: () => KNOB_CHART_MAX_POINTS,
+  KNOB_CHART_MAX_TICKS: () => KNOB_CHART_MAX_TICKS,
+  KNOB_CHART_RIM_CHARS: () => KNOB_CHART_RIM_CHARS,
+  KNOB_CHART_RIM_CHARS_SHORT: () => KNOB_CHART_RIM_CHARS_SHORT,
+  KNOB_CHART_RING: () => KNOB_CHART_RING,
+  KNOB_CHART_STEPS: () => KNOB_CHART_STEPS,
+  KNOB_CHART_STEP_DEGREES: () => KNOB_CHART_STEP_DEGREES,
+  KNOB_CHART_STRAIGHT_POINTS: () => KNOB_CHART_STRAIGHT_POINTS,
+  KNOB_CHART_TICK_SEPARATOR: () => KNOB_CHART_TICK_SEPARATOR,
+  KNOB_CHART_UNIT_CHARS: () => KNOB_CHART_UNIT_CHARS,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS: () => KNOB_COVER_ICONS,
   KNOB_COVER_ID_PREFIX: () => KNOB_COVER_ID_PREFIX,
   KNOB_COVER_NOT_ICONS: () => KNOB_COVER_NOT_ICONS,
+  KNOB_DAY_MINUTES: () => KNOB_DAY_MINUTES,
+  KNOB_DAY_TEXTS: () => KNOB_DAY_TEXTS,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER: () => KNOB_IMAGE_COVER,
@@ -79,6 +99,13 @@ __export(knob_exports, {
   KNOB_NAVIGATION_FIELDS: () => KNOB_NAVIGATION_FIELDS,
   KNOB_NAVIGATION_SEPARATOR: () => KNOB_NAVIGATION_SEPARATOR,
   KNOB_PANEL_DEFAULTS: () => KNOB_PANEL_DEFAULTS,
+  KNOB_PIE_MAX_SLICES: () => KNOB_PIE_MAX_SLICES,
+  KNOB_PIE_NAME_CHARS: () => KNOB_PIE_NAME_CHARS,
+  KNOB_PIE_NAME_CHARS_SHORT: () => KNOB_PIE_NAME_CHARS_SHORT,
+  KNOB_PIE_SLICE_FIELDS: () => KNOB_PIE_SLICE_FIELDS,
+  KNOB_PIE_SUM_FIELD: () => KNOB_PIE_SUM_FIELD,
+  KNOB_PIE_TEXT_CHARS: () => KNOB_PIE_TEXT_CHARS,
+  KNOB_PIE_TEXT_CHARS_SHORT: () => KNOB_PIE_TEXT_CHARS_SHORT,
   KNOB_POPUPS: () => KNOB_POPUPS,
   KNOB_PORT_DEFAULT: () => KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS: () => KNOB_ROTATE_INTERVAL_MS,
@@ -100,13 +127,17 @@ __export(knob_exports, {
   KNOB_WEATHER_ICONS: () => KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES: () => KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE: () => KNOB_WEB_IMAGE_BASE,
+  KNOB_WEEK_MINUTES: () => KNOB_WEEK_MINUTES,
   KNOB_ZENITH_HOLD_MS: () => KNOB_ZENITH_HOLD_MS,
   KNOB_ZENITH_RANGE_DEFAULT: () => KNOB_ZENITH_RANGE_DEFAULT,
   KNOB_ZENITH_ROTATES: () => KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT: () => KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration: () => clampKnobAcceleration,
+  cutKnobChartText: () => cutKnobChartText,
   cutKnobListText: () => cutKnobListText,
   cutKnobMediaText: () => cutKnobMediaText,
+  isKnobChartCard: () => isKnobChartCard,
+  isKnobChartEmpty: () => isKnobChartEmpty,
   isKnobCoverImageId: () => isKnobCoverImageId,
   isKnobImageSetting: () => isKnobImageSetting,
   isKnobLargeImageId: () => isKnobLargeImageId,
@@ -116,6 +147,11 @@ __export(knob_exports, {
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
+  knobChartBarBlock: () => knobChartBarBlock,
+  knobChartLabel: () => knobChartLabel,
+  knobChartNumber: () => knobChartNumber,
+  knobChartTail: () => knobChartTail,
+  knobChartTime: () => knobChartTime,
   knobCoverImageId: () => knobCoverImageId,
   knobCoverKind: () => knobCoverKind,
   knobDateWindow: () => knobDateWindow,
@@ -143,16 +179,23 @@ __export(knob_exports, {
   knobTwoColors: () => knobTwoColors,
   knobWeatherImage: () => knobWeatherImage,
   knobWeatherImageId: () => knobWeatherImageId,
+  knobWeekMinute: () => knobWeekMinute,
   knobZenithFields: () => knobZenithFields,
   knobZenithRotate: () => knobZenithRotate,
   knobZenithStep: () => knobZenithStep,
   knobZenithTarget: () => knobZenithTarget,
+  parseKnobBarChart: () => parseKnobBarChart,
+  parseKnobChart: () => parseKnobChart,
+  parseKnobChartLabel: () => parseKnobChartLabel,
+  parseKnobChartTail: () => parseKnobChartTail,
   parseKnobColors: () => parseKnobColors,
+  parseKnobLineChart: () => parseKnobLineChart,
   parseKnobListKind: () => parseKnobListKind,
   parseKnobListPart: () => parseKnobListPart,
   parseKnobListPosition: () => parseKnobListPosition,
   parseKnobMedia: () => parseKnobMedia,
   parseKnobNavigationPair: () => parseKnobNavigationPair,
+  parseKnobPieChart: () => parseKnobPieChart,
   parseKnobRotate: () => parseKnobRotate,
   parseKnobSaverKind: () => parseKnobSaverKind,
   parseKnobSelectPart: () => parseKnobSelectPart,
@@ -262,7 +305,15 @@ const KNOB_TEXTS = [
   "pause",
   "play",
   "shuffle",
-  "noEntries"
+  "noEntries",
+  "noData",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday"
 ];
 const KNOB_MAX_ITEMS = 20;
 const KNOB_ITEM_FIELDS = 6;
@@ -448,6 +499,202 @@ function knobPartKey(payload) {
     return position && fields.length === KNOB_SELECT_FIELD_COUNT + 1 ? `select ${fields[KNOB_SELECT_FIELDS.id]} ${position.first}` : void 0;
   }
   return void 0;
+}
+const KNOB_CHART_CARDS = ["cardChart", "cardLChart", "cardPChart"];
+function isKnobChartCard(card) {
+  return KNOB_CHART_CARDS.some((c) => c === card);
+}
+const KNOB_CHART_FIELDS = {
+  /** bars, line: color of the chart as RGB565; pie: empty */
+  color: 14,
+  /** bars, line: unit; pie: legend mode 0 to 3 */
+  text: 15,
+  /** bars, line: y ticks in tenths, separated by `:`; pie: the sum as a finished text */
+  ticks: 16,
+  /** bars: first bar; line: the x ticks, the points follow; pie: first slice */
+  values: 17
+};
+const KNOB_PIE_SUM_FIELD = KNOB_CHART_FIELDS.ticks;
+const KNOB_PIE_SLICE_FIELDS = 4;
+const KNOB_CHART_MAX_BARS = 60;
+const KNOB_CHART_MAX_POINTS = 240;
+const KNOB_CHART_MAX_TICKS = 32;
+const KNOB_PIE_MAX_SLICES = 8;
+const KNOB_CHART_RIM_CHARS = 8;
+const KNOB_CHART_CENTER_CHARS = 12;
+const KNOB_CHART_UNIT_CHARS = 8;
+const KNOB_PIE_NAME_CHARS = 32;
+const KNOB_PIE_TEXT_CHARS = 20;
+const KNOB_CHART_CENTER_CHARS_SHORT = 8;
+const KNOB_CHART_RIM_CHARS_SHORT = 4;
+const KNOB_PIE_NAME_CHARS_SHORT = 20;
+const KNOB_PIE_TEXT_CHARS_SHORT = 12;
+const KNOB_CHART_LABEL_SEPARATOR = "^";
+const KNOB_CHART_TICK_SEPARATOR = "+";
+const KNOB_CHART_RING = { open: "0", ring: "1" };
+const KNOB_CHART_BARS = { inward: "0", outward: "1" };
+const KNOB_DAY_MINUTES = 1440;
+const KNOB_WEEK_MINUTES = 7 * KNOB_DAY_MINUTES;
+const KNOB_DAY_TEXTS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+function knobChartBarBlock(hours) {
+  const block = [1, 2, 3, 4, 6, 12, 24].find((b) => Math.ceil(hours / b) <= KNOB_CHART_MAX_BARS);
+  return block ?? 24 * Math.ceil(hours / 24 / KNOB_CHART_MAX_BARS);
+}
+const KNOB_CHART_STEPS = 3;
+const KNOB_CHART_STEP_DEGREES = 6;
+const KNOB_CHART_STRAIGHT_POINTS = 24;
+const KNOB_CHART_HOME_SECONDS = 30;
+function cutKnobChartText(text, maxChars) {
+  const chars = Array.from(text);
+  return chars.length <= maxChars ? text : chars.slice(0, maxChars).join("");
+}
+function leadingInteger(text) {
+  const match = /^\s*[-+]?\d+/.exec(text ?? "");
+  return match ? Number.parseInt(match[0], 10) : 0;
+}
+function knobChartLabel(value, rim = "", center = "") {
+  const sep = KNOB_CHART_LABEL_SEPARATOR;
+  if (center !== "" && center !== rim) {
+    return `${value}${sep}${rim}${sep}${center}`;
+  }
+  return rim === "" ? `${value}` : `${value}${sep}${rim}`;
+}
+function parseKnobChartLabel(field) {
+  const [value, rim = "", ...rest] = field.split(KNOB_CHART_LABEL_SEPARATOR);
+  const center = rest.join(KNOB_CHART_LABEL_SEPARATOR);
+  return {
+    value: leadingInteger(value),
+    rim: cutKnobChartText(rim, KNOB_CHART_RIM_CHARS),
+    center: cutKnobChartText(center === "" ? rim : center, KNOB_CHART_CENTER_CHARS)
+  };
+}
+function knobChartTail(ring, second = "") {
+  return ["", ring ? KNOB_CHART_RING.ring : KNOB_CHART_RING.open, String(second)];
+}
+function parseKnobChartTail(fields) {
+  return { ring: fields[0] === KNOB_CHART_RING.ring, second: fields[1] ?? "" };
+}
+function knobWeekMinute(date) {
+  return (date.getDay() + 6) % 7 * KNOB_DAY_MINUTES + date.getHours() * 60 + date.getMinutes();
+}
+function knobChartNumber(tenths) {
+  const v = Math.round(Math.abs(tenths));
+  const sign = tenths < 0 && v > 0 ? "-" : "";
+  return v % 10 === 0 && v >= 100 ? `${sign}${v / 10}` : `${sign}${Math.floor(v / 10)},${v % 10}`;
+}
+function knobChartTime(time, x, days) {
+  const minute = (Math.round(time + x) % KNOB_WEEK_MINUTES + KNOB_WEEK_MINUTES) % KNOB_WEEK_MINUTES;
+  const ofDay = minute % KNOB_DAY_MINUTES;
+  const clock = `${String(Math.floor(ofDay / 60)).padStart(2, "0")}:${String(ofDay % 60).padStart(2, "0")}`;
+  const day = days?.[Math.floor(minute / KNOB_DAY_MINUTES)];
+  return day ? `${day} ${clock}` : clock;
+}
+function chartColor(field) {
+  return field !== void 0 && /^\d+$/.test(field) && Number(field) <= 65535 ? Number(field) : void 0;
+}
+function chartTicks(field) {
+  return (field ?? "").split(":").filter((tick) => /^\s*[-+]?\d+/.test(tick)).map(leadingInteger);
+}
+function valuesEnd(fields, from) {
+  const end = fields.indexOf("", from);
+  return end < 0 ? fields.length : end;
+}
+function parseKnobBarChart(fields) {
+  const first = KNOB_CHART_FIELDS.values;
+  const end = valuesEnd(fields, first);
+  const all = fields.slice(first, end);
+  const tail = parseKnobChartTail(fields.slice(end + 1));
+  return {
+    kind: "bar",
+    color: chartColor(fields[KNOB_CHART_FIELDS.color]),
+    unit: cutKnobChartText(fields[KNOB_CHART_FIELDS.text] ?? "", KNOB_CHART_UNIT_CHARS),
+    ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
+    bars: all.slice(-KNOB_CHART_MAX_BARS).map(parseKnobChartLabel),
+    ring: tail.ring,
+    outward: tail.second === KNOB_CHART_BARS.outward,
+    dropped: Math.max(0, all.length - KNOB_CHART_MAX_BARS)
+  };
+}
+function parseKnobLineChart(fields) {
+  const first = KNOB_CHART_FIELDS.values + 1;
+  const end = valuesEnd(fields, first);
+  const points = [];
+  let dropped = 0;
+  for (const field of fields.slice(first, end)) {
+    const match = /^\s*(-?\d+):(-?\d+)/.exec(field);
+    if (!match) {
+      continue;
+    }
+    if (points.length < KNOB_CHART_MAX_POINTS) {
+      points.push({ x: Number(match[1]), y: Number(match[2]) });
+    } else {
+      dropped++;
+    }
+  }
+  const marks = (fields[KNOB_CHART_FIELDS.values] ?? "").split(KNOB_CHART_TICK_SEPARATOR).filter((mark) => /^\s*[-+]?\d+/.test(mark));
+  const tail = parseKnobChartTail(fields.slice(end + 1));
+  const time = /^\d+$/.test(tail.second) ? Number(tail.second) : Number.NaN;
+  return {
+    kind: "line",
+    color: chartColor(fields[KNOB_CHART_FIELDS.color]),
+    unit: cutKnobChartText(fields[KNOB_CHART_FIELDS.text] ?? "", KNOB_CHART_UNIT_CHARS),
+    ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
+    marks: marks.slice(0, KNOB_CHART_MAX_TICKS).map(parseKnobChartLabel),
+    points,
+    ring: tail.ring,
+    time: time < KNOB_WEEK_MINUTES ? time : void 0,
+    dropped
+  };
+}
+function parseKnobPieChart(fields) {
+  const slices = [];
+  let dropped = 0;
+  for (let at = KNOB_CHART_FIELDS.values; at + KNOB_PIE_SLICE_FIELDS <= fields.length; at += KNOB_PIE_SLICE_FIELDS) {
+    const [name = "", value = "", text = "", color = ""] = fields.slice(at, at + KNOB_PIE_SLICE_FIELDS);
+    if (name === "" && value === "" && text === "" && color === "") {
+      break;
+    }
+    if (slices.length >= KNOB_PIE_MAX_SLICES) {
+      dropped++;
+      continue;
+    }
+    slices.push({
+      name: cutKnobChartText(name, KNOB_PIE_NAME_CHARS),
+      value: Math.max(0, leadingInteger(value)),
+      text: cutKnobChartText(text, KNOB_PIE_TEXT_CHARS),
+      color: chartColor(color) ?? 65535
+    });
+  }
+  const mode = fields[KNOB_CHART_FIELDS.text];
+  return {
+    kind: "pie",
+    mode: mode === "0" ? 0 : mode === "1" ? 1 : mode === "2" ? 2 : 3,
+    sum: cutKnobChartText(fields[KNOB_PIE_SUM_FIELD] ?? "", KNOB_PIE_TEXT_CHARS),
+    slices,
+    dropped
+  };
+}
+function parseKnobChart(card, fields) {
+  switch (card) {
+    case "cardChart":
+      return parseKnobBarChart(fields);
+    case "cardLChart":
+      return parseKnobLineChart(fields);
+    case "cardPChart":
+      return parseKnobPieChart(fields);
+    default:
+      return void 0;
+  }
+}
+function isKnobChartEmpty(chart) {
+  switch (chart.kind) {
+    case "bar":
+      return chart.bars.length === 0;
+    case "line":
+      return chart.points.length < 2;
+    default:
+      return !chart.slices.some((slice) => slice.value > 0);
+  }
 }
 const KNOB_COLOR_SEPARATOR = ":";
 function knobTwoColors(bottom, top) {
@@ -1097,10 +1344,30 @@ function knobCoverKind(glyph) {
   KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE,
   KNOB_CFG_SAVER_KIND,
+  KNOB_CHART_BARS,
+  KNOB_CHART_CARDS,
+  KNOB_CHART_CENTER_CHARS,
+  KNOB_CHART_CENTER_CHARS_SHORT,
+  KNOB_CHART_FIELDS,
+  KNOB_CHART_HOME_SECONDS,
+  KNOB_CHART_LABEL_SEPARATOR,
+  KNOB_CHART_MAX_BARS,
+  KNOB_CHART_MAX_POINTS,
+  KNOB_CHART_MAX_TICKS,
+  KNOB_CHART_RIM_CHARS,
+  KNOB_CHART_RIM_CHARS_SHORT,
+  KNOB_CHART_RING,
+  KNOB_CHART_STEPS,
+  KNOB_CHART_STEP_DEGREES,
+  KNOB_CHART_STRAIGHT_POINTS,
+  KNOB_CHART_TICK_SEPARATOR,
+  KNOB_CHART_UNIT_CHARS,
   KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS,
   KNOB_COVER_ID_PREFIX,
   KNOB_COVER_NOT_ICONS,
+  KNOB_DAY_MINUTES,
+  KNOB_DAY_TEXTS,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER,
@@ -1151,6 +1418,13 @@ function knobCoverKind(glyph) {
   KNOB_NAVIGATION_FIELDS,
   KNOB_NAVIGATION_SEPARATOR,
   KNOB_PANEL_DEFAULTS,
+  KNOB_PIE_MAX_SLICES,
+  KNOB_PIE_NAME_CHARS,
+  KNOB_PIE_NAME_CHARS_SHORT,
+  KNOB_PIE_SLICE_FIELDS,
+  KNOB_PIE_SUM_FIELD,
+  KNOB_PIE_TEXT_CHARS,
+  KNOB_PIE_TEXT_CHARS_SHORT,
   KNOB_POPUPS,
   KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS,
@@ -1172,13 +1446,17 @@ function knobCoverKind(glyph) {
   KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE,
+  KNOB_WEEK_MINUTES,
   KNOB_ZENITH_HOLD_MS,
   KNOB_ZENITH_RANGE_DEFAULT,
   KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration,
+  cutKnobChartText,
   cutKnobListText,
   cutKnobMediaText,
+  isKnobChartCard,
+  isKnobChartEmpty,
   isKnobCoverImageId,
   isKnobImageSetting,
   isKnobLargeImageId,
@@ -1188,6 +1466,11 @@ function knobCoverKind(glyph) {
   isKnobSaverKind,
   isKnobTasmotaVersion,
   knobAcceleratedSteps,
+  knobChartBarBlock,
+  knobChartLabel,
+  knobChartNumber,
+  knobChartTail,
+  knobChartTime,
   knobCoverImageId,
   knobCoverKind,
   knobDateWindow,
@@ -1215,16 +1498,23 @@ function knobCoverKind(glyph) {
   knobTwoColors,
   knobWeatherImage,
   knobWeatherImageId,
+  knobWeekMinute,
   knobZenithFields,
   knobZenithRotate,
   knobZenithStep,
   knobZenithTarget,
+  parseKnobBarChart,
+  parseKnobChart,
+  parseKnobChartLabel,
+  parseKnobChartTail,
   parseKnobColors,
+  parseKnobLineChart,
   parseKnobListKind,
   parseKnobListPart,
   parseKnobListPosition,
   parseKnobMedia,
   parseKnobNavigationPair,
+  parseKnobPieChart,
   parseKnobRotate,
   parseKnobSaverKind,
   parseKnobSelectPart,

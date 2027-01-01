@@ -21,6 +21,9 @@ __export(pageChartBar_exports, {
   PageChartBar: () => PageChartBar
 });
 module.exports = __toCommonJS(pageChartBar_exports);
+var import_knob_texts = require("../const/knob-texts");
+var import_knob = require("../types/knob");
+var import_knob_chart = require("./knob-chart");
 var import_pageChart = require("./pageChart");
 class PageChartBar extends import_pageChart.PageChart {
   constructor(config, options) {
@@ -75,6 +78,17 @@ class PageChartBar extends import_pageChart.PageChart {
           aggregate: "average",
           count: rangeHours
         });
+        if (this.isKnob && dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
+          const texts = (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage());
+          const knob = (0, import_knob_chart.knobBarsFromHistory)((0, import_knob_chart.historyRows)(dbDaten), Date.now(), {
+            hours: rangeHours,
+            maxLabels: maxXAxisLabels,
+            factor,
+            days: import_knob.KNOB_DAY_TEXTS.map((day) => texts[day])
+          });
+          this.log.debug(`Knob: ${knob.bars.length} bars of ${knob.block} h`);
+          return { ticksChart: knob.ticks, valuesChart: knob.bars.join("~"), ring: true };
+        }
         if (dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
           this.log.debug(`Data from DB: ${JSON.stringify(dbDaten)}`);
           valuesChart = "";
