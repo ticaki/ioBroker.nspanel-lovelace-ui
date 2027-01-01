@@ -280,6 +280,10 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         canvas.dataset.volume = engine.isMedia ? String(engine.deck.volume ?? '') : '';
         canvas.dataset.playing = engine.isMedia ? String(engine.deck.playing) : '';
         canvas.dataset.loading = String(engine.changing);
+        // the page list: its generation (0 = none), its length and the entry the page selection stands on
+        canvas.dataset.pageList = String(engine.pageListGeneration);
+        canvas.dataset.pageTotal = String(engine.pageListTotal);
+        canvas.dataset.pageSelection = String(engine.pageSelection ?? '');
         canvas.dataset.look = engine.overlay === 'note' ? (engine.note?.look ?? '') : '';
         canvas.dataset.picture = String(this.images?.picture !== undefined);
         canvas.dataset.saver = engine.scene === 'saver' ? engine.saverKind : '';

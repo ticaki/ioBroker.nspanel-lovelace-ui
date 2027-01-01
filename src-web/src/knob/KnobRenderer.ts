@@ -1753,7 +1753,7 @@ export class KnobRenderer {
             copy(g, this.rimLayer, shown * smooth(e.titleAlpha));
         }
         for (const dir of [-1, 1] as const) {
-            const target = navigationTarget(dir > 0 ? e.page.right : e.page.left, e.second);
+            const target = navigationTarget(e.navigation(dir), e.second);
             const k = Math.max(e.kickDir === dir ? smooth(e.kick) : 0, clamp(dir * e.pushPos, 0, 1));
             const x = 120 + dir * (24 + 7 * k);
             const alpha = e.canBrowse(dir) ? shown : 0.25 * shown;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { knobPageListPayloads } from '../../../src/lib/types/knob';
 import { colorWheelValue } from './KnobEngine';
 import { tenthsText } from './messages';
 import { Bench, example, exampleLine, EXAMPLES, LARGE_NOTE, WEATHER_MAIN } from './testing';
@@ -96,7 +97,7 @@ describe('KnobEngine: start', () => {
     });
 
     it('takes every example without an error', () => {
-        for (const name of EXAMPLES.filter(n => !['events', 'rotate', 'startup'].includes(n))) {
+        for (const name of EXAMPLES.filter(n => !['events', 'pageList-events', 'rotate', 'startup'].includes(n))) {
             const b = new Bench();
             b.engine.reset('0.0.9');
             b.send(...example(name)).run(4);
@@ -1133,11 +1134,14 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress2,\d+,button$/,
         /^pageOpenDetail,popup(Slider|Timer|Shutter2?|InSel),\d+$/,
         /^buttonPress2,\d+,mode-insel,\d+$/,
+        // page list: the page of an entry (or its target), the list itself
+        /^pageGo,\d+,\d+(,[lr][12])?$/,
+        /^pageList,\d+$/,
     ];
 
     it('knows every event of the examples', () => {
         // `renderCurrentPage` and `ack` with a checksum are the acknowledge of the device, the browser has its own
-        const lines = [...example('events'), ...example('rotate'), ...example('startup')]
+        const lines = [...example('events'), ...example('pageList-events'), ...example('rotate'), ...example('startup')]
             .map(line => line.replace(/^event,/, ''))
             .filter(line => !/^(ack|renderCurrentPage),\d+$/.test(line));
         expect(lines.length).toBeGreaterThan(20);
@@ -1145,9 +1149,11 @@ describe('KnobEngine: only events of the protocol', () => {
     });
 
     it.each([
-        ['automatic screensaver', CFG],
-        ['screensaver only by hand', 'knobCfg~0~5~~~1'],
-    ])('any operation at any time, %s: nothing else is sent, nothing hits another page', (_name, cfg) => {
+        ['automatic screensaver', CFG, false],
+        ['screensaver only by hand', 'knobCfg~0~5~~~1', false],
+        ['with a page list', CFG, true],
+        ['with a page list, screensaver only by hand', 'knobCfg~0~5~~~1', true],
+    ])('any operation at any time, %s: nothing else is sent, nothing hits another page', (_name, cfg, listed) => {
         // an adapter that answers late: three pages, screensaver, popups, now and then a message
         const types = ['shutter', 'shutter2', 'timer', 'fan', 'number', 'light2'];
         const popups = OTHER.split('~');
@@ -1181,6 +1187,40 @@ describe('KnobEngine: only events of the protocol', () => {
             return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4_294_967_296) * n);
         };
         const b = new Bench().toSaver(cfg);
+        // the three pages as a ring; the second targets of the first page are the page above (a target that is no
+        // entry) and the start page
+        const side = (entry: number | undefined): { entry: number | undefined; icon: string; color: string } => ({
+            entry,
+            icon: '',
+            color: '65535',
+        });
+        const pageList = knobPageListPayloads({
+            generation: 5,
+            position: 0,
+            level: 3,
+            ring: true,
+            entries: [
+                {
+                    headline: 'Wohnen',
+                    type: 'cardGrid',
+                    flags: 0,
+                    left: { first: side(2), second: side(undefined) },
+                    right: { first: side(1) },
+                },
+                {
+                    headline: 'Bad',
+                    type: 'cardThermo2',
+                    flags: 0,
+                    left: { first: side(0) },
+                    right: { first: side(2), second: side(0) },
+                },
+                { headline: 'Küche', type: 'cardGrid', flags: 0, left: { first: side(1) }, right: { first: side(0) } },
+            ],
+        });
+        if (listed) {
+            b.send(...pageList);
+        }
+        let going = false;
         const queue: { at: number; message: string }[] = [];
         let now = 0;
         let at = 0;
@@ -1190,7 +1230,9 @@ describe('KnobEngine: only events of the protocol', () => {
             messages.forEach((message, i) => queue.push({ at: last + 0.03 + 0.1 * i + random(10) / 100, message }));
         };
         const card = (): string[] =>
-            at > 2 ? [pages[at] ?? ''] : [`pageType~${at === 1 ? 'cardThermo2' : 'cardGrid'}`, pages[at] ?? GRID];
+            at > 2
+                ? [pages[at] ?? '']
+                : [`pageType~${at === 1 ? 'cardThermo2' : 'cardGrid'}${listed ? `~5?${at}` : ''}`, pages[at] ?? GRID];
         const wrong: string[] = [];
         const answer = (event: string): void => {
             if (!ALLOWED.some(rule => rule.test(event))) {
@@ -1201,7 +1243,23 @@ describe('KnobEngine: only events of the protocol', () => {
             if (/^([34]\?|1[23]\?|bad)/.test(id) && !saver && !id.startsWith(prefix[at] ?? '')) {
                 wrong.push(`${event} on page ${at}`);
             }
-            if (method === 'sleepReached') {
+            if (!listed && (method === 'pageGo' || method === 'pageList')) {
+                wrong.push(`${event} without a list`);
+            }
+            if (method === 'pageGo') {
+                // only one request on its way, and only for the list the knob got
+                if (going || id !== '5') {
+                    wrong.push(`${event}${going ? ' while a request is on its way' : ''}`);
+                }
+                going = true;
+                saver = false;
+                // the way of the first page to the left, second target: a page that is no entry - here the start page
+                at = event.split(',')[4] ? 0 : Number(action);
+                reply(...card());
+            } else if (method === 'pageList') {
+                reply(...pageList);
+            } else if (method === 'sleepReached') {
+                going = false;
                 saver = true;
                 reply(...example('screensaver').slice(2));
             } else if (action === 'bExit' && (id !== 'screensaver' || (saver && b.engine.stateName !== 'news'))) {
@@ -1246,7 +1304,11 @@ describe('KnobEngine: only events of the protocol', () => {
             now += dt;
             b.took().forEach(answer);
             while (queue[0] && queue[0].at <= now) {
-                b.send(queue.shift()?.message ?? '');
+                const message = queue.shift()?.message ?? '';
+                if (message.startsWith('pageType~card')) {
+                    going = false;
+                }
+                b.send(message);
             }
             names.add(b.engine.stateName);
         }
