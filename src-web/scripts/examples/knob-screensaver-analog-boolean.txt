@@ -9,5 +9,5 @@ dimmode~15~80~0~65535
 pageType~screensaver5~~0?65535?65504?50712
 time~14:05
 date~Fr., 1. Jan. 2027
-weatherUpdate~~~~65504~~3,4 °C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-teilweise-bewoelkt-687a24b1~~~~23903~Stehlampe~aus~~boolean~0~~~1~~65159:23903~an?aus~Fr 1
+weatherUpdate~~~~65504~~3,4 °C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-teilweise-bewoelkt-5cd411f5~~~~23903~Stehlampe~aus~~boolean~0~~~1~~65159:23903~an?aus~Fr 1
 statusUpdate~~~~~~

@@ -55,6 +55,14 @@ import {
     KNOB_WEATHER_FIELDS,
     KNOB_WEATHER_ICONS,
     KNOB_WEATHER_IMAGES,
+    KNOB_WEATHER_PHOTOS,
+    KNOB_FULL_MOON_MIN,
+    isKnobWeatherPhoto,
+    knobFullMoon,
+    knobMoonLit,
+    knobWeatherPhoto,
+    type KnobWeatherImage,
+    type KnobWeatherPhoto,
     knobCoverKind,
     knobDateWindow,
     knobImageSizeOf,
@@ -206,12 +214,13 @@ describe('lib/types - panel model knob', () => {
         expect(knobOwnImageId('1a2b3c4d')).to.equal('u-1a2b3c4d');
         expect(knobOwnImageId('1a2b3c4d', 'large')).to.equal('u197-1a2b3c4d');
         let longest = 0;
-        for (const name of KNOB_WEATHER_IMAGES) {
+        for (const name of KNOB_WEATHER_PHOTOS) {
             const id = knobWeatherImageId(name, '9b1f04ce', 'large');
             expect(id, name).to.match(KNOB_IMAGE_ID_PATTERN);
             longest = Math.max(longest, id.length);
         }
-        expect(longest).to.equal(38);
+        // the firmware keeps 43 characters of an id
+        expect(longest).to.equal(35);
         expect(isKnobLargeImageId('u197-1a2b3c4d')).to.equal(true);
         for (const other of ['u-1a2b3c4d', 'u197-1a2b3c4', 'w197-sonnig-9b1f04ce', 'none', 197]) {
             expect(isKnobLargeImageId(other), String(other)).to.equal(false);
@@ -237,6 +246,67 @@ describe('lib/types - panel model knob', () => {
         );
         expect(new Set(KNOB_WEATHER_ICONS.map(entry => entry.image))).to.deep.equal(new Set(KNOB_WEATHER_IMAGES));
         expect(knobWeatherImage(Icons.GetIcon('home'))).to.equal(undefined);
+    });
+
+    it('has a photo of the analog clock for every weather: storm for the tornado, the night with two moons', () => {
+        expect(KNOB_WEATHER_PHOTOS).to.have.length(21);
+        expect(new Set(KNOB_WEATHER_PHOTOS).size).to.equal(21);
+        const other: Partial<Record<KnobWeatherImage, [KnobWeatherPhoto, KnobWeatherPhoto]>> = {
+            tornado: ['sturm', 'sturm'],
+            'klare-nacht': ['klare-nacht-sichel', 'klare-nacht-vollmond'],
+            'teilweise-bewoelkt-nacht': ['wolkig-nacht-sichel', 'wolkig-nacht-vollmond'],
+        };
+        const used = new Set<string>();
+        for (const image of KNOB_WEATHER_IMAGES) {
+            const [crescent, full] = other[image] ?? [image, image];
+            expect(knobWeatherPhoto(image), image).to.equal(crescent);
+            expect(knobWeatherPhoto(image, false), image).to.equal(crescent);
+            expect(knobWeatherPhoto(image, true), image).to.equal(full);
+            expect(isKnobWeatherPhoto(crescent) && isKnobWeatherPhoto(full), image).to.equal(true);
+            used.add(crescent).add(full);
+        }
+        expect(used).to.deep.equal(new Set(KNOB_WEATHER_PHOTOS));
+        // the drawn pictures of the night and the tornado have no photo of their name
+        for (const name of ['tornado', 'klare-nacht', 'teilweise-bewoelkt-nacht', '', undefined]) {
+            expect(isKnobWeatherPhoto(name), String(name)).to.equal(false);
+        }
+        // icon -> photo: dangerous wind comes as tornado icon and shows the storm
+        const photo = (icon: string, fullMoon = false): KnobWeatherPhoto | undefined => {
+            const image = knobWeatherImage(Icons.GetIcon(icon));
+            return image && knobWeatherPhoto(image, fullMoon);
+        };
+        expect(photo('weather-tornado')).to.equal('sturm');
+        expect(photo('weather-hurricane', true)).to.equal('sturm');
+        expect(photo('weather-night')).to.equal('klare-nacht-sichel');
+        expect(photo('weather-night', true)).to.equal('klare-nacht-vollmond');
+        expect(photo('weather-night-partly-cloudy')).to.equal('wolkig-nacht-sichel');
+        expect(photo('weather-night-partly-cloudy', true)).to.equal('wolkig-nacht-vollmond');
+        expect(photo('weather-sunny', true)).to.equal('sonnig');
+    });
+
+    it('the night shows the full moon in the half of the month around it', () => {
+        expect(KNOB_FULL_MOON_MIN).to.equal(0.5);
+        // full moons and new moons of the almanac
+        for (const full of ['2025-03-14T06:55Z', '2026-12-24T01:28Z', '2027-01-22T12:17Z', '2030-06-15T18:41Z']) {
+            expect(knobMoonLit(new Date(full)), full).to.be.greaterThan(0.98);
+            expect(knobFullMoon(new Date(full)), full).to.equal(true);
+        }
+        for (const none of ['2025-03-29T10:58Z', '2027-01-07T20:24Z', '2030-06-01T06:21Z']) {
+            expect(knobMoonLit(new Date(none)), none).to.be.lessThan(0.02);
+            expect(knobFullMoon(new Date(none)), none).to.equal(false);
+        }
+        // four days after the new moon a crescent, four days before the full moon already the full one
+        expect(knobFullMoon(new Date('2027-01-11T20:00Z'))).to.equal(false);
+        expect(knobFullMoon(new Date('2027-01-18T12:00Z'))).to.equal(true);
+        expect(knobFullMoon(new Date('2027-01-26T12:00Z'))).to.equal(true);
+        expect(knobFullMoon(new Date('2027-02-01T12:00Z'))).to.equal(false);
+        let lit = 0;
+        for (let day = 0; day < 2953; day++) {
+            const value = knobMoonLit(new Date(Date.UTC(2027, 0, 1) + day * 86_400_000));
+            expect(value).to.be.within(0, 1);
+            lit += value >= KNOB_FULL_MOON_MIN ? 1 : 0;
+        }
+        expect(lit / 2953).to.be.closeTo(0.5, 0.01);
     });
 
     it('tells a cover by the character of its icon, everything else is a shutter', () => {
@@ -462,7 +532,9 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
             );
             expect(fields[KNOB_WEATHER_FIELDS.longPressMask], file).to.equal('0');
             const weather = knobWeatherImage(fields[KNOB_WEATHER_FIELDS.favorit + 2]);
-            expect(fields[KNOB_WEATHER_FIELDS.image], file).to.match(new RegExp(`^w197-${weather}-[0-9a-f]{8}$`));
+            expect(weather, file).to.not.equal(undefined);
+            const photo = knobWeatherPhoto(weather ?? 'sonnig');
+            expect(fields[KNOB_WEATHER_FIELDS.image], file).to.match(new RegExp(`^w197-${photo}-[0-9a-f]{8}$`));
             expect(fields[KNOB_WEATHER_FIELDS.reserved], file).to.equal('');
             const extension = parseKnobWeatherExtension(fields);
             expect(extension, file).to.deep.equal(

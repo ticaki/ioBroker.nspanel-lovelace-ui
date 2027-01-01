@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { KNOB_IMAGE_LARGE } from '../../../src/lib/types/knob';
+import { knobPhotoFile } from '../../../src/lib/tools/knob-photo';
+import { KNOB_IMAGE_LARGE, KNOB_WEATHER_PHOTOS, type KnobWeatherPhoto } from '../../../src/lib/types/knob';
 import { DIAL, dialPicture, dodge, measureDial, paintDial, pictureInk, readClock } from './dial';
 import { decodeKnobImage } from './images';
 import { KNOB_SETTINGS_DEFAULT, parseSaver, parseSettings } from './messages';
@@ -41,10 +42,15 @@ function analog(name: string, ...after: string[]): Bench {
     return b;
 }
 
-/** a large picture of the package as the picture server delivers it */
+/** the file of a weather photo of the package as the picture server delivers it */
+function photoFile(name: string): ArrayBuffer {
+    const file = knobPhotoFile(readFileSync(new URL(`../../../templates/knob/197/${name}.jpg`, import.meta.url)));
+    return new Uint8Array(file).buffer;
+}
+
+/** a weather photo of the package as the picture server delivers it */
 function packaged(name: string): Uint8ClampedArray | undefined {
-    const file = readFileSync(new URL(`../../../templates/knob/197/${name}.rgb`, import.meta.url));
-    return decodeKnobImage(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), 'large');
+    return decodeKnobImage(photoFile(name), 'large');
 }
 
 describe('analog clock: messages', () => {
@@ -113,18 +119,39 @@ describe('analog clock: drawing', () => {
         expect(dodge(168, 24, 9, -1, 0)).toBe(120);
     });
 
-    it('takes rim and hands from the pixels of the file: bright snow, sunny day, clear night', () => {
-        const tones = (name: string): ReturnType<typeof measureDial> => {
+    it('takes rim and hands from the pixels of every weather photo', () => {
+        const tones = (name: KnobWeatherPhoto): ReturnType<typeof measureDial> => {
             const raw = packaged(name);
-            expect(raw?.length).toBe(4 * KNOB_IMAGE_LARGE.width * KNOB_IMAGE_LARGE.height);
+            expect(raw?.length, name).toBe(4 * KNOB_IMAGE_LARGE.width * KNOB_IMAGE_LARGE.height);
             return measureDial(dialPicture(raw, undefined));
         };
-        expect(tones('schnee')).toMatchObject({ rimBright: true, darkHands: true });
-        expect(tones('sonnig')).toMatchObject({ rimBright: false, darkHands: false });
-        expect(tones('klare-nacht')).toMatchObject({ rimBright: false, darkHands: false });
-        expect(tones('teilweise-bewoelkt')).toMatchObject({ rimBright: false, darkHands: true });
-        expect(tones('schnee').rimLuminance).toBeGreaterThanOrEqual(0.5);
-        expect(tones('klare-nacht').rimLuminance).toBeLessThanOrEqual(0.105);
+        // the bright pictures of the day get dark hands, marks and date window, everything else white ones
+        const darkHands: readonly KnobWeatherPhoto[] = [
+            'sonnig',
+            'teilweise-bewoelkt',
+            'bewoelkt',
+            'dunst',
+            'nebel',
+            'wind',
+            'schneeregen',
+            'schnee',
+            'schnee-stark',
+        ];
+        for (const name of KNOB_WEATHER_PHOTOS) {
+            const t = tones(name);
+            expect(t.darkHands, name).toBe(darkHands.includes(name));
+            // only the fog is bright and gray enough for a bright rim
+            expect(t.rimBright, name).toBe(name === 'nebel');
+        }
+        expect(tones('nebel').rimLuminance).toBeGreaterThanOrEqual(0.5);
+        expect(tones('klare-nacht-vollmond').rimLuminance).toBeLessThanOrEqual(0.105);
+        // the rim keeps the tone of the picture: green below the hail, red at sunset, blue in the sun
+        const { rim: hail } = tones('hagel');
+        expect(hail.g).toBeGreaterThan(Math.max(hail.r, hail.b));
+        const { rim: sunset } = tones('sonnenuntergang');
+        expect(sunset.r).toBeGreaterThan(Math.max(sunset.g, sunset.b));
+        const { rim: sunny } = tones('sonnig');
+        expect(sunny.b).toBeGreaterThan(Math.max(sunny.r, sunny.g));
     });
 
     it('without a picture the clock stands on a calm surface in the tone of the favorit', () => {
@@ -455,8 +482,7 @@ describe('analog clock: turning sets the value of the main icon', () => {
     it('a picture is taken in the size its id stands for', () => {
         const large = packaged('sonnig');
         expect(large).toBeDefined();
-        const file = readFileSync(new URL('../../../templates/knob/197/sonnig.rgb', import.meta.url));
-        const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
+        const buffer = photoFile('sonnig');
         expect(decodeKnobImage(buffer, 'small')).toBeUndefined();
         expect(decodeKnobImage(buffer)).toBeUndefined();
     });

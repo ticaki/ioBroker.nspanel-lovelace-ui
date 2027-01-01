@@ -75,9 +75,29 @@ function mockCover(hash: string): Buffer {
 
 /**
  * The dev server and `vite preview` answer `/knobimg/w-<name>-<hash>.rgb` like the adapter with the weather picture of
- * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the large one of the analog
- * clock. A cover of the media page (`c112-<hash>.rgb`) is a picture made of its id.
+ * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the photo of the analog clock,
+ * decoded like the adapter does. A cover of the media page (`c112-<hash>.rgb`) is a picture made of its id.
  */
+/**
+ * A weather photo of the package as the picture file the adapter makes of it (src/lib/tools/knob-photo.ts).
+ *
+ * @param name name of the photo
+ * @returns header and RGB888, 197 x 197
+ */
+async function knobPhoto(name: string): Promise<Buffer> {
+    const jpeg = await import('jpeg-js');
+    const file = await readFile(new URL(`../templates/knob/197/${name}.jpg`, import.meta.url));
+    const { data, width, height } = jpeg.decode(file, { useTArray: true, formatAsRGBA: false });
+    const header = Buffer.alloc(16);
+    header.write('KIMG', 0, 'latin1');
+    header.writeUInt8(1, 4);
+    header.writeUInt8(1, 5);
+    header.writeUInt16LE(width, 6);
+    header.writeUInt16LE(height, 8);
+    header.writeUInt32LE(crc32(data), 12);
+    return Buffer.concat([header, data]);
+}
+
 function knobPictures(): Plugin {
     const serve: Connect.NextHandleFunction = (req, res) => {
         const cover = /^\/c112-([0-9a-f]{8})\.rgb$/.exec(req.url ?? '');
@@ -86,11 +106,11 @@ function knobPictures(): Plugin {
             return;
         }
         const match = /^\/w(197)?-([a-z-]+)-[0-9a-f]{8}\.rgb$/.exec(req.url ?? '');
-        const file = new URL(
-            `../templates/knob/${match?.[1] ? '197/' : ''}${match?.[2] ?? 'none'}.rgb`,
-            import.meta.url,
-        );
-        readFile(file).then(
+        const name = match?.[2] ?? 'none';
+        const picture = match?.[1]
+            ? knobPhoto(name)
+            : readFile(new URL(`../templates/knob/${name}.rgb`, import.meta.url));
+        picture.then(
             data => res.setHeader('Content-Type', 'application/octet-stream').end(data),
             () => {
                 res.statusCode = 404;

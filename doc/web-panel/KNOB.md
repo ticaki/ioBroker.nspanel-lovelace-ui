@@ -138,7 +138,8 @@ läuft `timeout` ab.
 
 **Bild des Favoriten:** Geladen wird `<bildbasis><kennung>.rgb` aus `knobCfg`, geprüft auf Größe, Kopf und
 Prüfsumme, immer vom eigenen Server (`/knobimg/`). Fehlt das Bild, zeigt der Zwilling das Symbol des Favoriten groß.
-Der Entwicklungsserver (`npm start`) liefert unter `/knobimg/` die Wetterbilder aus `templates/knob/`.
+Der Entwicklungsserver (`npm start`) liefert unter `/knobimg/` die Wetterbilder aus `templates/knob/`, die Fotos der
+Analoguhr (`templates/knob/197/*.jpg`) dekodiert er dafür wie der Adapter.
 
 **Texte** kommen aus `knobCfg`. Nur die Texte der Startanimation, die drei Texte danach („Verbunden!“,
 „Warmdrehen …“, „Los geht's!“) und die Bedienhilfe stehen im Zwilling: deutsch, englisch nur, wenn der Adapter
@@ -164,6 +165,20 @@ mit `knobCfg` Feld 7. Die Seitenart bleibt `screensaver5`, nur die Darstellung w
   in einer Farbe aus dem Bild. Stunden- und Minutenzeiger ohne Sekunde, bei 3 Uhr das Datumsfenster (`weatherUpdate`
   Feld 96), bei 9 Uhr der Wert des Favoriten. Liegt ein Zeiger über einem der beiden Felder, rückt es nach oben oder
   unten. „Unten“ und Indikatoren zeigt die Analoguhr nicht.
+- **Wetterbilder der Analoguhr:** 21 Fotos, im Paket als JPEG 197 × 197 unter `templates/knob/197/<name>.jpg`
+  (zusammen rund 270 kB). Der Adapter wandelt sie beim Start in das Bildformat des Knob (`knob-photo.ts`) und liefert
+  sie wie bisher als `w197-<name>-<8 Hex>.rgb`. Rand-, Zeiger- und Schriftfarbe misst die Uhr am Bild selbst. Für das
+  Symbol `weather-tornado` (der Adapter zeigt es auch bei gefährlichem Wind) gibt es das Bild `sturm`. Die beiden
+  Nachtbilder (klare Nacht, teilweise bewölkte Nacht) gibt es mit Sichel und mit Vollmond: Der Adapter rechnet die
+  Mondphase aus dem Datum und nimmt den Vollmond, solange mindestens die Hälfte des Monds beleuchtet ist (`knobFullMoon`).
+  Neu bauen: `node tools/build-knob-photos.mjs <Ordner mit den Rohbildern>`. Der Ring behält seine gezeichneten Bilder
+  (`templates/knob/<name>.rgb`, `tools/build-knob-images.mjs`).
+  Wetterbilder erzeugt mit Juggernaut XL (Ragnarok) von RunDiffusion/KandooAI.
+
+| sonnig | Sturm | klare Nacht, Vollmond |
+|---|---|---|
+| ![sonnig](../Pictures/nsknob/web/analog-foto-sonnig.png) | ![Sturm](../Pictures/nsknob/web/analog-foto-sturm.png) | ![Nacht](../Pictures/nsknob/web/analog-foto-nacht-vollmond.png) |
+
 - **Zenitsymbol:** Symbol oben im Rand, darunter eine Lasche mit seinem Text. Ist sein Datenpunkt eine Zahl
   (`weatherUpdate` Feld 88 `number`), zeigt der Rand einen glatten Wertbogen, bei einem Schalter (`boolean`) zwei
   Bogenstücke rechts („an“) und links („aus“), von denen eines leuchtet. Umschalten blendet in 0,35 s über, ebenso
@@ -201,6 +216,8 @@ favorite. The rim shows the value of the main icon: an arc for a number, two arc
 set the datapoint" at the main icon the adapter writes its datapoint while you turn (number: step of the datapoint or
 1 % of the range; switch: right = on, left = off); with "rotate state only" the knob only reports the steps in
 `buttons.rotate`. Pressing leaves the screensaver. Entries "bottom" and indicators are not shown on the analog clock.
+The weather pictures of the analog clock are photos; at night they show a crescent or, around the full moon, the full
+moon. Weather pictures generated with Juggernaut XL (Ragnarok) by RunDiffusion/KandooAI.
 
 ## Mediaplayer
 
@@ -700,7 +717,7 @@ firmware 0.0.15.
   Seitenliste, `0` = keine), `data-page-total` (Zahl ihrer Einträge), `data-page-selection` (Eintrag, auf dem die
   Seitenwahl steht, leer auf einer Seite ohne Stelle).
 - Analoguhr: `knob-cfg-analog.txt` und `knob-screensaver-analog-*.txt` hintereinander einspielen. Der Vite-Server und
-  `vite preview` liefern dazu auch die großen Wetterbilder des Pakets unter `/knobimg/w197-<name>-<8 Hex>.rgb`.
+  `vite preview` liefern dazu auch die Wetterfotos des Pakets unter `/knobimg/w197-<name>-<8 Hex>.rgb`.
 
 ## Unterschiede zum Gerät
 

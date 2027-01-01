@@ -40,6 +40,7 @@ import {
     KNOB_SCREENSAVER_SLOTS,
     KNOB_ZENITH_RANGE_DEFAULT,
     knobDateWindow,
+    knobFullMoon,
     knobImageSizeOf,
     knobWeatherImage,
     knobZenithFields,
@@ -2817,7 +2818,7 @@ export class Screensaver extends Page {
 
     /**
      * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
-     * is shown. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
+     * is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
      *
      * @param message the places of the screensaver
      * @param size size of the picture: `large` for the analog clock
@@ -2838,7 +2839,7 @@ export class Screensaver extends Page {
         }
         const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split('~')[2] ?? '');
         const image = knobWeatherImage(glyph);
-        return (image && this.adapter.knobImages?.weatherImageId(image, size)) || '';
+        return (image && this.adapter.knobImages?.weatherImageId(image, size, knobFullMoon(new Date()))) || '';
     }
 
     /** the item on top of the screensaver of a knob */

@@ -1,6 +1,8 @@
 /** What the panel model `knob` does differently: see src/lib/types/knob.ts */
 import { expect } from 'chai';
+import sinon from 'sinon';
 import { Page } from '../classes/Page';
+import { Icons } from '../const/icon_mapping';
 import { Screensaver } from '../pages/screensaver';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
 import type { NSpanelModel } from '../types/types';
@@ -10,7 +12,9 @@ import {
     KNOB_TEXTS,
     KNOB_WEATHER_FIELD_COUNT_ANALOG,
     KNOB_WEATHER_FIELDS,
+    knobWeatherPhoto,
     parseKnobWeatherExtension,
+    type KnobWeatherImage,
     type KnobZenithValue,
 } from '../types/knob';
 import { KNOB_CFG_DELAY, Panel } from './panel';
@@ -528,6 +532,7 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
      * @param options.set the adapter sets the state of the main icon itself
      * @param options.payload the main icon as sent, '' = none
      * @param options.config more of the configuration of the screensaver
+     * @param options.favorit icon of the favorit as sent
      */
     function saver(
         options: {
@@ -537,6 +542,7 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             set?: boolean;
             payload?: string;
             config?: object;
+            favorit?: string;
         } = {},
     ): Screensaver {
         const {
@@ -545,6 +551,7 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             main,
             set = true,
             payload = 'text~0?4~L~65159~Stehlampe~35%',
+            favorit = '\uE594',
         } = options;
         const item = (modeScr: string, n: number, glyph = 'i'): unknown => ({
             id: `0?${n}`,
@@ -557,7 +564,7 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
         writes.splice(0);
         Object.assign(s, {
             pageItems: [
-                item('favorit', 1, '\uE594'),
+                item('favorit', 1, favorit),
                 item('bottom', 2),
                 item('indicator', 3),
                 ...(payload
@@ -580,8 +587,8 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             library: { getTranslation: (text: string): string => text, getLocalLanguage: (): string => 'de' },
             adapter: {
                 knobImages: {
-                    weatherImageId: (name: string, size = 'small'): string =>
-                        `w${size === 'large' ? '197' : ''}-${name}-00000000`,
+                    weatherImageId: (name: KnobWeatherImage, size = 'small', fullMoon = false): string =>
+                        size === 'large' ? `w197-${knobWeatherPhoto(name, fullMoon)}-00000000` : `w-${name}-00000000`,
                 },
             },
             basePanel: {
@@ -794,6 +801,37 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             saver({ kind: 'ring', config: { knobImage: 'u-1a2b3c4d', knobImageLarge: 'u197-5e6f7a8b' } }),
         );
         expect(ring[KNOB_WEATHER_FIELDS.image]).to.equal('u-1a2b3c4d');
+    });
+
+    it('weather photo: the storm for the tornado icon, the night with the moon of the day', async () => {
+        const image = async (favorit: string, kind: 'ring' | 'analog' = 'analog'): Promise<string> =>
+            (await weather(saver({ favorit, kind })))[KNOB_WEATHER_FIELDS.image];
+        const clock = sinon.useFakeTimers({ now: new Date('2027-01-07T20:24Z'), toFake: ['Date'] });
+        try {
+            // new moon
+            expect(await image(Icons.GetIcon('weather-tornado'))).to.equal('w197-sturm-00000000');
+            expect(await image(Icons.GetIcon('weather-hurricane'))).to.equal('w197-sturm-00000000');
+            expect(await image(Icons.GetIcon('weather-night'))).to.equal('w197-klare-nacht-sichel-00000000');
+            expect(await image(Icons.GetIcon('weather-night-partly-cloudy'))).to.equal(
+                'w197-wolkig-nacht-sichel-00000000',
+            );
+            expect(await image(Icons.GetIcon('weather-sunny'))).to.equal('w197-sonnig-00000000');
+            // full moon
+            clock.setSystemTime(new Date('2027-01-22T12:17Z'));
+            expect(await image(Icons.GetIcon('weather-night'))).to.equal('w197-klare-nacht-vollmond-00000000');
+            expect(await image(Icons.GetIcon('weather-night-partly-cloudy'))).to.equal(
+                'w197-wolkig-nacht-vollmond-00000000',
+            );
+            expect(await image(Icons.GetIcon('weather-tornado'))).to.equal('w197-sturm-00000000');
+            expect(await image(Icons.GetIcon('weather-sunny'))).to.equal('w197-sonnig-00000000');
+            // the ring keeps its drawn pictures
+            expect(await image(Icons.GetIcon('weather-night'), 'ring')).to.equal('w-klare-nacht-00000000');
+            expect(await image(Icons.GetIcon('weather-tornado'), 'ring')).to.equal('w-tornado-00000000');
+            // an icon without a weather has no picture
+            expect(await image(Icons.GetIcon('home'))).to.equal('');
+        } finally {
+            clock.restore();
+        }
     });
 
     it('rotate with a value sets the number: limited, on the grid, the same value only once', async () => {

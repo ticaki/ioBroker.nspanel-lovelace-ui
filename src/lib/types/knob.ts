@@ -1946,7 +1946,7 @@ export const KNOB_IMAGE = {
     format: 1,
 } as const;
 
-/** the picture of the analog clock: the same format in 197 x 197, file `templates/knob/197/<name>.rgb` */
+/** the picture of the analog clock: the same format in 197 x 197; the weather photos are `templates/knob/197/<name>.jpg` */
 export const KNOB_IMAGE_LARGE = {
     ...KNOB_IMAGE,
     width: 197,
@@ -2000,7 +2000,7 @@ export const KNOB_IMAGE_FORMATS: Readonly<Record<KnobImageSize, typeof KNOB_IMAG
 };
 /** what stands behind `w` and `u` in the id of a picture */
 export const KNOB_IMAGE_ID_SIZE: Readonly<Record<KnobImageSize, string>> = { small: '', large: '197' };
-/** sub folder of the large weather pictures in `templates/knob` */
+/** sub folder of the weather photos of the analog clock in `templates/knob` */
 export const KNOB_IMAGE_LARGE_FOLDER = '197';
 
 /**
@@ -2021,7 +2021,11 @@ export function knobImageSizeOf(kind: KnobSaverKind): KnobImageSize {
  * @param size size of the picture
  * @returns `w-<name>-<hash>` or `w197-<name>-<hash>`
  */
-export function knobWeatherImageId(name: KnobWeatherImage, hash: string, size: KnobImageSize = 'small'): string {
+export function knobWeatherImageId(
+    name: KnobWeatherImage | KnobWeatherPhoto,
+    hash: string,
+    size: KnobImageSize = 'small',
+): string {
     return `w${KNOB_IMAGE_ID_SIZE[size]}-${name}-${hash}`;
 }
 
@@ -2108,7 +2112,7 @@ export function isKnobLargeImageId(value: unknown): value is KnobLargeImageId {
     return typeof value === 'string' && /^u197-[0-9a-f]{8}$/.test(value);
 }
 
-/** the weather pictures of the adapter, file `templates/knob/<name>.rgb` and `templates/knob/197/<name>.rgb` */
+/** the drawn weather pictures of the ring, file `templates/knob/<name>.rgb`; they name the weather of an icon */
 export const KNOB_WEATHER_IMAGES = [
     'sonnig',
     'klare-nacht',
@@ -2131,6 +2135,99 @@ export const KNOB_WEATHER_IMAGES = [
     'sonnenuntergang',
 ] as const;
 export type KnobWeatherImage = (typeof KNOB_WEATHER_IMAGES)[number];
+
+/** extension of the weather photos in the package, the adapter decodes them into the format of the knob */
+export const KNOB_WEATHER_PHOTO_EXTENSION = '.jpg';
+/**
+ * the weather photos of the analog clock, file `templates/knob/197/<name>.jpg` (197 x 197). The storm stands for the
+ * tornado icon (the adapter shows it for dangerous wind as well), the two night pictures exist with a crescent and with
+ * a full moon.
+ */
+export const KNOB_WEATHER_PHOTOS = [
+    'sonnig',
+    'klare-nacht-sichel',
+    'klare-nacht-vollmond',
+    'teilweise-bewoelkt',
+    'wolkig-nacht-sichel',
+    'wolkig-nacht-vollmond',
+    'bewoelkt',
+    'regen',
+    'starkregen',
+    'schauer',
+    'gewitter',
+    'gewitter-regen',
+    'schnee',
+    'schnee-stark',
+    'schneeregen',
+    'hagel',
+    'nebel',
+    'dunst',
+    'wind',
+    'sturm',
+    'sonnenuntergang',
+] as const;
+export type KnobWeatherPhoto = (typeof KNOB_WEATHER_PHOTOS)[number];
+
+/** the weather that has another photo than the drawn picture of the same name, per moon: [crescent, full moon] */
+const WEATHER_PHOTO_OF: Partial<Record<KnobWeatherImage, readonly [KnobWeatherPhoto, KnobWeatherPhoto]>> = {
+    'klare-nacht': ['klare-nacht-sichel', 'klare-nacht-vollmond'],
+    'teilweise-bewoelkt-nacht': ['wolkig-nacht-sichel', 'wolkig-nacht-vollmond'],
+    tornado: ['sturm', 'sturm'],
+};
+
+/**
+ * Type guard for the name of a weather photo.
+ *
+ * @param value value to check
+ * @returns true for a name of {@link KNOB_WEATHER_PHOTOS}
+ */
+export function isKnobWeatherPhoto(value: unknown): value is KnobWeatherPhoto {
+    return KNOB_WEATHER_PHOTOS.some(name => name === value);
+}
+
+/**
+ * The photo of the analog clock for a weather.
+ *
+ * @param image the weather, named like its drawn picture
+ * @param fullMoon the night pictures with the full moon instead of the crescent
+ * @returns name of the photo
+ */
+export function knobWeatherPhoto(image: KnobWeatherImage, fullMoon: boolean = false): KnobWeatherPhoto {
+    const other = WEATHER_PHOTO_OF[image];
+    if (other) {
+        return other[fullMoon ? 1 : 0];
+    }
+    return isKnobWeatherPhoto(image) ? image : 'sonnig';
+}
+
+/** length of a synodic month in days */
+const MOON_MONTH_DAYS = 29.530_588_853;
+/** a new moon: 2000-01-06 18:14 UTC */
+const MOON_NEW_MS = Date.UTC(2000, 0, 6, 18, 14);
+/** from this lit part of the moon on the night pictures show the full moon */
+export const KNOB_FULL_MOON_MIN = 0.5;
+
+/**
+ * The lit part of the moon, from the mean length of the month alone. Up to half a day beside the real moon, enough to
+ * choose a picture.
+ *
+ * @param date the time
+ * @returns 0 = new moon to 1 = full moon
+ */
+export function knobMoonLit(date: Date): number {
+    const months = (date.getTime() - MOON_NEW_MS) / (MOON_MONTH_DAYS * 86_400_000);
+    return (1 - Math.cos(2 * Math.PI * (months - Math.floor(months)))) / 2;
+}
+
+/**
+ * Whether the night pictures show the full moon: in the half of the month around it.
+ *
+ * @param date the time
+ * @returns true from the first to the last quarter
+ */
+export function knobFullMoon(date: Date): boolean {
+    return knobMoonLit(date) >= KNOB_FULL_MOON_MIN;
+}
 
 /** an icon of the favorit and its weather picture */
 export interface KnobWeatherIcon {
