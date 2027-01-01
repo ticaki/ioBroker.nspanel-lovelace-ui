@@ -1,0 +1,7 @@
+# NSKnob cardMedia, an unfavorable one: Cyrillic (2 bytes a character), headline with 23 characters, both directions with
+# two targets, title at its limit of 120 and artist of 80 characters, five places with two colors, names and values.
+# Position above an hour: the times are shown as h:mm:ss.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Гостиная на первом этаже~button~bUp~:~65535:2047~~~button~bHome~:~65535:2047~~~media~Очень длинное название песни о дальней дороге через заснеженные поля и тёмные леса к берегу холодного северного моря, гд~65535~Большой симфонический оркестр и хор городской филармонии имени великого мастера~48631~35~~65535~~~~~~~~text~0~~2047:65504~Напоминание~07:30~text~1~~2016:1055~В сети~Гостиная~number~2~~2047:64512~Эквалайзер~~button~3~~1374:65535~Повторять всё~1~timer~4~~2047:63488~Таймер на кухне~12:30~c112-0a1b2c3d~1~4210~3605

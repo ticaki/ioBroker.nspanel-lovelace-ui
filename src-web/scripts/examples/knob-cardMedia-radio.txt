@@ -1,0 +1,6 @@
+# NSKnob cardMedia, radio: no duration and no position (61 and 62 empty) - no times, no progress in the rim. Without an
+# artist the station stands in field 17. No shuffle (22 empty), three places.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Küche~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~media~Hitradio am Morgen~65535~SWR3~48631~20~~65535~~~~~~~~text~0~~2047~Erinnerung~07:30~text~1~~2016~Online~~number~2~~2047~Equalizer~~~~~~~~~~~~~~c112-77aa01c3~1~~

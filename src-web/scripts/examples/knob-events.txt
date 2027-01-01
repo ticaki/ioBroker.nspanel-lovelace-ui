@@ -84,3 +84,16 @@ event,buttonPress2,popupNotify,bExit
 event,buttonPress2,popupNotify,notifyAction,button1
 event,buttonPress2,popupNotify,notifyAction,button3
 event,buttonPress2,popupNotify3,bExit
+# media page: volume by turning (whole numbers, first step at once, then at most every 250 ms), pause / play, next,
+# previous, shuffle, on / off; a place of the toolbar by its type - a press, or its popup (number, timer)
+event,buttonPress2,media,volumeSlider,36
+event,buttonPress2,media,media-pause
+event,buttonPress2,media,media-next
+event,buttonPress2,media,media-back
+event,buttonPress2,media,media-shuffle
+event,buttonPress2,media,media-OnOff
+event,buttonPress2,3,button
+event,pageOpenDetail,popupSlider,2
+event,pageOpenDetail,popupTimer,4
+event,sleepReached,cardMedia
+event,standby,cardMedia,1,15

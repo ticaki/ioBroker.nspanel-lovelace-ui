@@ -1,0 +1,6 @@
+# NSKnob cardMedia, nothing to show: no title ("No title"), no volume (turning does nothing), no on/off (disable), no
+# shuffle, no places, no cover. The options are previous, play and next.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Wohnzimmer~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~media~~65535~~48631~~~disable~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~~

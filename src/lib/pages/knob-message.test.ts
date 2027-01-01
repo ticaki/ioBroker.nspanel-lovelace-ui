@@ -136,7 +136,7 @@ describe('lib/pages/knob-message - second function', () => {
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
         expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0)).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0~0~0',
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall~0~0~0',
         );
         expect(
             knobCfgPayload(
@@ -155,7 +155,7 @@ describe('lib/pages/knob-message - settings', () => {
         );
         expect(analog).to.match(/~0~0~1$/);
         expect(analog.split('~')).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
-        expect(Buffer.byteLength(analog, 'utf8')).to.equal(194);
+        expect(Buffer.byteLength(analog, 'utf8')).to.equal(251);
         // always all fields, the value as the knob takes it
         for (const [value, field] of [
             [100, '100'],

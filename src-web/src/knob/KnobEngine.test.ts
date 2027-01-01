@@ -1121,6 +1121,10 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress2,bad,tempUpd,\d+$/,
         /^buttonPress2,popupNotify,notifyAction,button[123]$/,
         /^buttonPress2,popup(Notify3?|Light|Shutter2?|Timer|Fan|Slider),bExit$/,
+        // media page: the events of the NSPanel, the places of its toolbar have plain numbers as ids
+        /^buttonPress2,media,(volumeSlider,\d+|media-(pause|next|back|shuffle|OnOff))$/,
+        /^buttonPress2,\d+,button$/,
+        /^pageOpenDetail,popup(Slider|Timer|Shutter2?),\d+$/,
     ];
 
     it('knows every event of the examples', () => {

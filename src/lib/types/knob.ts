@@ -6,6 +6,8 @@
  * of the second functions, E3 two colors per icon, E4 favorit and picture in `weatherUpdate`, E5 event `rotate`,
  * E7 `pageType` at every change of the page (there is no E6). The second screensaver `analog` (a clock with hands) adds
  * field 7 of `knobCfg`, the fields 87 to 96 of `weatherUpdate`, a second field of `rotate` and a second picture size.
+ * The media page (`cardMedia`) adds the fields 59 to 62 of its `entityUpd`, the texts 17 to 23 of `knobCfg` and a third
+ * picture size for the cover.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
  */
@@ -227,6 +229,13 @@ export const KNOB_TEXTS = [
     'tilt',
     'time',
     'level',
+    'noTitle',
+    'volume',
+    'previous',
+    'next',
+    'pause',
+    'play',
+    'shuffle',
 ] as const;
 export type KnobText = (typeof KNOB_TEXTS)[number];
 
@@ -679,7 +688,8 @@ export const KNOB_IMAGE_BASE_MAX_LENGTH = 120;
 export const KNOB_IMAGE_EXTENSION = '.rgb';
 /**
  * allowed picture ids: `w-<name>-<8 hex>` (weather) and `u-<8 hex>` (own), hex = start of the SHA-256 of the file; the
- * large pictures of the analog clock `w197-<name>-<8 hex>` and `u197-<8 hex>`
+ * large pictures of the analog clock `w197-<name>-<8 hex>` and `u197-<8 hex>`; the covers of the media page
+ * `c112-<8 hex>`
  */
 export const KNOB_IMAGE_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 
@@ -706,10 +716,45 @@ export const KNOB_IMAGE_LARGE = {
     fileBytes: 116_443,
 } as const;
 
+/**
+ * the cover of the media page: the same format in 112 x 112, made by the adapter for every title and kept in memory
+ * only. Round makes it the knob.
+ */
+export const KNOB_IMAGE_COVER = {
+    ...KNOB_IMAGE,
+    width: 112,
+    height: 112,
+    /** size of every file: 16 + 112 * 112 * 3 */
+    fileBytes: 37_648,
+} as const;
+
+/** what a cover id starts with */
+export const KNOB_COVER_ID_PREFIX = 'c112-';
+
+/**
+ * The id of a cover.
+ *
+ * @param hash first 8 hex characters of the SHA-256 of the file
+ * @returns `c112-<hash>`
+ */
+export function knobCoverImageId(hash: string): string {
+    return `${KNOB_COVER_ID_PREFIX}${hash}`;
+}
+
+/**
+ * Type guard for the id of a cover.
+ *
+ * @param value value to check
+ * @returns true for `c112-<8 hex>`
+ */
+export function isKnobCoverImageId(value: unknown): value is `c112-${string}` {
+    return typeof value === 'string' && /^c112-[0-9a-f]{8}$/.test(value);
+}
+
 /** `small` = 148 x 132 for the ring, `large` = 197 x 197 for the analog clock */
 export type KnobImageSize = 'small' | 'large';
 export const KNOB_IMAGE_SIZES: readonly KnobImageSize[] = ['small', 'large'];
-/** format of the files per size; a knob takes exactly these two */
+/** format of the screensaver pictures per size; the cover of the media page is {@link KNOB_IMAGE_COVER} */
 export const KNOB_IMAGE_FORMATS: Readonly<Record<KnobImageSize, typeof KNOB_IMAGE | typeof KNOB_IMAGE_LARGE>> = {
     small: KNOB_IMAGE,
     large: KNOB_IMAGE_LARGE,
@@ -761,6 +806,23 @@ export function knobOwnImageId(hash: string, size: KnobImageSize = 'small'): str
 export function knobImageSizeOfId(id: string): KnobImageSize | undefined {
     const match = /^[wu](197)?-/.exec(id);
     return match ? (match[1] ? 'large' : 'small') : undefined;
+}
+
+/** the picture formats a knob takes; which one a file must have says the start of its id */
+export type KnobImageFormat = typeof KNOB_IMAGE | typeof KNOB_IMAGE_LARGE | typeof KNOB_IMAGE_COVER;
+
+/**
+ * The format of the file behind a picture id.
+ *
+ * @param id id of a picture
+ * @returns the format, undefined for anything that is no id of a weather picture, an own picture or a cover
+ */
+export function knobImageFormatOfId(id: string): KnobImageFormat | undefined {
+    if (isKnobCoverImageId(id)) {
+        return KNOB_IMAGE_COVER;
+    }
+    const size = knobImageSizeOfId(id);
+    return size ? KNOB_IMAGE_FORMATS[size] : undefined;
 }
 
 /** offsets of the header fields in bytes */
@@ -895,6 +957,355 @@ const weatherImageByGlyph: ReadonlyMap<string, KnobWeatherImage> = new Map(
  */
 export function knobWeatherImage(glyph: string): KnobWeatherImage | undefined {
     return weatherImageByGlyph.get(glyph);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// media player: `entityUpd` of `cardMedia` - the fields of the NSPanel with other content in some of them and four more
+
+/**
+ * fields of `entityUpd` of the media page, counted from 1 behind the command. 1 to 58 are those of the NSPanel; for a
+ * knob the headline (1) is not scrolled, title (15) and artist (17) come whole and without anything appended, the logo
+ * (23 to 28) is empty. 59 to 62 only a knob gets.
+ */
+export const KNOB_MEDIA_FIELDS = {
+    /** id of the card, always `media` */
+    id: 14,
+    /** title, '' = none */
+    title: 15,
+    titleColor: 16,
+    /** the artist alone, without one the station */
+    artist: 17,
+    artistColor: 18,
+    /** 0 to 100, '' = the player has no volume */
+    volume: 19,
+    /** icon of the middle option: pause or play */
+    playIcon: 20,
+    /** color of the on/off button, {@link KNOB_MEDIA_NO_POWER} = there is none */
+    power: 21,
+    /** icon of shuffle, '' = there is none, {@link KNOB_MEDIA_ICONS}.shuffleOff = off, any other = on */
+    shuffle: 22,
+    /** six fields, ignored by the knob and sent empty */
+    logo: 23,
+    /** first field of the five places of the toolbar, {@link KNOB_ITEM_FIELDS} each */
+    items: 29,
+    /** id of the cover ({@link knobCoverImageId}), '' = none */
+    cover: 59,
+    /** 1 = playing, 0 = paused or stopped */
+    state: 60,
+    /** length in whole seconds, '' = unknown (radio, stream) */
+    duration: 61,
+    /** position in whole seconds at the moment of sending, '' like the duration */
+    position: 62,
+} as const;
+
+/** number of fields of `entityUpd` of the media page, a knob always gets all of them */
+export const KNOB_MEDIA_FIELD_COUNT = 62;
+/** number of fields of the NSPanel - what an older adapter sends to a knob */
+export const KNOB_MEDIA_FIELD_COUNT_OLD = 58;
+/** places of the toolbar */
+export const KNOB_MEDIA_ITEMS = 5;
+/** field 21 of a player without on/off */
+export const KNOB_MEDIA_NO_POWER = 'disable';
+/** field 14 and the id of every event of the page */
+export const KNOB_MEDIA_ID = 'media';
+
+/** longest title and artist in characters, cut without dots: the knob cuts hard at the edge of its line anyway */
+export const KNOB_MEDIA_TITLE_MAX_CHARS = 120;
+export const KNOB_MEDIA_ARTIST_MAX_CHARS = 80;
+/** a message that is still too long shortens the artist down to this, then the title */
+export const KNOB_MEDIA_ARTIST_MIN_CHARS = 20;
+
+/** the adapter sends the position again when it differs this many seconds from what the knob counts */
+export const KNOB_MEDIA_POSITION_JUMP_S = 2;
+/** after an input of its own the knob ignores volume (field 19) or state (fields 20 and 60) of the adapter this long */
+export const KNOB_MEDIA_HOLD_MS = 2500;
+/** the volume display closes this long after the last step */
+export const KNOB_MEDIA_VOLUME_SHOW_MS = 4000;
+/** the adapter holds a message back at most this long for the cover of a new title */
+export const KNOB_MEDIA_COVER_WAIT_MS = 500;
+
+/** icons the knob draws itself or compares (icon_mapping.ts, a test keeps both equal) */
+export const KNOB_MEDIA_ICONS = {
+    pause: '\uE3E3',
+    play: '\uE409',
+    next: '\uE4AC',
+    previous: '\uE4AD',
+    volume: '\uE57D',
+    power: '\uE424',
+    shuffleOff: '\uE49D',
+    music: '\uE759',
+    musicOff: '\uE75A',
+} as const;
+
+/** MDI names of {@link KNOB_MEDIA_ICONS} */
+export const KNOB_MEDIA_ICON_NAMES: Readonly<Record<keyof typeof KNOB_MEDIA_ICONS, string>> = {
+    pause: 'pause',
+    play: 'play',
+    next: 'skip-next',
+    previous: 'skip-previous',
+    volume: 'volume-high',
+    power: 'power',
+    shuffleOff: 'shuffle-disabled',
+    music: 'music',
+    musicOff: 'music-off',
+};
+
+/** what the knob sends in `event,buttonPress2,media,<action>[,<value>]` - the events of the NSPanel */
+export const KNOB_MEDIA_ACTIONS = {
+    pause: 'media-pause',
+    next: 'media-next',
+    previous: 'media-back',
+    shuffle: 'media-shuffle',
+    off: 'media-OnOff',
+    /** with the volume 0 to 100 as a whole number behind it */
+    volume: 'volumeSlider',
+} as const;
+
+/** what a click on a place of the toolbar does: a press or a popup the knob opens itself */
+export type KnobMediaItemAction = 'button' | 'popupSlider' | 'popupTimer' | 'popupShutter' | 'popupShutter2';
+
+/**
+ * What a click on a place of the toolbar does, by its type. A place with a selection list (`input_sel`) is none for a
+ * knob: it has no list yet.
+ *
+ * @param type field +0 of the place
+ * @returns the action, undefined for a place the knob does not offer
+ */
+export function knobMediaItemAction(type: string): KnobMediaItemAction | undefined {
+    switch (type) {
+        case 'button':
+        case 'switch':
+        case 'text':
+        case 'light':
+        case 'light2':
+        case 'fan':
+            return 'button';
+        case 'number':
+            return 'popupSlider';
+        case 'timer':
+            return 'popupTimer';
+        case 'shutter':
+            return 'popupShutter';
+        case 'shutter2':
+            return 'popupShutter2';
+    }
+    return undefined;
+}
+
+/** a place of the toolbar */
+export interface KnobMediaItem {
+    /** place in the message, from 0 */
+    slot: number;
+    type: string;
+    id: string;
+    icon: string;
+    /** color field as sent, may hold two colors ({@link parseKnobColors}) */
+    color: string;
+    name: string;
+    value: string;
+    action: KnobMediaItemAction;
+}
+
+/** what an `entityUpd` of the media page says */
+export interface KnobMedia {
+    id: string;
+    title: string;
+    titleColor: string;
+    artist: string;
+    artistColor: string;
+    /** 0 to 100, undefined = the player has no volume */
+    volume?: number;
+    playIcon: string;
+    /** the player can be switched off */
+    power: boolean;
+    /** icon of shuffle, '' = there is none */
+    shuffleIcon: string;
+    /** shuffle is on; false without shuffle */
+    shuffle: boolean;
+    /** the places a knob offers, in the order of the message */
+    items: KnobMediaItem[];
+    /** id of the cover, '' = none */
+    cover: string;
+    playing: boolean;
+    /** seconds, undefined = unknown - then there is no position either */
+    duration?: number;
+    /** seconds at the moment the message was sent */
+    position?: number;
+}
+
+/**
+ * The fields 59 to 62 of `entityUpd` of the media page.
+ *
+ * @param media what to say
+ * @param media.cover id of the cover, anything that is none is left out
+ * @param media.playing true while it plays
+ * @param media.duration length in seconds
+ * @param media.position position in seconds; without a valid pair of both, both fields stay empty
+ * @returns 4 fields
+ */
+export function knobMediaExtension(media: {
+    cover?: string;
+    playing: boolean;
+    duration?: number | null;
+    position?: number | null;
+}): [string, string, string, string] {
+    const time = knobMediaTimes(media.duration, media.position);
+    return [
+        media.cover !== undefined && isKnobCoverImageId(media.cover) ? media.cover : '',
+        media.playing ? '1' : '0',
+        time ? String(time.duration) : '',
+        time ? String(time.position) : '',
+    ];
+}
+
+/**
+ * Duration and position as whole seconds the way a knob takes them: both or none.
+ *
+ * @param duration length in seconds
+ * @param position position in seconds
+ * @returns both, undefined for no number, a duration of 0 or a position behind the end
+ */
+export function knobMediaTimes(
+    duration: number | null | undefined,
+    position: number | null | undefined,
+): { duration: number; position: number } | undefined {
+    if (typeof duration !== 'number' || typeof position !== 'number') {
+        return undefined;
+    }
+    const d = Math.floor(duration);
+    const p = Math.floor(position);
+    if (!Number.isFinite(d) || !Number.isFinite(p) || d <= 0 || p < 0 || p > d) {
+        return undefined;
+    }
+    return { duration: d, position: p };
+}
+
+/**
+ * Reads an `entityUpd` of the media page the way the firmware does: missing fields are empty, a message without the
+ * fields 59 to 62 (older adapter) has no cover and no times and takes the state from the icon in field 20.
+ *
+ * @param fields the message split at `~`, the command first - field n is `fields[n]`
+ * @returns what the message says
+ */
+export function parseKnobMedia(fields: readonly string[]): KnobMedia {
+    const field = (n: number): string => fields[n] ?? '';
+    const whole = (n: number): number | undefined => (/^\d{1,7}$/.test(field(n)) ? Number(field(n)) : undefined);
+    const volume = whole(KNOB_MEDIA_FIELDS.volume);
+    const items: KnobMediaItem[] = [];
+    for (let slot = 0; slot < KNOB_MEDIA_ITEMS; slot++) {
+        const first = KNOB_MEDIA_FIELDS.items + slot * KNOB_ITEM_FIELDS;
+        const action = knobMediaItemAction(field(first));
+        if (action) {
+            items.push({
+                slot,
+                type: field(first),
+                id: field(first + 1),
+                icon: field(first + 2),
+                color: field(first + 3),
+                name: field(first + 4),
+                value: field(first + 5),
+                action,
+            });
+        }
+    }
+    const shuffleIcon = field(KNOB_MEDIA_FIELDS.shuffle);
+    const cover = field(KNOB_MEDIA_FIELDS.cover);
+    const time = knobMediaTimes(whole(KNOB_MEDIA_FIELDS.duration), whole(KNOB_MEDIA_FIELDS.position));
+    const media: KnobMedia = {
+        id: field(KNOB_MEDIA_FIELDS.id),
+        title: field(KNOB_MEDIA_FIELDS.title),
+        titleColor: field(KNOB_MEDIA_FIELDS.titleColor),
+        artist: field(KNOB_MEDIA_FIELDS.artist),
+        artistColor: field(KNOB_MEDIA_FIELDS.artistColor),
+        playIcon: field(KNOB_MEDIA_FIELDS.playIcon),
+        power: field(KNOB_MEDIA_FIELDS.power) !== KNOB_MEDIA_NO_POWER,
+        shuffleIcon,
+        shuffle: shuffleIcon !== '' && shuffleIcon !== KNOB_MEDIA_ICONS.shuffleOff,
+        items,
+        cover: isKnobCoverImageId(cover) ? cover : '',
+        playing:
+            fields.length > KNOB_MEDIA_FIELDS.state
+                ? field(KNOB_MEDIA_FIELDS.state) === '1'
+                : field(KNOB_MEDIA_FIELDS.playIcon) === KNOB_MEDIA_ICONS.pause,
+    };
+    if (volume !== undefined && volume <= 100) {
+        media.volume = volume;
+    }
+    if (time) {
+        media.duration = time.duration;
+        media.position = time.position;
+    }
+    return media;
+}
+
+/** an option in the arch of the media page */
+export type KnobMediaOption =
+    | { kind: 'pause' | 'next' | 'previous' | 'volume' | 'off' | 'shuffle' }
+    | { kind: 'item'; item: KnobMediaItem };
+
+/**
+ * The options of the media page in the order of turning right from the rest position (the first one), going round:
+ * pause/play, next, [volume], the places, off, shuffle, previous. At rest previous stands left and next right.
+ *
+ * @param media what the page says
+ * @param mode operating mode: `direct` has no unfocused state, so the volume is an option right of next
+ * @returns the options, never less than three
+ */
+export function knobMediaOptions(media: KnobMedia, mode: KnobMode): KnobMediaOption[] {
+    const options: KnobMediaOption[] = [{ kind: 'pause' }, { kind: 'next' }];
+    if (mode === 'direct' && media.volume !== undefined) {
+        options.push({ kind: 'volume' });
+    }
+    for (const item of media.items) {
+        options.push({ kind: 'item', item });
+    }
+    if (media.power) {
+        options.push({ kind: 'off' });
+    }
+    if (media.shuffleIcon !== '') {
+        options.push({ kind: 'shuffle' });
+    }
+    options.push({ kind: 'previous' });
+    return options;
+}
+
+/**
+ * The position a knob shows some time after a message: it counts on by itself while it plays, up to the end.
+ *
+ * @param position position of the message in seconds
+ * @param duration length in seconds
+ * @param playing state of the message
+ * @param elapsedMs time since the message
+ * @returns the position in seconds, not rounded
+ */
+export function knobMediaPositionAt(position: number, duration: number, playing: boolean, elapsedMs: number): number {
+    return playing ? Math.min(duration, position + Math.max(0, elapsedMs) / 1000) : Math.min(duration, position);
+}
+
+/**
+ * A time the way the knob shows it: `m:ss`, from an hour on `h:mm:ss` (formatHMS of the adapter).
+ *
+ * @param seconds the time
+ * @returns the text
+ */
+export function knobMediaTime(seconds: number): string {
+    const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/**
+ * Cuts a title or an artist to a number of characters - at a character, without dots.
+ *
+ * @param text the text
+ * @param maxChars longest text
+ * @returns the text or its beginning
+ */
+export function cutKnobMediaText(text: string, maxChars: number): string {
+    const chars = Array.from(text);
+    return chars.length <= maxChars ? text : chars.slice(0, Math.max(0, maxChars)).join('').trimEnd();
 }
 
 // ---------------------------------------------------------------------------------------------------------------

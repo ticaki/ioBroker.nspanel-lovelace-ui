@@ -326,7 +326,7 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
                 }
             }
         }
-        expect(pairs).to.equal(3);
+        expect(pairs).to.equal(5);
     });
 
     it('popups: fields of every kind, as a page the same', () => {

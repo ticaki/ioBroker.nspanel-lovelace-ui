@@ -1,4 +1,4 @@
 # NSKnob: knobCfg with the screensaver "analog clock" (field 7 = 1, firmware 0.0.16): the page stays screensaver5, only
 # the drawing changes - see knob-screensaver-analog-*.txt. 0, missing or unknown = ring.
 dimmode~15~80~0~65535
-knobCfg~0~30~http://192.168.1.7:8091/3f9a1c0d5e7b2468/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0~0~1
+knobCfg~0~30~http://192.168.1.7:8091/3f9a1c0d5e7b2468/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall~0~0~1

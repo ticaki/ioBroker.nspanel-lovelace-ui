@@ -1,0 +1,6 @@
+# NSKnob cardMedia, paused: state 0 and the icon play, colors of title and artist are the ones of "off", shuffle off.
+# The position stands still. Long artist: scrolls after the title.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Wohnzimmer~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~media~Nachtfahrt~48631~Das Große Philharmonische Orchester der Hansestadt und sein Chor~48631~35~~65535~~~~~~~~text~0~~2047~Erinnerung~07:30~text~1~~2016~Online~~number~2~~2047~Equalizer~~button~3~~1374~Wiederholen~0~timer~4~~2047~Timer~~c112-9b1f04ce~0~245~61

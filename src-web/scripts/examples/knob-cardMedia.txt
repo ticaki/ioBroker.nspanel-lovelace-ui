@@ -1,0 +1,9 @@
+# NSKnob cardMedia, playing: the fields 1 to 58 of the NSPanel with other content - 1 headline (name of the device, not
+# scrolled), 15 title and 17 artist whole and without anything appended, 19 volume 0-100, 20 icon pause/play, 21 color
+# of on/off or disable, 22 icon of shuffle, 23-28 logo always empty, 29-58 five places of the toolbar (never input_sel).
+# Only a knob gets 59 cover id (<picture base>c112-9b1f04ce.rgb, 112 x 112), 60 state 1 = playing, 61 duration and
+# 62 position in whole seconds. The knob counts the position on by itself. Always 62 fields.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Wohnzimmer~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~media~Die unendlich lange Nacht am Rand der bekannten Welt (Live in Hamburg)~65535~Kapelle Morgenrot~48631~35~~65535~~~~~~~~text~0~~2047~Erinnerung~07:30~text~1~~2016~Online~~number~2~~2047~Equalizer~~button~3~~1374~Wiederholen~0~timer~4~~2047~Timer~~c112-9b1f04ce~1~372~137

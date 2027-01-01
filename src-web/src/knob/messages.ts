@@ -231,6 +231,13 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
         tilt: 'Slats',
         time: 'Time',
         level: 'Level',
+        noTitle: 'No title',
+        volume: 'Volume',
+        previous: 'Previous',
+        next: 'Next',
+        pause: 'Pause',
+        play: 'Play',
+        shuffle: 'Shuffle',
     },
 };
 

@@ -1,0 +1,7 @@
+# NSKnob cardMedia as an older adapter sends it: the 58 fields of the NSPanel - title scrolled with the times appended,
+# album in front of the artist, a place with a selection list (input_sel, the knob does not show it). No cover, no times,
+# no progress; the state comes from the icon in field 20.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardMedia
+entityUpd~Wohnzimmer~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~media~Die unendlich lange Nacht am Rand d | 2:17-6:12~65535~Am Rand der Welt | Kapelle Morgenrot~48631~35~~65535~~~~~~~~text~0~~2047~Erinnerung~07:30~text~1~~2016~Online~~input_sel~2~~2047~Lautsprecher~PRESS~number~3~~2047~Equalizer~~button~4~~1374~Wiederholen~0
