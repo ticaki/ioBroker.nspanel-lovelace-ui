@@ -23,6 +23,7 @@ import {
     KNOB_PIE_NAME_CHARS_SHORT,
     KNOB_PIE_TEXT_CHARS,
     KNOB_PIE_TEXT_CHARS_SHORT,
+    knobChartBarBlock,
     knobChartLabel,
     knobChartTail,
     knobWeekMinute,
@@ -73,20 +74,6 @@ export function knobChartTicks(ticks: readonly unknown[]): string {
 // ---------------------------------------------------------------------------------------------------------------
 // bars
 
-/** hours joined to one bar: the smallest block that gives at most 60 bars */
-const BAR_BLOCKS = [1, 2, 3, 4, 6, 12, 24];
-
-/**
- * Hours per bar for a window: 1 up to 60 hours, above the smallest of 2, 3, 4, 6, 12 and 24 hours that gives at most
- * {@link KNOB_CHART_MAX_BARS} bars, for more than 60 days as many whole days as needed.
- *
- * @param hours length of the window in hours
- */
-export function knobBarBlock(hours: number): number {
-    const block = BAR_BLOCKS.find(b => Math.ceil(hours / b) <= KNOB_CHART_MAX_BARS);
-    return block ?? 24 * Math.ceil(hours / 24 / KNOB_CHART_MAX_BARS);
-}
-
 /** the bars of a window of the history and the y ticks the page sends with them */
 export interface KnobBars {
     /** `<value>^<rim>^<center>` per bar, the oldest first */
@@ -131,7 +118,7 @@ export function knobBarsFromHistory(
         }
         perHour.push(last);
     }
-    const block = knobBarBlock(hours);
+    const block = knobChartBarBlock(hours);
     const bars: string[] = [];
     // blocks are counted from the end: the newest bar is always a whole one
     for (let end = hours; end > 0; end -= block) {

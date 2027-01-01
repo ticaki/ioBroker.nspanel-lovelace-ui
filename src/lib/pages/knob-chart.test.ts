@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import {
     KNOB_MAX_PAYLOAD_BYTES,
+    knobChartBarBlock,
     parseKnobBarChart,
     parseKnobLineChart,
     parseKnobPieChart,
@@ -12,7 +13,6 @@ import {
     fitKnobBars,
     fitKnobPie,
     formatKnobPieValue,
-    knobBarBlock,
     knobBarsFromHistory,
     knobBarsPayload,
     knobLineFromHistory,
@@ -79,7 +79,7 @@ describe('lib/pages/knob-chart - bars', () => {
     });
 
     it('more than 60 hours are joined: the smallest block of 2, 3, 4, 6, 12, 24 hours with at most 60 bars', () => {
-        expect([24, 60, 61, 120, 168, 180, 240, 360, 720, 1440, 1441, 4000].map(knobBarBlock)).to.deep.equal([
+        expect([24, 60, 61, 120, 168, 180, 240, 360, 720, 1440, 1441, 4000].map(knobChartBarBlock)).to.deep.equal([
             1, 1, 2, 2, 3, 3, 4, 6, 12, 24, 48, 72,
         ]);
         const { bars, block } = knobBarsFromHistory(

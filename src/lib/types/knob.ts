@@ -712,6 +712,19 @@ export const KNOB_WEEK_MINUTES = 7 * KNOB_DAY_MINUTES;
 /** the texts of `knobCfg` with the short names of the days, Monday first like field "time" */
 export const KNOB_DAY_TEXTS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 
+/**
+ * Hours per bar of a rolling window: 1 up to 60 hours, above the smallest of 2, 3, 4, 6, 12 and 24 hours that gives at
+ * most {@link KNOB_CHART_MAX_BARS} bars, for more than 60 days as many whole days as needed. The adapter joins the
+ * hours of the history to such blocks for a knob.
+ *
+ * @param hours length of the window in hours
+ * @returns hours per bar
+ */
+export function knobChartBarBlock(hours: number): number {
+    const block = [1, 2, 3, 4, 6, 12, 24].find(b => Math.ceil(hours / b) <= KNOB_CHART_MAX_BARS);
+    return block ?? 24 * Math.ceil(hours / 24 / KNOB_CHART_MAX_BARS);
+}
+
 /** steps of the encoder per bar and per slice: they are selected like the entries of a menu */
 export const KNOB_CHART_STEPS = 3;
 /** degrees a line turns per step of the encoder: it follows the wheel by the same angle */

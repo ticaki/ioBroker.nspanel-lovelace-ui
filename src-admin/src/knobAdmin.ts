@@ -1,9 +1,11 @@
 import {
+    KNOB_CHART_MAX_BARS,
     KNOB_LIST_MAX_ENTRIES,
     isKnobImageSetting,
     isKnobLargeImageId,
     isKnobListCard,
     isKnobModel,
+    knobChartBarBlock,
     knobPanelConfig,
     type KnobImageSetting,
     type KnobLargeImageId,
@@ -211,6 +213,9 @@ export function knobCardSupport(card: string): KnobCardSupport {
         case 'cardSchedule':
         case 'cardThermo2':
         case 'cardMedia':
+        case 'cardChart':
+        case 'cardLChart':
+        case 'cardPChart':
         case popupPageCard:
             return 'full';
         default:
@@ -323,6 +328,44 @@ export function withKnobListEllipse<T extends { knobListEllipse?: boolean }>(ent
         delete out.knobListEllipse;
     }
     return out;
+}
+
+/**
+ * @param assignment panels a page is assigned to
+ * @param panels all panels of the instance
+ * @returns true when at least one of the panels that show the page is a knob
+ */
+export function isAssignedToKnob(
+    assignment: NavigationAssignmentList | undefined,
+    panels: readonly AdminPanelConfig[] | undefined,
+): boolean {
+    const list = assignment ?? [];
+    const all = list.some(a => a.topic === ALL_PANELS_SPECIAL_ID);
+    return (panels ?? []).some(panel => isKnobModel(panel.model) && (all || list.some(a => a.topic === panel.topic)));
+}
+
+/**
+ * @param entry bar chart page, stays unchanged
+ * @param outward true = the knob draws the bars from the middle to the rim, false = from the rim to the middle (the
+ *   field is removed)
+ * @returns a copy of the page
+ */
+export function withKnobBarsOutward<T extends { knobBarsOutward?: boolean }>(entry: T, outward: boolean): T {
+    const out = { ...entry };
+    if (outward) {
+        out.knobBarsOutward = true;
+    } else {
+        delete out.knobBarsOutward;
+    }
+    return out;
+}
+
+/**
+ * @param hours window of a bar chart from the database in hours
+ * @returns hours the adapter joins to one bar for a knob, 1 = every hour is a bar
+ */
+export function knobBarsJoined(hours: number): number {
+    return hours > KNOB_CHART_MAX_BARS ? knobChartBarBlock(hours) : 1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

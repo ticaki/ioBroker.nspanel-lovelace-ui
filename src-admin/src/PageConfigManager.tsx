@@ -758,6 +758,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <PageChartEditor
                     {...this.props}
                     entry={currentEntry}
+                    panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
                     onEntryChange={this.handleEntryChange}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}
@@ -771,6 +772,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 <PagePChartEditor
                     {...this.props}
                     entry={currentEntry}
+                    panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
                     onEntryChange={this.handleEntryChange}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}

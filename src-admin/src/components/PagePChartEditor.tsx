@@ -29,6 +29,7 @@ import {
     shortInstanceId,
     type DbInstance,
 } from './dbInstances';
+import { isAssignedToKnob } from '../knobAdmin';
 import {
     emptyPChartSlot,
     isMainPageEntry,
@@ -38,6 +39,7 @@ import {
     PCHART_SOURCE_SLOTS,
     pchartDefaults,
     pchartRangeKeys,
+    type AdminPanelConfig,
     type PChartEntry,
     type PChartRangeKey,
     type PChartSlotConfig,
@@ -47,6 +49,8 @@ import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PagePChartEditorProps {
     entry: PChartEntry;
+    /** the panels of the instance: a page a knob shows gets a hint */
+    panels?: AdminPanelConfig[];
     onEntryChange: (updated: PChartEntry) => void;
     getText: (key: string) => string;
     oContext: any;
@@ -653,6 +657,15 @@ export class PagePChartEditor extends ConfigGeneric<ConfigGenericProps & PagePCh
                     </Alert>
                 )}
                 {this.renderPageFields()}
+                {isAssignedToKnob(entry.navigationAssignment, this.props.panels) && (
+                    <Alert
+                        severity="info"
+                        sx={{ mb: 2 }}
+                        data-knob="pie-sum"
+                    >
+                        {this.getText('knob_pchart_sumHint')}
+                    </Alert>
+                )}
                 {this.renderSourceSelect(source)}
                 {source === PCHART_SOURCE_SLOTS ? this.renderSlots() : this.renderScriptSource()}
             </Box>

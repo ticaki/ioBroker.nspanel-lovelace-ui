@@ -8,7 +8,9 @@ import {
     Alert,
     Box,
     TextField,
+    Checkbox,
     FormControl,
+    FormHelperText,
     FormLabel,
     FormControlLabel,
     RadioGroup,
@@ -30,7 +32,9 @@ import {
     shortInstanceId,
     type DbInstance,
 } from './dbInstances';
+import { isAssignedToKnob, knobBarsJoined, withKnobBarsOutward } from '../knobAdmin';
 import {
+    type AdminPanelConfig,
     type ChartEntry,
     chartDefaults,
     isMainPageEntry,
@@ -41,6 +45,8 @@ import { PageHeadlineField } from './PageHeadlineField';
 
 export interface PageChartEditorProps {
     entry: ChartEntry;
+    /** the panels of the instance: a page a knob shows has settings of its own */
+    panels?: AdminPanelConfig[];
     onEntryChange: (updated: ChartEntry) => void;
     getText: (key: string) => string;
     oContext: any;
@@ -222,6 +228,8 @@ export class PageChartEditor extends ConfigGeneric<ConfigGenericProps & PageChar
         const dataSource = entry.selInstanceDataSource ?? chartDefaults.selInstanceDataSource;
         const chartType = entry.selChartType ?? chartDefaults.selChartType;
         const useDb = dataSource === 1;
+        const onKnob = isAssignedToKnob(entry.navigationAssignment, this.props.panels);
+        const joined = knobBarsJoined(entry.rangeHours ?? chartDefaults.rangeHours);
         const selectedInstance = shortInstanceId(entry.selInstance);
         const instanceKnown = dbInstances.some(inst => inst.name === selectedInstance);
 
@@ -315,6 +323,24 @@ export class PageChartEditor extends ConfigGeneric<ConfigGenericProps & PageChar
                             />
                         </RadioGroup>
                     </FormControl>
+                    {onKnob && chartType === 'cardChart' && (
+                        <Box data-knob="bars-outward">
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        size="small"
+                                        checked={entry.knobBarsOutward === true}
+                                        onChange={(_e, checked) =>
+                                            this.props.onEntryChange(withKnobBarsOutward(entry, checked))
+                                        }
+                                        disabled={!alive}
+                                    />
+                                }
+                                label={this.getText('knob_chart_barsOutward')}
+                            />
+                            <FormHelperText sx={{ mt: 0 }}>{this.getText('knob_chart_barsOutwardHelp')}</FormHelperText>
+                        </Box>
+                    )}
                 </Box>
 
                 {/* Headline */}
@@ -472,6 +498,15 @@ export class PageChartEditor extends ConfigGeneric<ConfigGenericProps & PageChar
 
                 {/* DB source only: range, factor (bar), x ticks (line), x labels */}
                 {useDb && this.renderNumberField('rangeHours', 'chart_Hours', undefined, 'pages1.chartDb')}
+                {useDb && onKnob && chartType === 'cardChart' && joined > 1 && (
+                    <Alert
+                        severity="info"
+                        sx={{ mb: 2 }}
+                        data-knob="bars-joined"
+                    >
+                        {this.getText('knob_chart_barsJoined').replace('%s', String(joined))}
+                    </Alert>
+                )}
 
                 {useDb && chartType === 'cardChart' && (
                     <Box sx={{ display: 'flex', alignItems: 'flex-end', mb: 2 }}>

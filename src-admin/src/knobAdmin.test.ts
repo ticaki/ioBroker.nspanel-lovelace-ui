@@ -7,6 +7,7 @@ import {
     emptyThermoEntry,
     pageLinkCard,
     type AdminPanelConfig,
+    type ChartEntry,
     type MenuEntry,
     type PageConfigEntry,
     type ScreensaverItemConfig,
@@ -33,6 +34,9 @@ import {
     withKnobImage,
     withKnobListEllipse,
     withKnobSecondColor,
+    isAssignedToKnob,
+    knobBarsJoined,
+    withKnobBarsOutward,
 } from './knobAdmin';
 
 const panels: AdminPanelConfig[] = [
@@ -62,11 +66,14 @@ describe('knobAdmin', () => {
             'cardSchedule',
             'cardThermo2',
             'cardMedia',
+            'cardChart',
+            'cardLChart',
+            'cardPChart',
             'popupPage',
         ]) {
             expect(knobCardSupport(card), card).to.equal('full');
         }
-        for (const card of ['cardThermo', 'cardPower', 'cardAlarm', 'cardQR', 'cardChart', 'cardTrash']) {
+        for (const card of ['cardThermo', 'cardPower', 'cardAlarm', 'cardQR', 'cardTrash']) {
             expect(knobCardSupport(card), card).to.equal('placeholder');
         }
     });
@@ -261,5 +268,28 @@ describe('admin knob - acceleration of turning', () => {
         expect(knobAccelerationStateId('nspanel-lovelace-ui.1', 'web_0a1b')).to.equal(
             'nspanel-lovelace-ui.1.panels.web_0a1b.cmd.knobAcceleration',
         );
+    });
+});
+
+describe('admin knob - chart pages', () => {
+    it('knows whether a knob shows a page', () => {
+        const knob = panels.find(panel => panel.model === 'knob');
+        const other = panels.find(panel => panel.model !== 'knob');
+        expect(knob && other, 'panels of the test').to.not.equal(undefined);
+        expect(isAssignedToKnob([{ topic: knob?.topic ?? '' }], panels)).to.equal(true);
+        expect(isAssignedToKnob([{ topic: other?.topic ?? '' }], panels)).to.equal(false);
+        expect(isAssignedToKnob([{ topic: ALL_PANELS_SPECIAL_ID }], panels)).to.equal(true);
+        expect(isAssignedToKnob(undefined, panels)).to.equal(false);
+        expect(isAssignedToKnob([{ topic: ALL_PANELS_SPECIAL_ID }], [])).to.equal(false);
+    });
+
+    it('sets and removes the direction of the bars', () => {
+        const entry: ChartEntry = { card: 'cardChart', uniqueName: 'c' };
+        expect(withKnobBarsOutward(entry, true)).to.deep.equal({ ...entry, knobBarsOutward: true });
+        expect(withKnobBarsOutward({ ...entry, knobBarsOutward: true }, false)).to.deep.equal(entry);
+    });
+
+    it('tells how many hours a bar of a long window covers', () => {
+        expect([1, 24, 60, 61, 168, 720].map(knobBarsJoined)).to.deep.equal([1, 1, 1, 2, 3, 12]);
     });
 });
