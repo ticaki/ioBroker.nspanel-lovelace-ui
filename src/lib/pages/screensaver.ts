@@ -1561,6 +1561,8 @@ export class Screensaver extends Page {
      * `pageType~` (the HMI sets `vaTap` back with a reload) end it. Outside a run the result is `normal`.
      * For `dismiss` and `leave` the touch is noted here ({@link onTouch}) - {@link onTimerTap} is not used for them.
      *
+     * On a knob opt 1 always is `wake` with standby brightness 0, also without a notification.
+     *
      * @param opt opt of the event, the taps counted by the HMI
      * @returns what the tap does
      */
@@ -1572,7 +1574,7 @@ export class Screensaver extends Page {
         }
         if (taps <= 1) {
             this.wakeTapRun = this.standbyDark() && this.activeNotification && !this.notifyHidden;
-            return this.wakeTapRun ? 'wake' : 'normal';
+            return this.wakeTapRun || (this.isKnob && this.standbyDark()) ? 'wake' : 'normal';
         }
         if (!this.wakeTapRun) {
             return 'normal';
@@ -1589,6 +1591,9 @@ export class Screensaver extends Page {
      * {@link wakeTapRun}: a notification that stood on the dark display is shown now and the next background tap
      * (opt 2) takes it away. A press without a tap count (TFT before 6.0.8) is never a wake tap.
      *
+     * On a knob the double click option decides with a standby brightness of 1 and more: with it the first press only
+     * wakes as well, without it the press acts.
+     *
      * @param opt opt of the event, the taps counted by the HMI
      * @returns true when the press only woke the display and is done
      */
@@ -1599,7 +1604,15 @@ export class Screensaver extends Page {
         }
         // the start of a run of the counter, the same decision as a background tap with opt 1
         this.onExitTap(opt);
-        return this.standbyDark();
+        return this.standbyDark() || (this.isKnob && this.basePanel.screenSaverDoubleClick);
+    }
+
+    /**
+     * A knob was turned on the screensaver: that woke the display and counts as the first press, so the next press
+     * comes with opt 2 and no opt 1 starts a new run - an old {@link wakeTapRun} must not take it for its own.
+     */
+    onRotate(): void {
+        this.wakeTapRun = false;
     }
 
     /**

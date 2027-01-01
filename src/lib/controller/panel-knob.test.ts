@@ -22,7 +22,7 @@ function setup(model: NSpanelModel): { panel: Panel; written: unknown[][]; sent:
         _isOnline: true,
         _standby: true,
         options: {},
-        screenSaver: {},
+        screenSaver: { onRotate: noop },
         info: { nspanel: { model, displayVersion: '0.0.9' }, tasmota: { net: { IPAddress: '' } } },
         detach: { left: false, right: false },
         library: {

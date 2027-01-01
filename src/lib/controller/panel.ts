@@ -3099,7 +3099,8 @@ export class Panel extends BaseClass {
                         event.opt !== '' &&
                         this.screenSaver.isIndicatorEvent(event)
                     ) {
-                        // standby brightness 0: the first touch only wakes the display, also for a long press
+                        // standby brightness 0: the first touch only wakes the display, also for a long press; on a
+                        // knob with the double click option as well when the display was only dimmed
                         if (this.screenSaver.onIndicatorWakeTap(event.opt)) {
                             break;
                         }
@@ -3193,6 +3194,7 @@ export class Panel extends BaseClass {
             return;
         }
         // like a touch: the display is bright
+        this.screenSaver?.onRotate();
         await this.setStandby(false);
         await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
     }
