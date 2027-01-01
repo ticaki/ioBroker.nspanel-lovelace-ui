@@ -12,8 +12,16 @@ const BETA_KEYS = { knob: 'tft-knob-beta', tasmota: 'tasmota-knob-beta', url: 't
 /** Tasmota cuts `OtaUrl` at TOPSZ (151 with the end character) */
 const OTA_URL_MAX_LENGTH = 150;
 
-/** The knob image needs the partition layout with 3904 KB for the program, the usual 4 MB layout has 2880 KB */
+/**
+ * Space for the program when the size of the image is not known. The factory image brings a layout with 3904 KB, the
+ * usual 4 MB layout of Tasmota has 2880 KB - the limit lies between them and tells the two apart. It is the safe side: an
+ * image that does not fit leaves the device in safeboot, without a display.
+ */
 export const KNOB_MIN_PROGRAM_KB = 3800;
+/** `Status 4` rounds both values down to KB, the rest is a small reserve */
+const IMAGE_RESERVE_KB = 8;
+/** smaller answers are no image (an error page with status 200): Tasmota alone has more than 1200 KB */
+const IMAGE_MIN_BYTES = 1_000_000;
 
 /** Tasmota template of the knob (GPIO of the ESP32-S3) - never the one of the NSPanel (ESP32) */
 export const KNOB_TASMOTA_TEMPLATE =
@@ -74,6 +82,34 @@ export function getKnobFirmware(json: VersionsJson, beta: boolean): KnobFirmware
  */
 export function getKnobUpdateCommand(url: string): string {
     return `OtaUrl ${url}; Upgrade 1`;
+}
+
+/**
+ * Tasmota answers commands over HTTP only to its own web page as long as `SetOption128` is 0, the default after
+ * flashing since 15.4.0.2: without a `Referer` with its ip or host name directly after `http://` it closes the
+ * connection without an answer (`HttpCheckPriviledgedAccess`, xdrv_01_9_webserver.ino). With the header the option can
+ * stay as it is - it protects the device against requests of foreign web pages.
+ *
+ * @param address ip or host name of the device, a port is left out
+ * @returns the options of the request
+ */
+export function knobRequestInit(address: string): { headers: { Referer: string } } {
+    return { headers: { Referer: `http://${address.split(':')[0]}/` } };
+}
+
+/**
+ * Size of the image from the answer to a `HEAD` request.
+ *
+ * @param headers headers of the answer
+ * @returns size in bytes, undefined if the server does not tell it
+ */
+export function parseImageSize(headers: { get(name: string): string | null }): number | undefined {
+    const length = headers.get('content-length');
+    // a packed answer has another length than the image
+    if (!length || !/^\d+$/.test(length) || !['', 'identity'].includes(headers.get('content-encoding') ?? '')) {
+        return undefined;
+    }
+    return Number(length) >= IMAGE_MIN_BYTES ? Number(length) : undefined;
 }
 
 /**
@@ -166,6 +202,8 @@ export interface KnobInstallOptions {
     ip: string | undefined;
     /** sends a Tasmota command to the device and gives back the parsed answer */
     command: (cmnd: string) => Promise<unknown>;
+    /** size of the image in bytes without loading it, undefined if the server does not tell it */
+    imageSize: (url: string) => Promise<number | undefined>;
     /** runs right before the image is requested */
     beforeInstall: () => Promise<void>;
     log: Pick<ioBroker.Logger, 'debug' | 'info' | 'warn' | 'error'>;
@@ -198,9 +236,14 @@ export async function installKnobFirmware(options: KnobInstallOptions): Promise<
         log.warn(`NSKnob update: no answer to Status 4 from ${ip} - nothing sent.`);
         return 'sendToTasmotaNotReachable';
     }
-    if (space < KNOB_MIN_PROGRAM_KB) {
+    const size = await options.imageSize(firmware.url);
+    if (size === undefined) {
+        log.debug(`NSKnob update: size of the image unknown - the partition must have ${KNOB_MIN_PROGRAM_KB} KB.`);
+    }
+    const needed = size === undefined ? KNOB_MIN_PROGRAM_KB : Math.ceil(size / 1024) + IMAGE_RESERVE_KB;
+    if (space < needed) {
         log.error(
-            `NSKnob update: the program partition of ${ip} has only ${space} KB, the image needs ${KNOB_MIN_PROGRAM_KB} KB - nothing sent. Install the factory image once over USB.`,
+            `NSKnob update: the program partition of ${ip} has only ${space} KB, the image needs ${needed} KB - nothing sent. Install the factory image once over USB.`,
         );
         return 'sendToKnobFactoryImage';
     }

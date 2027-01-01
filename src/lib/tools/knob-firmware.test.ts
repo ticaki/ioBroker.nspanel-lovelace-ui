@@ -7,7 +7,9 @@ import {
     installKnobFirmware,
     isKnobTarget,
     KNOB_TASMOTA_TEMPLATE,
+    knobRequestInit,
     parseFirmwareVersion,
+    parseImageSize,
     parseProgramSpace,
 } from './knob-firmware';
 
@@ -20,12 +22,14 @@ const STABLE = { 'tft-knob': '0.0.9', 'tasmota-knob': '16.1.0.1', 'tasmota-knob-
  * @param url address of the image
  * @param status4 answer to `Status 4`, an Error = not reachable
  * @param ip ip of the device
+ * @param size size of the image in bytes, undefined = not known
  * @returns the result and everything that happened in order
  */
 async function install(
     url: string,
     status4: unknown,
     ip: string | undefined = '192.168.1.26',
+    size?: number,
 ): Promise<{ result: string | undefined; calls: string[] }> {
     const calls: string[] = [];
     const noop = (): void => undefined;
@@ -39,6 +43,7 @@ async function install(
             }
             return Promise.resolve(cmnd === 'Status 4' ? status4 : {});
         },
+        imageSize: async () => Promise.resolve(size),
         beforeInstall: async () => {
             calls.push('mark');
             return Promise.resolve();
@@ -119,11 +124,47 @@ describe('lib/tools/knob-firmware', () => {
                 firmware: { knob: '', tasmota: '', url: URL },
                 ip: undefined,
                 command: async cmnd => Promise.resolve(calls.push(cmnd)),
+                imageSize: async () => Promise.resolve(undefined),
                 beforeInstall: async () => Promise.resolve(),
                 log: { debug: noop, info: noop, warn: noop, error: noop },
             }),
         ).to.equal('sendToTasmotaNotReachable');
         expect(calls).to.deep.equal([]);
+    });
+
+    it('the partition must hold the image, without its size the one of the factory image is needed', async () => {
+        const memory = (sum: number): unknown => ({ StatusMEM: { ProgramSize: 2000, Free: sum - 2000 } });
+        // the usual 4 MB layout has 2880 KB, image 0.0.10 needs 2764 KB and the reserve
+        for (const [space, size, ok] of [
+            [2880, 2_829_680, true],
+            [2772, 2_829_680, true],
+            [2771, 2_829_680, false],
+            [2880, 3_100_000, false],
+            [3904, 4_000_000, false],
+            [3904, undefined, true],
+            [2880, undefined, false],
+        ] as const) {
+            const { result, calls } = await install(URL, memory(space), undefined, size);
+            expect(result, `${space} KB, ${size} bytes`).to.equal(ok ? undefined : 'sendToKnobFactoryImage');
+            expect(calls.length, `${space} KB, ${size} bytes`).to.equal(ok ? 3 : 1);
+        }
+    });
+
+    it('reads the size of the image from the headers, never the one of a packed or an error page', () => {
+        expect(parseImageSize(new Headers({ 'Content-Length': '2829680' }))).to.equal(2_829_680);
+        for (const headers of [
+            {},
+            { 'Content-Length': 'x' },
+            { 'Content-Length': '512' },
+            { 'Content-Length': '2829680', 'Content-Encoding': 'gzip' },
+        ]) {
+            expect(parseImageSize(new Headers(Object.entries(headers))), JSON.stringify(headers)).to.equal(undefined);
+        }
+    });
+
+    it('asks Tasmota like its own web page: the address stands directly behind http:// with a slash', () => {
+        expect(knobRequestInit('192.168.1.26')).to.deep.equal({ headers: { Referer: 'http://192.168.1.26/' } });
+        expect(knobRequestInit('nsknob:80')).to.deep.equal({ headers: { Referer: 'http://nsknob/' } });
     });
 
     it('reads the answers of Tasmota', () => {
