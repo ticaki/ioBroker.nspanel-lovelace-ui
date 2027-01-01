@@ -1242,6 +1242,8 @@ class Screensaver extends import_Page.Page {
    * `pageType~` (the HMI sets `vaTap` back with a reload) end it. Outside a run the result is `normal`.
    * For `dismiss` and `leave` the touch is noted here ({@link onTouch}) - {@link onTimerTap} is not used for them.
    *
+   * On a knob opt 1 always is `wake` with standby brightness 0, also without a notification.
+   *
    * @param opt opt of the event, the taps counted by the HMI
    * @returns what the tap does
    */
@@ -1253,7 +1255,7 @@ class Screensaver extends import_Page.Page {
     }
     if (taps <= 1) {
       this.wakeTapRun = this.standbyDark() && this.activeNotification && !this.notifyHidden;
-      return this.wakeTapRun ? "wake" : "normal";
+      return this.wakeTapRun || this.isKnob && this.standbyDark() ? "wake" : "normal";
     }
     if (!this.wakeTapRun) {
       return "normal";
@@ -1269,6 +1271,9 @@ class Screensaver extends import_Page.Page {
    * {@link wakeTapRun}: a notification that stood on the dark display is shown now and the next background tap
    * (opt 2) takes it away. A press without a tap count (TFT before 6.0.8) is never a wake tap.
    *
+   * On a knob the double click option decides with a standby brightness of 1 and more: with it the first press only
+   * wakes as well, without it the press acts.
+   *
    * @param opt opt of the event, the taps counted by the HMI
    * @returns true when the press only woke the display and is done
    */
@@ -1278,7 +1283,15 @@ class Screensaver extends import_Page.Page {
       return false;
     }
     this.onExitTap(opt);
-    return this.standbyDark();
+    return this.standbyDark() || this.isKnob && this.basePanel.screenSaverDoubleClick;
+  }
+  /**
+   * The knob counts its presses anew without a press of opt 1: it was dimmed, or turned on the screensaver (that
+   * wakes the display and counts as the first press, so the next one comes with opt 2). An old {@link wakeTapRun}
+   * must not take that press for its own.
+   */
+  endWakeTapRun() {
+    this.wakeTapRun = false;
   }
   /**
    * @returns true while the HMI drops `weatherUpdate` and `color~`

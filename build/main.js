@@ -899,7 +899,8 @@ class NspanelLovelaceUi extends utils.Adapter {
           }
           this.log.debug(`Force an MQTT reconnect from the Nspanel with the ip ${tasmota.ip} in 10 seconds!`);
           await this.fetch(
-            `http://${tasmota.ip}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Restart 1`
+            `http://${tasmota.ip}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Restart 1`,
+            this.knobInit(tasmota, tasmota.ip)
           );
         } else {
           this.log.debug(`Panel with ip ${tasmota.ip}: no pending firmware update, no restart needed`);
@@ -942,6 +943,18 @@ class NspanelLovelaceUi extends utils.Adapter {
     }
   }
   async fetch(url, init, timeout = 3e4) {
+    return await this.request(url, init, timeout, async (response) => await response.json());
+  }
+  /**
+   * Sends a request that is aborted after the timeout and when the adapter stops.
+   *
+   * @param url address
+   * @param init options of the request, default method is GET
+   * @param timeout ms for the request and reading the answer
+   * @param read takes what is needed from an answer with status 200, every other status is an error
+   * @returns the result of `read`
+   */
+  async request(url, init, timeout, read) {
     const controller = new AbortController();
     const timeoutId = this.setTimeout(() => {
       try {
@@ -958,7 +971,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         signal: controller.signal
       });
       if (response.status === 200) {
-        return await response.json();
+        return await read(response);
       }
       throw new Error({ status: response.status, statusText: response.statusText });
     } finally {
@@ -1916,7 +1929,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               try {
                 const url = `http://${obj.message.tasmotaIP}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=Restart 1`;
                 this.log.debug((0, import_redact.redactSecretsInText)(url));
-                await this.fetch(url);
+                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
                 if (obj.callback) {
                   this.sendTo(obj.from, obj.command, [], obj.callback);
                 }
@@ -1946,7 +1959,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                   `Resetting the MQTT TLS fingerprint and restarting tasmota with IP ${obj.message.tasmotaIP}`
                 );
                 this.log.debug((0, import_redact.redactSecretsInText)(url));
-                await this.fetch(url);
+                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
                 if (obj.callback) {
                   this.sendTo(obj.from, obj.command, [], obj.callback);
                 }
@@ -1970,7 +1983,7 @@ class NspanelLovelaceUi extends utils.Adapter {
               try {
                 const url = `http://${obj.message.tasmotaIP}/cm?${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}&cmnd=reset 4`;
                 this.log.debug(`Reset to factory defaults tasmota with IP ${obj.message.tasmotaIP}`);
-                await this.fetch(url);
+                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
                 if (obj.callback) {
                   this.sendTo(obj.from, obj.command, [], obj.callback);
                 }
@@ -2857,9 +2870,10 @@ class NspanelLovelaceUi extends utils.Adapter {
       }
       let u = new import_node_url.URL(this.getTasmotaCommandUrl(msg.tasmotaIP, `status 5`));
       this.log.debug(`Requesting tasmota status 5 with url: ${(0, import_redact.redactSecretsInText)(u.href)}`);
+      const init = this.knobInit(msg, msg.tasmotaIP);
       let r;
       try {
-        r = await this.fetch(u.href);
+        r = await this.fetch(u.href, init);
       } catch (e) {
         this.failNsPanelInitStep1(obj, topic, panel, msg.tasmotaIP, e, "sendToTasmotaNotReachable");
         return;
@@ -2873,7 +2887,7 @@ class NspanelLovelaceUi extends utils.Adapter {
         }
         return;
       }
-      const knobError = (0, import_knob_firmware.checkKnobSetup)(msg.model, await this.getTasmotaFirmware(msg.tasmotaIP) ?? "");
+      const knobError = (0, import_knob_firmware.checkKnobSetup)(msg.model, await this.getTasmotaFirmware(msg.tasmotaIP, init) ?? "");
       if (knobError) {
         this.log.error(
           knobError === "sendToKnobImageMissing" ? `Setup of ${topic}: the device does not run the image of the NSKnob - nothing changed.` : `Setup of ${topic}: the device is a NSKnob, but the model ${msg.model} is chosen - nothing changed.`
@@ -2916,7 +2930,7 @@ class NspanelLovelaceUi extends utils.Adapter {
       this.log.info(
         `Sending mqtt config & base config to tasmota: ${msg.tasmotaIP} with user ${msg.mqttUsername} && ***`
       );
-      await this.fetch(u.href);
+      await this.fetch(u.href, init);
       this.mqttClient && await this.mqttClient.waitPanelConnectAsync(topic, 6e4);
       this.purgeNsPanelInitSessions();
       this.nsPanelInitSessions.set(topic, {
@@ -2935,12 +2949,13 @@ class NspanelLovelaceUi extends utils.Adapter {
   }
   /**
    * @param tasmotaIP - IP-Adresse des Tasmota-Geräts
+   * @param init - Optionen der Anfrage, siehe `knobInit`
    * @returns die Firmware-Version aus `Status 2`, '' wenn die Antwort keine enthält, undefined ohne Antwort
    */
-  async getTasmotaFirmware(tasmotaIP) {
+  async getTasmotaFirmware(tasmotaIP, init) {
     try {
       return (0, import_knob_firmware.parseFirmwareVersion)(
-        await this.fetch((0, import_berry_install.getTasmotaCommandUrl)(tasmotaIP, "Status 2", this.getTasmotaLogin()), void 0, 5e3)
+        await this.fetch((0, import_berry_install.getTasmotaCommandUrl)(tasmotaIP, "Status 2", this.getTasmotaLogin()), init, 5e3)
       );
     } catch (e) {
       this.log.debug(`Tasmota ${tasmotaIP}: Status 2 failed: ${(0, import_error_format.formatErrorForLog)(e)}`);
@@ -2958,7 +2973,7 @@ class NspanelLovelaceUi extends utils.Adapter {
     if (typeof tasmotaIP !== "string" || !tasmotaIP) {
       return { error: "sendToDeviceNotFound" };
     }
-    const version = await this.getTasmotaFirmware(tasmotaIP);
+    const version = await this.getTasmotaFirmware(tasmotaIP, this.knobInit(message, tasmotaIP));
     if (version === void 0) {
       return { error: "sendToTasmotaNotReachable" };
     }
@@ -3008,10 +3023,11 @@ class NspanelLovelaceUi extends utils.Adapter {
           )}`
         )
       );
-      await this.fetch(u.href);
+      const init = session.isKnob ? (0, import_knob_firmware.knobRequestInit)(msg.tasmotaIP) : void 0;
+      await this.fetch(u.href, init);
       this.mqttClient && await this.mqttClient.waitPanelConnectAsync(topic, 6e4);
       u = new import_node_url.URL(this.getTasmotaCommandUrl(msg.tasmotaIP, `status 0`));
-      const r = await this.fetch(u.href);
+      const r = await this.fetch(u.href, init);
       if (!(0, import_function_and_const.isTasmotaStatusNet)(r) || !r || !r.StatusNET || !r.StatusNET.Mac) {
         this.log.warn(`Device with topic ${topic} not found!`);
         this.answerMessage(obj, { error: "sendToDeviceNotFound" });
@@ -3551,10 +3567,39 @@ class NspanelLovelaceUi extends utils.Adapter {
     return await (0, import_knob_firmware.installKnobFirmware)({
       firmware: (0, import_knob_firmware.getKnobFirmware)(await this.getVersionsJson(), beta),
       ip,
-      command: async (cmnd) => await this.fetch((0, import_berry_install.getTasmotaCommandUrl)(ip ?? "", cmnd, this.getTasmotaLogin()), void 0, 5e3),
+      command: async (cmnd) => await this.fetch(
+        (0, import_berry_install.getTasmotaCommandUrl)(ip ?? "", cmnd, this.getTasmotaLogin()),
+        (0, import_knob_firmware.knobRequestInit)(ip ?? ""),
+        5e3
+      ),
+      imageSize: async (url) => await this.getImageSize(url),
       beforeInstall: async () => await this.markTftFlashStarting(panel?.name ?? entry?.id),
       log: this.log
     });
+  }
+  /**
+   * @param url address of a firmware image
+   * @returns its size in bytes, asked with `HEAD` - undefined if the server does not tell it
+   */
+  async getImageSize(url) {
+    try {
+      const init = { method: "HEAD", headers: { "Accept-Encoding": "identity" } };
+      return await this.request(url, init, 5e3, (response) => (0, import_knob_firmware.parseImageSize)(response.headers));
+    } catch (e) {
+      this.log.debug(`NSKnob update: no answer to HEAD ${url}: ${(0, import_error_format.formatErrorForLog)(e)}`);
+      return void 0;
+    }
+  }
+  /**
+   * Options of a request to a Tasmota device: a knob gets the header that makes the HTTP API answer without
+   * `SetOption128 1`, see {@link knobRequestInit}. Requests to an NSPanel stay as they are.
+   *
+   * @param target message of the admin or entry of the panel table
+   * @param tasmotaIP address of the device
+   * @returns the options, undefined for an NSPanel
+   */
+  knobInit(target, tasmotaIP) {
+    return this.isKnobRequest(target) ? (0, import_knob_firmware.knobRequestInit)(tasmotaIP) : void 0;
   }
   /** @returns login of the Tasmota web interface from the adapter config */
   getTasmotaLogin() {

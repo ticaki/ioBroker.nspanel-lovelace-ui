@@ -2602,6 +2602,9 @@ class Panel extends import_library.BaseClass {
         break;
       }
       case "standby": {
+        if (this.isKnob && event.action === "1") {
+          this.screenSaver?.endWakeTapRun();
+        }
         await this.setStandby(event.action === "1");
         break;
       }
@@ -2736,6 +2739,7 @@ class Panel extends import_library.BaseClass {
       this.log.debug(`Ignore rotate event '${field}'`);
       return;
     }
+    this.screenSaver?.endWakeTapRun();
     await this.setStandby(false);
     await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
   }

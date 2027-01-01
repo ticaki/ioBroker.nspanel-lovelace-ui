@@ -1,7 +1,9 @@
 "use strict";
+var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -15,6 +17,14 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var virtual_panel_manager_exports = {};
 __export(virtual_panel_manager_exports, {
@@ -24,6 +34,8 @@ __export(virtual_panel_manager_exports, {
   removeLegacyWebPanelTrees: () => removeLegacyWebPanelTrees
 });
 module.exports = __toCommonJS(virtual_panel_manager_exports);
+var fs = __toESM(require("node:fs"));
+var path = __toESM(require("node:path"));
 var import_library = require("../controller/library");
 var import_tools = require("../const/tools");
 var import_knob = require("../types/knob");
@@ -32,6 +44,16 @@ var import_virtual_panel_channel = require("./virtual-panel-channel");
 const WEB_PANEL_GRACE_MS = 24 * 60 * 60 * 1e3;
 const MAX_PENDING_ACKS = 256;
 const WEB_PANEL_FALLBACK_TFT_VERSION = "1.0.0";
+function shippedVersions() {
+  try {
+    const json = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "..", "..", "..", "json", "version.json"), "utf-8")
+    );
+    return typeof json === "object" && json !== null ? { ...json } : void 0;
+  } catch {
+    return void 0;
+  }
+}
 const LEGACY_WEB_TREE = /^(panels\.[^.]+_web[2-9]?)(\.|$)/;
 function legacyWebPanelTree(id) {
   return LEGACY_WEB_TREE.exec(id)?.[1];
@@ -448,7 +470,8 @@ class VirtualPanelManager extends import_library.BaseClass {
     }
     if ((0, import_knob.isKnobModel)(model)) {
       const versions = this.controller.globalPanelInfo.availableTftFirmwareVersion;
-      return (0, import_knob_firmware.getKnobFirmware)(versions, this.adapter.config.useBetaTFT === true).knob || WEB_PANEL_FALLBACK_TFT_VERSION;
+      const beta = this.adapter.config.useBetaTFT === true;
+      return (0, import_knob_firmware.getKnobFirmware)(versions, beta).knob || (0, import_knob_firmware.getKnobFirmware)(shippedVersions(), beta).knob || WEB_PANEL_FALLBACK_TFT_VERSION;
     }
     const suffix = model === "eu" ? "" : `-${model}`;
     const key = this.adapter.config.useBetaTFT ? `tft${suffix}-beta` : `tft${suffix}`;

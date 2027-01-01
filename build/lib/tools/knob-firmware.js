@@ -26,7 +26,9 @@ __export(knob_firmware_exports, {
   getKnobUpdateCommand: () => getKnobUpdateCommand,
   installKnobFirmware: () => installKnobFirmware,
   isKnobTarget: () => isKnobTarget,
+  knobRequestInit: () => knobRequestInit,
   parseFirmwareVersion: () => parseFirmwareVersion,
+  parseImageSize: () => parseImageSize,
   parseProgramSpace: () => parseProgramSpace
 });
 module.exports = __toCommonJS(knob_firmware_exports);
@@ -35,6 +37,8 @@ const STABLE_KEYS = { knob: "tft-knob", tasmota: "tasmota-knob", url: "tasmota-k
 const BETA_KEYS = { knob: "tft-knob-beta", tasmota: "tasmota-knob-beta", url: "tasmota-knob-beta-url" };
 const OTA_URL_MAX_LENGTH = 150;
 const KNOB_MIN_PROGRAM_KB = 3800;
+const IMAGE_RESERVE_KB = 8;
+const IMAGE_MIN_BYTES = 1e6;
 const KNOB_TASMOTA_TEMPLATE = '{"NAME":"NSKnob","GPIO":[0,0,0,0,1,0,0,0,0,0,225,224,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0],"FLAG":0,"BASE":1}';
 function usableOtaUrl(url) {
   return typeof url === "string" && url.length <= OTA_URL_MAX_LENGTH && /^https?:\/\/[^\s;]+$/i.test(url) ? url : "";
@@ -57,6 +61,16 @@ function getKnobFirmware(json, beta) {
 }
 function getKnobUpdateCommand(url) {
   return `OtaUrl ${url}; Upgrade 1`;
+}
+function knobRequestInit(address) {
+  return { headers: { Referer: `http://${address.split(":")[0]}/` } };
+}
+function parseImageSize(headers) {
+  const length = headers.get("content-length");
+  if (!length || !/^\d+$/.test(length) || !["", "identity"].includes(headers.get("content-encoding") ?? "")) {
+    return void 0;
+  }
+  return Number(length) >= IMAGE_MIN_BYTES ? Number(length) : void 0;
 }
 function parseProgramSpace(answer) {
   if (typeof answer !== "object" || answer === null || !("StatusMEM" in answer)) {
@@ -116,9 +130,14 @@ async function installKnobFirmware(options) {
     log.warn(`NSKnob update: no answer to Status 4 from ${ip} - nothing sent.`);
     return "sendToTasmotaNotReachable";
   }
-  if (space < KNOB_MIN_PROGRAM_KB) {
+  const size = await options.imageSize(firmware.url);
+  if (size === void 0) {
+    log.debug(`NSKnob update: size of the image unknown - the partition must have ${KNOB_MIN_PROGRAM_KB} KB.`);
+  }
+  const needed = size === void 0 ? KNOB_MIN_PROGRAM_KB : Math.ceil(size / 1024) + IMAGE_RESERVE_KB;
+  if (space < needed) {
     log.error(
-      `NSKnob update: the program partition of ${ip} has only ${space} KB, the image needs ${KNOB_MIN_PROGRAM_KB} KB - nothing sent. Install the factory image once over USB.`
+      `NSKnob update: the program partition of ${ip} has only ${space} KB, the image needs ${needed} KB - nothing sent. Install the factory image once over USB.`
     );
     return "sendToKnobFactoryImage";
   }
@@ -159,7 +178,9 @@ function describeKnobVersion(installed, online, texts) {
   getKnobUpdateCommand,
   installKnobFirmware,
   isKnobTarget,
+  knobRequestInit,
   parseFirmwareVersion,
+  parseImageSize,
   parseProgramSpace
 });
 //# sourceMappingURL=knob-firmware.js.map
