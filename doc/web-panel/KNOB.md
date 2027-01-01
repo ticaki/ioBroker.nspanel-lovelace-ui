@@ -21,7 +21,8 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | langes Drücken (0,6 s) | halten | Leertaste halten oder Rücktaste | ● halten |
 
 - Auf dem Display lässt sich nichts antippen, ein Klick irgendwo auf dem Display ist ein Druck auf den Knopf.
-- 3 Schritte je Platz in Ring, Menü, Buttons und Listen, 2 je Seite, 1 je Wert.
+- 3 Schritte je Platz in Ring, Menü, Buttons und Listen, 2 je Seite. Werte: [die Anzeige folgt dem Rad](#die-anzeige-folgt-dem-rad),
+  ein Schritt sind 6° der Anzeige.
 - Gezeichnet wird in den Koordinaten des Displays (240 × 240), aber in der Auflösung des Bildschirms, höchstens
   720 CSS-Pixel groß. Punkt für Punkt vergrößert sähe es aus wie ein Mosaik, am Gerät sieht niemand die Bildpunkte.
 - Ohne Verbindung verfallen alle Eingaben.
@@ -57,10 +58,10 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 
 | Popup | öffnet | Drehen | Klick |
 |---|---|---|---|
-| Rollladen | Klick | wählt Auf, Stopp, Zu, Zusatztasten, Position, Lamellen | löst aus. „Position“ und „Lamellen“ öffnen das Stellen: Drehen verschiebt nur das Ziel (5 % je Schritt), erst der nächste Klick sendet. Langes Drücken oder 10 s Ruhe verwerfen |
-| Timer | Klick | Minuten. Läuft er: wählt die Optionen | Optionen in der Reihenfolge Start, Pause, Fertig, Abbrechen, die erste ist vorgewählt. „Zeit“ stellt Minuten und Sekunden |
-| Lüfter | Doppelklick | Stufe, unter 1 aus, ab 11 Stufen in 5er-Schritten | Optionen: An/Aus, jede Betriebsart |
-| Regler | Doppelklick | Wert, ein Schritt = Schrittweite, nur ganze Zahlen | bei mehreren: Regler wählen |
+| Rollladen | Klick | wählt Auf, Stopp, Zu, Zusatztasten, Position, Lamellen | löst aus. „Position“ und „Lamellen“ öffnen das Stellen: Drehen verschiebt nur das Ziel (der Bogen folgt dem Rad, das Ziel steht auf dem 5-%-Raster), erst der nächste Klick sendet. Langes Drücken oder 10 s Ruhe verwerfen |
+| Timer | Klick | Minuten, 1 je Schritt (eine Umdrehung = 60 Minuten). Läuft er: wählt die Optionen | Optionen in der Reihenfolge Start, Pause, Fertig, Abbrechen, die erste ist vorgewählt. „Zeit“ stellt Minuten und Sekunden |
+| Lüfter | Doppelklick | Stufe: der Bogen folgt dem Rad (270° für 0 bis zur höchsten Stufe), unter 1 aus, ab 11 Stufen auf dem 5er-Raster | Optionen: An/Aus, jede Betriebsart |
+| Regler | Doppelklick | Wert: der Bogen folgt dem Rad (270° für den ganzen Bereich), auf dem Raster der Schrittweite, nur ganze Zahlen | bei mehreren: Regler wählen |
 | Auswahl | Klick auf einen Eintrag vom Typ `input_sel`, im Ring wie in der Liste | wählt einen Eintrag | wählt und schließt |
 
 - Vorgewählt ist beim Rollladen der weitere Weg: bis 50 % offen „Auf“, ab 51 % „Zu“. Ohne Position (z. B. ein Schloss)
@@ -70,8 +71,9 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 - Fährt der Rollladen schon, läuft die Auswahl ebenfalls auf „Stopp“: wenn sich die Position im frisch geöffneten Popup
   ändert, bevor jemand gedreht oder gedrückt hat, und wenn dasselbe Popup binnen 3 s nach einer Änderung wieder
   geöffnet wird. Ein anderer Wert beim Öffnen allein sagt nichts, er kann Stunden alt sein.
-- Alle Werte stellen in der Vorgabe streng linear, ein Schritt ist eine Stufe, auch beim Licht. Schnelles Drehen
-  macht nur dann größere Schritte, wenn der Nutzer die [Dreh-Beschleunigung](#dreh-beschleunigung) einschaltet.
+- Alle Werte stellen in der Vorgabe so, dass [die Anzeige dem Rad folgt](#die-anzeige-folgt-dem-rad): 30° am Rad sind
+  30° am Bogen, wie schnell man auch dreht. Erst mit der [Dreh-Beschleunigung](#dreh-beschleunigung) ist ein Schritt
+  eine Stufe und schnelles Drehen macht größere Schritte.
 
 ![Vorwahl und „Stopp“](../Pictures/nsknob/web/shutter-select.png)
 - Das Bild folgt der Position. Ob Rollladen, Markise oder Rolltor, entscheidet nur das Icon des Eintrags
@@ -163,14 +165,18 @@ mit `knobCfg` Feld 7. Die Seitenart bleibt `screensaver5`, nur die Darstellung w
   unten. „Unten“ und Indikatoren zeigt die Analoguhr nicht.
 - **Zenitsymbol:** Symbol oben im Rand, darunter eine Lasche mit seinem Text. Ist sein Datenpunkt eine Zahl
   (`weatherUpdate` Feld 88 `number`), zeigt der Rand einen glatten Wertbogen, bei einem Schalter (`boolean`) zwei
-  Bogenstücke rechts („an“) und links („aus“), von denen eines leuchtet. Umschalten blendet in 0,35 s über. Ohne
-  Zenitsymbol steht oben die 12-Uhr-Marke, der Rand ist leer.
+  Bogenstücke rechts („an“) und links („aus“), von denen eines leuchtet. Umschalten blendet in 0,35 s über, ebenso
+  der Wechsel der Art (Zahl, Schalter, nur Text, kein Zenitsymbol). Ohne Zenitsymbol steht oben die 12-Uhr-Marke,
+  der Rand ist leer.
 - **Drehen:** Am Zenitsymbol wählt man im Admin „Drehen: nur Dreh-State / Datenpunkt stellen“ (nur bei der
   Analoguhr, im Ring ist das Zenitsymbol der Ausgang aus dem Schoner).
   - „Datenpunkt stellen“ (Feld 92 über 0): Der Knob greift vor und meldet `event,rotate,<±n>,<wert>`, die erste Raste
-    sofort, danach höchstens alle 250 ms. Zahl: eine Stufe je Raste (Schrittweite aus dem Datenpunkt, sonst 1 % des
-    Bereichs), zuerst aufs Raster, am Anschlag ist Schluss, die Dreh-Beschleunigung gilt. Schalter: rechts an, links
-    aus. 2,5 s nach der letzten eigenen Raste gilt wieder, was der Adapter schickt.
+    sofort, danach höchstens alle 250 ms. Zahl: [der Wertbogen folgt dem Rad](#die-anzeige-folgt-dem-rad) (332° für
+    den ganzen Bereich, also rund 55 Rasten), gezeigt und gemeldet wird der nächste Wert auf dem Raster der
+    Schrittweite (aus dem Datenpunkt, sonst 1 % des Bereichs), am Anschlag ist Schluss. Eine Raste, die den
+    gerundeten Wert nicht ändert, meldet nur `event,rotate,<±n>` ohne Wert. Mit der Dreh-Beschleunigung: eine Stufe
+    je Raste, zuerst aufs Raster. Schalter: rechts an, links aus. 2,5 s nach der letzten eigenen Raste gilt wieder,
+    was der Adapter schickt.
   - „nur Dreh-State“ (Feld 92 = 0): Der Rand zeigt den Wert, gemeldet wird `event,rotate,<±n>` ohne Wert wie beim
     Ring, ein eigenes Skript an `buttons.rotate` macht etwas daraus.
   - Beim Drehen erscheint unten eine Tafel mit Name und Wert, 1,5 s nach der letzten Raste verschwindet sie.
@@ -183,7 +189,9 @@ mit `knobCfg` Feld 7. Die Seitenart bleibt `screensaver5`, nur die Darstellung w
 - **Schlagzeile:** darunter nur Bild und Rand, gedämpft, oben die kleine Digitaluhr. Drehen blättert und stellt nichts.
 - **Umschalten im Betrieb:** Ein `knobCfg` mit anderem Feld 7 gilt auf einer Seite sofort, im Schoner ab dem
   nächsten `pageType~screensaver5`. Ein Bild in der Größe des anderen Schoners gilt als „kein Bild“: Dann steht die
-  Uhr auf einer ruhigen Fläche im Ton des Favoriten.
+  Uhr auf einer ruhigen Fläche im Ton des Favoriten. Wechselt der Schoner, während er zu sehen ist, bleibt das alte
+  Bild stehen, bis das neue geladen ist (höchstens 0,8 s), dann blendet es in einem Zug über: Dazwischen steht nie
+  der Schoner ohne Bild in anderen Farben da.
 
 **English:** The analog clock is the second screensaver of the knob (firmware 0.0.16 or newer), the ring stays the
 default. Choose it per panel in the admin next to the other knob settings ("Screensaver: ring with entries / analog
@@ -210,11 +218,15 @@ Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, dahinter
   die häufigste Farbe des Covers, gerechnet aus den Bildpunkten der geladenen Datei (jeder zweite, nur im Kreis), ohne
   Cover ein neutrales Blau.
 - **Drehen ohne Fokus** stellt die Lautstärke: Skala oben am Rand, große Zahl auf dem abgedunkelten Cover, 4 s nach
-  der letzten Raste ist beides wieder weg. 1 je Raste, mit der [Dreh-Beschleunigung](#dreh-beschleunigung) mehr.
+  der letzten Raste ist beides wieder weg. [Die Skala folgt dem Rad](#die-anzeige-folgt-dem-rad): Sie ist 120° lang,
+  eine Raste sind 5 %. Mit der [Dreh-Beschleunigung](#dreh-beschleunigung) 1 je Raste und schnell gedreht mehr.
+  Kommt bei offener Skala ein anderer Wert vom Adapter, gleitet sie dorthin.
   Gemeldet wird `buttonPress2,media,volumeSlider,<0–100>`, die erste Raste sofort, danach höchstens alle 250 ms. 2,5 s
   nach der letzten eigenen Raste gilt wieder die Lautstärke des Adapters. Ein Player ohne Lautstärke (Feld 19 leer):
   Drehen bewirkt nichts, die dritte Zeile fehlt.
 - **Ein Druck** holt den Bogen mit den Optionen (derselbe wie bei Rollladen und Timer), das Cover schrumpft auf 74 px.
+  Lautstärke-Anzeige und Bogen stehen nie übereinander: Ist die Anzeige noch offen, blendet erst sie aus (0,08 s), dann
+  kommt der Bogen. Umgekehrt (Option „Lautstärke“) geht erst der Bogen, dann kommt die Anzeige.
   In Ruhe stehen links „Zurück“, oben „Pause“ oder „Start“, rechts „Weiter“. Drei Rasten sind ein Platz, es geht
   endlos rundum. Wie in jedem Ring holt eine Drehung nach rechts den linken Nachbarn nach oben: rechts herum folgen
   Zurück, Zufall, Aus, die Plätze der Leiste von hinten nach vorn und Weiter. Ein Druck löst aus, die Auswahl bleibt
@@ -232,7 +244,9 @@ Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, dahinter
   (Radio): keine Zeiten, kein Fortschritt.
 - **Lauftext:** Titel (Feld 182 px) und Interpret (158 px) laufen nur, wenn sie zu breit sind, nacheinander: 2 s
   stehen, mit 24 px/s zum Ende, 2 s stehen, in 0,6 s zurück. An der Feldgrenze hart abgeschnitten, nie „…“. Solange
-  gedreht wird oder die Lautstärke-Anzeige offen ist, stehen sie. Ein neuer Titel beginnt vorn.
+  gedreht wird oder die Lautstärke-Anzeige offen ist, stehen sie. Ein neuer Titel beginnt vorn. Beim langen Druck in
+  die Seitenwahl springt nichts: Der laufende Text blendet aus, dann blendet der Anfang gedämpft ein. Betritt man die
+  Seite wieder, beginnt der Lauf vorn.
 - **Langer Druck:** eine Ebene zurück – Lautstärke stellen, Auswahl, ohne Fokus, Seitenwahl. Nach dem Fokus-Timeout
   fällt die Auswahl von selbst in den Zustand ohne Fokus.
 - **„Sofort auswählen“:** Die Seite beginnt in der Auswahl, einen Zustand ohne Fokus gibt es nicht. Dafür liegt
@@ -286,7 +300,8 @@ unterscheiden sich nur im Bild und am Listenende. Das Grid bleibt ein Ring.
   abgeschnitten), es liegt über der Liste. In der Seitenwahl steht sie wie bei jeder Seite groß zwischen den Pfeilen
   und wandert beim Betreten in ihr Feld.
 - **Drehen:** 3 Rasten je Eintrag, nie beschleunigt. Nach 1 s ohne Raste läuft die Liste auf den nächsten ganzen
-  Eintrag, wie der Ring. Rechts drehen führt zum nächsten Eintrag.
+  Eintrag, wie der Ring. Rechts drehen führt zum nächsten Eintrag. Ein Druck, der etwas auslöst, lässt den Rand von
+  Kapsel oder Lasche kurz weiß aufblitzen.
 - **Klick, Doppelklick, langer Druck** wie im Grid: `buttonPress2,<id>,button`, mit Bit der Maske (Feld 134) beim
   Doppelklick `buttonPress3,<id>,button` oder das Popup von Licht, Lüfter und Regler. Rollladen und Timer öffnen ihr
   Popup mit dem Klick, `input_sel` das [Auswahl-Popup](#auswahl-popup). Termine haben nie eine Zweitfunktion. Ein
@@ -294,7 +309,8 @@ unterscheiden sich nur im Bild und am Listenende. Das Grid bleibt ein Ring.
 - **Zu lange Namen:** Es gibt nur eine Schriftgröße. Passt der Name nicht in eine Zeile, stehen so viele Wörter wie
   möglich in der ersten und der ganze Rest in der zweiten. Passt schon das erste Wort nicht, bleibt er einzeilig. Zu
   lang kann also nur die letzte Zeile sein, sie ist am Feldrand hart abgeschnitten. Beim gewählten Eintrag läuft sie
-  als **Lauftext**: erst nach 2 s Ruhe, mit 24 px/s zum Ende, dort 2 s, in 0,6 s zurück. Die erste Raste setzt sie
+  als **Lauftext**: 2 s nach der letzten Raste, wenn die Liste auf einem ganzen Eintrag steht (nach einem angefangenen
+  Schritt kommt die Sekunde bis zum Einrasten dazu), mit 24 px/s zum Ende, dort 2 s, in 0,6 s zurück. Die erste Raste setzt sie
   auf den Anfang, ein neuer Name ebenso, ein neuer Wert lässt sie weiterlaufen. In der Seitenwahl, unter einem Popup
   und auf der gedimmten Seite steht sie.
 - **Leere Liste** (`0?0`): Überschrift und Text Nr. 24 „Keine Einträge“.
@@ -337,8 +353,10 @@ wie beim Grid, dahinter:
   Klick wirkt auf ihn. Mit 1 bis 3 Einträgen springt nichts um, die Liste gibt nur zwei Rasten weit nach.
 - **Ellipse, die Lücke:** Der Kranz ist rund. Zwischen dem letzten und dem ersten Eintrag liegt ein leerer Platz mit
   einem Umlaufzeichen und einer Linie, im Kranz eine dünne Querlinie. Von Ende zu Anfang sind es 6 Rasten. In der
-  Lücke rastet nichts: Nach 1 bis 4 Rasten läuft die Liste auf den Eintrag zurück, von dem man kam, ab der 5. zieht
-  sie hinüber. Ein Klick in der Lücke bewirkt nichts.
+  Lücke rastet nichts: Nach 1 bis 4 Rasten läuft die Liste auf den Eintrag zurück, auf dem sie zuletzt eingerastet
+  war (vier Rasten vor und eine zurück führen also zurück), ab der 5. zieht sie hinüber. Wer ohne Halt aus der Mitte
+  der Liste in die Lücke dreht, landet an dem Ende, von dem er kam. Ein Klick bewirkt nichts, solange die Anzeige in
+  der Lücke steht, auch wenn sie schon zurückläuft.
 
 ### Auswahl-Popup
 
@@ -365,7 +383,7 @@ beantwortet. Der Zwilling fragt mit `event,pageOpenDetail,popupInSel,<id>`, der 
 - **Klick:** `event,buttonPress2,<id>,mode-insel,<nummer in der ganzen Liste>`, danach
   `event,buttonPress2,popupInSel,bExit`. Er wählt und schließt, auch beim schon aktiven Eintrag.
 - **Langer Druck** und `timeout` brechen ab: nur `bExit`. Kommt 2 s lang keine Antwort, schließt es mit `bExit`, und
-  auf einer Listenseite steht kurz Text Nr. 9 („Keine Antwort“).
+  auf einer Listenseite steht 2 s lang unten Text Nr. 9 („Keine Antwort“, rot, 14 px bei y 206).
 - Ein `entityUpdateDetail2` für ein geschlossenes Popup wird ignoriert.
 
 `data-page` des Canvas ist im Popup `select`. Für Liste und Popup stehen dort außerdem `data-list-kind` (`roller`,
@@ -408,8 +426,8 @@ führt wie überall zur Seitenwahl.
 | Diagramm | Drehen | Klick | Ruhestellung |
 |---|---|---|---|
 | **Balken** (`cardChart`) | wie ein Auswahlmenü: **3 Rasten je Balken**, das Diagramm läuft mit und fängt nach einer Sekunde Ruhe den nächsten Balken | zurück zur Ruhestellung | der neueste Balken steht oben |
-| **Linie** (`cardLChart`) | **winkelgleich**: 6° je Raste, eine Umdrehung des Rads dreht das Diagramm einmal herum. Nach kurzem Stillstand fängt es weich die nächste Stelle des Rasters | zurück zur Ruhestellung | das neue Ende der Kurve steht oben |
-| **Torte** (`cardPChart`) | wie ein Auswahlmenü: **3 Rasten je Stück**. Aus der Übersicht holt schon die erste Raste das Nachbarstück der Naht nach oben (rechts das letzte, links das erste) | Übersicht → erstes Stück, Stück → Übersicht | Übersicht: Naht oben, keine Erhebung, Mitte mit Titel und Summe |
+| **Linie** (`cardLChart`) | **winkelgleich**: 6° je Raste, eine Umdrehung des Rads dreht das Diagramm einmal herum. Nach kurzem Stillstand (0,12 bis 0,25 s) fängt es weich die nächste Stelle des Rasters. Gezählt wird vom Stand des Rads, nicht von der gefangenen Stelle: Hin und zurück landet es immer an derselben Stelle. Bei wenigen Punkten fällt eine einzelne Raste zurück | zurück zur Ruhestellung | das neue Ende der Kurve steht oben |
+| **Torte** (`cardPChart`) | wie ein Auswahlmenü: **3 Rasten je Stück**. Aus der Übersicht holt schon die erste Raste das Nachbarstück der Naht nach oben (rechts das letzte, links das erste). Dreht man, während sie zur Übersicht zurückläuft, gilt wieder das Stück, das oben am nächsten ist | Übersicht → erstes Stück, Stück → Übersicht | Übersicht: Naht oben, keine Erhebung, Mitte mit Titel und Summe |
 
 - **Nach 30 s** ohne Eingabe gleitet jedes Diagramm auf dem kürzeren Weg in die Ruhestellung zurück.
 - **Naht:** Zwischen dem neuesten und dem ältesten Wert von Balken und Linie steht eine gestrichelte Linie mit einer
@@ -418,7 +436,8 @@ führt wie überall zur Seitenwahl.
   Mitte. Dort fängt nichts: Die Balken drehen zum anderen Ende weiter, bei der Linie gilt das nähere Ende.
 - **Raster der Linie:** Mit dem Feld „Zeit“ der kleinste Schritt aus 5, 10, 15, 30 min, 1, 2, 3, 6, 12, 24 h, der
   mindestens 6° ausmacht, auf runden Uhrzeiten, dazu das neue Ende (24 h: 30 min). Ohne Zeit jeder Punkt, über 60
-  Punkte 60 gleich verteilte Stellen. Die Mitte zeigt den Wert der gezeichneten Kurve an dieser Stelle und ihre
+  Punkte 60 gleich verteilte Stellen samt beiden Enden. Eine Stelle näher als 3° am neuen Ende entfällt. Die Mitte
+  zeigt den Wert der gezeichneten Kurve an dieser Stelle (am neuen Ende genau den letzten Wert) und ihre
   Uhrzeit, bei einem Fenster über 24 h mit dem Wochentag davor („Fr 15:00“, Texte Nr. 26 bis 32 aus `knobCfg`).
 - **Linie gerade oder weich:** bis 24 Punkte gerade Verbindungen mit eingezeichneten Punkten, darüber eine weiche
   Kurve (monotone kubische Interpolation über den Winkel, läuft durch jeden Punkt).
@@ -426,15 +445,19 @@ führt wie überall zur Seitenwahl.
   Admin (nur bei Balken und nur für ein Knob-Panel, `knobBarsOutward`) wachsen sie von der Mitte zum Rand. Bei
   negativen Werten ist der Kreis der Null der Grundkreis. Die Skala rechnet der Knob selbst (höchstens vier Stufen).
 - **Neue Werte** von Balken und Linie blenden in der Ruhestellung in 0,35 s über. Ist das Diagramm gedreht, wartet die
-  Nachricht, bis es zurück in der Ruhestellung ist: Sonst spränge jeder Wert unter der Erhebung weiter. Die Stücke
-  einer Torte gleiten in 0,5 s auf ihre neuen Winkel, das gewählte Stück bleibt oben. Eine andere Anzahl von Stücken
-  ist ein neues Diagramm.
-- **Torte:** Ein Stück unter 5° wird auf 5° verbreitert, seine Prozentzahl bleibt die echte. Ein Stück mit 0 hat keine
+  ganze Nachricht samt Überschrift und Navigation (nur die letzte), bis es zurück in der Ruhestellung ist: Sonst
+  spränge jeder Wert unter der Erhebung weiter. In der Seitenwahl und unter einer Meldung wird nichts
+  zurückgehalten. Die Stücke einer Torte gleiten in 0,5 s auf ihre neuen Winkel, das gewählte Stück bleibt oben. Eine
+  andere Anzahl von Stücken ist ein neues Diagramm.
+- **Seitenwahl:** Das Diagramm ruht dort. Beim langen Druck blendet es von dem Stand, in dem man es verlassen hat, in
+  die gedämpfte Ruhestellung über.
+- **Torte:** Rand, Spitze und Text der Mitte wechseln an der Grenze zweier Stücke hart zum nächsten Stück, die Stücke
+  selbst werden stufenlos gedämpft. Ein Stück unter 5° wird auf 5° verbreitert, seine Prozentzahl bleibt die echte. Ein Stück mit 0 hat keine
   Fläche, bleibt aber wählbar. Der Legendenmodus bestimmt, was in Stück und Mitte steht (0 Name, 1 Name und Wert, 2
   Name und Prozent, 3 alles). Die Summe in der Übersicht gibt es nur in den Modi 1 und 3 und nur, wenn alle Stücke
   dieselbe Einheit haben.
 - **Leeres Diagramm** (keine Balken, weniger als zwei Punkte, alle Stücke 0): Mittelfeld ohne Erhebung mit der
-  Überschrift und Text Nr. 25 („Keine Daten“). Drehen und Klick bewirken nichts.
+  Überschrift und Text Nr. 25 („Keine Daten“, ohne ihn „No data“). Drehen und Klick bewirken nichts.
 
 ### Nachrichten
 
@@ -483,6 +506,7 @@ Der Knob behält die letzten 60 Balken, die ersten 240 Punkte, 32 X-Striche und 
 | `KnobRenderer.ts` | zeichnet den Zustand auf ein Canvas |
 | `mount.ts`, `colors.ts` | Metallbahn, Kante, Schleier über dem Bild, Farbwahl, Punkt für Punkt |
 | `motion.ts` | Bewegung des Rings, dieselben Zahlen wie `ringmotion.h` der Firmware |
+| `follow.ts` | „Die Anzeige folgt dem Rad“: ungerundete Stelle je Anzeige, Raster, Toleranz für die Rückmeldung, dieselbe Rechnung wie `followTurn()` der Firmware |
 | `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler, Auswahl: Zustand und Ereignisse, Zeichnung |
 | `list.ts`, `listDrawing.ts` | Listen: Maße von Walze und Ellipse, Bewegung mit Dehnung, Umspringen und Lücke (`ListRoll`), Zeichnung für Seite und Auswahl-Popup |
 | `listStore.ts` | Speicher einer Liste aus mehreren Nachrichten: Länge, bekannt / unbekannt, überschreiben, Grenze 48 |
@@ -501,6 +525,52 @@ Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der geme
 für Punkt gerechnet wird, entsteht in Arrays und geht nur mit `putImageData` hinaus, alles andere machen die
 Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zeitstempel. Ein Test sucht danach.
 
+## Die Anzeige folgt dem Rad
+
+Grundregel der Firmware ab 0.0.19, im Zwilling dieselbe Rechnung (`follow.ts`): Überall, wo Drehen einen Wert stellt
+und ein Bogen, eine Skala oder ein Ring ihn zeigt, dreht die Anzeige **um denselben Winkel wie das Rad**. Ein Schritt
+des Drehgebers sind 6° (60 Schritte je Umdrehung). Eine Viertelumdrehung ändert die Füllung um 90°.
+
+```
+je   = (Maximum − Minimum) · 6 / Spanne        Wert je Schritt; Spanne = Winkel der Anzeige für den ganzen Bereich
+p    = p ± je                                  ungerundete Stelle, sie wird gezeigt; an den Anschlägen genau Minimum / Maximum
+Wert = Minimum + round((p − Minimum) / Raster) · Raster      angezeigte Zahl und gesendeter Wert
+grob = Raster ≥ 2 · je                         tol = 0 bei grob, sonst max(je, Raster)
+```
+
+| Anzeige | Spanne | Wert je Schritt | Raster |
+|---|---:|---|---|
+| Licht: Helligkeit, Weißton, Sättigung | 270° | 2,22 | 1 |
+| Licht: Farbkreis | 360° | 6° | 6° |
+| Lautstärke der Mediaseite | 120° | 5 % | 1 % |
+| Regler, jeder für sich | 270° | Bereich / 45 | Schrittweite |
+| Lüfter | 270° für 0 bis zur höchsten Stufe | höchste Stufe / 45 | 1, ab 11 Stufen 5 |
+| Heizung, Sollwert | 252° | Bereich / 42 | Stufe (Feld 18) |
+| Rollladen: Position, Lamellen | 270° | 2,22 % | 5 % |
+| Timer: Minuten | 360° = 60 Minuten | 1 Minute | 1 Minute |
+| Analoguhr: Zahl am Zenitsymbol | 332° | Bereich · 6 / 332 | Schrittweite (Feld 92) |
+
+- **Gesendet** wird nur ein geänderter gerundeter Wert, an den Anschlägen nichts. Takt (erster sofort, dann höchstens
+  alle 250 ms, der letzte immer), Haltezeit und Vorgreifen sind unverändert.
+- **Grobes Raster** (Lüfter mit wenigen Stufen, Rollladen in 5 %, Regler mit großer Schrittweite): Die Anzeige läuft
+  beim Drehen stufenlos mit, der Wert rückt, sobald die nächste Stufe die nähere ist. 0,6 s nach dem letzten Schritt
+  gleitet die Anzeige auf die Stufe.
+- **Rückmeldung des Adapters:** In der Haltezeit (2,5 s) gilt keine Meldung. Danach bleibt die Anzeige stehen, solange
+  der gemeldete Wert höchstens `tol` neben dem selbst gestellten liegt: der eigene Wert und Geräte, die leicht anders
+  runden (34 statt 35). Die Zahl zeigt das Gemeldete. Erst bei größerer Abweichung gilt der gemeldete Wert, die
+  Anzeige gleitet dorthin. Bei grobem Raster gilt nur genau der eigene Wert.
+- **Ein und aus:** Unter 1 % bzw. Stufe 1 schaltet Drehen Licht und Lüfter aus, Hochdrehen aus „aus“ schaltet mit einem
+  Schritt ein (Licht bei 1 %, Lüfter auf der ersten Stufe).
+- **Ausnahmen:** alle Auswahlmenüs (Ring 3 Schritte je Platz, Seitenwahl 2, Optionen, Listen, Balken und Torte,
+  Schalter der Analoguhr, Buttons und Text der Meldungen), die Sekunden des Timers und alles mit eingeschalteter
+  [Dreh-Beschleunigung](#dreh-beschleunigung): Dann ist ein Schritt eine Stufe und die Anzeige steht auf dem Wert.
+  Sein Drehtempo misst der Zwilling aus den Zeitstempeln der Eingaben.
+
+**English:** Wherever turning sets a value and an arc, scale or ring shows it, the display turns by the same angle
+as the wheel (6 degrees per step, 60 steps per turn): a quarter turn changes the arc by 90 degrees. Shown and sent is
+the nearest value on the grid, the ends are met exactly. A report of the adapter that is at most one step or one
+grid level beside the own value does not move the display. Menus and the turn acceleration are exceptions.
+
 ## Dreh-Beschleunigung
 
 Wie die Zeigerbeschleunigung einer Maus: Wer schnell dreht, stellt einen Wert in größeren Schritten. **Ein** Wert von
@@ -513,7 +583,7 @@ Buttons einer Meldung) wirkt er nie.
   in den Datenpunkt `panels.<id>.cmd.knobAcceleration` (Zahl, 0 bis 100, Vorgabe 0). Es gibt nichts zu speichern und
   keinen Neustart: Der Adapter schickt dem Knob sofort ein neues `knobCfg`, die Seite bleibt stehen. Man kann also
   schieben, am Knob drehen und nachstellen. Der Datenpunkt lässt sich auch aus Skripten schreiben.
-- **0 = aus:** Jeder Schritt zählt einfach. Das ist die Vorgabe.
+- **0 = aus:** [Die Anzeige folgt dem Rad](#die-anzeige-folgt-dem-rad). Das ist die Vorgabe.
 - **Höhere Werte:** Ab einer Drehgeschwindigkeit von 35 − a/5 Schritten je Sekunde zählt ein Schritt mehrfach, bei 50
   z. B. doppelt ab 25 Schritten je Sekunde und höchstens 7-fach, bei 100 höchstens 12-fach. Langsamer als 15 Schritte
   je Sekunde bleibt es bei jeder Einstellung 1:1, feines Stellen geht immer. Der erste Schritt nach einer Pause zählt
@@ -547,20 +617,23 @@ firmware 0.0.15.
 
 ## Unterschiede zum Gerät
 
-- Volle Farbtiefe statt 16 Bit.
-- Analoguhr: Zeiger, Bögen, Lasche und Tafel sind in der Auflösung des Bildschirms gezeichnet, nicht Punkt für Punkt
-  wie am Gerät. Die Randkante ist die des Zwillings (Licht in der Kante wie auf allen Seiten).
-- Kein Watchdog: Ob der Adapter da ist, sagt die WebSocket-Verbindung.
-- Nach einem Druck auf dem Startbildschirm stehen Verbindung, Name, Version und Topic, nicht WLAN und IP.
-- Im Licht-Popup fehlen die Namen der Farbtöne. Sie stehen nur in der Firmware, `knobCfg` kennt sie nicht.
-- Beim Timer fehlt der Hinweis „angehalten“, `knobCfg` hat dafür keinen Text.
-- Das Licht-Popup hat keine Option „Szenen“. Das Auswahl-Popup selbst gibt es, der Adapter kann es jederzeit mit
-  `pageType~popupInSel~…` öffnen.
-- Listen: Einträge und Texte sind in der Auflösung des Bildschirms gezeichnet und stufenlos vergrößert, nicht aus
-  vorgerechneten Blöcken kopiert wie am Gerät.
-- Diagramme: in der Auflösung des Bildschirms gezeichnet. Die Fläche und die Kante haben wie auf allen Seiten des
-  Zwillings die Farbe des Diagramms (Stil A2), keine Metallfassung. Die Darstellungs-Schalter der Firmware
-  (`NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam`) gibt es im Zwilling nicht. Eine zurückgehaltene
-  Nachricht hält nur die Werte zurück, eine neue Überschrift gilt sofort.
-- Hängen mehrere Browser am selben Zwilling, sieht nur der bediente die Seitenwahl. Für die anderen ist es ein
-  Sprung, sie zeigen die Seite gleich betreten.
+Stand: Firmware 0.0.21. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
+dem, was nur ein Gerät hat.
+
+| Thema | Gerät (Firmware 0.0.21) | Zwilling |
+|---|---|---|
+| Farbtiefe | 16 Bit | volle Farbtiefe |
+| Auflösung | 240 × 240, Punkt für Punkt | Koordinaten des Displays, gezeichnet in der Auflösung des Bildschirms |
+| Drehtempo für die Dreh-Beschleunigung | Zeitstempel der Abtastung des Drehgebers | Zeitstempel der Eingaben (Mausrad, Tasten), über mehrere Schritte gemittelt |
+| Verbindung | Watchdog, `offline` | die WebSocket-Verbindung sagt, ob der Adapter da ist |
+| Startbildschirm nach einem Druck | WLAN und IP | Verbindung, Name, Version und Topic |
+| Licht-Popup | Namen der Farbtöne (nur in der Firmware, `knobCfg` kennt sie nicht), Option „Szenen“ | beides fehlt. Das Auswahl-Popup selbst gibt es, der Adapter kann es mit `pageType~popupInSel~…` öffnen |
+| Timer | Hinweis „angehalten“ | fehlt, `knobCfg` hat dafür keinen Text |
+| Analoguhr | Zeiger, Bögen, Lasche und Tafel Punkt für Punkt | in der Auflösung des Bildschirms, Randkante wie auf allen Seiten des Zwillings (Licht in der Kante) |
+| Listen: Einträge | aus vorgerechneten Blöcken verkleinert kopiert | stufenlos in der Auflösung des Bildschirms gezeichnet, Icons zwischen den Rastgrößen dadurch schärfer |
+| Diagramme: Zeichnung | ein Durchgang über den Ring aus Tabellen, Randschrift als gebogene Maske | in der Auflösung des Bildschirms gezeichnet, Randschrift Zeichen für Zeichen gedreht |
+| Diagramme: Fläche, Kante, Fassung | Torte mit den festen Farben des Entwurfs, Kante oben in der Farbe des Stücks nur außerhalb der Stücke | Fläche und Kante in der Farbe des Diagramms (Stil A2) wie auf allen Seiten des Zwillings |
+| Diagramme: Überschrift von Balken und Linie | wandert beim Betreten aus der Seitenwahl ins Mittelfeld | blendet in der Seitenwahl groß aus und steht dann klein im Mittelfeld |
+| Diagramme: Darstellungs-Schalter | `NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam` | gibt es nicht, die Vorgaben sind fest |
+| Rückmeldung nach einem fremden Wert | die Stelle der Anzeige lebt wieder auf, sobald später ein Wert nahe dem alten eigenen gemeldet wird (außer bei der Analoguhr) | die Stelle verfällt mit der ersten Meldung außerhalb der Toleranz, danach steht die Anzeige auf dem Gemeldeten |
+| Mehrere Browser am selben Zwilling | – | nur der bediente sieht die Seitenwahl, die anderen zeigen die Seite gleich betreten |

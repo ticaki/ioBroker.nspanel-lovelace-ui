@@ -176,6 +176,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Sonoff NSKnob: media page (`cardMedia`, knob firmware 0.0.17 or newer) with cover, scrolling title, progress in the rim and volume by turning. The adapter fetches the cover of the player and scales it for the knob (new dependencies `jpeg-js` and `pngjs`)
 - (ticaki) Sonoff NSKnob: list pages (`cardEntities`, `cardSchedule`) as a roller or, with a checkbox per page in the admin, as an ellipse - up to 48 entries with icon, two-line name and value, long names scroll; the selection popup (`popupInSel`) exists on the knob now, also for the toolbar of the media page
 - (ticaki) Sonoff NSKnob: chart pages (`cardChart`, `cardLChart`, `cardPChart`, knob firmware 0.0.21 or newer) - bars, line and pie turn with the wheel around a field in the middle that shows value and label of what stands at the top; option per bar chart page in the admin for bars from the middle to the rim. The NSPanel charts are unchanged
+- (ticaki) Sonoff NSKnob: the web panel twin follows knob firmware 0.0.21 - wherever turning sets a value the arc turns by the same angle as the wheel (a quarter turn is a quarter of the arc, 6 degrees per step), a report of the adapter within one step no longer moves it; lists, charts and the changes between pages behave like the device
 - (ticaki) New page type: the light and the timer popup can be used as a page - X leads to the previous page
 - (ticaki) Web panel: the light popup opened by a long press on a screensaver indicator shows the name of the light
 
