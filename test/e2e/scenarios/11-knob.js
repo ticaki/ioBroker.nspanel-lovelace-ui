@@ -1,5 +1,6 @@
 'use strict';
 
+const http = require('node:http');
 const { expect } = require('chai');
 const { buttonPress, color565, icon, isMenuUpdate, parseMenuUpdate } = require('../lib/protocol');
 const { press, toMainPage, protocolCheck } = require('../lib/steps');
@@ -368,6 +369,65 @@ module.exports = ctx => {
                 }
             });
 
+            it('the press that wakes: standby brightness 0 always, from 1 on with the double click option', async function () {
+                this.timeout(60_000);
+                const cmd = sub => ctx.panelState(KNOB.id, `cmd.${sub}`);
+                const old = {};
+                for (const id of [cmd('dim.standby'), cmd('dim.nightStandby'), cmd('screenSaver.doubleClick')]) {
+                    old[id] = (await ctx.getState(id)).val;
+                }
+                const f = ctx.knob.findLast(p => p.startsWith('weatherUpdate~')).split('~');
+                const key = f[50];
+                const tap = ctx.panelState(KNOB.id, 'buttons.indicator-3');
+                const pages = mark => ctx.knob.payloads(mark).filter(p => p.startsWith('pageType~'));
+                try {
+                    for (const [standby, doubleClick, wakes] of [
+                        [0, true, true],
+                        [0, false, true],
+                        [1, true, true],
+                        [1, false, false],
+                    ]) {
+                        const what = `standby ${standby}, double click ${doubleClick}`;
+                        for (const [id, val] of [
+                            // the schedule takes the value of the night depending on the time of the run
+                            [cmd('dim.standby'), standby],
+                            [cmd('dim.nightStandby'), standby],
+                            [cmd('screenSaver.doubleClick'), doubleClick],
+                        ]) {
+                            await ctx.setState(id, val);
+                        }
+                        await ctx.knob.settle(600);
+                        // an indicator with an action
+                        const before = (await ctx.getState(tap))?.ts ?? 0;
+                        let mark = await press(ctx.knob, buttonPress(key, 'button', 1));
+                        if (wakes) {
+                            await ctx.knob.settle(600);
+                            expect((await ctx.getState(IDS.socket2Set)).val, what).to.equal(false);
+                            expect((await ctx.getState(tap))?.ts ?? 0, what).to.equal(before);
+                            await press(ctx.knob, buttonPress(key, 'button', 2));
+                        }
+                        await ctx.waitForValue(IDS.socket2Set, true);
+                        expect(pages(mark), what).to.deep.equal([]);
+                        await ctx.setState(IDS.socket2Set, false, true);
+                        // the favorit
+                        await ctx.knob.settle(600);
+                        mark = await press(ctx.knob, buttonPress('screensaver', 'bExit', 1));
+                        if (wakes) {
+                            await ctx.knob.settle(600);
+                            expect(pages(mark), what).to.deep.equal([]);
+                            mark = await press(ctx.knob, buttonPress('screensaver', 'bExit', 2));
+                        }
+                        await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: `page, ${what}` });
+                        const back = await press(ctx.knob, 'event,sleepReached,cardGrid');
+                        await ctx.knob.waitFor('weatherUpdate~', { since: back });
+                    }
+                } finally {
+                    for (const [id, val] of Object.entries(old)) {
+                        await ctx.setState(id, val);
+                    }
+                }
+            });
+
             it('every rotate event writes the state, also with the same value', async () => {
                 const id = ctx.panelState(KNOB.id, 'buttons.rotate');
                 await ctx.knob.send('event,rotate,-3');
@@ -406,6 +466,28 @@ module.exports = ctx => {
                 const message = { tasmotaIP: '127.0.0.1:1', model: 'knob' };
                 expect(await sendTo('knobInitCheck', message)).to.deep.equal({ error: 'sendToTasmotaNotReachable' });
                 expect(await sendTo('knobInitCheck', { model: 'knob' })).to.deep.equal({ error: 'sendToDeviceNotFound' });
+            });
+
+            it('reaches a freshly flashed Tasmota: its HTTP API answers only with a Referer (SetOption128 0)', async () => {
+                const requests = [];
+                const server = http.createServer((req, res) => {
+                    requests.push(`${req.method} ${req.url}`);
+                    // HttpCheckPriviledgedAccess of Tasmota: no answer at all
+                    if (req.headers.referer !== 'http://127.0.0.1/') {
+                        req.socket.destroy();
+                        return;
+                    }
+                    res.end(JSON.stringify({ StatusFWR: { Version: '16.1.0.1(nsknob)' } }));
+                });
+                await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+                try {
+                    const message = { tasmotaIP: `127.0.0.1:${server.address().port}`, model: 'knob' };
+                    expect(await sendTo('knobInitCheck', message)).to.deep.equal({});
+                    expect(requests).to.have.length(1);
+                    expect(decodeURIComponent(requests[0])).to.match(/cmnd=Status 2$/);
+                } finally {
+                    await new Promise(resolve => server.close(resolve));
+                }
             });
 
             it('the maintenance table shows both versions with their parts and no Berry driver', async function () {
