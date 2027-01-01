@@ -23,7 +23,13 @@ import {
     type WeightedColor,
     withLuminance,
 } from './colors';
-import type { KnobImageSize, KnobText } from '../../../src/lib/types/knob';
+import {
+    KNOB_IMAGE_COVER,
+    KNOB_MEDIA_ICON_NAMES,
+    type KnobImageSize,
+    knobMediaTime,
+    type KnobText,
+} from '../../../src/lib/types/knob';
 import { color565ToRgb } from '../protocol/color';
 import {
     DIAL,
@@ -49,6 +55,7 @@ import {
     type KnobNoteButton,
     tenthsText,
 } from './messages';
+import { MEDIA } from './media';
 import type { KnobPopup } from './popups';
 import {
     centerAlpha,
@@ -87,6 +94,7 @@ import {
     type PreparedPicture,
     type RimList,
     type RimMark,
+    type RimRun,
     SIZE,
 } from './mount';
 import {
@@ -306,6 +314,8 @@ export class KnobRenderer {
     private dial: DialGround | undefined;
     private neutralKey = '';
     private favoritPicture: PreparedPicture;
+    /** the cover of the media page, 112 x 112, and its most frequent color */
+    private cover: { layer: HTMLCanvasElement; color: RGB } | undefined;
 
     /** lines on the start screen after a press: label and value */
     info: readonly (readonly [string, string])[] = [];
@@ -380,6 +390,26 @@ export class KnobRenderer {
         if (raw) {
             this.favoritPicture = this.takePicture(raw);
         }
+        this.invalidate();
+    }
+
+    /**
+     * The cover of the media page.
+     *
+     * @param picture RGBA of the picture, 112 x 112; undefined = none, the page shows a circle with an icon
+     */
+    setCover(picture: Uint8ClampedArray | undefined): void {
+        const { width, height } = KNOB_IMAGE_COVER;
+        if (!picture || picture.length !== 4 * width * height) {
+            this.cover = undefined;
+            this.invalidate();
+            return;
+        }
+        const layer = document.createElement('canvas');
+        layer.width = width;
+        layer.height = height;
+        layer.getContext('2d')?.putImageData(new ImageData(Uint8ClampedArray.from(picture), width, height), 0, 0);
+        this.cover = { layer, color: coverColor(picture) };
         this.invalidate();
     }
 
@@ -482,6 +512,10 @@ export class KnobRenderer {
         if (e.isThermo) {
             return e.page.heat.off ? COLORS.off : COLORS.orange;
         }
+        if (e.isMedia) {
+            // the most frequent color of the cover, without one a neutral blue
+            return this.cover?.color ?? COLORS.blue;
+        }
         // the most frequent color of the entries, gray ones are mostly "off" and do not count
         const colors: WeightedColor[] = e.items
             .map(item => ({ ...accentColor(item), w: 1 }))
@@ -543,18 +577,18 @@ export class KnobRenderer {
     }
 
     /** the metal track; of another tone only its shape counts, as shadow and as light with a breath of the popup */
-    private copyMetal(g: Context, tone: RGB | undefined): void {
+    private copyMetal(g: Context, tone: RGB | undefined, accent: RGB = this.popup): void {
         if (!tone) {
             copy(g, this.metal);
             return;
         }
         this.copyColored(g, this.metal, tone);
         this.copyColored(g, this.shade, { r: 0, g: 0, b: 0 });
-        this.copyColored(g, this.shine, mixColor(COLORS.pureWhite, this.popup, 0.35));
+        this.copyColored(g, this.shine, mixColor(COLORS.pureWhite, accent, 0.35));
     }
 
     /** a layer of which only the opacity counts, in a color */
-    private copyColored(g: Context, mask: Context, color: RGB): void {
+    private copyColored(g: Context, mask: Context, color: RGB, alpha = 1): void {
         const q = this.jointColored;
         this.jointKey = '';
         q.globalCompositeOperation = 'copy';
@@ -563,7 +597,7 @@ export class KnobRenderer {
         q.fillStyle = css(color);
         q.fillRect(0, 0, SIZE, SIZE);
         q.globalCompositeOperation = 'source-over';
-        copy(g, q);
+        copy(g, q, alpha);
     }
 
     /** the line of light between metal and field */
@@ -577,8 +611,8 @@ export class KnobRenderer {
         copy(g, this.jointColored);
     }
 
-    private paintRim(g: Context, color: RGB, mark?: RimMark, list?: RimList): void {
-        paintRim(this.mount, this.rimImage.data, color, mark, list);
+    private paintRim(g: Context, color: RGB, mark?: RimMark, list?: RimList, progress?: RimRun): void {
+        paintRim(this.mount, this.rimImage.data, color, mark, list, progress);
         this.rimLayer.putImageData(this.rimImage, 0, 0);
         copy(g, this.rimLayer);
     }
@@ -982,7 +1016,13 @@ export class KnobRenderer {
         let weight = e.browse ? 1 - (1 - e.enter) ** 2 : e.enter ** 2;
         if (e.change !== 'none') {
             weight = view.seen;
-            this.paintMount(page, this.field, this.rim, false);
+            if (e.isMedia) {
+                // no metal track: the plain field and the rim
+                page.fillStyle = css(this.field);
+                page.fillRect(0, 0, SIZE, SIZE);
+            } else {
+                this.paintMount(page, this.field, this.rim, false);
+            }
             this.paintRim(page, this.oldRim);
         } else if (weight < 1) {
             this.drawPage(page, e, e.browse ? this.stillView(e, e.holdPos, true) : { ...view, focus: 1 });
@@ -1002,6 +1042,10 @@ export class KnobRenderer {
 
     private drawPage(g: Context, e: KnobEngine, view: View): void {
         const saver = e.scene === 'saver';
+        if (e.isMedia) {
+            this.drawMedia(g, e, view, true);
+            return;
+        }
         this.paintMount(g, this.field, this.rim, saver);
         if (saver) {
             this.drawClock(g, e);
@@ -1037,15 +1081,26 @@ export class KnobRenderer {
                 g.drawImage(this.placeholders, 0, from + 0.5, 80, 79, 0, 0, SIZE, SIZE);
             }
         } else {
-            this.paintMount(g, this.field, this.rim, false);
+            if (e.isMedia) {
+                this.drawMedia(g, e, view, false);
+            } else {
+                this.paintMount(g, this.field, this.rim, false);
+            }
             if (e.isThermo) {
                 this.drawThermo(g, e, view);
-            } else if (!e.isNotice) {
+            } else if (!e.isNotice && !e.isMedia) {
                 this.drawRing(g, e, view);
             }
         }
         this.dampPage(g);
-        this.paintRim(g, this.rim);
+        // the rim of the media page stays bright, with the progress
+        this.paintRim(
+            g,
+            this.rim,
+            undefined,
+            undefined,
+            e.placeholder === undefined ? this.mediaProgress(e) : undefined,
+        );
         if (e.placeholder === undefined && e.isNotice) {
             this.drawNotice(g, e);
         }
@@ -1491,13 +1546,16 @@ export class KnobRenderer {
 
     /** arrows and heading of the page selection; the heading wanders to its place in the page */
     private drawHead(g: Context, e: KnobEngine, seen: number): void {
-        const home = e.isThermo ? 76 : e.isNotice ? undefined : 81;
+        const home = e.isThermo ? 76 : e.isNotice ? undefined : e.isMedia ? MEDIA.head.y : 81;
+        // media page: below the arch and the volume scale the headline is gone
+        const rest = e.isMedia ? (1 - e.deck.arch) * (1 - e.deck.scale) : 1;
+        const narrow = e.isMedia ? MEDIA.head.width : 92;
         const u = smooth(e.enter);
         const sizes: readonly FontSize[] = [24, 22, 20, 18];
         const size = sizes.find(q => this.measure(e.title, q) <= 172) ?? 16;
         const color = u > 0.5 ? COLORS.white : mixColor(COLORS.gray, COLORS.white, 2 * u);
-        const alpha = seen * smooth(e.titleAlpha) * (home === undefined ? u : 1);
-        const max = Math.floor(92 + (176 - 92) * u);
+        const alpha = seen * smooth(e.titleAlpha) * (home === undefined ? u : 1) * (1 - (1 - rest) * (1 - u));
+        const max = Math.floor(narrow + (176 - narrow) * u);
         if (u <= 0) {
             if (home !== undefined) {
                 this.text(g, e.title, 120, home, 12, color, { alpha, max });
@@ -1555,6 +1613,155 @@ export class KnobRenderer {
             g.strokeStyle = css(color);
             g.stroke();
             g.restore();
+        }
+    }
+
+    // ---- media page ----------------------------------------------------------------------------------------------
+
+    private mediaProgress(e: KnobEngine): RimRun | undefined {
+        const part = e.isMedia ? e.deck.part : -1;
+        return part >= 0 ? { at: part, ...MEDIA.progress } : undefined;
+    }
+
+    /** the cover as a circle, without one a disc a bit brighter than the field; `dark` = how much it is darkened */
+    private coverDisc(g: Context, cx: number, cy: number, r: number, dark: number): void {
+        g.save();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, 2 * Math.PI);
+        g.clip();
+        if (this.cover) {
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(this.cover.layer, cx - r, cy - r, 2 * r, 2 * r);
+        } else {
+            g.fillStyle = css(mixColor(this.field, COLORS.pureWhite, 0.1));
+            g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        }
+        if (dark > 0) {
+            g.fillStyle = `rgba(5,7,10,${dark})`;
+            g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        }
+        g.restore();
+    }
+
+    /** a line in its field: centered when it fits, otherwise moved to the left by `offset` px and cut hard at both ends */
+    private fieldLine(
+        g: Context,
+        text: string,
+        line: { y: number; size: FontSize; field: number },
+        color: RGB,
+        offset: number,
+    ): void {
+        if (text === '') {
+            return;
+        }
+        const { y, size, field } = line;
+        const width = this.measure(text, size);
+        const left = 120 - field / 2;
+        g.save();
+        g.beginPath();
+        g.rect(left, y - size, field, 2 * size);
+        g.clip();
+        g.font = cssFont(size);
+        g.fillStyle = css(color);
+        g.fillText(text, width > field ? left - offset : Math.round(120 - width / 2), Math.round(y + 0.357 * size));
+        g.restore();
+    }
+
+    /** the volume scale at the top of the rim with its handle */
+    private volumeScale(g: Context, part: number, alpha: number): void {
+        if (alpha <= 0.02) {
+            return;
+        }
+        const { half, radius, width } = MEDIA.scale;
+        const end = -half + 2 * half * part;
+        g.save();
+        g.globalAlpha = alpha;
+        this.arc(g, -half, half, radius, width, { r: 57, g: 60, b: 67 }, { round: true });
+        if (part > 0.001) {
+            this.arc(g, -half, end, radius, width, onMetal(this.rim, 3), { round: true });
+        }
+        const { x, y } = onCircle(end, radius);
+        this.disc(g, x, y, 8.5, COLORS.black);
+        this.disc(g, x, y, 7, COLORS.white);
+        g.restore();
+    }
+
+    /**
+     * The media page: no metal track, the plain field with cover, times, texts, the arch with the options, the volume
+     * scale and the rim with the progress.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param view `live` = as it moves; otherwise the page at rest, its texts at their start
+     * @param rim with the rim
+     */
+    private drawMedia(g: Context, e: KnobEngine, view: View, rim: boolean): void {
+        const d = e.deck;
+        const { media } = d;
+        const B = view.live ? d.arch : e.direct ? 1 : 0;
+        const V = view.live ? d.scale : 0;
+        const field = this.field;
+        const accent = this.rim;
+        const ground = luminance(field);
+        const none = media.title === '';
+        const ink = (color: string): RGB => ensureContrast(color565ToRgb(Number(color) || 65_535), ground, 4.5);
+        g.fillStyle = css(field);
+        g.fillRect(0, 0, SIZE, SIZE);
+        const { cover, times, lines, volume } = MEDIA;
+        const r = cover.radius + (cover.radiusArch - cover.radius) * B;
+        const cy = cover.y + (cover.yArch - cover.y) * B;
+        const dark = Math.max(0.55 * V, d.playing || none ? 0 : 0.45);
+        const size = r > 45 ? 40 : 32;
+        this.coverDisc(g, 120, cy, r, dark);
+        if (!this.cover) {
+            const name = none ? KNOB_MEDIA_ICON_NAMES.musicOff : KNOB_MEDIA_ICON_NAMES.music;
+            this.namedIcon(g, name, 120, Math.round(cy), size, mixColor(accent, field, dark > 0 ? 0.6 : 0), {
+                shadow: false,
+            });
+        }
+        if (!d.playing && !none) {
+            this.namedIcon(g, KNOB_MEDIA_ICON_NAMES.pause, 120, Math.round(cy), size, COLORS.white, { alpha: 1 - V });
+        }
+        if (V > 0.02 && d.volume !== undefined) {
+            this.text(g, `${d.volume} %`, 120, Math.round(cy), 40, COLORS.white, { alpha: V, shadow: true });
+        }
+        if (d.duration > 0) {
+            const x = Math.round(times.x + (times.xArch - times.x) * B);
+            const y = Math.round(times.y + (times.yArch - times.y) * B);
+            this.text(g, knobMediaTime(d.position), x, y, 12, ink(media.artistColor), { max: times.width });
+            this.text(g, knobMediaTime(d.duration), SIZE - x, y, 12, ink(media.artistColor), { max: times.width });
+        }
+        if (none) {
+            this.text(g, e.text('noTitle'), 120, lines[0].y, 16, COLORS.off, { max: lines[0].field });
+        } else {
+            const [first, second] = view.live ? e.mediaOffsets : [0, 0];
+            this.fieldLine(g, media.title, lines[0], ink(media.titleColor), first);
+            this.fieldLine(g, media.artist, lines[1], ink(media.artistColor), second);
+        }
+        if (d.volume !== undefined) {
+            const text = `${e.text('volume')} ${d.volume} %`;
+            this.text(g, text, 120, volume.y, 12, mixColor(field, COLORS.gray, 0.8), { max: volume.width });
+        }
+        const options = e.mediaOptions;
+        const ring = { ...e.ring, pos: view.pos, speed: view.speed };
+        if (B > 0.01) {
+            // like shutter and timer: metal in the tone of the field, the options fade with it
+            this.drawArchWith(g, archGround(field), accent, B, arch =>
+                drawMenu(this, arch, options, ring, view.live && e.pressed, true),
+            );
+        }
+        this.volumeScale(g, d.volumeShown, V * (1 - B));
+        if (rim) {
+            const n = Math.max(1, options.length);
+            const chosen = options[((Math.round(view.pos) % n) + n) % n];
+            const mark: RimMark = {
+                angle: 0,
+                width: 26,
+                soft: 16,
+                color: markColor(chosen?.color ?? COLORS.white, accent),
+                alpha: B * (0.3 + 0.7 * centerAlpha(view.pos)),
+            };
+            this.paintRim(g, accent, B > 0.01 ? mark : undefined, undefined, this.mediaProgress(e));
         }
     }
 
@@ -1812,6 +2019,19 @@ export class KnobRenderer {
      * both off: nothing is below it.
      */
     private drawArch(g: Context, e: KnobEngine, popup: KnobPopup, ground: RGB): void {
+        this.drawArchWith(g, ground, this.popup, 1, arch => drawArchMenu(this, arch, popup, e.pressed));
+    }
+
+    /**
+     * The arch with anything on it.
+     *
+     * @param g where to draw
+     * @param ground the plain ground below the arch
+     * @param accent color of joint, line and shine
+     * @param alpha opacity of all of it, the arch of the media page fades in
+     * @param menu draws the options on the layer of the arch
+     */
+    private drawArchWith(g: Context, ground: RGB, accent: RGB, alpha: number, menu: (arch: Context) => void): void {
         const arch = this.archLayer;
         const line = this.archLine;
         const finish = (): void => {
@@ -1821,17 +2041,17 @@ export class KnobRenderer {
                 copy(arch, line.under);
                 arch.globalCompositeOperation = 'source-over';
             }
-            copy(g, arch);
+            copy(g, arch, alpha);
         };
         arch.clearRect(0, 0, SIZE, SIZE);
-        this.copyMetal(arch, archTone(ground));
-        this.copyJoint(arch, this.popup);
+        this.copyMetal(arch, archTone(ground), accent);
+        this.copyJoint(arch, accent);
         finish();
         arch.clearRect(0, 0, SIZE, SIZE);
-        drawArchMenu(this, arch, popup, e.pressed);
+        menu(arch);
         finish();
         if (line) {
-            this.copyColored(g, line.line, this.popup);
+            this.copyColored(g, line.line, accent, alpha);
         }
     }
 
@@ -2255,6 +2475,29 @@ const HEAT_STOPS: readonly { at: number; color: RGB }[] = [
 ];
 
 /** the scale of cardThermo2 */
+/**
+ * The most frequent color of a cover like the one of the weather picture: every second point, only inside of the
+ * circle the knob shows. From the pixels of the loaded file, nothing is read back from a canvas.
+ *
+ * @param picture RGBA, 112 x 112
+ * @returns the color
+ */
+export function coverColor(picture: Uint8ClampedArray): RGB {
+    const { width, height } = KNOB_IMAGE_COVER;
+    const points: WeightedColor[] = [];
+    for (let y = 0; y < height; y += 2) {
+        for (let x = 0; x < width; x += 2) {
+            const a = x - 55.5;
+            const b = y - 55.5;
+            if (a * a + b * b <= 55 * 55) {
+                const at = 4 * (y * width + x);
+                points.push({ r: picture[at] ?? 0, g: picture[at + 1] ?? 0, b: picture[at + 2] ?? 0, w: 1 });
+            }
+        }
+    }
+    return dominantColor(points);
+}
+
 function heatColor(f: number): RGB {
     const i = Math.max(
         1,

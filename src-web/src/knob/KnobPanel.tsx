@@ -3,7 +3,7 @@ import './knob.css';
 import { DeviceFrame, offlineNotice, OVERLAY_DELAY_MS } from '../components/DeviceFrame';
 import type { ConnectionStatus, HelloFrame } from '../protocol/types';
 import { theme } from '../style/theme';
-import { KnobImages } from './images';
+import { KnobCoverImages, KnobImages } from './images';
 import type { KnobEngine } from './KnobEngine';
 import { type CanvasMeasure, KnobRenderer } from './KnobRenderer';
 import { SIZE } from './mount';
@@ -103,6 +103,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
     private readonly canvas = React.createRef<HTMLCanvasElement>();
     private renderer: KnobRenderer | undefined;
     private images: KnobImages | undefined;
+    private covers: KnobCoverImages | undefined;
     private frame = 0;
     private interval: ReturnType<typeof setInterval> | undefined;
     private overlayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -130,6 +131,13 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
             },
         });
         this.images = images;
+        const covers = new KnobCoverImages({
+            onChange: () => {
+                this.props.engine.fadeCover();
+                this.renderer?.setCover(covers.picture);
+            },
+        });
+        this.covers = covers;
         this.createRenderer();
         // a canvas does not wait for its fonts: everything is measured and drawn again when they are there
         document.fonts.addEventListener('loadingdone', this.onFonts);
@@ -153,6 +161,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         if (canvas) {
             this.renderer = new KnobRenderer(canvas, this.props.measure.width);
             this.renderer.setPicture(this.images?.picture, this.images?.size);
+            this.renderer.setCover(this.covers?.picture);
             this.setInfo();
         }
     }
@@ -186,6 +195,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         clearTimeout(this.overlayTimer);
         this.stopRepeat();
         this.images?.stop();
+        this.covers?.stop();
     }
 
     // ---- time ----------------------------------------------------------------------------------------------------
@@ -214,6 +224,8 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
     private draw(dt: number): void {
         const { engine } = this.props;
         this.images?.want(engine.settings.imageBase, engine.saver.picture);
+        // the cover belongs to the media page, also while the screensaver lies above it
+        this.covers?.want(engine.settings.imageBase, engine.page.view === 'media' ? engine.page.media.cover : '');
         if (engine.brightness !== this.state.brightness || engine.language !== this.state.language) {
             this.setState({ brightness: engine.brightness, language: engine.language });
         }
@@ -240,10 +252,16 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         } else if (popup) {
             canvas.dataset.selected = popup.option?.key ?? '';
             canvas.dataset.level = popup.level;
+        } else if (engine.isMedia) {
+            canvas.dataset.selected = engine.mediaOptions[engine.selected]?.key ?? '';
+            canvas.dataset.level = engine.deck.level;
         } else {
             canvas.dataset.selected = String(engine.selected);
             canvas.dataset.level = engine.heatFocus ? 'focus' : engine.second ? 'second' : '';
         }
+        canvas.dataset.cover = engine.isMedia ? (this.covers?.id ?? '') : '';
+        canvas.dataset.volume = engine.isMedia ? String(engine.deck.volume ?? '') : '';
+        canvas.dataset.playing = engine.isMedia ? String(engine.deck.playing) : '';
         canvas.dataset.loading = String(engine.changing);
         canvas.dataset.look = engine.overlay === 'note' ? (engine.note?.look ?? '') : '';
         canvas.dataset.picture = String(this.images?.picture !== undefined);

@@ -1244,8 +1244,8 @@ export type KnobMediaOption =
     | { kind: 'item'; item: KnobMediaItem };
 
 /**
- * The options of the media page in the order of turning right from the rest position (the first one), going round:
- * pause/play, next, [volume], the places, off, shuffle, previous. At rest previous stands left and next right.
+ * The options of the media page as they lie on the arch, from the rest position (the first one) to the right, going
+ * round: pause/play, next, [volume], the places, off, shuffle, previous. At rest previous stands left and next right.
  *
  * @param media what the page says
  * @param mode operating mode: `direct` has no unfocused state, so the volume is an option right of next
@@ -1267,6 +1267,29 @@ export function knobMediaOptions(media: KnobMedia, mode: KnobMode): KnobMediaOpt
     }
     options.push({ kind: 'previous' });
     return options;
+}
+
+/**
+ * The options in the order of the ring of the knob: like every ring it counts its places to the left, a step to the
+ * right brings the left neighbour up. Place 0 is pause/play, place 1 previous, the last one next.
+ *
+ * @param media what the page says
+ * @param mode operating mode
+ * @returns the options by the place in the ring
+ */
+export function knobMediaRing(media: KnobMedia, mode: KnobMode): KnobMediaOption[] {
+    const [rest, ...right] = knobMediaOptions(media, mode);
+    return [rest, ...right.reverse()];
+}
+
+/**
+ * A name for an option that stays the same from message to message: the selection stays on it.
+ *
+ * @param option the option
+ * @returns `pause`, `next`, ... or `item<place>`
+ */
+export function knobMediaOptionKey(option: KnobMediaOption): string {
+    return option.kind === 'item' ? `item${option.item.slot}` : option.kind;
 }
 
 /**

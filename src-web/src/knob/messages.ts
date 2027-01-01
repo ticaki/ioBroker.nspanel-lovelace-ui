@@ -22,12 +22,14 @@ import {
     KNOB_TEXTS,
     KNOB_WEATHER_FIELDS,
     knobHasSecondFunction,
+    type KnobMedia,
     type KnobMode,
     knobNumberField,
     type KnobSaverKind,
     type KnobText,
     type KnobZenithValue,
     parseKnobColors,
+    parseKnobMedia,
     parseKnobSaverKind,
     parseKnobWeatherExtension,
 } from '../../../src/lib/types/knob';
@@ -80,7 +82,7 @@ export interface KnobItem {
 }
 
 /** what the knob draws for a card */
-export type KnobView = 'ring' | 'thermo' | 'notice';
+export type KnobView = 'ring' | 'thermo' | 'media' | 'notice';
 
 /** blurred picture that stands for a page until its content arrives, order of `assets/placeholders.webp` */
 export type KnobPlaceholder = 'grid' | 'thermo' | 'media' | 'chart' | 'shutter' | 'unknown';
@@ -116,6 +118,8 @@ export interface KnobPage {
     /** without the empty places */
     items: readonly KnobItem[];
     heat: KnobHeat;
+    /** the media page: fields 14 to 62 */
+    media: KnobMedia;
 }
 
 export interface KnobSaver {
@@ -393,9 +397,15 @@ const HEAT_MAX_ITEMS = 9;
  */
 export function parsePage(card: string, args: readonly string[]): KnobPage {
     const f = new Fields(args);
-    const view: KnobView = isRingCard(card) ? 'ring' : card === 'cardThermo2' ? 'thermo' : 'notice';
+    const view: KnobView = isRingCard(card)
+        ? 'ring'
+        : card === 'cardThermo2'
+          ? 'thermo'
+          : card === 'cardMedia'
+            ? 'media'
+            : 'notice';
     const items: KnobItem[] = [];
-    if (view !== 'notice') {
+    if (view === 'ring' || view === 'thermo') {
         const ring = view === 'ring';
         const first = ring ? KNOB_ITEMS_FIRST_FIELD : HEAT_ITEMS_FIRST_FIELD;
         const mask = ring ? f.number(KNOB_SECOND_FUNCTION_FIELD) : 0;
@@ -419,6 +429,7 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
         right: parseKnobNavigation(args, KNOB_NAVIGATION_FIELDS.right - 1),
         items,
         heat: readHeat(f),
+        media: parseKnobMedia(['entityUpd', ...args].map((text, n) => (n === 15 || n === 17 ? cleanText(text) : text))),
     };
 }
 

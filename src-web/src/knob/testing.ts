@@ -44,6 +44,9 @@ export const LARGE_NOTE = exampleLine('popupNotify3', 'entityUpdateDetail').repl
     'Wasser im Keller, bitte sofort nachsehen. '.repeat(4),
 );
 
+/** the media page of the example: playing, a long title, five places */
+export const MEDIA_PAGE = exampleLine('cardMedia', 'entityUpd');
+
 /** about the width of Noto Sans */
 export const measure: TextMeasure = (text, size) => Math.ceil(text.length * size * 0.55);
 

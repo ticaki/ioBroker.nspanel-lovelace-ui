@@ -116,7 +116,7 @@ describe('knob messages', () => {
 
     it('shows lists as a ring, every unknown card and cardThermo as a notice', () => {
         expect(page('cardEntities', 'cardEntities')).toMatchObject({ view: 'ring', title: 'Service' });
-        for (const card of ['cardThermo', 'cardPower', 'cardMedia', 'cardChart']) {
+        for (const card of ['cardThermo', 'cardPower', 'cardChart']) {
             expect(page('cardGrid-6', card)).toMatchObject({ view: 'notice', title: 'Wohnen', items: [] });
         }
         expect(placeholderOf('cardGrid3')).toBe('grid');

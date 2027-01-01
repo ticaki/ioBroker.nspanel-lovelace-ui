@@ -11,6 +11,8 @@ import {
     KNOB_ROTATE_INTERVAL_MS,
     KNOB_ROTATE_METHOD,
     knobAcceleratedSteps,
+    KNOB_MEDIA_ACTIONS,
+    KNOB_MEDIA_ID,
     type KnobSaverKind,
     type KnobText,
     KNOB_ZENITH_HOLD_MS,
@@ -59,6 +61,7 @@ import {
     ringWrap,
     STEPS,
 } from './motion';
+import { marqueeOffsets, MEDIA, MediaDeck, type MediaOptionView } from './media';
 import { navigationEvent } from './navigation';
 import {
     createPopup,
@@ -360,6 +363,9 @@ export class KnobEngine {
     heatFade = 0;
     heatShown = 0;
 
+    /** media page: what the knob keeps by itself */
+    readonly deck = new MediaDeck();
+
     // analog clock: the value of the main icon in the rim
     /** 0-1, the end of the value arc on its way */
     dialShown = 0;
@@ -477,6 +483,10 @@ export class KnobEngine {
         return this.scene === 'page' && this.page.view === 'thermo';
     }
 
+    get isMedia(): boolean {
+        return this.scene === 'page' && this.page.view === 'media';
+    }
+
     /** a card the knob cannot show, it can only be passed */
     get isNotice(): boolean {
         return this.scene === 'page' && this.page.view === 'notice';
@@ -508,7 +518,33 @@ export class KnobEngine {
         if (this.scene !== 'page') {
             return this.saverItems;
         }
+        if (this.page.view === 'media') {
+            return this.mediaOptions.map(({ key, icon, text, color, top }) => ({
+                kind: 'button',
+                id: key,
+                icon,
+                color,
+                ...(top ? { top } : {}),
+                name: text,
+                value: '',
+                second: false,
+            }));
+        }
         return this.hasSetItem ? [this.setItem(), ...this.page.items] : this.page.items;
+    }
+
+    /** media page: the options by their place in the ring, place 0 = pause / play is the rest position */
+    get mediaOptions(): MediaOptionView[] {
+        return this.deck.options(this.settings.mode, key => this.text(key));
+    }
+
+    /** media page: px title and artist are moved to the left right now */
+    get mediaOffsets(): [number, number] {
+        const { title, artist } = this.page.media;
+        const [first, second] = MEDIA.lines;
+        const over = (text: string, line: typeof first | typeof second): number =>
+            Math.max(0, Math.ceil(this.options.measure(text, line.size)) - line.field);
+        return title === '' ? [0, 0] : marqueeOffsets(this.deck.scroll, [over(title, first), over(artist, second)]);
     }
 
     private get hasSetItem(): boolean {
@@ -551,7 +587,9 @@ export class KnobEngine {
             ? this.level !== 'options'
             : this.overlay === 'popup'
               ? this.popup?.level !== 'options'
-              : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
+              : this.overlay === 'none' &&
+                !this.browse &&
+                ((this.isThermo && !this.heatFocus) || (this.isMedia && this.deck.turnsVolume));
     }
 
     /** the analog clock is the screensaver, whatever is shown right now */
@@ -681,6 +719,12 @@ export class KnobEngine {
         ];
         if (this.scene === 'start') {
             parts.push(r(this.startTime), this.ready, r(this.readyTime), r(this.infoFade));
+        }
+        if (this.isMedia) {
+            const d = this.deck;
+            parts.push(d.serial, d.volume, d.playing, r(d.arch), r(d.scale), r(d.volumeShown), this.settings.mode);
+            // what runs by itself: the texts, the position by the second, the head in the rim by the pixel
+            parts.push(...this.mediaOffsets, d.duration > 0 ? Math.floor(d.position) : -1, Math.round(d.part * 270));
         }
         if (this.dialMode) {
             parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
@@ -814,6 +858,8 @@ export class KnobEngine {
             for (let i = 0, many = knobAcceleratedSteps(this.settings.acceleration, dt); i < many; i++) {
                 this.turnTemperature(dir);
             }
+        } else if (this.isMedia && !this.browse && this.deck.turnsVolume) {
+            this.turnVolume(dir, dt);
         } else if (this.scene === 'page' && this.browse) {
             this.push(dir);
         } else if (this.analog) {
@@ -988,6 +1034,7 @@ export class KnobEngine {
         this.tickSend(dt);
         this.tickPagePopup(dt);
         this.tickThermo(dt);
+        this.tickMedia(dt);
         if (this.overlay === 'light') {
             this.tickLamp(dt);
         } else if (this.overlay === 'popup') {
@@ -1361,6 +1408,7 @@ export class KnobEngine {
         this.hint = 0;
         this.clickWait = -1;
         this.heatFocus = false;
+        this.deck.enter(this.direct);
         if (this.browse && this.page.view !== 'notice') {
             this.browse = false;
             this.ring = ringState();
@@ -1544,6 +1592,15 @@ export class KnobEngine {
         }
     }
 
+    /** a new cover of the media page fades in, if nothing else moves */
+    fadeCover(): void {
+        if (this.isMedia && this.overlay === 'none' && !this.browse && this.change === 'none' && this.enter <= 0) {
+            if (this.fade <= 0) {
+                this.keepPicture(0.4);
+            }
+        }
+    }
+
     /** the picture that is shown now is faded into the next one */
     private keepPicture(seconds: number): void {
         this.fadeSerial++;
@@ -1585,6 +1642,7 @@ export class KnobEngine {
         }
         this.titleAlpha = 1;
         this.heatFocus = this.direct && this.isThermo && !this.browse;
+        this.deck.fresh(this.direct);
     }
 
     /**
@@ -1636,6 +1694,9 @@ export class KnobEngine {
         this.contentSerial++;
         this.heatOwn = 0;
         this.heatSet = this.page.heat.set;
+        if (this.page.view === 'media') {
+            this.deck.content(this.page.media);
+        }
     }
 
     /** the same page with new content: the selection stays at its entry */
@@ -1734,6 +1795,11 @@ export class KnobEngine {
             }
             case 'knobCfg':
                 this.settings = parseSettings(args, this.settings);
+                if (this.isMedia && !this.browse && !this.deck.selecting && this.direct) {
+                    // "select at once" counts there at once
+                    this.deck.enter(true);
+                    this.ring = ringState();
+                }
                 // on the screensaver a changed kind counts from the next `pageType` on
                 if (this.scene !== 'saver' && !(this.change === 'out' && this.changeScene === 'saver')) {
                     this.useSaverKind();
@@ -1976,7 +2042,8 @@ export class KnobEngine {
     }
 
     private shortClick(): void {
-        const state = (): string => [this.overlay, this.scene, this.browse, this.change].join();
+        const state = (): string =>
+            [this.overlay, this.scene, this.browse, this.change, this.isMedia ? this.deck.level : ''].join();
         const before = state();
         this.click();
         if (this.closing || this.loading || before !== state()) {
@@ -2035,7 +2102,12 @@ export class KnobEngine {
                 this.rushed = false;
                 this.ring = ringState();
                 this.heatFocus = this.direct && this.isThermo;
+                this.deck.enter(this.direct);
             }
+            return;
+        }
+        if (this.isMedia) {
+            this.clickMedia();
             return;
         }
         if (this.isThermo && !this.heatFocus) {
@@ -2138,12 +2210,18 @@ export class KnobEngine {
             this.focusThermo(false);
             return;
         }
+        if (this.isMedia && !this.browse && this.deck.back(this.direct)) {
+            // setting the volume -> selection -> unfocused -> page selection
+            this.idle = 0;
+            return;
+        }
         if (this.browse) {
             this.toSaver();
             return;
         }
         this.browse = true;
         this.heatFocus = false;
+        this.deck.enter(this.direct);
         this.hint = 0;
         this.holdPos = this.ring.pos;
         this.ring = ringState();
@@ -2967,6 +3045,94 @@ export class KnobEngine {
         this.popup?.drop();
         this.valueText = '';
         this.switchText = '';
+    }
+
+    // ---- media page ----------------------------------------------------------------------------------------------
+
+    /** turning sets the volume: 1 a step, faster with the acceleration, the first value at once */
+    private turnVolume(dir: 1 | -1, dt: number): void {
+        if (this.changing) {
+            return;
+        }
+        const volume = this.deck.turn(dir * knobAcceleratedSteps(this.settings.acceleration, dt));
+        if (volume !== undefined) {
+            this.sendValue(`buttonPress2,${this.mediaId},${KNOB_MEDIA_ACTIONS.volume},${volume}`);
+        }
+    }
+
+    private get mediaId(): string {
+        return this.page.media.id || KNOB_MEDIA_ID;
+    }
+
+    private clickMedia(): void {
+        const d = this.deck;
+        if (d.adjusting) {
+            // done, back to the selection
+            d.back(this.direct);
+            return;
+        }
+        if (!d.selecting) {
+            // always with the rest position at the top
+            d.selecting = true;
+            d.volumeOpen = 0;
+            this.ring = ringState();
+            this.idle = 0;
+            return;
+        }
+        const chosen = this.mediaOptions[this.selected];
+        if (!chosen) {
+            return;
+        }
+        this.pulse = 0;
+        this.pulseColor = chosen.color;
+        const { option } = chosen;
+        switch (option.kind) {
+            case 'pause':
+                // the other state is shown at once
+                d.togglePlay();
+                this.send(`buttonPress2,${this.mediaId},${KNOB_MEDIA_ACTIONS.pause}`);
+                return;
+            case 'next':
+            case 'previous':
+            case 'shuffle':
+            case 'off':
+                this.send(`buttonPress2,${this.mediaId},${KNOB_MEDIA_ACTIONS[option.kind]}`);
+                return;
+            case 'volume':
+                d.adjust();
+                return;
+            case 'item': {
+                // a place of the toolbar: by its type
+                const { item } = option;
+                if (item.action === 'button') {
+                    this.send(`buttonPress2,${item.id},button`);
+                } else {
+                    this.openPopup(item.action, {
+                        id: item.id,
+                        name: cleanText(item.name),
+                        icon: cleanText(item.icon),
+                    });
+                    this.send(`pageOpenDetail,${item.action},${item.id}`);
+                }
+            }
+        }
+    }
+
+    private tickMedia(dt: number): void {
+        const { focusTimeout } = this.settings;
+        const shown = this.isMedia;
+        const { ring } = this;
+        const home = this.deck.tick(dt, {
+            page: this.page.view === 'media',
+            shown,
+            browse: this.browse,
+            direct: this.direct,
+            still: this.overlay === 'none' && ring.speed === 0 && ring.settling && ring.pos === ring.target,
+            timeout: this.overlay === 'none' && !this.dimmed && focusTimeout > 0 && this.idle > focusTimeout,
+        });
+        if (home && this.ring.target !== 0) {
+            this.ringHome();
+        }
     }
 
     // ---- thermostat ----------------------------------------------------------------------------------------------

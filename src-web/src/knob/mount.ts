@@ -298,6 +298,15 @@ function section(w: number, from: number, to: number): number {
     return clamp((w - from) / 1.2 + 0.5, 0, 1) * clamp((to - w) / 1.2 + 0.5, 0, 1);
 }
 
+/** progress of the media page in the lower part of the rim, from bottom left over the bottom to bottom right */
+export interface RimRun {
+    /** 0-1 */
+    at: number;
+    /** degrees where it starts and how far it runs */
+    from: number;
+    span: number;
+}
+
 /**
  * The light in the rim as a layer of its own, brighter and deeper at a mark.
  *
@@ -306,8 +315,16 @@ function section(w: number, from: number, to: number): number {
  * @param color of the light
  * @param mark above the selected entry
  * @param list place in a long list
+ * @param progress how far a title has run: the part that is over shines, the rest is dimmed, the head is white
  */
-export function paintRim(mount: Mount, data: Uint8ClampedArray, color: RGB, mark?: RimMark, list?: RimList): void {
+export function paintRim(
+    mount: Mount,
+    data: Uint8ClampedArray,
+    color: RGB,
+    mark?: RimMark,
+    list?: RimList,
+    progress?: RimRun,
+): void {
     const { index, angle, depth } = mount.rim;
     const dim = mixColor(color, COLORS.metal, 0.72);
     for (let i = 0; i < index.length; i++) {
@@ -315,6 +332,21 @@ export function paintRim(mount: Mount, data: Uint8ClampedArray, color: RGB, mark
         let c = color;
         let full = 1;
         let run = 6;
+        if (progress) {
+            const { from, span, at } = progress;
+            const u = w < 0 ? w + 360 : w;
+            if (u > from - span - 2 && u < from + 2) {
+                const place = (from - u) / span;
+                const inside = section(u, from - span, from);
+                const done = clamp(((at - place) * span) / 1.2 + 0.5, 0, 1);
+                c = mixColor(c, mixColor(dim, color, done), inside);
+                full += (1.4 * done - 0.5 * (1 - done)) * inside;
+                const head = clamp((2.2 - Math.abs(at - place) * span) / 1.2 + 0.5, 0, 1) * inside;
+                c = mixColor(c, COLORS.white, head);
+                full += 1.6 * head;
+                run += 1.5 * head;
+            }
+        }
         if (list && list.alpha > 0) {
             const u = w < 0 ? w + 360 : w;
             if (u > 154 && u < 206) {

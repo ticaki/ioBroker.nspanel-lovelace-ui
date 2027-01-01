@@ -23,7 +23,9 @@ import {
     knobImageFormatOfId,
     knobMediaExtension,
     knobMediaItemAction,
+    knobMediaOptionKey,
     knobMediaOptions,
+    knobMediaRing,
     knobMediaPositionAt,
     knobMediaTime,
     knobMediaTimes,
@@ -220,6 +222,18 @@ describe('lib/types/knob - media page', () => {
         // without a volume there is nothing to set
         expect(kinds('cardMedia-empty', 'direct')).to.equal('pause next previous');
         expect(kinds('cardMedia-old', 'focus')).to.equal('pause next item0 item1 item3 item4 off shuffle previous');
+    });
+
+    it('the ring counts to the left: a step to the right brings previous up, next is the last place', () => {
+        const ring = (name: string, mode: 'focus' | 'direct'): string =>
+            knobMediaRing(parseKnobMedia(example(name)), mode)
+                .map(knobMediaOptionKey)
+                .join(' ');
+        expect(ring('cardMedia', 'focus')).to.equal('pause previous shuffle off item4 item3 item2 item1 item0 next');
+        expect(ring('cardMedia', 'direct')).to.equal(
+            'pause previous shuffle off item4 item3 item2 item1 item0 volume next',
+        );
+        expect(ring('cardMedia-empty', 'focus')).to.equal('pause previous next');
     });
 
     it('the position counts on while it plays and stops at the end', () => {

@@ -1,12 +1,15 @@
 /**
  * Picture of the favorit: loads `<imageBase><id>.rgb` from the adapter and checks it. Without one the renderer draws
  * the icon of the favorit. The ring has a picture of 148 x 132, the analog clock one of 197 x 197; the id says which
- * one it is.
+ * one it is. The cover of the media page is a third size, 112 x 112 ({@link KnobCoverImages}).
  */
 import {
+    isKnobCoverImageId,
+    KNOB_IMAGE_COVER,
     KNOB_IMAGE_EXTENSION,
     KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
+    type KnobImageFormat,
     type KnobImageSize,
     knobImageSizeOfId,
     KNOB_WEB_IMAGE_BASE,
@@ -35,7 +38,17 @@ export function crc32(data: Uint8Array): number {
  * @returns RGBA of the picture, undefined if size, header or checksum is wrong
  */
 export function decodeKnobImage(file: ArrayBuffer, size: KnobImageSize = 'small'): Uint8ClampedArray | undefined {
-    const format = KNOB_IMAGE_FORMATS[size];
+    return decodeKnobImageFile(file, KNOB_IMAGE_FORMATS[size]);
+}
+
+/**
+ * Reads a picture file of the adapter in one of its three sizes.
+ *
+ * @param file the whole file
+ * @param format the format the id stands for
+ * @returns RGBA of the picture, undefined if size, header or checksum is wrong
+ */
+export function decodeKnobImageFile(file: ArrayBuffer, format: KnobImageFormat): Uint8ClampedArray | undefined {
     if (file.byteLength !== format.fileBytes) {
         return undefined;
     }
@@ -159,6 +172,131 @@ export class KnobImages {
         } else if (again) {
             const wait = RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)];
             this.retry = setTimeout(() => void this.load(key, url, attempt + 1), wait);
+        }
+    }
+}
+
+/** covers kept in memory, like the firmware */
+const COVER_MEMORY = 4;
+/** a cover that has to be loaded: the one before stays this long at most */
+const COVER_KEEP_MS = 1000;
+/** the server does not answer: tried again after these times, then only with a new id */
+const COVER_RETRY_MS = [5000, 30_000] as const;
+
+/**
+ * Cover of the media page: loads `<imageBase>c112-<hash>.rgb` and keeps the last four. While a new one is loading the
+ * old one stays for a second, then the page shows its circle with the icon.
+ */
+export class KnobCoverImages {
+    private readonly options: KnobImagesOptions;
+    private readonly fetchFn: NonNullable<KnobImagesOptions['fetch']>;
+    /** id -> RGBA, the oldest first */
+    private readonly memory = new Map<string, Uint8ClampedArray>();
+    private key = '';
+    private abort: AbortController | undefined;
+    private retry: ReturnType<typeof setTimeout> | undefined;
+    private keep: ReturnType<typeof setTimeout> | undefined;
+    /** RGBA of the cover that is shown, 112 x 112; undefined = none */
+    picture: Uint8ClampedArray | undefined;
+    /** id of {@link picture}, '' = none */
+    id = '';
+
+    constructor(options: KnobImagesOptions) {
+        this.options = options;
+        this.fetchFn = options.fetch ?? ((url, init): Promise<Response> => fetch(url, init));
+    }
+
+    /**
+     * The cover that should be shown, nothing happens if it is the same as before.
+     *
+     * @param base `imageBase` of `knobCfg`
+     * @param id id of the cover, empty = none
+     */
+    want(base: string, id: string): void {
+        const key = `${base} ${id}`;
+        if (key === this.key) {
+            return;
+        }
+        this.stop();
+        this.key = key;
+        const known = this.memory.get(id);
+        const url = isKnobCoverImageId(id) ? knobImageUrl(base, id) : undefined;
+        if (known || !url) {
+            if (known) {
+                // used: the last one to go
+                this.memory.delete(id);
+                this.memory.set(id, known);
+            }
+            this.show(known, known ? id : '');
+            return;
+        }
+        if (this.picture) {
+            this.keep = setTimeout(() => this.show(undefined, ''), COVER_KEEP_MS);
+        }
+        void this.load(key, id, url, 0);
+    }
+
+    /** ends a running load */
+    stop(): void {
+        this.abort?.abort();
+        this.abort = undefined;
+        for (const timer of [this.retry, this.keep]) {
+            if (timer !== undefined) {
+                clearTimeout(timer);
+            }
+        }
+        this.retry = undefined;
+        this.keep = undefined;
+        this.key = '';
+    }
+
+    private show(picture: Uint8ClampedArray | undefined, id: string): void {
+        if (this.keep !== undefined) {
+            clearTimeout(this.keep);
+            this.keep = undefined;
+        }
+        if (picture !== this.picture) {
+            this.picture = picture;
+            this.id = id;
+            this.options.onChange();
+        }
+    }
+
+    private async load(key: string, id: string, url: string, attempt: number): Promise<void> {
+        const abort = new AbortController();
+        this.abort = abort;
+        const timer = setTimeout(() => abort.abort(), LOAD_TIMEOUT_MS);
+        let again = false;
+        let picture: Uint8ClampedArray | undefined;
+        try {
+            const res = await this.fetchFn(url, { signal: abort.signal });
+            if (res.ok) {
+                picture = decodeKnobImageFile(await res.arrayBuffer(), KNOB_IMAGE_COVER);
+            } else {
+                again = res.status >= 500;
+            }
+        } catch {
+            again = true;
+        } finally {
+            clearTimeout(timer);
+        }
+        if (key !== this.key) {
+            return;
+        }
+        if (picture) {
+            this.memory.set(id, picture);
+            while (this.memory.size > COVER_MEMORY) {
+                this.memory.delete(this.memory.keys().next().value ?? '');
+            }
+            this.show(picture, id);
+            return;
+        }
+        // 404, a wrong header or size: nothing until a new id comes
+        const wait = again ? COVER_RETRY_MS[attempt] : undefined;
+        if (wait === undefined) {
+            this.show(undefined, '');
+        } else {
+            this.retry = setTimeout(() => void this.load(key, id, url, attempt + 1), wait);
         }
     }
 }
