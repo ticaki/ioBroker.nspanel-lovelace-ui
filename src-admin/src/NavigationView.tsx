@@ -18,6 +18,7 @@ import {
     mainPageName,
     screensaverTargetPage,
     servicePageName,
+    popupPageCard,
 } from '../../src/lib/types/adminShareConfig';
 import {
     adapterDecidedLink,
@@ -247,7 +248,7 @@ import { filterNamesByText } from './components/PageConfigLayout';
 import NodePageInfoPanel from './components/NodePageInfoPanel';
 import { DocButton, DocHelp } from './components/DocHelp';
 import { openPageConfig } from './pageConfigLink';
-import { isPopupPageCard, popupPageNames } from './popupPage';
+import { popupPageNames } from './popupPage';
 import ConfirmDialog from './components/ConfirmDialog';
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
@@ -2053,7 +2054,7 @@ class NavigationView extends ConfigGeneric<ConfigGenericProps, NavigationViewInt
             return false;
         }
         return (
-            isPopupPageCard(entry.pageInfo?.card) ||
+            entry.pageInfo?.card === popupPageCard ||
             (!!entry.adminPageName && popupPageNames(this.getPageConfig()).has(entry.adminPageName))
         );
     }

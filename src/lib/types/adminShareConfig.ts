@@ -1047,7 +1047,7 @@ export function screensaverItemFields(
 ): Record<ScreensaverItemField, boolean> {
     const value = area !== 'indicator' || showText;
     return {
-        headline: area === 'bottom',
+        headline: area === 'bottom' || area === 'mainIcon',
         value,
         text: value,
         action: area === 'indicator',

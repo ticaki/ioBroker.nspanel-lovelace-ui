@@ -13,7 +13,6 @@
  * A regexp is never shown as such: `/^pirate-weather\.0\.weather\.currently\./` reads
  * `pirate-weather.0.weather.currently`. The full label (tooltip) adds template and state / prefix.
  */
-import { mainIconOf } from './screensaverMainIcon';
 import type {
     PageItemTemplateInfo,
     ScreensaverEntry,
@@ -251,7 +250,7 @@ export function screensaverItemObjectId(item: ScreensaverItemConfig): string {
  */
 export function screensaverEntryObjectIds(entry: ScreensaverEntry): string[] {
     const items: (ScreensaverItemConfig | undefined)[] = [
-        mainIconOf(entry),
+        entry.mainIcon,
         entry.favorit,
         ...screensaverAlternateItems(entry.alternate),
         ...(entry.left ?? []),

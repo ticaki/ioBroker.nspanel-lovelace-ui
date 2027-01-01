@@ -10,8 +10,9 @@ import {
     type ScreensaverItemConfig,
     screensaverAreas,
     trashTemplateLabels,
+    type ScreensaverArea,
 } from '../../src/lib/types/adminShareConfig';
-import { templateFitsArea, type EditorArea } from './screensaverMainIcon';
+import { templateFitsArea } from './screensaverMainIcon';
 import { screensaverTemplateNameKeys, templatePageOption } from './screensaverItemLabel';
 
 /** the trash templates in the order of the list */
@@ -35,7 +36,7 @@ export interface TemplateListInput {
     /** templates of the adapter, undefined while unknown (adapter offline) */
     templates: PageItemTemplateInfo[] | undefined;
     /** place of the screensaver: only templates for this place are offered */
-    area?: EditorArea;
+    area?: ScreensaverArea;
     /** the template of the item, see {@link pageItemTemplateInfoOf} */
     selected: PageItemTemplateInfo | null;
     /** options of the item */

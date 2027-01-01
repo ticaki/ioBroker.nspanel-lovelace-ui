@@ -170,7 +170,10 @@ export abstract class KnobPopup {
 
     /** reads the content */
     protected abstract read(f: Detail): void;
-    /** all options that exist now, without "close" */
+    /**
+     * All options in their fixed order without "close". One that is locked now has `enabled: false`: it is only shown
+     * while it stands at the top.
+     */
     protected abstract list(): PopupOption[];
     /** the option a press hits without turning */
     protected abstract first(options: readonly PopupOption[]): string;
@@ -269,19 +272,23 @@ export abstract class KnobPopup {
         const before = this.option;
         const all = this.list();
         if (fresh || !this.ready || this.origin === '') {
-            this.origin = this.first(all);
+            this.origin = this.first(all.filter(o => o.enabled));
         }
         const top = fresh ? this.origin : (before?.key ?? this.origin);
-        // what was just used and is gone now stays where it is, so nothing else moves under the finger
-        if (!fresh && before && before.key !== CLOSE && !all.some(o => o.key === before.key)) {
-            const at = this.options.filter(o => o.key !== CLOSE).indexOf(before);
-            all.splice(Math.max(0, at), 0, { ...before, enabled: false });
-        }
-        const start = Math.max(
-            0,
-            all.findIndex(o => o.key === this.origin),
-        );
-        const options = [...all.slice(start), ...all.slice(0, start)];
+        // what was just used and is locked now stays at its place, so nothing else moves under the finger
+        const shown = (o: PopupOption): boolean => o.enabled || (!fresh && o.key === before?.key);
+        const there = all.filter(shown).map(o => (o.icon === '' && before ? { ...o, icon: before.icon } : o));
+        // the place of the first one, also when it is gone: "close" stays between the same neighbors
+        const start = all
+            .slice(
+                0,
+                Math.max(
+                    0,
+                    all.findIndex(o => o.key === this.origin),
+                ),
+            )
+            .filter(shown).length;
+        const options = [...there.slice(start), ...there.slice(0, start)];
         if (this.hasClose || options.length === 0) {
             const close: PopupOption = {
                 key: CLOSE,
@@ -473,7 +480,7 @@ export class ShutterPopup extends KnobPopup {
         if (open !== undefined) {
             return open / 100;
         }
-        const has = (key: string): boolean => this.main.some(o => o.key === key);
+        const has = (key: string): boolean => this.main.some(o => o.key === key && o.enabled);
         return has('up') === has('down') ? 0.5 : has('down') ? 1 : 0;
     }
 
@@ -502,7 +509,7 @@ export class ShutterPopup extends KnobPopup {
             icon: f.clean(icon),
             text,
             color,
-            enabled,
+            enabled: enabled && f.clean(icon) !== '',
         });
         const { host } = this;
         const extra = two
@@ -517,7 +524,7 @@ export class ShutterPopup extends KnobPopup {
             button('down', 8, host.text('down'), f.enabled(11)),
             // mostly the sun protection, so next to "down"
             ...extra,
-        ].filter(o => o.enabled && o.icon !== '');
+        ];
         this.tilt = two ? undefined : f.percent(19);
         this.tiltButtons = two
             ? []
@@ -525,7 +532,7 @@ export class ShutterPopup extends KnobPopup {
                   button('tiltStop', 14, host.text('stop'), f.enabled(17)),
                   button('tiltOpen', 13, host.text('up'), f.enabled(16)),
                   button('tiltClose', 15, host.text('down'), f.enabled(18)),
-              ].filter(o => o.enabled && o.icon !== '');
+              ];
         const { open } = this;
         if (open !== undefined) {
             const move = host.shutterMoves.get(this.id);
@@ -547,17 +554,17 @@ export class ShutterPopup extends KnobPopup {
         if (this.tiltMenu) {
             return [...this.tiltButtons];
         }
-        const own = (key: 'tilt' | 'position', icon: string): PopupOption => ({
+        const own = (key: 'tilt' | 'position', icon: string, enabled: boolean): PopupOption => ({
             key,
             icon,
             text: this.host.text(key),
             color: COLORS.blue,
-            enabled: true,
+            enabled,
         });
         return [
             ...this.main,
-            ...(this.raw === undefined ? [] : [own('position', 'arrow-up-down')]),
-            ...(this.tilt === undefined && !this.tiltButtons.length ? [] : [own('tilt', 'blinds-horizontal')]),
+            own('position', 'arrow-up-down', this.raw !== undefined),
+            own('tilt', 'blinds-horizontal', this.tilt !== undefined || this.tiltButtons.some(o => o.enabled)),
         ];
     }
 
@@ -582,7 +589,7 @@ export class ShutterPopup extends KnobPopup {
     protected choose(key: string): void {
         if (key === 'position' || (key === 'tilt' && this.tilt !== undefined)) {
             this.adjusting = key;
-            this.target = 5 * Math.round((key === 'tilt' ? (this.tilt ?? 0) : (this.position ?? 0)) / 5);
+            this.target = (key === 'tilt' ? this.tilt : this.position) ?? 0;
             this.targetShown = this.target / 100;
             this.setLevel('adjust');
         } else if (key === 'tilt') {
@@ -595,7 +602,8 @@ export class ShutterPopup extends KnobPopup {
     }
 
     protected override turnAdjust(dir: 1 | -1): void {
-        this.target = clamp(this.target + 5 * dir, 0, 100);
+        // onto the grid of five
+        this.target = clamp(5 * (dir > 0 ? Math.floor(this.target / 5) + 1 : Math.ceil(this.target / 5) - 1), 0, 100);
     }
 
     protected override confirm(): void {

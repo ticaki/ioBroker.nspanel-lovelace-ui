@@ -170,6 +170,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Internal MQTT server: retained messages (e.g. the `LWT` of a panel) are no longer lost for connected clients when they arrive together with other messages
 - (ticaki) Sonoff NSKnob (experimental, firmware 0.0.x): new panel model `knob` with its own web panel twin and admin settings
 - (ticaki) New page type: the light and the timer popup can be used as a page - X leads to the previous page
+- (ticaki) Web panel: the light popup opened by a long press on a screensaver indicator shows the name of the light
 
 ### 2.12.0 (2026-12-23)
 - (ticaki) Panel initialization: detached hardware buttons no longer switch relay 2 on a double press (Tasmota SetOption13 1); existing panels: run the panel update again with adapter > 2.11.0 or enter `SetOption13 1` in the Tasmota console (with adapter <= 2.11.0 only the console helps)

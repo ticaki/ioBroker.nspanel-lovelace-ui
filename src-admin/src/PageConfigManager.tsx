@@ -28,6 +28,9 @@ import {
     normalizeTrashItems,
     pageLinkCard,
     SENDTO_GET_PAGES_All_COMMAND,
+    popupPageCard,
+    emptyPopupPageEntry,
+    isPopupPageEntry,
 } from '../../src/lib/types/adminShareConfig';
 import {
     PageConfigLayout,
@@ -51,7 +54,6 @@ import type { PageCommonFields } from './components/NavigationAssignmentPanel';
 import { PageLinkEditor } from './components/PageLinkEditor';
 import { KnobPageNotice } from './components/KnobPageNotice';
 import { PopupPageEditor } from './components/PopupPageEditor';
-import { emptyPopupPageEntry, isPopupPageCard, popupPageCard, popupPageOf, toPageEntry } from './popupPage';
 import { DocHelp } from './components/DocHelp';
 
 /**
@@ -656,14 +658,13 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
             );
         }
 
-        const popupPage = popupPageOf(currentEntry);
-        if (popupPage) {
+        if (isPopupPageEntry(currentEntry)) {
             return (
                 <PopupPageEditor
                     // another page starts without the name of the item of the one before
-                    key={popupPage.uniqueName}
-                    entry={popupPage}
-                    onEntryChange={updated => this.handleEntryChange(toPageEntry(updated))}
+                    key={currentEntry.uniqueName}
+                    entry={currentEntry}
+                    onEntryChange={updated => this.handleEntryChange(updated)}
                     getText={key => this.getText(key)}
                     oContext={this.props.oContext}
                     theme={this.props.theme}
@@ -874,7 +875,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                   : {}),
                           }
                         : undefined,
-                    popupPage: isPopupPageCard(currentEntry?.card),
+                    popupPage: isPopupPageEntry(currentEntry),
                     scrollCard: currentEntry && isScrollCard(currentEntry.card) ? currentEntry.card : undefined,
                     onCommonFieldsChange: currentEntry
                         ? (fields: Partial<PageCommonFields>) => {

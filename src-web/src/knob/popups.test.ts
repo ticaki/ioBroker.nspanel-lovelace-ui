@@ -184,6 +184,22 @@ describe('knob popups: shutter', () => {
         expect(b.took()).toEqual([]);
     });
 
+    it('a locked option at the top keeps its place and its neighbors, afterwards it is gone', () => {
+        const b = send('popupShutter2', { 2: 0 });
+        expect(keys(b)).toEqual(['down', 'button1', 'button2', 'position', 'up', 'stop', 'close']);
+        select(b, 'up');
+        const locked = change(detail('popupShutter2', '3?0'), { 2: 0, 9: 'disable' });
+        b.send(locked).run(0.5);
+        expect(keys(b)).toEqual(['down', 'button1', 'button2', 'position', 'up', 'stop', 'close']);
+        expect(b.engine.popup?.option).toMatchObject({ key: 'up', enabled: false });
+        select(b, 'stop').send(locked).run(0.5);
+        expect(keys(b)).toEqual(['down', 'button1', 'button2', 'position', 'stop', 'close']);
+        // the first one is gone: "close" stays where it was
+        b.send(change(locked, { 11: 'disable' })).run(0.5);
+        expect(keys(b)).toEqual(['button1', 'button2', 'position', 'stop', 'close']);
+        expect(top(b)).toBe('stop');
+    });
+
     it('opened again while it drives it starts with stop', () => {
         const b = send('popupShutter', { 2: 60 });
         b.send(change(detail('popupShutter', '3?0'), { 2: 55 })).run(0.5);
@@ -199,12 +215,13 @@ describe('knob popups: shutter', () => {
     it('the position is a target that only the next click sends, in the sense it came', () => {
         const b = select(send('popupShutter', { 2: 72 }), 'position');
         b.press().run(0.5);
-        expect(b.engine.popup).toMatchObject({ level: 'adjust', target: 70 });
+        expect(b.engine.popup).toMatchObject({ level: 'adjust', target: 72 });
+        // the first step goes to the next multiple of five
         b.turn(-4).run(1);
         expect(b.took()).toEqual([]);
         b.press().run(1);
-        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider,50']);
-        expect(b.engine.popup).toMatchObject({ level: 'options', sent: 50 });
+        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider,55']);
+        expect(b.engine.popup).toMatchObject({ level: 'options', sent: 55 });
         expect(top(b)).toBe('position');
 
         // field 2 = 25 closed, shown as 75 open

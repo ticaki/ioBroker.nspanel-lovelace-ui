@@ -20,8 +20,7 @@ import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import ViewModuleOutlinedIcon from '@mui/icons-material/ViewModuleOutlined';
 import { DocHelp } from './DocHelp';
 import { cardDocTopic } from '../docTopics';
-import { pageLinkCard } from '../../../src/lib/types/adminShareConfig';
-import { popupPageCard } from '../popupPage';
+import { pageLinkCard, popupPageCard } from '../../../src/lib/types/adminShareConfig';
 
 /** Icon and i18n key of the type name of a card type. */
 interface CardTypeInfo {

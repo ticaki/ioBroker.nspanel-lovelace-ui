@@ -12,10 +12,13 @@ import {
     type PageItemTemplateInfo,
     type ScreensaverItemConfig,
     type ScreensaverWeatherItemKey,
+    type ScreensaverArea,
+    screensaverAreas,
+    screensaverItemFields,
 } from '../../src/lib/types/adminShareConfig';
 import { Color } from '../../src/lib/const/Color';
 import { isDateFormatOptions } from './dateFormatOptions';
-import { editorAreas, editorItemFields, templateFitsArea, type EditorArea } from './screensaverMainIcon';
+import { templateFitsArea } from './screensaverMainIcon';
 import { devicePageConfigOf, isDeviceDetailsConfig } from '../../src/lib/types/deviceDetails';
 import { isEnumListAdminConfig } from '../../src/lib/types/enumList';
 
@@ -36,7 +39,7 @@ type ItemTransferHead = { format: typeof ITEM_TRANSFER_FORMAT; version: number }
 
 /** the file of an exported item */
 export type ItemTransferFile =
-    | (ItemTransferHead & { kind: 'screensaverItem'; area: EditorArea; item: ScreensaverItemConfig })
+    | (ItemTransferHead & { kind: 'screensaverItem'; area: ScreensaverArea; item: ScreensaverItemConfig })
     | (ItemTransferHead & { kind: 'pageItem'; item: PageItemTransfer });
 
 /** why a file cannot be imported: translation key and what its %s stand for */
@@ -50,7 +53,7 @@ export type ItemTransferError =
               | 'itemTransfer_errorWeatherArea'
               | 'itemTransfer_errorWeatherInList';
       }
-    | { key: 'itemTransfer_errorTemplateArea'; template: string; area: EditorArea };
+    | { key: 'itemTransfer_errorTemplateArea'; template: string; area: ScreensaverArea };
 
 export type ItemTransferResult<T> = { ok: true; item: T } | { ok: false; error: ItemTransferError };
 
@@ -228,11 +231,11 @@ function isScreensaverItem(item: Record<string, unknown>): item is Record<string
     return wrongField(item, screensaverItemChecks, 'state') === undefined;
 }
 
-const isArea = (value: unknown): value is EditorArea => oneOf(...editorAreas)(value);
+const isArea = (value: unknown): value is ScreensaverArea => oneOf(...screensaverAreas)(value);
 
 type Envelope = { item: Record<string, unknown> } & (
     | { kind: 'pageItem' }
-    | { kind: 'screensaverItem'; area: EditorArea }
+    | { kind: 'screensaverItem'; area: ScreensaverArea }
 );
 
 /**
@@ -314,7 +317,7 @@ export function parsePageItemFile(text: string): ItemTransferResult<PageItemTran
 }
 
 /** a screensaver item of a file and the area it was exported from */
-export type ScreensaverItemTransfer = { item: ScreensaverItemConfig; from: EditorArea };
+export type ScreensaverItemTransfer = { item: ScreensaverItemConfig; from: ScreensaverArea };
 
 /**
  * An item for another area: the fields that area does not have are left out, for every kind of item (state, template,
@@ -324,9 +327,9 @@ export type ScreensaverItemTransfer = { item: ScreensaverItemConfig; from: Edito
  * @param area the area it goes to
  * @returns the item
  */
-function itemForArea(item: ScreensaverItemConfig, area: EditorArea): ScreensaverItemConfig {
+function itemForArea(item: ScreensaverItemConfig, area: ScreensaverArea): ScreensaverItemConfig {
     const out = { ...item };
-    const fields = editorItemFields(area, item.showText === true);
+    const fields = screensaverItemFields(area, item.showText === true);
     // an indicator with the text below the icon keeps its own text (stored in headline; a template ignores it)
     if (!fields.headline && !(area === 'indicator' && item.showText === true)) {
         delete out.headline;
@@ -369,7 +372,7 @@ function itemForArea(item: ScreensaverItemConfig, area: EditorArea): Screensaver
  */
 export function parseScreensaverItemFile(
     text: string,
-    area: EditorArea,
+    area: ScreensaverArea,
     templates: readonly PageItemTemplateInfo[] | undefined,
     weatherInList: readonly ScreensaverWeatherItemKey[] = [],
 ): ItemTransferResult<ScreensaverItemTransfer> {
@@ -428,15 +431,15 @@ export type ScreensaverMissingField = Extract<
  */
 export function missingScreensaverFields(
     item: ScreensaverItemConfig,
-    from: EditorArea,
-    area: EditorArea,
+    from: ScreensaverArea,
+    area: ScreensaverArea,
     kind: ScreensaverStateKind,
 ): ScreensaverMissingField[] {
     if (item.raw || item.template || kind === 'unknown') {
         return [];
     }
-    const source = editorItemFields(from);
-    const target = editorItemFields(area);
+    const source = screensaverItemFields(from);
+    const target = screensaverItemFields(area);
     const fields: ScreensaverMissingField[] = [];
     if (target.headline && !source.headline) {
         fields.push('headline');
@@ -488,7 +491,7 @@ export function pageItemFile(item: AdminPageItemConfig): ItemTransferFile {
  * @param area its area
  * @returns the file of a screensaver item
  */
-export function screensaverItemFile(item: ScreensaverItemConfig, area: EditorArea): ItemTransferFile {
+export function screensaverItemFile(item: ScreensaverItemConfig, area: ScreensaverArea): ItemTransferFile {
     return { format: ITEM_TRANSFER_FORMAT, version: ITEM_TRANSFER_VERSION, kind: 'screensaverItem', area, item };
 }
 

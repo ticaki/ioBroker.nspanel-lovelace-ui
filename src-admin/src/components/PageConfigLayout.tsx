@@ -21,7 +21,6 @@ import ConfirmDialog from './ConfirmDialog';
 import { CardTypeIcon } from './CardTypeBadge';
 import NavigationAssignmentPanel from './NavigationAssignmentPanel';
 import { KnobPageNotice } from './KnobPageNotice';
-import { popupPageCard } from '../popupPage';
 import { DocButton, DocHelp } from './DocHelp';
 import { cardDocTopic } from '../docTopics';
 import { pageTypeDocTopic } from '../docTopics/pages1';
@@ -40,6 +39,7 @@ import {
     mainPageName,
     pageLinkCard,
     pageLinkProblem,
+    popupPageCard,
 } from '../../../src/lib/types/adminShareConfig';
 
 /**

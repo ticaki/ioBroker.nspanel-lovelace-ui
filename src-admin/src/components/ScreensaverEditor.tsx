@@ -59,15 +59,6 @@ import { loadAdapterColorTheme, rgbToHex } from '../adapterColorTheme';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
 import { KnobImageSettings } from './KnobImageSettings';
 import { knobImageOf, withKnobImage } from '../knobAdmin';
-import {
-    MAIN_ICON,
-    editorAreas,
-    editorMaxEntries,
-    isMainIconArea,
-    mainIconOf,
-    withMainIcon,
-    type EditorArea,
-} from '../screensaverMainIcon';
 import { KNOB_SCREENSAVER_SLOTS, isKnobModel } from '../../../src/lib/types/knob';
 import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
 import icons from '../icons.json';
@@ -103,6 +94,8 @@ import {
     screensaverRemoveWeatherItem,
     screensaverWeatherKeyOf,
     normalizeWeatherEntity,
+    screensaverAreas,
+    screensaverMaxEntries,
 } from '../../../src/lib/types/adminShareConfig';
 
 /** select value for "weather instance of the global settings" (entry.weatherEntity undefined) */
@@ -173,17 +166,17 @@ export interface ScreensaverEditorProps {
 export type ScreensaverHighlight = { area: ScreensaverArea; index: number } | { weather: ScreensaverWeatherItemKey };
 
 type DialogKind = 'mricon1' | 'mricon2' | 'time' | 'date' | 'options';
-type SlotRef = { area: EditorArea; index: number };
+type SlotRef = { area: ScreensaverArea; index: number };
 /** areas holding a list of items - the panel pages through them window by window */
-type ListArea = Exclude<EditorArea, 'favorit' | typeof MAIN_ICON>;
+type ListArea = Exclude<ScreensaverArea, 'favorit' | 'mainIcon'>;
 
 /**
  * Whether an area holds a list of items (favorit and the main icon of the knob hold one item).
  *
  * @param area area
  */
-function isListArea(area: EditorArea): area is ListArea {
-    return area !== 'favorit' && !isMainIconArea(area);
+function isListArea(area: ScreensaverArea): area is ListArea {
+    return area !== 'favorit' && area !== 'mainIcon';
 }
 
 /**
@@ -196,7 +189,7 @@ function parseSlotKey(key: string): SlotRef | null {
     if (!m) {
         return null;
     }
-    const area = editorAreas.find(a => a === m[1]);
+    const area = screensaverAreas.find(a => a === m[1]);
     return area ? { area, index: Number(m[2]) } : null;
 }
 
@@ -229,7 +222,7 @@ type Layout = {
     separator?: { top: string; left: string; width: string };
     /** position of the two status icons, null = the version has no place for them */
     mricon: [Pct, Pct] | null;
-    areas: Partial<Record<EditorArea, AreaBox>>;
+    areas: Partial<Record<ScreensaverArea, AreaBox>>;
 };
 
 /**
@@ -724,7 +717,7 @@ const KNOB_LAYOUT: Layout = {
     time: { top: '45%', left: '30%', width: '40%', height: '13%', fontSize: 38 },
     date: { top: '59%', left: '28%', width: '44%', height: '8%' },
     areas: {
-        [MAIN_ICON]: { top: '2%', left: '41%', width: '18%', height: '18%', direction: 'column', emphasized: true },
+        mainIcon: { top: '2%', left: '41%', width: '18%', height: '18%', direction: 'column', emphasized: true },
         favorit: { top: '27%', left: '34%', width: '32%', height: '18%', direction: 'column' },
         bottom: {
             ...KNOB_DISPLAY,
@@ -1042,8 +1035,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         return layoutOf(this.shownMode(), this.model());
     }
 
-    private limit(area: EditorArea): number {
-        return editorMaxEntries(this.shownMode(), area, this.model());
+    private limit(area: ScreensaverArea): number {
+        return screensaverMaxEntries(this.shownMode(), area, this.model());
     }
 
     /**
@@ -1061,7 +1054,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      *
      * @param area area
      */
-    private windowCount(area: EditorArea): number {
+    private windowCount(area: ScreensaverArea): number {
         const limit = this.limit(area);
         if (!isListArea(area) || limit <= 0) {
             return 1;
@@ -1085,7 +1078,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      *
      * @param area area
      */
-    private windowOf(area: EditorArea): number {
+    private windowOf(area: ScreensaverArea): number {
         if (!isListArea(area)) {
             return 0;
         }
@@ -1111,8 +1104,8 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         if (ref.area === 'favorit') {
             return ref.index === 0 ? (entry.favorit ?? undefined) : undefined;
         }
-        if (isMainIconArea(ref.area)) {
-            return ref.index === 0 ? mainIconOf(entry) : undefined;
+        if (ref.area === 'mainIcon') {
+            return ref.index === 0 ? (entry.mainIcon ?? undefined) : undefined;
         }
         return entry[ref.area]?.[ref.index] ?? undefined;
     }
@@ -1138,8 +1131,14 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
             }
             return out;
         }
-        if (isMainIconArea(ref.area)) {
-            return withMainIcon(base, item);
+        if (ref.area === 'mainIcon') {
+            const out = { ...base };
+            if (item) {
+                out.mainIcon = item;
+            } else {
+                delete out.mainIcon;
+            }
+            return out;
         }
         const list = [...(base[ref.area] ?? [])];
         while (list.length <= ref.index) {
@@ -2092,7 +2091,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * @param area area of the place
      * @param box area box of the layout
      */
-    private inlineSlot(area: EditorArea, box: AreaBox): boolean {
+    private inlineSlot(area: ScreensaverArea, box: AreaBox): boolean {
         return area === 'left' || area === 'alternate' || (area === 'favorit' && box.direction === 'row');
     }
 
@@ -2111,7 +2110,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
         const over = dragOverKey === key;
         const weatherHere = ref.area === 'favorit' && ref.index === 0 && this.weatherFavorit();
         // without a main icon the knob shows a clock there
-        const clockHere = isMainIconArea(ref.area);
+        const clockHere = ref.area === 'mainIcon';
         const base = {
             flex: 1,
             minWidth: 0,
@@ -2349,7 +2348,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      * @param area area
      * @param box position and direction
      */
-    private renderAreaSlots(area: EditorArea, box: AreaBox): React.JSX.Element | null {
+    private renderAreaSlots(area: ScreensaverArea, box: AreaBox): React.JSX.Element | null {
         const count = this.limit(area);
         if (count <= 0) {
             return null;
@@ -2662,7 +2661,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      *
      * @param area area
      */
-    private placeCount(area: EditorArea): number {
+    private placeCount(area: ScreensaverArea): number {
         return this.limit(area) * this.windowCount(area);
     }
 
@@ -3055,7 +3054,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                         }}
                     />
                 )}
-                {editorAreas.map(area => {
+                {screensaverAreas.map(area => {
                     const box = layout.areas[area];
                     return box ? this.renderAreaSlots(area, box) : null;
                 })}
@@ -3329,7 +3328,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
      */
     private renderPagingHints(): React.JSX.Element[] {
         const out: React.JSX.Element[] = [];
-        for (const area of editorAreas) {
+        for (const area of screensaverAreas) {
             if (!isListArea(area) || !this.layout().areas[area]) {
                 continue;
             }

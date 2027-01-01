@@ -122,6 +122,8 @@ import {
     isAlexaTimerComplete,
     isAlexaTimerConfig,
     copyAlexaTimerConfig,
+    popupPageCard,
+    popupPageRoles,
 } from '../../../src/lib/types/adminShareConfig';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
 import { EnumListFields } from './EnumListFields';
@@ -136,7 +138,7 @@ import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-
 import ChannelColorDialog from './ChannelColorDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
 import { knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
-import { isPopupPageCard, isPopupPageItemRefused, popupPageCard, popupPageRoles } from '../popupPage';
+import { isPopupPageItemRefused } from '../popupPage';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import { DocButton, DocHelp, DocHelpList } from './DocHelp';
@@ -1493,14 +1495,14 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
 
     /** roles of the channels that are offered: a light / timer page takes nothing else */
     private offeredRoles(): readonly string[] {
-        return isPopupPageCard(this.props.currentPageCard) ? popupPageRoles : CHANNEL_ROLES_LIST;
+        return this.props.currentPageCard === popupPageCard ? popupPageRoles : CHANNEL_ROLES_LIST;
     }
 
     /** the page is a light / timer page and the item neither a light nor a timer */
     private isRefusedByPopupPage(): boolean {
         const { raw, alexaTimer, enumList, device, isNavigation, isCustom, channelRole } = this.state;
         return (
-            isPopupPageCard(this.props.currentPageCard) &&
+            this.props.currentPageCard === popupPageCard &&
             isPopupPageItemRefused({
                 raw: raw !== null,
                 alexaTimer: alexaTimer !== null,
@@ -3094,7 +3096,7 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         const { slot } = this.state;
         // a slot of the device page: its source is chosen and checked at the slot, the settings can always be saved
         const hasDatapointProblems = slot === null && saveState.datapointProblems;
-        const popupPage = isPopupPageCard(this.props.currentPageCard);
+        const popupPage = this.props.currentPageCard === popupPageCard;
         const refused = this.isRefusedByPopupPage();
         const canSave = slot !== null || (saveState.canSave && !refused);
         // raw mode: role and datapoint checks do not apply - the raw data are saved as they are

@@ -7,9 +7,8 @@ import {
     type PageConfigEntry,
     type ScreensaverEntry,
     type ScreensaverItemConfig,
+    popupPageCard,
 } from '../../src/lib/types/adminShareConfig';
-
-import { popupPageCard } from './popupPage';
 
 /**
  * What the admin does differently for the panel model `knob` (Sonoff NSKnob). Pure functions without React.

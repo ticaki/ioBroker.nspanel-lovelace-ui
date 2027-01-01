@@ -1,24 +1,22 @@
 import { expect } from 'chai';
-import { CHANNEL_ROLES_LIST, assignMissingItemIds, emptyThermo2Entry } from '../../src/lib/types/adminShareConfig';
 import {
+    CHANNEL_ROLES_LIST,
+    assignMissingItemIds,
     emptyPopupPageEntry,
-    isPopupPageCard,
-    isPopupPageItemRefused,
-    popupPageNames,
-    popupPageOf,
+    emptyThermo2Entry,
+    isPopupPageEntry,
     popupPageRoles,
-    type PopupPageItemFields,
-} from './popupPage';
+} from '../../src/lib/types/adminShareConfig';
+import { isPopupPageItemRefused, popupPageNames, popupPageTimerRole, type PopupPageItemFields } from './popupPage';
 
 describe('popupPage', () => {
     it('a new page has no item, every other page is none', () => {
         const page = emptyPopupPageEntry('Lamp');
         expect(page).to.include({ card: 'popupPage', uniqueName: 'Lamp', headline: '' });
-        expect(popupPageOf(page)?.pageItems).to.deep.equal([]);
-        expect(popupPageOf(page)).to.equal(page);
-        expect(popupPageOf(emptyThermo2Entry('Heating'))).to.equal(undefined);
-        expect(popupPageOf(undefined)).to.equal(undefined);
-        expect(isPopupPageCard('cardGrid')).to.equal(false);
+        expect(page.pageItems).to.deep.equal([]);
+        expect(isPopupPageEntry(page)).to.equal(true);
+        expect(isPopupPageEntry(emptyThermo2Entry('Heating'))).to.equal(false);
+        expect(isPopupPageEntry(undefined)).to.equal(false);
     });
 
     it('the names of the pages that are no target of prev and next', () => {
@@ -28,9 +26,9 @@ describe('popupPage', () => {
     });
 
     it('its item gets an id like the item of every page', () => {
-        const page = popupPageOf(emptyPopupPageEntry('Lamp'));
+        const page = emptyPopupPageEntry('Lamp');
         const channelId = { valueStateId: 'alias.0.lamp', unit: '', prefix: '', suffix: '', dateFormat: '' as const };
-        const [stamped] = assignMissingItemIds([{ ...page, uniqueName: 'Lamp', pageItems: [{ channelId }] }]);
+        const [stamped] = assignMissingItemIds([{ ...page, pageItems: [{ channelId }] }]);
         expect(stamped.pageItems[0]).to.have.property('itemId');
     });
 
@@ -38,6 +36,7 @@ describe('popupPage', () => {
         for (const role of popupPageRoles) {
             expect(CHANNEL_ROLES_LIST, role).to.include(role);
         }
+        expect(popupPageRoles).to.include(popupPageTimerRole);
         const refused = (item: Partial<PopupPageItemFields>): boolean =>
             isPopupPageItemRefused({ raw: false, alexaTimer: false, otherKind: false, role: null, ...item });
         expect(refused({ role: 'dimmer' })).to.equal(false);

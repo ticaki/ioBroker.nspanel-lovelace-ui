@@ -14,11 +14,13 @@ import {
     normalizeChannelId,
     type AdminPageItemConfig,
     type AdminPanelConfig,
+    popupPageCard,
+    type PopupPageEntry,
 } from '../../../src/lib/types/adminShareConfig';
 import { getPageItemDefaultsByRole } from '../../../src/lib/const/page-item-defaults';
 import { DEEP_LINK_OUTLINE, scrollDeepLinkTarget } from '../deepLinkHighlight';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
-import { popupPageCard, popupPageTimerRoles, toPageEntry, type PopupPageEntry } from '../popupPage';
+import { popupPageTimerRole } from '../popupPage';
 import { commonNameText } from '../screensaverItemLabel';
 import { CardTypeBadge } from './CardTypeBadge';
 import ChannelConfigDialog from './ChannelConfigDialog';
@@ -185,7 +187,7 @@ export class PopupPageEditor extends React.Component<PopupPageEditorProps, Popup
                             sx={{ display: 'block' }}
                         >
                             {getText(
-                                item.alexaTimer || popupPageTimerRoles.includes(item.role ?? '')
+                                item.alexaTimer || item.role === popupPageTimerRole
                                     ? 'popupPage_timer'
                                     : 'popupPage_light',
                             )}
@@ -232,9 +234,7 @@ export class PopupPageEditor extends React.Component<PopupPageEditorProps, Popup
                         }}
                         helperText={
                             <>
-                                {getText(
-                                    isMainPageEntry(toPageEntry(entry)) ? 'page_name_main_locked' : 'page_name_locked',
-                                )}
+                                {getText(isMainPageEntry(entry) ? 'page_name_main_locked' : 'page_name_locked')}
                                 <DocHelp topic="pages1.nameFixed" />
                             </>
                         }

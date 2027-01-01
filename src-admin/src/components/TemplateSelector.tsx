@@ -8,7 +8,6 @@ import { Alert, Autocomplete, Box, Chip, TextField, Typography, createFilterOpti
 import type { ThemeType } from '@iobroker/gui-components';
 import { EntitySelector } from './EntitySelector';
 import { DocHelp } from './DocHelp';
-import type { EditorArea } from '../screensaverMainIcon';
 import { objectName } from './mediaPlayerShared';
 import {
     type TemplateListEntry,
@@ -17,7 +16,11 @@ import {
     templateEntryHelpText,
     templateEntrySearchText,
 } from '../templateList';
-import type { PageItemTemplateInfo, PageItemTemplateOption } from '../../../src/lib/types/adminShareConfig';
+import type {
+    PageItemTemplateInfo,
+    PageItemTemplateOption,
+    ScreensaverArea,
+} from '../../../src/lib/types/adminShareConfig';
 
 export interface TemplateSelectorProps {
     /** page item templates of the adapter, undefined while unknown (adapter offline) */
@@ -29,7 +32,7 @@ export interface TemplateSelectorProps {
     /** options of the template */
     readOptions: Record<string, string | number> | undefined;
     /** place of the screensaver: only templates for this place are offered, a stored one stays selectable */
-    area?: EditorArea;
+    area?: ScreensaverArea;
     /** unique ids of the trash pages: one entry per page and trash template; undefined = plain template list */
     trashPages?: readonly string[];
     /**
