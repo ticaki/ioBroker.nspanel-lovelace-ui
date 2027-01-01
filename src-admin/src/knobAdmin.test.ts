@@ -45,7 +45,7 @@ function menu(card: MenuEntry['card'], ...topics: string[]): MenuEntry {
 
 describe('knobAdmin', () => {
     it('knows the cards of the first stage', () => {
-        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardThermo2']) {
+        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardThermo2', 'popupPage']) {
             expect(knobCardSupport(card), card).to.equal('full');
         }
         for (const card of ['cardEntities', 'cardSchedule']) {
@@ -122,10 +122,11 @@ describe('knobAdmin', () => {
         }
     });
 
-    it('names the items without popup', () => {
-        expect(knobItemHintKey('blind')).to.equal('knob_item_noPopup');
-        expect(knobItemHintKey('volume')).to.equal('knob_item_pressOnly');
-        expect(knobItemHintKey('hue')).to.equal(undefined);
+    it('has every popup but the selection list', () => {
+        expect(knobItemHintKey('select')).to.equal('knob_item_noSelection');
+        for (const role of ['blind', 'gate', 'lock', 'level.timer', 'level.mode.fan', 'volume', 'slider', 'hue']) {
+            expect(knobItemHintKey(role), role).to.equal(undefined);
+        }
         expect(knobItemHintKey(null)).to.equal(undefined);
     });
 

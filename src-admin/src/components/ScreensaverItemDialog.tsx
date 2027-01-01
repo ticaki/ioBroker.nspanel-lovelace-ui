@@ -42,6 +42,13 @@ import ScreensaverIconSelectDialog from './ScreensaverIconSelectDialog';
 import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
+import {
+    editorItemFields,
+    fieldAreaOf,
+    isMainIconArea,
+    templateFitsArea,
+    type EditorArea,
+} from '../screensaverMainIcon';
 import { KNOB_SECOND_COLOR_FIELDS, hasScreensaverAction, knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
 import {
     isEmptyScreensaverItem,
@@ -62,7 +69,6 @@ import {
 import IconSelect from '../IconSelect';
 import icons from '../icons.json';
 import {
-    type ScreensaverArea,
     type ScreensaverMode,
     type ScreensaverWeatherItemKey,
     type ScreensaverItemAction,
@@ -77,7 +83,6 @@ import {
     isScreensaverPopupChannelRole,
     screensaverChannelIdOf,
     screensaverDateFormats,
-    screensaverItemFields,
     screensaverItemHasIconFont,
     screensaverItemHasShowText,
     screensaverItemSource,
@@ -98,7 +103,7 @@ import { cycleValueToState } from '../../../src/lib/const/screensaver-cycle';
 
 export interface ScreensaverItemDialogProps {
     open: boolean;
-    area: ScreensaverArea;
+    area: EditorArea;
     /** mode of the screensaver - the font of the icon field is offered for `tiles` only */
     mode?: ScreensaverMode;
     /** place within the area (0-based) and number of places */
@@ -138,7 +143,7 @@ interface ScreensaverItemDialogState {
     /** a checked file that waits for the confirmation to overwrite the item */
     pendingImport: ScreensaverItemTransfer | null;
     /** area the shown item was imported from, null = not imported (or the hint about missing fields was closed) */
-    importedFrom: ScreensaverArea | null;
+    importedFrom: EditorArea | null;
     draft: ScreensaverItemConfig;
     /** "custom" is chosen as date format - also while the JSON equals a preset */
     dateFormatCustom: boolean;
@@ -296,7 +301,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      * @param item the item, undefined = new
      * @param importedFrom area of the item in the file it was imported from
      */
-    private loadItem(item: ScreensaverItemConfig | undefined, importedFrom: ScreensaverArea | null = null): void {
+    private loadItem(item: ScreensaverItemConfig | undefined, importedFrom: EditorArea | null = null): void {
         const draft: ScreensaverItemConfig = item ? structuredClone(item) : { state: '' };
         if (typeof draft.state !== 'string') {
             // an item stored without a state (older or hand-edited config) must not crash the tab
@@ -660,7 +665,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const { draft, longPressObj } = this.state;
         const longPress = draft.longPress;
         if (
-            !screensaverItemFields(this.props.area).action ||
+            !editorItemFields(this.props.area).action ||
             !longPress ||
             longPress.kind === 'navigate' ||
             longPress.kind === 'trigger'
@@ -680,7 +685,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      */
     private completeLongPress(): ScreensaverItemLongPressAction | undefined {
         const longPress = this.state.draft.longPress;
-        if (!screensaverItemFields(this.props.area).action || !longPress) {
+        if (!editorItemFields(this.props.area).action || !longPress) {
             return undefined;
         }
         if (longPress.kind === 'popup') {
@@ -715,7 +720,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     private actionBlocked(): boolean {
         const { draft, actionObj } = this.state;
         const action = draft.action;
-        if (!screensaverItemFields(this.props.area).action || !action) {
+        if (!editorItemFields(this.props.area).action || !action) {
             return false;
         }
         if (action.kind === 'cycle' && (!action.values?.length || !action.state?.trim() || this.cycleValueInvalid())) {
@@ -741,7 +746,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     private completeAction(): ScreensaverItemAction | undefined {
         const action = this.state.draft.action;
         if (
-            !screensaverItemFields(this.props.area).action ||
+            !editorItemFields(this.props.area).action ||
             !action ||
             (action.kind !== 'navigate' && !action.state) ||
             (action.kind === 'navigate' && !action.page) ||
@@ -839,7 +844,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             return undefined;
         }
         const { objName, objRole, channelRole, objType } = this.state;
-        const element = screensaverItemToScript(item, this.props.area, {
+        const element = screensaverItemToScript(item, fieldAreaOf(this.props.area), {
             name: objName || undefined,
             role: objRole || undefined,
             channelRole: channelRole || undefined,
@@ -974,7 +979,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
             valueKind: this.showsText() && this.state.textObj?.kind === 'number' ? 'number' : undefined,
             loaded,
             templateNeedsObject: this.templateNeed() === 'channel',
-            actionsAllowed: screensaverItemFields(this.props.area).action,
+            actionsAllowed: editorItemFields(this.props.area).action,
             actionComplete: !!this.completeAction(),
             longPressComplete: !!this.completeLongPress(),
         });
@@ -1054,6 +1059,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     /** the chosen template as the adapter describes it; unknown name = channel assumed */
     private selectedTemplate(): PageItemTemplateInfo | null {
         return pageItemTemplateInfoOf(this.props.templates, this.state.draft.template);
+    }
+
+    /** the chosen template can be used on this place */
+    private selectedTemplateFits(): boolean {
+        const template = this.selectedTemplate();
+        return !!template && templateFitsArea(template, this.props.area);
     }
 
     private templateNeed(): ScreensaverTemplateNeed {
@@ -1219,22 +1230,26 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
     }
 
     /**
-     * The favorite of a knob is never tappable, a press on it always leaves the screensaver. An action it brings along
-     * (moved here, raw data) is kept and marked as ignored.
+     * The main icon of a knob is the exit of the screensaver, neither it nor the favorite is ever tappable. An action
+     * they bring along (moved here, raw data) is kept and marked as ignored.
      */
-    private renderKnobFavoritHint(): React.JSX.Element | null {
-        if (this.props.area !== 'favorit' || !this.hasKnob()) {
+    private renderKnobExitHint(): React.JSX.Element | null {
+        const mainIcon = isMainIconArea(this.props.area);
+        if (!this.hasKnob() || (!mainIcon && this.props.area !== 'favorit')) {
             return null;
         }
         const ignored = hasScreensaverAction(this.state.draft);
+        if (!mainIcon && !ignored) {
+            return null;
+        }
         return (
             <Alert
                 severity={ignored ? 'warning' : 'info'}
                 sx={{ mb: 2 }}
-                data-ss="knob-favorit"
+                data-ss="knob-exit"
             >
-                <Box>{this.getText('knob_screensaver_favoritExit')}</Box>
-                {ignored && <Box>{this.getText('knob_screensaver_favoritIgnored')}</Box>}
+                {mainIcon && <Box>{this.getText('knob_screensaver_mainIconHint')}</Box>}
+                {ignored && <Box>{this.getText('knob_screensaver_actionIgnored')}</Box>}
             </Alert>
         );
     }
@@ -1246,7 +1261,8 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         }
         const { draft, objKind, objRole, channelRole } = this.state;
         const role = objKind === 'channel' || objKind === 'device' ? objRole : channelRole;
-        if (draft.longPress?.kind !== 'popup' || knobItemHintKey(role) === undefined) {
+        const key = draft.longPress?.kind === 'popup' ? knobItemHintKey(role) : undefined;
+        if (!key) {
             return null;
         }
         return (
@@ -1255,7 +1271,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                 sx={{ mb: 2 }}
                 data-ss="knob-popup"
             >
-                {this.getText('knob_screensaver_noPopup')}
+                {this.getText(key)}
             </Alert>
         );
     }
@@ -1997,12 +2013,12 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
      */
     private renderPreview(zero: boolean = false): React.JSX.Element {
         const { draft, objName } = this.state;
-        const fields = screensaverItemFields(this.props.area, this.showsText());
+        const fields = editorItemFields(this.props.area, this.showsText());
         const kind = this.kind();
         // the kind of the shown value: an indicator with text shows the state of its text field
         const valueKind = this.valueKind();
         const textState = this.showsText() && !!(draft.headline ?? '').trim();
-        const big = this.props.area === 'favorit';
+        const big = this.props.area === 'favorit' || isMainIconArea(this.props.area);
         // the position of a blind: shown in %, half open as sample
         const blind = this.blindPosition();
         const unit = draft.unit ?? (blind && !textState ? '%' : this.valueUnit());
@@ -2101,7 +2117,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         const roleText = channelRole
             ? `${objRole || '-'} (${this.getText('screensaver_item_channelRole').replace('%s', channelRole)})`
             : objRole || '-';
-        const fields = screensaverItemFields(area, this.showsText());
+        const fields = editorItemFields(area, this.showsText());
         const kind = this.kind();
         const valueKind = this.valueKind();
         const template = this.state.source === 'template';
@@ -2111,7 +2127,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         // raw item: the raw data alone count - no field of the dialog is shown
         const known = !draft.raw && !template && kind !== 'unknown';
         // a template becomes a button on the indicator - not one the place does not offer (number, light, shutter)
-        const templateActs = !draft.raw && template && !!this.selectedTemplate()?.areas.includes(area);
+        const templateActs = !draft.raw && template && this.selectedTemplateFits();
         const visibility = draft.raw
             ? false
             : template
@@ -2381,7 +2397,7 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
                     {fields.action && (known || templateActs) && this.renderActionSection()}
                     {fields.action && (known || templateActs) && this.renderLongPressSection()}
                     {fields.action && (known || templateActs) && this.renderKnobPopupHint()}
-                    {this.renderKnobFavoritHint()}
+                    {this.renderKnobExitHint()}
 
                     {visibility && (
                         <Box sx={{ mb: 1 }}>

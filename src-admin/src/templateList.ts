@@ -7,11 +7,11 @@
  */
 import {
     type PageItemTemplateInfo,
-    type ScreensaverArea,
     type ScreensaverItemConfig,
     screensaverAreas,
     trashTemplateLabels,
 } from '../../src/lib/types/adminShareConfig';
+import { templateFitsArea, type EditorArea } from './screensaverMainIcon';
 import { screensaverTemplateNameKeys, templatePageOption } from './screensaverItemLabel';
 
 /** the trash templates in the order of the list */
@@ -35,7 +35,7 @@ export interface TemplateListInput {
     /** templates of the adapter, undefined while unknown (adapter offline) */
     templates: PageItemTemplateInfo[] | undefined;
     /** place of the screensaver: only templates for this place are offered */
-    area?: ScreensaverArea;
+    area?: EditorArea;
     /** the template of the item, see {@link pageItemTemplateInfoOf} */
     selected: PageItemTemplateInfo | null;
     /** options of the item */
@@ -180,7 +180,7 @@ function selectedEntry(input: TemplateListInput): TemplateListEntry | null {
  */
 export function buildTemplateList(input: TemplateListInput): TemplateList {
     const { templates, area, trashPages, getText } = input;
-    const list = area ? (templates ?? []).filter(t => t.areas.includes(area)) : (templates ?? []);
+    const list = area ? (templates ?? []).filter(t => templateFitsArea(t, area)) : (templates ?? []);
     const entries: TemplateListEntry[] = [];
     let trashDone = false;
     for (const template of list) {

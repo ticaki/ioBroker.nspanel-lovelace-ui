@@ -33,6 +33,7 @@ import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from 
 import { I18n } from '@iobroker/gui-components';
 import { DocHelp } from './DocHelp';
 import { knobPageIssueKey, knobPageSupport, type KnobPageIssue } from '../knobAdmin';
+import { popupPageNames } from '../popupPage';
 import { isKnobModel } from '../../../src/lib/types/knob';
 import type {
     PanelInfo,
@@ -86,6 +87,8 @@ type NavigationAssignmentPanelProps = {
     onCommonFieldsChange?: (fields: Partial<PageCommonFields>) => void;
     /** card of the selected page when it pages through its items - shows the scroll settings */
     scrollCard?: ScrollCard;
+    /** the selected page is the popup of a light or timer: it has no navigation of its own */
+    popupPage?: boolean;
     /** Vom übergeordneten PageConfigManager bereitgestellt – navigationNodes pro panelTopic */
     panelPagesMap?: Record<string, string[]>;
     /** Alle Admin-Seiten, für die Startseiten- und Zielprüfung */
@@ -1189,12 +1192,15 @@ class NavigationAssignmentPanel extends ConfigGeneric<
      *
      * @param pages All pages known for the currently selected panel.
      * @param currentValue Value currently assigned to the dropdown, if any.
+     * @param chain The dropdown is prev or next: a light / timer page is no part of the chain.
      * @returns Pages selectable in the dropdown.
      */
-    private getSelectablePages(pages: string[], currentValue?: string): string[] {
+    private getSelectablePages(pages: string[], currentValue?: string, chain = false): string[] {
+        const excluded = chain ? popupPageNames(this.props.allEntries) : undefined;
         const selectable = pages.filter(
             (p: string) =>
-                p !== this.props.uniqueName && (this.state.showSystemPages || !isSystemPage(p) || p === currentValue),
+                p !== this.props.uniqueName &&
+                (p === currentValue || ((this.state.showSystemPages || !isSystemPage(p)) && !excluded?.has(p))),
         );
         return selectable.includes(screensaverTargetPage) ? selectable : [...selectable, screensaverTargetPage];
     }
@@ -1501,6 +1507,42 @@ class NavigationAssignmentPanel extends ConfigGeneric<
         );
     }
 
+    /** a light / timer page has no links: what X does, and the panels the page is not added to */
+    private renderPopupPageNavigation(): React.JSX.Element {
+        const { added, assignments } = this.state;
+        const all = added.some(a => a.panelTopic === ALL_PANELS_SPECIAL_ID);
+        const excluded = all
+            ? added.filter(
+                  a =>
+                      a.panelTopic !== ALL_PANELS_SPECIAL_ID &&
+                      assignments.find(row => row.topic === a.panelTopic)?.navigation === undefined,
+              )
+            : [];
+        return (
+            <Box
+                sx={{ mt: 1 }}
+                data-nav="popup-page"
+            >
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                >
+                    {I18n.t('popupPage_noNavigation')}
+                </Typography>
+                {excluded.map(a => (
+                    <Typography
+                        key={a.panelTopic}
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', mt: 1, fontStyle: 'italic' }}
+                    >
+                        {a.friendlyName}: {I18n.t('nav_remove_from_all_notice')}
+                    </Typography>
+                ))}
+            </Box>
+        );
+    }
+
     private renderCommonFields(): React.JSX.Element | null {
         const { commonFields } = this.props;
         if (!commonFields) {
@@ -1546,6 +1588,15 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                     >
                         {mainState.reason}
                     </Typography>
+                    {this.props.popupPage && (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block', ml: 4, mt: 0.5 }}
+                        >
+                            {I18n.t('popupPage_mainHint')}
+                        </Typography>
+                    )}
                 </Box>
 
                 {/* Hidden Checkbox */}
@@ -2119,447 +2170,498 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                 );
                             })()}
 
-                            <Divider
-                                textAlign="right"
-                                sx={{ my: 1 }}
-                            >
-                                <DocHelp topic="navigation.targets" />
-                            </Divider>
+                            {this.props.popupPage ? (
+                                this.renderPopupPageNavigation()
+                            ) : (
+                                <>
+                                    <Divider
+                                        textAlign="right"
+                                        sx={{ my: 1 }}
+                                    >
+                                        <DocHelp topic="navigation.targets" />
+                                    </Divider>
 
-                            {/* navigation selectors for the selected added panel (labels only, options removed) */}
-                            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
-                                <Box>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                                        {this.renderNavFieldLabel(this.state.selectedAddedTopic, 'prev', 'prev', {
-                                            hint: lockAssignment ? undefined : I18n.t('nav_prev_tooltip'),
-                                            sx: { mr: 0.5 },
-                                        })}
-                                    </Box>
-                                    <Select
-                                        size="small"
-                                        displayEmpty
-                                        aria-label="prev"
-                                        value={
-                                            lockAssignment
-                                                ? ''
-                                                : this.getNavValue(this.state.selectedAddedTopic, 'prev') || ''
-                                        }
-                                        renderValue={this.renderNavSelectValue(
-                                            'prev',
-                                            this.state.selectedAddedTopic ? (
-                                                <em>—</em>
-                                            ) : (
-                                                <em>{I18n.t('select_panel_first')}</em>
-                                            ),
-                                        )}
-                                        onOpen={() => {
-                                            if (this.state.selectedAddedTopic) {
-                                                void this.loadPagesForPanel(this.state.selectedAddedTopic, true);
-                                            }
-                                            void this.loadPanelNavigation();
-                                        }}
-                                        onChange={e =>
-                                            this.setNavigationForSelected({
-                                                prev: String(e.target.value) || undefined,
-                                            })
-                                        }
-                                        sx={{ width: '100%' }}
-                                        disabled={
-                                            !this.state.alive ||
-                                            lockAssignment ||
-                                            (this.state.selectedAddedTopic
-                                                ? this.state.isLoading[this.state.selectedAddedTopic] || false
-                                                : false)
-                                        }
-                                        endAdornment={
-                                            this.state.selectedAddedTopic &&
-                                            this.state.isLoading[this.state.selectedAddedTopic] ? (
-                                                <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
-                                                    <CircularProgress size={16} />
-                                                </Box>
-                                            ) : null
-                                        }
-                                    >
-                                        <MenuItem value="">
-                                            {this.state.selectedAddedTopic ? (
-                                                <em>—</em>
-                                            ) : (
-                                                <em>{I18n.t('select_panel_first')}</em>
+                                    {/* navigation selectors for the selected added panel (labels only, options removed) */}
+                                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
+                                        <Box>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                                {this.renderNavFieldLabel(
+                                                    this.state.selectedAddedTopic,
+                                                    'prev',
+                                                    'prev',
+                                                    {
+                                                        hint: lockAssignment ? undefined : I18n.t('nav_prev_tooltip'),
+                                                        sx: { mr: 0.5 },
+                                                    },
+                                                )}
+                                            </Box>
+                                            <Select
+                                                size="small"
+                                                displayEmpty
+                                                aria-label="prev"
+                                                value={
+                                                    lockAssignment
+                                                        ? ''
+                                                        : this.getNavValue(this.state.selectedAddedTopic, 'prev') || ''
+                                                }
+                                                renderValue={this.renderNavSelectValue(
+                                                    'prev',
+                                                    this.state.selectedAddedTopic ? (
+                                                        <em>—</em>
+                                                    ) : (
+                                                        <em>{I18n.t('select_panel_first')}</em>
+                                                    ),
+                                                )}
+                                                onOpen={() => {
+                                                    if (this.state.selectedAddedTopic) {
+                                                        void this.loadPagesForPanel(
+                                                            this.state.selectedAddedTopic,
+                                                            true,
+                                                        );
+                                                    }
+                                                    void this.loadPanelNavigation();
+                                                }}
+                                                onChange={e =>
+                                                    this.setNavigationForSelected({
+                                                        prev: String(e.target.value) || undefined,
+                                                    })
+                                                }
+                                                sx={{ width: '100%' }}
+                                                disabled={
+                                                    !this.state.alive ||
+                                                    lockAssignment ||
+                                                    (this.state.selectedAddedTopic
+                                                        ? this.state.isLoading[this.state.selectedAddedTopic] || false
+                                                        : false)
+                                                }
+                                                endAdornment={
+                                                    this.state.selectedAddedTopic &&
+                                                    this.state.isLoading[this.state.selectedAddedTopic] ? (
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
+                                                            <CircularProgress size={16} />
+                                                        </Box>
+                                                    ) : null
+                                                }
+                                            >
+                                                <MenuItem value="">
+                                                    {this.state.selectedAddedTopic ? (
+                                                        <em>—</em>
+                                                    ) : (
+                                                        <em>{I18n.t('select_panel_first')}</em>
+                                                    )}
+                                                </MenuItem>
+                                                {this.getSelectablePages(
+                                                    pages,
+                                                    this.getNavValue(this.state.selectedAddedTopic, 'prev'),
+                                                    true,
+                                                ).map((p: string) => (
+                                                    <MenuItem
+                                                        key={`prev-${p}`}
+                                                        value={p}
+                                                    >
+                                                        {this.navTargetLabel(p)}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                            {this.renderNavCollisions('prev')}
+                                        </Box>
+                                        <Box>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                                {this.renderNavFieldLabel(
+                                                    this.state.selectedAddedTopic,
+                                                    'next',
+                                                    'next',
+                                                    {
+                                                        hint: lockAssignment ? undefined : I18n.t('nav_next_tooltip'),
+                                                        sx: { mr: 0.5 },
+                                                    },
+                                                )}
+                                            </Box>
+                                            <Select
+                                                size="small"
+                                                displayEmpty
+                                                aria-label="next"
+                                                value={
+                                                    lockAssignment
+                                                        ? ''
+                                                        : this.getNavValue(this.state.selectedAddedTopic, 'next') || ''
+                                                }
+                                                renderValue={this.renderNavSelectValue(
+                                                    'next',
+                                                    this.state.selectedAddedTopic ? (
+                                                        <em>—</em>
+                                                    ) : (
+                                                        <em>{I18n.t('select_panel_first')}</em>
+                                                    ),
+                                                )}
+                                                onOpen={() => {
+                                                    if (this.state.selectedAddedTopic) {
+                                                        void this.loadPagesForPanel(
+                                                            this.state.selectedAddedTopic,
+                                                            true,
+                                                        );
+                                                    }
+                                                    void this.loadPanelNavigation();
+                                                }}
+                                                onChange={e =>
+                                                    this.setNavigationForSelected({
+                                                        next: String(e.target.value) || undefined,
+                                                    })
+                                                }
+                                                sx={{ width: '100%' }}
+                                                disabled={
+                                                    !this.state.alive ||
+                                                    lockAssignment ||
+                                                    (this.state.selectedAddedTopic
+                                                        ? this.state.isLoading[this.state.selectedAddedTopic] || false
+                                                        : false)
+                                                }
+                                                endAdornment={
+                                                    this.state.selectedAddedTopic &&
+                                                    this.state.isLoading[this.state.selectedAddedTopic] ? (
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
+                                                            <CircularProgress size={16} />
+                                                        </Box>
+                                                    ) : null
+                                                }
+                                            >
+                                                <MenuItem value="">
+                                                    {this.state.selectedAddedTopic ? (
+                                                        <em>—</em>
+                                                    ) : (
+                                                        <em>{I18n.t('select_panel_first')}</em>
+                                                    )}
+                                                </MenuItem>
+                                                {this.getSelectablePages(
+                                                    pages,
+                                                    this.getNavValue(this.state.selectedAddedTopic, 'next'),
+                                                    true,
+                                                ).map((p: string) => (
+                                                    <MenuItem
+                                                        key={`next-${p}`}
+                                                        value={p}
+                                                    >
+                                                        {this.navTargetLabel(p)}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                            {this.renderNavCollisions('next')}
+                                        </Box>
+                                        <Box>
+                                            {this.renderNavFieldLabel(
+                                                this.state.selectedAddedTopic,
+                                                'parent',
+                                                'parent',
+                                                {
+                                                    sx: { mb: 0.5, display: 'block' },
+                                                },
                                             )}
-                                        </MenuItem>
-                                        {this.getSelectablePages(
-                                            pages,
-                                            this.getNavValue(this.state.selectedAddedTopic, 'prev'),
-                                        ).map((p: string) => (
-                                            <MenuItem
-                                                key={`prev-${p}`}
-                                                value={p}
+                                            <Select
+                                                size="small"
+                                                displayEmpty
+                                                aria-label="parent"
+                                                value={
+                                                    lockAssignment
+                                                        ? ''
+                                                        : this.getNavValue(this.state.selectedAddedTopic, 'parent') ||
+                                                          ''
+                                                }
+                                                renderValue={this.renderNavSelectValue('parent', <em>—</em>)}
+                                                onOpen={() => {
+                                                    if (this.state.selectedAddedTopic) {
+                                                        void this.loadPagesForPanel(
+                                                            this.state.selectedAddedTopic,
+                                                            true,
+                                                        );
+                                                    }
+                                                    void this.loadPanelNavigation();
+                                                }}
+                                                onChange={e =>
+                                                    this.setNavigationForSelected({
+                                                        parent: String(e.target.value) || undefined,
+                                                    })
+                                                }
+                                                sx={{ width: '100%' }}
+                                                disabled={
+                                                    !this.state.alive ||
+                                                    lockAssignment ||
+                                                    (this.state.selectedAddedTopic
+                                                        ? this.state.isLoading[this.state.selectedAddedTopic] || false
+                                                        : false)
+                                                }
+                                                endAdornment={
+                                                    this.state.selectedAddedTopic &&
+                                                    this.state.isLoading[this.state.selectedAddedTopic] ? (
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
+                                                            <CircularProgress size={16} />
+                                                        </Box>
+                                                    ) : null
+                                                }
                                             >
-                                                {this.navTargetLabel(p)}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                    {this.renderNavCollisions('prev')}
-                                </Box>
-                                <Box>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                                        {this.renderNavFieldLabel(this.state.selectedAddedTopic, 'next', 'next', {
-                                            hint: lockAssignment ? undefined : I18n.t('nav_next_tooltip'),
-                                            sx: { mr: 0.5 },
-                                        })}
-                                    </Box>
-                                    <Select
-                                        size="small"
-                                        displayEmpty
-                                        aria-label="next"
-                                        value={
-                                            lockAssignment
-                                                ? ''
-                                                : this.getNavValue(this.state.selectedAddedTopic, 'next') || ''
-                                        }
-                                        renderValue={this.renderNavSelectValue(
-                                            'next',
-                                            this.state.selectedAddedTopic ? (
-                                                <em>—</em>
-                                            ) : (
-                                                <em>{I18n.t('select_panel_first')}</em>
-                                            ),
+                                                <MenuItem value="">{<em>—</em>}</MenuItem>
+                                                {this.getSelectablePages(
+                                                    pages,
+                                                    this.getNavValue(this.state.selectedAddedTopic, 'parent'),
+                                                ).map((p: string) => (
+                                                    <MenuItem
+                                                        key={`parent-${p}`}
+                                                        value={p}
+                                                    >
+                                                        {this.navTargetLabel(p)}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </Box>
+                                        <Box>
+                                            {this.renderNavFieldLabel(this.state.selectedAddedTopic, 'home', 'home', {
+                                                sx: { mb: 0.5, display: 'block' },
+                                            })}
+                                            <Select
+                                                size="small"
+                                                displayEmpty
+                                                aria-label="home"
+                                                value={
+                                                    lockAssignment
+                                                        ? ''
+                                                        : this.getNavValue(this.state.selectedAddedTopic, 'home') || ''
+                                                }
+                                                renderValue={this.renderNavSelectValue('home', <em>—</em>)}
+                                                onOpen={() => {
+                                                    if (this.state.selectedAddedTopic) {
+                                                        void this.loadPagesForPanel(
+                                                            this.state.selectedAddedTopic,
+                                                            true,
+                                                        );
+                                                    }
+                                                    void this.loadPanelNavigation();
+                                                }}
+                                                onChange={e =>
+                                                    this.setNavigationForSelected({
+                                                        home: String(e.target.value) || undefined,
+                                                    })
+                                                }
+                                                sx={{ width: '100%' }}
+                                                disabled={
+                                                    !this.state.alive ||
+                                                    lockAssignment ||
+                                                    (this.state.selectedAddedTopic
+                                                        ? this.state.isLoading[this.state.selectedAddedTopic] || false
+                                                        : false)
+                                                }
+                                                endAdornment={
+                                                    this.state.selectedAddedTopic &&
+                                                    this.state.isLoading[this.state.selectedAddedTopic] ? (
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
+                                                            <CircularProgress size={16} />
+                                                        </Box>
+                                                    ) : null
+                                                }
+                                            >
+                                                <MenuItem value="">{<em>—</em>}</MenuItem>
+                                                {this.getSelectablePages(
+                                                    pages,
+                                                    this.getNavValue(this.state.selectedAddedTopic, 'home'),
+                                                ).map((p: string) => (
+                                                    <MenuItem
+                                                        key={`home-${p}`}
+                                                        value={p}
+                                                    >
+                                                        {this.navTargetLabel(p)}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </Box>
+                                        {lockAssignment && (
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                sx={{ gridColumn: '1 / -1', display: 'block' }}
+                                            >
+                                                {I18n.t('main_page_resolved_neighbours')}
+                                            </Typography>
                                         )}
-                                        onOpen={() => {
-                                            if (this.state.selectedAddedTopic) {
-                                                void this.loadPagesForPanel(this.state.selectedAddedTopic, true);
+                                        <FormControlLabel
+                                            control={
+                                                <Checkbox
+                                                    checked={this.state.showSystemPages}
+                                                    onChange={this.handleShowSystemPagesChange}
+                                                    size="small"
+                                                />
                                             }
-                                            void this.loadPanelNavigation();
-                                        }}
-                                        onChange={e =>
-                                            this.setNavigationForSelected({
-                                                next: String(e.target.value) || undefined,
-                                            })
-                                        }
-                                        sx={{ width: '100%' }}
-                                        disabled={
-                                            !this.state.alive ||
-                                            lockAssignment ||
-                                            (this.state.selectedAddedTopic
-                                                ? this.state.isLoading[this.state.selectedAddedTopic] || false
-                                                : false)
-                                        }
-                                        endAdornment={
-                                            this.state.selectedAddedTopic &&
-                                            this.state.isLoading[this.state.selectedAddedTopic] ? (
-                                                <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
-                                                    <CircularProgress size={16} />
-                                                </Box>
-                                            ) : null
-                                        }
-                                    >
-                                        <MenuItem value="">
-                                            {this.state.selectedAddedTopic ? (
-                                                <em>—</em>
-                                            ) : (
-                                                <em>{I18n.t('select_panel_first')}</em>
-                                            )}
-                                        </MenuItem>
-                                        {this.getSelectablePages(
-                                            pages,
-                                            this.getNavValue(this.state.selectedAddedTopic, 'next'),
-                                        ).map((p: string) => (
-                                            <MenuItem
-                                                key={`next-${p}`}
-                                                value={p}
-                                            >
-                                                {this.navTargetLabel(p)}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                    {this.renderNavCollisions('next')}
-                                </Box>
-                                <Box>
-                                    {this.renderNavFieldLabel(this.state.selectedAddedTopic, 'parent', 'parent', {
-                                        sx: { mb: 0.5, display: 'block' },
-                                    })}
-                                    <Select
-                                        size="small"
-                                        displayEmpty
-                                        aria-label="parent"
-                                        value={
-                                            lockAssignment
-                                                ? ''
-                                                : this.getNavValue(this.state.selectedAddedTopic, 'parent') || ''
-                                        }
-                                        renderValue={this.renderNavSelectValue('parent', <em>—</em>)}
-                                        onOpen={() => {
-                                            if (this.state.selectedAddedTopic) {
-                                                void this.loadPagesForPanel(this.state.selectedAddedTopic, true);
-                                            }
-                                            void this.loadPanelNavigation();
-                                        }}
-                                        onChange={e =>
-                                            this.setNavigationForSelected({
-                                                parent: String(e.target.value) || undefined,
-                                            })
-                                        }
-                                        sx={{ width: '100%' }}
-                                        disabled={
-                                            !this.state.alive ||
-                                            lockAssignment ||
-                                            (this.state.selectedAddedTopic
-                                                ? this.state.isLoading[this.state.selectedAddedTopic] || false
-                                                : false)
-                                        }
-                                        endAdornment={
-                                            this.state.selectedAddedTopic &&
-                                            this.state.isLoading[this.state.selectedAddedTopic] ? (
-                                                <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
-                                                    <CircularProgress size={16} />
-                                                </Box>
-                                            ) : null
-                                        }
-                                    >
-                                        <MenuItem value="">{<em>—</em>}</MenuItem>
-                                        {this.getSelectablePages(
-                                            pages,
-                                            this.getNavValue(this.state.selectedAddedTopic, 'parent'),
-                                        ).map((p: string) => (
-                                            <MenuItem
-                                                key={`parent-${p}`}
-                                                value={p}
-                                            >
-                                                {this.navTargetLabel(p)}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                </Box>
-                                <Box>
-                                    {this.renderNavFieldLabel(this.state.selectedAddedTopic, 'home', 'home', {
-                                        sx: { mb: 0.5, display: 'block' },
-                                    })}
-                                    <Select
-                                        size="small"
-                                        displayEmpty
-                                        aria-label="home"
-                                        value={
-                                            lockAssignment
-                                                ? ''
-                                                : this.getNavValue(this.state.selectedAddedTopic, 'home') || ''
-                                        }
-                                        renderValue={this.renderNavSelectValue('home', <em>—</em>)}
-                                        onOpen={() => {
-                                            if (this.state.selectedAddedTopic) {
-                                                void this.loadPagesForPanel(this.state.selectedAddedTopic, true);
-                                            }
-                                            void this.loadPanelNavigation();
-                                        }}
-                                        onChange={e =>
-                                            this.setNavigationForSelected({
-                                                home: String(e.target.value) || undefined,
-                                            })
-                                        }
-                                        sx={{ width: '100%' }}
-                                        disabled={
-                                            !this.state.alive ||
-                                            lockAssignment ||
-                                            (this.state.selectedAddedTopic
-                                                ? this.state.isLoading[this.state.selectedAddedTopic] || false
-                                                : false)
-                                        }
-                                        endAdornment={
-                                            this.state.selectedAddedTopic &&
-                                            this.state.isLoading[this.state.selectedAddedTopic] ? (
-                                                <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
-                                                    <CircularProgress size={16} />
-                                                </Box>
-                                            ) : null
-                                        }
-                                    >
-                                        <MenuItem value="">{<em>—</em>}</MenuItem>
-                                        {this.getSelectablePages(
-                                            pages,
-                                            this.getNavValue(this.state.selectedAddedTopic, 'home'),
-                                        ).map((p: string) => (
-                                            <MenuItem
-                                                key={`home-${p}`}
-                                                value={p}
-                                            >
-                                                {this.navTargetLabel(p)}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                </Box>
-                                {lockAssignment && (
-                                    <Typography
-                                        variant="caption"
-                                        color="text.secondary"
-                                        sx={{ gridColumn: '1 / -1', display: 'block' }}
-                                    >
-                                        {I18n.t('main_page_resolved_neighbours')}
-                                    </Typography>
-                                )}
-                                <FormControlLabel
-                                    control={
-                                        <Checkbox
-                                            checked={this.state.showSystemPages}
-                                            onChange={this.handleShowSystemPagesChange}
-                                            size="small"
+                                            label={I18n.t('show_system_pages')}
                                         />
-                                    }
-                                    label={I18n.t('show_system_pages')}
-                                />
-                                <Divider sx={{ my: 1 }} />
-                            </Box>
+                                        <Divider sx={{ my: 1 }} />
+                                    </Box>
 
-                            {/* Notice when no next/prev is selected */}
-                            {/* Für jedes hinzugefügte Panel: Status + nav summary */}
-                            {this.state.added.length > 0
-                                ? this.state.added.map(a => {
-                                      const topic = a.panelTopic;
-                                      const hasAll: boolean = this.state.added.some(
-                                          p => p.panelTopic === ALL_PANELS_SPECIAL_ID,
-                                      );
-                                      // The stored links of a start page are invalid - the summary shows the
-                                      // neighbours the adapter resolved instead, like the fields above.
-                                      const summaryValue = (field: NavField): string =>
-                                          lockAssignment
-                                              ? this.getResolvedNavValue(topic, field)
-                                              : this.getNavValue(topic, field);
-                                      const nextValue = summaryValue('next');
-                                      const prevValue = summaryValue('prev');
-                                      const homeValue = summaryValue('home');
-                                      const parentValue = summaryValue('parent');
+                                    {/* Notice when no next/prev is selected */}
+                                    {/* Für jedes hinzugefügte Panel: Status + nav summary */}
+                                    {this.state.added.length > 0
+                                        ? this.state.added.map(a => {
+                                              const topic = a.panelTopic;
+                                              const hasAll: boolean = this.state.added.some(
+                                                  p => p.panelTopic === ALL_PANELS_SPECIAL_ID,
+                                              );
+                                              // The stored links of a start page are invalid - the summary shows the
+                                              // neighbours the adapter resolved instead, like the fields above.
+                                              const summaryValue = (field: NavField): string =>
+                                                  lockAssignment
+                                                      ? this.getResolvedNavValue(topic, field)
+                                                      : this.getNavValue(topic, field);
+                                              const nextValue = summaryValue('next');
+                                              const prevValue = summaryValue('prev');
+                                              const homeValue = summaryValue('home');
+                                              const parentValue = summaryValue('parent');
 
-                                      const anyNavSet = !!(nextValue || prevValue || homeValue || parentValue);
+                                              const anyNavSet = !!(nextValue || prevValue || homeValue || parentValue);
 
-                                      const isAllThis = topic === ALL_PANELS_SPECIAL_ID;
-                                      const showNotice = !lockAssignment && !nextValue && !prevValue;
-                                      // the adapter excludes a panel from an "all panels" row only when its row
-                                      // has no navigation object at all - once a link was set, the (even empty)
-                                      // object stays and the page is built on this panel
-                                      const rowHasNavigation =
-                                          this.state.assignments.find(p => p.topic === topic)?.navigation !== undefined;
-                                      const noticeKey = isAllThis
-                                          ? 'nav_all_requires_prev_next'
-                                          : hasAll && !rowHasNavigation
-                                            ? 'nav_remove_from_all_notice'
-                                            : 'nav_target_only_notice';
+                                              const isAllThis = topic === ALL_PANELS_SPECIAL_ID;
+                                              const showNotice = !lockAssignment && !nextValue && !prevValue;
+                                              // the adapter excludes a panel from an "all panels" row only when its row
+                                              // has no navigation object at all - once a link was set, the (even empty)
+                                              // object stays and the page is built on this panel
+                                              const rowHasNavigation =
+                                                  this.state.assignments.find(p => p.topic === topic)?.navigation !==
+                                                  undefined;
+                                              const noticeKey = isAllThis
+                                                  ? 'nav_all_requires_prev_next'
+                                                  : hasAll && !rowHasNavigation
+                                                    ? 'nav_remove_from_all_notice'
+                                                    : 'nav_target_only_notice';
 
-                                      return (
-                                          <Box
-                                              key={`panel-summary-${topic}`}
-                                              data-has-all={hasAll}
-                                              sx={{ mt: 2, mb: 1 }}
-                                          >
-                                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                              return (
                                                   <Box
-                                                      sx={{
-                                                          width: 10,
-                                                          height: 10,
-                                                          borderRadius: '50%',
-                                                          bgcolor: anyNavSet ? 'success.main' : 'error.main',
-                                                      }}
-                                                  />
-                                                  <Typography
-                                                      variant="subtitle2"
-                                                      sx={{ fontWeight: 600 }}
+                                                      key={`panel-summary-${topic}`}
+                                                      data-has-all={hasAll}
+                                                      sx={{ mt: 2, mb: 1 }}
                                                   >
-                                                      {topic === ALL_PANELS_SPECIAL_ID
-                                                          ? `(${I18n.t('all') || 'All'})`
-                                                          : a.friendlyName || topic}
-                                                  </Typography>
-                                              </Box>
+                                                      <Box
+                                                          sx={{
+                                                              display: 'flex',
+                                                              alignItems: 'center',
+                                                              gap: 1,
+                                                              mb: 0.5,
+                                                          }}
+                                                      >
+                                                          <Box
+                                                              sx={{
+                                                                  width: 10,
+                                                                  height: 10,
+                                                                  borderRadius: '50%',
+                                                                  bgcolor: anyNavSet ? 'success.main' : 'error.main',
+                                                              }}
+                                                          />
+                                                          <Typography
+                                                              variant="subtitle2"
+                                                              sx={{ fontWeight: 600 }}
+                                                          >
+                                                              {topic === ALL_PANELS_SPECIAL_ID
+                                                                  ? `(${I18n.t('all') || 'All'})`
+                                                                  : a.friendlyName || topic}
+                                                          </Typography>
+                                                      </Box>
 
-                                              <Box
-                                                  sx={{
-                                                      display: 'flex',
-                                                      alignItems: 'center',
-                                                      gap: 1,
-                                                      flexWrap: 'wrap',
-                                                  }}
-                                              >
-                                                  {(['prev', 'next', 'parent', 'home'] as const).map((field, idx) => {
-                                                      const val = summaryValue(field);
-                                                      // Resolved links come from the running adapter - they exist.
-                                                      const missing =
-                                                          val && !lockAssignment
-                                                              ? this.getPanelsMissingTarget(topic, val)
-                                                              : [];
-                                                      return (
-                                                          <React.Fragment key={`${topic}-${field}`}>
-                                                              <Box
-                                                                  sx={{
-                                                                      display: 'flex',
-                                                                      alignItems: 'center',
-                                                                      gap: 0.5,
-                                                                  }}
-                                                              >
-                                                                  {this.renderNavFieldLabel(
-                                                                      topic,
-                                                                      field,
-                                                                      I18n.t(field) || field,
-                                                                  )}
-                                                                  {missing.length > 0 ? (
-                                                                      <Tooltip
-                                                                          title={I18n.t('nav_target_missing')
-                                                                              .replace('%s', val)
-                                                                              .replace('%p', missing.join(', '))}
-                                                                      >
-                                                                          <Typography
-                                                                              variant="body2"
-                                                                              color="warning.main"
-                                                                              sx={{ fontWeight: 600 }}
-                                                                          >
-                                                                              {val} ⚠
-                                                                          </Typography>
-                                                                      </Tooltip>
-                                                                  ) : lockAssignment && val ? (
-                                                                      <Tooltip
-                                                                          title={I18n.t(
-                                                                              'main_page_resolved_neighbours',
-                                                                          )}
-                                                                      >
-                                                                          <Typography
-                                                                              variant="body2"
+                                                      <Box
+                                                          sx={{
+                                                              display: 'flex',
+                                                              alignItems: 'center',
+                                                              gap: 1,
+                                                              flexWrap: 'wrap',
+                                                          }}
+                                                      >
+                                                          {(['prev', 'next', 'parent', 'home'] as const).map(
+                                                              (field, idx) => {
+                                                                  const val = summaryValue(field);
+                                                                  // Resolved links come from the running adapter - they exist.
+                                                                  const missing =
+                                                                      val && !lockAssignment
+                                                                          ? this.getPanelsMissingTarget(topic, val)
+                                                                          : [];
+                                                                  return (
+                                                                      <React.Fragment key={`${topic}-${field}`}>
+                                                                          <Box
                                                                               sx={{
-                                                                                  fontStyle: 'italic',
-                                                                                  color: 'text.disabled',
+                                                                                  display: 'flex',
+                                                                                  alignItems: 'center',
+                                                                                  gap: 0.5,
                                                                               }}
                                                                           >
-                                                                              {val}
-                                                                          </Typography>
-                                                                      </Tooltip>
-                                                                  ) : (
-                                                                      <Typography variant="body2">
-                                                                          {val || <em>—</em>}
-                                                                      </Typography>
-                                                                  )}
-                                                              </Box>
-                                                              {idx < 3 && (
-                                                                  <Divider
-                                                                      orientation="vertical"
-                                                                      flexItem
-                                                                      sx={{ height: 18, mx: 1 }}
-                                                                  />
-                                                              )}
-                                                          </React.Fragment>
-                                                      );
-                                                  })}
-                                              </Box>
+                                                                              {this.renderNavFieldLabel(
+                                                                                  topic,
+                                                                                  field,
+                                                                                  I18n.t(field) || field,
+                                                                              )}
+                                                                              {missing.length > 0 ? (
+                                                                                  <Tooltip
+                                                                                      title={I18n.t(
+                                                                                          'nav_target_missing',
+                                                                                      )
+                                                                                          .replace('%s', val)
+                                                                                          .replace(
+                                                                                              '%p',
+                                                                                              missing.join(', '),
+                                                                                          )}
+                                                                                  >
+                                                                                      <Typography
+                                                                                          variant="body2"
+                                                                                          color="warning.main"
+                                                                                          sx={{ fontWeight: 600 }}
+                                                                                      >
+                                                                                          {val} ⚠
+                                                                                      </Typography>
+                                                                                  </Tooltip>
+                                                                              ) : lockAssignment && val ? (
+                                                                                  <Tooltip
+                                                                                      title={I18n.t(
+                                                                                          'main_page_resolved_neighbours',
+                                                                                      )}
+                                                                                  >
+                                                                                      <Typography
+                                                                                          variant="body2"
+                                                                                          sx={{
+                                                                                              fontStyle: 'italic',
+                                                                                              color: 'text.disabled',
+                                                                                          }}
+                                                                                      >
+                                                                                          {val}
+                                                                                      </Typography>
+                                                                                  </Tooltip>
+                                                                              ) : (
+                                                                                  <Typography variant="body2">
+                                                                                      {val || <em>—</em>}
+                                                                                  </Typography>
+                                                                              )}
+                                                                          </Box>
+                                                                          {idx < 3 && (
+                                                                              <Divider
+                                                                                  orientation="vertical"
+                                                                                  flexItem
+                                                                                  sx={{ height: 18, mx: 1 }}
+                                                                              />
+                                                                          )}
+                                                                      </React.Fragment>
+                                                                  );
+                                                              },
+                                                          )}
+                                                      </Box>
 
-                                              {/* per-panel notice: shown here under the panel summary; Divider follows the notice */}
-                                              {showNotice ? (
-                                                  <Box sx={{ mt: 1 }}>
-                                                      <Typography
-                                                          variant="caption"
-                                                          color="text.secondary"
-                                                          sx={{ fontStyle: 'italic' }}
-                                                      >
-                                                          {I18n.t(noticeKey)}
-                                                      </Typography>
+                                                      {/* per-panel notice: shown here under the panel summary; Divider follows the notice */}
+                                                      {showNotice ? (
+                                                          <Box sx={{ mt: 1 }}>
+                                                              <Typography
+                                                                  variant="caption"
+                                                                  color="text.secondary"
+                                                                  sx={{ fontStyle: 'italic' }}
+                                                              >
+                                                                  {I18n.t(noticeKey)}
+                                                              </Typography>
+                                                          </Box>
+                                                      ) : null}
                                                   </Box>
-                                              ) : null}
-                                          </Box>
-                                      );
-                                  })
-                                : null}
+                                              );
+                                          })
+                                        : null}
+                                </>
+                            )}
 
                             {/* children area removed as requested (was rendered below the parent select) */}
                         </>

@@ -5,6 +5,7 @@ import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import DeviceThermostatOutlinedIcon from '@mui/icons-material/DeviceThermostatOutlined';
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 import PieChartOutlineOutlinedIcon from '@mui/icons-material/PieChartOutlineOutlined';
@@ -20,6 +21,7 @@ import ViewModuleOutlinedIcon from '@mui/icons-material/ViewModuleOutlined';
 import { DocHelp } from './DocHelp';
 import { cardDocTopic } from '../docTopics';
 import { pageLinkCard } from '../../../src/lib/types/adminShareConfig';
+import { popupPageCard } from '../popupPage';
 
 /** Icon and i18n key of the type name of a card type. */
 interface CardTypeInfo {
@@ -44,6 +46,7 @@ const CARD_TYPE_BADGES: Readonly<Partial<Record<string, CardTypeInfo>>> = {
     cardLChart: { Icon: ShowChartOutlinedIcon, labelKey: 'page_type_chart' },
     cardPChart: { Icon: PieChartOutlineOutlinedIcon, labelKey: 'page_type_pchart' },
     cardTrash: { Icon: DeleteOutlineIcon, labelKey: 'page_type_trash' },
+    [popupPageCard]: { Icon: LightbulbOutlinedIcon, labelKey: 'page_type_popupPage' },
     [pageLinkCard]: { Icon: LinkIcon, labelKey: 'page_type_pageLink' },
 };
 

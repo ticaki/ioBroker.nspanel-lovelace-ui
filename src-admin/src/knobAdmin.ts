@@ -9,6 +9,8 @@ import {
     type ScreensaverItemConfig,
 } from '../../src/lib/types/adminShareConfig';
 
+import { popupPageCard } from './popupPage';
+
 /**
  * What the admin does differently for the panel model `knob` (Sonoff NSKnob). Pure functions without React.
  */
@@ -139,6 +141,7 @@ export function knobCardSupport(card: string): KnobCardSupport {
         case 'cardGrid2':
         case 'cardGrid3':
         case 'cardThermo2':
+        case popupPageCard:
             return 'full';
         case 'cardEntities':
         case 'cardSchedule':
@@ -207,25 +210,14 @@ export function knobPageIssueKey(support: KnobPageIssue['support']): string {
 // ---------------------------------------------------------------------------------------------------------------
 // page items
 
-/** roles whose page item is a shutter, selection or timer popup: a press does nothing as long as the popup is missing */
-const KNOB_POPUP_ONLY_ROLES: readonly string[] = ['blind', 'gate', 'lock', 'select', 'level.timer'];
-/** roles whose press works, but whose popup (fan, slider) is missing */
-const KNOB_PRESS_ONLY_ROLES: readonly string[] = ['level.mode.fan', 'volume', 'slider'];
-
 /**
- * The hint for a page item whose popup a knob does not have.
+ * The hint for a page item a knob cannot open. It has every popup but the selection list (`popupInSel`).
  *
  * @param role role of the channel
  * @returns i18n key, undefined if the item works
  */
 export function knobItemHintKey(role: string | null | undefined): string | undefined {
-    if (!role) {
-        return undefined;
-    }
-    if (KNOB_POPUP_ONLY_ROLES.includes(role)) {
-        return 'knob_item_noPopup';
-    }
-    return KNOB_PRESS_ONLY_ROLES.includes(role) ? 'knob_item_pressOnly' : undefined;
+    return role === 'select' ? 'knob_item_noSelection' : undefined;
 }
 
 /** fields of a raw script element with an action of a tap or a long press */
