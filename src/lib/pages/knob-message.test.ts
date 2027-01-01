@@ -4,7 +4,7 @@ import { Color } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
 import { knobTexts } from '../const/knob-texts';
 import { Dataitem } from '../controller/data-item';
-import { KNOB_MAX_ITEMS, KNOB_PANEL_DEFAULTS, KNOB_TEXTS } from '../types/knob';
+import { KNOB_CFG_FIELD_COUNT, KNOB_CFG_FIELDS, KNOB_MAX_ITEMS, KNOB_PANEL_DEFAULTS, KNOB_TEXTS } from '../types/knob';
 import { fitKnobItems, fitKnobText, hasKnobSecondFunction, knobCfgPayload } from './knob-message';
 import { PageItem } from './pageItem';
 import { POPUP_NOTIFY3_ICONS, popupNotify3Message, supportsPopupNotify3, usePopupNotify3 } from './popupNotify3';
@@ -118,12 +118,24 @@ describe('lib/pages/knob-message - second function', () => {
 
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
-        expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'))).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0',
+        expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0)).to.equal(
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0~0',
         );
         expect(
-            knobCfgPayload({ mode: 'direct', focusTimeout: 0, manualScreensaver: true }, '', knobTexts('en')),
-        ).to.match(/^knobCfg~1~0~~On\?.*~1$/);
+            knobCfgPayload({ mode: 'direct', focusTimeout: 0, manualScreensaver: true }, '', knobTexts('en'), 50),
+        ).to.match(/^knobCfg~1~0~~On\?.*~1~50$/);
+        // always all fields, the value as the knob takes it
+        for (const [value, field] of [
+            [100, '100'],
+            [250, '100'],
+            [-3, '0'],
+            [12.4, '12'],
+            [NaN, '0'],
+        ] as const) {
+            const fields = knobCfgPayload(KNOB_PANEL_DEFAULTS, '', knobTexts('en'), value).split('~');
+            expect(fields, String(value)).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
+            expect(fields[KNOB_CFG_FIELDS.acceleration], String(value)).to.equal(field);
+        }
     });
 
     it('no text contains a separator, in no language', () => {

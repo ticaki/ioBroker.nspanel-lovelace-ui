@@ -18,9 +18,12 @@ import {
 } from './adminShareConfig';
 import {
     isKnobImageSetting,
+    clampKnobAcceleration,
     isKnobModel,
+    knobAcceleratedSteps,
     isKnobTasmotaVersion,
     KNOB_CFG,
+    KNOB_CFG_FIELD_COUNT,
     KNOB_CFG_FIELDS,
     KNOB_COVER_ICONS,
     KNOB_COVER_NOT_ICONS,
@@ -317,8 +320,9 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         const configs = of(KNOB_CFG);
         expect(configs).to.have.length(2);
         for (const { file, fields } of configs) {
-            expect(fields.length - 1, file).to.equal(KNOB_CFG_FIELDS.manualScreensaver);
+            expect(fields.length - 1, file).to.equal(KNOB_CFG_FIELD_COUNT);
             expect(fields[KNOB_CFG_FIELDS.manualScreensaver], file).to.match(/^[01]$/);
+            expect(fields[KNOB_CFG_FIELDS.acceleration], file).to.match(/^(\d|[1-9]\d|100)$/);
             const base = fields[KNOB_CFG_FIELDS.imageBase];
             expect(base === '' || base.endsWith('/'), file).to.equal(true);
             expect(base.length, file).to.be.at.most(KNOB_IMAGE_BASE_MAX_LENGTH);
@@ -332,6 +336,73 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         ]);
         for (const { line } of messages.filter(m => m.file === 'knob-rotate.txt')) {
             expect(line).to.match(/^event,rotate,-?[1-9]\d*$/);
+        }
+    });
+});
+
+describe('lib/types/knob - acceleration of turning a value', () => {
+    it('is a whole number from 0 to 100, everything else is 0', () => {
+        expect(KNOB_CFG_FIELDS.acceleration).to.equal(KNOB_CFG_FIELD_COUNT);
+        for (const [value, expected] of [
+            [0, 0],
+            [50, 50],
+            [49.6, 50],
+            [100, 100],
+            [101, 100],
+            [1e9, 100],
+            [-1, 0],
+            ['30', 30],
+            ['', 0],
+            ['x', 0],
+            [null, 0],
+            [undefined, 0],
+            [true, 0],
+            [NaN, 0],
+            [Infinity, 0],
+        ] as const) {
+            expect(clampKnobAcceleration(value), String(value)).to.equal(expected);
+        }
+    });
+
+    it('has the curve of the firmware', () => {
+        const speeds = [10, 30, 50, 100];
+        const expected: Record<number, number[]> = { 0: [1, 1, 1, 1], 50: [1, 2, 3, 6], 100: [1, 5, 9, 12] };
+        for (const a of [0, 50, 100]) {
+            expect(
+                speeds.map(v => knobAcceleratedSteps(a, 1 / v)),
+                String(a),
+            ).to.deep.equal(expected[a]);
+        }
+        // the table of the interface description
+        const table: Record<number, number[]> = {
+            10: [1, 1, 1, 1, 1, 1, 1, 1, 1, 2],
+            25: [1, 1, 1, 1, 1, 1, 2, 2, 3, 4],
+            50: [1, 1, 1, 2, 2, 3, 3, 5, 6, 7],
+            75: [1, 1, 2, 2, 3, 4, 6, 9, 9, 9],
+            100: [1, 3, 3, 4, 5, 8, 11, 12, 12, 12],
+        };
+        for (const [a, steps] of Object.entries(table)) {
+            expect(
+                [10, 15, 20, 25, 30, 45, 60, 83, 100, 150].map(v => knobAcceleratedSteps(Number(a), 1 / v)),
+                a,
+            ).to.deep.equal(steps);
+        }
+    });
+
+    it('below 15 steps per second every step counts once, at every setting', () => {
+        for (let a = 0; a <= 100; a++) {
+            expect(knobAcceleratedSteps(a, 1 / 14.9), String(a)).to.equal(1);
+            expect(knobAcceleratedSteps(a, 1), String(a)).to.equal(1);
+        }
+    });
+
+    it('never more than 2 + a div 10, however fast', () => {
+        for (let a = 1; a <= 100; a++) {
+            const most = 2 + Math.floor(a / 10);
+            expect(knobAcceleratedSteps(a, 0), String(a)).to.be.within(1, most);
+            if (a >= 10) {
+                expect(knobAcceleratedSteps(a, 0), String(a)).to.equal(most);
+            }
         }
     });
 });

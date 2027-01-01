@@ -99,7 +99,7 @@ export function knobPanelConfig(config: Partial<KnobPanelConfig> | null | undefi
 export const KNOB_PORT_DEFAULT = 8091;
 
 // ---------------------------------------------------------------------------------------------------------------
-// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>
+// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>
 
 /** name of the message with the settings */
 export const KNOB_CFG = 'knobCfg';
@@ -116,7 +116,53 @@ export const KNOB_CFG_FIELDS = {
     texts: 4,
     /** 1 = the screensaver is opened by hand only (`manualScreensaver`), 0 = after the timeout */
     manualScreensaver: 5,
+    /** {@link clampKnobAcceleration}: 0 to 100, missing or empty = 0 (firmware 0.0.15) */
+    acceleration: 6,
 } as const;
+
+/** number of fields the adapter sends - always all of them: the knob takes a missing field for its default */
+export const KNOB_CFG_FIELD_COUNT = 6;
+
+/** no acceleration: every step of the encoder is one step of the value */
+export const KNOB_ACCELERATION_DEFAULT = 0;
+export const KNOB_ACCELERATION_MAX = 100;
+
+/**
+ * The acceleration as the knob takes it.
+ *
+ * @param value value of the state or of the field
+ * @returns whole number from 0 to {@link KNOB_ACCELERATION_MAX}, {@link KNOB_ACCELERATION_DEFAULT} for no number
+ */
+export function clampKnobAcceleration(value: unknown): number {
+    const n =
+        typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+    if (!Number.isFinite(n)) {
+        return KNOB_ACCELERATION_DEFAULT;
+    }
+    return Math.min(KNOB_ACCELERATION_MAX, Math.max(0, Math.round(n)));
+}
+
+/**
+ * How many steps of a value one step of the encoder is - the curve of the firmware (`accelerated()`), only where
+ * turning sets a value, never where it selects. v = steps per second, at most 500. Below v0 = 35 - a/5 always 1,
+ * above it floor(1 + a/50 * (v/v0)^1.18), at most 2 + a div 10.
+ *
+ * @param acceleration setting of the user, 0 to 100
+ * @param dt seconds since the step before
+ * @returns 1 or more
+ */
+export function knobAcceleratedSteps(acceleration: number, dt: number): number {
+    const a = clampKnobAcceleration(acceleration);
+    if (a <= 0) {
+        return 1;
+    }
+    const v = 1 / Math.max(dt, 0.002);
+    const v0 = 35 - a / 5;
+    if (v < v0) {
+        return 1;
+    }
+    return Math.min(2 + Math.floor(a / 10), Math.max(1, Math.floor(1 + (a / 50) * Math.pow(v / v0, 1.18))));
+}
 
 /** operating mode as sent in field 1 */
 export const KNOB_CFG_MODE: Readonly<Record<KnobMode, '0' | '1'>> = { focus: '0', direct: '1' };

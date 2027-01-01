@@ -68,6 +68,11 @@ export interface PopupHost {
     /** closes the popup */
     close: () => void;
     text: (key: KnobText) => string;
+    /**
+     * How many steps of a value a step of the encoder is (`knobCfg` field 6), 1 without acceleration. Only for values,
+     * never for a selection.
+     */
+    steps: (dt: number) => number;
     /** "select at once": turning selects from the start */
     readonly direct: boolean;
     /** the popup is a page of its own, it stays when a timer is confirmed */
@@ -220,6 +225,17 @@ export abstract class KnobPopup {
     }
     protected turnValue(_dir: 1 | -1): void {}
     protected turnAdjust(_dir: 1 | -1): void {}
+    /**
+     * Fast turning: several steps, each one through the rule of a single step - stops and grids stay.
+     *
+     * @param dir direction
+     * @param many steps of the value
+     */
+    protected turnValues(dir: 1 | -1, many: number): void {
+        for (let i = 0; i < many; i++) {
+            this.turnValue(dir);
+        }
+    }
     /** a click in the level `adjust` */
     protected confirm(): void {
         this.setLevel('options');
@@ -392,9 +408,11 @@ export abstract class KnobPopup {
         }
         this.rest = 0;
         if (this.level === 'value') {
-            this.turnValue(dir);
+            this.turnValues(dir, this.host.steps(dt));
         } else if (this.level === 'adjust') {
-            this.turnAdjust(dir);
+            for (let i = 0, many = this.host.steps(dt); i < many; i++) {
+                this.turnAdjust(dir);
+            }
         } else if (this.options.length > 1) {
             ringStep(this.ring, this.param, dir, dt);
         }
@@ -1097,6 +1115,13 @@ export class FanPopup extends KnobPopup {
 
     protected first(): string {
         return 'power';
+    }
+
+    /** switching on is always one step, and after switching off nothing follows */
+    protected override turnValues(dir: 1 | -1, many: number): void {
+        for (let i = 0, n = this.on ? many : 1; i < n && (i === 0 || this.on); i++) {
+            this.turnValue(dir);
+        }
     }
 
     protected override turnValue(dir: 1 | -1): void {

@@ -4,7 +4,8 @@ import { Page } from '../classes/Page';
 import { Screensaver } from '../pages/screensaver';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
 import type { NSpanelModel } from '../types/types';
-import { Panel } from './panel';
+import { KNOB_CFG_FIELD_COUNT, KNOB_CFG_FIELDS, KNOB_TEXTS } from '../types/knob';
+import { KNOB_CFG_DELAY, Panel } from './panel';
 import { PanelSend } from './panel-message';
 
 const noop = (): void => undefined;
@@ -86,12 +87,103 @@ describe('lib/controller/panel - knob', () => {
         const { panel, sent } = setup('knob');
         panel['sendKnobCfg']();
         expect(sent).to.have.length(1);
-        expect(sent[0]).to.match(/^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?/);
+        expect(sent[0]).to.match(/^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe~0~0$/);
         for (const model of OTHER_MODELS) {
             const other = setup(model);
             other.panel['sendKnobCfg']();
             expect(other.sent, model).to.deep.equal([]);
         }
+    });
+
+    describe('acceleration of turning a value', () => {
+        const ID = 'panels.A0.cmd.knobAcceleration';
+        // a panel whose timers run when the test says so
+        function timed(model: NSpanelModel): ReturnType<typeof setup> & { run: () => void; timers: (() => void)[] } {
+            const base = setup(model);
+            const timers: (() => void)[] = [];
+            Object.assign(base.panel.adapter, {
+                setTimeout: (callback: () => void, ms: number): number => {
+                    expect(ms).to.equal(KNOB_CFG_DELAY);
+                    timers.push(callback);
+                    return timers.length;
+                },
+                clearTimeout: (): void => void timers.splice(0),
+            });
+            return { ...base, timers, run: (): void => timers.splice(0).forEach(callback => callback()) };
+        }
+        const write = (panel: Panel, val: unknown): Promise<void> =>
+            panel.onStateChange(ID, { val, ack: false } as never);
+
+        it('a written value is confirmed and sent with all fields, without a new page', async () => {
+            const { panel, sent, written, run } = timed('knob');
+            await write(panel, 50);
+            expect(written.map(w => w.slice(0, 2))).to.deep.equal([[ID, 50]]);
+            expect(sent, 'not before the delay').to.deep.equal([]);
+            run();
+            expect(sent).to.have.length(1);
+            const fields = sent[0].split('~');
+            expect(fields).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
+            expect(fields.slice(0, 4)).to.deep.equal(['knobCfg', '1', '5', 'http://1.2.3.4:8091/10.0.0.2/']);
+            expect(fields[KNOB_CFG_FIELDS.texts].split('?')).to.have.length(KNOB_TEXTS.length);
+            expect(fields.slice(5)).to.deep.equal(['0', '50']);
+        });
+
+        it('a dragged slider sends once, the last value', async () => {
+            const { panel, sent, written, timers, run } = timed('knob');
+            for (const value of [10, 11, 12, 40, 73]) {
+                await write(panel, value);
+            }
+            expect(written.map(w => w[1])).to.deep.equal([10, 11, 12, 40, 73]);
+            expect(timers).to.have.length(1);
+            run();
+            expect(sent.map(p => p.split('~')[KNOB_CFG_FIELDS.acceleration])).to.deep.equal(['73']);
+            await write(panel, 0);
+            run();
+            expect(sent.map(p => p.split('~')[KNOB_CFG_FIELDS.acceleration])).to.deep.equal(['73', '0']);
+        });
+
+        it('limits the value', async () => {
+            for (const [value, expected] of [
+                [250, 100],
+                [-5, 0],
+                [33.4, 33],
+                ['x', 0],
+                [null, 0],
+            ] as const) {
+                const { panel, sent, written, run } = timed('knob');
+                await write(panel, value);
+                run();
+                expect(written[0].slice(0, 2), String(value)).to.deep.equal([ID, expected]);
+                expect(sent[0].split('~')[KNOB_CFG_FIELDS.acceleration], String(value)).to.equal(String(expected));
+            }
+        });
+
+        it('ignores a confirmed value, another panel and another model', async () => {
+            const { panel, sent, written, timers } = timed('knob');
+            await panel.onStateChange(ID, { val: 50, ack: true } as never);
+            await panel.onStateChange('panels.B1.cmd.knobAcceleration', { val: 50, ack: false } as never);
+            expect([sent, written, timers]).to.deep.equal([[], [], []]);
+            for (const model of OTHER_MODELS) {
+                const other = timed(model);
+                await write(other.panel, 50);
+                expect([other.sent, other.written, other.timers], model).to.deep.equal([[], [], []]);
+            }
+        });
+
+        it('sends nothing to a knob that is offline or gone, the start brings the value', async () => {
+            const offline = timed('knob');
+            await write(offline.panel, 60);
+            Object.assign(offline.panel, { _isOnline: false });
+            offline.run();
+            expect(offline.sent).to.deep.equal([]);
+            offline.panel['sendKnobCfg']();
+            expect(offline.sent[0].split('~')[KNOB_CFG_FIELDS.acceleration]).to.equal('60');
+            const gone = timed('knob');
+            await write(gone.panel, 60);
+            Object.assign(gone.panel, { unload: true });
+            gone.run();
+            expect(gone.sent).to.deep.equal([]);
+        });
     });
 
     it('its browser twin loads the pictures from the web server', () => {

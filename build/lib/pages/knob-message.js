@@ -93,14 +93,15 @@ function hasKnobSecondFunction(payload, traits) {
   }
   return traits.longPress || SECOND_FUNCTION_TYPES.has(type) && traits.role !== "volume.mute";
 }
-function knobCfgPayload(config, imageBase, texts) {
+function knobCfgPayload(config, imageBase, texts, acceleration) {
   return [
     import_knob.KNOB_CFG,
     import_knob.KNOB_CFG_MODE[config.mode],
     String(config.focusTimeout),
     imageBase,
     import_knob.KNOB_TEXTS.map((key) => texts[key]).join(import_knob.KNOB_TEXT_SEPARATOR),
-    config.manualScreensaver ? "1" : "0"
+    config.manualScreensaver ? "1" : "0",
+    String((0, import_knob.clampKnobAcceleration)(acceleration))
   ].join("~");
 }
 // Annotate the CommonJS export names for ESM import in node:

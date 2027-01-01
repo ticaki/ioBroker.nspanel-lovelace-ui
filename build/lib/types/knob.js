@@ -18,8 +18,11 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var knob_exports = {};
 __export(knob_exports, {
+  KNOB_ACCELERATION_DEFAULT: () => KNOB_ACCELERATION_DEFAULT,
+  KNOB_ACCELERATION_MAX: () => KNOB_ACCELERATION_MAX,
   KNOB_CFG: () => KNOB_CFG,
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
+  KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS: () => KNOB_COVER_ICONS,
@@ -53,10 +56,12 @@ __export(knob_exports, {
   KNOB_WEATHER_ICONS: () => KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES: () => KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE: () => KNOB_WEB_IMAGE_BASE,
+  clampKnobAcceleration: () => clampKnobAcceleration,
   isKnobImageSetting: () => isKnobImageSetting,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
+  knobAcceleratedSteps: () => knobAcceleratedSteps,
   knobCoverKind: () => knobCoverKind,
   knobHasSecondFunction: () => knobHasSecondFunction,
   knobNavigationPair: () => knobNavigationPair,
@@ -107,8 +112,32 @@ const KNOB_CFG_FIELDS = {
   /** {@link KNOB_TEXTS}, separated by {@link KNOB_TEXT_SEPARATOR} */
   texts: 4,
   /** 1 = the screensaver is opened by hand only (`manualScreensaver`), 0 = after the timeout */
-  manualScreensaver: 5
+  manualScreensaver: 5,
+  /** {@link clampKnobAcceleration}: 0 to 100, missing or empty = 0 (firmware 0.0.15) */
+  acceleration: 6
 };
+const KNOB_CFG_FIELD_COUNT = 6;
+const KNOB_ACCELERATION_DEFAULT = 0;
+const KNOB_ACCELERATION_MAX = 100;
+function clampKnobAcceleration(value) {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(n)) {
+    return KNOB_ACCELERATION_DEFAULT;
+  }
+  return Math.min(KNOB_ACCELERATION_MAX, Math.max(0, Math.round(n)));
+}
+function knobAcceleratedSteps(acceleration, dt) {
+  const a = clampKnobAcceleration(acceleration);
+  if (a <= 0) {
+    return 1;
+  }
+  const v = 1 / Math.max(dt, 2e-3);
+  const v0 = 35 - a / 5;
+  if (v < v0) {
+    return 1;
+  }
+  return Math.min(2 + Math.floor(a / 10), Math.max(1, Math.floor(1 + a / 50 * Math.pow(v / v0, 1.18))));
+}
 const KNOB_CFG_MODE = { focus: "0", direct: "1" };
 const KNOB_TEXT_SEPARATOR = "?";
 const KNOB_TEXTS = [
@@ -396,8 +425,11 @@ function knobCoverKind(glyph) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  KNOB_ACCELERATION_DEFAULT,
+  KNOB_ACCELERATION_MAX,
   KNOB_CFG,
   KNOB_CFG_FIELDS,
+  KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS,
@@ -431,10 +463,12 @@ function knobCoverKind(glyph) {
   KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE,
+  clampKnobAcceleration,
   isKnobImageSetting,
   isKnobMode,
   isKnobModel,
   isKnobTasmotaVersion,
+  knobAcceleratedSteps,
   knobCoverKind,
   knobHasSecondFunction,
   knobNavigationPair,

@@ -3,6 +3,7 @@
  * of the second functions, the second color of an icon, the settings and the shortening to the size of one message.
  */
 import {
+    clampKnobAcceleration,
     KNOB_CFG,
     KNOB_CFG_MODE,
     KNOB_COLOR_SEPARATOR,
@@ -161,17 +162,20 @@ export function hasKnobSecondFunction(payload: string, traits: KnobItemTraits | 
 }
 
 /**
- * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>`.
+ * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>`. Always all
+ * fields, also when only one changed: the knob takes a missing one for its default.
  *
  * @param config settings of the panel
  * @param imageBase start of the picture address, '' = no pictures
  * @param texts texts of the user interface
+ * @param acceleration acceleration of turning a value, 0 to 100
  * @returns the message
  */
 export function knobCfgPayload(
     config: KnobPanelConfig,
     imageBase: string,
     texts: Readonly<Record<KnobText, string>>,
+    acceleration: number,
 ): string {
     return [
         KNOB_CFG,
@@ -180,5 +184,6 @@ export function knobCfgPayload(
         imageBase,
         KNOB_TEXTS.map(key => texts[key]).join(KNOB_TEXT_SEPARATOR),
         config.manualScreensaver ? '1' : '0',
+        String(clampKnobAcceleration(acceleration)),
     ].join('~');
 }

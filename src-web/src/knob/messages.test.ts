@@ -279,6 +279,13 @@ describe('knob messages', () => {
         expect(c.manualScreensaver).toBe(true);
         expect(parseSettings(['0'], c).manualScreensaver).toBe(true);
         expect(parseSettings(['0'], b)).toMatchObject({ mode: 'focus', focusTimeout: 0, texts: b.texts });
+        // the acceleration: field 6, missing or empty = none
+        expect([KNOB_SETTINGS_DEFAULT.acceleration, a.acceleration, b.acceleration]).toEqual([0, 0, 50]);
+        expect(parseSettings(['0'], b).acceleration).toBe(0);
+        const fields = (value: string): string[] => ['0', '30', '', '', '0', value];
+        expect(['', '7', '100', '250', '-4', 'x', '12.6'].map(v => parseSettings(fields(v), b).acceleration)).toEqual([
+            0, 7, 100, 100, 0, 0, 13,
+        ]);
     });
 
     it('cuts the font suffix and turns line breaks into blanks', () => {

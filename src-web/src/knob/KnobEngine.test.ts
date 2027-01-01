@@ -12,6 +12,8 @@ const LONG_NOTE = exampleLine('popupNotify-long', 'entityUpdateDetail');
 const OTHER = GRID.replace('Wohnen', 'Küche').replaceAll('~3?', '~4?');
 /** "select at once", focus never dropped, automatic screensaver */
 const DIRECT = 'knobCfg~1~0~~~0';
+/** acceleration 50 */
+const ACCELERATED = 'knobCfg~0~30~~~0~50';
 /** the grid with two targets on the left: previous page and page above */
 const DOUBLE = GRID.replace(/bSubPrev~.~65535~/, 'bUp~\uE730:\uE736~65504:65535~');
 
@@ -629,6 +631,22 @@ describe('KnobEngine: thermostat', () => {
         expect(b.engine.stateName).toBe('browse');
     });
 
+    it('with acceleration fast turning takes several steps of the grid, selecting never', () => {
+        const b = new Bench().toPage('cardThermo2', ACCELERATED);
+        b.turn(3, 1 / 30);
+        expect(b.engine.heatSet).toBe(215 + 5 * (1 + 2 + 2));
+        b.run(1.5).turn(-5, 0.1);
+        expect(b.engine.heatSet).toBe(215);
+        // the ring of the entries: one step is one step
+        b.run(1.5).press().run(0.3);
+        expect(b.engine.heatFocus).toBe(true);
+        const slow = new Bench().toPage('cardThermo2', ACCELERATED);
+        slow.press().run(0.3);
+        b.turn(6, 1 / 60).run(1.5);
+        slow.turn(6, 0.1).run(1.5);
+        expect(b.engine.selected).toBe(slow.engine.selected);
+    });
+
     it('switched off turning changes nothing', () => {
         const b = new Bench().toPage('cardThermo2-off');
         b.turn(5).run(1.5);
@@ -671,10 +689,36 @@ describe('KnobEngine: light popup', () => {
         expect([...during, ...b.took()].at(-1)).toBe('buttonPress2,3?0,brightnessSlider,85');
     });
 
-    it('fast turning takes bigger steps', () => {
+    it('without acceleration every step is 1 %, however fast', () => {
         const b = openLight(new Bench().toPage('cardGrid-6'));
         b.turn(-4, 1 / 60);
-        expect(b.engine.lamp.value).toBeLessThan(75 - 6);
+        expect(b.engine.lamp.value).toBe(75 - 4);
+    });
+
+    it('with acceleration fast turning takes bigger steps, the first step after a pause counts once', () => {
+        const b = openLight(new Bench().toPage('cardGrid-6', ACCELERATED));
+        // 60 steps per second at 50: three at once
+        b.turn(-4, 1 / 60);
+        expect(b.engine.lamp.value).toBe(75 - 1 - 3 * 3);
+        b.run(0.5).turn(10, 0.1);
+        expect(b.engine.lamp.value).toBe(75);
+    });
+
+    it('knobCfg while the popup is open only brings the values', () => {
+        const b = openLight(new Bench().toPage('cardGrid-6', CFG));
+        b.turn(-4, 1 / 60).run(0.5);
+        b.took();
+        b.send(ACCELERATED).run(0.2);
+        expect(b.took()).toEqual([]);
+        expect(b.engine).toMatchObject({ stateName: 'light', level: 'brightness', lamp: { ready: true, value: 71 } });
+        b.run(0.3).turn(-3, 1 / 30);
+        // 30 steps per second at 50: two at once
+        expect(b.engine.lamp.value).toBe(71 - 1 - 2 * 2);
+        // without the field it is off again
+        b.run(0.5)
+            .send(CFG.split('~').slice(0, 6).join('~'))
+            .turn(4, 1 / 60);
+        expect(b.engine.lamp.value).toBe(66 + 4);
     });
 
     it('below 1 % it is off, turning up starts at 1 %: value first, then the switch', () => {
@@ -726,6 +770,17 @@ describe('KnobEngine: light popup', () => {
         b.took();
         expect(b.engine).toMatchObject({ adjust: 'hue', lamp: { hue: 0, saturation: 1 } });
         b.turn(20).run(0.5);
+        expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(120, 1)}`);
+        // with acceleration the wheel still goes 6 degrees per step of the value: 1 + 2 + 2 steps
+        b.send(ACCELERATED)
+            .run(0.5)
+            .turn(3, 1 / 30)
+            .run(0.5);
+        expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(150, 1)}`);
+        b.send(DIRECT.replace('~1~0~', '~0~30~'))
+            .run(0.5)
+            .turn(-5, 1 / 60)
+            .run(0.5);
         expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(120, 1)}`);
         b.press().run(0.3).turn(-10).run(0.5);
         expect(b.engine).toMatchObject({ adjust: 'saturation' });

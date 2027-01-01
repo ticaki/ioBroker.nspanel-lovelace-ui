@@ -4,6 +4,7 @@ import * as globals from '../types/function-and-const';
 import type { PagePopupDataDetails } from '../types/pages';
 import type { RGB } from './Color';
 import { panelStatusStates } from '../types/adminShareConfig';
+import { KNOB_ACCELERATION_DEFAULT, KNOB_ACCELERATION_MAX } from '../types/knob';
 import { SCREENSAVER_INFO_FONT_DEFAULT, SCREENSAVER_INFO_FONT_STATES } from './screensaver-info-font';
 
 /*type ChangeTypeToChannelAndState<Obj> = Obj extends object
@@ -90,6 +91,8 @@ export const genericStateObjects: {
                 hideCards: ioBroker.StateObject;
                 buzzer: ioBroker.StateObject;
                 isBuzzerAllowed: ioBroker.StateObject;
+                /** only a NSKnob has it */
+                knobAcceleration: ioBroker.StateObject;
             };
 
             buttons: customChannelType & {
@@ -492,6 +495,22 @@ export const genericStateObjects: {
                         read: true,
                         write: true,
                         def: true,
+                    },
+                    native: {},
+                },
+                knobAcceleration: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.knobAcceleration',
+                        type: 'number',
+                        role: 'level',
+                        min: 0,
+                        max: KNOB_ACCELERATION_MAX,
+                        step: 1,
+                        def: KNOB_ACCELERATION_DEFAULT,
+                        read: true,
+                        write: true,
                     },
                     native: {},
                 },

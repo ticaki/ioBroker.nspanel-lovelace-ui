@@ -569,6 +569,45 @@ module.exports = ctx => {
                 await ctx.waitForValue(ctx.panelState(KNOB_WEB.id, 'buttons.rotate'), 2);
                 expect(await ctx.getState(ctx.panelState(ctx.config.NSPANEL.id, 'buttons.rotate'))).to.not.be.ok;
             });
+
+            it('the acceleration is a state: a written value goes out as knobCfg at once, with all fields', async function () {
+                this.timeout(30_000);
+                const isCfg = p => p.startsWith('knobCfg~');
+                const id = ctx.panelState(KNOB.id, 'cmd.knobAcceleration');
+                const start = await ctx.waitForValue(id, 0);
+                expect(start.ack).to.equal(true);
+                const before = ctx.knob.findLast(isCfg).split('~');
+                expect(before).to.have.length(7);
+                expect(before[6]).to.equal('0');
+                await ctx.knob.settle(600);
+                const mark = ctx.knob.mark();
+                const webMark = ctx.knobWeb.mark();
+                // a slider that is dragged, the last value beyond the limit
+                for (const value of [10, 20, 250]) {
+                    await ctx.setState(id, value);
+                }
+                const cfg = await ctx.knob.waitFor(p => isCfg(p) && p.endsWith('~100'), {
+                    since: mark,
+                    what: 'knobCfg with the acceleration',
+                });
+                expect(cfg.split('~')).to.deep.equal([...before.slice(0, 6), '100']);
+                const confirmed = await ctx.waitForState(id, (val, st) => val === 100 && !!st && st.ack);
+                expect(confirmed.val).to.equal(100);
+                await ctx.knob.settle(600);
+                const sent = ctx.knob.payloads(mark);
+                // no flood, and the knob builds nothing new
+                expect(sent.filter(isCfg).length).to.be.within(1, 2);
+                expect(sent.filter(p => p.startsWith('pageType~') || p.startsWith('entityUpd'))).to.deep.equal([]);
+                // the twin is another panel with a state of its own
+                expect(ctx.knobWeb.payloads(webMark).filter(isCfg)).to.deep.equal([]);
+                await ctx.waitForValue(ctx.panelState(KNOB_WEB.id, 'cmd.knobAcceleration'), 0);
+                expect(await ctx.getState(ctx.panelState(ctx.config.NSPANEL.id, 'cmd.knobAcceleration'))).to.not.be.ok;
+                // back to the default for what follows
+                const back = ctx.knob.mark();
+                await ctx.setState(id, 0);
+                await ctx.knob.waitFor(p => isCfg(p) && p.endsWith('~0'), { since: back, what: 'knobCfg without' });
+                await ctx.knob.settle(600);
+            });
         });
 
         describe('firmware', () => {

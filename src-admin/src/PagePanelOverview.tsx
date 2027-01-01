@@ -65,8 +65,9 @@ import TransformIcon from '@mui/icons-material/Transform';
 import { PanelStatusBadge } from './components/PanelStatusBadge';
 import { resolveTasmotaTimeZone, uniqueTasmotaTimeZones, type TasmotaTimeZone } from './tasmotaTimeZones';
 import { DocButton, DocHelp, DocTooltip } from './components/DocHelp';
+import type { KnobAccelerationSocket } from './components/KnobAccelerationSlider';
 import { KnobPanelSettings } from './components/KnobPanelSettings';
-import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown } from './knobAdmin';
+import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown, knobAccelerationStateId } from './knobAdmin';
 import { isKnobModel, knobPanelConfig, type KnobPanelConfig } from '../../src/lib/types/knob';
 
 interface PanelConfig {
@@ -640,6 +641,23 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
             this.setState({ alive: isAlive, error: isAlive ? null : this.getText('adapterNotAlive') });
         }
     };
+
+    /**
+     * Where the slider of the acceleration of a knob reads and writes.
+     *
+     * @param panelId id of the panel, missing for a panel that was not saved yet
+     * @returns socket and state, undefined without an id
+     */
+    private knobAcceleration(
+        panelId: string | null | undefined,
+    ): { socket: KnobAccelerationSocket; stateId: string } | undefined {
+        return panelId
+            ? {
+                  socket: this.props.oContext.socket,
+                  stateId: knobAccelerationStateId(`${this.adapterName}.${this.instance}`, panelId),
+              }
+            : undefined;
+    }
 
     /**
      * The two decoupling states of a panel.
@@ -2040,6 +2058,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                             onChange={(knob): void => this.handleKnobChange(panel.id ?? '', knob)}
                                             getText={(key: string): string => this.getText(key)}
                                             disabled={!panel.id}
+                                            acceleration={this.knobAcceleration(panel.id)}
                                         />
                                     ) : null}
 
@@ -2294,6 +2313,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                     value={webPanelDialog.knob}
                                     onChange={this.handleWebPanelKnobChange}
                                     getText={(key: string): string => this.getText(key)}
+                                    acceleration={this.knobAcceleration(webPanelDialog.editId)}
                                 />
                             ) : (
                                 <>

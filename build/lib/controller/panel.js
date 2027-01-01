@@ -28,6 +28,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var panel_exports = {};
 __export(panel_exports, {
+  KNOB_CFG_DELAY: () => KNOB_CFG_DELAY,
   Panel: () => Panel,
   readTempOffset: () => readTempOffset
 });
@@ -116,8 +117,13 @@ const USER_EVENT_METHODS = /* @__PURE__ */ new Set([
   "button1",
   "button2"
 ]);
+const KNOB_CFG_DELAY = 150;
 class Panel extends import_library.BaseClass {
   loopTimeout;
+  /** NSKnob: acceleration of turning a value (`cmd.knobAcceleration`), 0 to 100 */
+  knobAcceleration = import_knob.KNOB_ACCELERATION_DEFAULT;
+  /** NSKnob: a `knobCfg` with changed settings waits, see scheduleKnobCfg */
+  knobCfgTimeout;
   pages = [];
   /** Origin per page id, collected in preInit and reported to the admin navigation view */
   pageOrigins = new import_page_origin.PageOriginTracker();
@@ -759,6 +765,15 @@ class Panel extends import_library.BaseClass {
         `panels.${this.name}.buttons.rotate`,
         void 0,
         definition.genericStateObjects.panel.panels.buttons.rotate
+      );
+    }
+    if (this.isKnob) {
+      const stored = this.library.readdb(`panels.${this.name}.cmd.knobAcceleration`);
+      this.knobAcceleration = (0, import_knob.clampKnobAcceleration)(stored?.val);
+      await this.library.writedp(
+        `panels.${this.name}.cmd.knobAcceleration`,
+        this.knobAcceleration,
+        definition.genericStateObjects.panel.panels.cmd.knobAcceleration
       );
     }
     await this.handleDoubleButtonStates();
@@ -1787,6 +1802,18 @@ class Panel extends import_library.BaseClass {
           );
           break;
         }
+        case "knobAcceleration": {
+          if (this.isKnob) {
+            this.knobAcceleration = (0, import_knob.clampKnobAcceleration)(state.val);
+            await this.library.writedp(
+              `panels.${this.name}.cmd.knobAcceleration`,
+              this.knobAcceleration,
+              definition.genericStateObjects.panel.panels.cmd.knobAcceleration
+            );
+            this.scheduleKnobCfg();
+          }
+          break;
+        }
         case "screenSaver.doubleClick": {
           if (state && state.val != null) {
             await this.statesControler.setInternalState(
@@ -2021,9 +2048,30 @@ class Panel extends import_library.BaseClass {
     const images = this.adapter.knobImages;
     const imageBase = this.isVirtual ? images ? import_knob.KNOB_WEB_IMAGE_BASE : "" : images?.baseUrl(this.info.tasmota.net.IPAddress || entry?.ip) ?? "";
     this.sendToPanel(
-      (0, import_knob_message.knobCfgPayload)((0, import_knob.knobPanelConfig)(entry?.knob), imageBase, (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage())),
+      (0, import_knob_message.knobCfgPayload)(
+        (0, import_knob.knobPanelConfig)(entry?.knob),
+        imageBase,
+        (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage()),
+        this.knobAcceleration
+      ),
       false
     );
+  }
+  /**
+   * A setting of the knob changed while it runs: sends `knobCfg` again, with all fields - the knob only takes the
+   * values, page and popup stay. The message goes out {@link KNOB_CFG_DELAY} ms after the first change with the
+   * values of then, so a dragged slider does not flood the knob and its last value always arrives.
+   */
+  scheduleKnobCfg() {
+    if (!this.isKnob || this.knobCfgTimeout || this.unload) {
+      return;
+    }
+    this.knobCfgTimeout = this.adapter.setTimeout(() => {
+      this.knobCfgTimeout = void 0;
+      if (!this.unload && this.isOnline && this.initDone) {
+        this.sendKnobCfg();
+      }
+    }, KNOB_CFG_DELAY);
   }
   sendDimmode() {
     const hour = (/* @__PURE__ */ new Date()).getHours();
@@ -2349,6 +2397,10 @@ class Panel extends import_library.BaseClass {
     return true;
   }
   async delete() {
+    if (this.knobCfgTimeout) {
+      this.adapter.clearTimeout(this.knobCfgTimeout);
+      this.knobCfgTimeout = void 0;
+    }
     this.unload = true;
     this.sendToPanel("pageType~pageStartup", false, true, { retain: true });
     for (const button of ["left", "right"]) {
@@ -4026,6 +4078,7 @@ ${this.info.tasmota.onlineVersion}`;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  KNOB_CFG_DELAY,
   Panel,
   readTempOffset
 });

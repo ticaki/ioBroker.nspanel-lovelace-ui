@@ -1,6 +1,7 @@
 /**
  * The settings of one knob (`native.panels[].knob`): operating mode, focus timeout and whether the screensaver only opens
- * by hand. Used in the panel card and in the dialog of a web panel.
+ * by hand. Below them the acceleration of turning, which is a state and not part of the configuration. Used in the
+ * panel card and in the dialog of a web panel.
  */
 import React from 'react';
 import {
@@ -17,6 +18,7 @@ import {
 } from '@mui/material';
 import { KNOB_MODES, isKnobMode, knobPanelConfig, type KnobPanelConfig } from '../../../src/lib/types/knob';
 import { parseFocusTimeout } from '../knobAdmin';
+import { KnobAccelerationSlider, type KnobAccelerationSocket } from './KnobAccelerationSlider';
 
 export interface KnobPanelSettingsProps {
     /** `knob` of the panel, missing values = defaults */
@@ -26,6 +28,8 @@ export interface KnobPanelSettingsProps {
     /** prefix of the element ids, unique on the page */
     id: string;
     disabled?: boolean;
+    /** the state with the acceleration of turning; missing for a panel the adapter does not know yet */
+    acceleration?: { socket: KnobAccelerationSocket; stateId: string };
 }
 
 interface KnobPanelSettingsState {
@@ -66,7 +70,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
     };
 
     render(): React.JSX.Element {
-        const { getText, id, disabled } = this.props;
+        const { getText, id, disabled, acceleration } = this.props;
         const { mode, focusTimeout, manualScreensaver } = knobPanelConfig(this.props.value);
         const text = this.state.timeoutText ?? String(focusTimeout);
         const invalid = parseFocusTimeout(text) === undefined;
@@ -130,6 +134,14 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                         {getText('knob_manualScreensaverTips').replace('%s', () => getText('page_type_popupPage'))}
                     </FormHelperText>
                 </Box>
+                {acceleration ? (
+                    <KnobAccelerationSlider
+                        socket={acceleration.socket}
+                        stateId={acceleration.stateId}
+                        getText={getText}
+                        disabled={disabled}
+                    />
+                ) : null}
             </Box>
         );
     }

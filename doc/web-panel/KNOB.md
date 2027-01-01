@@ -64,8 +64,8 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 - Fährt der Rollladen schon, läuft die Auswahl ebenfalls auf „Stopp“: wenn sich die Position im frisch geöffneten Popup
   ändert, bevor jemand gedreht oder gedrückt hat, und wenn dasselbe Popup binnen 3 s nach einer Änderung wieder
   geöffnet wird. Ein anderer Wert beim Öffnen allein sagt nichts, er kann Stunden alt sein.
-- Regler, Lüfter und Timer stellen streng linear, ein Schritt ist eine Stufe. Nur die Helligkeit des Lichts
-  beschleunigt bei schnellem Drehen.
+- Alle Werte stellen in der Vorgabe streng linear, ein Schritt ist eine Stufe, auch beim Licht. Schnelles Drehen
+  macht nur dann größere Schritte, wenn der Nutzer die [Dreh-Beschleunigung](#dreh-beschleunigung) einschaltet.
 
 ![Vorwahl und „Stopp“](../Pictures/nsknob/web/shutter-select.png)
 - Das Bild folgt der Position. Ob Rollladen, Markise oder Rolltor, entscheidet nur das Icon des Eintrags
@@ -161,6 +161,35 @@ Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der geme
 `privacy.resistFingerprinting`, Tor, LibreWolf) liefern dabei bunte senkrechte Streifen statt des Bildes. Was Punkt
 für Punkt gerechnet wird, entsteht in Arrays und geht nur mit `putImageData` hinaus, alles andere machen die
 Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zeitstempel. Ein Test sucht danach.
+
+## Dreh-Beschleunigung
+
+Wie die Zeigerbeschleunigung einer Maus: Wer schnell dreht, stellt einen Wert in größeren Schritten. **Ein** Wert von
+0 bis 100 je Knob, er gilt überall, wo Drehen einen Wert stellt: Licht (Helligkeit, Weißton, Farbkreis, Sättigung),
+Regler, Lüfter, Timer, Position und Lamellen, Sollwert der Heizung. Beim Auswählen (Ring, Optionen, Seitenwahl,
+Buttons einer Meldung) wirkt er nie.
+
+- **Einstellen:** Schieber „Dreh-Beschleunigung“ im Admin, Tab „NSPanel-Einstellungen“, in der Kachel des Knob unter
+  den übrigen Knob-Einstellungen (beim Web-Panel auch im Dialog „Web-Panel bearbeiten“). Der Schieber schreibt direkt
+  in den Datenpunkt `panels.<id>.cmd.knobAcceleration` (Zahl, 0 bis 100, Vorgabe 0). Es gibt nichts zu speichern und
+  keinen Neustart: Der Adapter schickt dem Knob sofort ein neues `knobCfg`, die Seite bleibt stehen. Man kann also
+  schieben, am Knob drehen und nachstellen. Der Datenpunkt lässt sich auch aus Skripten schreiben.
+- **0 = aus:** Jeder Schritt zählt einfach. Das ist die Vorgabe.
+- **Höhere Werte:** Ab einer Drehgeschwindigkeit von 35 − a/5 Schritten je Sekunde zählt ein Schritt mehrfach, bei 50
+  z. B. doppelt ab 25 Schritten je Sekunde und höchstens 7-fach, bei 100 höchstens 12-fach. Langsamer als 15 Schritte
+  je Sekunde bleibt es bei jeder Einstellung 1:1, feines Stellen geht immer. Der erste Schritt nach einer Pause zählt
+  immer einfach.
+- Mehrere Stufen laufen einzeln durch dieselbe Regel wie ein Schritt: Anschläge werden genau getroffen, der Lüfter
+  schaltet mit dem ersten Schritt nur ein, das Raster (5er-Schritte, Stufe der Heizung) bleibt.
+- `knobCfg` Feld 6 trägt den Wert. Fehlt das Feld, ist die Beschleunigung aus. Das Gerät braucht dafür Firmware 0.0.15.
+
+**English:** Turn acceleration works like the pointer acceleration of a mouse: turning fast sets a value in bigger
+steps. One value from 0 to 100 per knob, for everything where turning sets a value (light, sliders, fan, timer,
+position and slats, target temperature), never where it selects. Set it with the slider "Turn acceleration" in the
+admin, tab "NSPanel settings", in the tile of the knob below its other settings. The slider writes the state
+`panels.<id>.cmd.knobAcceleration` directly: nothing to save, no restart, the knob gets the value at once and keeps
+its page. 0 = off (default), every step counts once. Below 15 steps per second it is always 1:1. The device needs
+firmware 0.0.15.
 
 ## Testen
 

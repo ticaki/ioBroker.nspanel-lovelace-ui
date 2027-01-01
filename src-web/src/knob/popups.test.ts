@@ -7,6 +7,8 @@ const GRID = exampleLine('cardGrid-6', 'entityUpd');
 /** "select at once", focus never dropped */
 const DIRECT = 'knobCfg~1~0~~~0';
 const MANUAL = 'knobCfg~0~30~~~1';
+/** acceleration of turning a value, focus first */
+const accelerated = (a: number): string => `knobCfg~0~30~~~0~${a}`;
 const LIGHT_PAGE = ['pageType~popupLight2~Stehlampe~12?0~\uE335', detail('popupPage-light')] as const;
 const TIMER_PAGE = ['pageType~popupTimer~Eieruhr~13?0~\uE51A', detail('popupPage-timer')] as const;
 
@@ -952,5 +954,76 @@ describe('knob: a popup as a page', () => {
         expect(c.took()).toEqual([]);
         c.run(2);
         expect(c.took()).toEqual(['buttonPress2,popupTimer,bExit']);
+    });
+});
+
+describe('knob popups: acceleration of turning a value', () => {
+    it('slider: off by default, with 50 two steps at 30 per second, slowly exactly back', () => {
+        const b = open('number', 'popupSlider');
+        b.turn(4, 1 / 30).run(0.5);
+        expect(b.engine.popup).toMatchObject({ shown: { value: 35 + 4 } });
+        b.send(accelerated(50)).run(0.5);
+        expect(b.engine.popup).toMatchObject({ level: 'value', shown: { value: 39 } });
+        b.turn(-4, 1 / 30).run(0.5);
+        expect(b.engine.popup).toMatchObject({ shown: { value: 39 - 1 - 3 * 2 } });
+        b.turn(7, 0.1).run(0.5);
+        expect(b.engine.popup).toMatchObject({ shown: { value: 39 } });
+        expect(b.took().at(-1)).toBe('buttonPress2,3?0,positionSlider1,39');
+    });
+
+    it('slider: the limits are met exactly', () => {
+        const b = grid('number', accelerated(100));
+        b.double().run(0.1);
+        b.send(change(detail('popupSlider', '3?0'), { 5: 20, 6: 16, 7: 22, 9: 1 })).run(0.5);
+        b.took();
+        b.turn(4, 1 / 60).run(0.5);
+        expect(b.took().at(-1)).toBe('buttonPress2,3?0,positionSlider1,22');
+        b.turn(-4, 1 / 60).run(0.5);
+        expect(b.took().at(-1)).toBe('buttonPress2,3?0,positionSlider1,16');
+    });
+
+    it('fan: switching on is one step, switching off ends the turn', () => {
+        const b = open('fan', 'popupFan', accelerated(100));
+        expect(b.engine.popup).toMatchObject({ on: true, speed: 2 });
+        b.took();
+        // 60 steps per second at 100 are 11 steps each: the first one after the pause goes to 1, the next one is "off"
+        b.turn(-3, 1 / 60);
+        expect(b.engine.popup).toMatchObject({ on: false });
+        // still fast: the step that switches on is a single one, the next one reaches the highest level
+        b.turn(1, 1 / 60);
+        expect(b.engine.popup).toMatchObject({ on: true, speed: 1 });
+        b.turn(1, 1 / 60).run(0.5);
+        expect(b.engine.popup).toMatchObject({ on: true, speed: 3 });
+        // the switch waits 200 ms for the last value: "off" never left
+        expect(b.took()).toEqual([
+            'buttonPress2,3?0,number-set,1',
+            'buttonPress2,3?0,number-set,3',
+            'buttonPress2,3?0,OnOff,1',
+        ]);
+    });
+
+    it('timer: minutes and seconds, the options never', () => {
+        const b = open('timer', 'popupTimer', accelerated(50));
+        b.took();
+        b.turn(3, 1 / 30).run(1);
+        expect(b.took()).toEqual(['buttonPress2,3?0,timer-start,00:10:0']);
+        b.press().run(0.5);
+        const slow = open('timer', 'popupTimer', accelerated(50));
+        slow.turn(5, 0.3).run(0.5).press().run(0.5);
+        expect(keys(b)).toEqual(keys(slow));
+        b.turn(6, 1 / 60).run(1.5);
+        slow.turn(6, 0.1).run(1.5);
+        expect(top(b)).toBe(top(slow));
+    });
+
+    it('shutter: the target stays on the grid of five', () => {
+        const b = select(open('shutter', 'popupShutter', accelerated(50)), 'position');
+        b.send(change(detail('popupShutter', '3?0'), { 2: 72 })).run(0.3);
+        b.press().run(0.5);
+        expect(b.engine.popup).toMatchObject({ level: 'adjust', target: 72 });
+        b.turn(-3, 1 / 30);
+        expect(b.engine.popup).toMatchObject({ target: 70 - 5 * 4 });
+        b.run(0.5).turn(12, 1 / 60);
+        expect(b.engine.popup).toMatchObject({ target: 100 });
     });
 });

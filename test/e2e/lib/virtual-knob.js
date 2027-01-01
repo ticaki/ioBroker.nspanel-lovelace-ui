@@ -40,7 +40,7 @@ class KnobValidator {
                   : cmd === 'weatherUpdate'
                     ? 86
                     : cmd === 'knobCfg'
-                      ? 5
+                      ? 6
                       : fields;
         if (fields !== expected) {
             problems.push(`${fields} fields instead of ${expected}`);

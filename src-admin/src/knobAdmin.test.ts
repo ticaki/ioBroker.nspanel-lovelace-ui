@@ -16,6 +16,7 @@ import {
     hasHardwareKnob,
     hasScreensaverAction,
     isKnobSetupUnknown,
+    knobAccelerationStateId,
     knobCardSupport,
     knobImageOf,
     knobItemHintKey,
@@ -159,5 +160,16 @@ describe('knobAdmin', () => {
         expect(canUpdateKnob({ _noBerry: false })).to.equal(false);
         expect(knobUpdatePending({ _check_tasmota: true })).to.equal(true);
         expect(knobUpdatePending({})).to.equal(false);
+    });
+});
+
+describe('admin knob - acceleration of turning', () => {
+    it('is the state of the panel the adapter listens to', () => {
+        expect(knobAccelerationStateId('nspanel-lovelace-ui.0', 'A0_B1_C2_D3_E4_F5')).to.equal(
+            'nspanel-lovelace-ui.0.panels.A0_B1_C2_D3_E4_F5.cmd.knobAcceleration',
+        );
+        expect(knobAccelerationStateId('nspanel-lovelace-ui.1', 'web_0a1b')).to.equal(
+            'nspanel-lovelace-ui.1.panels.web_0a1b.cmd.knobAcceleration',
+        );
     });
 });

@@ -47,6 +47,7 @@ __export(definition_exports, {
 module.exports = __toCommonJS(definition_exports);
 var globals = __toESM(require("../types/function-and-const"));
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_screensaver_info_font = require("./screensaver-info-font");
 const defaultChannel = {
   _id: "",
@@ -408,6 +409,22 @@ const genericStateObjects = {
             read: true,
             write: true,
             def: true
+          },
+          native: {}
+        },
+        knobAcceleration: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.knobAcceleration",
+            type: "number",
+            role: "level",
+            min: 0,
+            max: import_knob.KNOB_ACCELERATION_MAX,
+            step: 1,
+            def: import_knob.KNOB_ACCELERATION_DEFAULT,
+            read: true,
+            write: true
           },
           native: {}
         },

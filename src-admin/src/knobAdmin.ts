@@ -23,6 +23,18 @@ export const KNOB_INIT_CHECK_COMMAND = 'knobInitCheck';
 /** answer of the adapter to a command it does not know */
 const UNKNOWN_COMMAND_ERROR = 'sendToAnyError';
 
+/**
+ * The state with the acceleration of turning a value. The admin writes it directly, it is no part of the instance
+ * configuration: the adapter sends a new value to the knob at once.
+ *
+ * @param namespace `<adapter>.<instance>`
+ * @param panelId id of the panel (`native.panels[].id`)
+ * @returns full id of the state
+ */
+export function knobAccelerationStateId(namespace: string, panelId: string): string {
+    return `${namespace}.panels.${panelId}.cmd.knobAcceleration`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // fields of the configuration only a knob has
 

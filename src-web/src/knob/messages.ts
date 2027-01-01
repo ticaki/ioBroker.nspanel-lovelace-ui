@@ -4,6 +4,8 @@
  * Pure functions, the state is kept by the {@link KnobEngine}.
  */
 import {
+    clampKnobAcceleration,
+    KNOB_ACCELERATION_DEFAULT,
     isKnobMode,
     KNOB_CFG_FIELDS,
     KNOB_CFG_MODE,
@@ -184,6 +186,8 @@ export interface KnobSettings {
     manualScreensaver: boolean;
     /** seconds, 0 = never */
     focusTimeout: number;
+    /** fast turning sets a value in bigger steps: 0 = never, up to 100 */
+    acceleration: number;
     /** start of the picture addresses, empty = no pictures */
     imageBase: string;
     texts: Readonly<Record<KnobText, string>>;
@@ -194,6 +198,7 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
     mode: 'focus',
     manualScreensaver: false,
     focusTimeout: 30,
+    acceleration: KNOB_ACCELERATION_DEFAULT,
     imageBase: '',
     texts: {
         on: 'On',
@@ -502,7 +507,8 @@ export function parseNews(args: readonly string[]): KnobNews | undefined {
 }
 
 /**
- * `knobCfg`; a missing or empty field keeps its value, only an empty picture address means "no pictures".
+ * `knobCfg`; a missing or empty field keeps its value, only an empty picture address means "no pictures" and a
+ * missing acceleration "none" - like the firmware.
  *
  * @param args fields behind `knobCfg`
  * @param prev the settings so far
@@ -527,6 +533,7 @@ export function parseSettings(args: readonly string[], prev: KnobSettings): Knob
                 ? prev.manualScreensaver
                 : f.text(KNOB_CFG_FIELDS.manualScreensaver) === '1',
         focusTimeout: Math.max(0, f.number(KNOB_CFG_FIELDS.focusTimeout, prev.focusTimeout)),
+        acceleration: clampKnobAcceleration(f.text(KNOB_CFG_FIELDS.acceleration)),
         imageBase:
             args.length < KNOB_CFG_FIELDS.imageBase
                 ? prev.imageBase

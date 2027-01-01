@@ -75,7 +75,13 @@ import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
 import type { NSPanel } from '../types/NSPanel';
-import { isKnobModel, KNOB_WEB_IMAGE_BASE, knobPanelConfig } from '../types/knob';
+import {
+    clampKnobAcceleration,
+    isKnobModel,
+    KNOB_ACCELERATION_DEFAULT,
+    KNOB_WEB_IMAGE_BASE,
+    knobPanelConfig,
+} from '../types/knob';
 import { getKnobFirmware, type KnobFirmware } from '../tools/knob-firmware';
 import { knobCfgPayload } from '../pages/knob-message';
 import { knobTexts } from '../const/knob-texts';
@@ -207,8 +213,15 @@ const USER_EVENT_METHODS: ReadonlySet<Types.EventMethod> = new Set<Types.EventMe
     'button2',
 ]);
 
+/** a changed setting of a knob goes out this long after the first change, with the last value: a slider is dragged */
+export const KNOB_CFG_DELAY = 150;
+
 export class Panel extends BaseClass {
     private loopTimeout: ioBroker.Timeout | undefined;
+    /** NSKnob: acceleration of turning a value (`cmd.knobAcceleration`), 0 to 100 */
+    private knobAcceleration: number = KNOB_ACCELERATION_DEFAULT;
+    /** NSKnob: a `knobCfg` with changed settings waits, see scheduleKnobCfg */
+    private knobCfgTimeout: ioBroker.Timeout | undefined;
     private pages: (Page | undefined)[] = [];
     /** Origin per page id, collected in preInit and reported to the admin navigation view */
     private readonly pageOrigins = new PageOriginTracker();
@@ -929,6 +942,16 @@ export class Panel extends BaseClass {
                 `panels.${this.name}.buttons.rotate`,
                 undefined,
                 definition.genericStateObjects.panel.panels.buttons.rotate,
+            );
+        }
+        if (this.isKnob) {
+            // the stored value goes out with the `knobCfg` of the start
+            const stored = this.library.readdb(`panels.${this.name}.cmd.knobAcceleration`);
+            this.knobAcceleration = clampKnobAcceleration(stored?.val);
+            await this.library.writedp(
+                `panels.${this.name}.cmd.knobAcceleration`,
+                this.knobAcceleration,
+                definition.genericStateObjects.panel.panels.cmd.knobAcceleration,
             );
         }
         await this.handleDoubleButtonStates();
@@ -2109,6 +2132,18 @@ export class Panel extends BaseClass {
                     );
                     break;
                 }
+                case 'knobAcceleration': {
+                    if (this.isKnob) {
+                        this.knobAcceleration = clampKnobAcceleration(state.val);
+                        await this.library.writedp(
+                            `panels.${this.name}.cmd.knobAcceleration`,
+                            this.knobAcceleration,
+                            definition.genericStateObjects.panel.panels.cmd.knobAcceleration,
+                        );
+                        this.scheduleKnobCfg();
+                    }
+                    break;
+                }
                 case 'screenSaver.doubleClick': {
                     if (state && state.val != null) {
                         await this.statesControler.setInternalState(
@@ -2375,9 +2410,32 @@ export class Panel extends BaseClass {
                 : ''
             : (images?.baseUrl(this.info.tasmota.net.IPAddress || entry?.ip) ?? '');
         this.sendToPanel(
-            knobCfgPayload(knobPanelConfig(entry?.knob), imageBase, knobTexts(this.library.getLocalLanguage())),
+            knobCfgPayload(
+                knobPanelConfig(entry?.knob),
+                imageBase,
+                knobTexts(this.library.getLocalLanguage()),
+                this.knobAcceleration,
+            ),
             false,
         );
+    }
+
+    /**
+     * A setting of the knob changed while it runs: sends `knobCfg` again, with all fields - the knob only takes the
+     * values, page and popup stay. The message goes out {@link KNOB_CFG_DELAY} ms after the first change with the
+     * values of then, so a dragged slider does not flood the knob and its last value always arrives.
+     */
+    private scheduleKnobCfg(): void {
+        if (!this.isKnob || this.knobCfgTimeout || this.unload) {
+            return;
+        }
+        this.knobCfgTimeout = this.adapter.setTimeout(() => {
+            this.knobCfgTimeout = undefined;
+            // a knob that is not there gets the settings with its next start
+            if (!this.unload && this.isOnline && this.initDone) {
+                this.sendKnobCfg();
+            }
+        }, KNOB_CFG_DELAY);
     }
 
     sendDimmode(): void {
@@ -2736,6 +2794,10 @@ export class Panel extends BaseClass {
     }
 
     async delete(): Promise<void> {
+        if (this.knobCfgTimeout) {
+            this.adapter.clearTimeout(this.knobCfgTimeout);
+            this.knobCfgTimeout = undefined;
+        }
         this.unload = true;
         this.sendToPanel('pageType~pageStartup', false, true, { retain: true });
         for (const button of ['left', 'right'] as const) {

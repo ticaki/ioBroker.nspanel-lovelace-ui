@@ -6,7 +6,13 @@
  * The behaviour is the one of the firmware (`doc/web-panel/KNOB.md`): start screen, screensaver, page selection and
  * page as levels, popups, headline and message on top of them.
  */
-import { KNOB_MODEL, KNOB_ROTATE_INTERVAL_MS, KNOB_ROTATE_METHOD, type KnobText } from '../../../src/lib/types/knob';
+import {
+    KNOB_MODEL,
+    KNOB_ROTATE_INTERVAL_MS,
+    KNOB_ROTATE_METHOD,
+    knobAcceleratedSteps,
+    type KnobText,
+} from '../../../src/lib/types/knob';
 import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent } from '../protocol/commands';
 import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
@@ -726,7 +732,9 @@ export class KnobEngine {
                 this.popup?.turn(dir, dt);
             }
         } else if (this.isThermo && !this.browse && !this.heatFocus) {
-            this.turnTemperature(dir);
+            for (let i = 0, many = knobAcceleratedSteps(this.settings.acceleration, dt); i < many; i++) {
+                this.turnTemperature(dir);
+            }
         } else if (this.scene === 'page' && this.browse) {
             this.push(dir);
         } else {
@@ -2172,6 +2180,7 @@ export class KnobEngine {
             },
             close: () => this.closeDialog(),
             text: key => this.text(key),
+            steps: dt => knobAcceleratedSteps(this.settings.acceleration, dt),
             direct: settings.mode === 'direct',
             asPage: this.pagePopup === 'popup',
             timerTotals,
@@ -2472,8 +2481,8 @@ export class KnobEngine {
             ringStep(this.ring, this.lampParam(), dir, dt);
             return;
         }
-        // fast turning takes bigger steps, but neither the color wheel nor the thermostat
-        const step = dir * (dt > 0.04 ? 1 : dt > 0.022 ? 2 : dt > 0.012 ? 3 : 5);
+        // fast turning takes bigger steps, as far as the user wants it
+        const step = dir * knobAcceleratedSteps(this.settings.acceleration, dt);
         if (this.level === 'brightness') {
             this.turnBrightness(step);
         } else {
@@ -2485,7 +2494,7 @@ export class KnobEngine {
             } else {
                 if (this.adjust === 'hue') {
                     // one turn of the knob is once through all colors
-                    this.hueTarget += 6 * dir;
+                    this.hueTarget += 6 * step;
                     l.hue = ((this.hueTarget % 360) + 360) % 360;
                 } else {
                     l.saturation = clamp(l.saturation + step / 100, 0, 1);
