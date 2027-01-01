@@ -1,6 +1,7 @@
 # NSKnob popupLight: color light - switch, brightness 75, color temperature 42, color.
 # The knob opens the popup itself (double click on the entry) and asks with event,pageOpenDetail,popupLight,3?0; the adapter
-# answers with entityUpdateDetail only. pageType~popupLight stands here to open the page for the test.
+# answers with entityUpdateDetail only. pageType~popupLight stands here for the test
+# only: with it the knob shows a page, the content is the same.
 timeout~20
 dimmode~15~80~0~65535
 pageType~popupLight~Decke~3?0~

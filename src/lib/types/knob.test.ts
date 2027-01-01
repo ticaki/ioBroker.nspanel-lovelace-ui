@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import ioPackage from '../../../io-package.json';
+import icons from '../../../script/icons.json';
 import { MAX_PANEL_PAYLOAD_BYTES, ScreenSaverConst } from '../const/definition';
 import { Icons } from '../const/icon_mapping';
 import { headlineMaxChars, menuMaxItems, notifyLines, webButtonsVisible } from '../const/tools';
@@ -21,6 +22,8 @@ import {
     isKnobTasmotaVersion,
     KNOB_CFG,
     KNOB_CFG_FIELDS,
+    KNOB_COVER_ICONS,
+    KNOB_COVER_NOT_ICONS,
     KNOB_IMAGE,
     KNOB_IMAGE_BASE_MAX_LENGTH,
     KNOB_IMAGE_ID_PATTERN,
@@ -29,7 +32,6 @@ import {
     KNOB_MAX_ITEMS,
     KNOB_MAX_PAYLOAD_BYTES,
     KNOB_NAVIGATION_FIELDS,
-    KNOB_POPUP_PAGE_MARK,
     KNOB_POPUPS,
     KNOB_PANEL_DEFAULTS,
     KNOB_PORT_DEFAULT,
@@ -41,6 +43,7 @@ import {
     KNOB_WEATHER_FIELDS,
     KNOB_WEATHER_ICONS,
     KNOB_WEATHER_IMAGES,
+    knobCoverKind,
     knobHasSecondFunction,
     knobNavigationPair,
     knobPanelConfig,
@@ -154,6 +157,40 @@ describe('lib/types - panel model knob', () => {
         expect(new Set(KNOB_WEATHER_ICONS.map(entry => entry.image))).to.deep.equal(new Set(KNOB_WEATHER_IMAGES));
         expect(knobWeatherImage(Icons.GetIcon('home'))).to.equal(undefined);
     });
+
+    it('tells a cover by the character of its icon, everything else is a shutter', () => {
+        for (const { icon, glyph, kind } of KNOB_COVER_ICONS) {
+            expect(Icons.iconMap.get(icon), icon).to.equal(glyph);
+            expect(knobCoverKind(glyph), icon).to.equal(kind);
+        }
+        expect(new Set(KNOB_COVER_ICONS.map(entry => entry.icon)).size).to.equal(67);
+        for (const other of ['', 'text', Icons.GetIcon('home'), Icons.GetIcon('arrow-up')]) {
+            expect(knobCoverKind(other)).to.equal('shutter');
+        }
+    });
+
+    it('knows every icon whose name sounds like a cover: new ones belong to one of the two lists', () => {
+        const words = [
+            'shutter',
+            'blinds',
+            'shade',
+            'awning',
+            'curtain',
+            'curtains',
+            'garage',
+            'gate',
+            'window',
+            'door',
+        ];
+        words.push('umbrella');
+        const sounds = (name: string): boolean => name.split('-').some(part => words.includes(part));
+        const known = new Set([...KNOB_COVER_ICONS.map(entry => entry.icon), ...KNOB_COVER_NOT_ICONS]);
+        const names = [...icons.map(icon => icon.name), ...Icons.iconMap.keys()].filter(sounds);
+        expect(names).to.include('window-shutter');
+        expect(names.filter(name => !known.has(name))).to.deep.equal([]);
+        expect(KNOB_COVER_NOT_ICONS.filter(name => !names.includes(name))).to.deep.equal([]);
+        expect(KNOB_COVER_ICONS.filter(entry => KNOB_COVER_NOT_ICONS.includes(entry.icon))).to.deep.equal([]);
+    });
 });
 
 describe('lib/types - examples of the knob messages (src-web/scripts/examples/knob-*.txt)', () => {
@@ -218,7 +255,7 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         expect(pairs).to.equal(3);
     });
 
-    it('popups: fields of every kind, as a page with the mark in field 5', () => {
+    it('popups: fields of every kind, as a page the same', () => {
         const counts: Record<string, number> = {
             popupLight: 11,
             popupLight2: 11,
@@ -233,10 +270,7 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         for (const { file, fields } of messages) {
             if (fields[0] === 'pageType') {
                 page = fields;
-                if (file.startsWith('knob-popupPage')) {
-                    expect(fields[5], file).to.equal(KNOB_POPUP_PAGE_MARK);
-                    expect(fields, file).to.have.length(6);
-                } else if (fields[1] in counts) {
+                if (fields[1] in counts) {
                     expect(fields, file).to.have.length(5);
                 }
             } else if (fields[0] === 'entityUpdateDetail' && page[1] in counts) {

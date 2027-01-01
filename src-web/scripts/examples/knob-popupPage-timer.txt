@@ -1,5 +1,5 @@
-# NSKnob: the timer popup as a page (page type popupPage) - field 5 of pageType is "page", the rest like popupTimer.
+# NSKnob: the timer popup as a page (page type popupPage), opened by the adapter with pageType. The content is the one of popupTimer.
 timeout~20
 dimmode~15~80~0~65535
-pageType~popupTimer~Eieruhr~13?0~㮝~page
+pageType~popupTimer~Eieruhr~13?0~㮝
 entityUpdateDetail~13?0~~33808~13?0~5~0~1~begin~~clear~Start~~Abbrechen
