@@ -573,6 +573,12 @@ type PageMenuBaseConfig = {
      * - `number`: Show only items matching the given numeric filter value.
      */
     filterType?: NSPanel.filterType;
+
+    /**
+     * Panel model `knob`, `cardEntities` and `cardSchedule`: the list is drawn as an ellipse with the entries on the
+     * rim, not set = as a roller. A knob gets all entries of such a page, the scroll settings do not count there.
+     */
+    knobListEllipse?: boolean;
 } &
     /**
      * Standard scroll presentations.

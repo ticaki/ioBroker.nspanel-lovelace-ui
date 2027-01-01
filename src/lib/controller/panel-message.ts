@@ -6,7 +6,7 @@ import type { PanelChannel } from '../classes/panel-channel';
 import type { Panel } from './panel';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
 import { driverGeneration } from '../const/berry-driver';
-import { isKnobModel } from '../types/knob';
+import { isKnobModel, knobPartKey } from '../types/knob';
 
 type QueuedMessage = {
     payload: string;
@@ -343,6 +343,10 @@ export class PanelSend extends BaseClass {
         if (force === true) {
             this.resetMessageDB();
         }
+        if (payload.startsWith('pageType~')) {
+            // a knob clears the list of the coming page with the pageType: parts of the old page are of no use any more
+            this.dropWaitingParts();
+        }
         const replaced = this.findReplaceable(payload, ackForType, opt, lastPageType);
         if (replaced) {
             replaced.payload = payload;
@@ -370,6 +374,11 @@ export class PanelSend extends BaseClass {
      * out on purpose, it is sent only rarely. Nothing moves in the queue. A message that was sent waits for its ack and
      * stays as it is, so ack and retry only ever see what was really sent. A pageType ends the page.
      *
+     * A knob gets a list in several messages, the parts ({@link knobPartKey}): there a part only takes the place of a
+     * waiting part with the same key - the same first entry and, in the selection popup, the same item. A part never
+     * replaces a message that is no part and the other way round. For every other model and every other message nothing
+     * of this applies.
+     *
      * @param payload the new message
      * @param ackForType kind of ack of the new message
      * @param opt options of the new message
@@ -382,6 +391,22 @@ export class PanelSend extends BaseClass {
         opt: IClientPublishOptions | undefined,
         lastPageType: number,
     ): QueuedMessage | undefined {
+        const knob = isKnobModel(this.panel?.info?.nspanel?.model);
+        const key = knob ? knobPartKey(payload) : undefined;
+        if (key !== undefined) {
+            for (let i = this.messageDb.length - 1; i > lastPageType; i--) {
+                const queued = this.messageDb[i];
+                if (
+                    queued.sent === 0 &&
+                    queued.ackForType === ackForType &&
+                    queued.opt === opt &&
+                    knobPartKey(queued.payload) === key
+                ) {
+                    return queued;
+                }
+            }
+            return undefined;
+        }
         const fields = payload.split('~', 2);
         // only the type counts, the newest message of this type is the only one the panel needs
         const isPage = fields[0] === 'entityUpd' || fields[0] === 'weatherUpdate' || fields[0] === 'statusUpdate';
@@ -397,12 +422,39 @@ export class PanelSend extends BaseClass {
                 queued.ackForType === ackForType &&
                 queued.opt === opt &&
                 other[0] === fields[0] &&
-                (isPage || other[1] === fields[1])
+                (isPage || other[1] === fields[1]) &&
+                !(knob && knobPartKey(queued.payload) !== undefined)
             ) {
                 return queued;
             }
         }
         return undefined;
+    }
+
+    /**
+     * Removes the parts of a list ({@link knobPartKey}) that were not sent yet: a `pageType` clears the list on the knob,
+     * and a list that is divided anew goes out as a whole. A part that was sent waits for its ack and stays. Only a knob
+     * gets parts, for every other model nothing happens.
+     *
+     * @param kind only the parts of a list page (`list`) or of the selection popup (`select`), not given = all
+     */
+    public dropWaitingParts(kind?: 'list' | 'select'): void {
+        if (!isKnobModel(this.panel?.info?.nspanel?.model)) {
+            return;
+        }
+        this.messageDb = this.messageDb.filter(queued => {
+            if (queued.sent !== 0) {
+                return true;
+            }
+            const key = knobPartKey(queued.payload);
+            if (key === undefined || (kind !== undefined && !key.startsWith(`${kind} `))) {
+                return true;
+            }
+            if (this.adapter.config.debugLogMqtt) {
+                this.log.debug(`Drop waiting part ${key}`);
+            }
+            return false;
+        });
     }
 
     private readonly sendMessageLoop = async (): Promise<void> => {

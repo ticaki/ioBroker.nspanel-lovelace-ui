@@ -64,6 +64,11 @@ export class PageSchedule extends PageMenu {
         message.navigation = this.getNavigation();
         const msg: pages.PageScheduleMessage = { ...structuredClone(PageScheduleMessageDefault), ...message };
 
+        if (this.isKnobList()) {
+            // a knob gets the whole list in several messages
+            this.sendKnobList(msg);
+            return;
+        }
         this.sendToPanel(this.getMessage(msg), false);
     }
 

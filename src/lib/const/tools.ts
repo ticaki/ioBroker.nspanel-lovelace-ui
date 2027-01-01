@@ -6,7 +6,7 @@ import type { ChangeTypeOfKeys, cardEntitiesTypes, cardGridTypes } from '../type
 import * as globals from '../types/function-and-const';
 import type { NSPanel } from '../types/NSPanel';
 import { formatEntryNumber, isIconTextSize } from '../types/adminShareConfig';
-import { isKnobModel } from '../types/knob';
+import { isKnobModel, KNOB_LIST_MAX_ENTRIES } from '../types/knob';
 import { getShutterIconByPosition, pageItemDefaults, SHUTTER_POSITION_ICON } from './page-item-defaults';
 import { ELLIPSIS } from './text-width';
 
@@ -1759,10 +1759,13 @@ export function isWebModel(model: NSPanel.NSpanelModel): boolean {
 /** Menu cards whose number of items depends on the panel model. */
 export type MenuCard = cardEntitiesTypes | cardGridTypes;
 
-/** Number of items per menu card and model (see doc/web-panel/SMARTPHONE.md). */
+/**
+ * Number of items per menu card and model (see doc/web-panel/SMARTPHONE.md). A knob gets the whole list of
+ * `cardEntities` and `cardSchedule` in several messages, the number is the longest list there.
+ */
 const MENU_MAX_ITEMS: Record<MenuCard, Record<NSPanel.NSpanelModel, number>> = {
-    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: 20 },
-    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: 20 },
+    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: KNOB_LIST_MAX_ENTRIES },
+    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: KNOB_LIST_MAX_ENTRIES },
     cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10, knob: 20 },
     cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15, knob: 20 },
     cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8, knob: 20 },

@@ -10,8 +10,14 @@ import { handleCardRole } from './data-collection-functions';
 import type { PageItem } from './pageItem';
 import { arrangeEnumListGroup, enumListRanks, enumListSortOf, placeEnumListGroups } from './enum-list';
 import type { EnumListConfig } from '../types/enumList';
-import { isKnobModel, knobSecondFunctionMask } from '../types/knob';
-import { fitKnobItems, hasKnobSecondFunction } from './knob-message';
+import {
+    isKnobListCard,
+    isKnobModel,
+    KNOB_LIST_MAX_ENTRIES,
+    knobSecondFunctionMask,
+    type KnobListKind,
+} from '../types/knob';
+import { fitKnobItems, hasKnobSecondFunction, splitKnobList } from './knob-message';
 
 export class PageMenu extends Page {
     declare config: pages.PageMenuConfig;
@@ -41,6 +47,15 @@ export class PageMenu extends Page {
      * themselves are updated); undefined = take it
      */
     private enumListShown: Map<PageItem, number> | undefined;
+
+    /**
+     * List page of a knob: the parts it got last, by the number of their first entry, and the number of entries per
+     * part. Empty whenever the page is shown: then all parts go out.
+     */
+    private knobListMemo?: { layout: number[]; sent: Map<number, string> };
+
+    /** list page of a knob: the numbers of entries the cut list was reported with */
+    private knobListCutReported?: Set<number>;
 
     /**
      * The page is on the display. Closing a popup wakes the page below it and shows it again without hiding it first
@@ -122,6 +137,17 @@ export class PageMenu extends Page {
         }
     }
 
+    /**
+     * A knob shows `cardEntities` and `cardSchedule` as a list it rolls through itself: it gets all entries in several
+     * messages. Paging, the paging arrow and the automatic advance do not exist there, the navigation always shows the
+     * neighbour pages.
+     *
+     * @returns true for a list page on a knob
+     */
+    protected isKnobList(): boolean {
+        return isKnobListCard(this.card) && isKnobModel(this.basePanel.info.nspanel.model);
+    }
+
     protected nextTick(): void {
         this.step++;
         this.announceOtherItems();
@@ -131,7 +157,7 @@ export class PageMenu extends Page {
         if (this.autoLoopTimeout) {
             this.adapter.clearTimeout(this.autoLoopTimeout);
         }
-        if (!this.config || this.config.scrollPresentation !== 'auto') {
+        if (!this.config || this.config.scrollPresentation !== 'auto' || this.isKnobList()) {
             return;
         }
         if (this.unload || this.adapter.unload) {
@@ -217,6 +243,10 @@ export class PageMenu extends Page {
         }
 
         this.tempItems = this.filterPlacedItems(await this.arrangeEnumLists(this.tempItems));
+
+        if (this.isKnobList()) {
+            return this.getKnobListOptions(result, this.tempItems);
+        }
 
         const items = this.tempItems ?? [];
         const total = items.length;
@@ -342,6 +372,98 @@ export class PageMenu extends Page {
         }
 
         return result;
+    }
+
+    /**
+     * The entries of a list page of a knob: all items after filter and sorting, the ones without content left out, at
+     * most {@link KNOB_LIST_MAX_ENTRIES}. `scrollPresentation`, `scrollType` and the scroll position do not count.
+     *
+     * @param result array to fill with the entries, without gaps
+     * @param items the items after enabled / filterType and the lists of room enums
+     * @returns `result`
+     */
+    private async getKnobListOptions(result: string[], items: (PageItem | undefined)[]): Promise<string[]> {
+        this.placedItems = [];
+        this.nextArrow = false;
+        this.step = 0;
+        result.length = 0;
+        let next = 0;
+        while (result.length < KNOB_LIST_MAX_ENTRIES && next < items.length) {
+            const batch = items.slice(next, next + KNOB_LIST_MAX_ENTRIES - result.length);
+            next += batch.length;
+            const payloads = await Promise.all(
+                batch.map(item => (item ? item.getPageItemPayload().catch(() => '') : Promise.resolve(''))),
+            );
+            payloads.forEach((payload, i) => {
+                if (payload && payload.split('~', 1)[0] !== '') {
+                    this.placedItems.push(batch[i]);
+                    result.push(payload);
+                }
+            });
+        }
+        const more = items.slice(next).filter(item => item !== undefined).length;
+        if (more > 0) {
+            const count = result.length + more;
+            this.knobListCutReported ??= new Set();
+            if (!this.knobListCutReported.has(count)) {
+                this.knobListCutReported.add(count);
+                this.log.warn(
+                    `Page ${this.name} has ${count} entries, the knob shows the first ${KNOB_LIST_MAX_ENTRIES}`,
+                );
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Sends the list page of a knob in its parts ({@link splitKnobList}): every part with the mask of the second
+     * functions of its entries (`cardSchedule` has none) and the kind of the list from the setting of the page. With
+     * the parts divided as before only the changed ones go out. With another number of entries, or when a part does
+     * not fit any more, the waiting parts leave the queue and all parts go out, ascending.
+     *
+     * @param message the page
+     * @param message.headline headline
+     * @param message.navigation both directions
+     * @param message.options the entries of {@link getOptions}
+     */
+    protected sendKnobList(message: { headline: string; navigation: string; options: readonly string[] }): void {
+        const head = getPayload(
+            getPayloadRemoveTilde('entityUpd', this.shortHeadline(message.headline)),
+            message.navigation,
+        );
+        const secondFunctions =
+            this.card === 'cardEntities'
+                ? message.options.map((payload, i) => hasKnobSecondFunction(payload, this.placedItems[i]?.knobTraits))
+                : [];
+        const kind: KnobListKind = this.config.knobListEllipse === true ? 'ellipse' : 'roller';
+        const split = splitKnobList(head, message.options, secondFunctions, kind, {
+            layout: this.knobListMemo?.layout,
+        });
+        let memo = this.knobListMemo;
+        if (
+            !memo ||
+            memo.layout.length !== split.layout.length ||
+            memo.layout.some((count, i) => count !== split.layout[i])
+        ) {
+            this.basePanel.panelSend.dropWaitingParts('list');
+            memo = { layout: split.layout, sent: new Map() };
+            this.knobListMemo = memo;
+        }
+        for (const part of split.parts) {
+            if (memo.sent.get(part.first) !== part.payload) {
+                memo.sent.set(part.first, part.payload);
+                this.sendPartToPanel(part.payload);
+            }
+        }
+    }
+
+    resetLastMessage(): void {
+        super.resetLastMessage();
+        this.knobListMemo = undefined;
+    }
+
+    protected onPageTypeSent(): void {
+        this.knobListMemo = undefined;
     }
 
     /**
@@ -491,7 +613,10 @@ export class PageMenu extends Page {
     }
 
     goLeft(short: boolean = false): void {
-        if (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1) {
+        if (
+            this.isKnobList() ||
+            (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1)
+        ) {
             super.goLeft(short);
             return;
         }
@@ -531,7 +656,10 @@ export class PageMenu extends Page {
     }
 
     goRight(short: boolean = false): void {
-        if (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1) {
+        if (
+            this.isKnobList() ||
+            (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1)
+        ) {
             super.goRight(short);
             return;
         }
@@ -562,8 +690,11 @@ export class PageMenu extends Page {
         }
     }
     protected getNavigation(): string {
-        // Arrow-Präsentation nutzt eigene Navigation
-        if (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1) {
+        // Arrow-Präsentation nutzt eigene Navigation, a list of a knob always shows the neighbour pages
+        if (
+            this.isKnobList() ||
+            (this.config.scrollPresentation && ['arrow', 'auto'].indexOf(this.config.scrollPresentation) !== -1)
+        ) {
             return super.getNavigation();
         }
 
@@ -640,8 +771,8 @@ export class PageMenu extends Page {
     }
 
     /**
-     * The list for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
-     * functions behind the last place.
+     * The ring for the panel model `knob`: shortened to one message, on the grid pages with the mask of the second
+     * functions behind the last place. The list pages go another way ({@link sendKnobList}).
      *
      * @param head command, headline and navigation
      * @param options the items of all places

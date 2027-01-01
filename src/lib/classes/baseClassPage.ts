@@ -54,6 +54,18 @@ export class BaseTriggeredPage extends BaseClass {
         this.lastMessage = '';
     }
     /**
+     * One message of a list that goes out in several messages, the parts (panel model `knob`). Whoever sends parts
+     * compares them itself, each with the part it sent last for the same entries: the filter of sendToPanel knows one
+     * message only and would take the second of two parts for new every time. The part counts as the last message all
+     * the same, so whatever is sent after it is never taken for a repetition.
+     *
+     * @param payload the part
+     */
+    protected sendPartToPanel(payload: string): void {
+        this.lastMessage = payload;
+        this.sendToPanelClass(payload, false);
+    }
+    /**
      * @param payload a message
      * @returns true when sendToPanel would drop it: the same as the last message and the duplicate filter is on
      */

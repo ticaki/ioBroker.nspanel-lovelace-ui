@@ -4,6 +4,7 @@ import type { DeviceDetailsConfig } from './deviceDetails';
 import type { EnumListAdminConfig } from './enumList';
 import {
     isKnobModel,
+    KNOB_LIST_MAX_ENTRIES,
     type KnobImageSetting,
     type KnobLargeImageId,
     type KnobPanelConfig,
@@ -2351,10 +2352,11 @@ export type ScrollCard = (typeof scrollCards)[number];
 /**
  * Items per page of the menu cards for every panel model (doc/web-panel/SMARTPHONE.md, section Menü-Karten).
  * The adapter (pageMenu.ts) uses the same numbers; a test can compare both. us-l is the same as eu.
+ * A knob never pages through a list: for `cardEntities` and `cardSchedule` the number is the longest list it shows.
  */
 export const menuCardItemLimits: Record<ScrollCard, Record<PanelModel, number>> = {
-    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: 20 },
-    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: 20 },
+    cardEntities: { eu: 4, 'us-l': 4, 'us-p': 5, 'web-l': 4, 'web-p': 8, knob: KNOB_LIST_MAX_ENTRIES },
+    cardSchedule: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 6, 'web-p': 11, knob: KNOB_LIST_MAX_ENTRIES },
     cardGrid: { eu: 6, 'us-l': 6, 'us-p': 6, 'web-l': 8, 'web-p': 10, knob: 20 },
     cardGrid2: { eu: 8, 'us-l': 8, 'us-p': 9, 'web-l': 10, 'web-p': 15, knob: 20 },
     cardGrid3: { eu: 4, 'us-l': 4, 'us-p': 4, 'web-l': 6, 'web-p': 8, knob: 20 },

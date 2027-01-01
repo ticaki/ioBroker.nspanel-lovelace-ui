@@ -448,6 +448,7 @@ export class Page extends BaseClassPage {
                 `Register last send type ${this.basePanel.name}-${this.card} block for ${this.basePanel.blockTouchEventsForMs}ms`,
             );
             this.sendToPanel(this.getPageTypePayload(), renderCurrentPage);
+            this.onPageTypeSent();
         } else {
             if (this.lastCardCounter++ > 31) {
                 this.lastCardCounter = 0;
@@ -456,10 +457,17 @@ export class Page extends BaseClassPage {
                     `Register last send type ${this.card} block for ${this.basePanel.blockTouchEventsForMs}ms`,
                 );
                 this.sendToPanel(this.getPageTypePayload(), renderCurrentPage);
+                this.onPageTypeSent();
             }
         }
         this.basePanel.lastCard = this.card;
     }
+
+    /**
+     * The `pageType` of this page went to the panel: the panel starts the page anew. A page that remembers what the
+     * panel has of it forgets it here.
+     */
+    protected onPageTypeSent(): void {}
 
     /**
      * Creates PageItem instances from configuration.

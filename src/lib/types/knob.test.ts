@@ -12,6 +12,7 @@ import { indicatorTextSlotCount } from '../pages/screensaver';
 import {
     hardwarePanelModels,
     isWebPanelModel,
+    menuCardItemLimits,
     panelModels,
     screensaverMaxEntries,
     webPanelButtonsDefault,
@@ -37,6 +38,7 @@ import {
     KNOB_IMAGE_LARGE,
     KNOB_ITEM_FIELDS,
     KNOB_ITEMS_FIRST_FIELD,
+    KNOB_LIST_MAX_ENTRIES,
     KNOB_MAX_ITEMS,
     KNOB_MAX_PAYLOAD_BYTES,
     KNOB_NAVIGATION_FIELDS,
@@ -90,8 +92,12 @@ describe('lib/types - panel model knob', () => {
     });
 
     it('has its places, lines and characters', () => {
-        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardEntities', 'cardSchedule'] as const) {
+        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3'] as const) {
             expect(menuMaxItems(card, 'knob'), card).to.equal(KNOB_MAX_ITEMS);
+        }
+        for (const card of ['cardEntities', 'cardSchedule'] as const) {
+            expect(menuMaxItems(card, 'knob'), card).to.equal(KNOB_LIST_MAX_ENTRIES);
+            expect(menuCardItemLimits[card].knob, card).to.equal(KNOB_LIST_MAX_ENTRIES);
         }
         expect(menuMaxItems('cardThermo2', 'knob')).to.equal(9);
         expect(menuMaxItems('cardMedia', 'knob')).to.equal(5);

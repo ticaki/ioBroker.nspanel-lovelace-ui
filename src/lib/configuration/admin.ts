@@ -19,6 +19,7 @@ import { systemNavigation } from '../templates/system-templates';
 import * as ShareConfig from '../types/adminShareConfig';
 import { screensaverChannelIdOf } from '../types/adminShareConfig';
 import { exhaustiveCheck, isPageMenuConfig } from '../types/function-and-const';
+import { isKnobListCard } from '../types/knob';
 import { resolveSecret } from '../credentials';
 import type { NspanelLovelaceUi } from '../types/NspanelLovelaceUi';
 import type { NSPanel } from '../types/NSPanel';
@@ -1748,12 +1749,13 @@ export function buildMediaScriptPage(entry: ShareConfig.MediaEntry): ScriptConfi
 
 /**
  * Sets the scroll settings of an admin entry on a page built on PageMenu (same fields
- * config-manager.ts sets from the script page). Other cards are left untouched.
+ * config-manager.ts sets from the script page) and, on a list page, how a knob draws the list. Other cards are left
+ * untouched.
  *
  * @param page Page under construction.
  * @param entry Scroll fields of the admin entry.
  */
-function applyScrollFields(page: PageBase, entry: ShareConfig.PageScrollFields): void {
+export function applyScrollFields(page: PageBase, entry: ShareConfig.PageScrollFields): void {
     const config = page.config;
     if (!config || !ShareConfig.isScrollCard(config.card) || !isPageMenuConfig(config)) {
         return;
@@ -1763,6 +1765,9 @@ function applyScrollFields(page: PageBase, entry: ShareConfig.PageScrollFields):
     config.scrollPresentation = scroll.scrollPresentation;
     if (scroll.scrollPresentation === 'auto' && config.scrollPresentation === 'auto') {
         config.scrollAutoTiming = scroll.scrollAutoTiming;
+    }
+    if (entry.knobListEllipse === true && isKnobListCard(config.card)) {
+        config.knobListEllipse = true;
     }
 }
 
