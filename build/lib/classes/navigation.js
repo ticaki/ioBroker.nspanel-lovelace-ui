@@ -20,11 +20,13 @@ var navigation_exports = {};
 __export(navigation_exports, {
   HEADLINE_READ_INTERVAL: () => HEADLINE_READ_INTERVAL,
   Navigation: () => Navigation,
+  PAGE_SWITCH_MAX_WAIT_MS: () => PAGE_SWITCH_MAX_WAIT_MS,
   SCREENSAVER_NAV_INDEX: () => SCREENSAVER_NAV_INDEX,
   isNavigationItemConfig: () => isNavigationItemConfig,
   isNavigationItemConfigArray: () => isNavigationItemConfigArray
 });
 module.exports = __toCommonJS(navigation_exports);
+var import_node_async_hooks = require("node:async_hooks");
 var import_library = require("../controller/library");
 var import_Color = require("../const/Color");
 var import_icon_mapping = require("../const/icon_mapping");
@@ -34,6 +36,7 @@ var import_default_pages = require("../const/default-pages");
 var import_adminShareConfig = require("../types/adminShareConfig");
 var import_knob = require("../types/knob");
 var import_navigation_locked = require("./navigation-locked");
+const PAGE_SWITCH_MAX_WAIT_MS = 1e4;
 const SCREENSAVER_NAV_INDEX = -2;
 const SCREENSAVER_NAV_ICON = "power-sleep";
 function isNavigationItemConfigArray(a) {
@@ -230,9 +233,138 @@ class Navigation extends import_library.BaseClass {
       await this.adapter.setObject(`panels.${this.panel.name}`, o);
     }
   }
+  // -----------------------------------------------------------------------------------------------------------
+  // page switches run one after the other
+  /** the page switch that is running; what it calls itself belongs to it and does not wait */
+  switchContext = new import_node_async_hooks.AsyncLocalStorage();
+  runningSwitch;
+  /** the page switch asked for last, undefined when it is done: nothing to wait for */
+  lastSwitch;
+  /** ends with the page switch asked for last */
+  switchQueue = Promise.resolve();
+  /** number of the page switch asked for last */
+  switchRequested = 0;
+  /** a page that was not shown because a newer switch followed; shown after all if that one shows nothing */
+  skippedPage;
+  /** ends the waiting of the switches in the queue */
+  switchWaits = /* @__PURE__ */ new Set();
+  /**
+   * Every page switch of the navigation goes through here. They run strictly one after the other: a new one waits
+   * until the running one is done (its page is registered, its content sent), otherwise two quick steps overlap in
+   * `panel.setActivePage`. A switch that is running calls other switches directly (e.g. the skip of a locked page).
+   * A failing switch does not stop the ones behind it.
+   *
+   * @param label what is asked for, for the log
+   * @param run the switch
+   * @returns when the switch is done
+   */
+  async queuePageSwitch(label, run) {
+    const own = this.switchContext.getStore();
+    if (own && own === this.runningSwitch) {
+      await run();
+      return;
+    }
+    const current = { nr: ++this.switchRequested, label };
+    const before = this.lastSwitch;
+    const previous = this.switchQueue;
+    this.lastSwitch = current;
+    let done = () => void 0;
+    this.switchQueue = new Promise((resolve) => done = resolve);
+    try {
+      if (before) {
+        const start = Date.now();
+        const inTime = await this.waitForPageSwitch(previous);
+        if (this.unload) {
+          return;
+        }
+        this.log.warn(
+          `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})${inTime ? "" : " and goes on without its end"}.`
+        );
+      }
+      this.runningSwitch = current;
+      await this.switchContext.run(current, async () => {
+        await run();
+        if (this.skippedPage && !this.isSuperseded(current)) {
+          await this.showSkippedPage();
+        }
+      });
+    } finally {
+      if (this.runningSwitch === current) {
+        this.runningSwitch = void 0;
+      }
+      if (this.lastSwitch === current) {
+        this.lastSwitch = void 0;
+      }
+      done();
+    }
+  }
+  /**
+   * Waits for the end of the page switch before, at most {@link PAGE_SWITCH_MAX_WAIT_MS}.
+   *
+   * @param previous ends with the page switch before
+   * @returns false if the time ran out
+   */
+  async waitForPageSwitch(previous) {
+    return new Promise((resolve) => {
+      const wait = { release: () => void 0 };
+      const finish = (inTime) => {
+        this.switchWaits.delete(wait.release);
+        if (wait.timer !== void 0) {
+          this.adapter.clearTimeout(wait.timer);
+          wait.timer = void 0;
+        }
+        resolve(inTime);
+      };
+      wait.release = () => finish(false);
+      wait.timer = this.adapter.setTimeout(wait.release, PAGE_SWITCH_MAX_WAIT_MS);
+      this.switchWaits.add(wait.release);
+      void previous.then(() => finish(true));
+    });
+  }
+  /**
+   * @param current a page switch, not given = the running one
+   * @returns true if a newer page switch was asked for meanwhile
+   */
+  isSuperseded(current = this.switchContext.getStore()) {
+    return current !== void 0 && current.nr < this.switchRequested;
+  }
+  /** Shows the page a superseded switch left out, if no page was shown since. */
+  async showSkippedPage() {
+    const skipped = this.skippedPage;
+    this.skippedPage = void 0;
+    if (skipped) {
+      await this.panel.setActivePage(skipped.page);
+    }
+  }
+  /**
+   * Makes the page of a node the active one. If a newer page switch is already asked for, the page is left out: it
+   * is neither registered nor sent, only the position moved on. A node with actions of its own is always shown.
+   *
+   * @param item the node
+   */
+  async activateItem(item) {
+    const current = this.switchContext.getStore();
+    if (current && this.isSuperseded(current) && !this.navigationConfig[item.index]?.optional) {
+      this.log.warn(
+        `Page switch #${current.nr} to "${item.page.name}" skipped, #${this.switchRequested} followed.`
+      );
+      this.skippedPage = { page: item.page, nr: current.nr };
+      return;
+    }
+    this.skippedPage = void 0;
+    await this.panel.setActivePage(item.page);
+    await this.optionalActions(item);
+  }
   async setPageByIndex(index, d) {
+    await this.queuePageSwitch(
+      `node ${this.navigationConfig[index ?? -1]?.name ?? index}`,
+      () => this.switchToIndex(index, d)
+    );
+  }
+  async switchToIndex(index, d) {
     if (index === SCREENSAVER_NAV_INDEX) {
       this.infityCounter = 0;
+      this.skippedPage = void 0;
       await this.panel.activateScreensaver();
       return;
     }
@@ -245,6 +377,7 @@ class Navigation extends import_library.BaseClass {
       }
       if (item) {
         if (this.panel.hideCards && item.page.hidden && !d) {
+          await this.showSkippedPage();
           await this.showLockedPage(item.page.name);
           return;
         }
@@ -259,12 +392,11 @@ class Navigation extends import_library.BaseClass {
             this.infityCounter = 0;
             return;
           }
-          this.go(d, true);
+          await this.go(d, true);
           return;
         }
         this.infityCounter = 0;
-        await this.panel.setActivePage(item.page);
-        await this.optionalActions(item);
+        await this.activateItem(item);
       }
     }
   }
@@ -334,6 +466,7 @@ class Navigation extends import_library.BaseClass {
       false
     );
     this.currentItem = errorIndex;
+    this.skippedPage = void 0;
     await this.panel.setActivePage(errorItem.page);
   }
   /**
@@ -344,7 +477,11 @@ class Navigation extends import_library.BaseClass {
     return n === import_adminShareConfig.screensaverTargetPage || this.navigationConfig.some((a) => a && a.name === n);
   }
   async setTargetPageByName(n) {
+    await this.queuePageSwitch(`target ${n}`, () => this.switchToName(n));
+  }
+  async switchToName(n) {
     if (n === import_adminShareConfig.screensaverTargetPage) {
+      this.skippedPage = void 0;
       await this.panel.activateScreensaver();
       return;
     }
@@ -393,12 +530,26 @@ class Navigation extends import_library.BaseClass {
     return result;
   }
   goLeft(short) {
-    this.go("left", short);
+    void this.go("left", short);
   }
   goRight(short) {
-    this.go("right", short);
+    void this.go("right", short);
   }
-  go(d, single = false) {
+  /**
+   * A step in a direction. The target is read when the step is at the turn: two quick steps lead two nodes on.
+   *
+   * @param d direction
+   * @param single the simple target also when there is one for the long press
+   * @returns when the page switch is done
+   */
+  async go(d, single = false) {
+    try {
+      await this.queuePageSwitch(`${single ? "step" : "long step"} ${d}`, () => this.step(d, single));
+    } catch (e) {
+      this.log.error(`Navigation ${d} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  async step(d, single) {
     const i = this.database[this.currentItem];
     if (!i) {
       this.log.warn(`No navigation item found for current index ${this.currentItem}`);
@@ -410,16 +561,16 @@ class Navigation extends import_library.BaseClass {
     }
     if (i[d].double !== void 0 && i[d].single !== void 0 && !single) {
       const index = i[d].double;
-      void this.setPageByIndex(index, d);
+      await this.setPageByIndex(index, d);
     } else {
       if (i[d].single !== void 0) {
         const index = i[d].single;
-        void this.setPageByIndex(index, d);
+        await this.setPageByIndex(index, d);
         this.log.debug(`Navigation single click with target ${i[d].single} done.`);
         return;
       } else if (i[d].double !== void 0) {
         const index = i[d].double;
-        void this.setPageByIndex(index, d);
+        await this.setPageByIndex(index, d);
         this.log.debug(`Navigation single click (use double target) with target ${i[d].double} done.`);
         return;
       }
@@ -566,11 +717,14 @@ class Navigation extends import_library.BaseClass {
    * @param page the page
    */
   async showPage(page) {
-    const index = this.database.findIndex((item) => item?.page === page);
-    if (index !== -1) {
-      this.currentItem = index;
-    }
-    await this.panel.setActivePage(page);
+    await this.queuePageSwitch(`page ${page.name}`, async () => {
+      const index = this.database.findIndex((item) => item?.page === page);
+      if (index !== -1) {
+        this.currentItem = index;
+      }
+      this.skippedPage = void 0;
+      await this.panel.setActivePage(page);
+    });
   }
   /**
    * Name of the node that acts as start page.
@@ -1052,6 +1206,10 @@ class Navigation extends import_library.BaseClass {
   }
   async delete() {
     await super.delete();
+    for (const release of [...this.switchWaits]) {
+      release();
+    }
+    this.skippedPage = void 0;
     if (this.headlineInterval !== void 0) {
       this.adapter.clearInterval(this.headlineInterval);
       this.headlineInterval = void 0;
@@ -1067,6 +1225,7 @@ class Navigation extends import_library.BaseClass {
 0 && (module.exports = {
   HEADLINE_READ_INTERVAL,
   Navigation,
+  PAGE_SWITCH_MAX_WAIT_MS,
   SCREENSAVER_NAV_INDEX,
   isNavigationItemConfig,
   isNavigationItemConfigArray

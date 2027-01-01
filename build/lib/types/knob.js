@@ -49,6 +49,7 @@ __export(knob_exports, {
   KNOB_COVER_NOT_ICONS: () => KNOB_COVER_NOT_ICONS,
   KNOB_DAY_MINUTES: () => KNOB_DAY_MINUTES,
   KNOB_DAY_TEXTS: () => KNOB_DAY_TEXTS,
+  KNOB_FULL_MOON_MIN: () => KNOB_FULL_MOON_MIN,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER: () => KNOB_IMAGE_COVER,
@@ -145,6 +146,8 @@ __export(knob_exports, {
   KNOB_WEATHER_FIELD_COUNT_ANALOG: () => KNOB_WEATHER_FIELD_COUNT_ANALOG,
   KNOB_WEATHER_ICONS: () => KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES: () => KNOB_WEATHER_IMAGES,
+  KNOB_WEATHER_PHOTOS: () => KNOB_WEATHER_PHOTOS,
+  KNOB_WEATHER_PHOTO_EXTENSION: () => KNOB_WEATHER_PHOTO_EXTENSION,
   KNOB_WEB_IMAGE_BASE: () => KNOB_WEB_IMAGE_BASE,
   KNOB_WEEK_MINUTES: () => KNOB_WEEK_MINUTES,
   KNOB_ZENITH_HOLD_MS: () => KNOB_ZENITH_HOLD_MS,
@@ -167,6 +170,7 @@ __export(knob_exports, {
   isKnobPageWay: () => isKnobPageWay,
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
+  isKnobWeatherPhoto: () => isKnobWeatherPhoto,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
   knobByteLength: () => knobByteLength,
   knobChartBarBlock: () => knobChartBarBlock,
@@ -177,6 +181,7 @@ __export(knob_exports, {
   knobCoverImageId: () => knobCoverImageId,
   knobCoverKind: () => knobCoverKind,
   knobDateWindow: () => knobDateWindow,
+  knobFullMoon: () => knobFullMoon,
   knobHasSecondFunction: () => knobHasSecondFunction,
   knobImageFormatOfId: () => knobImageFormatOfId,
   knobImageSizeOf: () => knobImageSizeOf,
@@ -191,6 +196,7 @@ __export(knob_exports, {
   knobMediaRing: () => knobMediaRing,
   knobMediaTime: () => knobMediaTime,
   knobMediaTimes: () => knobMediaTimes,
+  knobMoonLit: () => knobMoonLit,
   knobNavigationPair: () => knobNavigationPair,
   knobNumberField: () => knobNumberField,
   knobOwnImageId: () => knobOwnImageId,
@@ -209,6 +215,7 @@ __export(knob_exports, {
   knobTwoColors: () => knobTwoColors,
   knobWeatherImage: () => knobWeatherImage,
   knobWeatherImageId: () => knobWeatherImageId,
+  knobWeatherPhoto: () => knobWeatherPhoto,
   knobWeekMinute: () => knobWeekMinute,
   knobZenithFields: () => knobZenithFields,
   knobZenithRotate: () => knobZenithRotate,
@@ -1236,6 +1243,55 @@ const KNOB_WEATHER_IMAGES = [
   "tornado",
   "sonnenuntergang"
 ];
+const KNOB_WEATHER_PHOTO_EXTENSION = ".jpg";
+const KNOB_WEATHER_PHOTOS = [
+  "sonnig",
+  "klare-nacht-sichel",
+  "klare-nacht-vollmond",
+  "teilweise-bewoelkt",
+  "wolkig-nacht-sichel",
+  "wolkig-nacht-vollmond",
+  "bewoelkt",
+  "regen",
+  "starkregen",
+  "schauer",
+  "gewitter",
+  "gewitter-regen",
+  "schnee",
+  "schnee-stark",
+  "schneeregen",
+  "hagel",
+  "nebel",
+  "dunst",
+  "wind",
+  "sturm",
+  "sonnenuntergang"
+];
+const WEATHER_PHOTO_OF = {
+  "klare-nacht": ["klare-nacht-sichel", "klare-nacht-vollmond"],
+  "teilweise-bewoelkt-nacht": ["wolkig-nacht-sichel", "wolkig-nacht-vollmond"],
+  tornado: ["sturm", "sturm"]
+};
+function isKnobWeatherPhoto(value) {
+  return KNOB_WEATHER_PHOTOS.some((name) => name === value);
+}
+function knobWeatherPhoto(image, fullMoon = false) {
+  const other = WEATHER_PHOTO_OF[image];
+  if (other) {
+    return other[fullMoon ? 1 : 0];
+  }
+  return isKnobWeatherPhoto(image) ? image : "sonnig";
+}
+const MOON_MONTH_DAYS = 29.530588853;
+const MOON_NEW_MS = Date.UTC(2e3, 0, 6, 18, 14);
+const KNOB_FULL_MOON_MIN = 0.5;
+function knobMoonLit(date) {
+  const months = (date.getTime() - MOON_NEW_MS) / (MOON_MONTH_DAYS * 864e5);
+  return (1 - Math.cos(2 * Math.PI * (months - Math.floor(months)))) / 2;
+}
+function knobFullMoon(date) {
+  return knobMoonLit(date) >= KNOB_FULL_MOON_MIN;
+}
 const KNOB_WEATHER_ICONS = [
   { icon: "weather-sunny", glyph: "\uE598", image: "sonnig" },
   { icon: "weather-sunny-alert", glyph: "\uEF36", image: "sonnig" },
@@ -1611,6 +1667,7 @@ function knobCoverKind(glyph) {
   KNOB_COVER_NOT_ICONS,
   KNOB_DAY_MINUTES,
   KNOB_DAY_TEXTS,
+  KNOB_FULL_MOON_MIN,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER,
@@ -1707,6 +1764,8 @@ function knobCoverKind(glyph) {
   KNOB_WEATHER_FIELD_COUNT_ANALOG,
   KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES,
+  KNOB_WEATHER_PHOTOS,
+  KNOB_WEATHER_PHOTO_EXTENSION,
   KNOB_WEB_IMAGE_BASE,
   KNOB_WEEK_MINUTES,
   KNOB_ZENITH_HOLD_MS,
@@ -1729,6 +1788,7 @@ function knobCoverKind(glyph) {
   isKnobPageWay,
   isKnobSaverKind,
   isKnobTasmotaVersion,
+  isKnobWeatherPhoto,
   knobAcceleratedSteps,
   knobByteLength,
   knobChartBarBlock,
@@ -1739,6 +1799,7 @@ function knobCoverKind(glyph) {
   knobCoverImageId,
   knobCoverKind,
   knobDateWindow,
+  knobFullMoon,
   knobHasSecondFunction,
   knobImageFormatOfId,
   knobImageSizeOf,
@@ -1753,6 +1814,7 @@ function knobCoverKind(glyph) {
   knobMediaRing,
   knobMediaTime,
   knobMediaTimes,
+  knobMoonLit,
   knobNavigationPair,
   knobNumberField,
   knobOwnImageId,
@@ -1771,6 +1833,7 @@ function knobCoverKind(glyph) {
   knobTwoColors,
   knobWeatherImage,
   knobWeatherImageId,
+  knobWeatherPhoto,
   knobWeekMinute,
   knobZenithFields,
   knobZenithRotate,

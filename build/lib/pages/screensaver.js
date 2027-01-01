@@ -2279,7 +2279,7 @@ class Screensaver extends import_Page.Page {
   }
   /**
    * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
-   * is shown. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
+   * is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
    *
    * @param message the places of the screensaver
    * @param size size of the picture: `large` for the analog clock
@@ -2300,7 +2300,7 @@ class Screensaver extends import_Page.Page {
     }
     const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split("~")[2] ?? "");
     const image = (0, import_knob.knobWeatherImage)(glyph);
-    return image && this.adapter.knobImages?.weatherImageId(image, size) || "";
+    return image && this.adapter.knobImages?.weatherImageId(image, size, (0, import_knob.knobFullMoon)(/* @__PURE__ */ new Date())) || "";
   }
   /** the item on top of the screensaver of a knob */
   get knobMainIcon() {
