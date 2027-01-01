@@ -1,0 +1,5 @@
+# NSKnob line chart without points: the knob shows the headline and text 25 of knobCfg ("No data").
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardLChart
+entityUpd~Stromverbrauch~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~~~~0~

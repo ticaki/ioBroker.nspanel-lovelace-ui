@@ -1,0 +1,6 @@
+# NSKnob pie chart with different units: field 16 (the sum) stays empty, the overview only shows the headline. Long
+# names are wrapped into two lines in the middle.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Zähler~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~~Wärmepumpe Keller~371681~4,20 kWh~58148~Gastherme~274336~3,10 m³~13437~Photovoltaik Dach Süd~230088~2,60 kWh~54368~Wasser~123894~1,40 m³~1361

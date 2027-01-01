@@ -1,0 +1,6 @@
+# NSKnob bar chart without values: field 17 is empty and ends the values at once. The knob shows the headline and
+# text 25 of knobCfg ("No data").
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardChart
+entityUpd~Stromverbrauch~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~~~0~0

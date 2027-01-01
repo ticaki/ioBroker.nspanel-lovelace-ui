@@ -1,0 +1,7 @@
+# NSKnob pie chart: field 14 empty, field 15 the legend mode (3 = name, value and percent), field 16 the sum as a
+# finished text, from field 17 on Name~Number~Value text~Color per slice. The numbers only set the sizes, the knob
+# computes the percentages. The last slice has 1.7 %: the knob widens it to 5 degrees, its percentage stays.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~11,50 kWh~Heizung~365217~4,20 kWh~58148~Auto~269565~3,10 kWh~13437~Haushalt~226087~2,60 kWh~54368~Wasser~121739~1,40 kWh~1361~Server~17391~0,20 kWh~57969

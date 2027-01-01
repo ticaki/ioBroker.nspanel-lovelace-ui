@@ -60,7 +60,7 @@ describe('lib/types/knob - media page', () => {
     });
 
     it('texts 17 to 23 stand behind the old ones, text 24 of the lists behind them', () => {
-        expect(KNOB_TEXTS.slice(16)).to.deep.equal([
+        expect(KNOB_TEXTS.slice(16, 24)).to.deep.equal([
             'noTitle',
             'volume',
             'previous',

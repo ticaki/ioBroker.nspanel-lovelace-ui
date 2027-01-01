@@ -1,0 +1,10 @@
+# NSKnob pie chart that changes: the second entityUpd (without a pageType) carries new values, the slices glide to
+# their new angles and a selected slice stays at the top. The third one has a slice less: a new chart.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~11,50 kWh~Heizung~365217~4,20 kWh~58148~Auto~269565~3,10 kWh~13437~Haushalt~226087~2,60 kWh~54368~Wasser~121739~1,40 kWh~1361~Server~17391~0,20 kWh~57969
+@sleep 3000
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~14,40 kWh~Heizung~305556~4,40 kWh~58148~Auto~388889~5,60 kWh~13437~Haushalt~187500~2,70 kWh~54368~Wasser~97222~1,40 kWh~1361~Server~20833~0,30 kWh~57969
+@sleep 3000
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~14,10 kWh~Heizung~312057~4,40 kWh~58148~Auto~397163~5,60 kWh~13437~Haushalt~191489~2,70 kWh~54368~Wasser~99291~1,40 kWh~1361

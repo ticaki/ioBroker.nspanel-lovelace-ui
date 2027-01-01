@@ -1,0 +1,6 @@
+# NSKnob line chart with 24 points (script data point): the last number of points that is drawn straight with its
+# points. Every point has an x tick with its label for the middle.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardLChart
+entityUpd~Tag~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~0:10:20:30~0^0^0 Uhr+1^^1 Uhr+2^^2 Uhr+3^^3 Uhr+4^^4 Uhr+5^^5 Uhr+6^6^6 Uhr+7^^7 Uhr+8^^8 Uhr+9^^9 Uhr+10^^10 Uhr+11^^11 Uhr+12^12^12 Uhr+13^^13 Uhr+14^^14 Uhr+15^^15 Uhr+16^^16 Uhr+17^^17 Uhr+18^18^18 Uhr+19^^19 Uhr+20^^20 Uhr+21^^21 Uhr+22^^22 Uhr+23^^23 Uhr~0:3~1:2~2:2~3:2~4:2~5:3~6:9~7:16~8:12~9:7~10:6~11:8~12:14~13:9~14:5~15:29~16:8~17:13~18:21~19:23~20:17~21:10~22:6~23:4~~0~

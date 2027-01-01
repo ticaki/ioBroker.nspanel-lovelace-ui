@@ -1,0 +1,6 @@
+# NSKnob bar chart with negative values (script data point): balance of twelve months, label at the rim and a longer
+# one for the middle. The base circle is the one of 0, negative bars grow the other way. Open row.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardChart
+entityUpd~Bilanz~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~18015~kWh~-500:-250:0:250:500~-412^Jan^Januar~-356^Feb^Februar~-120^Mär^März~85^Apr^April~240^Mai^Mai~318^Jun^Juni~342^Jul^Juli~295^Aug^August~130^Sep^September~-64^Okt^Oktober~-288^Nov^November~-390^Dez^Dezember~~0~0

@@ -1,0 +1,5 @@
+# NSKnob pie chart whose numbers are all 0: the knob shows the headline and text 25 of knobCfg ("No data").
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~0,00 kWh~Heizung~0~0,00 kWh~58148~Auto~0~0,00 kWh~13437

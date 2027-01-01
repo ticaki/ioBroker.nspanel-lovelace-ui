@@ -1,0 +1,7 @@
+# NSKnob line chart from a script data point: seven points, every x tick labelled. Up to 24 points the line is drawn
+# straight with its points. "ring" = 0 (open, a free place with the seam), "time" empty: the middle shows the label of
+# the x tick at the selected point.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardLChart
+entityUpd~Woche~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~50:100:150~0^Mo+10^Di+20^Mi+30^Do+40^Fr+50^Sa+60^So~0:84~10:79~20:91~30:126~40:88~50:142~60:110~~0~

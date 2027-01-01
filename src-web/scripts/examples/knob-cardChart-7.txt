@@ -1,0 +1,6 @@
+# NSKnob bar chart from a script data point: seven days, every bar labelled at the rim, the label of the middle is the
+# same. "ring" = 0: an open row, one place between So and Mo stays free, the seam stands in it.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardChart
+entityUpd~Woche~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~0:50:100:150~84^Mo~79^Di~91^Mi~126^Do~88^Fr~142^Sa~110^So~~0~0

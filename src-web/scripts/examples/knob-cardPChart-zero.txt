@@ -1,0 +1,6 @@
+# NSKnob pie chart with a slice of 0 and a negative value: both have no area but can be selected, the negative one
+# shows its value text with the sign.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~3~7,00 kWh~Heizung~600000~4,20 kWh~58148~Auto~0~0,00 kWh~13437~Haushalt~371429~2,60 kWh~54368~Einspeisung~0~-1,30 kWh~1361~Server~28571~0,20 kWh~57969

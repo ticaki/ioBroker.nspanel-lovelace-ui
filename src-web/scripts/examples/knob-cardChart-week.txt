@@ -1,0 +1,6 @@
+# NSKnob bar chart from the database over 7 days: the adapter joins 168 hours to 56 bars of 3 hours (their average),
+# labelled with the day and the hour they begin at, the day at the rim where it begins. "ring" = 1.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardChart
+entityUpd~Stromverbrauch~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65095~kWh~0:5:10:15:20~7^^Fr 21:00~2^Sa^Sa 0:00~2^^Sa 3:00~12^^Sa 6:00~7^^Sa 9:00~9^^Sa 12:00~17^^Sa 15:00~20^^Sa 18:00~7^^Sa 21:00~2^So^So 0:00~2^^So 3:00~12^^So 6:00~7^^So 9:00~9^^So 12:00~17^^So 15:00~20^^So 18:00~7^^So 21:00~2^Mo^Mo 0:00~2^^Mo 3:00~12^^Mo 6:00~7^^Mo 9:00~9^^Mo 12:00~17^^Mo 15:00~20^^Mo 18:00~7^^Mo 21:00~2^Di^Di 0:00~2^^Di 3:00~12^^Di 6:00~7^^Di 9:00~9^^Di 12:00~17^^Di 15:00~20^^Di 18:00~7^^Di 21:00~2^Mi^Mi 0:00~2^^Mi 3:00~12^^Mi 6:00~7^^Mi 9:00~9^^Mi 12:00~17^^Mi 15:00~20^^Mi 18:00~7^^Mi 21:00~2^Do^Do 0:00~2^^Do 3:00~12^^Do 6:00~7^^Do 9:00~9^^Do 12:00~17^^Do 15:00~20^^Do 18:00~7^^Do 21:00~2^Fr^Fr 0:00~2^^Fr 3:00~12^^Fr 6:00~7^^Fr 9:00~9^^Fr 12:00~17^^Fr 15:00~20^^Fr 18:00~~1~0

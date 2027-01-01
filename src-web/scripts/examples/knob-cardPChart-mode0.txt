@@ -1,0 +1,5 @@
+# NSKnob pie chart in legend mode 0 (name only: no percentages, no sum).
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardPChart
+entityUpd~Verbrauch heute~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~0~~Heizung~365217~4,20 kWh~58148~Auto~269565~3,10 kWh~13437~Haushalt~226087~2,60 kWh~54368~Wasser~121739~1,40 kWh~1361~Server~17391~0,20 kWh~57969

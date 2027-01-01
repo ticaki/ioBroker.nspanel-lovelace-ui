@@ -9,7 +9,9 @@
  * The media page (`cardMedia`) adds the fields 59 to 62 of its `entityUpd`, the texts 17 to 23 of `knobCfg` and a third
  * picture size for the cover. The list pages (`cardEntities`, `cardSchedule`) add the fields 135 and 136 of their
  * `entityUpd` and come in several messages, the selection popup (`popupInSel`) adds the fields 7 and 8 of
- * `entityUpdateDetail2`, text 24 of `knobCfg` belongs to them.
+ * `entityUpdateDetail2`, text 24 of `knobCfg` belongs to them. The chart pages (`cardChart`, `cardLChart`, `cardPChart`)
+ * add a label for the middle to every bar and x tick, two fields behind the values of bars and line, the sum of the
+ * pie in field 16 and the texts 25 to 32 of `knobCfg`.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
  */
@@ -237,6 +239,14 @@ export const KNOB_TEXTS = [
     'play',
     'shuffle',
     'noEntries',
+    'noData',
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
 ] as const;
 export type KnobText = (typeof KNOB_TEXTS)[number];
 
@@ -629,6 +639,428 @@ export function knobPartKey(payload: string): string | undefined {
             : undefined;
     }
     return undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// chart pages (cardChart, cardLChart, cardPChart): always one message per chart
+//
+//   bars  entityUpd~<head, fields 1-13>~<color>~<unit>~<y ticks>~<value>^<rim>^<center>~ … ~~<ring>~<direction>
+//   line  entityUpd~<head>~<color>~<unit>~<y ticks>~<x>^<rim>^<center>+ … ~<x>:<y>~ … ~~<ring>~<time>
+//   pie   entityUpd~<head>~~<legend mode>~<sum>~<name>~<number>~<value text>~<color>~ …
+//
+// All numbers of bars and line are integers in tenths. An empty field ends the values, the two fields behind it are
+// new; a message without them is an open row, bars inwards, no time.
+
+/** the cards the knob draws as a chart */
+export const KNOB_CHART_CARDS = ['cardChart', 'cardLChart', 'cardPChart'] as const;
+export type KnobChartCard = (typeof KNOB_CHART_CARDS)[number];
+
+/**
+ * A card the knob draws as a chart.
+ *
+ * @param card page type
+ * @returns true for `cardChart`, `cardLChart` and `cardPChart`
+ */
+export function isKnobChartCard(card: unknown): card is KnobChartCard {
+    return KNOB_CHART_CARDS.some(c => c === card);
+}
+
+/** fields of the `entityUpd` of a chart, counted from 1 behind the command */
+export const KNOB_CHART_FIELDS = {
+    /** bars, line: color of the chart as RGB565; pie: empty */
+    color: 14,
+    /** bars, line: unit; pie: legend mode 0 to 3 */
+    text: 15,
+    /** bars, line: y ticks in tenths, separated by `:`; pie: the sum as a finished text */
+    ticks: 16,
+    /** bars: first bar; line: the x ticks, the points follow; pie: first slice */
+    values: 17,
+} as const;
+/** pie: field with the sum */
+export const KNOB_PIE_SUM_FIELD = KNOB_CHART_FIELDS.ticks;
+/** pie: fields of a slice: name, number, value text, color */
+export const KNOB_PIE_SLICE_FIELDS = 4;
+
+/** the knob keeps the last 60 bars, the first 240 points, 32 x ticks and 8 slices */
+export const KNOB_CHART_MAX_BARS = 60;
+export const KNOB_CHART_MAX_POINTS = 240;
+export const KNOB_CHART_MAX_TICKS = 32;
+export const KNOB_PIE_MAX_SLICES = 8;
+/** longest texts in characters: label at the rim, label in the middle, unit, name of a slice, value text and sum */
+export const KNOB_CHART_RIM_CHARS = 8;
+export const KNOB_CHART_CENTER_CHARS = 12;
+export const KNOB_CHART_UNIT_CHARS = 8;
+export const KNOB_PIE_NAME_CHARS = 32;
+export const KNOB_PIE_TEXT_CHARS = 20;
+/** what the adapter shortens the texts to when a message is too long */
+export const KNOB_CHART_CENTER_CHARS_SHORT = 8;
+export const KNOB_CHART_RIM_CHARS_SHORT = 4;
+export const KNOB_PIE_NAME_CHARS_SHORT = 20;
+export const KNOB_PIE_TEXT_CHARS_SHORT = 12;
+
+/** separates value, label at the rim and label in the middle of a bar or an x tick */
+export const KNOB_CHART_LABEL_SEPARATOR = '^';
+/** separates the x ticks of a line */
+export const KNOB_CHART_TICK_SEPARATOR = '+';
+/** field "ring": the last value joins the first one, between them only the seam; open = one place stays free */
+export const KNOB_CHART_RING = { open: '0', ring: '1' } as const;
+/** field "direction" of the bars: from the rim to the middle (default) or from the middle to the rim */
+export const KNOB_CHART_BARS = { inward: '0', outward: '1' } as const;
+/** minutes of a day and of a week, field "time" of a line is below the second one */
+export const KNOB_DAY_MINUTES = 1440;
+export const KNOB_WEEK_MINUTES = 7 * KNOB_DAY_MINUTES;
+/** the texts of `knobCfg` with the short names of the days, Monday first like field "time" */
+export const KNOB_DAY_TEXTS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
+
+/** steps of the encoder per bar and per slice: they are selected like the entries of a menu */
+export const KNOB_CHART_STEPS = 3;
+/** degrees a line turns per step of the encoder: it follows the wheel by the same angle */
+export const KNOB_CHART_STEP_DEGREES = 6;
+/** a line is drawn straight with its points up to this many points, above as a smooth curve */
+export const KNOB_CHART_STRAIGHT_POINTS = 24;
+/** seconds without an input until a chart is back at rest */
+export const KNOB_CHART_HOME_SECONDS = 30;
+
+/**
+ * The first characters of a text, cut hard like the knob does.
+ *
+ * @param text the text
+ * @param maxChars longest text
+ */
+function firstChars(text: string, maxChars: number): string {
+    const chars = Array.from(text);
+    return chars.length <= maxChars ? text : chars.slice(0, maxChars).join('');
+}
+
+/**
+ * The whole number a field starts with, 0 without one.
+ *
+ * @param text the field
+ */
+function leadingInteger(text: string | undefined): number {
+    const match = /^\s*[-+]?\d+/.exec(text ?? '');
+    return match ? Number.parseInt(match[0], 10) : 0;
+}
+
+/**
+ * A bar or an x tick with its labels: `<value>`, `<value>^<rim>` or `<value>^<rim>^<center>`.
+ *
+ * @param value value of the bar in tenths or position of the tick
+ * @param rim label at the rim, empty = none
+ * @param center label in the middle while the place is selected; empty or the same as `rim` = the one of the rim
+ * @returns the field
+ */
+export function knobChartLabel(value: number | string, rim: string = '', center: string = ''): string {
+    const sep = KNOB_CHART_LABEL_SEPARATOR;
+    if (center !== '' && center !== rim) {
+        return `${value}${sep}${rim}${sep}${center}`;
+    }
+    return rim === '' ? `${value}` : `${value}${sep}${rim}`;
+}
+
+/** a bar or an x tick as the knob reads it */
+export interface KnobChartLabel {
+    /** value in tenths or position, 0 without a number */
+    value: number;
+    /** label at the rim, at most {@link KNOB_CHART_RIM_CHARS} characters */
+    rim: string;
+    /** label in the middle, the one of the rim without an own one; at most {@link KNOB_CHART_CENTER_CHARS} characters */
+    center: string;
+}
+
+/**
+ * Reads a bar or an x tick.
+ *
+ * @param field `<value>^<rim>^<center>`, the labels are optional
+ * @returns value and labels
+ */
+export function parseKnobChartLabel(field: string): KnobChartLabel {
+    const [value, rim = '', ...rest] = field.split(KNOB_CHART_LABEL_SEPARATOR);
+    const center = rest.join(KNOB_CHART_LABEL_SEPARATOR);
+    return {
+        value: leadingInteger(value),
+        rim: firstChars(rim, KNOB_CHART_RIM_CHARS),
+        center: firstChars(center === '' ? rim : center, KNOB_CHART_CENTER_CHARS),
+    };
+}
+
+/**
+ * The fields behind the values of bars and line: the empty field that ends the values, "ring" and the second one.
+ *
+ * @param ring the row is a circle
+ * @param second bars: {@link KNOB_CHART_BARS}; line: minute of the week at x = 0, empty = x is no time
+ * @returns three fields
+ */
+export function knobChartTail(ring: boolean, second: string | number = ''): string[] {
+    return ['', ring ? KNOB_CHART_RING.ring : KNOB_CHART_RING.open, String(second)];
+}
+
+/**
+ * Reads the fields behind the empty field that ends the values.
+ *
+ * @param fields the fields behind the empty one, none = a message without them
+ * @returns ring and the second field as it came
+ */
+export function parseKnobChartTail(fields: readonly string[]): { ring: boolean; second: string } {
+    return { ring: fields[0] === KNOB_CHART_RING.ring, second: fields[1] ?? '' };
+}
+
+/**
+ * Minute of the week in local time, Monday 00:00 = 0: field "time" of a line.
+ *
+ * @param date the moment at x = 0
+ * @returns 0 to 10079
+ */
+export function knobWeekMinute(date: Date): number {
+    return ((date.getDay() + 6) % 7) * KNOB_DAY_MINUTES + date.getHours() * 60 + date.getMinutes();
+}
+
+/**
+ * A number of bars and line as the knob shows it: tenths with a comma, from 10 on without a zero behind it - `21` is
+ * `2,1`, `20` is `2,0`, `120` is `12`, `126` is `12,6`.
+ *
+ * @param tenths the value times ten
+ * @returns the text
+ */
+export function knobChartNumber(tenths: number): string {
+    const v = Math.round(Math.abs(tenths));
+    const sign = tenths < 0 && v > 0 ? '-' : '';
+    return v % 10 === 0 && v >= 100 ? `${sign}${v / 10}` : `${sign}${Math.floor(v / 10)},${v % 10}`;
+}
+
+/**
+ * The label of a place of a line with a time: `HH:MM`, in a window of more than a day with the day in front of it.
+ *
+ * @param time field "time": minute of the week at x = 0
+ * @param x minutes since then
+ * @param days short names of the days, Monday first; undefined = without the day
+ * @returns `18:00` or `Mi 18:00`
+ */
+export function knobChartTime(time: number, x: number, days?: readonly string[]): string {
+    const minute = ((Math.round(time + x) % KNOB_WEEK_MINUTES) + KNOB_WEEK_MINUTES) % KNOB_WEEK_MINUTES;
+    const ofDay = minute % KNOB_DAY_MINUTES;
+    const clock = `${String(Math.floor(ofDay / 60)).padStart(2, '0')}:${String(ofDay % 60).padStart(2, '0')}`;
+    const day = days?.[Math.floor(minute / KNOB_DAY_MINUTES)];
+    return day ? `${day} ${clock}` : clock;
+}
+
+/** what the charts of bars and line share */
+interface KnobChartBase {
+    /** color of the chart as RGB565, undefined = none or unreadable */
+    color: number | undefined;
+    /** unit next to the value in the middle */
+    unit: string;
+    /** y ticks in tenths as they came */
+    ticks: number[];
+    /** the last value joins the first one */
+    ring: boolean;
+    /** values the knob did not keep because there were too many */
+    dropped: number;
+}
+
+/** `entityUpd` of `cardChart` */
+export interface KnobBarChart extends KnobChartBase {
+    kind: 'bar';
+    /** oldest first, at most {@link KNOB_CHART_MAX_BARS} */
+    bars: KnobChartLabel[];
+    /** the bars grow from the middle to the rim */
+    outward: boolean;
+}
+
+/** `entityUpd` of `cardLChart` */
+export interface KnobLineChart extends KnobChartBase {
+    kind: 'line';
+    /** x ticks, `value` = their x; at most {@link KNOB_CHART_MAX_TICKS} */
+    marks: KnobChartLabel[];
+    /** ascending in x, y in tenths; at most {@link KNOB_CHART_MAX_POINTS} */
+    points: { x: number; y: number }[];
+    /** minute of the week at x = 0, x counts minutes; undefined = x is no time */
+    time: number | undefined;
+}
+
+/** a slice of `cardPChart` */
+export interface KnobPieSlice {
+    name: string;
+    /** size of the slice, a whole number of 0 or more */
+    value: number;
+    /** finished value text */
+    text: string;
+    /** RGB565 */
+    color: number;
+}
+
+/** `entityUpd` of `cardPChart` */
+export interface KnobPieChart {
+    kind: 'pie';
+    /** legend mode: 0 name, 1 name and value, 2 name and percent, 3 all of them */
+    mode: 0 | 1 | 2 | 3;
+    /** the sum as a finished text, empty = none */
+    sum: string;
+    /** at most {@link KNOB_PIE_MAX_SLICES} */
+    slices: KnobPieSlice[];
+    dropped: number;
+}
+
+export type KnobChart = KnobBarChart | KnobLineChart | KnobPieChart;
+
+function chartColor(field: string | undefined): number | undefined {
+    return field !== undefined && /^\d+$/.test(field) && Number(field) <= 65_535 ? Number(field) : undefined;
+}
+
+function chartTicks(field: string | undefined): number[] {
+    return (field ?? '')
+        .split(':')
+        .filter(tick => /^\s*[-+]?\d+/.test(tick))
+        .map(leadingInteger);
+}
+
+/**
+ * Index of the empty field that ends the values, the length without one.
+ *
+ * @param fields the message
+ * @param from first field of the values
+ */
+function valuesEnd(fields: readonly string[], from: number): number {
+    const end = fields.indexOf('', from);
+    return end < 0 ? fields.length : end;
+}
+
+/**
+ * Reads the `entityUpd` of `cardChart`: the bars up to the empty field, behind it "ring" and "direction". Of more than
+ * {@link KNOB_CHART_MAX_BARS} bars the last ones stay.
+ *
+ * @param fields the message split at `~`, the command first
+ * @returns the chart; without bars it is empty
+ */
+export function parseKnobBarChart(fields: readonly string[]): KnobBarChart {
+    const first = KNOB_CHART_FIELDS.values;
+    const end = valuesEnd(fields, first);
+    const all = fields.slice(first, end);
+    const tail = parseKnobChartTail(fields.slice(end + 1));
+    return {
+        kind: 'bar',
+        color: chartColor(fields[KNOB_CHART_FIELDS.color]),
+        unit: firstChars(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
+        ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
+        bars: all.slice(-KNOB_CHART_MAX_BARS).map(parseKnobChartLabel),
+        ring: tail.ring,
+        outward: tail.second === KNOB_CHART_BARS.outward,
+        dropped: Math.max(0, all.length - KNOB_CHART_MAX_BARS),
+    };
+}
+
+/**
+ * Reads the `entityUpd` of `cardLChart`: the x ticks, the points up to the empty field, behind it "ring" and "time".
+ * Of more than {@link KNOB_CHART_MAX_POINTS} points and {@link KNOB_CHART_MAX_TICKS} ticks the first ones stay.
+ *
+ * @param fields the message split at `~`, the command first
+ * @returns the chart; with less than two points it is empty
+ */
+export function parseKnobLineChart(fields: readonly string[]): KnobLineChart {
+    const first = KNOB_CHART_FIELDS.values + 1;
+    const end = valuesEnd(fields, first);
+    const points: { x: number; y: number }[] = [];
+    let dropped = 0;
+    for (const field of fields.slice(first, end)) {
+        const match = /^\s*(-?\d+):(-?\d+)/.exec(field);
+        if (!match) {
+            continue;
+        }
+        if (points.length < KNOB_CHART_MAX_POINTS) {
+            points.push({ x: Number(match[1]), y: Number(match[2]) });
+        } else {
+            dropped++;
+        }
+    }
+    const marks = (fields[KNOB_CHART_FIELDS.values] ?? '')
+        .split(KNOB_CHART_TICK_SEPARATOR)
+        .filter(mark => /^\s*[-+]?\d+/.test(mark));
+    const tail = parseKnobChartTail(fields.slice(end + 1));
+    const time = /^\d+$/.test(tail.second) ? Number(tail.second) : Number.NaN;
+    return {
+        kind: 'line',
+        color: chartColor(fields[KNOB_CHART_FIELDS.color]),
+        unit: firstChars(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
+        ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
+        marks: marks.slice(0, KNOB_CHART_MAX_TICKS).map(parseKnobChartLabel),
+        points,
+        ring: tail.ring,
+        time: time < KNOB_WEEK_MINUTES ? time : undefined,
+        dropped,
+    };
+}
+
+/**
+ * Reads the `entityUpd` of `cardPChart`: legend mode, sum and four fields per slice. Of more than
+ * {@link KNOB_PIE_MAX_SLICES} slices the first ones stay.
+ *
+ * @param fields the message split at `~`, the command first
+ * @returns the chart; without a slice or with all numbers 0 it is empty
+ */
+export function parseKnobPieChart(fields: readonly string[]): KnobPieChart {
+    const slices: KnobPieSlice[] = [];
+    let dropped = 0;
+    for (let at = KNOB_CHART_FIELDS.values; at + KNOB_PIE_SLICE_FIELDS <= fields.length; at += KNOB_PIE_SLICE_FIELDS) {
+        const [name = '', value = '', text = '', color = ''] = fields.slice(at, at + KNOB_PIE_SLICE_FIELDS);
+        if (name === '' && value === '' && text === '' && color === '') {
+            break;
+        }
+        if (slices.length >= KNOB_PIE_MAX_SLICES) {
+            dropped++;
+            continue;
+        }
+        slices.push({
+            name: firstChars(name, KNOB_PIE_NAME_CHARS),
+            value: Math.max(0, leadingInteger(value)),
+            text: firstChars(text, KNOB_PIE_TEXT_CHARS),
+            color: chartColor(color) ?? 65_535,
+        });
+    }
+    const mode = fields[KNOB_CHART_FIELDS.text];
+    return {
+        kind: 'pie',
+        mode: mode === '0' ? 0 : mode === '1' ? 1 : mode === '2' ? 2 : 3,
+        sum: firstChars(fields[KNOB_PIE_SUM_FIELD] ?? '', KNOB_PIE_TEXT_CHARS),
+        slices,
+        dropped,
+    };
+}
+
+/**
+ * Reads the `entityUpd` of a chart page.
+ *
+ * @param card page type
+ * @param fields the message split at `~`, the command first
+ * @returns the chart, undefined for any other card
+ */
+export function parseKnobChart(card: string, fields: readonly string[]): KnobChart | undefined {
+    switch (card) {
+        case 'cardChart':
+            return parseKnobBarChart(fields);
+        case 'cardLChart':
+            return parseKnobLineChart(fields);
+        case 'cardPChart':
+            return parseKnobPieChart(fields);
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * A chart without anything to draw: no bar, less than two points, no slice or only slices of 0.
+ *
+ * @param chart the chart
+ * @returns true when the knob shows text 25 instead
+ */
+export function isKnobChartEmpty(chart: KnobChart): boolean {
+    switch (chart.kind) {
+        case 'bar':
+            return chart.bars.length === 0;
+        case 'line':
+            return chart.points.length < 2;
+        default:
+            return !chart.slices.some(slice => slice.value > 0);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

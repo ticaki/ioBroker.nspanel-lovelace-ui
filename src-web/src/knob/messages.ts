@@ -258,6 +258,14 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
         play: 'Play',
         shuffle: 'Shuffle',
         noEntries: 'No entries',
+        noData: 'No data',
+        monday: 'Mo',
+        tuesday: 'Tu',
+        wednesday: 'We',
+        thursday: 'Th',
+        friday: 'Fr',
+        saturday: 'Sa',
+        sunday: 'Su',
     },
 };
 
