@@ -162,9 +162,8 @@ export interface ListScene {
     wraps: boolean;
     /** the text of an empty list */
     empty: string;
-    /** 0 to 1: the selected entry is pressed or was just triggered */
+    /** 1 to 0: the selected entry was just triggered, the line around it flashes white */
     press: number;
-    pressColor: RGB;
 }
 
 /**
@@ -182,7 +181,7 @@ export class ListRoll {
     pull = 0;
     /** roller: on its way to the other end */
     jump: { t: number; dir: 1 | -1 } | undefined;
-    /** ellipse: the entry the gap was entered from */
+    /** ellipse: the entry the list caught last, the way back out of the gap depends on it */
     private from = 0;
     /** seconds the list rests, the scrolling text runs with it */
     rest = 0;
@@ -230,17 +229,32 @@ export class ListRoll {
         if (this.total <= 0) {
             return undefined;
         }
+        if (this.jump) {
+            // on its way to the other end
+            return undefined;
+        }
         if (this.kind === 'ellipse') {
+            // while the picture stands in the gap nothing is selected, also when it already runs back
             const place = this.turn(ringSnap(this.ring));
-            return place < this.total ? place : undefined;
+            const seen = this.turn(Math.round(this.ring.pos));
+            return place < this.total && seen < this.total ? place : undefined;
         }
         return clamp(ringSnap(this.ring), 0, this.total - 1);
     }
 
-    /** nothing moves: the list stands at an entry */
+    /**
+     * Nothing moves and the list stands at a whole entry: the clock of the scrolling text runs. A list that stands
+     * between two entries first has to catch one.
+     */
     get still(): boolean {
         const { ring } = this;
-        return ring.settling && ring.pos === ring.target && this.steps === 0 && this.pull === 0 && !this.jump;
+        return (
+            this.selected !== undefined &&
+            ring.pos === ring.target &&
+            Math.abs(ring.target - Math.round(ring.target)) < 0.001 &&
+            this.steps === 0 &&
+            this.pull === 0
+        );
     }
 
     /** the same picture = the same text */
@@ -297,10 +311,6 @@ export class ListRoll {
         const { ring } = this;
         const param = ringParam();
         if (this.kind === 'ellipse') {
-            const place = this.turn(Math.round(ring.target));
-            if (place < this.total) {
-                this.from = place;
-            }
             ringStep(ring, param, dir, dt);
             return;
         }
@@ -355,7 +365,8 @@ export class ListRoll {
      * One frame.
      *
      * @param dt seconds since the last one
-     * @param quiet the list is shown, bright and nothing lies above it: the time of rest counts
+     * @param quiet the list is shown, bright, nothing lies above it and the selected entry has arrived: the time of
+     *   rest counts
      */
     tick(dt: number, quiet: boolean): void {
         const { ring } = this;
@@ -364,10 +375,15 @@ export class ListRoll {
             const turns = Math.floor(ring.target / this.round) * this.round;
             ring.target -= turns;
             ring.pos -= turns;
-            if (ring.settling && this.total > 0 && this.turn(Math.round(ring.target)) === this.total) {
-                // nothing catches in the gap: back to the entry it was entered from
-                const gap = Math.round(ring.target);
-                ring.target = this.from === 0 && this.total > 1 ? gap + 1 : gap - 1;
+            const n = this.total;
+            const at = this.turn(ringSnap(ring));
+            if (ring.settling && n > 0 && at === n) {
+                // nothing catches in the gap: back to the entry the list caught last; from one in the middle (turned
+                // through fast) the one the way came from
+                const back = this.from === n - 1 ? true : this.from === 0 ? false : ring.dir > 0;
+                ring.target = back ? n - 1 : n + 1;
+            } else if (at < n && ring.pos === ring.target) {
+                this.from = at;
             }
         }
         if (this.steps !== 0) {

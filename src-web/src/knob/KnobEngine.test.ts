@@ -571,15 +571,16 @@ describe('KnobEngine: grid', () => {
 describe('KnobEngine: thermostat', () => {
     it('turning sets the target, sent 0.8 s after the last step', () => {
         const b = new Bench().toPage('cardThermo2');
+        // the arc follows the wheel: 252 degrees for 15 to 30 degrees, a step is 0.36 degrees on the grid of 0.5
         b.turn(3, 0.1);
-        expect(b.engine.heatSet).toBe(230);
+        expect(b.engine.heatSet).toBe(225);
         b.run(0.6);
         expect(b.took()).toEqual([]);
         b.run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,bad,tempUpd,230']);
+        expect(b.took()).toEqual(['buttonPress2,bad,tempUpd,225']);
         // an old value that comes after it does not win
         b.send(exampleLine('cardThermo2', 'entityUpd')).run(0.1);
-        expect(b.engine.heatSet).toBe(230);
+        expect(b.engine.heatSet).toBe(225);
         b.run(2.6);
         expect(b.engine.heatSet).toBe(215);
     });
@@ -683,16 +684,18 @@ describe('KnobEngine: light popup', () => {
         b.took();
         b.turn(10, 0.05);
         const during = b.took();
-        expect(during[0]).toBe('buttonPress2,3?0,brightnessSlider,76');
+        // the ring follows the wheel: 270 degrees for 0 to 100 %, a step is 2.22 %
+        expect(during[0]).toBe('buttonPress2,3?0,brightnessSlider,77');
         expect(during.length).toBeLessThanOrEqual(3);
         b.run(0.5);
-        expect([...during, ...b.took()].at(-1)).toBe('buttonPress2,3?0,brightnessSlider,85');
+        expect([...during, ...b.took()].at(-1)).toBe('buttonPress2,3?0,brightnessSlider,97');
     });
 
-    it('without acceleration every step is 1 %, however fast', () => {
+    it('without acceleration every step is 6 degrees of the ring, however fast', () => {
         const b = openLight(new Bench().toPage('cardGrid-6'));
         b.turn(-4, 1 / 60);
-        expect(b.engine.lamp.value).toBe(75 - 4);
+        // 4 steps of 2.22 %
+        expect(b.engine.lamp.value).toBe(66);
     });
 
     it('with acceleration fast turning takes bigger steps, the first step after a pause counts once', () => {
@@ -710,22 +713,23 @@ describe('KnobEngine: light popup', () => {
         b.took();
         b.send(ACCELERATED).run(0.2);
         expect(b.took()).toEqual([]);
-        expect(b.engine).toMatchObject({ stateName: 'light', level: 'brightness', lamp: { ready: true, value: 71 } });
+        expect(b.engine).toMatchObject({ stateName: 'light', level: 'brightness', lamp: { ready: true, value: 66 } });
         b.run(0.3).turn(-3, 1 / 30);
-        // 30 steps per second at 50: two at once
-        expect(b.engine.lamp.value).toBe(71 - 1 - 2 * 2);
-        // without the field it is off again
+        // 30 steps per second at 50: two at once, a step is a level
+        expect(b.engine.lamp.value).toBe(66 - 1 - 2 * 2);
+        // without the field it is off again: the ring follows the wheel, 4 steps of 2.22 %
         b.run(0.5)
             .send(CFG.split('~').slice(0, 6).join('~'))
             .turn(4, 1 / 60);
-        expect(b.engine.lamp.value).toBe(66 + 4);
+        expect(b.engine.lamp.value).toBe(70);
     });
 
     it('below 1 % it is off, turning up starts at 1 %: value first, then the switch', () => {
         const b = openLight(new Bench().toPage('cardGrid-6'), LIGHT.replace('~1~75~', '~1~2~'));
         b.took();
         b.turn(-2).run(0.6);
-        expect(b.took()).toEqual(['buttonPress2,3?0,brightnessSlider,1', 'buttonPress2,3?0,OnOff,0']);
+        // a step is 2.22 %: the first one already leads below 1 %
+        expect(b.took()).toEqual(['buttonPress2,3?0,OnOff,0']);
         expect(b.engine.lamp.on).toBe(false);
         b.turn(-1).run(0.4);
         expect(b.took()).toEqual([]);
@@ -750,7 +754,7 @@ describe('KnobEngine: light popup', () => {
         b.turn(3).run(1.5).press().run(0.3);
         expect(b.engine).toMatchObject({ level: 'adjust', adjust: 'white' });
         b.turn(1).run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,3?0,colorTempSlider,43']);
+        expect(b.took()).toEqual(['buttonPress2,3?0,colorTempSlider,44']);
         b.press().run(0.3).turn(9).run(1.5).press().run(0.5);
         expect(b.took()).toEqual(['buttonPress2,popupLight,bExit']);
         expect(b.engine.stateName).toBe('page');
@@ -784,7 +788,8 @@ describe('KnobEngine: light popup', () => {
         expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(120, 1)}`);
         b.press().run(0.3).turn(-10).run(0.5);
         expect(b.engine).toMatchObject({ adjust: 'saturation' });
-        expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(120, 0.9)}`);
+        // the ring of the saturation follows the wheel: 270 degrees for 0 to 100 %, 10 steps are 22.2 %
+        expect(b.took().at(-1)).toBe(`buttonPress2,3?0,colorWheel,${colorWheelValue(120, 0.78)}`);
         b.press().run(0.3);
         expect(b.engine.level).toBe('options');
         expect(colorWheelValue(0, 1)).toBe('159|80|160');
@@ -809,7 +814,7 @@ describe('KnobEngine: light popup', () => {
         const b = openLight(new Bench().toPage('cardGrid-6'));
         b.turn(5).run(0.5);
         b.send(LIGHT).run(0.5);
-        expect(b.engine.lamp.value).toBe(80);
+        expect(b.engine.lamp.value).toBe(86);
         b.send(LIGHT.replace('~1~75~', '~1~79~')).run(2.5);
         expect(b.engine.lamp.value).toBe(79);
     });
@@ -838,7 +843,7 @@ describe('KnobEngine: light popup', () => {
         expect(b.engine.lampOption).toBe('brightness');
         b.took();
         b.press().run(0.3).turn(1).run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,3?0,brightnessSlider,76']);
+        expect(b.took()).toEqual(['buttonPress2,3?0,brightnessSlider,77']);
         b.hold().run(0.3);
         expect(b.engine.level).toBe('options');
         b.hold().run(0.3);

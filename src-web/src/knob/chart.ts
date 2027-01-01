@@ -220,26 +220,31 @@ export function lineLayout(chart: KnobLineChart): LineLayout {
     const span = 360 - gap;
     const angle = (x: number): number => ((x - x0) / (x1 - x0)) * span;
     const end = { x: x1, angle: span };
-    let stops: LineStop[];
-    if (time !== undefined) {
-        // the smallest step that is at least 6 degrees wide, on round times, and the new end
-        const step = GRID_STEPS.find(s => (s / (x1 - x0)) * span >= KNOB_CHART_STEP_DEGREES) ?? KNOB_DAY_MINUTES;
-        stops = [];
-        for (let x = first + mod(-(time + first), step); x < x1; x += step) {
-            // not closer than 3 degrees to the new end, in a ring from both sides: the old end lies on the same angle
-            if (span - angle(x) >= 3 && (!chart.ring || angle(x) >= 3)) {
-                stops.push({ x, angle: angle(x) });
-            }
+    // no place closer than 3 degrees to the new end, in a ring from both sides: the old end lies on the same angle
+    const near = (at: number): boolean => Math.abs(chart.ring ? norm180(at - span) : at - span) < 3;
+    const stops: LineStop[] = [];
+    const add = (x: number): void => {
+        if (!near(angle(x))) {
+            stops.push({ x, angle: angle(x) });
         }
-        stops.push(end);
+    };
+    if (time !== undefined) {
+        // the smallest step that is at least 6 degrees wide, on round times
+        const step = GRID_STEPS.find(s => (s / (x1 - x0)) * span >= KNOB_CHART_STEP_DEGREES) ?? KNOB_DAY_MINUTES;
+        for (let x = first + mod(-(time + first), step); x <= x1; x += step) {
+            add(x);
+        }
     } else if (points.length <= 60) {
-        stops = points.map(p => ({ x: p.x, angle: angle(p.x) }));
+        // every point
+        points.slice(0, -1).forEach(p => add(p.x));
     } else {
-        stops = Array.from({ length: 60 }, (_, i) => {
-            const x = first + ((x1 - first) * (i + 1)) / 60;
-            return { x, angle: angle(x) };
-        });
+        // 60 places spread evenly, the old and the new end among them
+        for (let i = 0; i < 59; i++) {
+            add(first + Math.round(((x1 - first) * i) / 59));
+        }
     }
+    // the new end
+    stops.push(end);
     return {
         x0,
         x1,
@@ -446,8 +451,6 @@ export interface ChartPose {
     open: number;
     /** pie: the sizes of the slices as they glide */
     values: readonly number[];
-    /** pie: opacity of the text of the selected slice, 0 half way between two slices */
-    hold: number;
     /** pie: places per second, the labels vanish while it turns fast */
     speed: number;
 }
@@ -468,6 +471,14 @@ interface AngleState {
     since: number;
     settling: boolean;
     tauHome: number;
+    /** where the wheel stands: the steps count from here, not from the place the line caught */
+    wheel: number;
+    /** the line stands on the place of its grid that is nearest to the wheel */
+    caught: boolean;
+}
+
+function angleState(at: number): AngleState {
+    return { target: at, pos: at, period: 0.25, since: 10, settling: true, tauHome: 0, wheel: at, caught: true };
 }
 
 /**
@@ -476,16 +487,16 @@ interface AngleState {
 export class ChartDeck {
     /** the chart that is shown */
     chart: KnobChart | undefined;
-    /** new values of bars or line that wait until the chart is back at rest */
-    held: KnobChart | undefined;
     /** counts the charts that were shown, layouts are kept per number */
     serial = 0;
     /** counts the messages that were held back */
     heldCount = 0;
+    /** the chart as it was left for the page selection: the bright page shows it while the dimmed one comes */
+    private left: ChartPose | undefined;
     /** bars, pie: position in places */
     ring: RingState = ringState();
     /** line: angle at the top */
-    private line: AngleState = { target: 0, pos: 0, period: 0.25, since: 10, settling: true, tauHome: 0 };
+    private line: AngleState = angleState(0);
     /** pie: a slice is selected */
     selecting = false;
     private choice = 0;
@@ -537,15 +548,14 @@ export class ChartDeck {
     /** a new page: the chart at rest, a pie opens */
     show(chart: KnobChart | undefined): void {
         this.take(chart);
-        this.held = undefined;
+        this.left = undefined;
         this.idle = 0;
         this.selecting = false;
         this.choice = 0;
         this.glide = 1;
         this.open = chart?.kind === 'pie' ? 0 : 1;
         this.ring = ringState(chart?.kind === 'pie' ? PIE_REST : 0);
-        const home = this.lines?.span ?? 0;
-        this.line = { target: home, pos: home, period: 0.25, since: 10, settling: true, tauHome: 0 };
+        this.line = angleState(this.lines?.span ?? 0);
         this.fadeDue = false;
     }
 
@@ -564,13 +574,30 @@ export class ChartDeck {
     }
 
     /**
-     * New values for the page that is shown. Bars and line: at rest they are shown at once and fade in, turned they
-     * wait until the chart is back at rest - every value would jump under the bump. Pie: the slices glide, the selected
-     * one stays at the top; another number of slices is a new chart.
+     * Do new values have to wait? Bars and line outside of their rest position: every value would jump under the
+     * bump. The message is held back, only the last one, and shown when the chart is back at rest. A pie never waits,
+     * its slices glide.
      *
      * @param chart the new chart
+     * @param free the page selection or something above the page is shown: nothing is held back there
      */
-    update(chart: KnobChart | undefined): void {
+    holds(chart: KnobChart | undefined, free: boolean): boolean {
+        const now = this.chart;
+        const waits = !free && !!chart && !!now && now.kind !== 'pie' && !this.empty && !this.atRest;
+        if (waits) {
+            this.heldCount++;
+        }
+        return waits;
+    }
+
+    /**
+     * New values for the page that is shown. Bars and line stand at rest with them and fade in. Pie: the slices glide,
+     * the selected one stays at the top; another number of slices is a new chart.
+     *
+     * @param chart the new chart
+     * @param stay bars, line: the chart stays turned as it is (something lies above the page)
+     */
+    update(chart: KnobChart | undefined, stay = false): void {
         const now = this.chart;
         if (!chart || !now || chart.kind !== now.kind || this.empty || isKnobChartEmpty(chart)) {
             this.show(chart);
@@ -588,23 +615,24 @@ export class ChartDeck {
             this.glide = 0;
             return;
         }
-        if (this.atRest) {
-            this.take(chart);
-            this.toRest();
-            this.fadeDue = true;
+        const turned = this.line.pos - (this.lines?.span ?? 0);
+        this.take(chart);
+        if (stay) {
+            // the same angle beside the new end
+            const at = (this.lines?.span ?? 0) + turned;
+            this.line = { ...this.line, pos: at, target: at, wheel: at, caught: true, settling: true };
         } else {
-            this.held = chart;
-            this.heldCount++;
+            this.toRest();
         }
+        this.fadeDue = true;
     }
 
     /** bars, line: the newest place at the top, whatever the new layout is */
     private toRest(): void {
-        const home = this.lines?.span ?? 0;
-        this.line.pos = home;
-        this.line.target = home;
+        this.line = angleState(this.lines?.span ?? 0);
         this.ring.pos = 0;
         this.ring.target = 0;
+        this.ring.settling = true;
     }
 
     /** true once after new values of bars or line were taken over: the picture before fades into the new one */
@@ -614,7 +642,7 @@ export class ChartDeck {
         return due;
     }
 
-    /** bars, line: the newest place stands at the top and nothing moves; pie: the overview */
+    /** bars, line: the newest place stands at the top; pie: the overview */
     get atRest(): boolean {
         const { chart } = this;
         if (!chart || this.empty) {
@@ -622,14 +650,19 @@ export class ChartDeck {
         }
         if (chart.kind === 'line') {
             const l = this.line;
-            return l.settling && l.pos === l.target && Math.abs(norm180(l.pos - (this.lines?.span ?? 0))) < 0.001;
+            return l.pos === l.target && Math.abs(norm180(l.target - (this.lines?.span ?? 0))) < 0.001;
         }
         const { ring } = this;
-        const still = ring.settling && ring.pos === ring.target;
         if (chart.kind === 'pie') {
-            return still && !this.selecting;
+            return this.pieHome;
         }
-        return still && mod(ring.target, this.bars?.places ?? 1) === 0;
+        const places = this.bars?.places ?? 1;
+        return ring.pos === ring.target && Math.abs(ring.target - places * Math.round(ring.target / places)) < 0.001;
+    }
+
+    /** pie: the overview stands, nothing is on its way */
+    private get pieHome(): boolean {
+        return !this.selecting && this.ring.pos === this.ring.target;
     }
 
     // ---- input ---------------------------------------------------------------------------------------------------
@@ -647,23 +680,37 @@ export class ChartDeck {
         }
         this.idle = 0;
         if (chart.kind === 'line') {
+            // by the same angle: 6 degrees per step, counted from where the wheel stands, not from the caught place
             const l = this.line;
             l.period = dt > 0.25 ? 0.25 : 0.5 * (l.period + clamp(dt, 0.002, 0.25));
             l.since = 0;
             l.settling = false;
             l.tauHome = 0;
+            if (l.caught) {
+                l.target = l.wheel;
+                l.caught = false;
+            }
             l.target -= dir * KNOB_CHART_STEP_DEGREES;
+            l.wheel = l.target;
             return;
         }
-        if (chart.kind === 'pie' && !this.selecting) {
-            // the first step brings the neighbour under the bump: right the slice left of the seam, left the first one
-            this.selecting = true;
-            this.ring.target = Math.floor(this.ring.target) + (dir > 0 ? 1 : 0);
-            this.ring.dir = dir;
-            this.ring.since = 0;
-            this.ring.settling = true;
-            this.ring.tauHome = 0;
-            return;
+        if (chart.kind === 'pie') {
+            if (this.pieHome) {
+                // the first step brings the neighbour under the bump: right the slice left of the seam, left the first
+                this.selecting = true;
+                this.ring.target = Math.floor(this.ring.target) + (dir > 0 ? 1 : 0);
+                this.ring.dir = dir;
+                this.ring.since = 0;
+                this.ring.settling = true;
+                this.ring.tauHome = 0;
+                return;
+            }
+            if (!this.selecting) {
+                // on its way back to the overview: the slice that is nearest to the top counts again
+                this.selecting = true;
+                this.ring.target = Math.floor(this.ring.pos + 0.5);
+                this.ring.tauHome = 0;
+            }
         }
         ringStep(this.ring, ringParam(), dir, dt);
     }
@@ -692,17 +739,23 @@ export class ChartDeck {
     /** glides to rest on the shorter way */
     home(): void {
         const { chart, ring } = this;
-        if (!chart || this.empty) {
+        if (!chart || this.empty || this.atRest) {
             return;
         }
         if (chart.kind === 'line') {
             const l = this.line;
             l.target = l.pos + norm180((this.lines?.span ?? 0) - l.pos);
+            l.wheel = l.target;
+            l.caught = true;
             l.settling = true;
             l.tauHome = CHART_TIMES.home;
             return;
         }
         if (chart.kind === 'pie') {
+            if (!this.selecting) {
+                // already on its way
+                return;
+            }
             const n = chart.slices.length;
             this.selecting = false;
             ring.target = PIE_REST + n * Math.round((ring.pos - PIE_REST) / n);
@@ -721,7 +774,22 @@ export class ChartDeck {
         this.ring.speed = 0;
         this.line.pos = this.line.target;
         this.choice = 0;
-        this.arrive();
+        this.left = undefined;
+    }
+
+    /**
+     * The page is left for the page selection: the chart rests there at once. How it was left is kept, the bright page
+     * shows it while the dimmed one comes.
+     */
+    leave(): void {
+        const pose = this.pose(true);
+        this.rest();
+        this.left = pose;
+    }
+
+    /** the page stands completely behind the page selection: entered again the chart is at rest */
+    forget(): void {
+        this.left = undefined;
     }
 
     // ---- time ----------------------------------------------------------------------------------------------------
@@ -761,12 +829,11 @@ export class ChartDeck {
             this.tickLine(dt);
         } else {
             const { ring } = this;
-            const was = ring.settling;
             ringTick(ring, ringParam(), dt);
             const places = chart.kind === 'bar' ? (this.bars?.places ?? 1) : chart.slices.length;
-            if (chart.kind === 'bar' && !was && ring.settling && this.isGap(ring.target)) {
+            if (chart.kind === 'bar' && ring.settling && ring.tauHome <= 0 && this.isGap(ring.target)) {
                 // nothing catches in the free place of an open row: on to the end in the direction of turning
-                ring.target += ring.dir;
+                ring.target += ring.dir >= 0 ? 1 : -1;
             }
             if (ring.settling && ring.pos === ring.target) {
                 // keeps the numbers small
@@ -775,45 +842,33 @@ export class ChartDeck {
                 ring.pos -= turns;
             }
         }
-        this.arrive();
     }
 
     private tickLine(dt: number): void {
         const l = this.line;
         l.since += dt;
         if (!l.settling && l.since > clamp(1.5 * l.period, 0.12, 0.25)) {
-            l.target = this.catchAngle(l.target);
             l.settling = true;
         }
-        let tau = clamp(0.35 * Math.max(l.since, l.period), 0.008, 0.08);
-        if (l.settling) {
-            tau = 0.09;
+        if (l.settling && !l.caught) {
+            // it stands: softly on to the place of the grid that is nearest to the wheel
+            l.caught = true;
+            l.target = this.catchAngle(l.wheel);
         }
-        if (l.tauHome > 0) {
-            tau = l.tauHome;
-        }
+        const tau = l.tauHome > 0 ? l.tauHome : clamp(0.35 * Math.max(l.since, l.period), 0.008, 0.055);
         const error = l.target - l.pos;
         const way = error * (1 - Math.exp(-dt / tau));
-        if (Math.abs(error - way) < 0.02) {
+        if (Math.abs(error - way) < 0.004 * KNOB_CHART_STEP_DEGREES) {
             l.pos = l.target;
             if (l.settling) {
+                // keeps the numbers small
                 const turns = Math.floor(l.pos / 360) * 360;
                 l.pos -= turns;
-                l.target = l.pos;
+                l.target -= turns;
+                l.wheel -= turns;
             }
         } else {
             l.pos += way;
-        }
-    }
-
-    /** back at rest: values that were held back are shown */
-    private arrive(): void {
-        if (this.held && this.atRest) {
-            const chart = this.held;
-            this.held = undefined;
-            this.take(chart);
-            this.toRest();
-            this.fadeDue = true;
         }
     }
 
@@ -825,7 +880,7 @@ export class ChartDeck {
         return (
             !!layout &&
             layout.places > layout.count &&
-            mod(layout.count - 1 - Math.round(pos), layout.places) === layout.count
+            mod(Math.floor(layout.count - 1 - pos + 0.5), layout.places) === layout.count
         );
     }
 
@@ -855,12 +910,13 @@ export class ChartDeck {
         if (!layout || layout.count === 0) {
             return -1;
         }
-        const place = mod(layout.count - 1 - Math.round(pos), layout.places);
+        const x = layout.count - 1 - pos;
+        const whole = Math.floor(x + 0.5);
+        const place = mod(whole, layout.places);
         if (place < layout.count) {
             return place;
         }
-        const part = pos - Math.round(pos);
-        return part > 0 || (part === 0 && this.ring.dir > 0) ? layout.count - 1 : 0;
+        return x - whole <= 0 ? layout.count - 1 : 0;
     }
 
     /** number of the selected bar, place of the line or slice as it is shown right now, -1 = none */
@@ -877,10 +933,14 @@ export class ChartDeck {
      * What is drawn.
      *
      * @param live as it moves; false = the chart at rest
+     * @param left the chart as it was left for the page selection, if that is still kept; otherwise at rest
      */
-    pose(live: boolean): ChartPose {
+    pose(live: boolean, left = false): ChartPose {
         const { chart } = this;
-        const none: ChartPose = { rotation: 0, selected: -1, choice: 0, open: 1, values: [], hold: 1, speed: 0 };
+        const none: ChartPose = { rotation: 0, selected: -1, choice: 0, open: 1, values: [], speed: 0 };
+        if (left && !live && this.left) {
+            return this.left;
+        }
         if (!chart || this.empty) {
             return none;
         }
@@ -907,7 +967,6 @@ export class ChartDeck {
             choice,
             open: live ? this.open : 1,
             values,
-            hold: smooth((0.5 - Math.abs(pos - Math.floor(pos + 0.5))) / 0.3),
             speed: live ? this.ring.speed : 0,
         };
     }

@@ -16,7 +16,7 @@ import {
     SliderPopup,
     TimerPopup,
 } from './popups';
-import { circleWidth, type FontSize, labelBig, labelSmall } from './text';
+import { circleWidth, type FontSize, labelBig, labelParts, labelSmall } from './text';
 
 type Context = CanvasRenderingContext2D;
 type Pen = Pick<
@@ -120,9 +120,11 @@ export function drawMenu(
         }
         const name = isIconGlyph(option.icon) ? (glyphToName(option.icon) ?? '') : option.icon;
         pen.namedIcon(g, name, cx, cy - lift, size, option.color, { top: option.top, alpha: shown });
-        const alpha = shown * small * labels;
+        // the texts: never the small and the big version of the same word at once
+        const parts = Math.abs(d) < 0.8 ? labelParts(d) : { small, big };
+        const alpha = shown * parts.small * labels;
         pen.text(g, option.text, cx, cy + 12, 12, COLORS.gray, { alpha, max: 66, shadow: true });
-        pen.text(g, option.text, cx, cy + 17, 16, COLORS.white, { alpha: big * labels, max: 84, shadow: true });
+        pen.text(g, option.text, cx, cy + 17, 16, COLORS.white, { alpha: parts.big * labels, max: 84, shadow: true });
     }
 }
 

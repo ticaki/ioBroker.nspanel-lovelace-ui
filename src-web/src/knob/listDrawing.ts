@@ -119,13 +119,9 @@ function lineColor(scene: ListScene, row: ListRow | undefined): RGB {
     return ensureContrast(row && row.active === undefined ? row.color : scene.accent, luminance(scene.field), 3);
 }
 
-/** the selected entry is pressed or was just triggered: its field lights up */
-function drawPress(g: Context, scene: ListScene, path: () => void): void {
-    if (scene.press > 0.02) {
-        path();
-        g.fillStyle = css(scene.pressColor, 0.2 * scene.press);
-        g.fill();
-    }
+/** the line around the selected entry: it flashes white when the entry was just triggered and glides back in 0.2 s */
+function pressed(scene: ListScene, color: RGB): RGB {
+    return scene.press > 0 ? mixColor(color, COLORS.white, Math.min(1, scene.press)) : color;
 }
 
 // ---- roller ------------------------------------------------------------------------------------------------------
@@ -216,10 +212,9 @@ export function drawRoller(pen: Pen, g: Context, scene: ListScene): void {
     capsule(g, box.left, box.top, width, height, box.radius);
     g.fillStyle = 'rgba(0,0,0,0.28)';
     g.fill();
-    drawPress(g, scene, () => capsule(g, box.left, box.top, width, height, box.radius));
     if (rest > 0.02) {
         capsule(g, box.left + 0.75, box.top + 0.75, width - 1.5, height - 1.5, box.radius - 0.75);
-        g.strokeStyle = css(lineColor(scene, chosen), rest);
+        g.strokeStyle = css(pressed(scene, lineColor(scene, chosen)), rest);
         g.lineWidth = 1.5;
         g.stroke();
     }
@@ -383,16 +378,17 @@ export function drawEllipse(pen: Pen, g: Context, scene: ListScene): RimTab | un
     }
     const round = n + 1;
     const { pos } = scene;
-    const chosen = scene.selected === undefined ? undefined : scene.rows[scene.selected];
+    // the entry the picture stands at, none in the gap
+    const near = ((Math.round(pos) % round) + round) % round;
+    const chosen = near < n ? scene.rows[near] : undefined;
     const rest = chosen ? smooth(1 - Math.abs(pos - Math.round(pos)) / 0.15) : 0;
     const ground = luminance(scene.field);
     const top = ELLIPSE.y - LIST.place / 2;
     const { right, radius } = ELLIPSE.tab;
-    const line = lineColor(scene, chosen);
+    const line = pressed(scene, lineColor(scene, chosen));
     tab(g, right, top, LIST.place, radius);
     g.fillStyle = 'rgba(0,0,0,0.28)';
     g.fill();
-    drawPress(g, scene, () => tab(g, right, top, LIST.place, radius));
     if (rest > 0.02) {
         tab(g, right - 0.75, top + 0.75, LIST.place - 1.5, radius - 0.75);
         g.strokeStyle = css(line, rest);
@@ -519,26 +515,17 @@ export function drawListHead(
     }
 }
 
-/** a short text in a field of its own at the bottom of a list, like "no answer" */
-export function drawListHint(pen: Pen, g: Context, text: string, scene: Pick<ListScene, 'field'>, alpha: number): void {
+/**
+ * A hint at the bottom of a list page, like "no answer" after a selection popup that got no content: red, 14 px.
+ *
+ * @param pen the pen
+ * @param g where to draw
+ * @param text the hint
+ * @param alpha its opacity
+ */
+export function drawListHint(pen: Pen, g: Context, text: string, alpha: number): void {
     if (text === '' || alpha <= 0.02) {
         return;
     }
-    const y = 196;
-    const { height, line, air } = LIST_HEAD;
-    const max = 2 * Math.floor(chord(y, height / 2, 104)) - 2 * air;
-    const width = Math.min(pen.width(text, 12), max) + 2 * air;
-    const x = Math.round(120 - width / 2);
-    const color = ensureContrast(COLORS.red, luminance(scene.field), 4.5);
-    g.save();
-    g.globalAlpha = alpha;
-    capsule(g, x, y - height / 2, width, height, height / 2);
-    g.fillStyle = css(scene.field);
-    g.fill();
-    capsule(g, x + line / 2, y - height / 2 + line / 2, width - line, height - line, height / 2);
-    g.strokeStyle = css(color);
-    g.lineWidth = line;
-    g.stroke();
-    g.restore();
-    pen.text(g, text, 120, y, 12, color, { alpha, max });
+    pen.text(g, text, 120, 206, 14, COLORS.red, { alpha, max: 130, shadow: true });
 }

@@ -10,6 +10,7 @@ import { knobCoverKind, type KnobCoverKind, type KnobText } from '../../../src/l
 import { color565ToRgb } from '../protocol/color';
 import { field, toNumber } from '../protocol/split';
 import { COLORS, hex, type RGB } from './colors';
+import { type Follow, FOLLOW_SPAN, followPos, followReport, followRest, followTurn, newFollow } from './follow';
 import { ListRoll, listField } from './list';
 import { ListStore } from './listStore';
 import { cleanText, parseSelection } from './messages';
@@ -77,6 +78,11 @@ export interface PopupHost {
      * never for a selection.
      */
     steps: (dt: number) => number;
+    /**
+     * The display follows the wheel (`follow.ts`): the turn acceleration is off. Otherwise a step is a level, more by
+     * {@link steps}.
+     */
+    wheel: () => boolean;
     /** "select at once": turning selects from the start */
     readonly direct: boolean;
     /** the popup is a page of its own, it stays when a timer is confirmed */
@@ -229,8 +235,14 @@ export abstract class KnobPopup {
     protected get hasClose(): boolean {
         return true;
     }
-    protected turnValue(_dir: 1 | -1): void {}
-    protected turnAdjust(_dir: 1 | -1): void {}
+    /**
+     * One step of the value.
+     *
+     * @param _dir direction
+     * @param _wheel the display follows the wheel; otherwise a step is a level
+     */
+    protected turnValue(_dir: 1 | -1, _wheel: boolean): void {}
+    protected turnAdjust(_dir: 1 | -1, _wheel: boolean): void {}
     /**
      * Fast turning: several steps, each one through the rule of a single step - stops and grids stay.
      *
@@ -239,7 +251,7 @@ export abstract class KnobPopup {
      */
     protected turnValues(dir: 1 | -1, many: number): void {
         for (let i = 0; i < many; i++) {
-            this.turnValue(dir);
+            this.turnValue(dir, false);
         }
     }
     /** a click in the level `adjust` */
@@ -413,11 +425,16 @@ export abstract class KnobPopup {
             return;
         }
         this.rest = 0;
+        const wheel = this.host.wheel();
         if (this.level === 'value') {
-            this.turnValues(dir, this.host.steps(dt));
+            if (wheel) {
+                this.turnValue(dir, true);
+            } else {
+                this.turnValues(dir, this.host.steps(dt));
+            }
         } else if (this.level === 'adjust') {
-            for (let i = 0, many = this.host.steps(dt); i < many; i++) {
-                this.turnAdjust(dir);
+            for (let i = 0, many = wheel ? 1 : this.host.steps(dt); i < many; i++) {
+                this.turnAdjust(dir, wheel);
             }
         } else if (this.options.length > 1) {
             ringStep(this.ring, this.param, dir, dt);
@@ -523,6 +540,8 @@ export class ShutterPopup extends KnobPopup {
     /** open part 0-1 as it is drawn */
     openShown = 0;
     targetShown = 0;
+    /** the unrounded place of the target (`follow.ts`) */
+    private readonly follow: Follow = newFollow();
     /** the option a press hits without turning, decided once when the content arrives */
     private preselect = 'up';
     /** nobody has turned or pressed yet and the position did not change */
@@ -704,6 +723,7 @@ export class ShutterPopup extends KnobPopup {
         if (key === 'position' || key === 'tilt') {
             this.adjusting = key;
             this.target = (key === 'tilt' ? this.tilt : this.position) ?? 0;
+            this.follow.on = false;
             this.targetShown = this.target / 100;
             this.setLevel('adjust');
         } else {
@@ -715,7 +735,13 @@ export class ShutterPopup extends KnobPopup {
         }
     }
 
-    protected override turnAdjust(dir: 1 | -1): void {
+    protected override turnAdjust(dir: 1 | -1, wheel: boolean): void {
+        if (wheel) {
+            // the arc takes 270 degrees for 0 to 100 %, the grid is 5 %. Only the target, it is sent with the click
+            this.target = Math.round(followTurn(this.follow, dir, this.target, 0, 100, FOLLOW_SPAN.arc, 5));
+            return;
+        }
+        this.follow.on = false;
         // onto the grid of five
         this.target = clamp(5 * (dir > 0 ? Math.floor(this.target / 5) + 1 : Math.ceil(this.target / 5) - 1), 0, 100);
     }
@@ -764,7 +790,8 @@ export class ShutterPopup extends KnobPopup {
 
     protected override animate(dt: number): void {
         this.openShown = near(this.openShown, this.openDrawn, dt, 0.15);
-        this.targetShown = near(this.targetShown, this.target / 100, dt);
+        followRest(this.follow, dt);
+        this.targetShown = near(this.targetShown, followPos(this.follow, this.target) / 100, dt);
         if (this.level === 'adjust' && this.rest > DISCARD_TIME) {
             this.discard();
         }
@@ -944,6 +971,7 @@ export class TimerPopup extends KnobPopup {
         this.touch();
     }
 
+    /** a step is a minute, with and without the wheel rule: the ring takes a turn for 60 minutes */
     protected override turnValue(dir: 1 | -1): void {
         this.set(clamp(this.minutes + dir, 0, Math.max(99, this.minutes)), this.seconds);
     }
@@ -1056,6 +1084,8 @@ export class FanPopup extends KnobPopup {
     /** angle of the turning icon and its speed in degrees per second */
     angle = 0;
     private spin = 0;
+    /** the unrounded place of the level (`follow.ts`) */
+    private readonly follow: Follow = newFollow();
 
     /** more than ten levels are drawn and set as a continuous value */
     get fine(): boolean {
@@ -1076,13 +1106,14 @@ export class FanPopup extends KnobPopup {
         this.label = f.clean(7);
         this.mode = f.clean(8);
         this.modes = f.text(9) === '' ? [] : f.text(9).split('?').map(cleanText);
+        followReport(this.follow, this.speed);
         if (first) {
             this.partShown = this.amount;
         }
     }
 
     private get amount(): number {
-        return this.on && this.max > 0 ? this.speed / this.max : 0;
+        return this.on && this.max > 0 ? followPos(this.follow, this.speed) / this.max : 0;
     }
 
     protected list(): PopupOption[] {
@@ -1126,12 +1157,29 @@ export class FanPopup extends KnobPopup {
     /** switching on is always one step, and after switching off nothing follows */
     protected override turnValues(dir: 1 | -1, many: number): void {
         for (let i = 0, n = this.on ? many : 1; i < n && (i === 0 || this.on); i++) {
-            this.turnValue(dir);
+            this.turnValue(dir, false);
         }
     }
 
-    protected override turnValue(dir: 1 | -1): void {
+    protected override turnValue(dir: 1 | -1, wheel: boolean): void {
         const step = this.fine ? 5 : 1;
+        if (wheel && this.on) {
+            // the arc takes 270 degrees for 0 to the highest level, below level 1 the fan is off
+            const to = Math.round(followTurn(this.follow, dir, this.speed, 0, this.max, FOLLOW_SPAN.arc, step));
+            if (to < 1) {
+                this.follow.on = false;
+                this.switchTo(false);
+                return;
+            }
+            if (to !== this.speed) {
+                this.speed = to;
+                this.host.value(`${this.id},number-set,${to}`);
+            }
+            this.touch();
+            return;
+        }
+        // a step is a level; switching on is always the first level
+        this.follow.on = false;
         const now = this.on ? this.speed : 0;
         // onto the grid of the steps
         const next = clamp(
@@ -1188,6 +1236,7 @@ export class FanPopup extends KnobPopup {
     }
 
     protected override animate(dt: number): void {
+        followRest(this.follow, dt);
         this.partShown = near(this.partShown, this.amount, dt);
         const spin = this.on ? 60 + 300 * (this.max > 0 ? this.speed / this.max : 1) : 0;
         this.spin = Math.abs(this.spin - spin) < 1 ? spin : this.spin + (spin - this.spin) * (1 - Math.exp(-dt / 0.35));
@@ -1242,6 +1291,14 @@ export class SliderPopup extends KnobPopup {
     sliders: KnobSlider[] = [];
     /** index of the slider that turning sets */
     active = 0;
+    /** the unrounded place of every slider by its number (`follow.ts`) */
+    private readonly follows: readonly Follow[] = [newFollow(), newFollow(), newFollow()];
+
+    /** where the arc of a slider ends: the place the wheel put it at as long as it counts */
+    private at(slider: KnobSlider): number {
+        const follow = this.follows[slider.number - 1];
+        return follow ? followPos(follow, slider.value) : slider.value;
+    }
 
     override get hasValue(): boolean {
         return this.sliders.length > 0;
@@ -1268,7 +1325,12 @@ export class SliderPopup extends KnobPopup {
                 color: SLIDER_COLORS[i] ?? COLORS.blue,
                 shown: 0,
             };
-            slider.shown = this.sliders.find(s => s.number === slider.number)?.shown ?? sliderPart(slider);
+            const follow = this.follows[i];
+            if (follow) {
+                followReport(follow, slider.value);
+            }
+            slider.shown =
+                this.sliders.find(s => s.number === slider.number)?.shown ?? sliderPart(slider, this.at(slider));
             sliders.push(slider);
         }
         this.sliders = sliders;
@@ -1299,12 +1361,22 @@ export class SliderPopup extends KnobPopup {
         return this.sliders.find(s => `slider${s.number}` === key) ?? this.sliders[this.active];
     }
 
-    protected override turnValue(dir: 1 | -1): void {
+    protected override turnValue(dir: 1 | -1, wheel: boolean): void {
         const slider = this.sliders[this.active];
-        if (!slider) {
+        const follow = slider && this.follows[slider.number - 1];
+        if (!slider || !follow) {
             return;
         }
-        const value = clamp(slider.value + dir * slider.step, slider.min, slider.max);
+        let value: number;
+        if (wheel) {
+            // the arc takes 270 degrees for the whole range, the grid is the step of the slider
+            const { min, max, step } = slider;
+            value = Math.round(followTurn(follow, dir, slider.value, min, max, FOLLOW_SPAN.arc, step));
+            this.touch();
+        } else {
+            follow.on = false;
+            value = clamp(slider.value + dir * slider.step, slider.min, slider.max);
+        }
         if (value === slider.value) {
             return;
         }
@@ -1324,8 +1396,11 @@ export class SliderPopup extends KnobPopup {
     }
 
     protected override animate(dt: number): void {
+        for (const follow of this.follows) {
+            followRest(follow, dt);
+        }
         for (const slider of this.sliders) {
-            slider.shown = near(slider.shown, sliderPart(slider), dt);
+            slider.shown = near(slider.shown, sliderPart(slider, this.at(slider)), dt);
         }
     }
 
@@ -1434,7 +1509,8 @@ export class SelectPopup extends KnobPopup {
     override toBase(): void {}
 
     override tick(dt: number): void {
-        this.roll.tick(dt, true);
+        const { selected } = this;
+        this.roll.tick(dt, selected !== undefined && this.store.at(selected) !== undefined);
     }
 
     /** the button goes down: the roller stands at the entry a click will hit */

@@ -196,7 +196,8 @@ describe('knob lists: a list in several messages', () => {
         expect(b.engine.listSelected).toBe(28);
         b.send(first).run(1 / 60);
         // the length counts with the first new part, behind it still stand the old entries on their numbers
-        expect(b.engine).toMatchObject({ listTotal: 25, listKnown: 25, listSelected: 24 });
+        // the picture still stands in the gap behind the new end: nothing is selected until it has left it
+        expect(b.engine).toMatchObject({ listTotal: 25, listKnown: 25, listSelected: undefined });
         expect(b.engine.roll.pos).toBeGreaterThan(24);
         b.send(second).run(1);
         expect(b.engine).toMatchObject({ listTotal: 25, listKnown: 25, listSelected: 24 });
@@ -491,9 +492,11 @@ describe('knob lists: names that are too long', () => {
         const b = listPage('pageType~cardEntities', SERVICE);
         toEntry(b, 9);
         const { over } = listName(measure, 'Batterie Bewegungsmelder Flur', ROLLER.field);
-        // toEntry has rested for less than 2 s
+        // 2 s after the last step, the list stands at a whole entry: toEntry has rested for 1.5 s
         expect(b.engine.listScroll).toBe(0);
-        b.run(1.5);
+        b.run(0.4);
+        expect(b.engine.listScroll).toBe(0);
+        b.run(0.6);
         const first = b.engine.listScroll;
         expect(first).toBeGreaterThan(0);
         b.run(0.5);
@@ -745,5 +748,70 @@ describe('knob lists: any operation at any time', () => {
         }
         expect(wrong).toEqual([]);
         expect(b.engine.listKind).toBe(kind);
+    });
+});
+
+describe('knob lists: like the firmware 0.0.20', () => {
+    /** the ellipse of the example (12 entries) */
+    function ellipse(): Bench {
+        const b = listPage(...example('cardEntities-ellipse'));
+        expect(b.engine.listKind).toBe('ellipse');
+        return b;
+    }
+
+    it('while the picture stands in the gap nothing is selected, also when it already runs back', () => {
+        const b = toEntry(ellipse(), 11).turn(3, 0.05);
+        // 1 s after the last step the list turns back, the picture is still in the gap
+        for (let i = 0; i < 90 && !b.engine.roll.ring.settling; i++) {
+            b.run(1 / 60);
+        }
+        expect(b.engine.roll.ring).toMatchObject({ settling: true, target: 11 });
+        expect(b.engine.roll.pos).toBeGreaterThan(11.5);
+        expect(b.engine.listSelected).toBeUndefined();
+        b.press().run(0.02);
+        expect(b.took()).toEqual([]);
+        b.run(1);
+        expect(b.engine.listSelected).toBe(11);
+    });
+
+    it('the gap leads back to the entry the list caught last: four steps ahead and one back', () => {
+        const b = toEntry(ellipse(), 11);
+        b.turn(4, 0.05).turn(-1, 0.05).run(2);
+        expect(b.engine.listSelected).toBe(11);
+        // and from the first entry backwards
+        const c = ellipse();
+        c.turn(-4, 0.05).turn(1, 0.05).run(2);
+        expect(c.engine.listSelected).toBe(0);
+    });
+
+    it('turned through from an entry in the middle the gap leads on to the end the way came from', () => {
+        // 18 steps to the last entry, 3 more into the gap, without a rest
+        const ahead = toEntry(ellipse(), 5).turn(21, 0.02).run(2);
+        expect(ahead.engine.listSelected).toBe(11);
+        const back = toEntry(ellipse(), 5).turn(-18, 0.02).run(2);
+        expect(back.engine.listSelected).toBe(0);
+    });
+
+    it('the scrolling text waits for the list to stand at a whole entry and for the entry to arrive', () => {
+        const b = listPage('pageType~cardEntities', SERVICE);
+        // one step too few: the list first has to catch the entry, that takes 1 s more
+        b.turn(26, 0.02).run(2.5);
+        expect(b.engine.listSelected).toBe(9);
+        expect(b.engine.listScroll).toBe(0);
+        b.run(1.5);
+        expect(b.engine.listScroll).toBeGreaterThan(0);
+        // in the page selection and while the page is entered it stands
+        b.hold().run(1).press().run(0.3);
+        expect(b.engine.enter).toBeGreaterThan(0);
+        expect(b.engine.roll.rest).toBe(0);
+    });
+
+    it('a short list only gives way at its end and never jumps', () => {
+        const b = listPage('pageType~cardEntities', short(3));
+        toEntry(b, 2).turn(8, 0.1);
+        expect(b.engine.roll.pulled).toBe(2);
+        expect(b.engine.roll.jump).toBeUndefined();
+        b.run(1);
+        expect(b.engine).toMatchObject({ listSelected: 2, roll: { pulled: 0 } });
     });
 });

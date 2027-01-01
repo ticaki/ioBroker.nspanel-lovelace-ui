@@ -188,17 +188,20 @@ describe('analog clock: turning sets the value of the main icon', () => {
 
     it('the first step goes out at once with its value, then at most every 250 ms', () => {
         const b = analog('number');
+        // the value arc follows the wheel: 332 degrees for 0 to 100 %, a step is 1.81 %
         b.turn(1, 1 / 60);
-        expect(b.took()).toEqual(['rotate,1,36']);
-        expect(b.engine.dialText).toBe('36 %');
+        expect(b.took()).toEqual(['rotate,1,37']);
+        expect(b.engine.dialText).toBe('37 %');
         b.turn(2, 1 / 60);
         expect(b.took()).toEqual([]);
-        expect(b.engine.dialText).toBe('38 %');
+        expect(b.engine.dialText).toBe('40 %');
         b.run(0.25);
-        expect(b.took()).toEqual(['rotate,2,38']);
+        expect(b.took()).toEqual(['rotate,2,40']);
         b.turn(3, 0.05).run(0.3);
         expect(b.engine.dialPanel).toBeGreaterThan(0.9);
-        expect(b.engine.dialShown).toBeCloseTo(0.41, 2);
+        // the arc shows the unrounded place: 35 + 6 * 600 / 332
+        expect(b.engine.dialText).toBe('46 %');
+        expect(b.engine.dialShown).toBeCloseTo(0.4584, 3);
         // the panel goes 1.5 s after the last step
         b.run(2);
         expect(b.engine.dialPanel).toBe(0);
@@ -208,9 +211,9 @@ describe('analog clock: turning sets the value of the main icon', () => {
         const b = analog('number');
         b.turn(3, 0.05);
         b.send(number('35', '35 %')).run(0.5);
-        expect(b.engine.dialText).toBe('38 %');
+        expect(b.engine.dialText).toBe('40 %');
         b.send(number('37', '37 %')).run(1);
-        expect(b.engine.dialText).toBe('38 %');
+        expect(b.engine.dialText).toBe('40 %');
         // after the time the adapter counts again: a value it rounded or refused is shown
         b.run(1.5);
         expect(b.engine.dialText).toBe('37 %');
@@ -220,9 +223,9 @@ describe('analog clock: turning sets the value of the main icon', () => {
     it('without any answer the own value stays', () => {
         const b = analog('number');
         b.turn(3, 0.05).run(5);
-        expect(b.engine.dialText).toBe('38 %');
-        b.send(number('38', '38 %')).run(0.1);
-        expect(b.engine.dialText).toBe('38 %');
+        expect(b.engine.dialText).toBe('40 %');
+        b.send(number('40', '40 %')).run(0.1);
+        expect(b.engine.dialText).toBe('40 %');
     });
 
     it('stops at the end of the range, the steps are still reported', () => {
@@ -230,22 +233,39 @@ describe('analog clock: turning sets the value of the main icon', () => {
         b.turn(5, 0.05).run(0.3);
         const events = b.took();
         expect(events.reduce((sum, e) => sum + Number(e.split(',')[1]), 0)).toBe(5);
-        expect(events.at(-1)).toMatch(/,100$/);
+        // the value goes out once, steps that do not change it only come as the rotate state
+        expect(events).toEqual(['rotate,1,100', 'rotate,4']);
         expect(b.engine.dialText).toBe('100 %');
-        b.turn(1, 1 / 60);
-        expect(b.took()).toEqual(['rotate,1,100']);
+        expect(b.engine.dialShown).toBe(1);
+        b.turn(1, 1 / 60).run(0.3);
+        expect(b.took()).toEqual(['rotate,1']);
         const low = analog('number', number('1', '1 %'));
         low.turn(-3, 0.05).run(0.5);
-        expect(low.took().at(-1)).toMatch(/^rotate,-\d,0$/);
+        expect(low.took()).toEqual(['rotate,-1,0', 'rotate,-2']);
         expect(low.engine.dialShown).toBe(0);
     });
 
-    it('a value beside the grid first goes to the next step, decimals like the step and the sign of the adapter', () => {
+    it('a value beside the grid lands on it, decimals like the step and the sign of the adapter', () => {
+        // a step is 1.81: 20.25 + 1.81 is nearest to 22
         const up = analog('number', number('20.25', '20,25 %', '0.5'));
+        up.turn(1, 1 / 60);
+        expect(up.took()).toEqual(['rotate,1,22']);
+        expect(up.engine.dialText).toBe('22,0 %');
+        const down = analog('number', number('20.25', '20.25 %', '0.5'));
+        down.turn(-1, 1 / 60);
+        expect(down.took()).toEqual(['rotate,-1,18.5']);
+        expect(down.engine.dialText).toBe('18.5 %');
+        down.run(0.3).turn(-1, 1 / 60);
+        expect(down.took()).toEqual(['rotate,-1,16.5']);
+    });
+
+    it('with the acceleration a value beside the grid first goes to the next step', () => {
+        const fast = 'knobCfg~0~30~~An?Aus~0~50~1';
+        const up = analog('number', fast, number('20.25', '20,25 %', '0.5'));
         up.turn(1, 1 / 60);
         expect(up.took()).toEqual(['rotate,1,20.5']);
         expect(up.engine.dialText).toBe('20,5 %');
-        const down = analog('number', number('20.25', '20.25 %', '0.5'));
+        const down = analog('number', fast, number('20.25', '20.25 %', '0.5'));
         down.turn(-1, 1 / 60);
         expect(down.took()).toEqual(['rotate,-1,20']);
         expect(down.engine.dialText).toBe('20.0 %');
@@ -256,10 +276,11 @@ describe('analog clock: turning sets the value of the main icon', () => {
     it('a calculated step: the value exact to three decimals, the text like the one of the adapter', () => {
         const b = analog('number', weather(NUMBER, { 86: '35%', 89: '35.294118', 92: '0.392157', 93: '%' }));
         b.turn(1, 1 / 60);
-        expect(b.took()).toEqual(['rotate,1,35.686']);
-        expect(b.engine.dialText).toBe('36%');
+        // 35.294 + 1.807 lands on level 95 of 0.392157, the next step on level 99
+        expect(b.took()).toEqual(['rotate,1,37.255']);
+        expect(b.engine.dialText).toBe('37%');
         b.turn(1, 1 / 60).run(0.3);
-        expect(b.took()).toEqual(['rotate,1,36.078']);
+        expect(b.took()).toEqual(['rotate,1,38.824']);
     });
 
     it('steps that cancel each other are not reported twice, a 0 never goes out', () => {
@@ -267,7 +288,7 @@ describe('analog clock: turning sets the value of the main icon', () => {
         b.turn(2, 1 / 60)
             .turn(-1, 1 / 60)
             .run(0.3);
-        expect(b.took()).toEqual(['rotate,1,51']);
+        expect(b.took()).toEqual(['rotate,1,52']);
     });
 
     it('the acceleration counts: steps are reported, not the amounts', () => {
@@ -329,7 +350,7 @@ describe('analog clock: turning sets the value of the main icon', () => {
         b.turn(2, 1 / 60)
             .press()
             .run(0.1);
-        expect(b.took()).toEqual(['rotate,1,36', 'rotate,1,37', 'buttonPress2,screensaver,bExit,2']);
+        expect(b.took()).toEqual(['rotate,1,37', 'rotate,1,39', 'buttonPress2,screensaver,bExit,2']);
     });
 
     it('"rotate state only" (step 0): the rim shows, nothing is set, rotate comes without a value', () => {
@@ -373,7 +394,7 @@ describe('analog clock: turning sets the value of the main icon', () => {
         const b = analog('number', 'dimmode~0~80~0~65535');
         expect(b.engine.brightness).toBe(0);
         b.turn(1, 1 / 60);
-        expect(b.took()).toEqual(['rotate,1,36']);
+        expect(b.took()).toEqual(['rotate,1,37']);
         expect(b.engine.brightness).toBe(100);
         b.press().run(0.1);
         expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);

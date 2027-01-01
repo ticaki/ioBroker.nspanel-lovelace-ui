@@ -112,7 +112,9 @@ import {
     fieldWidth,
     type FontSize,
     labelBig,
+    labelParts,
     labelSmall,
+    underNews,
     MESSAGE_FONT,
     MESSAGE_RADIUS,
     type NewsPage,
@@ -305,6 +307,10 @@ export class KnobRenderer {
     /** counts everything outside of the engine that changes the picture: fonts, images */
     private version = 0;
     private lastSignature = '';
+    /** the page is drawn without the texts that come on top after the mixing, see `thermoLabels` and `mediaLabels` */
+    private plainLabels = false;
+    /** the ring is drawn as the ground of a headline: entries below its heading and text are left out */
+    private newsClear = false;
     private serials = { fade: 0, cross: 0, text: 0, overlay: 0, snap: -1 };
 
     private rim: RGB = COLORS.metal;
@@ -1145,12 +1151,24 @@ export class KnobRenderer {
                 this.paintMount(page, this.field, this.rim, false);
             }
             this.paintRim(page, this.oldRim);
-        } else if (weight < 1) {
+        }
+        // texts that stand at the same place in both versions would be mixed to two words one above the other: both
+        // versions are drawn without them, they come on top afterwards - first the old one out, then the new one in
+        const onTop = e.placeholder === undefined && ((e.isThermo && e.items.length > 0) || e.isMedia);
+        const bright = e.change === 'none';
+        this.plainLabels = onTop;
+        if (bright && weight < 1) {
             this.drawPage(page, e, e.browse ? this.stillView(e, e.holdPos, true) : { ...view, focus: 1 });
         }
         if (weight > 0) {
             this.drawDamped(e);
             copy(page, this.dampedLayer, weight);
+        }
+        this.plainLabels = false;
+        if (onTop && e.isThermo) {
+            this.thermoLabels(page, e, weight, bright);
+        } else if (onTop) {
+            this.mediaLabels(page, e, weight, bright);
         }
         copy(page, this.oldLayer, smooth(e.fade));
         copy(g, page);
@@ -1201,7 +1219,7 @@ export class KnobRenderer {
     /** the page as it stands behind the page selection */
     private drawDamped(e: KnobEngine): void {
         const g = this.dampedLayer;
-        const view = this.stillView(e, 0, false);
+        const view = this.stillView(e, e.restPlace, false);
         if (e.placeholder !== undefined) {
             g.fillStyle = '#000';
             g.fillRect(0, 0, SIZE, SIZE);
@@ -1546,7 +1564,13 @@ export class KnobRenderer {
             o.big = labelBig(d);
             o.small = labelSmall(d);
         }
+        // opacity of the texts: never the small and the big version of the same word at once
+        const texts = Math.abs(d) < 0.8 ? labelParts(d) : { small: o.small, big: o.big };
         if (focus < 1) {
+            if (Math.abs(d) < 0.8) {
+                texts.small += (1 - texts.small) * smooth(1 - 2 * focus);
+            }
+            texts.big *= smooth(2 * focus - 1);
             if (Math.abs(d) < 1) {
                 o.icon = 4 * Math.round((o.icon + (RING.icon - o.icon) * (1 - focus)) / 4);
                 o.radius += (RING.radius - o.radius) * (1 - focus);
@@ -1566,6 +1590,10 @@ export class KnobRenderer {
         const { x, y } = onCircle(o.angle, o.radius + 34 * view.out);
         const cx = Math.round(x);
         const cy = Math.round(y);
+        if (this.newsClear && underNews(this.measure, e.newsPages, cx, cy)) {
+            // heading or text of the headline reach into this entry
+            return;
+        }
         const lift = Math.round(6 * o.small + (saver ? 8 * o.big : 0));
         if (view.live && Math.abs(d) < 0.5 && !e.browse) {
             if (e.pulse >= 0) {
@@ -1586,12 +1614,12 @@ export class KnobRenderer {
         });
         const label = (saver && item.value !== '') || item.name === '' ? item.value : item.name;
         const labels = labelAlpha(view.speed) * view.seen;
-        const alphaSmall = o.alpha * o.small * labels;
+        const alphaSmall = o.alpha * texts.small * labels;
         if (alphaSmall > 0.02 && label !== '') {
             small.push({ text: label, cx, cy: cy + 12, alpha: alphaSmall });
         }
         if (saver) {
-            this.text(g, label, cx, cy + 17, 16, COLORS.white, { alpha: o.big * labels, max: 84, shadow: true });
+            this.text(g, label, cx, cy + 17, 16, COLORS.white, { alpha: texts.big * labels, max: 84, shadow: true });
         }
     }
 
@@ -1608,11 +1636,12 @@ export class KnobRenderer {
         const name = label ? smooth(e.showName / 0.3) : 0;
         const max = fieldWidth(28, 6);
         const ink = zone.dark ? COLORS.black : COLORS.white;
-        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha: 1 - name, max });
+        // at the same place: first the one out, then the other one in
+        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha: clamp(1 - 2 * name, 0, 1), max });
         if (item && label) {
             const size = this.measure(label, 14) <= max ? 14 : 12;
             const color = ensureContrast(accentColor(item), zone.luminance, 4.5, zone.dark);
-            this.text(g, label, 120, 148, size, color, { alpha: view.rest * name, max });
+            this.text(g, label, 120, 148, size, color, { alpha: view.rest * clamp(2 * name - 1, 0, 1), max });
         }
     }
 
@@ -1781,7 +1810,6 @@ export class KnobRenderer {
         const ellipse = roll.kind === 'ellipse';
         const pos = view.live ? roll.pos : view.pos;
         const place = Math.round(pos);
-        const pressed = view.live && !e.browse && (e.pressed || e.clickWait >= 0);
         const scene: ListScene = {
             kind: roll.kind,
             rows: e.list.entries.map(item => item && this.listRow(e, item)),
@@ -1794,8 +1822,7 @@ export class KnobRenderer {
             field: this.field,
             wraps: total > KNOB_LIST_NO_WRAP_ENTRIES,
             empty: e.text('noEntries'),
-            press: view.live && !e.browse ? Math.max(pressed ? 0.6 : 0, e.pulse >= 0 ? 1 - e.pulse / 0.2 : 0) : 0,
-            pressColor: e.pulse >= 0 ? e.pulseColor : COLORS.white,
+            press: view.live && !e.browse && e.pulse >= 0 ? clamp(1 - e.pulse / 0.2, 0, 1) : 0,
         };
         g.fillStyle = css(this.field);
         g.fillRect(0, 0, SIZE, SIZE);
@@ -1813,7 +1840,7 @@ export class KnobRenderer {
             // the text wanders in from the page selection, see drawHead
             drawListHead(this, g, e.title, scene, false);
             if (view.live && e.hint > 0) {
-                drawListHint(this, g, e.text(e.hintText), scene, smooth(e.hint / 0.3));
+                drawListHint(this, g, e.text(e.hintText), smooth(e.hint / 0.3));
             }
         }
         if (view.seen < 1) {
@@ -1856,6 +1883,7 @@ export class KnobRenderer {
                 seen: view.seen,
             },
             view.live && bright,
+            bright && e.browse,
         );
         g.restore();
         if (bright) {
@@ -1897,8 +1925,9 @@ export class KnobRenderer {
         line: { y: number; size: FontSize; field: number },
         color: RGB,
         offset: number,
+        alpha = 1,
     ): void {
-        if (text === '') {
+        if (text === '' || alpha <= 0.004) {
             return;
         }
         const { y, size, field } = line;
@@ -1909,9 +1938,50 @@ export class KnobRenderer {
         g.rect(left, y - size, field, 2 * size);
         g.clip();
         g.font = cssFont(size);
+        g.globalAlpha = alpha;
         g.fillStyle = css(color);
         g.fillText(text, width > field ? left - offset : Math.round(120 - width / 2), Math.round(y + 0.357 * size));
         g.restore();
+    }
+
+    /** color of a text of the media page on its field */
+    private mediaInk(color: string): RGB {
+        return ensureContrast(color565ToRgb(Number(color) || 65_535), luminance(this.field), 4.5);
+    }
+
+    /**
+     * Title and artist above the mixed page of page selection and entering: the bright version shows the scrolling
+     * text where it was, the dimmed one its beginning. A text that stands at its beginning simply goes along; one that
+     * was on its way fades out first, then the beginning fades in. So nothing jumps and never two texts are readable
+     * one above the other.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param part part of the dimmed version
+     * @param bright the bright version is the page, otherwise the empty one of a change of the scene
+     */
+    private mediaLabels(g: Context, e: KnobEngine, part: number, bright: boolean): void {
+        const { media } = e.deck;
+        if (media.title === '') {
+            return;
+        }
+        const damped = 1 - PAGE_DAMPING;
+        const offsets = e.mediaOffsets;
+        const texts = [media.title, media.artist];
+        const colors = [this.mediaInk(media.titleColor), this.mediaInk(media.artistColor)];
+        MEDIA.lines.forEach((line, i) => {
+            const text = texts[i] ?? '';
+            const color = colors[i] ?? COLORS.white;
+            const offset = offsets[i] ?? 0;
+            if (!bright) {
+                this.fieldLine(g, text, line, color, 0, part * damped);
+            } else if (offset <= 0) {
+                this.fieldLine(g, text, line, color, 0, 1 - part + part * damped);
+            } else {
+                this.fieldLine(g, text, line, color, offset, smooth(1 - 2 * part));
+                this.fieldLine(g, text, line, color, 0, smooth(2 * part - 1) * damped);
+            }
+        });
     }
 
     /** the volume scale at the top of the rim with its handle */
@@ -1949,9 +2019,8 @@ export class KnobRenderer {
         const V = view.live ? d.scale : 0;
         const field = this.field;
         const accent = this.rim;
-        const ground = luminance(field);
         const none = media.title === '';
-        const ink = (color: string): RGB => ensureContrast(color565ToRgb(Number(color) || 65_535), ground, 4.5);
+        const ink = (color: string): RGB => this.mediaInk(color);
         g.fillStyle = css(field);
         g.fillRect(0, 0, SIZE, SIZE);
         const { cover, times, lines, volume } = MEDIA;
@@ -1980,7 +2049,7 @@ export class KnobRenderer {
         }
         if (none) {
             this.text(g, e.text('noTitle'), 120, lines[0].y, 16, COLORS.off, { max: lines[0].field });
-        } else {
+        } else if (!this.plainLabels) {
             const [first, second] = view.live ? e.mediaOffsets : [0, 0];
             this.fieldLine(g, media.title, lines[0], ink(media.titleColor), first);
             this.fieldLine(g, media.artist, lines[1], ink(media.artistColor), second);
@@ -2137,8 +2206,54 @@ export class KnobRenderer {
                 textSize: size > 20 ? 16 : 12,
                 textMax: size > 20 ? 66 : 36,
             });
-            const name = labelBig(d) * labelAlpha(view.speed);
-            this.text(g, item.name || item.value, cx, cy + 17, 12, COLORS.white, { alpha: name, max: 66 });
+        }
+        if (!this.plainLabels) {
+            this.carouselLabel(g, e, view.pos, labelAlpha(view.speed), 1);
+        }
+    }
+
+    /** the text below the place in the middle of the modes */
+    private carouselLabel(g: Context, e: KnobEngine, pos: number, labels: number, alpha: number): void {
+        const { items } = e;
+        const n = items.length;
+        const k = Math.round(pos);
+        const item = items[((k % n) + n) % n];
+        if (!item || (n < 3 && (k < 0 || k >= n))) {
+            return;
+        }
+        const d = k - pos;
+        const o = ringPlace(RING, 'window', n, d);
+        const { x, y } = onCircle(180 + o.angle * 0.68, 90 - 7 * o.focus);
+        this.text(g, item.name || item.value, Math.round(x), Math.round(y) + 17, 12, COLORS.white, {
+            alpha: alpha * labelBig(d) * labels,
+            max: 66,
+        });
+    }
+
+    /**
+     * The name of the mode above the mixed page of page selection and entering: the bright version shows the mode the
+     * page was left at, the dimmed one the mode at rest. The same text simply goes along, different ones take turns:
+     * first the old one fades out, then the new one in.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param part part of the dimmed version
+     * @param bright the bright version is the page, otherwise the empty one of a change of the scene
+     */
+    private thermoLabels(g: Context, e: KnobEngine, part: number, bright: boolean): void {
+        const damped = 1 - PAGE_DAMPING;
+        const pos = e.browse ? e.holdPos : e.ring.pos;
+        const labels = e.browse ? 1 : labelAlpha(e.ring.speed);
+        const n = Math.max(1, e.items.length);
+        const rest = e.restPlace;
+        const at = Math.round(pos);
+        if (!bright) {
+            this.carouselLabel(g, e, rest, 1, part * damped);
+        } else if (((at % n) + n) % n === rest && Math.abs(pos - at) < 0.01) {
+            this.carouselLabel(g, e, rest, 1, 1 - part + part * damped);
+        } else {
+            this.carouselLabel(g, e, pos, labels, smooth(1 - 2 * part));
+            this.carouselLabel(g, e, rest, 1, smooth(2 * part - 1) * damped);
         }
     }
 
@@ -2284,9 +2399,8 @@ export class KnobRenderer {
             accent: this.popup,
             field,
             wraps: store.total > KNOB_LIST_NO_WRAP_ENTRIES,
-            empty: popup.ready ? e.text('noEntries') : '…',
-            press: e.pressed ? 0.6 : 0,
-            pressColor: COLORS.white,
+            empty: popup.ready ? e.text('noEntries') : '',
+            press: e.pulse >= 0 ? clamp(1 - e.pulse / 0.2, 0, 1) : 0,
         };
         g.fillStyle = css(field);
         g.fillRect(0, 0, SIZE, SIZE);
@@ -2692,7 +2806,9 @@ export class KnobRenderer {
         } else {
             this.paintMount(g, this.field, this.rim, true);
             this.drawGlow(g, e, view);
+            this.newsClear = true;
             this.drawRing(g, e, view);
+            this.newsClear = false;
         }
         this.dampForNews(g, ground);
         const rim = onMetal(withLuminance(ground, 0.25, 1.3), 3);

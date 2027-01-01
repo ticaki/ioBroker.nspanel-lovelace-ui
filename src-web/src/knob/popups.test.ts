@@ -350,23 +350,24 @@ describe('knob popups: shutter', () => {
         const b = select(send('popupShutter', { 2: 72 }), 'position');
         b.press().run(0.5);
         expect(b.engine.popup).toMatchObject({ level: 'adjust', target: 72 });
-        // the first step goes to the next multiple of five
+        // the arc follows the wheel: 4 steps are 8.9 %, the target is the nearest multiple of five
         b.turn(-4).run(1);
         expect(b.took()).toEqual([]);
+        expect(b.engine.popup).toMatchObject({ target: 65 });
         b.press().run(1);
-        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider,55']);
-        expect(b.engine.popup).toMatchObject({ level: 'options', sent: 55 });
+        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider,65']);
+        expect(b.engine.popup).toMatchObject({ level: 'options', sent: 65 });
         expect(top(b)).toBe('position');
 
         // field 2 = 25 closed, shown as 75 open
         const c = select(send('popupShutter2', { 2: 25 }), 'position');
         c.press().run(0.5).turn(2).press().run(0.5);
-        expect(c.took()).toEqual(['buttonPress2,3?0,positionSlider,15']);
+        expect(c.took()).toEqual(['buttonPress2,3?0,positionSlider,20']);
         // field 22 = 0: the closed part itself is shown
         const d = select(send('popupShutter2', { 2: 25, 22: 0 }), 'position');
         expect(d.engine.popup).toMatchObject({ position: 25, open: 75 });
         d.press().run(0.5).turn(2).press().run(0.5);
-        expect(d.took()).toEqual(['buttonPress2,3?0,positionSlider,35']);
+        expect(d.took()).toEqual(['buttonPress2,3?0,positionSlider,30']);
     });
 
     it('a long press or 10 s without a turn drop the target', () => {
@@ -382,7 +383,7 @@ describe('knob popups: shutter', () => {
 
     it('slats: a value is set like the position, without one the buttons open', () => {
         const b = select(send('popupShutter-tilt', {}), 'tilt');
-        b.press().run(0.5).turn(1).press().run(0.3);
+        b.press().run(0.5).turn(2).press().run(0.3);
         expect(b.took()).toEqual(['buttonPress2,3?0,tiltSlider,35']);
 
         const c = select(send('popupShutter-tilt', { 19: 'disable' }), 'tilt');
@@ -664,17 +665,24 @@ describe('knob popups: "ready at" of a timer', () => {
 });
 
 describe('knob popups: fan', () => {
-    it('a step is a level, below 1 it is off, turning up sends the level first', () => {
+    it('the arc follows the wheel, the level changes half way, below 1 it is off, turning up sends the level first', () => {
         const b = open('fan', 'popupFan');
         b.took();
-        b.turn(2).run(0.5);
+        // 270 degrees for 3 levels: a level is 15 steps. 7 steps are not yet half a level, the arc runs along
+        b.turn(7).run(0.3);
+        expect(b.took()).toEqual([]);
+        expect(b.engine.popup).toMatchObject({ speed: 2 });
+        expect((b.engine.popup as FanPopup).partShown).toBeGreaterThan(0.8);
+        b.turn(1).run(0.3);
         expect(b.took()).toEqual(['buttonPress2,3?0,number-set,3']);
-        b.turn(-3, 0.3).run(0.5);
-        expect(b.took()).toEqual([
-            'buttonPress2,3?0,number-set,2',
-            'buttonPress2,3?0,number-set,1',
-            'buttonPress2,3?0,OnOff,0',
-        ]);
+        // 0.6 s after the last step the arc glides on to the level
+        expect((b.engine.popup as FanPopup).partShown).toBeLessThan(1);
+        b.run(1);
+        expect((b.engine.popup as FanPopup).partShown).toBe(1);
+        b.turn(-8).run(1);
+        expect(b.took()).toEqual(['buttonPress2,3?0,number-set,2']);
+        b.turn(-23).run(0.5);
+        expect(b.took()).toEqual(['buttonPress2,3?0,number-set,1', 'buttonPress2,3?0,OnOff,0']);
         b.turn(1).run(0.5);
         expect(b.took()).toEqual(['buttonPress2,3?0,number-set,1', 'buttonPress2,3?0,OnOff,1']);
     });
@@ -682,9 +690,12 @@ describe('knob popups: fan', () => {
     it('more than ten levels go in steps of 5', () => {
         const b = open('fan', 'popupFan-100');
         b.took();
+        // the first step switches on at 5, the next two are 4.4 of 100: 9.4 is nearer to 10
         b.turn(3).run(0.6);
         expect(b.took().at(0)).toBe('buttonPress2,3?0,number-set,5');
-        expect(b.engine.popup).toMatchObject({ speed: 15, on: true, fine: true });
+        expect(b.engine.popup).toMatchObject({ speed: 10, on: true, fine: true });
+        b.turn(45).run(0.6);
+        expect(b.engine.popup).toMatchObject({ speed: 100 });
     });
 
     it('every mode is an option, the event carries its number', () => {
@@ -713,11 +724,12 @@ describe('knob popups: fan', () => {
 });
 
 describe('knob popups: slider', () => {
-    it('a single one: a step is field +7, a press offers to close', () => {
+    it('a single one: the arc follows the wheel on the grid of field +7, a press offers to close', () => {
         const b = open('number', 'popupSlider');
         b.took();
+        // 270 degrees for 0 to 100: a step is 2.22
         b.turn(1).run(0.5);
-        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider1,36']);
+        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider1,37']);
         b.press().run(0.5);
         expect(keys(b)).toEqual(['close']);
         b.press().run(0.1);
@@ -729,10 +741,11 @@ describe('knob popups: slider', () => {
         b.took();
         b.turn(3, 0.02).press().run(0.2);
         expect(keys(b)).toEqual(['slider1', 'slider2', 'slider3', 'close']);
-        select(b, 'slider2').press().run(0.3).turn(-1).run(0.5);
+        // the second one has a grid of 5 for -50 to 50: two steps are 4.4, nearer to -15 than to -10
+        select(b, 'slider2').press().run(0.3).turn(-2).run(0.5);
         expect(b.took()).toEqual([
-            'buttonPress2,3?0,positionSlider1,36',
-            'buttonPress2,3?0,positionSlider1,38',
+            'buttonPress2,3?0,positionSlider1,37',
+            'buttonPress2,3?0,positionSlider1,42',
             'buttonPress2,3?0,positionSlider2,-15',
         ]);
         b.press().run(0.5);
@@ -749,7 +762,8 @@ describe('knob popups: slider', () => {
         const line = change(detail('popupSlider', '3?0'), { 5: '20.4', 6: 16, 7: 22, 9: '0.5' });
         b.send(line).run(0.5);
         b.took();
-        b.turn(5, 0.3).run(0.5);
+        // 16 to 22 on 270 degrees: a level is 7.5 steps
+        b.turn(30).run(0.5);
         expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider1,21', 'buttonPress2,3?0,positionSlider1,22']);
         expect(b.engine.popup).toBeInstanceOf(SliderPopup);
     });
@@ -761,7 +775,7 @@ describe('knob popups: slider', () => {
         expect(keys(b)).toEqual(['close', 'slider1']);
         expect(top(b)).toBe('slider1');
         b.press().run(0.3).turn(1).run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider1,36']);
+        expect(b.took()).toEqual(['buttonPress2,3?0,positionSlider1,37']);
         b.hold().run(0.2);
         expect(b.engine.popup?.level).toBe('options');
         const c = open('fan', 'popupFan', DIRECT);
@@ -787,7 +801,7 @@ describe('knob: a popup as a page', () => {
             title: 'Stehlampe',
         });
         b.turn(1).run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,12?0,brightnessSlider,76']);
+        expect(b.took()).toEqual(['buttonPress2,12?0,brightnessSlider,77']);
     });
 
     it('a long press leads to the page before, shown in the page selection', () => {
@@ -814,7 +828,7 @@ describe('knob: a popup as a page', () => {
         b.hold().run(3.2);
         b.took();
         b.turn(1).run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,12?0,brightnessSlider,76']);
+        expect(b.took()).toEqual(['buttonPress2,12?0,brightnessSlider,77']);
         // a jump later on is no answer: entered
         b.send('pageType~cardGrid', GRID).run(1);
         expect(b.engine.stateName).toBe('page');
@@ -847,7 +861,7 @@ describe('knob: a popup as a page', () => {
         expect(b.took()).toEqual(['standby,popupLight2,1,15']);
         expect(b.engine).toMatchObject({ stateName: 'light', level: 'brightness', brightness: 19 });
         b.turn(1).run(0.3);
-        expect(b.took()).toEqual(['standby,popupLight2,0,80', 'buttonPress2,12?0,brightnessSlider,76']);
+        expect(b.took()).toEqual(['standby,popupLight2,0,80', 'buttonPress2,12?0,brightnessSlider,77']);
         b.run(21);
         b.took();
         b.press().run(0.5);
@@ -968,17 +982,21 @@ describe('knob: a popup as a page', () => {
 });
 
 describe('knob popups: acceleration of turning a value', () => {
-    it('slider: off by default, with 50 two steps at 30 per second, slowly exactly back', () => {
+    it('slider: off by default (the arc follows the wheel), with 50 two steps at 30 per second, slowly exactly back', () => {
         const b = open('number', 'popupSlider');
+        const value = (): number | undefined => (b.engine.popup as SliderPopup).shown?.value;
+        // without acceleration 4 steps are 8.9 of 100, however fast
         b.turn(4, 1 / 30).run(0.5);
-        expect(b.engine.popup).toMatchObject({ shown: { value: 35 + 4 } });
+        expect(value()).toBe(44);
         b.send(accelerated(50)).run(0.5);
-        expect(b.engine.popup).toMatchObject({ level: 'value', shown: { value: 39 } });
+        expect(b.engine.popup).toMatchObject({ level: 'value' });
+        expect(value()).toBe(44);
+        // with acceleration a step is a level
         b.turn(-4, 1 / 30).run(0.5);
-        expect(b.engine.popup).toMatchObject({ shown: { value: 39 - 1 - 3 * 2 } });
+        expect(value()).toBe(44 - 1 - 3 * 2);
         b.turn(7, 0.1).run(0.5);
-        expect(b.engine.popup).toMatchObject({ shown: { value: 39 } });
-        expect(b.took().at(-1)).toBe('buttonPress2,3?0,positionSlider1,39');
+        expect(value()).toBe(44);
+        expect(b.took().at(-1)).toBe('buttonPress2,3?0,positionSlider1,44');
     });
 
     it('slider: the limits are met exactly', () => {

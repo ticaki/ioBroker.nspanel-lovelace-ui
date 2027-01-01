@@ -285,6 +285,25 @@ export function newsPages(
     return pages;
 }
 
+/**
+ * Does an entry of the ring (icon of 24 px, its text below it) lie under a line of the headline, on any of its pages?
+ * Such entries are left out of the dimmed ring below a headline, or an icon would stand right beside the heading.
+ *
+ * @param measure widths of texts
+ * @param pages the pages of the headline
+ * @param cx middle of the icon
+ * @param cy middle of the icon
+ */
+export function underNews(measure: TextMeasure, pages: readonly NewsPage[], cx: number, cy: number): boolean {
+    const hit = (y: number, width: number, reach: number): boolean =>
+        Math.abs(y - (cy + 4)) < reach + 22 && Math.abs(cx - 120) - 30 < width / 2 + 6;
+    return pages.some(
+        page =>
+            page.heading.some(line => hit(line.y, measure(line.text, page.size), page.size / 2)) ||
+            page.lines.some(line => hit(line.y, measure(line.text, 16), 8)),
+    );
+}
+
 /** opacity of a label that is only wanted near a whole place */
 export function labelBig(d: number): number {
     return smooth((0.5 - Math.abs(d)) / 0.14);
@@ -292,6 +311,19 @@ export function labelBig(d: number): number {
 
 export function labelSmall(d: number): number {
     return smooth((Math.abs(d) - 0.36) / 0.12);
+}
+
+/**
+ * Opacity of the texts of a place while the ring stands between two places: small beside the place at the top, big
+ * on it. The two versions of the same word are never there at once, first one fades out completely, then the other
+ * one comes (the change is at 0.42 places beside the middle). {@link labelBig} and {@link labelSmall} still carry the
+ * height of the icon.
+ *
+ * @param d distance to the place at the top in places
+ */
+export function labelParts(d: number): { small: number; big: number } {
+    const a = Math.abs(d);
+    return { big: smooth((0.42 - a) / 0.1), small: smooth((a - 0.42) / 0.08) };
 }
 
 /** a small label at the ring: the middle of its icon, the middle of its line and its opacity */

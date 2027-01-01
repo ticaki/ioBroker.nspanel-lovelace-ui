@@ -71,15 +71,16 @@ describe('knob media page: messages', () => {
 describe('knob media page: volume', () => {
     it('turning without focus sets the volume: the first step at once, then every 250 ms, the last one always', () => {
         const b = new Bench().toPage('cardMedia');
+        // the scale follows the wheel: 120 degrees for 0 to 100 %, a step is 5 %
         b.turn(1, 0.02);
-        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,36']);
+        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,40']);
         b.turn(4, 0.05);
         expect(b.took()).toEqual([]);
-        expect(b.engine.deck.volume).toBe(40);
+        expect(b.engine.deck.volume).toBe(60);
         b.run(0.3);
-        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,40']);
+        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,60']);
         b.turn(-2, 0.3);
-        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,39', 'buttonPress2,media,volumeSlider,38']);
+        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,55', 'buttonPress2,media,volumeSlider,50']);
         expect(b.engine.deck.level).toBe('');
     });
 
@@ -97,18 +98,18 @@ describe('knob media page: volume', () => {
     it('three steps, the old volume comes back, a new one comes: the own value holds 2.5 s', () => {
         const b = new Bench().toPage('cardMedia');
         b.turn(3, 0.1);
-        expect(b.engine.deck.volume).toBe(38);
+        expect(b.engine.deck.volume).toBe(50);
         // the adapter still says 35, but another title: everything else counts at once
         b.send(changed({ [KNOB_MEDIA_FIELDS.title]: 'Nachtfahrt' })).run(1);
-        expect(b.engine.deck.volume).toBe(38);
+        expect(b.engine.deck.volume).toBe(50);
         expect(b.engine.deck.media.title).toBe('Nachtfahrt');
         // after the hold time the adapter counts again
         b.run(1.6);
         expect(b.engine.deck.volume).toBe(35);
         // its own value arrives
-        b.send(changed({ [KNOB_MEDIA_FIELDS.volume]: '38' })).run(0.1);
-        expect(b.engine.deck.volume).toBe(38);
-        expect(b.engine.deck.volumeShown).toBeCloseTo(0.38, 1);
+        b.send(changed({ [KNOB_MEDIA_FIELDS.volume]: '50' })).run(0.1);
+        expect(b.engine.deck.volume).toBe(50);
+        expect(b.engine.deck.volumeShown).toBeCloseTo(0.5, 1);
     });
 
     it('stops at 0 and 100, a value that does not change is not sent', () => {
@@ -129,8 +130,9 @@ describe('knob media page: volume', () => {
         fast.turn(5, 0.017).run(0.3);
         expect(fast.engine.deck.volume).toBeGreaterThan(45);
         const none = new Bench().toPage('cardMedia');
+        // without the acceleration the scale follows the wheel: 5 steps are 30 degrees, a quarter of the scale
         none.turn(5, 0.017).run(0.3);
-        expect(none.engine.deck.volume).toBe(40);
+        expect(none.engine.deck.volume).toBe(60);
     });
 
     it('a player without a volume: turning does nothing', () => {
@@ -297,7 +299,7 @@ describe('knob media page: "select at once"', () => {
         expect(b.engine.deck.arch).toBe(0);
         expect(b.engine.deck.scale).toBe(1);
         b.turn(2, 0.3);
-        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,36', 'buttonPress2,media,volumeSlider,37']);
+        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,40', 'buttonPress2,media,volumeSlider,45']);
         // a press: done, back to the selection on the same option
         b.press().run(0.5);
         expect(b.engine.deck.level).toBe('select');
@@ -318,7 +320,7 @@ describe('knob media page: "select at once"', () => {
         expect(b.engine.stateName).toBe('page');
         b.hold().run(0.5);
         expect(b.engine.stateName).toBe('browse');
-        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,36']);
+        expect(b.took()).toEqual(['buttonPress2,media,volumeSlider,40']);
     });
 
     it('the focus timeout only brings the selection back to the rest position', () => {
@@ -412,7 +414,7 @@ describe('knob media page: standby', () => {
         expect(b.took()).toEqual(['standby,cardMedia,1,15']);
         expect(b.engine.deck.level).toBe('');
         b.turn(1).run(0.1);
-        expect(b.took()).toEqual(['standby,cardMedia,0,80', 'buttonPress2,media,volumeSlider,36']);
+        expect(b.took()).toEqual(['standby,cardMedia,0,80', 'buttonPress2,media,volumeSlider,40']);
         // dimmed again, a press only wakes
         b.run(21);
         b.took();

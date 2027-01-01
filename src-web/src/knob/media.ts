@@ -18,6 +18,7 @@ import {
 } from '../../../src/lib/types/knob';
 import { color565ToRgb } from '../protocol/color';
 import { COLORS, onMetal, type RGB } from './colors';
+import { type Follow, FOLLOW_SPAN, followPos, followReport, followRest, followTurn, newFollow } from './follow';
 import { clamp, smooth } from './motion';
 
 /** geometry of the page, the numbers of the draft (`sim/seiten/media.html`) */
@@ -112,6 +113,8 @@ export interface MediaTick {
     still: boolean;
     /** the focus timeout is over */
     timeout: boolean;
+    /** the page stands completely behind the page selection: entered again the texts start at their beginning */
+    damped: boolean;
 }
 
 export class MediaDeck {
@@ -138,6 +141,8 @@ export class MediaDeck {
     scroll = 0;
     /** counts everything that changes the picture at once */
     serial = 0;
+    /** the unrounded place of the volume scale (`follow.ts`) */
+    follow: Follow = newFollow();
     private volumeHold = 0;
     private playHold = 0;
     private textKey = '';
@@ -162,9 +167,33 @@ export class MediaDeck {
         }
         if (this.volumeHold <= 0) {
             this.volume = media.volume;
-            this.volumeShown = (media.volume ?? 0) / 100;
+            followReport(this.follow, media.volume ?? 0);
+            if (this.volumeOpen <= 0) {
+                // while the scale is to be seen it glides there
+                this.volumeShown = this.volumePart;
+            }
         }
         this.serial++;
+    }
+
+    /** where the volume scale ends, 0-1: the place the wheel put it at as long as it counts */
+    get volumePart(): number {
+        return this.volume !== undefined && this.volume > 0 ? followPos(this.follow, this.volume) / 100 : 0;
+    }
+
+    /**
+     * The same page got new content: the scale stays where the wheel put it.
+     *
+     * @param follow the place before the content was taken over
+     */
+    keepFollow(follow: Follow): void {
+        this.follow = follow;
+        if (this.volumeHold <= 0) {
+            followReport(this.follow, this.volume ?? 0);
+        }
+        if (this.volumeHold <= 0 && this.volumeOpen <= 0) {
+            this.volumeShown = this.volumePart;
+        }
     }
 
     /**
@@ -179,7 +208,7 @@ export class MediaDeck {
         // what was held back counts now; the position goes on as it was counted
         this.playing = this.media.playing;
         this.volume = this.media.volume;
-        this.volumeShown = (this.media.volume ?? 0) / 100;
+        this.volumeShown = this.volumePart;
         this.serial++;
     }
 
@@ -212,17 +241,25 @@ export class MediaDeck {
     }
 
     /**
-     * Steps of the encoder while it sets the volume.
+     * A step of the encoder while it sets the volume.
      *
-     * @param steps steps of the volume, right = positive
+     * @param dir 1 = right, louder
+     * @param steps steps of the volume with the turn acceleration; 0 = it is off, the scale follows the wheel: it takes
+     *   120 degrees for 0 to 100 %, so a step is 5 %
      * @returns the volume to send, undefined when nothing changed
      */
-    turn(steps: number): number | undefined {
+    turn(dir: 1 | -1, steps: number): number | undefined {
         if (this.volume === undefined) {
             // a player without a volume: turning does nothing
             return undefined;
         }
-        const next = clamp(this.volume + steps, 0, 100);
+        let next: number;
+        if (steps <= 0) {
+            next = Math.round(followTurn(this.follow, dir, this.volume, 0, 100, FOLLOW_SPAN.volume, 1));
+        } else {
+            this.follow.on = false;
+            next = clamp(this.volume + dir * steps, 0, 100);
+        }
         this.volumeOpen = KNOB_MEDIA_VOLUME_SHOW_MS / 1000;
         // the time starts again with every step
         this.volumeHold = KNOB_MEDIA_HOLD_MS / 1000;
@@ -284,6 +321,7 @@ export class MediaDeck {
                 // from now on the adapter counts again
                 this.volumeHold = 0;
                 this.volume = this.media.volume;
+                followReport(this.follow, this.volume ?? 0);
             }
         }
         if (this.playHold > 0) {
@@ -300,13 +338,17 @@ export class MediaDeck {
             // also dimmed and behind the screensaver
             this.position = Math.min(this.position + dt, this.duration);
         }
-        const wanted = (this.volume ?? 0) / 100;
+        followRest(this.follow, dt);
+        const wanted = this.volumePart;
         const shown = this.volumeShown + (wanted - this.volumeShown) * (1 - Math.exp(-dt / 0.045));
         this.volumeShown = Math.abs(shown - wanted) < 0.002 ? wanted : shown;
         if (!c.shown) {
             return false;
         }
         if (c.browse) {
+            if (c.damped) {
+                this.scroll = 0;
+            }
             this.enter(c.direct);
             return false;
         }
@@ -330,8 +372,12 @@ export class MediaDeck {
                 this.selecting = false;
             }
         }
-        this.arch = clamp(this.arch + (this.selecting && !this.adjusting ? dt : -dt) / 0.22, 0, 1);
-        this.scale = clamp(this.scale + (this.volumeOpen > 0 ? dt : -dt) / 0.2, 0, 1);
+        // never both at once: when the selection opens while the volume display is there, the display fades out first
+        // (0.08 s), then the arch comes and the cover shrinks. The other way round the arch goes first
+        const arch = this.selecting && !this.adjusting;
+        const open = this.volumeOpen > 0;
+        this.scale = clamp(this.scale + (open ? (this.arch <= 0 ? dt / 0.2 : 0) : -dt / (arch ? 0.08 : 0.2)), 0, 1);
+        this.arch = clamp(this.arch + (!arch ? -dt : this.scale <= 0 ? dt : 0) / 0.22, 0, 1);
         if (c.still && this.volumeOpen <= 0 && this.scale <= 0) {
             this.scroll += dt;
         }

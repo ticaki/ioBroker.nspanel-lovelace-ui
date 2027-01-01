@@ -299,7 +299,7 @@ describe('knob charts: bars are selected like the entries of a menu', () => {
         b.send(next).run(0.05);
         expect(center(b)).toEqual({ value: '2,5', label: '20:00' });
         expect(b.engine.fade).toBeGreaterThan(0.5);
-        expect(b.engine.charts.held).toBeUndefined();
+        expect(b.engine.chartHeld).toBe(false);
     });
 
     it('new values while the chart is turned wait until it is back at rest', () => {
@@ -314,7 +314,7 @@ describe('knob charts: bars are selected like the entries of a menu', () => {
         expect(b.engine.fade).toBe(0);
         b.press().run(1);
         expect(center(b)).toEqual({ value: '2,5', label: '20:00' });
-        expect(b.engine.charts.held).toBeUndefined();
+        expect(b.engine.chartHeld).toBe(false);
         b.turn(3, 0.02).run(1.5);
         expect(center(b)).toEqual({ value: '9,9', label: '19:00' });
     });
@@ -378,7 +378,7 @@ describe('knob charts: a line follows the wheel by the same angle', () => {
         expect(b.engine.charts.lineX).toBe(1335);
         const point = chart.points.find(p => p.x === 1335);
         expect(center(b)).toEqual({ value: knobChartNumber(point?.y ?? 0), label: '19:30' });
-        // one step more: 32.25 degrees, the place at 33.75 degrees is the nearest
+        // one step more: the wheel stands at 30 degrees, exactly between two places, the older one counts
         b.turn(1, 0.03).run(1);
         expect(turned(b)).toBeCloseTo(-33.75);
         expect(center(b).label).toBe('19:00');
@@ -537,5 +537,163 @@ describe('knob charts: any operation at any time', () => {
             b.run(35);
             expect(b.engine.charts.atRest, name).toBe(true);
         }
+    });
+});
+
+describe('knob charts: like the firmware 0.0.21', () => {
+    it('line: the steps count from where the wheel stands, there and back lands on the same place', () => {
+        const b = chartPage('cardLChart');
+        b.turn(4, 0.03).run(1);
+        expect(turned(b)).toBeCloseTo(-26.25);
+        // the wheel stands at 30 degrees, exactly between two places: the older one
+        b.turn(1, 0.03).run(1);
+        expect(turned(b)).toBeCloseTo(-33.75);
+        // back: 24 degrees on the wheel again, so the place before and not the one 6 degrees beside the caught one
+        b.turn(-1, 0.03).run(1);
+        expect(turned(b)).toBeCloseTo(-26.25);
+        b.turn(-4, 0.03).run(1);
+        expect(turned(b)).toBeCloseTo(0);
+        expect(b.engine.charts.atRest).toBe(true);
+        // however often: it never drifts
+        for (let i = 0; i < 5; i++) {
+            b.turn(7, 0.03).run(0.6).turn(-7, 0.03).run(0.6);
+        }
+        expect(b.engine.charts.atRest).toBe(true);
+    });
+
+    it('line with few points: a single step falls back, five lead to the next point', () => {
+        const b = chartPage('cardLChart-7');
+        b.turn(1, 0.02).run(1);
+        expect(center(b).label).toBe('So');
+        expect(b.engine.charts.atRest).toBe(true);
+        b.turn(5, 0.02).run(1);
+        expect(center(b).label).toBe('Sa');
+        expect(turned(b)).toBeCloseTo(-52.5);
+    });
+
+    it('line: the places of a long row without a time are 60 with both ends, none doubles the new end', () => {
+        const points = Array.from({ length: 100 }, (_, i) => `${i}:${10 + (i % 7)}`).join('~');
+        const line = `entityUpd~Reihe~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65504~W~0:10:20~~${points}~~0~`;
+        const chart = parseKnobChart('cardLChart', line.split('~'));
+        if (chart?.kind !== 'line') {
+            throw new Error('line expected');
+        }
+        const layout = lineLayout(chart);
+        expect(layout.stops).toHaveLength(60);
+        expect(layout.stops[0]?.x).toBe(0);
+        expect(layout.stops.at(-1)).toEqual({ x: 99, angle: layout.span });
+        // a ring of points: the first one lies on the angle of the new end and is no place of its own
+        const ring = parseKnobChart('cardLChart', line.replace(/~~0~$/, '~~1~').split('~'));
+        if (ring?.kind !== 'line') {
+            throw new Error('line expected');
+        }
+        const round = lineLayout(ring);
+        expect(round.stops.some(stop => stop.angle < 3)).toBe(false);
+        expect(round.stops.at(-1)?.x).toBe(99);
+    });
+
+    it('bars and line are at rest as soon as the newest place stands at the top, a chart at rest does not go home', () => {
+        const b = chartPage('cardChart');
+        b.turn(3, 0.02).turn(-3, 0.02).run(0.3);
+        expect(b.engine.charts.atRest).toBe(true);
+        const { pos, target } = b.engine.charts.ring;
+        b.press().run(0.5);
+        expect(b.engine.charts.ring).toMatchObject({ pos, target, tauHome: 0 });
+    });
+
+    it('pie: turning while it goes back to the overview takes the slice that is nearest to the top', () => {
+        const b = chartPage('cardPChart');
+        b.turn(1).run(1).turn(3, 0.02).run(1.5);
+        const slice = b.engine.charts.selected;
+        expect(slice).toBeGreaterThanOrEqual(0);
+        // the click sends it home, a step comes right away
+        b.press().run(0.03);
+        expect(b.engine.charts.selecting).toBe(false);
+        b.turn(1, 0.02).run(1.5);
+        expect(b.engine.charts).toMatchObject({ selecting: true, selected: slice });
+        // from the overview at rest the first step takes the neighbour of the seam as before
+        b.press().run(1.5);
+        expect(b.engine.charts).toMatchObject({ atRest: true, selected: -1 });
+        b.turn(-1).run(1);
+        expect(b.engine.charts.selected).toBe(0);
+    });
+
+    it('a message that is held back keeps its headline too; only the last one counts', () => {
+        const b = chartPage('cardChart');
+        const line = exampleLine('cardChart', 'entityUpd');
+        b.turn(3, 0.02).run(1.5);
+        b.send(line.replace('Stromverbrauch', 'Erste')).run(0.5);
+        b.send(line.replace('Stromverbrauch', 'Zweite').replace('~17^20:00~~1~0', '~25^20:00~~1~0')).run(0.5);
+        expect(b.engine).toMatchObject({ title: 'Stromverbrauch', chartHeld: true, charts: { heldCount: 2 } });
+        expect(b.engine.page.title).toBe('Stromverbrauch');
+        b.press().run(1);
+        expect(b.engine).toMatchObject({ title: 'Zweite', chartHeld: false });
+        expect(center(b)).toEqual({ value: '2,5', label: '20:00' });
+        expect(b.engine.fade).toBeGreaterThanOrEqual(0);
+    });
+
+    it('in the page selection nothing is held back, the bright page shows the chart as it was left', () => {
+        const b = chartPage('cardChart');
+        const line = exampleLine('cardChart', 'entityUpd');
+        b.turn(6, 0.02).run(1.5);
+        const left = b.engine.charts.pose(true);
+        const rest = b.engine.charts.pose(false).rotation;
+        expect(left.rotation).not.toBeCloseTo(rest);
+        b.hold().run(0.1);
+        expect(b.engine.stateName).toBe('browse');
+        expect(b.engine.charts.atRest).toBe(true);
+        expect(b.engine.charts.pose(false, true)).toEqual(left);
+        expect(b.engine.charts.pose(false).rotation).toBeCloseTo(rest);
+        b.send(line.replace('Stromverbrauch', 'Neu')).run(0.1);
+        expect(b.engine).toMatchObject({ title: 'Neu', chartHeld: false, charts: { heldCount: 0 } });
+        // completely behind the page selection: entered again the chart is at rest
+        b.run(1.5);
+        expect(b.engine.charts.pose(false, true).rotation).toBeCloseTo(rest);
+    });
+
+    it('a page change drops a message that was held back', () => {
+        const b = chartPage('cardChart');
+        b.turn(3, 0.02).run(1.5);
+        b.send(exampleLine('cardChart', 'entityUpd').replace('Stromverbrauch', 'Alt')).run(0.2);
+        expect(b.engine.chartHeld).toBe(true);
+        b.send(...example('cardLChart').slice(2, 4)).run(1.5);
+        expect(b.engine).toMatchObject({ chartHeld: false, title: 'Stromverbrauch' });
+        expect(b.engine.page.card).toBe('cardLChart');
+    });
+
+    it('the knob keeps the last 60 bars, the first 32 x ticks and 8 slices', () => {
+        const head = 'entityUpd~Viele~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~65504~';
+        const bars = parseKnobChart(
+            'cardChart',
+            `${head}W~0:10~${Array.from({ length: 70 }, (_, i) => i).join('~')}~~1~0`.split('~'),
+        );
+        expect(bars).toMatchObject({ kind: 'bar', dropped: 10 });
+        expect(bars?.kind === 'bar' && bars.bars.map(bar => bar.value)).toEqual(
+            Array.from({ length: 60 }, (_, i) => i + 10),
+        );
+        const marks = Array.from({ length: 40 }, (_, i) => `${i}^${i}`).join('+');
+        const line = parseKnobChart('cardLChart', `${head}W~0:10~${marks}~0:1~39:5~~0~`.split('~'));
+        expect(line?.kind === 'line' && line.marks.map(mark => mark.value)).toEqual(
+            Array.from({ length: 32 }, (_, i) => i),
+        );
+        const slices = Array.from({ length: 10 }, (_, i) => `S${i}~${i + 1}~${i + 1} W~65504`).join('~');
+        const pie = parseKnobChart('cardPChart', `${head.replace(/65504~$/, '')}~1~~${slices}`.split('~'));
+        expect(pie?.kind === 'pie' && pie.slices.map(slice => slice.name)).toEqual(
+            Array.from({ length: 8 }, (_, i) => `S${i}`),
+        );
+    });
+
+    it('without text 25 an empty chart says "No data"', () => {
+        const b = new Bench();
+        b.engine.reset('0.0.21');
+        b.send(...example('cardChart-empty').filter(line => !line.startsWith('knobCfg'))).run(4);
+        expect(b.engine.charts.empty).toBe(true);
+        expect(b.engine.text('noData')).toBe('No data');
+        // with 24 texts as well
+        const texts = exampleLine('cfg', 'knobCfg').split('~');
+        texts[4] = (texts[4] ?? '').split('?').slice(0, 24).join('?');
+        b.send(texts.join('~'));
+        expect(b.engine.text('noEntries')).toBe('Keine Einträge');
+        expect(b.engine.text('noData')).toBe('No data');
     });
 });

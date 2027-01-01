@@ -332,8 +332,9 @@ function drawCenter(g: Context, deck: ChartDeck, pose: ChartPose, look: ChartLoo
     g.lineJoin = 'round';
     g.stroke();
     if (empty) {
-        line(g, look.title, 120, 108, 11, GRAY, { max: chordWidth(CHART.field, -17, -7) });
-        line(g, look.noData, 120, 128, 14, WHITE, { max: chordWidth(CHART.field, 2, 14) });
+        // like the firmware: the headline at its usual place, the text gray in the middle
+        line(g, look.title, 120, 91, 11, GRAY, { max: chordWidth(CHART.field, -34, -24) });
+        line(g, look.noData, 120, 120, 14, GRAY, { max: 80 });
         return;
     }
     const center = deck.center(pose.selected, look.days);
@@ -875,7 +876,7 @@ function drawPie(
     // the field in the middle: its line and the tip take the color of the selected slice
     const fieldLum = luminance(look.field);
     const tone = tones[selected]?.full;
-    const k = tone ? pose.choice * pose.hold : 0;
+    const k = tone ? pose.choice : 0;
     const rim = tone ? mixColor(look.accent, ensureContrast(tone, fieldLum, 3), k) : look.accent;
     fieldPath(g, PIE.field, empty ? 0 : BUMP.height * pose.choice);
     g.lineJoin = 'round';
@@ -901,7 +902,7 @@ function drawPie(
         }),
     );
     if (empty) {
-        line(g, look.noData, 120, 126, 14, WHITE, { max: pieChord(126, 6) });
+        line(g, look.noData, 120, 124, 14, GRAY, { max: pieChord(124, 6) });
         return undefined;
     }
     const blank = chart.sum.indexOf(' ');
@@ -916,7 +917,7 @@ function drawPie(
     if (!slice || !tone) {
         return undefined;
     }
-    const alpha = pose.choice * pose.hold;
+    const alpha = pose.choice;
     const percents = chart.mode >= 2;
     const withText = chart.mode === 1 || chart.mode === 3;
     // what is big: the percentage, in the mode without percentages the value text
@@ -947,7 +948,7 @@ function drawPie(
         width: 26,
         soft: 16,
         color: ensureContrast(tone, luminance(COLORS.metal), 2.5),
-        alpha: pose.choice * (0.3 + 0.7 * pose.hold),
+        alpha: pose.choice,
     };
 }
 
@@ -960,11 +961,18 @@ function drawPie(
  * @param deck the chart
  * @param look colors and texts
  * @param live as it moves; false = the chart at rest, behind the page selection
+ * @param left not live: the chart as it was left for the page selection, as long as that is kept
  * @returns the mark in the rim above a selected slice
  */
-export function drawChart(g: Context, deck: ChartDeck, look: ChartLook, live: boolean): RimMark | undefined {
+export function drawChart(
+    g: Context,
+    deck: ChartDeck,
+    look: ChartLook,
+    live: boolean,
+    left = false,
+): RimMark | undefined {
     const { chart } = deck;
-    const pose = deck.pose(live);
+    const pose = deck.pose(live, left);
     let mark: RimMark | undefined;
     g.save();
     if (chart?.kind === 'pie') {

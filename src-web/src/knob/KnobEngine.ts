@@ -22,6 +22,17 @@ import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent }
 import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
 import { DIAL, readClock } from './dial';
+import {
+    FOLLOW_SPAN,
+    followEach,
+    followPos,
+    followReport,
+    followRest,
+    followTolerance,
+    followTurn,
+    newFollow,
+    SNAP_REST,
+} from './follow';
 import { ChartDeck, CHART_TIMES } from './chart';
 import { listField, ListRoll } from './list';
 import { ListStore } from './listStore';
@@ -116,6 +127,8 @@ const VALUE_INTERVAL = 0.25;
 /** a value is sent before the switch, which follows after this time */
 const SWITCH_DELAY = 0.2;
 const TEMPERATURE_DELAY = 0.8;
+/** seconds the picture of the screensaver before stays while the other one waits for its picture */
+const KIND_HOLD = 0.8;
 /** seconds the information on the start screen stays */
 const INFO_TIME = 10;
 /** the start picture shows the title, later "waiting for content" and at last "taking longer than usual" */
@@ -138,6 +151,10 @@ export interface Lamp {
     colored: boolean;
     /** the color was set here, otherwise the one of the adapter counts */
     own: boolean;
+    /** the tone of white was set in this popup: it stays a tone of white, whatever color the adapter reports */
+    whiteOwn: boolean;
+    /** the color that was shown last, "color" leads back to it from the tone of white */
+    kept: { hue: number; saturation: number } | undefined;
     shown: RGB;
     /** the content has arrived */
     ready: boolean;
@@ -174,6 +191,8 @@ function newLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): La
         saturation: 0,
         colored: false,
         own: false,
+        whiteOwn: false,
+        kept: undefined,
         shown: item.color,
         ready: false,
         canSwitch: true,
@@ -194,7 +213,8 @@ export function whiteTone(v: number): RGB {
 /** the color a lamp shows, on or off */
 export function lampColor(lamp: Lamp): RGB {
     if (!lamp.own) {
-        return lamp.shown;
+        // a tone of white that was set here stays as it was chosen
+        return lamp.whiteOwn && !lamp.colored && lamp.canWhite ? whiteTone(lamp.warm / 100) : lamp.shown;
     }
     if (lamp.colored) {
         return mixColor(COLORS.pureWhite, pureHue(lamp.hue), lamp.saturation);
@@ -360,6 +380,12 @@ export class KnobEngine {
     saturationShown = 0;
     hueShown = 0;
     private hueTarget = 0;
+    /** the unrounded places of brightness, tone of white and saturation (`follow.ts`) */
+    private readonly fBright = newFollow();
+    private readonly fWhite = newFollow();
+    private readonly fSat = newFollow();
+    /** the unrounded place of the target temperature */
+    private fTemp = newFollow();
 
     // thermostat
     /** target in tenths of a degree, as set here */
@@ -385,6 +411,16 @@ export class KnobEngine {
 
     /** chart page: the chart and where it stands, see `chart.ts` */
     readonly charts = new ChartDeck();
+    /**
+     * New values of bars or a line that wait until the chart is back at rest: the whole message with headline and
+     * navigation, only the last one.
+     */
+    private heldChart: KnobPage | undefined;
+
+    /** chart page: new values wait until the chart is back at rest */
+    get chartHeld(): boolean {
+        return this.heldChart !== undefined;
+    }
 
     // analog clock: the value of the main icon in the rim
     /** 0-1, the end of the value arc on its way */
@@ -399,6 +435,13 @@ export class KnobEngine {
     private zText = '';
     private zColor: RGB = COLORS.white;
     private zKind: 'number' | 'boolean' | undefined;
+    /** the main icon was there with the last content */
+    private zHome = false;
+    /** the unrounded place of the end of the value arc and whether it counts (like `Follow`) */
+    private zPos = 0;
+    private zFine = false;
+    /** seconds the picture before a change of the screensaver still stands: the new one waits for its picture */
+    private kindHold = 0;
     /** seconds the own value still holds, and whether the adapter sent something in that time */
     private zHold = 0;
     private zGot = false;
@@ -479,6 +522,8 @@ export class KnobEngine {
     private switchIn = 0;
     private temperatureIn = -1;
     private heatOwn = 0;
+    /** the adapter sent the page again while the own target was held */
+    private heatGot = false;
     private lampRest = 9;
     private lampWait = 0;
     private popupSerial = 0;
@@ -619,6 +664,17 @@ export class KnobEngine {
         return title === '' ? [0, 0] : marqueeOffsets(this.deck.scroll, [over(title, first), over(artist, second)]);
     }
 
+    /**
+     * The place the ring shows at rest (page selection, entering). Thermostat: the mode that is valid right now;
+     * otherwise and without such a mode the first one.
+     */
+    get restPlace(): number {
+        if (!this.isThermo || this.hasSetItem) {
+            return 0;
+        }
+        return Math.max(0, this.items.findIndex(isOn));
+    }
+
     private get hasSetItem(): boolean {
         return this.direct && this.isThermo;
     }
@@ -699,9 +755,32 @@ export class KnobEngine {
         return this.zOwn ? this.zColor : (this.saver.mainIcon?.color ?? COLORS.white);
     }
 
+    /** value of one step of the wheel: the value arc is 332 degrees long */
+    private get dialEach(): number {
+        const { zenith } = this.saver;
+        return zenith?.kind === 'number' ? followEach(zenith.min, zenith.max, FOLLOW_SPAN.dial) : 0;
+    }
+
+    /**
+     * The unrounded place of the arc counts: as long as the own value does, and afterwards while the adapter reports
+     * the rounded value or one that is at most a step of the wheel or a level of the grid beside it.
+     */
+    private get dialFine(): boolean {
+        const { zenith } = this.saver;
+        if (!this.zFine || zenith?.kind !== 'number') {
+            return false;
+        }
+        const tolerance = followTolerance(this.dialEach, zenith.step);
+        return (
+            this.zOwn ||
+            Math.abs(zenith.value - this.zValue) <= tolerance * 1.000001 + 1e-9 * (1 + Math.abs(this.zValue))
+        );
+    }
+
     private get dialPart(): number {
         const { zenith } = this.saver;
-        return zenith?.kind === 'number' ? clamp((this.dialValue - zenith.min) / (zenith.max - zenith.min), 0, 1) : 0;
+        const at = this.dialFine ? this.zPos : this.dialValue;
+        return zenith?.kind === 'number' ? clamp((at - zenith.min) / (zenith.max - zenith.min), 0, 1) : 0;
     }
 
     /** the screensaver or its headline gets the input, no popup stands above it */
@@ -816,6 +895,7 @@ export class KnobEngine {
         if (this.overlay === 'light') {
             const l = this.lamp;
             parts.push(this.level, this.adjust, l.on, l.value, l.ready, r(l.warm), r(l.hue), r(l.saturation), l.own);
+            parts.push(l.whiteOwn);
             parts.push(r(this.lampShown), r(this.whiteShown), r(this.saturationShown), r(this.hueShown), r(this.cross));
             parts.push(this.lampOptions.join('+'), l.shown.r, l.shown.g, l.shown.b);
         }
@@ -933,8 +1013,12 @@ export class KnobEngine {
                 this.popup?.turn(dir, dt);
             }
         } else if (this.isThermo && !this.browse && !this.heatFocus) {
-            for (let i = 0, many = knobAcceleratedSteps(this.settings.acceleration, dt); i < many; i++) {
+            if (this.wheelRule) {
                 this.turnTemperature(dir);
+            } else {
+                for (let i = 0, many = knobAcceleratedSteps(this.settings.acceleration, dt); i < many; i++) {
+                    this.turnTemperature(dir);
+                }
             }
         } else if (this.isMedia && !this.browse && this.deck.turnsVolume) {
             this.turnVolume(dir, dt);
@@ -1093,7 +1177,18 @@ export class KnobEngine {
             move.age += dt;
         }
         this.kick = less(this.kick, dt / 0.25);
-        this.fade = less(this.fade, dt / this.fadeTime);
+        if (this.kindHold > 0 && (this.fade < 1 || this.scene !== 'saver' || this.overlay !== 'none')) {
+            // something else took over the picture
+            this.kindHold = 0;
+        }
+        if (this.kindHold > 0) {
+            this.kindHold -= dt;
+            if (this.kindHold <= 0) {
+                this.endKindHold();
+            }
+        } else {
+            this.fade = less(this.fade, dt / this.fadeTime);
+        }
         if (this.pulse >= 0) {
             this.pulse += dt;
             if (this.pulse > 0.2) {
@@ -1105,12 +1200,25 @@ export class KnobEngine {
         if (this.page.view === 'list') {
             // the scrolling text only runs on the bright page while nothing else happens
             const quiet =
-                this.isList && !this.browse && this.overlay === 'none' && !this.dimmed && this.change === 'none';
+                this.isList &&
+                !this.browse &&
+                this.enter <= 0 &&
+                this.overlay === 'none' &&
+                !this.dimmed &&
+                this.change === 'none' &&
+                this.chosen !== undefined;
             this.roll.tick(dt, quiet);
         }
         if (this.page.view === 'chart') {
             // the 30 s until a chart is back at rest only run on the entered page
             this.charts.tick(dt, this.isChart && !this.browse && this.overlay === 'none' && this.change === 'none');
+            if (this.browse && this.enter >= 1) {
+                // completely behind the page selection: entered again the chart is at rest
+                this.charts.forget();
+            }
+            if (this.heldChart && (this.browse || this.charts.atRest)) {
+                this.releaseChart();
+            }
             if (this.charts.takeFade() && this.isChart && this.overlay === 'none' && this.change === 'none') {
                 this.keepPicture(CHART_TIMES.fade);
             }
@@ -1247,8 +1355,20 @@ export class KnobEngine {
             return;
         }
         this.saverKind = this.settings.saverKind;
+        // the other screensaver needs its own picture, which comes after the next `weatherUpdate`. Until then what is
+        // shown stays (at most 0.8 s), then it fades over in one go
+        if (this.scene === 'saver' && this.overlay === 'none' && this.change === 'none') {
+            if (this.fade > 0) {
+                this.keepPicture(0.5);
+            } else {
+                this.fadeSerial++;
+                this.fade = 1;
+                this.kindHold = KIND_HOLD;
+            }
+        }
         this.zOwn = false;
         this.zDue = false;
+        this.zFine = false;
         this.zHold = 0;
         this.zRot = 0;
         this.zTurn = 9;
@@ -1293,8 +1413,21 @@ export class KnobEngine {
                 this.zOwn = false;
             }
         }
+        // another kind at the main icon (number, switch, text only, none): arc, arc pieces and tab fade over
+        const home = this.saver.mainIcon !== undefined;
+        const other = zenith?.kind !== this.zKind || home !== this.zHome;
+        let fresh = first;
+        if (other && !first && this.analog && this.overlay === 'none' && this.change === 'none' && this.kindHold <= 0) {
+            this.keepPicture(DIAL.switchTime);
+            fresh = true;
+        }
+        if (other || zenith?.kind !== 'number' || (!this.zOwn && !this.dialFine)) {
+            // the adapter reports another value: the arc stands on the grid again
+            this.zFine = false;
+        }
         this.zKind = zenith?.kind;
-        if (first) {
+        this.zHome = home;
+        if (fresh) {
             this.dialShown = this.dialPart;
             this.dialSwitch = zenith?.kind === 'boolean' && this.dialOn ? 1 : 0;
         }
@@ -1316,8 +1449,8 @@ export class KnobEngine {
     }
 
     /**
-     * One step on the analog clock. A number: steps by the acceleration, first on to the grid, the end of the range
-     * is the end. A switch: right = on, left = off.
+     * One step on the analog clock. A number: the value arc follows the wheel; with the turn acceleration steps by it,
+     * first on to the grid. The end of the range is the end. A switch: right = on, left = off.
      */
     private turnDial(dir: 1 | -1, dt: number): void {
         const { zenith } = this.saver;
@@ -1334,13 +1467,44 @@ export class KnobEngine {
         if (!sets) {
             return;
         }
+        const fine = this.zFine && this.dialFine;
         if (!this.zOwn) {
             this.zValue = Number(zenith.value);
             this.zColor = this.saver.mainIcon?.color ?? COLORS.white;
         }
         if (zenith.kind === 'boolean') {
             this.zValue = dir > 0 ? 1 : 0;
+        } else if (this.wheelRule) {
+            // the arc follows the wheel (`follow.ts`): 332 degrees for the whole range. Shown and sent is the nearest
+            // value on the grid of the step, at the ends exactly minimum and maximum
+            const { min, max, step } = zenith;
+            if (!fine) {
+                this.zPos = clamp(Number(zenith.value), min, max);
+            }
+            this.zPos += dir * this.dialEach;
+            let value = Number((min + Math.floor((this.zPos - min) / step + 0.5) * step).toFixed(6));
+            if (this.zPos <= min) {
+                this.zPos = min;
+                value = min;
+            } else if (this.zPos >= max) {
+                this.zPos = max;
+                value = max;
+            }
+            value = clamp(value, min, max);
+            this.zFine = true;
+            const same = Math.abs(value - this.zValue) < 1e-9 * (1 + Math.abs(value));
+            this.zValue = value;
+            this.zOwn = true;
+            this.zHold = KNOB_ZENITH_HOLD_MS / 1000;
+            this.zGot = false;
+            if (same) {
+                // the same value: only the rotate state, `rotate` without a value
+                this.rotation += dir;
+                this.setDialText();
+                return;
+            }
         } else {
+            this.zFine = false;
             const n = dir * knobAcceleratedSteps(this.settings.acceleration, dt);
             let k = (this.zValue - zenith.min) / zenith.step;
             const whole = Math.floor(k + 0.5);
@@ -1408,6 +1572,10 @@ export class KnobEngine {
         };
         const { zenith } = this.saver;
         this.zTurn += dt;
+        if (this.zFine && zenith && this.zTurn > SNAP_REST && zenith.step >= 2 * this.dialEach) {
+            // a coarse grid: the arc glides on to the level
+            this.zPos = this.zValue;
+        }
         const panel = this.analog && zenith !== undefined && this.zTurn < DIAL.panelTime;
         this.dialPanel = approach(this.dialPanel, panel ? 1 : 0, 1 - Math.exp(-dt / 0.1), 0.01);
         this.dialShown = approach(this.dialShown, this.dialPart, 1 - Math.exp(-dt / 0.08), 0.0015);
@@ -1514,7 +1682,7 @@ export class KnobEngine {
         this.deck.enter(this.direct);
         if (this.browse && this.page.view !== 'notice') {
             this.browse = false;
-            this.ring = ringState();
+            this.ring = ringState(this.restPlace);
             this.listHome();
             this.charts.rest();
         } else if (this.page.view === 'chart') {
@@ -1673,8 +1841,8 @@ export class KnobEngine {
         this.secondFade = 0;
         this.title = this.page.title;
         this.titleAlpha = 0;
-        this.holdPos = 0;
-        this.ring = ringState();
+        this.holdPos = this.restPlace;
+        this.ring = ringState(this.restPlace);
         this.snapSerial++;
         this.idle = 0;
         if (this.queued !== 0) {
@@ -1700,8 +1868,23 @@ export class KnobEngine {
         this.hintText = 'noAnswer';
     }
 
+    /** the picture before a change of the screensaver has stood long enough: it fades into the new one */
+    private endKindHold(): void {
+        if (this.kindHold > 0) {
+            this.kindHold = 0;
+            this.fade = 1;
+            this.fadeTime = 0.5;
+        }
+    }
+
     /** a new picture of the favorit fades in, if nothing else moves */
     fadePicture(): void {
+        if (this.kindHold > 0) {
+            // the picture the new screensaver waited for
+            this.endKindHold();
+            this.snapSerial++;
+            return;
+        }
         if (this.scene === 'saver' && this.overlay === 'none' && this.change === 'none' && this.fade <= 0) {
             this.keepPicture(0.5);
             this.snapSerial++;
@@ -1722,6 +1905,7 @@ export class KnobEngine {
         this.fadeSerial++;
         this.fade = 1;
         this.fadeTime = seconds;
+        this.kindHold = 0;
     }
 
     // ---- scenes --------------------------------------------------------------------------------------------------
@@ -1735,7 +1919,7 @@ export class KnobEngine {
         this.focus = this.browse ? 0 : 1;
         this.fade = 0;
         this.kick = 0;
-        this.ring = ringState();
+        this.ring = ringState(this.restPlace);
         this.showName = 0;
         this.showList = 0;
         this.hint = 0;
@@ -1812,6 +1996,7 @@ export class KnobEngine {
      */
     private swapPage(keep = false): void {
         this.page = this.nextPage;
+        this.heldChart = undefined;
         this.contentSerial++;
         if (this.listComing) {
             [this.list, this.nextList] = [this.nextList, this.list];
@@ -1824,13 +2009,16 @@ export class KnobEngine {
         }
         if (this.page.view === 'chart') {
             if (keep) {
-                this.charts.update(this.page.chart);
+                // below a message the chart stays turned as it is
+                this.charts.update(this.page.chart, this.overlay !== 'none' && !this.browse);
             } else {
                 this.charts.show(this.page.chart);
             }
         }
         this.heatOwn = 0;
         this.heatSet = this.page.heat.set;
+        this.fTemp.on = false;
+        this.deck.follow.on = false;
         if (this.page.view === 'media') {
             this.deck.content(this.page.media);
         }
@@ -1839,7 +2027,13 @@ export class KnobEngine {
     /** the same page with new content: the selection stays at its entry */
     private keepPlace(): void {
         if (this.page.view === 'chart' && this.nextPage.card === this.page.card) {
-            // bars and line wait until the chart is back at rest, the slices of a pie glide
+            // bars and line wait until the chart is back at rest, the slices of a pie glide. Nothing waits in the page
+            // selection and below a message
+            const free = this.browse || this.overlay !== 'none';
+            if (this.charts.holds(this.nextPage.chart, free)) {
+                this.heldChart = this.nextPage;
+                return;
+            }
             this.swapPage(true);
             this.title = this.page.title;
             return;
@@ -1853,10 +2047,19 @@ export class KnobEngine {
         const at = this.selected;
         const id = this.items[at]?.id;
         const { heatSet, heatOwn } = this;
+        // the same page: the displays stay where the wheel put them
+        const temperature = { ...this.fTemp };
+        const volume = { ...this.deck.follow };
         this.swapPage();
+        this.fTemp = temperature;
+        if (heatOwn <= 0) {
+            followReport(this.fTemp, this.heatSet);
+        }
+        this.deck.keepFollow(volume);
         if (heatOwn > 0) {
             this.heatSet = clamp(heatSet, this.page.heat.low, this.page.heat.high);
             this.heatOwn = heatOwn;
+            this.heatGot = true;
         }
         const now = Math.max(
             0,
@@ -1865,6 +2068,18 @@ export class KnobEngine {
         if (now !== at) {
             this.ring = ringState(now);
         }
+        this.title = this.page.title;
+    }
+
+    /** the chart is back at rest: the message that was held back counts, with its headline and navigation */
+    private releaseChart(): void {
+        const held = this.heldChart;
+        this.heldChart = undefined;
+        if (!held || this.page.view !== 'chart' || held.card !== this.page.card || this.changing) {
+            return;
+        }
+        this.nextPage = held;
+        this.swapPage(true);
         this.title = this.page.title;
     }
 
@@ -2298,7 +2513,7 @@ export class KnobEngine {
                 this.second = false;
                 this.idle = 0;
                 this.rushed = false;
-                this.ring = ringState();
+                this.ring = ringState(this.restPlace);
                 this.listHome();
                 this.charts.rest();
                 this.heatFocus = this.direct && this.isThermo;
@@ -2431,9 +2646,9 @@ export class KnobEngine {
         this.deck.enter(this.direct);
         this.hint = 0;
         this.holdPos = this.page.view === 'list' ? this.roll.pos : this.ring.pos;
-        this.ring = ringState();
+        this.ring = ringState(this.restPlace);
         this.listHome();
-        this.charts.home();
+        this.charts.leave();
     }
 
     // ---- overlays ------------------------------------------------------------------------------------------------
@@ -2751,6 +2966,7 @@ export class KnobEngine {
             close: () => this.closeDialog(),
             text: key => this.text(key),
             steps: dt => knobAcceleratedSteps(this.settings.acceleration, dt),
+            wheel: () => this.wheelRule,
             direct: settings.mode === 'direct',
             asPage: this.pagePopup === 'popup',
             timerTotals,
@@ -2947,6 +3163,9 @@ export class KnobEngine {
 
     private newLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): void {
         this.lamp = newLamp(item, on);
+        for (const f of [this.fBright, this.fWhite, this.fSat]) {
+            f.on = false;
+        }
         this.lampWait = 0;
         this.heldDetail = undefined;
         this.lampRest = 9;
@@ -2988,11 +3207,17 @@ export class KnobEngine {
             }
         }
         l.warm = detail.white ?? l.warm;
+        followReport(this.fBright, l.value);
+        followReport(this.fWhite, l.warm);
         if (this.level !== 'adjust') {
             const { hue, saturation } = hueOf(l.shown);
             l.hue = hue;
             l.saturation = saturation;
             l.colored = l.canColor && !(l.canWhite && saturation < 0.5);
+            if (l.colored) {
+                l.kept = { hue, saturation };
+                l.whiteOwn = false;
+            }
         }
         l.ready = true;
         if (first) {
@@ -3011,7 +3236,15 @@ export class KnobEngine {
     /** brightness 0-1 as it is drawn */
     private get lampPart(): number {
         const l = this.lamp;
-        return l.on ? (l.canDim ? l.value / 100 : 1) : 0;
+        return l.on ? (l.canDim ? followPos(this.fBright, l.value) / 100 : 1) : 0;
+    }
+
+    /**
+     * The display follows the wheel (`follow.ts`). With the turn acceleration (`knobCfg` field 6 above 0) a step is a
+     * level and the display stands on the value.
+     */
+    private get wheelRule(): boolean {
+        return this.settings.acceleration <= 0;
     }
 
     private setLevel(level: LampLevel): void {
@@ -3064,23 +3297,45 @@ export class KnobEngine {
         }
         // fast turning takes bigger steps, as far as the user wants it
         const step = dir * knobAcceleratedSteps(this.settings.acceleration, dt);
+        const wheel = this.wheelRule;
         if (this.level === 'brightness') {
-            this.turnBrightness(step);
+            this.turnBrightness(dir, step);
         } else {
-            l.own = true;
             if (this.adjust === 'white') {
-                l.warm = clamp(l.warm + step, 0, 100);
-                l.colored = false;
-                this.sendValue(`buttonPress2,${l.id},colorTempSlider,${Math.round(l.warm)}`);
-            } else {
-                if (this.adjust === 'hue') {
-                    // one turn of the knob is once through all colors
-                    this.hueTarget += 6 * step;
-                    l.hue = ((this.hueTarget % 360) + 360) % 360;
+                // the ring takes 270 degrees for cold to warm
+                const was = l.own && l.whiteOwn && !l.colored ? Math.round(l.warm) : -1;
+                if (wheel) {
+                    l.warm = followTurn(this.fWhite, dir, l.warm, 0, 100, FOLLOW_SPAN.arc, 1);
                 } else {
+                    this.fWhite.on = false;
+                    l.warm = clamp(l.warm + step, 0, 100);
+                }
+                l.colored = false;
+                l.own = true;
+                l.whiteOwn = true;
+                if (!wheel || Math.round(l.warm) !== was) {
+                    this.sendValue(`buttonPress2,${l.id},colorTempSlider,${Math.round(l.warm)}`);
+                }
+            } else if (this.adjust === 'hue') {
+                // one turn of the knob is once through all colors, the circle turns exactly with it
+                this.hueTarget += 6 * step;
+                l.hue = ((this.hueTarget % 360) + 360) % 360;
+                l.own = true;
+                l.kept = { hue: l.hue, saturation: l.saturation };
+                this.sendValue(`buttonPress2,${l.id},colorWheel,${colorWheelValue(l.hue, l.saturation)}`);
+            } else {
+                const was = l.own ? l.saturation : -1;
+                l.own = true;
+                if (wheel) {
+                    l.saturation = followTurn(this.fSat, dir, l.saturation, 0, 1, FOLLOW_SPAN.arc, 0.01);
+                } else {
+                    this.fSat.on = false;
                     l.saturation = clamp(l.saturation + step / 100, 0, 1);
                 }
-                this.sendValue(`buttonPress2,${l.id},colorWheel,${colorWheelValue(l.hue, l.saturation)}`);
+                l.kept = { hue: l.hue, saturation: l.saturation };
+                if (!wheel || l.saturation !== was) {
+                    this.sendValue(`buttonPress2,${l.id},colorWheel,${colorWheelValue(l.hue, l.saturation)}`);
+                }
             }
             if (!l.on) {
                 this.switchLamp(true);
@@ -3089,18 +3344,35 @@ export class KnobEngine {
         this.lampRest = 0;
     }
 
-    private turnBrightness(step: number): void {
+    private turnBrightness(dir: 1 | -1, step: number): void {
         const l = this.lamp;
         if (!l.on) {
             // turning up switches on at 1 %: first the value, then the switch, or it would flash with the old one
             if (step > 0) {
                 l.on = true;
                 l.value = 1;
+                this.fBright.on = false;
                 this.sendValue(`buttonPress2,${l.id},brightnessSlider,1`);
                 this.sendSwitch(`buttonPress2,${l.id},OnOff,1`);
             }
             return;
         }
+        if (this.wheelRule) {
+            // the ring takes 270 degrees for 0 to 100 %, below 1 % the lamp is off
+            const low = l.canSwitch ? 0 : 1;
+            const value = Math.round(followTurn(this.fBright, dir, l.value, low, 100, FOLLOW_SPAN.arc, 1));
+            if (value < 1) {
+                l.on = false;
+                this.fBright.on = false;
+                this.valueText = '';
+                this.sendSwitch(`buttonPress2,${l.id},OnOff,0`);
+            } else if (value !== l.value) {
+                l.value = value;
+                this.sendValue(`buttonPress2,${l.id},brightnessSlider,${l.value}`);
+            }
+            return;
+        }
+        this.fBright.on = false;
         const value = l.value + step;
         if (value >= 1) {
             l.value = Math.min(100, value);
@@ -3139,7 +3411,7 @@ export class KnobEngine {
         if (this.level === 'adjust') {
             if (this.adjust === 'hue') {
                 this.adjust = 'saturation';
-                this.saturationShown = l.saturation;
+                this.saturationShown = followPos(this.fSat, l.saturation);
                 this.setLevel('adjust');
             } else {
                 this.setLevel('options');
@@ -3164,17 +3436,23 @@ export class KnobEngine {
                 this.adjust = 'white';
                 l.colored = false;
                 l.own = true;
-                this.whiteShown = l.warm / 100;
+                l.whiteOwn = true;
+                this.whiteShown = followPos(this.fWhite, l.warm) / 100;
                 this.lampRest = 0;
                 this.setLevel('adjust');
                 break;
             case 'color':
                 this.adjust = 'hue';
-                if (!l.colored || l.saturation < 0.1) {
+                if (!l.colored && l.kept) {
+                    // back from the tone of white: the color that was shown last
+                    l.hue = l.kept.hue;
+                    l.saturation = l.kept.saturation;
+                } else if (!l.colored || l.saturation < 0.1) {
                     l.saturation = 1;
                 }
                 l.colored = true;
                 l.own = true;
+                l.whiteOwn = false;
                 l.hue = (6 * Math.round(l.hue / 6)) % 360;
                 this.hueTarget = l.hue;
                 this.hueShown = l.hue;
@@ -3214,8 +3492,11 @@ export class KnobEngine {
             return Math.abs(v - to) < end ? to : v;
         };
         this.lampShown = near(this.lampShown, this.lampPart, 0.045, 0.002);
-        this.whiteShown = near(this.whiteShown, l.warm / 100, 0.045, 0.002);
-        this.saturationShown = near(this.saturationShown, l.saturation, 0.045, 0.002);
+        for (const f of [this.fBright, this.fWhite, this.fSat]) {
+            followRest(f, dt);
+        }
+        this.whiteShown = near(this.whiteShown, followPos(this.fWhite, l.warm) / 100, 0.045, 0.002);
+        this.saturationShown = near(this.saturationShown, followPos(this.fSat, l.saturation), 0.045, 0.002);
         this.hueShown = near(this.hueShown, this.hueTarget, 0.03, 0.2);
         if (this.closing) {
             return;
@@ -3276,12 +3557,13 @@ export class KnobEngine {
 
     // ---- media page ----------------------------------------------------------------------------------------------
 
-    /** turning sets the volume: 1 a step, faster with the acceleration, the first value at once */
+    /** turning sets the volume: the scale follows the wheel, with the acceleration 1 a step and faster; the first value at once */
     private turnVolume(dir: 1 | -1, dt: number): void {
         if (this.changing) {
             return;
         }
-        const volume = this.deck.turn(dir * knobAcceleratedSteps(this.settings.acceleration, dt));
+        const steps = this.wheelRule ? 0 : knobAcceleratedSteps(this.settings.acceleration, dt);
+        const volume = this.deck.turn(dir, steps);
         if (volume !== undefined) {
             this.sendValue(`buttonPress2,${this.mediaId},${KNOB_MEDIA_ACTIONS.volume},${volume}`);
         }
@@ -3356,6 +3638,7 @@ export class KnobEngine {
             direct: this.direct,
             still: this.overlay === 'none' && ring.speed === 0 && ring.settling && ring.pos === ring.target,
             timeout: this.overlay === 'none' && !this.dimmed && focusTimeout > 0 && this.idle > focusTimeout,
+            damped: this.enter >= 1,
         });
         if (home && this.ring.target !== 0) {
             this.ringHome();
@@ -3375,11 +3658,22 @@ export class KnobEngine {
         if (off || this.changing) {
             return;
         }
-        // onto the grid of the steps, odd values vanish
-        const next =
-            dir > 0 ? (Math.floor(this.heatSet / step) + 1) * step : (Math.ceil(this.heatSet / step) - 1) * step;
-        this.heatSet = clamp(next, low, high);
+        if (this.wheelRule) {
+            // the arc takes 252 degrees for the whole range, the grid is the step
+            const to = Math.round(followTurn(this.fTemp, dir, this.heatSet, low, high, FOLLOW_SPAN.heat, step));
+            if (to === this.heatSet) {
+                return;
+            }
+            this.heatSet = to;
+        } else {
+            // a step is a level: onto the grid of the steps, odd values vanish
+            this.fTemp.on = false;
+            const next =
+                dir > 0 ? (Math.floor(this.heatSet / step) + 1) * step : (Math.ceil(this.heatSet / step) - 1) * step;
+            this.heatSet = clamp(next, low, high);
+        }
         this.heatOwn = OWN_VALUE_TIME;
+        this.heatGot = false;
         this.temperatureIn = TEMPERATURE_DELAY;
     }
 
@@ -3410,11 +3704,14 @@ export class KnobEngine {
         }
         if (this.heatOwn > 0) {
             this.heatOwn -= dt;
-            if (this.heatOwn <= 0 && this.isThermo) {
+            // what the adapter sent last counts again; without any answer the own value stays
+            if (this.heatOwn <= 0 && this.isThermo && this.heatGot) {
                 this.heatSet = this.page.heat.set;
+                followReport(this.fTemp, this.heatSet);
             }
         }
-        const part = this.page.heat.off ? 0 : this.heatPart(this.heatSet);
+        followRest(this.fTemp, dt);
+        const part = this.page.heat.off ? 0 : this.heatPart(followPos(this.fTemp, this.heatSet));
         if (!this.isThermo) {
             this.heatFocus = false;
             this.heatFade = 0;
