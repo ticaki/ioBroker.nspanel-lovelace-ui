@@ -138,7 +138,7 @@ interface ArchStyle {
     content: number;
 }
 
-/** drafts, the decision is open */
+/** the drafts, `tinted` is the look */
 const ARCH_STYLES = {
     /** black metal on a colored ground */
     now: { tint: undefined, content: 1 },
@@ -149,7 +149,7 @@ const ARCH_STYLES = {
     neutral: { tint: 1, content: 0 },
     neutralHint: { tint: 1, content: 0.3 },
 } satisfies Readonly<Record<string, ArchStyle>>;
-const ARCH_STYLE: ArchStyle = ARCH_STYLES.now;
+const ARCH_STYLE: ArchStyle = ARCH_STYLES.tinted;
 /** usual tone of the metal */
 const ANTHRACITE = hex(0x1b1e23);
 
