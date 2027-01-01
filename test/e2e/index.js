@@ -68,6 +68,8 @@ tests.integration(env.adapterDir, {
                         ...ctx.web.entries.map(e => `web ${e.index} ${e.payload}`),
                         ...ctx.knob.entries.map(e => `knob ${e.index} ${e.payload}`),
                         ...ctx.knobWeb.entries.map(e => `knobweb ${e.index} ${e.payload}`),
+                        ...ctx.knobClock.entries.map(e => `knobclock ${e.index} ${e.payload}`),
+                        ...ctx.knobClockWeb.entries.map(e => `knobclockweb ${e.index} ${e.payload}`),
                         ...ctx.popup.entries.map(e => `popup ${e.index} ${e.payload}`),
                         ...ctx.popupWeb.entries.map(e => `popupweb ${e.index} ${e.payload}`),
                     ];

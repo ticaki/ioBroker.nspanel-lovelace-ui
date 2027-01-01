@@ -2687,6 +2687,110 @@
       "0_userdata.0.e2e.window": false
     }
   },
+  "11 Knob › analog clock › a number: rotate with a value sets the datapoint, a new weatherUpdate follows": {
+    "knobClock": {
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-sonnig-6c68bf78~~~{U+E8DC}~63488~Dimmer~60%~~number~60~0~100~5~%~~~<date window>"
+    },
+    "knobClockWeb": {},
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › analog clock › a switch: rotate with 1 and 0 sets the datapoint, a new weatherUpdate follows": {
+    "knobClock": {},
+    "knobClockWeb": {
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-sonnig-6c68bf78~~~{U+E8DC}~31~Switch~off~~boolean~0~~~1~~63488:31~on?off~<date window>"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › analog clock › knobCfg tells the kind of the screensaver in field 7, before the first page": {
+    "knobClock": {
+      "dimmode": "dimmode~<dim>~<dim>~0~65535",
+      "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
+      "knobCfg": "knobCfg~0~30~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~0~0~1",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~2"
+    },
+    "knobClockWeb": {
+      "dimmode": "dimmode~<dim>~<dim>~0~65535",
+      "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~0~0~1",
+      "pageType": "pageType~cardGrid",
+      "timeout": "timeout~2"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › analog clock › weatherUpdate has 96 fields: nothing at the rim, the large picture, value of the main icon, date window": {
+    "knobClock": {
+      "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
+      "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
+      "statusUpdate": "statusUpdate~~~~~~",
+      "timeout": "timeout~15",
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-sonnig-6c68bf78~~~{U+E8DC}~63488~Dimmer~35%~~number~35~0~100~5~%~~~<date window>"
+    },
+    "knobClockWeb": {
+      "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
+      "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
+      "statusUpdate": "statusUpdate~~~~~~",
+      "timeout": "timeout~15",
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-sonnig-6c68bf78~~~{U+E8DC}~31~Switch~off~~boolean~0~~~1~~63488:31~on?off~<date window>"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
   "11 Knob › events › a notification: popupNotify with the whole text": {
     "knob": {
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
@@ -3098,14 +3202,14 @@
     "knob": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~1~0",
+      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~1~0~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
     "knobWeb": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~0~0",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level~0~0~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },

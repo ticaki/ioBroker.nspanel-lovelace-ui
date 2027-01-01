@@ -72,6 +72,9 @@ module.exports = ctx => {
                     expect(web.slice(1, 4)).to.deep.equal(['0', '30', '/knobimg/']);
                     // screensaver by hand only: the page keeps the normal timeout, no jump right after the start
                     expect([device[5], web[5]]).to.deep.equal(['1', '0']);
+                    // always all fields, the last one the kind of the screensaver: both show the ring
+                    expect([device.length, web.length]).to.deep.equal([8, 8]);
+                    expect([device[7], web[7]]).to.deep.equal(['0', '0']);
                     await ctx.knobWeb.waitFor(p => p === 'timeout~2', { what: 'short timeout after the start' });
                     await ctx.knob.settle(600);
                     expect(ctx.knob.payloads()).to.include('timeout~15').and.to.not.include('timeout~2');
@@ -577,8 +580,8 @@ module.exports = ctx => {
                 const start = await ctx.waitForValue(id, 0);
                 expect(start.ack).to.equal(true);
                 const before = ctx.knob.findLast(isCfg).split('~');
-                expect(before).to.have.length(7);
-                expect(before[6]).to.equal('0');
+                expect(before).to.have.length(8);
+                expect(before.slice(6)).to.deep.equal(['0', '0']);
                 await ctx.knob.settle(600);
                 const mark = ctx.knob.mark();
                 const webMark = ctx.knobWeb.mark();
@@ -586,11 +589,11 @@ module.exports = ctx => {
                 for (const value of [10, 20, 250]) {
                     await ctx.setState(id, value);
                 }
-                const cfg = await ctx.knob.waitFor(p => isCfg(p) && p.endsWith('~100'), {
+                const cfg = await ctx.knob.waitFor(p => isCfg(p) && p.split('~')[6] === '100', {
                     since: mark,
                     what: 'knobCfg with the acceleration',
                 });
-                expect(cfg.split('~')).to.deep.equal([...before.slice(0, 6), '100']);
+                expect(cfg.split('~')).to.deep.equal([...before.slice(0, 6), '100', '0']);
                 const confirmed = await ctx.waitForState(id, (val, st) => val === 100 && !!st && st.ack);
                 expect(confirmed.val).to.equal(100);
                 await ctx.knob.settle(600);
@@ -605,8 +608,210 @@ module.exports = ctx => {
                 // back to the default for what follows
                 const back = ctx.knob.mark();
                 await ctx.setState(id, 0);
-                await ctx.knob.waitFor(p => isCfg(p) && p.endsWith('~0'), { since: back, what: 'knobCfg without' });
+                await ctx.knob.waitFor(p => isCfg(p) && p.split('~')[6] === '0', {
+                    since: back,
+                    what: 'knobCfg without',
+                });
                 await ctx.knob.settle(600);
+            });
+        });
+
+        describe('analog clock', () => {
+            const CLOCKS = { panels: ['knobClock', 'knobClockWeb'] };
+            const { KNOB_CLOCK, KNOB_CLOCK_WEB } = ctx.config.knob;
+            const isWeather = p => p.startsWith('weatherUpdate~');
+            /**
+             * Waits for a `weatherUpdate` whose main icon has this value.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {number} since mark of the panel
+             * @param {string} value field 89
+             * @returns {Promise<string[]>} the fields of the message
+             */
+            const weatherWith = async (name, since, value) =>
+                (
+                    await ctx[name].waitFor(p => isWeather(p) && p.split('~')[89] === value, {
+                        since,
+                        what: `weatherUpdate with the value ${value}`,
+                    })
+                ).split('~');
+
+            before(async function () {
+                this.timeout(60_000);
+                await ctx.setState(IDS.knobDim, 35, true);
+                await ctx.setState(IDS.knobSwitch, false, true);
+                const isMain = isMenuUpdate(HEADLINES.clock);
+                await ctx.knobClock.connect();
+                await ctx.knobClock.waitFor(isMain, { timeout: 30_000, what: 'start page of the knob with the clock' });
+                await ctx.knobClockWeb.connect();
+                await ctx.knobClockWeb.waitFor(isMain, { timeout: 30_000, what: 'start page of its browser twin' });
+            });
+
+            after(async () => {
+                await ctx.setState(IDS.knobDim, 35, true);
+                await ctx.setState(IDS.knobSwitch, false, true);
+            });
+
+            step(
+                'knobCfg tells the kind of the screensaver in field 7, before the first page',
+                () => {
+                    for (const name of CLOCKS.panels) {
+                        const sent = ctx[name].payloads();
+                        const cfg = sent.findLast(p => p.startsWith('knobCfg~'));
+                        expect(cfg.split('~'), name).to.have.length(8);
+                        expect(cfg.split('~')[7], name).to.equal('1');
+                        expect(sent.indexOf(cfg), name).to.be.below(sent.findIndex(p => p.startsWith('pageType~card')));
+                    }
+                },
+                { ...CLOCKS, fromStart: true },
+            );
+
+            step(
+                'weatherUpdate has 96 fields: nothing at the rim, the large picture, value of the main icon, date window',
+                async () => {
+                    const marks = {};
+                    for (const name of CLOCKS.panels) {
+                        marks[name] = await press(ctx[name], 'event,sleepReached,cardGrid');
+                    }
+                    const fields = {};
+                    for (const name of CLOCKS.panels) {
+                        const since = marks[name];
+                        await ctx[name].waitFor('pageType~screensaver5~', { since });
+                        const f = (await ctx[name].waitFor(isWeather, { since })).split('~');
+                        fields[name] = f;
+                        expect(f.length - 1, name).to.equal(96);
+                        expect(f.slice(3, 7), name).to.include.members([icon('weather-sunny'), '21,5°C']);
+                        // bottom and indicators are configured and stay empty
+                        expect(f.slice(7, 79).join(''), name).to.equal('');
+                        expect(f[79], name).to.equal('0');
+                        expect(f[80], name).to.match(/^w197-sonnig-[0-9a-f]{8}$/);
+                        expect(f[87], name).to.equal('');
+                        expect(f[96], name).to.match(/^\p{Lu}\p{L} ([1-9]|[12]\d|3[01])$/u);
+                        // the hands need the time of day, it follows the values
+                        await ctx[name].waitFor(p => /^time~\d{1,2}:\d{2}/.test(p), { since, what: 'time of day' });
+                    }
+                    // a number the adapter sets: range, step and unit of the datapoint
+                    expect(fields.knobClock.slice(81, 87)).to.deep.equal([
+                        '',
+                        '',
+                        icon('floor-lamp'),
+                        String(color565(COLORS.on)),
+                        'Dimmer',
+                        '35%',
+                    ]);
+                    expect(fields.knobClock.slice(88, 96)).to.deep.equal(['number', '35', '0', '100', '5', '%', '', '']);
+                    // a switch: both colors and both texts
+                    expect(fields.knobClockWeb.slice(83, 87)).to.deep.equal([
+                        icon('floor-lamp'),
+                        String(color565(COLORS.off)),
+                        'Switch',
+                        'off',
+                    ]);
+                    expect(fields.knobClockWeb.slice(88, 96)).to.deep.equal([
+                        'boolean',
+                        '0',
+                        '',
+                        '',
+                        '1',
+                        '',
+                        `${color565(COLORS.on)}:${color565(COLORS.off)}`,
+                        'on?off',
+                    ]);
+                },
+                CLOCKS,
+            );
+
+            it('the large picture can be loaded, from the own port and from the web panel server', async () => {
+                const id = ctx.knobClock.findLast(isWeather).split('~')[80];
+                const base = ctx.knobClock
+                    .findLast(p => p.startsWith('knobCfg~'))
+                    .split('~')[3]
+                    .replace(HOST, '127.0.0.1');
+                for (const url of [`${base}${id}.rgb`, `http://127.0.0.1:${ctx.ports.web}/knobimg/${id}.rgb`]) {
+                    const answer = await fetch(url);
+                    expect(answer.status, url).to.equal(200);
+                    const data = Buffer.from(await answer.arrayBuffer());
+                    expect(data.length, url).to.equal(116_443);
+                    expect(data.toString('latin1', 0, 4), url).to.equal('KIMG');
+                    expect([data.readUInt16LE(6), data.readUInt16LE(8)], url).to.deep.equal([197, 197]);
+                }
+            });
+
+            step(
+                'a number: rotate with a value sets the datapoint, a new weatherUpdate follows',
+                async () => {
+                    const rotate = ctx.panelState(KNOB_CLOCK.id, 'buttons.rotate');
+                    let mark = ctx.knobClock.mark();
+                    await ctx.knobClock.send('event,rotate,1,40');
+                    const written = await ctx.waitForValue(IDS.knobDim, 40);
+                    expect(written.ack).to.equal(false);
+                    await ctx.waitForValue(rotate, 1);
+                    // the device confirms
+                    await ctx.setState(IDS.knobDim, 40, true);
+                    const f = await weatherWith('knobClock', mark, '40');
+                    expect(f.length - 1).to.equal(96);
+                    expect(f[86]).to.equal('40%');
+                    expect(f.slice(88, 94)).to.deep.equal(['number', '40', '0', '100', '5', '%']);
+                    // beyond the range: limited; off the grid: the next step
+                    mark = ctx.knobClock.mark();
+                    await ctx.knobClock.send('event,rotate,5,250');
+                    await ctx.waitForValue(IDS.knobDim, 100);
+                    await ctx.setState(IDS.knobDim, 100, true);
+                    await weatherWith('knobClock', mark, '100');
+                    mark = ctx.knobClock.mark();
+                    await ctx.knobClock.send('event,rotate,-3,62');
+                    await ctx.waitForValue(IDS.knobDim, 60);
+                    await ctx.setState(IDS.knobDim, 60, true);
+                    await weatherWith('knobClock', mark, '60');
+                    // without a value and with one that is none: the steps are written, the datapoint stays
+                    await ctx.knobClock.send('event,rotate,-2');
+                    await ctx.waitForValue(rotate, -2);
+                    await ctx.knobClock.send('event,rotate,4,x');
+                    await ctx.waitForValue(rotate, 4);
+                    await ctx.knobClock.settle(600);
+                    expect((await ctx.getState(IDS.knobDim)).val).to.equal(60);
+                },
+                CLOCKS,
+            );
+
+            step(
+                'a switch: rotate with 1 and 0 sets the datapoint, a new weatherUpdate follows',
+                async () => {
+                    let mark = ctx.knobClockWeb.mark();
+                    await ctx.knobClockWeb.send('event,rotate,1,1');
+                    const written = await ctx.waitForValue(IDS.knobSwitch, true);
+                    expect(written.ack).to.equal(false);
+                    await ctx.waitForValue(ctx.panelState(KNOB_CLOCK_WEB.id, 'buttons.rotate'), 1);
+                    await ctx.setState(IDS.knobSwitch, true, true);
+                    const on = await weatherWith('knobClockWeb', mark, '1');
+                    expect([on[84], on[86]]).to.deep.equal([String(color565(COLORS.on)), 'on']);
+                    // colors and texts of both states stay
+                    expect(on.slice(94, 96)).to.deep.equal([`${color565(COLORS.on)}:${color565(COLORS.off)}`, 'on?off']);
+                    // anything but 1 and 0 is no value of a switch
+                    await ctx.knobClockWeb.send('event,rotate,2,7');
+                    await ctx.waitForValue(ctx.panelState(KNOB_CLOCK_WEB.id, 'buttons.rotate'), 2);
+                    await ctx.knobClockWeb.settle(600);
+                    expect((await ctx.getState(IDS.knobSwitch)).val).to.equal(true);
+                    mark = ctx.knobClockWeb.mark();
+                    await ctx.knobClockWeb.send('event,rotate,-2,0');
+                    await ctx.waitForValue(IDS.knobSwitch, false);
+                    await ctx.setState(IDS.knobSwitch, false, true);
+                    const off = await weatherWith('knobClockWeb', mark, '0');
+                    expect([off[84], off[86]]).to.deep.equal([String(color565(COLORS.off)), 'off']);
+                },
+                CLOCKS,
+            );
+
+            it('a value sets nothing once the screensaver is left, and never on the ring', async () => {
+                const mark = await press(ctx.knobClock, buttonPress('screensaver', 'bExit', 2));
+                await ctx.knobClock.waitFor('pageType~cardGrid', { since: mark });
+                await ctx.knobClock.send('event,rotate,1,20');
+                await ctx.waitForValue(ctx.panelState(KNOB_CLOCK.id, 'buttons.rotate'), 1);
+                // the ring of the first knob: the value of an event is ignored
+                await ctx.knob.send('event,rotate,3,20');
+                await ctx.waitForValue(ctx.panelState(KNOB.id, 'buttons.rotate'), 3);
+                await ctx.knobClock.settle(600);
+                expect((await ctx.getState(IDS.knobDim)).val).to.equal(60);
             });
         });
 
@@ -672,7 +877,10 @@ module.exports = ctx => {
             it('every message had the right crc in front', () => {
                 expect(ctx.knob.crcErrors).to.deep.equal([]);
             });
-            protocolCheck(ctx, ['knob', 'knobWeb']);
+            it('every message of the knob with the clock as well', () => {
+                expect(ctx.knobClock.crcErrors).to.deep.equal([]);
+            });
+            protocolCheck(ctx, ['knob', 'knobWeb', 'knobClock', 'knobClockWeb']);
         });
     });
 };

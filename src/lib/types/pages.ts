@@ -1,7 +1,7 @@
 import type { RGB } from '../const/Color';
 import type * as dataItem from '../controller/data-item';
 import type { PageItem } from '../pages/pageItem';
-import type { KnobImageSetting } from './knob';
+import type { KnobImageSetting, KnobLargeImageId, KnobZenithValue } from './knob';
 import type { AdminCardTypes, HeadlineFont, MediaHeadlineMode, ScreensaverClockTimer } from './adminShareConfig';
 import type { NSPanel } from './NSPanel';
 
@@ -643,6 +643,8 @@ export type screensaverDataItemOptions = {
     screensaverSwipe: boolean;
     /** panel model `knob`: picture in the middle (ScreensaverEntry.knobImage) */
     knobImage?: KnobImageSetting;
+    /** panel model `knob`: the own picture in the size of the analog clock (ScreensaverEntry.knobImageLarge) */
+    knobImageLarge?: KnobLargeImageId;
     /** only from the admin: timer instead of the clock */
     clockTimer?: ScreensaverClockTimer;
     data: undefined;
@@ -993,6 +995,11 @@ export type screensaverMessage = {
      * the text bit (Screensaver indicatorTextBit)
      */
     indicatorText?: boolean;
+    /**
+     * analog clock of a knob: the value of the main icon for the rim and the text of the date window - the fields 87
+     * to 96 of `weatherUpdate`. Never set for the ring or another panel model.
+     */
+    knob?: { zenith?: KnobZenithValue; dateWindow: string };
 };
 
 export type PageEntitiesMessage = {

@@ -1000,7 +1000,8 @@ describe('lib/types/panelConfigImport', () => {
                 withKnob.groups.misc.knob = knob;
             }
             for (const [model, expected] of [
-                ['knob', knob],
+                // an export from before there was the analog clock: the ring
+                ['knob', { ...knob, screensaver: 'ring' }],
                 ['eu', undefined],
             ] as const) {
                 const start = {

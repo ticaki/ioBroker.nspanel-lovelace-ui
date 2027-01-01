@@ -1037,6 +1037,12 @@ declare namespace ScriptConfig {
         /** panel model `knob` only: second color of the icon, bottom to top (admin `colorOn2` / `colorOff2`) */
         ScreensaverEntityOnColor2?: RGB;
         ScreensaverEntityOffColor2?: RGB;
+        /**
+         * panel model `knob` only, main icon (`mainIconScreensaverEntity`): `set` = the adapter writes the value the
+         * knob was turned to into the state of the element (admin `knobRotate`), else the knob only reports the steps in
+         * `buttons.rotate`
+         */
+        ScreensaverEntityKnobRotate?: 'state' | 'set';
     } & (
         | ({
               type: 'script';

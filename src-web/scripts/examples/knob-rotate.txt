@@ -5,3 +5,11 @@ event,rotate,-3
 event,rotate,1
 event,rotate,1
 event,rotate,12
+# Analog clock, the knob sets the value of the main icon itself (weatherUpdate field 88 number or boolean and field 92
+# above 0): a second field with the value it shows now - a number with a decimal point, a switch 1 or 0. The first step
+# goes out at once, then at most every 250 ms; at the end of the range the value stays.
+event,rotate,3,41
+event,rotate,5,100
+event,rotate,-1,20.5
+event,rotate,1,1
+event,rotate,-2,0

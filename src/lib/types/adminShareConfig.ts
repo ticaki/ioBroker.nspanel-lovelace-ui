@@ -2,7 +2,13 @@ import { Color, type RGB } from '../const/Color';
 import mediaPlayersJson from '../../../templates/media-players.json';
 import type { DeviceDetailsConfig } from './deviceDetails';
 import type { EnumListAdminConfig } from './enumList';
-import { isKnobModel, type KnobImageSetting, type KnobPanelConfig } from './knob';
+import {
+    isKnobModel,
+    type KnobImageSetting,
+    type KnobLargeImageId,
+    type KnobPanelConfig,
+    type KnobZenithRotate,
+} from './knob';
 
 // Zentrale Definition aller verfügbaren Card-Typen
 export type AdminCardTypes =
@@ -831,6 +837,13 @@ export type ScreensaverItemConfig = {
     colorOn2?: string;
     /** like {@link colorOn2}, next to {@link colorOff} */
     colorOff2?: string;
+    /**
+     * panel model `knob` only, the main icon (`mainIcon`) of both screensavers: what turning does. `set` = the adapter
+     * writes the value the knob turned to into the state of the item (a writable number or boolean), not set or `state`
+     * = the knob only reports the steps in `buttons.rotate` (knob.ts knobZenithRotate). A value stored on another
+     * area is ignored.
+     */
+    knobRotate?: KnobZenithRotate;
     /** color scale instead of fixed colors (ScreensaverEntityIconColor) */
     colorScale?: IconColorElement;
     /** state whose value is the color (ScreensaverEntityIconColor as id): #rrggbb, {r,g,b} or a decimal number */
@@ -1288,6 +1301,11 @@ export type ScreensaverEntry = {
      * belongs to the icon of the favorit
      */
     knobImage?: KnobImageSetting;
+    /**
+     * panel model `knob` only: the own picture of {@link knobImage} in the size of the analog clock (197 x 197), a
+     * second file. Missing (a picture uploaded before there was the clock) = the analog clock shows the weather picture.
+     */
+    knobImageLarge?: KnobLargeImageId;
 };
 
 export type ScreensaverConfig = ScreensaverEntry[];

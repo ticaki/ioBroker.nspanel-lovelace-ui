@@ -4826,6 +4826,13 @@ export class ConfigManager extends BaseClass {
             const tasks = items.map(item =>
                 this.getEntityData(item, mode, config)
                     .then(result => withKnobColors(withAdminIndex(result, item), item))
+                    .then(result => {
+                        if (mode === 'mainIcon' && item.ScreensaverEntityKnobRotate === 'set') {
+                            // knob: the adapter sets the state itself when the knob is turned (Screensaver.onKnobRotate)
+                            result.knobRotateSet = true;
+                        }
+                        return result;
+                    })
                     .catch(err => {
                         const msg = `${errorLabel} - ${String(err)}`;
                         messages.push(msg);
@@ -5704,6 +5711,7 @@ export class ConfigManager extends BaseClass {
                 'ScreensaverEntityShowText',
                 'ScreensaverEntityOnColor2',
                 'ScreensaverEntityOffColor2',
+                'ScreensaverEntityKnobRotate',
             ]) {
                 delete (temp as Record<string, unknown>)[key];
             }

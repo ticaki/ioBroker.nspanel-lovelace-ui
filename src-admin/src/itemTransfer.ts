@@ -159,6 +159,7 @@ const screensaverItemChecks: Record<keyof ScreensaverItemConfig, Check> = {
     colorOff: isString,
     colorOn2: isString,
     colorOff2: isString,
+    knobRotate: oneOf('state', 'set'),
     colorScale: isColorScale,
     colorState: isString,
     unit: isString,

@@ -4,7 +4,8 @@
  *
  * The messages and events are those of the NSPanel plus some extensions, which only a knob gets: E1 `knobCfg`, E2 mask
  * of the second functions, E3 two colors per icon, E4 favorit and picture in `weatherUpdate`, E5 event `rotate`,
- * E7 `pageType` at every change of the page (there is no E6).
+ * E7 `pageType` at every change of the page (there is no E6). The second screensaver `analog` (a clock with hands) adds
+ * field 7 of `knobCfg`, the fields 87 to 96 of `weatherUpdate`, a second field of `rotate` and a second picture size.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
  */
@@ -50,6 +51,26 @@ export type KnobMode = 'focus' | 'direct';
 /** all modes, in the order of the admin */
 export const KNOB_MODES: readonly KnobMode[] = ['focus', 'direct'];
 
+/**
+ * How the knob draws its screensaver (page `screensaver5` either way): `ring` = the items around the picture,
+ * `analog` = a clock with hands over the picture, the rim shows and sets the value of the main icon (firmware 0.0.16)
+ */
+export type KnobSaverKind = 'ring' | 'analog';
+/** all kinds, in the order of the admin */
+export const KNOB_SAVER_KINDS: readonly KnobSaverKind[] = ['ring', 'analog'];
+/** first firmware of the knob that draws `analog`; an older one shows the ring with the main icon only */
+export const KNOB_SAVER_ANALOG_MIN_FIRMWARE = '0.0.16';
+
+/**
+ * Type guard for the kind of the screensaver.
+ *
+ * @param value value to check
+ * @returns true for one of {@link KNOB_SAVER_KINDS}
+ */
+export function isKnobSaverKind(value: unknown): value is KnobSaverKind {
+    return value === 'ring' || value === 'analog';
+}
+
 /** settings of a knob in the panel table (`native.panels[].knob`) */
 export interface KnobPanelConfig {
     mode: KnobMode;
@@ -57,6 +78,8 @@ export interface KnobPanelConfig {
     focusTimeout: number;
     /** the page stays after the timeout and is only dimmed, the screensaver is opened by hand only */
     manualScreensaver: boolean;
+    /** kind of the screensaver; it belongs to the panel, not to the screensaver entry: other panels may share that */
+    screensaver: KnobSaverKind;
 }
 
 /** settings of a panel without `knob`, also the values the knob uses until the first `knobCfg` */
@@ -64,6 +87,7 @@ export const KNOB_PANEL_DEFAULTS: Readonly<KnobPanelConfig> = {
     mode: 'focus',
     focusTimeout: 30,
     manualScreensaver: false,
+    screensaver: 'ring',
 };
 
 /**
@@ -92,6 +116,7 @@ export function knobPanelConfig(config: Partial<KnobPanelConfig> | null | undefi
                 ? Math.round(timeout)
                 : KNOB_PANEL_DEFAULTS.focusTimeout,
         manualScreensaver: config?.manualScreensaver === true,
+        screensaver: isKnobSaverKind(config?.screensaver) ? config.screensaver : KNOB_PANEL_DEFAULTS.screensaver,
     };
 }
 
@@ -99,7 +124,7 @@ export function knobPanelConfig(config: Partial<KnobPanelConfig> | null | undefi
 export const KNOB_PORT_DEFAULT = 8091;
 
 // ---------------------------------------------------------------------------------------------------------------
-// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>
+// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>
 
 /** name of the message with the settings */
 export const KNOB_CFG = 'knobCfg';
@@ -118,10 +143,25 @@ export const KNOB_CFG_FIELDS = {
     manualScreensaver: 5,
     /** {@link clampKnobAcceleration}: 0 to 100, missing or empty = 0 (firmware 0.0.15) */
     acceleration: 6,
+    /** {@link KNOB_CFG_SAVER_KIND}: 0 = ring, 1 = analog clock; missing, empty or unknown = 0 (firmware 0.0.16) */
+    saverKind: 7,
 } as const;
 
 /** number of fields the adapter sends - always all of them: the knob takes a missing field for its default */
-export const KNOB_CFG_FIELD_COUNT = 6;
+export const KNOB_CFG_FIELD_COUNT = 7;
+
+/** kind of the screensaver as sent in field 7 */
+export const KNOB_CFG_SAVER_KIND: Readonly<Record<KnobSaverKind, '0' | '1'>> = { ring: '0', analog: '1' };
+
+/**
+ * Reads field 7 of {@link KNOB_CFG}.
+ *
+ * @param field content of the field, undefined when it is missing
+ * @returns `analog` for `1`, `ring` for everything else
+ */
+export function parseKnobSaverKind(field: string | undefined): KnobSaverKind {
+    return field === KNOB_CFG_SAVER_KIND.analog ? 'analog' : 'ring';
+}
 
 /** no acceleration: every step of the encoder is one step of the value */
 export const KNOB_ACCELERATION_DEFAULT = 0;
@@ -333,8 +373,13 @@ export const KNOB_POPUPS = [
 /** places of the screensaver, same numbers as ScreenSaverConst.tiles */
 export const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 } as const;
 
-/** number of fields of `weatherUpdate`, always all of them */
+/** number of fields of `weatherUpdate` of the ring, always all of them */
 export const KNOB_WEATHER_FIELD_COUNT = 86;
+/**
+ * number of fields of `weatherUpdate` with the value of the main icon and the date window: always for the analog clock,
+ * never for a NSPanel
+ */
+export const KNOB_WEATHER_FIELD_COUNT_ANALOG = 96;
 /** first field of the places and the two single fields of `weatherUpdate`, counted from 1 behind the command */
 export const KNOB_WEATHER_FIELDS = {
     favorit: 1,
@@ -346,15 +391,281 @@ export const KNOB_WEATHER_FIELDS = {
     image: 80,
     /** the item on top of the ring, never with an id; six empty fields = not configured, a clock stands there */
     mainIcon: 81,
+    /** always empty, kept for a mask of the items that can be tapped */
+    reserved: 87,
+    /** {@link KnobZenithKind} of the value of the main icon, empty = no value for the rim */
+    zenithKind: 88,
+    /** the value as a number with a decimal point, a switch: 1 = on, 0 = off */
+    zenithValue: 89,
+    /** `number` only */
+    zenithMin: 90,
+    /** `number` only */
+    zenithMax: 91,
+    /** amount of one step, a switch: 1; 0 = the knob shows the value and does not set it */
+    zenithStep: 92,
+    /** `number` only: appended to the value as it is, a space in front of it belongs to the field */
+    zenithUnit: 93,
+    /** `boolean` only: `<true>:<false>`, RGB565 - always both, whatever the state is */
+    zenithColors: 94,
+    /** `boolean` only: `<true>?<false>`, empty = the texts on and off of `knobCfg` */
+    zenithTexts: 95,
+    /** text of the date window of the analog clock, e.g. `Fr 1` */
+    dateWindow: 96,
 } as const;
 
+/** what the rim of the analog clock shows for the main icon: a value arc or the two arcs of a switch */
+export type KnobZenithKind = 'number' | 'boolean';
+
+/**
+ * What turning does with the main icon: `state` = the knob reports the steps in `buttons.rotate` only (a script of the
+ * user acts on it), `set` = the adapter writes the datapoint of the main icon itself
+ */
+export type KnobZenithRotate = 'state' | 'set';
+/** all choices, in the order of the admin */
+export const KNOB_ZENITH_ROTATES: readonly KnobZenithRotate[] = ['state', 'set'];
+export const KNOB_ZENITH_ROTATE_DEFAULT: KnobZenithRotate = 'state';
+
+/**
+ * The choice of an item, a missing or invalid one replaced by {@link KNOB_ZENITH_ROTATE_DEFAULT}.
+ *
+ * @param value `knobRotate` of the item
+ * @returns the choice
+ */
+export function knobZenithRotate(value: unknown): KnobZenithRotate {
+    return value === 'set' || value === 'state' ? value : KNOB_ZENITH_ROTATE_DEFAULT;
+}
+
+/** the value of the main icon for the rim, numbers in the unit that is shown */
+export type KnobZenithValue =
+    | {
+          kind: 'number';
+          value: number;
+          min: number;
+          max: number;
+          /** amount of one step, 0 = the knob does not set the value itself */
+          step: number;
+          /** appended to the value as it is */
+          unit: string;
+      }
+    | {
+          kind: 'boolean';
+          value: boolean;
+          /** 1 = the knob sets the value itself, 0 = it only shows it */
+          step: 0 | 1;
+          /** RGB565 colors of the two states, undefined = the color of the icon and the default of the knob */
+          colors?: { on: number; off: number };
+          /** texts of the two states, undefined = the texts on and off of `knobCfg` */
+          texts?: { on: string; off: string };
+      };
+
+/** without `common.min` / `common.max` a number runs from 0 to 100 */
+export const KNOB_ZENITH_RANGE_DEFAULT = { min: 0, max: 100 } as const;
+
+/**
+ * A number as it stands in a field: decimal point, at most 6 decimals, no exponent.
+ *
+ * @param value the number
+ * @returns the text, '' for no number
+ */
+export function knobNumberField(value: number): string {
+    if (!Number.isFinite(value)) {
+        return '';
+    }
+    const text = value.toFixed(6).replace(/\.?0+$/, '');
+    return text === '-0' ? '0' : text;
+}
+
+/**
+ * The amount of one step: the one of the datapoint, without one 1 % of the range.
+ *
+ * @param min lower end of the range
+ * @param max upper end of the range
+ * @param step `common.step` in the unit of the range
+ * @returns the step, always more than 0 for a range with max > min
+ */
+export function knobZenithStep(min: number, max: number, step?: number | null): number {
+    if (typeof step === 'number' && Number.isFinite(step) && step > 0) {
+        return Number(knobNumberField(step));
+    }
+    return Number(knobNumberField((max - min) / 100));
+}
+
+/**
+ * The fields 87 to 96 of `weatherUpdate`. Texts lose the separators of the message.
+ *
+ * @param zenith value of the main icon, undefined = nothing for the rim
+ * @param dateWindow text of the date window, '' = none (ring)
+ * @returns 10 fields
+ */
+export function knobZenithFields(zenith: KnobZenithValue | undefined, dateWindow: string = ''): string[] {
+    const clean = (text: string): string => text.replaceAll('~', '-');
+    const fields = ['', '', '', '', '', '', '', '', '', clean(dateWindow)];
+    const at = (field: number): number => field - KNOB_WEATHER_FIELDS.reserved;
+    if (zenith?.kind === 'number') {
+        fields[at(KNOB_WEATHER_FIELDS.zenithKind)] = zenith.kind;
+        fields[at(KNOB_WEATHER_FIELDS.zenithValue)] = knobNumberField(zenith.value);
+        fields[at(KNOB_WEATHER_FIELDS.zenithMin)] = knobNumberField(zenith.min);
+        fields[at(KNOB_WEATHER_FIELDS.zenithMax)] = knobNumberField(zenith.max);
+        fields[at(KNOB_WEATHER_FIELDS.zenithStep)] = knobNumberField(Math.max(0, zenith.step));
+        fields[at(KNOB_WEATHER_FIELDS.zenithUnit)] = clean(zenith.unit);
+    } else if (zenith?.kind === 'boolean') {
+        fields[at(KNOB_WEATHER_FIELDS.zenithKind)] = zenith.kind;
+        fields[at(KNOB_WEATHER_FIELDS.zenithValue)] = zenith.value ? '1' : '0';
+        fields[at(KNOB_WEATHER_FIELDS.zenithStep)] = zenith.step ? '1' : '0';
+        if (zenith.colors) {
+            fields[at(KNOB_WEATHER_FIELDS.zenithColors)] = knobTwoColors(zenith.colors.on, zenith.colors.off);
+        }
+        if (zenith.texts) {
+            const text = (value: string): string => clean(value).replaceAll(KNOB_TEXT_SEPARATOR, ' ');
+            fields[at(KNOB_WEATHER_FIELDS.zenithTexts)] =
+                `${text(zenith.texts.on)}${KNOB_TEXT_SEPARATOR}${text(zenith.texts.off)}`;
+        }
+    }
+    return fields;
+}
+
+/** what the fields 87 to 96 of a `weatherUpdate` say */
+export interface KnobWeatherExtension {
+    /** value of the main icon, undefined = nothing for the rim (also for invalid fields) */
+    zenith?: KnobZenithValue;
+    /** text of the date window, '' = none */
+    dateWindow: string;
+}
+
+/**
+ * Reads the fields 87 to 96 of `weatherUpdate` the way the firmware does: missing fields are empty, an invalid value
+ * (no number, maximum not above the minimum, a negative step) is no value.
+ *
+ * @param fields the message split at `~`, the command first - field n is `fields[n]`
+ * @returns value of the main icon and the date window
+ */
+export function parseKnobWeatherExtension(fields: readonly string[]): KnobWeatherExtension {
+    const field = (n: number): string => fields[n] ?? '';
+    const number = (n: number): number => (/^-?\d+(\.\d+)?$/.test(field(n)) ? Number(field(n)) : NaN);
+    const dateWindow = field(KNOB_WEATHER_FIELDS.dateWindow);
+    const kind = field(KNOB_WEATHER_FIELDS.zenithKind);
+    const value = number(KNOB_WEATHER_FIELDS.zenithValue);
+    const step = number(KNOB_WEATHER_FIELDS.zenithStep);
+    if (Number.isNaN(value) || Number.isNaN(step) || step < 0) {
+        return { dateWindow };
+    }
+    if (kind === 'number') {
+        const min = number(KNOB_WEATHER_FIELDS.zenithMin);
+        const max = number(KNOB_WEATHER_FIELDS.zenithMax);
+        if (Number.isNaN(min) || Number.isNaN(max) || max <= min) {
+            return { dateWindow };
+        }
+        return {
+            dateWindow,
+            zenith: { kind, value, min, max, step, unit: field(KNOB_WEATHER_FIELDS.zenithUnit) },
+        };
+    }
+    if (kind === 'boolean') {
+        const zenith: KnobZenithValue = { kind, value: value !== 0, step: step > 0 ? 1 : 0 };
+        const colors = parseKnobColors(field(KNOB_WEATHER_FIELDS.zenithColors));
+        if (colors?.top !== undefined) {
+            zenith.colors = { on: colors.bottom, off: colors.top };
+        }
+        const texts = field(KNOB_WEATHER_FIELDS.zenithTexts);
+        const separator = texts.indexOf(KNOB_TEXT_SEPARATOR);
+        if (separator >= 0) {
+            zenith.texts = { on: texts.slice(0, separator), off: texts.slice(separator + 1) };
+        }
+        return { dateWindow, zenith };
+    }
+    return { dateWindow };
+}
+
+/**
+ * The value a knob reported with `rotate`, as the adapter writes it: a number limited to the range and on the grid of
+ * the steps (minimum + k * step), a switch only for 1 and 0.
+ *
+ * @param zenith what the knob was told about the main icon
+ * @param value second field of the event
+ * @returns the value to write, undefined for a value that is none or a main icon the knob must not set
+ */
+export function knobZenithTarget(zenith: KnobZenithValue | undefined, value: number): number | boolean | undefined {
+    if (!zenith || !(zenith.step > 0) || !Number.isFinite(value)) {
+        return undefined;
+    }
+    if (zenith.kind === 'boolean') {
+        return value === 1 ? true : value === 0 ? false : undefined;
+    }
+    const steps = Math.round((Math.min(zenith.max, Math.max(zenith.min, value)) - zenith.min) / zenith.step);
+    return Number(knobNumberField(Math.min(zenith.max, Math.max(zenith.min, zenith.min + steps * zenith.step))));
+}
+
+/**
+ * The text of the date window of the analog clock: the first two letters of the short weekday in the language of the
+ * panel, the first one a capital, and the day of the month - `Fr 1`, `Mo 10`. Chinese in the English form, the knob
+ * has no Chinese characters.
+ *
+ * @param date the day, in local time
+ * @param language language of the panel, e.g. `de` or `zh-cn`
+ * @returns the text
+ */
+export function knobDateWindow(date: Date, language: string): string {
+    let weekday: string;
+    try {
+        weekday = new Intl.DateTimeFormat(/^zh/i.test(language) ? 'en' : language || 'en', { weekday: 'short' }).format(
+            date,
+        );
+    } catch {
+        weekday = new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date);
+    }
+    const letters = Array.from(weekday.replace(/[^\p{L}]/gu, '')).slice(0, 2);
+    const short = letters.length ? letters[0].toUpperCase() + letters.slice(1).join('') : '';
+    return `${short} ${date.getDate()}`.trim();
+}
+
 // ---------------------------------------------------------------------------------------------------------------
-// E5: event,rotate,<steps>
+// E5: event,rotate,<steps>[,<value>]
 
 /** name of the event */
 export const KNOB_ROTATE_METHOD = 'rotate';
-/** the knob sends the sum of the steps at most this often */
+/** the knob sends the sum of the steps at most this often; with a value the first step goes out at once */
 export const KNOB_ROTATE_INTERVAL_MS = 250;
+/** after a step of its own the knob shows its local value this long and ignores the one of `weatherUpdate` */
+export const KNOB_ZENITH_HOLD_MS = 2500;
+
+/** an event `rotate` */
+export interface KnobRotate {
+    /** sum of the steps since the last event, right = positive, never 0 */
+    steps: number;
+    /** the value the knob shows after these steps - only when it sets the value of the main icon itself */
+    value?: number;
+}
+
+/**
+ * Reads the fields of `event,rotate,<steps>[,<value>]`.
+ *
+ * @param steps first field
+ * @param value second field, missing or empty = none
+ * @returns the event, undefined without steps; a value that is no number is left out
+ */
+export function parseKnobRotate(steps: string | undefined, value?: string): KnobRotate | undefined {
+    if (steps === undefined || !/^-?\d{1,5}$/.test(steps) || Number(steps) === 0) {
+        return undefined;
+    }
+    const rotate: KnobRotate = { steps: Number(steps) };
+    if (value !== undefined && /^-?\d{1,9}(\.\d{1,6})?$/.test(value)) {
+        rotate.value = Number(value);
+    }
+    return rotate;
+}
+
+/**
+ * The event as the knob sends it in `CustomRecv`.
+ *
+ * @param steps sum of the steps, right = positive
+ * @param value the value the knob shows now, undefined = it does not set one
+ * @returns `event,rotate,<steps>[,<value>]`
+ */
+export function knobRotateEvent(steps: number, value?: number | boolean): string {
+    const field =
+        value === undefined ? '' : `,${typeof value === 'boolean' ? (value ? '1' : '0') : knobNumberField(value)}`;
+    return `event,${KNOB_ROTATE_METHOD},${Math.trunc(steps)}${field}`;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // pictures: <imageBase><id>.rgb
@@ -365,7 +676,10 @@ export const KNOB_WEB_IMAGE_BASE = '/knobimg/';
 export const KNOB_IMAGE_BASE_MAX_LENGTH = 120;
 /** extension of the picture files */
 export const KNOB_IMAGE_EXTENSION = '.rgb';
-/** allowed picture ids: `w-<name>-<8 hex>` (weather) and `u-<8 hex>` (own), hex = start of the SHA-256 of the file */
+/**
+ * allowed picture ids: `w-<name>-<8 hex>` (weather) and `u-<8 hex>` (own), hex = start of the SHA-256 of the file; the
+ * large pictures of the analog clock `w197-<name>-<8 hex>` and `u197-<8 hex>`
+ */
 export const KNOB_IMAGE_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 /** format of the picture files: header, then the pixels row by row from top left as R, G, B; numbers little endian */
@@ -381,6 +695,72 @@ export const KNOB_IMAGE = {
     /** RGB888 */
     format: 1,
 } as const;
+
+/** the picture of the analog clock: the same format in 197 x 197, file `templates/knob/197/<name>.rgb` */
+export const KNOB_IMAGE_LARGE = {
+    ...KNOB_IMAGE,
+    width: 197,
+    height: 197,
+    /** size of every file: 16 + 197 * 197 * 3 */
+    fileBytes: 116_443,
+} as const;
+
+/** `small` = 148 x 132 for the ring, `large` = 197 x 197 for the analog clock */
+export type KnobImageSize = 'small' | 'large';
+export const KNOB_IMAGE_SIZES: readonly KnobImageSize[] = ['small', 'large'];
+/** format of the files per size; a knob takes exactly these two */
+export const KNOB_IMAGE_FORMATS: Readonly<Record<KnobImageSize, typeof KNOB_IMAGE | typeof KNOB_IMAGE_LARGE>> = {
+    small: KNOB_IMAGE,
+    large: KNOB_IMAGE_LARGE,
+};
+/** what stands behind `w` and `u` in the id of a picture */
+export const KNOB_IMAGE_ID_SIZE: Readonly<Record<KnobImageSize, string>> = { small: '', large: '197' };
+/** sub folder of the large weather pictures in `templates/knob` */
+export const KNOB_IMAGE_LARGE_FOLDER = '197';
+
+/**
+ * The picture size a screensaver shows.
+ *
+ * @param kind kind of the screensaver
+ * @returns `large` for the analog clock
+ */
+export function knobImageSizeOf(kind: KnobSaverKind): KnobImageSize {
+    return kind === 'analog' ? 'large' : 'small';
+}
+
+/**
+ * The id of a weather picture.
+ *
+ * @param name name of the picture
+ * @param hash first 8 hex characters of the SHA-256 of the file
+ * @param size size of the picture
+ * @returns `w-<name>-<hash>` or `w197-<name>-<hash>`
+ */
+export function knobWeatherImageId(name: KnobWeatherImage, hash: string, size: KnobImageSize = 'small'): string {
+    return `w${KNOB_IMAGE_ID_SIZE[size]}-${name}-${hash}`;
+}
+
+/**
+ * The id of an own picture.
+ *
+ * @param hash first 8 hex characters of the SHA-256 of the file
+ * @param size size of the picture
+ * @returns `u-<hash>` or `u197-<hash>`
+ */
+export function knobOwnImageId(hash: string, size: KnobImageSize = 'small'): string {
+    return `u${KNOB_IMAGE_ID_SIZE[size]}-${hash}`;
+}
+
+/**
+ * The size a picture id stands for.
+ *
+ * @param id id of a picture
+ * @returns the size, undefined for anything that is no id of a weather or an own picture
+ */
+export function knobImageSizeOfId(id: string): KnobImageSize | undefined {
+    const match = /^[wu](197)?-/.exec(id);
+    return match ? (match[1] ? 'large' : 'small') : undefined;
+}
 
 /** offsets of the header fields in bytes */
 export const KNOB_IMAGE_HEADER = {
@@ -413,7 +793,20 @@ export function isKnobImageSetting(value: unknown): value is KnobImageSetting {
     return typeof value === 'string' && (value === 'none' || /^u-[0-9a-f]{8}$/.test(value));
 }
 
-/** the weather pictures of the adapter, file `templates/knob/<name>.rgb` */
+/** id of an own picture in the size of the analog clock (`ScreensaverEntry.knobImageLarge`) */
+export type KnobLargeImageId = `u197-${string}`;
+
+/**
+ * Type guard for the id of an own large picture.
+ *
+ * @param value value to check
+ * @returns true for `u197-<8 hex>`
+ */
+export function isKnobLargeImageId(value: unknown): value is KnobLargeImageId {
+    return typeof value === 'string' && /^u197-[0-9a-f]{8}$/.test(value);
+}
+
+/** the weather pictures of the adapter, file `templates/knob/<name>.rgb` and `templates/knob/197/<name>.rgb` */
 export const KNOB_WEATHER_IMAGES = [
     'sonnig',
     'klare-nacht',

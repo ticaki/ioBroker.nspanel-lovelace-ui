@@ -80,6 +80,23 @@ describe('lib/pages/knob-message - size of a message', () => {
         expect(fitKnobItems('weatherUpdate', [], ['0', ''], { behind: [''] })).to.equal('weatherUpdate~0~~~~~~~');
     });
 
+    it('the fields at the end are never shortened', () => {
+        const list = items(() => 'Name', 'Wert');
+        const behind = ['~~x~64000:65430~Ein sehr langer Name des Hauptsymbols~21,5°C'];
+        const end = ['', 'boolean', '0', '', '', '1', '', '65159:23903', 'ein sehr langer Text?aus', 'Fr 1'];
+        const all = fitKnobItems('weatherUpdate', list, ['4', 'w-sonnig-9b1f04ce'], { behind, end });
+        expect(all.split('~').slice(-10)).to.deep.equal(end);
+        const short = fitKnobItems('weatherUpdate', list, ['4', 'w-sonnig-9b1f04ce'], {
+            behind,
+            end,
+            maxBytes: bytes(all) - 30,
+        });
+        expect(bytes(short)).to.be.at.most(bytes(all) - 30);
+        expect(short.split('~')).to.have.length(all.split('~').length);
+        // also the second colors of the items go before a field at the end is touched
+        expect(short.split('~').slice(-10)).to.deep.equal(end);
+    });
+
     it('fits 20 items with the long ids of a generated page', () => {
         const message = fitKnobItems(
             `entityUpd~${'x'.repeat(24)}~button~bSubPrev~x~65535~~~button~bSubNext~x~65535~~`,
@@ -119,11 +136,26 @@ describe('lib/pages/knob-message - second function', () => {
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
         expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0)).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0~0',
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0~0~0',
         );
         expect(
-            knobCfgPayload({ mode: 'direct', focusTimeout: 0, manualScreensaver: true }, '', knobTexts('en'), 50),
-        ).to.match(/^knobCfg~1~0~~On\?.*~1~50$/);
+            knobCfgPayload(
+                { mode: 'direct', focusTimeout: 0, manualScreensaver: true, screensaver: 'ring' },
+                '',
+                knobTexts('en'),
+                50,
+            ),
+        ).to.match(/^knobCfg~1~0~~On\?.*~1~50~0$/);
+        // field 7: the analog clock, the message of the interface description
+        const analog = knobCfgPayload(
+            { ...KNOB_PANEL_DEFAULTS, screensaver: 'analog' },
+            'http://192.168.1.7:8091/3f9a1c0d5e7b2468/',
+            knobTexts('de'),
+            0,
+        );
+        expect(analog).to.match(/~0~0~1$/);
+        expect(analog.split('~')).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
+        expect(Buffer.byteLength(analog, 'utf8')).to.equal(194);
         // always all fields, the value as the knob takes it
         for (const [value, field] of [
             [100, '100'],

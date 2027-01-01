@@ -4,7 +4,15 @@ import { Page } from '../classes/Page';
 import { Screensaver } from '../pages/screensaver';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
 import type { NSpanelModel } from '../types/types';
-import { KNOB_CFG_FIELD_COUNT, KNOB_CFG_FIELDS, KNOB_TEXTS } from '../types/knob';
+import {
+    KNOB_CFG_FIELD_COUNT,
+    KNOB_CFG_FIELDS,
+    KNOB_TEXTS,
+    KNOB_WEATHER_FIELD_COUNT_ANALOG,
+    KNOB_WEATHER_FIELDS,
+    parseKnobWeatherExtension,
+    type KnobZenithValue,
+} from '../types/knob';
 import { KNOB_CFG_DELAY, Panel } from './panel';
 import { PanelSend } from './panel-message';
 
@@ -83,15 +91,61 @@ describe('lib/controller/panel - knob', () => {
         }
     });
 
+    it('hands the value of a rotate event to the screensaver, the steps are written as before', async () => {
+        const { panel, written } = setup('knob');
+        const values: number[] = [];
+        Object.assign(panel, {
+            screenSaver: {
+                endWakeTapRun: noop,
+                onKnobRotate: async (value: number): Promise<void> => Promise.resolve(void values.push(value)),
+            },
+        });
+        for (const fields of ['3,41', '5,100', '-1,20.5', '1,1', '-2,0', '-3', '2,x', '4,']) {
+            const event = panel['convertToEvent'](`{"CustomRecv":"event,rotate,${fields}"}`);
+            if (event) {
+                await panel.HandleIncomingMessage(event);
+            }
+        }
+        expect(written.filter(w => w[0] === 'panels.A0.buttons.rotate').map(w => w[1])).to.deep.equal([
+            3, 5, -1, 1, -2, -3, 2, 4,
+        ]);
+        expect(values).to.deep.equal([41, 100, 20.5, 1, 0]);
+        // no steps: nothing at all, also no value
+        await panel['onRotate']('0', '41');
+        await panel['onRotate']('x', '41');
+        expect(values).to.have.length(5);
+        // another model never gets there
+        const eu = setup('eu');
+        Object.assign(eu.panel, { screenSaver: panel.screenSaver });
+        await eu.panel['onRotate']('3', '41');
+        expect(values).to.have.length(5);
+    });
+
     it('gets its settings, no other model does', () => {
         const { panel, sent } = setup('knob');
         panel['sendKnobCfg']();
         expect(sent).to.have.length(1);
-        expect(sent[0]).to.match(/^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe~0~0$/);
+        expect(sent[0]).to.match(/^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe~0~0~0$/);
+        expect(panel.knobSaverKind).to.equal('ring');
         for (const model of OTHER_MODELS) {
             const other = setup(model);
             other.panel['sendKnobCfg']();
             expect(other.sent, model).to.deep.equal([]);
+        }
+    });
+
+    it('tells the kind of the screensaver in field 7, a panel that is no knob always has the ring', () => {
+        const { panel, sent } = setup('knob');
+        panel.adapter.config.panels[0].knob = { mode: 'focus', screensaver: 'analog' };
+        expect(panel.knobSaverKind).to.equal('analog');
+        panel['sendKnobCfg']();
+        const fields = sent[0].split('~');
+        expect(fields).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
+        expect(fields[KNOB_CFG_FIELDS.saverKind]).to.equal('1');
+        for (const model of OTHER_MODELS) {
+            const other = setup(model);
+            other.panel.adapter.config.panels[0].knob = { screensaver: 'analog' };
+            expect(other.panel.knobSaverKind, model).to.equal('ring');
         }
     });
 
@@ -125,7 +179,7 @@ describe('lib/controller/panel - knob', () => {
             expect(fields).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
             expect(fields.slice(0, 4)).to.deep.equal(['knobCfg', '1', '5', 'http://1.2.3.4:8091/10.0.0.2/']);
             expect(fields[KNOB_CFG_FIELDS.texts].split('?')).to.have.length(KNOB_TEXTS.length);
-            expect(fields.slice(5)).to.deep.equal(['0', '50']);
+            expect(fields.slice(5)).to.deep.equal(['0', '50', '0']);
         });
 
         it('a dragged slider sends once, the last value', async () => {
@@ -429,5 +483,388 @@ describe('lib/pages/screensaver - knob', () => {
         const fields = await weather('eu', '\uE598');
         expect(fields).to.have.length(74);
         expect(fields.slice(1, 7)).to.deep.equal(['', '', 'i', '2', 'n2', 'v2']);
+    });
+});
+
+describe('lib/pages/screensaver - knob with the analog clock', () => {
+    /** what a test needs of a data item */
+    type Data = {
+        getNumber: () => Promise<number | null>;
+        getBoolean: () => Promise<boolean | null>;
+        getString: () => Promise<string | null>;
+        getRGBDec: () => Promise<string | null>;
+        getObject: () => Promise<object | null>;
+        trueType: () => string;
+        common: object;
+        writeable: boolean;
+        setState: (value: unknown) => Promise<void>;
+        log: { warn: () => void };
+    };
+    const writes: unknown[] = [];
+    const text = (value: unknown): string | null =>
+        typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : null;
+    const data = (value: unknown, common: object = {}, writeable = true): Data => ({
+        getNumber: async () => Promise.resolve(typeof value === 'number' ? value : null),
+        getBoolean: async () => Promise.resolve(typeof value === 'boolean' ? value : null),
+        getString: async () => Promise.resolve(text(value)),
+        getRGBDec: async () => Promise.resolve(text(value)),
+        getObject: async () => Promise.resolve(null),
+        trueType: () => typeof value,
+        common,
+        writeable,
+        setState: async (written: unknown): Promise<void> => Promise.resolve(void writes.push(written)),
+        log: { warn: noop },
+    });
+
+    /**
+     * A screensaver of a knob with a favorit, a bottom item, an indicator and a main icon.
+     *
+     * @param options what differs
+     * @param options.kind kind of the screensaver of the panel
+     * @param options.model panel model
+     * @param options.main data of the main icon: entity1, icon, text1
+     * @param options.set the adapter sets the state of the main icon itself
+     * @param options.payload the main icon as sent, '' = none
+     * @param options.config more of the configuration of the screensaver
+     */
+    function saver(
+        options: {
+            kind?: 'ring' | 'analog';
+            model?: NSpanelModel;
+            main?: object;
+            set?: boolean;
+            payload?: string;
+            config?: object;
+        } = {},
+    ): Screensaver {
+        const {
+            kind = 'analog',
+            model = 'knob',
+            main,
+            set = true,
+            payload = 'text~0?4~L~65159~Stehlampe~35%',
+        } = options;
+        const item = (modeScr: string, n: number, glyph = 'i'): unknown => ({
+            id: `0?${n}`,
+            config: { modeScr },
+            dataItems: { type: 'button', data: modeScr === 'indicator' ? { longPress: {} } : {} },
+            isEnabled: async (): Promise<boolean> => Promise.resolve(true),
+            getPageItemPayload: async (): Promise<string> => Promise.resolve(`text~0?${n}~${glyph}~${n}~n${n}~v${n}`),
+        });
+        const s = Object.create(Screensaver.prototype) as Screensaver;
+        writes.splice(0);
+        Object.assign(s, {
+            pageItems: [
+                item('favorit', 1, '\uE594'),
+                item('bottom', 2),
+                item('indicator', 3),
+                ...(payload
+                    ? [
+                          {
+                              id: '0?4',
+                              config: { modeScr: 'mainIcon', knobRotateSet: set },
+                              dataItems: { type: 'text', data: main ?? {} },
+                              isEnabled: async (): Promise<boolean> => Promise.resolve(true),
+                              getPageItemPayload: async (): Promise<string> => Promise.resolve(payload),
+                          },
+                      ]
+                    : []),
+            ],
+            card: 'screensaver5',
+            config: { card: 'screensaver5', mode: 'tiles', model, ...options.config },
+            step: 0,
+            visibility: true,
+            log: { debug: noop, warn: noop },
+            library: { getTranslation: (text: string): string => text, getLocalLanguage: (): string => 'de' },
+            adapter: {
+                knobImages: {
+                    weatherImageId: (name: string, size = 'small'): string =>
+                        `w${size === 'large' ? '197' : ''}-${name}-00000000`,
+                },
+            },
+            basePanel: {
+                isVirtual: false,
+                meetsVersion: (): boolean => true,
+                info: { nspanel: { model } },
+                knobSaverKind: model === 'knob' ? kind : 'ring',
+            },
+        });
+        return s;
+    }
+
+    /**
+     * The `weatherUpdate` as update() builds it.
+     *
+     * @param s the screensaver
+     * @returns the fields, the command first
+     */
+    async function weather(s: Screensaver): Promise<string[]> {
+        const analog = s['knobAnalog'];
+        const message = await s.getData(
+            analog ? ['favorit', 'mainIcon'] : ['left', 'bottom', 'indicator', 'alternate', 'favorit', 'mainIcon'],
+        );
+        if (!message) {
+            return [];
+        }
+        if (analog) {
+            message.knob = {
+                zenith: message.options.mainIcon[0] ? await s['readKnobZenith']() : undefined,
+                dateWindow: 'Fr 1',
+            };
+        }
+        const payload = s.weatherPayload(message);
+        Object.assign(s, { knobZenith: message.knob?.zenith });
+        expect(Buffer.byteLength(payload, 'utf8')).to.be.at.most(1017);
+        return payload.split('~');
+    }
+    const number = (value: number, common: object = { min: 0, max: 100, unit: '%' }, writeable = true): object => ({
+        entity1: { value: data(value, common, writeable) },
+    });
+    const toggle = (value: boolean, more: object = {}): object => ({
+        entity1: { value: data(value) },
+        icon: { true: { color: data(65_159) }, false: { color: data(23_903) } },
+        ...more,
+    });
+
+    it('a number: 96 fields, nothing at the rim, the large picture, range and step of the datapoint', async () => {
+        const fields = await weather(saver({ main: number(35, { min: 0, max: 100, step: 5, unit: '%' }) }));
+        expect(fields.length - 1).to.equal(KNOB_WEATHER_FIELD_COUNT_ANALOG);
+        expect(fields.slice(1, 7)).to.deep.equal(['', '', '\uE594', '1', 'n1', 'v1']);
+        expect(fields.slice(KNOB_WEATHER_FIELDS.bottom, KNOB_WEATHER_FIELDS.longPressMask).join('')).to.equal('');
+        expect(fields[KNOB_WEATHER_FIELDS.longPressMask]).to.equal('0');
+        expect(fields[KNOB_WEATHER_FIELDS.image]).to.equal('w197-teilweise-bewoelkt-00000000');
+        expect(fields.slice(81, 87)).to.deep.equal(['', '', 'L', '65159', 'Stehlampe', '35%']);
+        expect(fields.slice(87)).to.deep.equal(['', 'number', '35', '0', '100', '5', '%', '', '', 'Fr 1']);
+    });
+
+    it('without common.step one step is 1 % of the range, without a range 0 to 100', async () => {
+        expect((await weather(saver({ main: number(35) }))).slice(88, 94)).to.deep.equal([
+            'number',
+            '35',
+            '0',
+            '100',
+            '1',
+            '%',
+        ]);
+        expect((await weather(saver({ main: number(127, { min: 0, max: 254 }) }))).slice(88, 94)).to.deep.equal([
+            'number',
+            '127',
+            '0',
+            '254',
+            '2.54',
+            '',
+        ]);
+        expect((await weather(saver({ main: number(21.5, {}) }))).slice(88, 93)).to.deep.equal([
+            'number',
+            '21.5',
+            '0',
+            '100',
+            '1',
+        ]);
+    });
+
+    it('numbers in the unit that is shown: factor and scale of the item, its own unit', async () => {
+        const scaled = {
+            entity1: {
+                value: data(127, { min: 0, max: 254, step: 2.54, unit: 'raw' }),
+                minScale: data(0),
+                maxScale: data(254),
+                unit: data(' %'),
+            },
+        };
+        expect((await weather(saver({ main: scaled }))).slice(88, 94)).to.deep.equal([
+            'number',
+            '50',
+            '0',
+            '100',
+            '1',
+            ' %',
+        ]);
+        const factor = {
+            entity1: { value: data(1500, { min: 0, max: 3000, step: 100, unit: 'W' }), factor: data(0.001) },
+        };
+        expect((await weather(saver({ main: factor }))).slice(88, 94)).to.deep.equal([
+            'number',
+            '1.5',
+            '0',
+            '3',
+            '0.1',
+            'W',
+        ]);
+    });
+
+    it('a switch: both colors and both texts, whatever the state is', async () => {
+        const texts = { text1: { true: { value: data('an') }, false: { value: data('aus') } } };
+        for (const value of [false, true]) {
+            const fields = await weather(saver({ main: toggle(value, texts) }));
+            expect(fields.slice(87), String(value)).to.deep.equal([
+                '',
+                'boolean',
+                value ? '1' : '0',
+                '',
+                '',
+                '1',
+                '',
+                '65159:23903',
+                'an?aus',
+                'Fr 1',
+            ]);
+        }
+        // without texts of its own the knob takes those of knobCfg
+        expect((await weather(saver({ main: toggle(true) })))[KNOB_WEATHER_FIELDS.zenithTexts]).to.equal('');
+        const empty = { text1: { true: { value: data('') }, false: { value: data('') } } };
+        expect((await weather(saver({ main: toggle(true, empty) })))[KNOB_WEATHER_FIELDS.zenithTexts]).to.equal('');
+    });
+
+    it('step 0 with "rotate state only" and for a state that cannot be written: shown, not set', async () => {
+        for (const [name, s] of [
+            ['state only', saver({ main: number(35), set: false })],
+            ['read only', saver({ main: number(35, { min: 0, max: 100 }, false) })],
+            ['switch, state only', saver({ main: toggle(true), set: false })],
+        ] as const) {
+            const fields = await weather(s);
+            expect(fields[KNOB_WEATHER_FIELDS.zenithKind], name).to.match(/^(number|boolean)$/);
+            expect(fields[KNOB_WEATHER_FIELDS.zenithStep], name).to.equal('0');
+            await s.onKnobRotate(1);
+            expect(writes, name).to.deep.equal([]);
+        }
+    });
+
+    it('a text, a number without a value or an impossible range: nothing for the rim', async () => {
+        for (const [name, main] of [
+            ['text', { entity1: { value: data('21,5 °C') } }],
+            ['no value', { entity1: { value: { ...data(0), getNumber: async () => Promise.resolve(null) } } }],
+            ['range', number(5, { min: 10, max: 10 })],
+            ['no state', {}],
+        ] as const) {
+            const fields = await weather(saver({ main }));
+            expect(fields.length - 1, name).to.equal(KNOB_WEATHER_FIELD_COUNT_ANALOG);
+            expect(fields.slice(81, 87), name).to.deep.equal(['', '', 'L', '65159', 'Stehlampe', '35%']);
+            expect(fields.slice(87), name).to.deep.equal(['', '', '', '', '', '', '', '', '', 'Fr 1']);
+        }
+    });
+
+    it('without a main icon: 96 fields, the fields 81 to 95 empty', async () => {
+        const fields = await weather(saver({ payload: '' }));
+        expect(fields.length - 1).to.equal(KNOB_WEATHER_FIELD_COUNT_ANALOG);
+        expect(fields.slice(81, 96).join('')).to.equal('');
+        expect(fields[KNOB_WEATHER_FIELDS.dateWindow]).to.equal('Fr 1');
+    });
+
+    it('the ring stays as it is: 86 fields, the items at the rim, the small picture', async () => {
+        const fields = await weather(saver({ kind: 'ring', main: number(35) }));
+        expect(fields.length - 1).to.equal(86);
+        expect(fields.slice(7, 13)).to.deep.equal(['', '', 'i', '2', 'n2', 'v2']);
+        expect(fields[KNOB_WEATHER_FIELDS.image]).to.equal('w-teilweise-bewoelkt-00000000');
+        expect(fields.slice(81)).to.deep.equal(['', '', 'L', '65159', 'Stehlampe', '35%']);
+    });
+
+    it('no other model ever gets a field behind its own ones', async () => {
+        for (const model of OTHER_MODELS) {
+            const s = saver({ model, main: number(35) });
+            expect(s['knobAnalog'], model).to.equal(false);
+            const message = await s.getData(['left', 'bottom', 'indicator', 'alternate', 'favorit', 'mainIcon']);
+            if (!message) {
+                throw new Error('no message');
+            }
+            const plain = s.weatherPayload(structuredClone(message));
+            // even with the data of the clock in the message
+            message.knob = { zenith: { kind: 'boolean', value: true, step: 1 }, dateWindow: 'Fr 1' };
+            expect(s.weatherPayload(message), model).to.equal(plain);
+            expect(plain, model).to.not.contain('Fr 1');
+        }
+    });
+
+    it('picture: the large own one, without it the weather picture, none stays none', async () => {
+        const image = async (config: object): Promise<string> =>
+            (await weather(saver({ config })))[KNOB_WEATHER_FIELDS.image];
+        expect(await image({ knobImage: 'u-1a2b3c4d', knobImageLarge: 'u197-5e6f7a8b' })).to.equal('u197-5e6f7a8b');
+        // uploaded before there was the clock
+        expect(await image({ knobImage: 'u-1a2b3c4d' })).to.equal('w197-teilweise-bewoelkt-00000000');
+        expect(await image({ knobImage: 'u-1a2b3c4d', knobImageLarge: 'u-1a2b3c4d' })).to.equal(
+            'w197-teilweise-bewoelkt-00000000',
+        );
+        expect(await image({ knobImage: 'none', knobImageLarge: 'u197-5e6f7a8b' })).to.equal('');
+        // a large one alone is not chosen
+        expect(await image({ knobImageLarge: 'u197-5e6f7a8b' })).to.equal('w197-teilweise-bewoelkt-00000000');
+        // the ring never shows the large one
+        const ring = await weather(
+            saver({ kind: 'ring', config: { knobImage: 'u-1a2b3c4d', knobImageLarge: 'u197-5e6f7a8b' } }),
+        );
+        expect(ring[KNOB_WEATHER_FIELDS.image]).to.equal('u-1a2b3c4d');
+    });
+
+    it('rotate with a value sets the number: limited, on the grid, the same value only once', async () => {
+        const s = saver({ main: number(35, { min: 0, max: 100, step: 5 }) });
+        await weather(s);
+        for (const value of [40, 40, 42, 250, 100, -3]) {
+            await s.onKnobRotate(value);
+        }
+        expect(writes).to.deep.equal([40, 100, 0]);
+    });
+
+    it('rotate with a value sets the number back into the unit of the state', async () => {
+        const s = saver({
+            main: {
+                entity1: { value: data(127, { min: 0, max: 254 }), minScale: data(0), maxScale: data(254) },
+            },
+        });
+        const zenith = parseKnobWeatherExtension(await weather(s)).zenith;
+        expect(zenith).to.deep.equal({
+            kind: 'number',
+            value: 50,
+            min: 0,
+            max: 100,
+            step: 1,
+            unit: '',
+        } satisfies KnobZenithValue);
+        await s.onKnobRotate(60);
+        await s.onKnobRotate(100);
+        expect(writes).to.deep.equal([152, 254]);
+    });
+
+    it('rotate with a value sets the switch: 1 and 0 only', async () => {
+        const s = saver({ main: toggle(false) });
+        await weather(s);
+        for (const value of [1, 1, 0, 2, 0.5, 1]) {
+            await s.onKnobRotate(value);
+        }
+        expect(writes).to.deep.equal([true, false, true]);
+    });
+
+    it('nothing is set while the screensaver is not shown, before its first weatherUpdate and on the ring', async () => {
+        const hidden = saver({ main: number(35) });
+        await weather(hidden);
+        Object.assign(hidden, { visibility: false });
+        await hidden.onKnobRotate(40);
+        const early = saver({ main: number(35) });
+        await early.onKnobRotate(40);
+        const ring = saver({ kind: 'ring', main: number(35) });
+        await weather(ring);
+        await ring.onKnobRotate(40);
+        expect(writes).to.deep.equal([]);
+    });
+
+    it('the clock always shows the time of day, the ring the timer', async () => {
+        for (const [kind, expected] of [
+            ['analog', 'time~14:05'],
+            ['ring', 'time~4:59'],
+        ] as const) {
+            const sent: string[] = [];
+            const s = saver({ kind });
+            Object.assign(s, {
+                basePanel: { ...s.basePanel, isOnline: true, isVirtual: true },
+                refreshTimer: async (): Promise<object> => Promise.resolve({ status: 'running', text: '4:59' }),
+                getData: async (): Promise<object> => Promise.resolve({ options: { time: ['~~~~~14:05'] } }),
+                scheduleTimerTick: noop,
+                sendColors: noop,
+                sendToPanel: (payload: string): void => void sent.push(payload),
+            });
+            await s.HandleTime();
+            expect(
+                sent.map(p => p.split('~').slice(0, 2).join('~')),
+                kind,
+            ).to.deep.equal([expected]);
+        }
     });
 });

@@ -34,7 +34,20 @@ import {
     screensaverNotifyLines,
     type ScreensaverClockTimer,
 } from '../types/adminShareConfig';
-import { isKnobModel, knobWeatherImage } from '../types/knob';
+import {
+    isKnobLargeImageId,
+    isKnobModel,
+    KNOB_SCREENSAVER_SLOTS,
+    KNOB_ZENITH_RANGE_DEFAULT,
+    knobDateWindow,
+    knobImageSizeOf,
+    knobWeatherImage,
+    knobZenithFields,
+    knobZenithStep,
+    knobZenithTarget,
+    type KnobImageSize,
+    type KnobZenithValue,
+} from '../types/knob';
 import { itemPopup } from './popup-page';
 import { fitKnobItems } from './knob-message';
 import {
@@ -278,6 +291,10 @@ export class Screensaver extends Page {
     ]);
     /** last sent message per type, see {@link sendIfChanged} */
     private lastSent: Map<FilteredMessage, string> = new Map();
+    /** analog clock of a knob: what the last `weatherUpdate` told about the value of the main icon */
+    private knobZenith: KnobZenithValue | undefined;
+    /** analog clock of a knob: the value written last after a `rotate`, the same one is not written again */
+    private knobZenithWritten: number | boolean | undefined;
     /** a touch cleared the active notification on the HMI: it takes `weatherUpdate` and `color~` again */
     private notifyHidden: boolean = false;
     public headingNotification: string = '';
@@ -1742,11 +1759,21 @@ export class Screensaver extends Page {
         this.updateCount++;
         await super.update();
 
-        const places: NSPanel.ScreenSaverPlaces[] = ['left', 'bottom', 'indicator', 'alternate', 'favorit'];
+        // the analog clock of a knob has no items at its rim: favorit and main icon only
+        const analog = this.knobAnalog;
+        const places: NSPanel.ScreenSaverPlaces[] = analog
+            ? ['favorit']
+            : ['left', 'bottom', 'indicator', 'alternate', 'favorit'];
         if (this.isKnob) {
             places.push('mainIcon');
         }
         const message = await this.getData(places);
+        if (message && analog) {
+            message.knob = {
+                zenith: message.options.mainIcon[0] ? await this.readKnobZenith() : undefined,
+                dateWindow: knobDateWindow(new Date(), this.library.getLocalLanguage()),
+            };
+        }
         if (run !== this.updateRun || !this.visibility) {
             // a newer update takes over, also the time after a pageType
             return;
@@ -1757,6 +1784,11 @@ export class Screensaver extends Page {
         }
 
         const msg = this.weatherPayload(message);
+        this.knobZenith = message.knob?.zenith;
+        if (this.knobZenith?.value !== this.knobZenithWritten) {
+            // the state went somewhere else: turning back to the value written last writes it again
+            this.knobZenithWritten = undefined;
+        }
         if (this.lastSent.get('weatherUpdate') !== msg || this.lastSent.get('color') !== this.colorPayload()) {
             const now = Date.now();
             const wait = this.lastUpdateTs + Screensaver.minUpdateInterval - now;
@@ -1991,9 +2023,15 @@ export class Screensaver extends Page {
         const place = this.placeOf(from);
         if (place !== undefined) {
             switch (place) {
-                case 'left':
                 case 'bottom':
-                case 'indicator':
+                case 'indicator': {
+                    // the analog clock of a knob shows none of them
+                    if (!this.knobAnalog) {
+                        await this.update();
+                    }
+                    break;
+                }
+                case 'left':
                 case 'alternate':
                 case 'favorit': {
                     await this.update();
@@ -2009,6 +2047,10 @@ export class Screensaver extends Page {
                 }
                 case 'date': {
                     await this.HandleDate();
+                    if (this.knobAnalog) {
+                        // change of the day: the date window is a field of `weatherUpdate`
+                        await this.update();
+                    }
                     break;
                 }
                 case 'notify': {
@@ -2035,7 +2077,8 @@ export class Screensaver extends Page {
             // onVisibilityChange brings it up to date
             return;
         }
-        const showTimer = timerActive && !this.timerTappedAway;
+        // the hands of the analog clock of a knob cannot show a remaining time: always the time of day
+        const showTimer = timerActive && !this.timerTappedAway && !this.knobAnalog;
         let text = timer.text;
         if (!showTimer) {
             const message = await this.getData(['time']);
@@ -2728,6 +2771,20 @@ export class Screensaver extends Page {
             ...(message.options.indicator || []),
         ];
 
+        const knob = this.isKnob ? message.knob : undefined;
+        if (knob) {
+            // analog clock: favorit, no items at the rim, then the value of the main icon and the date window
+            const empty = KNOB_SCREENSAVER_SLOTS.bottom + KNOB_SCREENSAVER_SLOTS.indicator;
+            return fitKnobItems(
+                'weatherUpdate',
+                [message.options.favorit[0] ?? '', ...new Array<string>(empty).fill('')],
+                ['0', this.knobImageId(message, 'large')],
+                {
+                    behind: [message.options.mainIcon[0] ?? ''],
+                    end: knobZenithFields(knob.zenith, knob.dateWindow),
+                },
+            );
+        }
         if (this.isKnob) {
             // mask, picture and the main icon always follow, shortened to one message
             return fitKnobItems(
@@ -2754,22 +2811,156 @@ export class Screensaver extends Page {
         return isKnobModel(this.basePanel?.info?.nspanel?.model);
     }
 
+    /** a knob that shows the analog clock instead of the ring (`knob.screensaver` of the panel) */
+    private get knobAnalog(): boolean {
+        return this.isKnob && this.basePanel?.knobSaverKind === 'analog';
+    }
+
     /**
      * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
-     * is shown.
+     * is shown. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
      *
      * @param message the places of the screensaver
+     * @param size size of the picture: `large` for the analog clock
      * @returns id of the picture, '' = none
      */
-    private knobImageId(message: pages.screensaverMessage): string {
+    private knobImageId(message: pages.screensaverMessage, size: KnobImageSize = knobImageSizeOf('ring')): string {
         const config = this.config;
         const setting = config && 'knobImage' in config ? config.knobImage : undefined;
-        if (setting) {
-            return setting === 'none' ? '' : setting;
+        if (setting === 'none') {
+            return '';
+        }
+        if (setting && size === 'small') {
+            return setting;
+        }
+        const large = config && 'knobImageLarge' in config ? config.knobImageLarge : undefined;
+        if (setting && isKnobLargeImageId(large)) {
+            return large;
         }
         const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split('~')[2] ?? '');
         const image = knobWeatherImage(glyph);
-        return (image && this.adapter.knobImages?.weatherImageId(image)) || '';
+        return (image && this.adapter.knobImages?.weatherImageId(image, size)) || '';
+    }
+
+    /** the item on top of the screensaver of a knob */
+    private get knobMainIcon(): PageItem | undefined {
+        return this.pageItems?.find(item => item?.config?.modeScr === 'mainIcon');
+    }
+
+    /**
+     * The value of the main icon for the rim of the analog clock: a number with its range and step or a switch with
+     * its colors and texts, by the type of the state. Numbers in the unit that is shown (factor, scale of the item).
+     * The step is 0 unless the adapter sets the state itself (`knobRotateSet`) and may write it.
+     *
+     * @returns the value, undefined for a state that is neither a number nor a boolean or has no value
+     */
+    private async readKnobZenith(): Promise<KnobZenithValue | undefined> {
+        const item = this.knobMainIcon;
+        const entry = item?.dataItems;
+        if (!item || !entry || (entry.type !== 'text' && entry.type !== 'button')) {
+            return undefined;
+        }
+        const source = entry.data.entity1;
+        const state = source?.value;
+        if (!source || !state) {
+            return undefined;
+        }
+        const sets = item.config?.knobRotateSet === true && (source.set?.writeable || state.writeable);
+        const type = state.trueType();
+        if (type === 'boolean') {
+            const value = (await tools.getValueEntryBoolean(source)) ?? false;
+            const zenith: KnobZenithValue = { kind: 'boolean', value, step: sets ? 1 : 0 };
+            const on = Number(await tools.getIconEntryColor(entry.data.icon, true, Color.HMIOn));
+            const off = Number(await tools.getIconEntryColor(entry.data.icon, false, Color.HMIOn));
+            if (Number.isFinite(on) && Number.isFinite(off)) {
+                zenith.colors = { on, off };
+            }
+            if (entry.data.text1) {
+                const text = async (state: boolean): Promise<string> =>
+                    this.library.getTranslation((await tools.getEntryTextOnOff(entry.data.text1, state)) ?? '');
+                const texts = { on: await text(true), off: await text(false) };
+                if (texts.on || texts.off) {
+                    zenith.texts = texts;
+                }
+            }
+            return zenith;
+        }
+        if (type !== 'number') {
+            return undefined;
+        }
+        const value = await tools.getValueEntryNumber(source, true, { ignoreDecimal: true });
+        if (value === null || !Number.isFinite(value)) {
+            return undefined;
+        }
+        const factor = (await source.factor?.getNumber()) ?? 1;
+        const scaleMin = source.minScale ? await source.minScale.getNumber() : null;
+        const scaleMax = source.maxScale ? await source.maxScale.getNumber() : null;
+        const common = state.common;
+        const rawStep = typeof common.step === 'number' && common.step > 0 ? common.step * Math.abs(factor) : null;
+        let min: number;
+        let max: number;
+        let step: number | null;
+        if (scaleMin !== null && scaleMax !== null && scaleMin !== scaleMax) {
+            // the item scales its value to 0 - 100
+            min = 0;
+            max = 100;
+            step = rawStep === null ? null : (rawStep * 100) / Math.abs(scaleMax - scaleMin);
+        } else {
+            const ends = [
+                (typeof common.min === 'number' ? common.min : KNOB_ZENITH_RANGE_DEFAULT.min) * factor,
+                (typeof common.max === 'number' ? common.max : KNOB_ZENITH_RANGE_DEFAULT.max) * factor,
+            ];
+            min = Math.min(...ends);
+            max = Math.max(...ends);
+            step = rawStep;
+        }
+        if (!(max > min)) {
+            return undefined;
+        }
+        return {
+            kind: 'number',
+            value,
+            min,
+            max,
+            step: sets ? knobZenithStep(min, max, step) : 0,
+            unit: (await source.unit?.getString()) ?? common.unit ?? '',
+        };
+    }
+
+    /**
+     * A knob with the analog clock was turned and tells the value it shows now (`event,rotate,<steps>,<value>`): it is
+     * written into the state of the main icon, limited to the range and on the grid of the steps, converted back into
+     * the unit of the state. Only while the screensaver is shown, only for a main icon the knob was told to set
+     * (step above 0) and only a value other than the one written last. The way back is the normal `weatherUpdate`.
+     *
+     * @param value second field of the event
+     */
+    async onKnobRotate(value: number): Promise<void> {
+        if (!this.visibility) {
+            this.log.debug(`rotate: value ${value} ignored, the screensaver is not shown`);
+            return;
+        }
+        const zenith = this.knobZenith;
+        const target = knobZenithTarget(zenith, value);
+        if (target === undefined) {
+            this.log.debug(`rotate: value ${value} ignored, the knob does not set the main icon or it is no value`);
+            return;
+        }
+        if (target === this.knobZenithWritten) {
+            return;
+        }
+        const entry = this.knobMainIcon?.dataItems;
+        const source = entry && (entry.type === 'text' || entry.type === 'button') ? entry.data.entity1 : undefined;
+        if (!source?.value || !(source.set?.writeable || source.value.writeable)) {
+            this.log.debug(`rotate: value ${value} ignored, the state of the main icon cannot be written`);
+            return;
+        }
+        this.knobZenithWritten = target;
+        try {
+            await tools.setValueEntry(source, target);
+        } catch (e) {
+            this.log.warn(`rotate: the state of the main icon cannot be written: ${String(e)}`);
+        }
     }
 
     /**

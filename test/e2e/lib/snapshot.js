@@ -63,6 +63,14 @@ function normalizePayload(payload) {
         // port and path differ in every run
         p = p.replace(/http:\/\/[^~]*/, '<images>');
     }
+    if (p.startsWith('weatherUpdate~')) {
+        // analog clock of a knob: field 96 is the date window, another text every day
+        const f = p.split('~');
+        if (f.length === 97) {
+            f[96] = '<date window>';
+            p = f.join('~');
+        }
+    }
     return p.replace(
         /[\u{E000}-\u{F8FF}\u{F900}-\u{FFFF}\u{F0000}-\u{FFFFF}]/gu,
         c => `{U+${c.codePointAt(0).toString(16).toUpperCase()}}`,

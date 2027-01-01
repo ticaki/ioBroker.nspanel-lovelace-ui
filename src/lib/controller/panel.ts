@@ -81,6 +81,8 @@ import {
     KNOB_ACCELERATION_DEFAULT,
     KNOB_WEB_IMAGE_BASE,
     knobPanelConfig,
+    parseKnobRotate,
+    type KnobSaverKind,
 } from '../types/knob';
 import { getKnobFirmware, type KnobFirmware } from '../tools/knob-firmware';
 import { knobCfgPayload } from '../pages/knob-message';
@@ -2397,6 +2399,11 @@ export class Panel extends BaseClass {
         return this.adapter.config.panels.find(p => p && p.topic === topic);
     }
 
+    /** NSKnob: how it draws its screensaver (`knob.screensaver` of the panel table), `ring` for every other panel */
+    get knobSaverKind(): KnobSaverKind {
+        return this.isKnob ? knobPanelConfig(this.panelTableEntry?.knob).screensaver : 'ring';
+    }
+
     /** Sends the settings of a NSKnob (`knobCfg`), before the first page of a startup - nothing to any other panel */
     private sendKnobCfg(): void {
         if (!this.isKnob) {
@@ -3295,7 +3302,7 @@ export class Panel extends BaseClass {
                 break;
             }
             case 'rotate': {
-                await this.onRotate(event.id);
+                await this.onRotate(event.id, event.action);
                 break;
             }
             default: {
@@ -3305,21 +3312,28 @@ export class Panel extends BaseClass {
     }
 
     /**
-     * The knob was turned on its screensaver (`event,rotate,<steps>`): every event writes `buttons.rotate`, also with
-     * the same value as before, and it is never set back to 0.
+     * The knob was turned on its screensaver (`event,rotate,<steps>[,<value>]`): every event writes `buttons.rotate`,
+     * also with the same value as before, and it is never set back to 0. A knob that sets the value of its main icon
+     * itself tells the value it shows now: the screensaver writes it into the state of the main icon.
      *
      * @param field steps since the last event, right = positive
+     * @param valueField the value the knob shows after these steps, missing when it does not set one
      */
-    private async onRotate(field: string): Promise<void> {
-        const steps = /^-?\d{1,5}$/.test(field) ? Number(field) : 0;
-        if (!this.isKnob || steps === 0) {
+    private async onRotate(field: string, valueField?: string): Promise<void> {
+        const rotate = this.isKnob ? parseKnobRotate(field, valueField || undefined) : undefined;
+        if (!rotate) {
             this.log.debug(`Ignore rotate event '${field}'`);
             return;
         }
         // like a touch: the display is bright
         this.screenSaver?.endWakeTapRun();
         await this.setStandby(false);
-        await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
+        await this.library.writedp(`panels.${this.name}.buttons.rotate`, rotate.steps, null, true, true);
+        if (rotate.value !== undefined) {
+            await this.screenSaver?.onKnobRotate(rotate.value);
+        } else if (valueField) {
+            this.log.debug(`Ignore the value of rotate event '${field},${valueField}': not a number`);
+        }
     }
 
     /**

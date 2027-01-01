@@ -6,6 +6,7 @@ import {
     clampKnobAcceleration,
     KNOB_CFG,
     KNOB_CFG_MODE,
+    KNOB_CFG_SAVER_KIND,
     KNOB_COLOR_SEPARATOR,
     KNOB_ITEM_FIELDS,
     KNOB_MAX_PAYLOAD_BYTES,
@@ -64,6 +65,7 @@ function isTextValue(value: string): boolean {
  * @param tail fields behind the last item
  * @param options more about the message
  * @param options.behind items behind the tail, shortened together with the others
+ * @param options.end fields behind everything else, never shortened (value of the main icon, date window)
  * @param options.maxBytes largest message in bytes
  * @returns the message
  */
@@ -71,14 +73,14 @@ export function fitKnobItems(
     head: string,
     items: readonly string[],
     tail: readonly string[] = [],
-    options: { behind?: readonly string[]; maxBytes?: number } = {},
+    options: { behind?: readonly string[]; end?: readonly string[]; maxBytes?: number } = {},
 ): string {
-    const { behind = [], maxBytes = KNOB_MAX_PAYLOAD_BYTES } = options;
+    const { behind = [], end = [], maxBytes = KNOB_MAX_PAYLOAD_BYTES } = options;
     const empty = '~'.repeat(KNOB_ITEM_FIELDS - 1);
     let fields = [...items, ...behind].map(item => (item || empty).split('~'));
     const build = (): string => {
         const places = fields.map(f => f.join('~'));
-        return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length)].join('~');
+        return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length), ...end].join('~');
     };
     const fits = (): boolean => byteLength(build()) <= maxBytes;
 
@@ -162,8 +164,8 @@ export function hasKnobSecondFunction(payload: string, traits: KnobItemTraits | 
 }
 
 /**
- * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>`. Always all
- * fields, also when only one changed: the knob takes a missing one for its default.
+ * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>`.
+ * Always all fields, also when only one changed: the knob takes a missing one for its default.
  *
  * @param config settings of the panel
  * @param imageBase start of the picture address, '' = no pictures
@@ -185,5 +187,6 @@ export function knobCfgPayload(
         KNOB_TEXTS.map(key => texts[key]).join(KNOB_TEXT_SEPARATOR),
         config.manualScreensaver ? '1' : '0',
         String(clampKnobAcceleration(acceleration)),
+        KNOB_CFG_SAVER_KIND[config.screensaver] ?? KNOB_CFG_SAVER_KIND.ring,
     ].join('~');
 }

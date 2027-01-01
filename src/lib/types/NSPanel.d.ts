@@ -1616,6 +1616,11 @@ export namespace NSPanel {
          * see PageItem.screensaverShowsValue
          */
         screensaverShowText?: boolean;
+        /**
+         * main icon of the screensaver of a knob: the adapter writes the value the knob was turned to into the state of
+         * the item (ScreensaverEntityKnobRotate `set`, config-manager getScreensaverConfig)
+         */
+        knobRotateSet?: boolean;
     };
 
     type ColorEntryType = Record<BooleanUnion, RGB | undefined> & { scale?: IconScaleElement };

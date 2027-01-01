@@ -62,6 +62,9 @@ const IDS = {
     knobButton: `${BASE}.knobButton`,
     knobLong: `${BASE}.knobLong`,
     knobTarget: `${BASE}.knobTarget`,
+    /** scenario 11: what the main icon of the analog clock shows and sets - not in STATES */
+    knobDim: `${BASE}.knobDim`,
+    knobSwitch: `${BASE}.knobSwitch`,
     /** channels of the popups of a knob (scenario 11), the timer also of scenario 12 - not in STATES */
     timer: `${BASE}.timer`,
     fan: `${BASE}.fan`,
@@ -143,6 +146,8 @@ const OBJECTS = {
     [IDS.knobButton]: state('Knob button', 'boolean', 'switch', true),
     [IDS.knobLong]: state('Knob long press', 'boolean', 'button', true),
     [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
+    [IDS.knobDim]: state('Knob dimmer', 'number', 'level.dimmer', true, { min: 0, max: 100, step: 5, unit: '%' }),
+    [IDS.knobSwitch]: state('Knob switch', 'boolean', 'switch', true),
     // without states: a timer of the adapter itself
     [IDS.timer]: channel('E2E Timer', 'level.timer'),
     [IDS.fan]: channel('E2E Fan', 'level.mode.fan'),
@@ -197,6 +202,8 @@ const EXTRA_STATES = {
     [IDS.knobButton]: false,
     [IDS.knobLong]: false,
     [IDS.knobTarget]: 21,
+    [IDS.knobDim]: 35,
+    [IDS.knobSwitch]: false,
     [`${IDS.fan}.SET`]: true,
     [`${IDS.fan}.SPEED`]: 2,
     [`${IDS.fan}.MODE`]: 1,
@@ -405,6 +412,25 @@ function nativeConfig(ports) {
                 noScript: true,
             },
             {
+                name: knob.KNOB_CLOCK.name,
+                topic: knob.KNOB_CLOCK.topic,
+                id: knob.KNOB_CLOCK.id,
+                ip: '127.0.0.1',
+                model: knob.KNOB_CLOCK.model,
+                noScript: true,
+                knob: { screensaver: 'analog' },
+            },
+            {
+                name: knob.KNOB_CLOCK_WEB.name,
+                topic: knob.KNOB_CLOCK_WEB.topic,
+                id: knob.KNOB_CLOCK_WEB.id,
+                ip: '',
+                model: knob.KNOB_CLOCK_WEB.model,
+                kind: 'web',
+                noScript: true,
+                knob: { screensaver: 'analog' },
+            },
+            {
                 name: popupPage.POPUP.name,
                 topic: popupPage.POPUP.topic,
                 id: popupPage.POPUP.id,
@@ -425,7 +451,7 @@ function nativeConfig(ports) {
         knobPort: ports.knob,
         knobHost: knob.HOST,
         pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages],
-        screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, popups.screensaver],
+        screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {
                 id: ADMIN_NOTIFY.id,

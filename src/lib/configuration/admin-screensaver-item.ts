@@ -91,7 +91,7 @@ export function screensaverItemToScript(
         setScreensaverIconTextSize(element, item, area);
         setScreensaverPinned(element, item, area);
         setScreensaverShowText(element, item, area);
-        setScreensaverKnobFields(element, item);
+        setScreensaverKnobFields(element, item, area);
         return element;
     }
     let iconOn = item.iconOn || null;
@@ -168,7 +168,7 @@ export function screensaverItemToScript(
     setScreensaverIconTextSize(element, item, area);
     setScreensaverPinned(element, item, area);
     setScreensaverShowText(element, item, area);
-    setScreensaverKnobFields(element, item);
+    setScreensaverKnobFields(element, item, area);
     return element;
 }
 
@@ -208,12 +208,20 @@ function setScreensaverShowText(
 }
 
 /**
- * The second colors of the icon for the panel model `knob`
+ * The second colors of the icon and what turning does with the main icon for the panel model `knob`
  *
  * @param element script or template element, gets the fields that are set
  * @param item stored item
+ * @param area area of the item
  */
-function setScreensaverKnobFields(element: ScriptConfig.ScreenSaverElement, item: ScreensaverItemConfig): void {
+function setScreensaverKnobFields(
+    element: ScriptConfig.ScreenSaverElement,
+    item: ScreensaverItemConfig,
+    area: ScreensaverScriptArea,
+): void {
+    if (area === 'mainIcon' && item.knobRotate === 'set') {
+        element.ScreensaverEntityKnobRotate = 'set';
+    }
     const onColor2 = hexToScriptRGB(item.colorOn2);
     if (onColor2) {
         element.ScreensaverEntityOnColor2 = onColor2;

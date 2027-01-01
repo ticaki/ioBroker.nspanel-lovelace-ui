@@ -20,7 +20,30 @@ const KNOB_WEB = {
     model: 'knob',
 };
 
-const HEADLINES = { main: 'Knob Main', many: 'Knob Many', thermo: 'Knob Thermo', popups: 'Knob Popups' };
+/** a NSKnob with the analog clock as screensaver: its main icon is a number the adapter sets when the knob is turned */
+const KNOB_CLOCK = {
+    name: 'E2E Knob Clock',
+    topic: 'e2e/knobclock',
+    mac: 'A0:B7:A5:E2:E0:0D',
+    id: 'A0_B7_A5_E2_E0_0D',
+    model: 'knob',
+};
+
+/** its browser twin, with a switch as main icon */
+const KNOB_CLOCK_WEB = {
+    name: 'E2E Knob Clock Web',
+    topic: 'e2e/knobclockweb',
+    id: 'web_e2e0000000d1',
+    model: 'knob',
+};
+
+const HEADLINES = {
+    main: 'Knob Main',
+    many: 'Knob Many',
+    thermo: 'Knob Thermo',
+    popups: 'Knob Popups',
+    clock: 'Knob Clock',
+};
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
 
@@ -36,7 +59,7 @@ const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], screensaver: object }} additions to the admin configuration
+ * @returns {{ pages: object[], screensaver: object, clockScreensavers: object[] }} additions to the admin configuration
  */
 function knobConfig(IDS, item) {
     const assign = navigation => [KNOB, KNOB_WEB].map(p => ({ topic: p.topic, navigation }));
@@ -115,6 +138,60 @@ function knobConfig(IDS, item) {
             // no links, like the admin stores it
             navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
         },
+        {
+            // the only page of the two knobs with the analog clock
+            card: 'cardGrid',
+            uniqueName: 'knob_clock',
+            headline: HEADLINES.clock,
+            isMainPage: true,
+            pageItems: [item(IDS.light, 'Lamp')],
+            navigationAssignment: [KNOB_CLOCK, KNOB_CLOCK_WEB].map(p => ({ topic: p.topic })),
+        },
+    ];
+    /** what the two clocks share: items at the rim are configured and never sent */
+    const clock = {
+        mode: 'tiles',
+        favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
+        left: [],
+        bottom: [{ state: IDS.humidity, headline: 'Hum', unit: '%', decimals: 0 }],
+        alternate: [],
+        indicator: [{ state: IDS.socketSet, headline: 'Socket', iconOn: 'power', iconOff: 'power-off' }],
+        weatherEntity: '',
+        rotationTime: 0,
+        notify: [],
+    };
+    const clockScreensavers = [
+        {
+            ...clock,
+            name: 'knobclock',
+            panels: [KNOB_CLOCK.topic],
+            mainIcon: {
+                state: IDS.knobDim,
+                headline: 'Dimmer',
+                unit: '%',
+                decimals: 0,
+                iconOn: 'floor-lamp',
+                iconOff: 'floor-lamp',
+                colorOn: COLORS.on,
+                knobRotate: 'set',
+            },
+        },
+        {
+            ...clock,
+            name: 'knobclockweb',
+            panels: [KNOB_CLOCK_WEB.topic],
+            mainIcon: {
+                state: IDS.knobSwitch,
+                headline: 'Switch',
+                iconOn: 'floor-lamp',
+                iconOff: 'floor-lamp',
+                colorOn: COLORS.on,
+                colorOff: COLORS.off,
+                textOn: 'on',
+                textOff: 'off',
+                knobRotate: 'set',
+            },
+        },
     ];
     const screensaver = {
         name: 'knob',
@@ -170,7 +247,19 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, screensaver };
+    return { pages, screensaver, clockScreensavers };
 }
 
-module.exports = { KNOB, KNOB_WEB, HEADLINES, LAMP, HOST, MANY, manyName, COLORS, knobConfig };
+module.exports = {
+    KNOB,
+    KNOB_WEB,
+    KNOB_CLOCK,
+    KNOB_CLOCK_WEB,
+    HEADLINES,
+    LAMP,
+    HOST,
+    MANY,
+    manyName,
+    COLORS,
+    knobConfig,
+};

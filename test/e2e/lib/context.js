@@ -43,6 +43,16 @@ class E2EContext {
             model: config.knob.KNOB.model,
         });
         this.knobWeb = new VirtualKnobWeb({ port: ports.web, topicOrId: config.knob.KNOB_WEB.topic });
+        /** NSKnob and browser twin with the analog clock as screensaver, connected by scenario 11 */
+        this.knobClock = new VirtualKnob({
+            port: ports.mqtt,
+            username: config.MQTT.username,
+            password: config.MQTT.password,
+            topic: config.knob.KNOB_CLOCK.topic,
+            mac: config.knob.KNOB_CLOCK.mac,
+            model: config.knob.KNOB_CLOCK.model,
+        });
+        this.knobClockWeb = new VirtualKnobWeb({ port: ports.web, topicOrId: config.knob.KNOB_CLOCK_WEB.topic });
         /** NSPanel and web panel with popups of items as pages, connected by scenario 12 */
         this.popup = new VirtualNSPanel({
             port: ports.mqtt,
@@ -121,6 +131,8 @@ class E2EContext {
         await this.web.close().catch(() => undefined);
         await this.knob.close().catch(() => undefined);
         await this.knobWeb.close().catch(() => undefined);
+        await this.knobClock.close().catch(() => undefined);
+        await this.knobClockWeb.close().catch(() => undefined);
         await this.popup.close().catch(() => undefined);
         await this.popupWeb.close().catch(() => undefined);
     }

@@ -54,7 +54,45 @@ describe('lib/configuration - admin fields of the knob', () => {
         }
     });
 
+    it('the large picture of the analog clock, only a valid one', () => {
+        for (const [knobImageLarge, expected] of [
+            ['u197-1a2b3c4d', 'u197-1a2b3c4d'],
+            ['u-1a2b3c4d', undefined],
+            ['u197-../secret', undefined],
+            [undefined, undefined],
+        ] as const) {
+            const page = { uniqueID: '', pageItems: [], config: {} } as unknown as PageBase;
+            applyScreensaverEntry(page, {
+                ...emptyScreensaverEntry('x', 'tiles'),
+                knobImageLarge: knobImageLarge as never,
+            });
+            expect(page.config && 'knobImageLarge' in page.config ? page.config.knobImageLarge : undefined).to.equal(
+                expected,
+            );
+        }
+    });
+
+    it('what turning does with the main icon: only "set", only on the main icon, also for a template', () => {
+        expect(screensaverItemToScript(saverItem({ knobRotate: 'set' }), 'mainIcon')).to.include({
+            ScreensaverEntityKnobRotate: 'set',
+        });
+        expect(
+            screensaverItemToScript(saverItem({ knobRotate: 'set', template: 'text.battery' }), 'mainIcon'),
+        ).to.include({ ScreensaverEntityKnobRotate: 'set' });
+        expect(screensaverItemToScript(saverItem({ knobRotate: 'state' }), 'mainIcon')).to.not.have.property(
+            'ScreensaverEntityKnobRotate',
+        );
+        expect(screensaverItemToScript(saverItem({}), 'mainIcon')).to.not.have.property('ScreensaverEntityKnobRotate');
+        for (const area of ['favorit', 'bottom', 'indicator'] as const) {
+            expect(screensaverItemToScript(saverItem({ knobRotate: 'set' }), area), area).to.not.have.property(
+                'ScreensaverEntityKnobRotate',
+            );
+        }
+    });
+
     it('the export of a panel takes the settings of a knob along', () => {
+        const analog = { screensaver: 'analog' } as const;
+        expect(exportMiscOfPanel({}, { topic: 'a', model: 'knob', knob: analog }, {}).knob).to.deep.equal(analog);
         const knob = { mode: 'direct', focusTimeout: 5 } as const;
         expect(exportMiscOfPanel({}, { topic: 'a', model: 'knob', knob }, {}).knob).to.deep.equal(knob);
         expect(exportMiscOfPanel({}, { topic: 'a', model: 'eu', knob }, {})).to.not.have.property('knob');

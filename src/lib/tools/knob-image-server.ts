@@ -10,11 +10,17 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
     isKnobImageSetting,
+    isKnobLargeImageId,
     KNOB_IMAGE,
     KNOB_IMAGE_EXTENSION,
+    KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
     KNOB_IMAGE_ID_PATTERN,
+    KNOB_IMAGE_LARGE_FOLDER,
+    KNOB_IMAGE_SIZES,
     KNOB_WEATHER_IMAGES,
+    knobWeatherImageId,
+    type KnobImageSize,
     type KnobWeatherImage,
 } from '../types/knob';
 import { isUsableServerIp } from './tft-server';
@@ -41,16 +47,18 @@ export interface KnobImageServerOptions {
  * Whether a file is a picture the knob takes: size and header.
  *
  * @param data content of the file
- * @returns true for a picture
+ * @param size size of the picture: `small` for the ring, `large` for the analog clock
+ * @returns true for a picture of this size
  */
-export function isKnobImageFile(data: Buffer): boolean {
+export function isKnobImageFile(data: Buffer, size: KnobImageSize = 'small'): boolean {
+    const format = KNOB_IMAGE_FORMATS[size];
     return (
-        data.length === KNOB_IMAGE.fileBytes &&
-        data.toString('latin1', 0, KNOB_IMAGE.magic.length) === KNOB_IMAGE.magic &&
-        data.readUInt8(KNOB_IMAGE_HEADER.version) === KNOB_IMAGE.version &&
-        data.readUInt8(KNOB_IMAGE_HEADER.format) === KNOB_IMAGE.format &&
-        data.readUInt16LE(KNOB_IMAGE_HEADER.width) === KNOB_IMAGE.width &&
-        data.readUInt16LE(KNOB_IMAGE_HEADER.height) === KNOB_IMAGE.height
+        data.length === format.fileBytes &&
+        data.toString('latin1', 0, KNOB_IMAGE.magic.length) === format.magic &&
+        data.readUInt8(KNOB_IMAGE_HEADER.version) === format.version &&
+        data.readUInt8(KNOB_IMAGE_HEADER.format) === format.format &&
+        data.readUInt16LE(KNOB_IMAGE_HEADER.width) === format.width &&
+        data.readUInt16LE(KNOB_IMAGE_HEADER.height) === format.height
     );
 }
 
@@ -107,7 +115,10 @@ export class KnobImageServer {
     private readonly key: string;
     /** id -> weather picture */
     private readonly weather = new Map<string, Buffer>();
-    private readonly weatherIds = new Map<KnobWeatherImage, string>();
+    private readonly weatherIds: Record<KnobImageSize, Map<KnobWeatherImage, string>> = {
+        small: new Map(),
+        large: new Map(),
+    };
     private server: http.Server | undefined;
     private port = 0;
 
@@ -119,27 +130,33 @@ export class KnobImageServer {
         this.adapter = adapter;
         this.options = options;
         this.key = createHmac('sha256', options.secret).update('knob-images').digest('hex').slice(0, KEY_LENGTH);
-        for (const name of KNOB_WEATHER_IMAGES) {
-            try {
-                const data = fs.readFileSync(path.join(options.templatePath, `${name}${KNOB_IMAGE_EXTENSION}`));
-                if (!isKnobImageFile(data)) {
-                    throw new Error('no picture for the knob');
+        for (const size of KNOB_IMAGE_SIZES) {
+            const folder =
+                size === 'large' ? path.join(options.templatePath, KNOB_IMAGE_LARGE_FOLDER) : options.templatePath;
+            for (const name of KNOB_WEATHER_IMAGES) {
+                try {
+                    const data = fs.readFileSync(path.join(folder, `${name}${KNOB_IMAGE_EXTENSION}`));
+                    if (!isKnobImageFile(data, size)) {
+                        throw new Error('no picture for the knob');
+                    }
+                    const hash = createHash('sha256').update(data).digest('hex').slice(0, 8);
+                    const id = knobWeatherImageId(name, hash, size);
+                    this.weather.set(id, data);
+                    this.weatherIds[size].set(name, id);
+                } catch (e) {
+                    adapter.log.warn(`NSKnob: weather picture ${name} (${size}) cannot be read: ${String(e)}`);
                 }
-                const id = `w-${name}-${createHash('sha256').update(data).digest('hex').slice(0, 8)}`;
-                this.weather.set(id, data);
-                this.weatherIds.set(name, id);
-            } catch (e) {
-                adapter.log.warn(`NSKnob: weather picture ${name} cannot be read: ${String(e)}`);
             }
         }
     }
 
     /**
      * @param name name of a weather picture
+     * @param size size of the picture: `small` for the ring, `large` for the analog clock
      * @returns its id, undefined if the picture is missing
      */
-    weatherImageId(name: KnobWeatherImage): string | undefined {
-        return this.weatherIds.get(name);
+    weatherImageId(name: KnobWeatherImage, size: KnobImageSize = 'small'): string | undefined {
+        return this.weatherIds[size].get(name);
     }
 
     /**
@@ -157,7 +174,8 @@ export class KnobImageServer {
             return undefined;
         }
         const weather = this.weather.get(id);
-        if (weather || id === 'none' || !isKnobImageSetting(id)) {
+        const large = isKnobLargeImageId(id);
+        if (weather || id === 'none' || !(large || isKnobImageSetting(id))) {
             return weather;
         }
         try {
@@ -165,7 +183,7 @@ export class KnobImageServer {
                 this.adapter.namespace,
                 `${KNOB_IMAGE_FOLDER}/${id}${KNOB_IMAGE_EXTENSION}`,
             );
-            return Buffer.isBuffer(file) && isKnobImageFile(file) ? file : undefined;
+            return Buffer.isBuffer(file) && isKnobImageFile(file, large ? 'large' : 'small') ? file : undefined;
         } catch {
             return undefined;
         }

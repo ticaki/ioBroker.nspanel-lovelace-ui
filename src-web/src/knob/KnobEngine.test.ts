@@ -1103,7 +1103,8 @@ describe('KnobEngine: only events of the protocol', () => {
         /^renderCurrentPage,(card|screensaver)\w+$/,
         /^standby,(screensaver5,1|(card\w+|popupLight2|popupTimer),[01]),\d+$/,
         /^sleepReached,(card\w+|popupLight2|popupTimer)$/,
-        /^rotate,-?[1-9]\d*$/,
+        // the second field: the value of the main icon the knob set itself (analog clock)
+        /^rotate,-?[1-9]\d*(,-?\d+(\.\d+)?)?$/,
         /^buttonPress2,screensaver,bExit,\d+$/,
         /^buttonPress[23],1\?\d+,button,\d+$/,
         /^buttonPress[23],(bSubNext|bSubPrev|bUp|bHome),button$/,

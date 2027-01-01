@@ -9,11 +9,14 @@ const MAX_BYTES = 1017;
 
 /**
  * Structure check of the payloads for the model `knob` (instead of payload-validator.js, which describes the pages of
- * an eu panel): size of one message and number of fields (src/lib/types/knob.ts).
+ * an eu panel): size of one message and number of fields (src/lib/types/knob.ts). A knob with the analog clock gets
+ * `weatherUpdate` with 96 fields, every other one with 86.
  */
 class KnobValidator {
     constructor() {
         this.card = '';
+        /** knobCfg field 7: the knob draws the analog clock, its weatherUpdate has 96 fields */
+        this.analog = false;
         this.violations = [];
     }
 
@@ -32,15 +35,20 @@ class KnobValidator {
         if (cmd === 'pageType') {
             this.card = first;
         }
+        if (cmd === 'knobCfg') {
+            this.analog = payload.split('~')[7] === '1';
+        }
         const expected =
             cmd === 'entityUpd' && this.card === 'cardGrid'
                 ? 134
                 : cmd === 'entityUpd' && this.card === 'cardThermo2'
                   ? 116
                   : cmd === 'weatherUpdate'
-                    ? 86
+                    ? this.analog
+                        ? 96
+                        : 86
                     : cmd === 'knobCfg'
-                      ? 6
+                      ? 7
                       : fields;
         if (fields !== expected) {
             problems.push(`${fields} fields instead of ${expected}`);

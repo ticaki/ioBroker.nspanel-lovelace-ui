@@ -1,0 +1,13 @@
+# NSKnob screensaver "analog clock" (knobCfg field 7 = 1, see knob-cfg-analog.txt; firmware 0.0.16): weatherUpdate with 96
+# fields. Favorit (1-6): the icon only picks the picture, the value is the text at 9 o'clock. Bottom (7-36) and indicators
+# (37-78) always empty, mask (79) 0, picture id of the large picture 197x197 (80), main icon (81-86), field 87 empty,
+# then 88 kind | 89 value | 90 min | 91 max | 92 step (0 = the knob does not set the value) | 93 unit | 94 colors of a
+# switch <true>:<false> | 95 texts of a switch <true>?<false> | 96 date window.
+# No main icon (fields 81-86 empty): the 12 o'clock mark stands on top, the rim is empty.
+timeout~20
+dimmode~15~80~0~65535
+pageType~screensaver5~~0?65535?65504?50712
+time~14:05
+date~Fr., 1. Jan. 2027
+weatherUpdate~~~~65504~~3,4 °C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~w197-teilweise-bewoelkt-687a24b1~~~~~~~~~~~~~~~~Fr 1
+statusUpdate~~~~~~

@@ -1,7 +1,13 @@
 import { expect } from 'chai';
 import * as path from 'node:path';
 import { crc32 } from 'node:zlib';
-import { KNOB_IMAGE, KNOB_IMAGE_HEADER, KNOB_IMAGE_ID_PATTERN, KNOB_WEATHER_IMAGES } from '../types/knob';
+import {
+    KNOB_IMAGE,
+    KNOB_IMAGE_HEADER,
+    KNOB_IMAGE_ID_PATTERN,
+    KNOB_IMAGE_LARGE,
+    KNOB_WEATHER_IMAGES,
+} from '../types/knob';
 import { isKnobImageFile, KnobImageServer, ownAddressFor } from './knob-image-server';
 
 const TEMPLATES = path.join(__dirname, '../../../templates/knob');
@@ -46,6 +52,46 @@ describe('lib/tools/knob-image-server', () => {
                 crc32(data?.subarray(KNOB_IMAGE.headerBytes) ?? ''),
             );
         }
+    });
+
+    it('has all weather pictures a second time in the size of the analog clock', async () => {
+        const { server, logs } = setup();
+        expect(logs).to.deep.equal([]);
+        expect(server['weather'].size).to.equal(2 * KNOB_WEATHER_IMAGES.length);
+        for (const name of KNOB_WEATHER_IMAGES) {
+            const id = server.weatherImageId(name, 'large');
+            expect(id, name).to.match(new RegExp(`^w197-${name}-[0-9a-f]{8}$`));
+            expect(id, name).to.match(KNOB_IMAGE_ID_PATTERN);
+            expect(id, name).to.not.equal(server.weatherImageId(name));
+            const data = await server.getFile(`${id}.rgb`);
+            expect(data?.length, name).to.equal(KNOB_IMAGE_LARGE.fileBytes);
+            expect(data && isKnobImageFile(data, 'large'), name).to.equal(true);
+            expect(data && isKnobImageFile(data), name).to.equal(false);
+            expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.width), name).to.equal(197);
+            expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.height), name).to.equal(197);
+            expect(data?.readUInt32LE(KNOB_IMAGE_HEADER.crc32), name).to.equal(
+                crc32(data?.subarray(KNOB_IMAGE.headerBytes) ?? ''),
+            );
+        }
+    });
+
+    it('an own picture must have the size its id says', async () => {
+        const small = setup();
+        const large = small.server['weather'].get(small.server.weatherImageId('sonnig', 'large') ?? '');
+        const files: Record<string, Buffer | undefined> = {
+            'knob/u197-1a2b3c4d.rgb': large,
+            // a small file behind the id of a large one and the other way round
+            'knob/u197-00000001.rgb': small.server['weather'].get(small.server.weatherImageId('sonnig') ?? ''),
+            'knob/u-00000002.rgb': large,
+        };
+        Object.assign(small.server['adapter'], {
+            readFileAsync: async (_id: string, name: string): Promise<{ file: Buffer | undefined }> =>
+                Promise.resolve({ file: files[name] }),
+        });
+        expect((await small.server.getFile('u197-1a2b3c4d.rgb'))?.length).to.equal(KNOB_IMAGE_LARGE.fileBytes);
+        expect(await small.server.getFile('u197-00000001.rgb')).to.equal(undefined);
+        expect(await small.server.getFile('u-00000002.rgb')).to.equal(undefined);
+        expect(await small.server.getFile('u197-0000000.rgb')).to.equal(undefined);
     });
 
     it('gives out weather pictures and own pictures, nothing else', async () => {
