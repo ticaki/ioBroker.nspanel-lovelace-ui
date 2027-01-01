@@ -37,9 +37,9 @@ function fakeItem(id: string, config: Record<string, unknown>, payload: string, 
             calls.commands.push(`${id}:long`);
             return true;
         },
-        GeneratePopup: async (mode: string): Promise<string> => {
+        generatePopupMessages: async (mode: string): Promise<{ messages: string[]; parts: boolean }> => {
             item.lastPopupType = mode;
-            return `entityUpdateDetail~${id}~${mode}`;
+            return { messages: [`entityUpdateDetail~${id}~${mode}`], parts: false };
         },
     };
     return item;

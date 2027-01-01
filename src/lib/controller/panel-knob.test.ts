@@ -424,9 +424,9 @@ describe('lib/pages/screensaver - knob', () => {
         expect(await weather('eu', '\uE598')).to.deep.equal(await weather('eu', '\uE598', undefined, false));
     });
 
-    it('a long press never opens the list of a selection, on another model it does', () => {
+    it('a long press opens the list of a selection like every other popup', () => {
         for (const [model, type, opens] of [
-            ['knob', 'input_sel', false],
+            ['knob', 'input_sel', true],
             ['knob', 'light', true],
             ['eu', 'input_sel', true],
         ] as const) {

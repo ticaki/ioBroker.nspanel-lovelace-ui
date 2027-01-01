@@ -1,6 +1,6 @@
 import type * as pages from '../types/pages';
 import * as convertColorScaleBest from '../types/function-and-const';
-import { BaseClassPage } from './baseClassPage';
+import { BaseClassPage, type PopupMessages } from './baseClassPage';
 import type * as types from '../types/types';
 import { PageItem } from '../pages/pageItem';
 import { deepAssign, getPayload, getPayloadRemoveTilde, getRegExp, shortenHeadline } from '../const/tools';
@@ -805,16 +805,17 @@ export class Page extends BaseClassPage {
         if (!item) {
             return;
         }
-        let msg: string | null = null;
+        let msg: PopupMessages | null = null;
         if (action && value !== undefined && (await item.onCommand(action, value))) {
             return;
         } else if (convertColorScaleBest.isPopupType(popup) && action !== 'bExit') {
             this.basePanel.lastCard = '';
-            msg = await item.GeneratePopup(popup);
+            // the panel asks for a popup it just opened: it has nothing of it yet
+            msg = await item.generatePopupMessages(popup, true);
         }
         if (msg !== null) {
             this.sleep = true;
-            this.sendToPanel(msg, false);
+            this.sendPopupToPanel(msg);
         }
     }
 

@@ -8,6 +8,17 @@ import type { IClientPublishOptions } from 'mqtt';
 import type { AlwaysOnMode, nsPanelState } from '../types/types';
 import type { NSPanel } from '../types/NSPanel';
 
+/** the content of a popup as it goes to the panel */
+export interface PopupMessages {
+    /** the messages in the order they are sent; none = the panel has everything already */
+    messages: string[];
+    /**
+     * true = the parts of a list of a knob, compared by their sender already ({@link BaseTriggeredPage.sendPartToPanel});
+     * false = the one message of the popup, it goes the way of every message
+     */
+    parts: boolean;
+}
+
 /**
  * Basisklasse für alles das auf Statestriggern soll - also jede card / popup
  * übernimmt auch die Sichtbarkeitssteuerung das triggern wird pausiert wenn nicht sichtbar
@@ -64,6 +75,20 @@ export class BaseTriggeredPage extends BaseClass {
     protected sendPartToPanel(payload: string): void {
         this.lastMessage = payload;
         this.sendToPanelClass(payload, false);
+    }
+    /**
+     * Sends the content of a popup ({@link PageItem.generatePopupMessages}).
+     *
+     * @param popup the messages of the popup
+     */
+    protected sendPopupToPanel(popup: PopupMessages): void {
+        for (const payload of popup.messages) {
+            if (popup.parts) {
+                this.sendPartToPanel(payload);
+            } else {
+                this.sendToPanel(payload, false);
+            }
+        }
     }
     /**
      * @param payload a message

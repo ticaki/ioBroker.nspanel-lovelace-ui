@@ -15,7 +15,7 @@ import { getPageMpd } from './tools/getMpd';
 import { getPageSonos } from './tools/getSonos';
 import { getPageSqueezebox } from './tools/getSqueezebox';
 import { PageItem } from './pageItem';
-import type { BaseTriggeredPage } from '../classes/baseClassPage';
+import type { BaseTriggeredPage, PopupMessages } from '../classes/baseClassPage';
 import type { NSPanel } from '../types/NSPanel';
 import { mediaHeadline } from './media-headline';
 import { cutKnobMediaText, isKnobModel, KNOB_MEDIA_COVER_WAIT_MS, knobMediaExtension } from '../types/knob';
@@ -773,19 +773,6 @@ export class PageMedia extends PageMenu {
         return this.knobCoverWait.done;
     }
 
-    /**
-     * A knob has no list to select from yet: it gets the next items it can operate instead of those with a selection
-     * popup. The order stays, and nothing changes for any other panel.
-     *
-     * @param items the items after enabled / filterType
-     * @returns the items the page places
-     */
-    protected filterPlacedItems(items: (PageItem | undefined)[]): (PageItem | undefined)[] {
-        return isKnobModel(this.basePanel.info.nspanel.model)
-            ? items.filter(item => item?.dataItems?.type !== 'input_sel')
-            : items;
-    }
-
     private async getMediaState(): Promise<boolean | null> {
         if (!this.currentItem) {
             return null;
@@ -1127,18 +1114,18 @@ export class PageMedia extends PageMenu {
             this.log.error(`onPopupRequest: Cannot find PageItem for id ${id}`);
             return;
         }
-        let msg: string | null = null;
+        let msg: PopupMessages | null = null;
         if (action && value !== undefined && (await item.onCommand(action, value))) {
             return;
         } else if (globals.isPopupType(popup) && action !== 'bExit') {
             this.basePanel.lastCard = '';
             await this.basePanel.setActivePage(false);
-            msg = await item.GeneratePopup(popup);
+            msg = await item.generatePopupMessages(popup, true);
             this.sleep = false;
         }
         if (msg !== null) {
             this.sleep = true;
-            this.sendToPanel(msg, false);
+            this.sendPopupToPanel(msg);
         }
     }
     /**

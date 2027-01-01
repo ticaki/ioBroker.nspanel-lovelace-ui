@@ -12,12 +12,12 @@ import { isDataItem, type Dataitem } from '../controller/data-item';
 import type { ChangeTypeOfKeys, DeviceRole, PageBase } from '../types/pages';
 import { isCardDeviceType, isCardEntitiesType, isCardGridType } from '../types/function-and-const';
 import type { Screensaver } from './screensaver';
-import { BaseTriggeredPage } from '../classes/baseClassPage';
+import { BaseTriggeredPage, type PopupMessages } from '../classes/baseClassPage';
 import type { PageMedia } from './pageMedia';
 import { findAlexaPlaylistState } from '../types/adminShareConfig';
 import type { NSPanel } from '../types/NSPanel';
-import { isKnobModel, KNOB_ITEM_FIELDS, knobTwoColors } from '../types/knob';
-import type { KnobItemTraits } from './knob-message';
+import { isKnobModel, KNOB_ITEM_FIELDS, KNOB_LIST_MAX_ENTRIES, knobTwoColors } from '../types/knob';
+import { splitKnobSelection, type KnobItemTraits, type KnobSelectHead } from './knob-message';
 import {
     DEVICE_DETAIL_ROW_ROLE,
     DEVICE_PAGE_INFO_ROLE,
@@ -156,6 +156,10 @@ export class PageItem extends BaseTriggeredPage {
     dataItems: NSPanel.PageItemDataItems | undefined;
     id: string;
     lastPopupType: PopupType | undefined = undefined;
+    /** selection popup of a knob: what the last {@link GeneratePopup} found, for {@link generatePopupMessages} */
+    private knobSelection?: { head: KnobSelectHead; texts: string[]; active: number | undefined };
+    /** selection popup of a knob: the parts it got last, by the number of their first entry, and the entries per part */
+    private knobSelectMemo?: { layout: number[]; sent: Map<number, string> };
     readonly parent: Page;
     tempData: any = undefined; // use this to save some data while object is active
     confirmClick: number | 'lock' | 'unlock' = 'lock';
@@ -2211,6 +2215,89 @@ export class PageItem extends BaseTriggeredPage {
     }
 
     /**
+     * The content of a popup of this item as it goes to the panel: one message ({@link GeneratePopup}) - except the
+     * selection popup of a knob. That one gets the whole list in parts ({@link splitKnobSelection}), the part with the
+     * active entry first, and the item remembers the parts it sent: with the parts divided as before only the changed
+     * ones go out, with another division the waiting parts leave the queue and all parts go out.
+     *
+     * @param mode the popup
+     * @param opened true when the panel asks for a popup it just opened: it has nothing of it yet, all parts go out
+     * @returns the messages, null without a popup
+     */
+    async generatePopupMessages(mode: PopupType, opened: boolean): Promise<PopupMessages | null> {
+        this.takeKnobSelection();
+        const msg = await this.GeneratePopup(mode);
+        const selection = this.takeKnobSelection();
+        if (msg === null) {
+            return null;
+        }
+        if (!selection) {
+            return { messages: [msg], parts: false };
+        }
+        if (opened) {
+            this.knobSelectMemo = undefined;
+        }
+        const split = splitKnobSelection(selection.head, selection.texts, selection.active, {
+            layout: this.knobSelectMemo?.layout,
+        });
+        let memo = this.knobSelectMemo;
+        if (
+            !memo ||
+            memo.layout.length !== split.layout.length ||
+            memo.layout.some((count, i) => count !== split.layout[i])
+        ) {
+            this.basePanel.panelSend.dropWaitingParts('select');
+            memo = { layout: split.layout, sent: new Map() };
+            this.knobSelectMemo = memo;
+        }
+        const messages: string[] = [];
+        for (const part of split.parts) {
+            if (memo.sent.get(part.first) !== part.payload) {
+                memo.sent.set(part.first, part.payload);
+                messages.push(part.payload);
+            }
+        }
+        return { messages, parts: true };
+    }
+
+    /**
+     * @returns what the last {@link GeneratePopup} found for the selection popup of a knob, once
+     */
+    private takeKnobSelection(): { head: KnobSelectHead; texts: string[]; active: number | undefined } | undefined {
+        const selection = this.knobSelection;
+        this.knobSelection = undefined;
+        return selection;
+    }
+
+    /**
+     * The selection popup of a knob: the entries in full and on one line - the knob wraps and scrolls them itself, and
+     * the list goes out in as many messages as it needs. {@link generatePopupMessages} takes it from here.
+     *
+     * @param message the popup as far as it is known: id, color and headline
+     * @param texts the entries, at most 48
+     * @param active number of the active entry in the list, undefined = none
+     * @param current the current value as text, shown when no entry is active
+     * @returns the first message of the list
+     */
+    private knobSelectionPopup(
+        message: { entityName?: string; textColor?: string; headline?: string },
+        texts: string[],
+        active: number | undefined,
+        current: string,
+    ): string {
+        const inList = active !== undefined && Number.isInteger(active) && active >= 0 && active < texts.length;
+        const head: KnobSelectHead = {
+            id: message.entityName ?? this.id,
+            color: message.textColor ?? String(Color.rgb_dec565(Color.White)),
+            headline: message.headline ?? '',
+            ...(inList ? {} : { current }),
+        };
+        this.knobSelection = { head, texts, active: inList ? active : undefined };
+        this.triggerParent = false;
+        return splitKnobSelection(head, texts, this.knobSelection.active).parts[0].payload;
+    }
+
+    /**
      * @param item data of the item
      * @returns what the popup of a timer shows
      */
@@ -2582,6 +2669,8 @@ export class PageItem extends BaseTriggeredPage {
                 if (!(message.type === 'insel')) {
                     return null;
                 }
+                // a knob gets the whole list, on one line and in as many messages as it needs
+                const knobSelection = mode === 'popupInSel' && isKnobModel(this.basePanel?.info?.nspanel?.model);
 
                 let value =
                     (await tools.getValueEntryNumber(item.entityInSel)) ??
@@ -2612,7 +2701,16 @@ export class PageItem extends BaseTriggeredPage {
                     ));
                 if (sList !== undefined && sList.list !== undefined && sList.value !== undefined) {
                     if (sList.list.length > 0) {
-                        sList.list.splice(48);
+                        sList.list.splice(KNOB_LIST_MAX_ENTRIES);
+                        if (knobSelection) {
+                            const active = sList.list.indexOf(sList.value);
+                            return this.knobSelectionPopup(
+                                message,
+                                sList.list,
+                                active < 0 ? undefined : active,
+                                this.library.getTranslation(sList.value),
+                            );
+                        }
                         message.list = Array.isArray(sList.list)
                             ? sList.list.map((a: string) => tools.formatInSelText(a.replace('?', ''))).join('?')
                             : '';
@@ -2656,10 +2754,22 @@ export class PageItem extends BaseTriggeredPage {
                         list = list.split('?');
                     }
                     if (Array.isArray(list)) {
-                        list.splice(48);
+                        list.splice(KNOB_LIST_MAX_ENTRIES);
                     }
                 } else {
                     list = [];
+                }
+
+                if (knobSelection) {
+                    const texts = Array.isArray(list)
+                        ? list.map((a: unknown) => this.library.getTranslation(String(a)))
+                        : [];
+                    return this.knobSelectionPopup(
+                        message,
+                        texts,
+                        (await tools.getValueEntryNumber(item.entityInSel)) ?? 0,
+                        message.currentState ?? '',
+                    );
                 }
 
                 list = (list as string[]).map((a: string) => tools.formatInSelText(this.library.getTranslation(a)));
@@ -4075,9 +4185,9 @@ export class PageItem extends BaseTriggeredPage {
                 await this.parent.onPopupRequest(this.id, 'popupThermo', '', '', null);
                 return;
             }
-            const msg = await this.GeneratePopup(this.lastPopupType);
-            if (msg) {
-                this.sendToPanel(msg, false);
+            const popup = await this.generatePopupMessages(this.lastPopupType, false);
+            if (popup && (popup.parts || popup.messages[0])) {
+                this.sendPopupToPanel(popup);
             }
         }
         if (
@@ -4177,9 +4287,9 @@ export class PageItem extends BaseTriggeredPage {
                 if (isAlexaSpeaker(speaker) && speaker.id && this.parent.card == 'cardMedia') {
                     await (this.parent as PageMedia).updateCurrentPlayer(speaker.id, speaker.name);
                 }
-                const msg = await this.GeneratePopup('popupInSel');
-                if (msg) {
-                    this.sendToPanel(msg, false);
+                const popup = await this.generatePopupMessages('popupInSel', false);
+                if (popup && (popup.parts || popup.messages[0])) {
+                    this.sendPopupToPanel(popup);
                 }
 
                 return true;

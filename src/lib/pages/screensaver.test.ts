@@ -40,7 +40,7 @@ function setup(hasAction: boolean): Fixture {
             }
             return Promise.resolve(false);
         },
-        GeneratePopup: async (): Promise<string | null> => Promise.resolve(null),
+        generatePopupMessages: async (): Promise<null> => Promise.resolve(null),
     });
     const pageItems: any[] = [];
     for (let i = 0; i < 10; i++) {

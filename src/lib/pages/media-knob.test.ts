@@ -490,16 +490,28 @@ describe('lib/pages/pageMedia - panel model knob', () => {
         expect(sent).to.deep.equal([]);
     });
 
-    it('places with a selection list are left out for a knob only', () => {
-        const items = ['text', 'input_sel', 'button', 'input_sel', 'number', undefined].map(type =>
-            type ? { dataItems: { type } } : undefined,
-        );
-        const types = (model: string): (string | undefined)[] =>
-            makePage(model)
-                .page['filterPlacedItems'](items as never)
-                .map(item => item?.dataItems?.type);
-        expect(types('knob')).to.deep.equal(['text', 'button', 'number', undefined]);
-        expect(types('eu')).to.deep.equal(['text', 'input_sel', 'button', 'input_sel', 'number', undefined]);
-        expect(types('web-p')).to.have.length(6);
+    it('places with a selection list stay where they are, on a knob like on every panel', async () => {
+        const types = ['text', 'input_sel', 'button', 'input_sel', 'number'];
+        const placed = async (model: string): Promise<string[]> => {
+            const { page } = makePage(model);
+            Object.assign(page, {
+                card: 'cardMedia',
+                config: { card: 'cardMedia' },
+                maxItems: 5,
+                step: 0,
+                pageItems: [],
+                getEnabledPageItems: async (): Promise<unknown[]> =>
+                    Promise.resolve(
+                        types.map((type, n) => ({
+                            dataItems: { type },
+                            getPageItemPayload: async (): Promise<string> => Promise.resolve(`${type}~${n}~i~1~n~v`),
+                        })),
+                    ),
+            });
+            return (await page.getOptions([])).map(payload => payload.split('~')[0]);
+        };
+        expect(await placed('knob')).to.deep.equal(types);
+        expect(await placed('eu')).to.deep.equal(types);
+        expect(await placed('web-p')).to.deep.equal(types);
     });
 });

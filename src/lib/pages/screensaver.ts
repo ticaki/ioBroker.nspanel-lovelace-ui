@@ -2667,7 +2667,7 @@ export class Screensaver extends Page {
      * getScreensaverIndicatorPopup)
      *
      * @param item the indicator item
-     * @returns the page item, undefined when the indicator has none or the panel cannot show its popup
+     * @returns the page item, undefined when the indicator has none
      */
     longPressPopupItem(item: PageItem | undefined): PageItem | undefined {
         const index = item?.config?.longPressPopup;
@@ -2679,8 +2679,7 @@ export class Screensaver extends Page {
         if (!popupItem || popupItem.config?.modeScr) {
             return undefined;
         }
-        // a knob cannot show the list of a selection
-        return this.isKnob && popupItem.config?.type === 'input_sel' ? undefined : popupItem;
+        return popupItem;
     }
 
     /**
