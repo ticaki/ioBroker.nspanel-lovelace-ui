@@ -1,6 +1,6 @@
 # NSKnob popupTimer: runs, cannot be set, a new message every second. Then it is over: 0:00 and "finish" only.
 # The knob opens the popup itself and asks with event,pageOpenDetail,popupTimer,3?6; the adapter answers with entityUpdateDetail only.
-# pageType~popupTimer stands here to open the popup for the test.
+# pageType~popupTimer stands here for the test only: with it the knob shows a page, the content is the same.
 timeout~20
 dimmode~15~80~0~65535
 pageType~popupTimer~Eieruhr~3?6~

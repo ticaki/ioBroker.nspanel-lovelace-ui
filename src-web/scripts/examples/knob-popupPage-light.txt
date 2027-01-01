@@ -1,7 +1,8 @@
-# NSKnob: the light popup as a page (page type popupPage) - field 5 of pageType is "page". The knob enters it at once, there is
+# NSKnob: the light popup as a page (page type popupPage). The adapter opens it with pageType, that is what makes it a page (a
+# popup is opened by the knob itself); the number in front of ? is no page of an indicator. The knob enters it at once, there is
 # no page selection. It asks with event,pageOpenDetail,popupLight,12?0; a long press sends popupLight,bExit = previous page,
 # the timeout sleepReached,popupLight2.
 timeout~20
 dimmode~15~80~0~65535
-pageType~popupLight2~Stehlampe~12?0~~page
+pageType~popupLight2~Stehlampe~12?0~
 entityUpdateDetail~12?0~~64000~1~75~42~enable~Farbe~Weißton~Helligkeit~disable

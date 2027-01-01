@@ -1,6 +1,6 @@
 # NSKnob popupTimer: 5:00 can be set (field 7 = 1), two buttons.
 # The knob opens the popup itself and asks with event,pageOpenDetail,popupTimer,3?6; the adapter answers with entityUpdateDetail only.
-# pageType~popupTimer stands here to open the popup for the test.
+# pageType~popupTimer stands here for the test only: with it the knob shows a page, the content is the same.
 timeout~20
 dimmode~15~80~0~65535
 pageType~popupTimer~Eieruhr~3?6~

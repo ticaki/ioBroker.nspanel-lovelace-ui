@@ -265,7 +265,11 @@ export function parseKnobNavigationPair(field: string): { first: string; second?
 // ---------------------------------------------------------------------------------------------------------------
 // popups
 
-/** popups a knob shows, as they are called in its events; `popupLight2` of the adapter is `popupLight` */
+/**
+ * Popups a knob shows, as they are called in its events; `popupLight2` of the adapter is `popupLight`. What the knob opens
+ * itself is a popup, what the adapter opens with `pageType~popup…~<name>~<page>?<n>~<icon>` is a page - unless `<page>` is
+ * the one of the indicators in `weatherUpdate`: then it is the popup of a long press on the screensaver.
+ */
 export const KNOB_POPUPS = [
     'popupLight',
     'popupShutter',
@@ -276,12 +280,6 @@ export const KNOB_POPUPS = [
     'popupNotify',
     'popupNotify3',
 ] as const;
-
-/**
- * Field 5 of `pageType~<popup>~<name>~<id>~<icon>~page`, only for a knob: the popup is a page of its own (`popupPage`), not
- * a popup on top of another page.
- */
-export const KNOB_POPUP_PAGE_MARK = 'page';
 
 // ---------------------------------------------------------------------------------------------------------------
 // E4: weatherUpdate of the screensaver `tiles` (page screensaver5)
@@ -457,4 +455,132 @@ const weatherImageByGlyph: ReadonlyMap<string, KnobWeatherImage> = new Map(
  */
 export function knobWeatherImage(glyph: string): KnobWeatherImage | undefined {
     return weatherImageByGlyph.get(glyph);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// what moves behind a popup of a blind
+
+/** kinds of a cover; a knob draws shutter, awning and gate, the others like a shutter for now */
+export type KnobCoverKind = 'shutter' | 'awning' | 'gate' | 'blinds' | 'curtain' | 'window';
+
+/** an icon of a blind and what it stands for */
+export interface KnobCoverIcon {
+    /** MDI name of the icon */
+    icon: string;
+    /** the character the adapter sends for it (icon_mapping.ts, a test keeps both equal) */
+    glyph: string;
+    kind: KnobCoverKind;
+}
+
+/**
+ * Kind of a cover per icon - the knob tells it by the icon of the item (field +2 in a grid, field 4 of `pageType`, field 5
+ * of `popupShutter`) alone. Never by the icons of the buttons. Every other icon is a shutter.
+ */
+export const KNOB_COVER_ICONS: readonly KnobCoverIcon[] = [
+    { icon: 'window-shutter', glyph: '\uF11B', kind: 'shutter' },
+    { icon: 'window-shutter-25', glyph: '\uFD42', kind: 'shutter' },
+    { icon: 'window-shutter-50', glyph: '\uFD43', kind: 'shutter' },
+    { icon: 'window-shutter-75', glyph: '\uFD44', kind: 'shutter' },
+    { icon: 'window-shutter-open', glyph: '\uF11D', kind: 'shutter' },
+    { icon: 'window-shutter-alert', glyph: '\uF11C', kind: 'shutter' },
+    { icon: 'window-shutter-auto', glyph: '\uFBA2', kind: 'shutter' },
+    { icon: 'window-shutter-cog', glyph: '\uFA89', kind: 'shutter' },
+    { icon: 'window-shutter-settings', glyph: '\uFA8A', kind: 'shutter' },
+    { icon: 'roller-shade', glyph: '\uFA6A', kind: 'shutter' },
+    { icon: 'roller-shade-closed', glyph: '\uFA6B', kind: 'shutter' },
+    { icon: 'awning', glyph: '\uFB86', kind: 'awning' },
+    { icon: 'awning-outline', glyph: '\uFB87', kind: 'awning' },
+    { icon: 'umbrella', glyph: '\uE549', kind: 'awning' },
+    { icon: 'umbrella-outline', glyph: '\uE54A', kind: 'awning' },
+    { icon: 'umbrella-closed', glyph: '\uE9AF', kind: 'awning' },
+    { icon: 'umbrella-closed-outline', glyph: '\uF3E1', kind: 'awning' },
+    { icon: 'umbrella-closed-variant', glyph: '\uF3E0', kind: 'awning' },
+    { icon: 'umbrella-beach', glyph: '\uF889', kind: 'awning' },
+    { icon: 'umbrella-beach-outline', glyph: '\uF88A', kind: 'awning' },
+    { icon: 'shield-sun', glyph: '\uF05C', kind: 'awning' },
+    { icon: 'shield-sun-outline', glyph: '\uF05D', kind: 'awning' },
+    { icon: 'garage', glyph: '\uE6D8', kind: 'gate' },
+    { icon: 'garage-open', glyph: '\uE6D9', kind: 'gate' },
+    { icon: 'garage-alert', glyph: '\uE871', kind: 'gate' },
+    { icon: 'garage-lock', glyph: '\uF7FA', kind: 'gate' },
+    { icon: 'garage-variant', glyph: '\uF2D2', kind: 'gate' },
+    { icon: 'garage-open-variant', glyph: '\uF2D3', kind: 'gate' },
+    { icon: 'garage-alert-variant', glyph: '\uF2D4', kind: 'gate' },
+    { icon: 'garage-variant-lock', glyph: '\uF7FB', kind: 'gate' },
+    { icon: 'gate', glyph: '\uE298', kind: 'gate' },
+    { icon: 'gate-open', glyph: '\uF169', kind: 'gate' },
+    { icon: 'gate-alert', glyph: '\uF7F7', kind: 'gate' },
+    { icon: 'gate-arrow-left', glyph: '\uF7F6', kind: 'gate' },
+    { icon: 'gate-arrow-right', glyph: '\uF168', kind: 'gate' },
+    { icon: 'boom-gate', glyph: '\uEE85', kind: 'gate' },
+    { icon: 'boom-gate-outline', glyph: '\uEE8A', kind: 'gate' },
+    { icon: 'boom-gate-up', glyph: '\uF7F8', kind: 'gate' },
+    { icon: 'boom-gate-up-outline', glyph: '\uF7F9', kind: 'gate' },
+    { icon: 'boom-gate-alert', glyph: '\uEE86', kind: 'gate' },
+    { icon: 'boom-gate-alert-outline', glyph: '\uEE87', kind: 'gate' },
+    { icon: 'boom-gate-arrow-up', glyph: '\uEE8B', kind: 'gate' },
+    { icon: 'boom-gate-arrow-up-outline', glyph: '\uEE8C', kind: 'gate' },
+    { icon: 'boom-gate-arrow-down', glyph: '\uEE88', kind: 'gate' },
+    { icon: 'boom-gate-arrow-down-outline', glyph: '\uEE89', kind: 'gate' },
+    { icon: 'blinds', glyph: '\uE0AB', kind: 'blinds' },
+    { icon: 'blinds-open', glyph: '\uF010', kind: 'blinds' },
+    { icon: 'blinds-horizontal', glyph: '\uFA2A', kind: 'blinds' },
+    { icon: 'blinds-horizontal-closed', glyph: '\uFA2B', kind: 'blinds' },
+    { icon: 'blinds-vertical', glyph: '\uFA2C', kind: 'blinds' },
+    { icon: 'blinds-vertical-closed', glyph: '\uFA2D', kind: 'blinds' },
+    { icon: 'curtains', glyph: '\uF845', kind: 'curtain' },
+    { icon: 'curtains-closed', glyph: '\uF846', kind: 'curtain' },
+    { icon: 'window-closed', glyph: '\uE5AD', kind: 'window' },
+    { icon: 'window-closed-variant', glyph: '\uF1DA', kind: 'window' },
+    { icon: 'window-open', glyph: '\uE5B0', kind: 'window' },
+    { icon: 'window-open-variant', glyph: '\uF1DB', kind: 'window' },
+    { icon: 'window-open-hinged-variant', glyph: '\uFD41', kind: 'window' },
+    { icon: 'window-tilt-variant', glyph: '\uFD40', kind: 'window' },
+    { icon: 'door', glyph: '\uE819', kind: 'window' },
+    { icon: 'door-open', glyph: '\uE81B', kind: 'window' },
+    { icon: 'door-closed', glyph: '\uE81A', kind: 'window' },
+    { icon: 'door-closed-lock', glyph: '\uF0AE', kind: 'window' },
+    { icon: 'door-closed-cancel', glyph: '\uFC92', kind: 'window' },
+    { icon: 'door-sliding', glyph: '\uF81D', kind: 'window' },
+    { icon: 'door-sliding-open', glyph: '\uF81F', kind: 'window' },
+    { icon: 'door-sliding-lock', glyph: '\uF81E', kind: 'window' },
+];
+
+/**
+ * Icons whose name sounds like a cover and that are none. A test looks for the words in the names of all icons: a new icon
+ * belongs here or in {@link KNOB_COVER_ICONS}.
+ */
+export const KNOB_COVER_NOT_ICONS: readonly string[] = [
+    'car-door',
+    'car-door-lock',
+    'car-door-lock-open',
+    'dock-window',
+    'gate-and',
+    'gate-buffer',
+    'gate-nand',
+    'gate-nor',
+    'gate-not',
+    'gate-or',
+    'gate-xnor',
+    'gate-xor',
+    'train-car-passenger-door',
+    'train-car-passenger-door-open',
+    'window-close',
+    'window-maximize',
+    'window-minimize',
+    'window-restore',
+];
+
+const coverKindByGlyph: ReadonlyMap<string, KnobCoverKind> = new Map(
+    KNOB_COVER_ICONS.map(({ glyph, kind }): [string, KnobCoverKind] => [glyph, kind]),
+);
+
+/**
+ * What the icon of a blind stands for.
+ *
+ * @param glyph icon field as sent, without font suffix
+ * @returns the kind, `shutter` for an empty field and every other icon
+ */
+export function knobCoverKind(glyph: string): KnobCoverKind {
+    return coverKindByGlyph.get(glyph) ?? 'shutter';
 }
