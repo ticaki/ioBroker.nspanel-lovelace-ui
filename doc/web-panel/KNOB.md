@@ -68,6 +68,8 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
   und Zeit. Licht, Lüfter und Regler behalten die ganze Bahn.
 - Der Bogen ist, von der Mitte aus gesehen, bis 45° neben oben voll da und bei 70° verschwunden. Symbole und Texte
   blenden mit demselben Verlauf aus. Winkel: `ARCH_FADE` in `popupDrawing.ts`, dort stehen auch die übrigen Maße.
+- Das Metall des Bogens hat den Ton der Fläche darunter (`ARCH_STYLE` = `tinted` in `popupDrawing.ts`), nur Licht und
+  Schatten der Bahn liegen darüber. So wirken Bogen und Fläche wie aus einem Material.
 
 ![Rollladen, Markise, Rolltor](../Pictures/nsknob/web/covers3.png)
 
