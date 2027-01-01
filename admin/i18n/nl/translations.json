@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "Eerst focussen",
     "knob_page_limits": "De knob toont tot %s items per pagina, meer volgen op de volgende. Een pagina mag maximaal %s bytes lang zijn: de adapter kort lange namen in met \"...\".",
     "knob_page_list": "Lijstpagina's zijn niet bedoeld voor de knob (%s). Gebruik daar een rasterpagina.",
+    "knob_page_media": "Op de knob (%s) verschijnen items van de balk met een keuzelijst (luidspreker, afspeellijst, favorieten ...) nog niet. De volgende items schuiven op, de knob toont er telkens vijf.",
     "knob_page_placeholder": "De knob kan deze pagina niet tonen en toont in plaats daarvan een pagina met een melding: %s",
     "knob_port": "Poort",
     "knob_rotate": "Draaien",

@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "D'abord le focus",
     "knob_page_limits": "Le knob affiche jusqu'à %s éléments par page, les autres suivent sur la page suivante. Une page ne peut dépasser %s octets : l'adaptateur abrège les noms longs avec « ... ».",
     "knob_page_list": "Les pages de liste ne sont pas prévues pour le knob (%s). Utilisez-y une page de grille.",
+    "knob_page_media": "Sur le knob (%s), les entrées de la barre avec liste de sélection (haut-parleur, playlist, favoris ...) n'apparaissent pas encore. Les entrées suivantes remontent, le knob en affiche cinq à la fois.",
     "knob_page_placeholder": "Le knob ne peut pas afficher cette page, il montre à la place une page avec une indication : %s",
     "knob_port": "Port",
     "knob_rotate": "Rotation",

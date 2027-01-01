@@ -23,6 +23,7 @@ import {
     knobImageOf,
     knobItemHintKey,
     knobPageIssue,
+    knobPageIssueKey,
     knobRotateCanSet,
     knobUpdatePending,
     parseFocusTimeout,
@@ -55,9 +56,13 @@ describe('knobAdmin', () => {
         for (const card of ['cardEntities', 'cardSchedule']) {
             expect(knobCardSupport(card), card).to.equal('list');
         }
-        for (const card of ['cardThermo', 'cardMedia', 'cardPower', 'cardAlarm', 'cardQR', 'cardChart', 'cardTrash']) {
+        for (const card of ['cardThermo', 'cardPower', 'cardAlarm', 'cardQR', 'cardChart', 'cardTrash']) {
             expect(knobCardSupport(card), card).to.equal('placeholder');
         }
+        // shown, with a hint about the places with a selection list
+        expect(knobCardSupport('cardMedia')).to.equal('media');
+        expect(knobPageIssueKey('media')).to.equal('knob_page_media');
+        expect(knobPageIssueKey('placeholder')).to.equal('knob_page_placeholder');
     });
 
     it('finds the panels of an assignment, "all panels" without the excluded ones', () => {

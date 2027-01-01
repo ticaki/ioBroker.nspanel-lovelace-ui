@@ -197,7 +197,7 @@ export function assignedPanels(
  * What a knob does with a page: `full` = shows it, `list` = a list card the admin does not offer for a knob,
  * `placeholder` = only a page with a hint.
  */
-export type KnobCardSupport = 'full' | 'list' | 'placeholder';
+export type KnobCardSupport = 'full' | 'list' | 'media' | 'placeholder';
 
 /**
  * @param card card of a page, with a page link the one of its target
@@ -214,6 +214,9 @@ export function knobCardSupport(card: string): KnobCardSupport {
         case 'cardEntities':
         case 'cardSchedule':
             return 'list';
+        case 'cardMedia':
+            // shown, but without the toolbar entries that open a selection list
+            return 'media';
         default:
             return 'placeholder';
     }
@@ -272,7 +275,7 @@ export function knobPageIssue(
  * @returns i18n key, `%s` = names of the knobs
  */
 export function knobPageIssueKey(support: KnobPageIssue['support']): string {
-    return support === 'list' ? 'knob_page_list' : 'knob_page_placeholder';
+    return support === 'list' ? 'knob_page_list' : support === 'media' ? 'knob_page_media' : 'knob_page_placeholder';
 }
 
 // ---------------------------------------------------------------------------------------------------------------

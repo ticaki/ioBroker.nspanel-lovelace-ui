@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "Erst fokussieren",
     "knob_page_limits": "Der Knob zeigt bis zu %s Elemente je Seite, weitere folgen auf der nächsten. Eine Seite darf höchstens %s Byte lang sein: Lange Namen kürzt der Adapter mit „...“.",
     "knob_page_list": "Listenseiten sind für den Knob nicht vorgesehen (%s). Nimm dort eine Raster-Seite.",
+    "knob_page_media": "Am Knob (%s) erscheinen Plätze der Leiste mit Auswahlliste (Lautsprecher, Playlist, Favoriten …) noch nicht. Die nächsten Einträge rücken nach, der Knob zeigt jeweils fünf.",
     "knob_page_placeholder": "Diese Seite kann der Knob nicht darstellen, er zeigt stattdessen eine Ersatzseite mit einem Hinweis: %s",
     "knob_port": "Port",
     "knob_rotate": "Drehen",

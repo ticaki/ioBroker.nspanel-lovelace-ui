@@ -1293,7 +1293,8 @@ class NavigationAssignmentPanel extends ConfigGeneric<
         const entries = this.props.allEntries ?? [];
         const entry = isKnob ? entries.find(e => e.uniqueName === this.props.uniqueName) : undefined;
         const support = entry ? knobPageSupport(entry, entries) : undefined;
-        return support === 'full' ? undefined : support;
+        // the media page is shown, its hint stands above its editor
+        return support === 'full' || support === 'media' ? undefined : support;
     }
 
     /**

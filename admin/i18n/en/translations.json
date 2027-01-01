@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "Focus first",
     "knob_page_limits": "The knob shows up to %s items per page, more follow on the next page. A page may be at most %s bytes long: the adapter shortens long names with \"...\".",
     "knob_page_list": "List pages are not intended for the knob (%s). Use a grid page there.",
+    "knob_page_media": "On the knob (%s) toolbar entries with a selection list (speaker, playlist, favorites ...) do not appear yet. The next entries move up, the knob shows five at a time.",
     "knob_page_placeholder": "The knob cannot show this page, it shows a substitute page with a hint instead: %s",
     "knob_port": "Port",
     "knob_rotate": "Turning",

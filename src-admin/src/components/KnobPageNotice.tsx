@@ -1,6 +1,7 @@
 /**
  * Marks a page that is assigned to a knob, but which a knob cannot show: an alert above the page editor and a small
- * icon in the lists. The page and its assignment stay as they are.
+ * icon in the lists. The page and its assignment stay as they are. The media page is shown with a limit - it only
+ * gets a hint above its editor.
  */
 import React from 'react';
 import { Alert, Tooltip } from '@mui/material';
@@ -26,6 +27,11 @@ export class KnobPageNotice extends React.Component<KnobPageNoticeProps> {
             return null;
         }
         const text = getText(knobPageIssueKey(issue.support)).replace('%s', () => issue.panels.join(', '));
+        // the media page is shown: only a hint above its editor, no warning in the lists
+        const hint = issue.support === 'media';
+        if (variant === 'icon' && hint) {
+            return null;
+        }
         if (variant === 'icon') {
             return (
                 <Tooltip title={text}>
@@ -39,7 +45,7 @@ export class KnobPageNotice extends React.Component<KnobPageNoticeProps> {
         }
         return (
             <Alert
-                severity="warning"
+                severity={hint ? 'info' : 'warning'}
                 sx={{ mb: 1, flexShrink: 0 }}
                 data-knob="page-issue"
             >
