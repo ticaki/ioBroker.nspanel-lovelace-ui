@@ -1,0 +1,7 @@
+# NSKnob popupFan: on, level 2 of 3, three modes, "Auto" is the current one.
+# The knob opens the popup itself and asks with event,pageOpenDetail,popupFan,3?7; the adapter answers with entityUpdateDetail only.
+# pageType~popupFan stands here to open the popup for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupFan~Lüfter~3?7~
+entityUpdateDetail~3?7~~65504~1~2~3~Stufe~Auto~Auto?Nacht?Turbo

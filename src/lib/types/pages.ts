@@ -249,7 +249,18 @@ export type PageOthersConfigs =
     | cardQRDataItemOptions
     | cardChartDataItemOptions
     | cardChartPieDataItemOptions
-    | cardDeviceDataItemOptions;
+    | cardDeviceDataItemOptions
+    | popupPageDataItemOptions;
+
+/** the light or the timer popup of one item as a page (pagePopupItem.ts) */
+export type popupPageDataItemOptions = {
+    card: Extract<AdminCardTypes, 'popupPage'>;
+    data: { headline?: NSPanel.DataItemsOptions };
+};
+export type popupPageDataItems = {
+    card: Extract<AdminCardTypes, 'popupPage'>;
+    data: { headline?: dataItem.Dataitem };
+};
 
 /** the HMI pages of the device page (device-page.ts) */
 export type cardDeviceTypes = Extract<PageTypeCards, 'cardDevice1' | 'cardDevice2' | 'cardDevice3'>;
@@ -309,6 +320,7 @@ export type PageBase = (
         | cardAlarmDataItems
         | cardPopupDataItems
         | cardQRDataItems
+        | popupPageDataItems
         | cardChartDataItems
         | cardChartPieDataItems;
 };

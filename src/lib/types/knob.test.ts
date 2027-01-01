@@ -28,21 +28,27 @@ import {
     KNOB_ITEMS_FIRST_FIELD,
     KNOB_MAX_ITEMS,
     KNOB_MAX_PAYLOAD_BYTES,
+    KNOB_NAVIGATION_FIELDS,
+    KNOB_POPUP_PAGE_MARK,
+    KNOB_POPUPS,
     KNOB_PANEL_DEFAULTS,
     KNOB_PORT_DEFAULT,
     KNOB_SCREENSAVER_SLOTS,
     KNOB_SECOND_FUNCTION_FIELD,
     KNOB_TEXT_SEPARATOR,
     KNOB_TEXTS,
+    KNOB_WEATHER_FIELD_COUNT,
     KNOB_WEATHER_FIELDS,
     KNOB_WEATHER_ICONS,
     KNOB_WEATHER_IMAGES,
     knobHasSecondFunction,
+    knobNavigationPair,
     knobPanelConfig,
     knobSecondFunctionMask,
     knobTwoColors,
     knobWeatherImage,
     parseKnobColors,
+    parseKnobNavigationPair,
 } from './knob';
 
 const EXAMPLES = path.join(__dirname, '../../../src-web/scripts/examples');
@@ -65,7 +71,7 @@ describe('lib/types - panel model knob', () => {
         expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(size => notifyLines(size, 'knob'))).to.deep.equal(
             new Array<number>(9).fill(99),
         );
-        for (const place of ['favorit', 'bottom', 'indicator'] as const) {
+        for (const place of ['favorit', 'bottom', 'indicator', 'mainIcon'] as const) {
             expect(ScreenSaverConst.tiles[place].maxEntries.knob, place).to.equal(KNOB_SCREENSAVER_SLOTS[place]);
             expect(screensaverMaxEntries('tiles', place, 'knob'), place).to.equal(KNOB_SCREENSAVER_SLOTS[place]);
         }
@@ -113,6 +119,13 @@ describe('lib/types - panel model knob', () => {
         for (const invalid of ['', '1:', ':1', '1:2:3', '65536', 'disable']) {
             expect(parseKnobColors(invalid), invalid).to.equal(undefined);
         }
+    });
+
+    it('writes and reads two targets of a direction', () => {
+        expect(knobNavigationPair('\uE730', '\uE736')).to.equal('\uE730:\uE736');
+        expect(parseKnobNavigationPair('65535:65504')).to.deep.equal({ first: '65535', second: '65504' });
+        expect(parseKnobNavigationPair('65535')).to.deep.equal({ first: '65535' });
+        expect(parseKnobNavigationPair('')).to.deep.equal({ first: '' });
     });
 
     it('knows the picture format and the ids of own pictures', () => {
@@ -166,7 +179,7 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
 
     it('lists: 20 places, then the mask in field 134, no value of a blind', () => {
         const lists = of('entityUpd', /cardGrid|cardEntities/);
-        expect(lists).to.have.length(6);
+        expect(lists).to.have.length(8);
         expect(KNOB_SECOND_FUNCTION_FIELD).to.equal(134);
         for (const { file, fields } of lists) {
             expect(fields.length - 1, file).to.equal(KNOB_SECOND_FUNCTION_FIELD);
@@ -188,6 +201,59 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         }
     });
 
+    it('navigation: two icons and two colors only together, the other fields stay empty', () => {
+        let pairs = 0;
+        for (const { file, fields } of of('entityUpd')) {
+            for (const start of [KNOB_NAVIGATION_FIELDS.left, KNOB_NAVIGATION_FIELDS.right]) {
+                const [, id, icon, color, name, value] = fields.slice(start, start + 6);
+                const double = parseKnobNavigationPair(icon).second !== undefined;
+                expect(parseKnobNavigationPair(color).second !== undefined, file).to.equal(double);
+                expect([name, value], file).to.deep.equal(['', '']);
+                if (double) {
+                    pairs++;
+                    expect(id, file).to.equal(start === KNOB_NAVIGATION_FIELDS.left ? 'bUp' : 'bHome');
+                }
+            }
+        }
+        expect(pairs).to.equal(3);
+    });
+
+    it('popups: fields of every kind, as a page with the mark in field 5', () => {
+        const counts: Record<string, number> = {
+            popupLight: 11,
+            popupLight2: 11,
+            popupShutter: 19,
+            popupShutter2: 22,
+            popupTimer: 13,
+            popupFan: 9,
+            popupSlider: 28,
+        };
+        let page: string[] = [];
+        const seen = new Set<string>();
+        for (const { file, fields } of messages) {
+            if (fields[0] === 'pageType') {
+                page = fields;
+                if (file.startsWith('knob-popupPage')) {
+                    expect(fields[5], file).to.equal(KNOB_POPUP_PAGE_MARK);
+                    expect(fields, file).to.have.length(6);
+                } else if (fields[1] in counts) {
+                    expect(fields, file).to.have.length(5);
+                }
+            } else if (fields[0] === 'entityUpdateDetail' && page[1] in counts) {
+                seen.add(page[1]);
+                expect(fields.length - 1, file).to.equal(counts[page[1]]);
+                expect(fields[1], file).to.equal(page[3]);
+            }
+        }
+        expect([...seen].sort()).to.deep.equal(Object.keys(counts).sort());
+        for (const popup of KNOB_POPUPS) {
+            expect(
+                messages.some(m => m.fields[1] === popup || m.line.includes(`,${popup},`)),
+                popup,
+            ).to.equal(true);
+        }
+    });
+
     it('cardThermo2: 9 entries without a mask', () => {
         for (const { file, fields } of of('entityUpd', /cardThermo2/)) {
             expect(fields.length - 1, file).to.equal(116);
@@ -199,7 +265,8 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         const updates = of('weatherUpdate');
         expect(updates.length).to.be.greaterThan(0);
         for (const { file, fields } of updates) {
-            expect(fields.length - 1, file).to.equal(KNOB_WEATHER_FIELDS.image);
+            expect(fields.length - 1, file).to.equal(KNOB_WEATHER_FIELD_COUNT);
+            expect(fields[KNOB_WEATHER_FIELDS.mainIcon + 1], `${file} id of the main icon`).to.equal('');
             expect(fields[KNOB_WEATHER_FIELDS.longPressMask], file).to.match(/^\d+$/);
             const image = fields[KNOB_WEATHER_FIELDS.image];
             const weather = knobWeatherImage(fields[KNOB_WEATHER_FIELDS.favorit + 2]);

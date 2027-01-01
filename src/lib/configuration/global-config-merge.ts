@@ -294,13 +294,17 @@ export function mergeGlobalConfig(
                 }
                 const existNav = page.prev != null || page.parent != null || page.next != null || page.home != null;
 
-                const merged: ScriptConfig.PageType = {
-                    ...gPage,
-                    prev: existNav ? page.prev : gPage.prev,
-                    parent: existNav ? page.parent : gPage.parent,
-                    next: existNav ? page.next : gPage.next,
-                    home: existNav ? page.home : gPage.home,
-                };
+                // the popup of an item as a page has no navigation
+                const merged: ScriptConfig.PageType =
+                    gPage.type === 'popupPage'
+                        ? { ...gPage }
+                        : {
+                              ...gPage,
+                              prev: existNav ? page.prev : gPage.prev,
+                              parent: existNav ? page.parent : gPage.parent,
+                              next: existNav ? page.next : gPage.next,
+                              home: existNav ? page.home : gPage.home,
+                          };
 
                 if (page.heading) {
                     merged.heading = page.heading;

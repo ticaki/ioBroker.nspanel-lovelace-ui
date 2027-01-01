@@ -1500,7 +1500,7 @@ function checkReferencePage(page: Dict, entry: Extract<PageConfigEntry, { card: 
  * screensaver
  * ------------------------------------------------------------------------------------------- */
 
-type ScreensaverArea = 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
+type ScreensaverArea = 'mainIcon' | 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
 
 const screensaverStateKeys = [
     'type',
@@ -2252,13 +2252,14 @@ function convertScreensaver(input: ScriptToAdminInput): ScreensaverResult {
             });
             return out;
         };
-        const single = (name: 'favorit', list: unknown): ScreensaverItemConfig | undefined => {
+        const single = (name: 'mainIcon' | 'favorit', list: unknown): ScreensaverItemConfig | undefined => {
             const items = area(name, list, false).filter((i): i is ScreensaverItemConfig => !!i);
             if (items.length > 1) {
                 throw new ConvertError('screensaverItemNotSupported', `${name}: the admin takes one item`);
             }
             return items[0];
         };
+        const mainIcon = single('mainIcon', raw.mainIconScreensaverEntity);
         const favorit = single('favorit', raw.favoritScreensaverEntity);
         // the panel rotates through several alternate items like through the bottom ones
         const alternate = area('alternate', raw.alternateScreensaverEntity, false);
@@ -2285,6 +2286,7 @@ function convertScreensaver(input: ScriptToAdminInput): ScreensaverResult {
         }
         const present = (list: (ScreensaverItemConfig | undefined)[]): boolean => list.some(i => !!i);
         if (
+            !mainIcon &&
             !favorit &&
             !present(alternate) &&
             !present(left) &&
@@ -2320,6 +2322,9 @@ function convertScreensaver(input: ScriptToAdminInput): ScreensaverResult {
             rotationTime: 0,
             screensaverSwipe: !!raw.advancedOptions?.screensaverSwipe,
         };
+        if (mainIcon) {
+            entry.mainIcon = mainIcon;
+        }
         if (favorit) {
             entry.favorit = favorit;
         }
@@ -3036,6 +3041,7 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
             name: entry.name,
             mode: entry.mode,
             itemCount:
+                (entry.mainIcon ? 1 : 0) +
                 (entry.favorit ? 1 : 0) +
                 count(screensaverAlternateItems(entry.alternate)) +
                 count(entry.left) +
@@ -3096,6 +3102,9 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
     cleanedRaw.subPages = rawSubPages.filter(keep(removedSubPages));
     const clearScreensaverInScript = !!screensaverEntry;
     if (clearScreensaverInScript) {
+        if (cleanedRaw.mainIconScreensaverEntity) {
+            cleanedRaw.mainIconScreensaverEntity = [];
+        }
         cleanedRaw.favoritScreensaverEntity = [];
         cleanedRaw.alternateScreensaverEntity = [];
         cleanedRaw.leftScreensaverEntity = [];

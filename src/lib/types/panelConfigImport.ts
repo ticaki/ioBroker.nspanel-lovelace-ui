@@ -754,6 +754,9 @@ function mapScreensaverItems(
     const each = (
         list: (ScreensaverItemConfig | undefined | null)[] | undefined,
     ): (ScreensaverItemConfig | undefined)[] | undefined => list?.map(i => (i ? fn(i) : undefined));
+    if (copy.mainIcon) {
+        copy.mainIcon = fn(copy.mainIcon);
+    }
     if (copy.favorit) {
         copy.favorit = fn(copy.favorit);
     }

@@ -7,6 +7,7 @@ import { getPayload, getPayloadRemoveTilde } from '../const/tools';
 import { genericStateObjects } from '../const/definition';
 import { mainPageName } from '../const/default-pages';
 import { navigationErrorPageName, screensaverTargetPage } from '../types/adminShareConfig';
+import { isKnobModel, knobNavigationPair } from '../types/knob';
 import { LOCKED_PAGE_TEXT_KEY, lockedPageNotification } from './navigation-locked';
 
 /** index of the reserved target in the links of the database: it is no node of the navigation */
@@ -501,6 +502,32 @@ export class Navigation extends BaseClass {
         }
     }
 
+    /**
+     * Icon and color field of a direction with a double target. The NSPanel shows only this one; a knob gets the single
+     * target in front of it when there are both, it switches between them with a double click.
+     *
+     * @param single the single target, undefined when there is none
+     * @param double icon and color of the double target
+     * @param arrow icon and color of a direction with the single target only
+     * @returns the two fields
+     */
+    private doubleTarget(
+        single: number | undefined,
+        double: { icon: string; color: RGB },
+        arrow: { icon: string; color: RGB },
+    ): { icon: string; color: string } {
+        const icon = Icons.GetIcon(double.icon);
+        const color = Color.rgb_dec565(double.color);
+        if (single === undefined || !isKnobModel(this.panel?.info?.nspanel?.model)) {
+            return { icon, color: String(color) };
+        }
+        const first = Icons.GetIcon(single === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : arrow.icon);
+        return {
+            icon: knobNavigationPair(first, icon),
+            color: knobNavigationPair(Color.rgb_dec565(arrow.color), color),
+        };
+    }
+
     buildNavigationString(side?: 'left' | 'right'): string {
         const item = this.database[this.currentItem];
         if (!item) {
@@ -524,14 +551,15 @@ export class Navigation extends BaseClass {
                     '',
                 );
             } else if (item.left.double !== undefined) {
-                navigationString = getPayloadRemoveTilde(
-                    'button',
-                    'bUp',
-                    Icons.GetIcon(item.left.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : 'arrow-up-bold'),
-                    String(Color.rgb_dec565(Color.navParent as RGB)),
-                    '',
-                    '',
-                );
+                const double = {
+                    icon: item.left.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : 'arrow-up-bold',
+                    color: Color.navParent as RGB,
+                };
+                const { icon, color } = this.doubleTarget(item.left.single, double, {
+                    icon: 'arrow-left-bold',
+                    color: Color.navLeft as RGB,
+                });
+                navigationString = getPayloadRemoveTilde('button', 'bUp', icon, color, '', '');
             } else {
                 navigationString = getPayload('', '', '', '', '', '');
             }
@@ -555,14 +583,15 @@ export class Navigation extends BaseClass {
                     '',
                 );
             } else if (item.right.double !== undefined) {
-                navigationString2 = getPayloadRemoveTilde(
-                    'button',
-                    'bHome',
-                    Icons.GetIcon(item.right.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : 'home'),
-                    String(Color.rgb_dec565(Color.navHome as RGB)),
-                    '',
-                    '',
-                );
+                const double = {
+                    icon: item.right.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : 'home',
+                    color: Color.navHome as RGB,
+                };
+                const { icon, color } = this.doubleTarget(item.right.single, double, {
+                    icon: 'arrow-right-bold',
+                    color: Color.navRight as RGB,
+                });
+                navigationString2 = getPayloadRemoveTilde('button', 'bHome', icon, color, '', '');
             } else {
                 navigationString2 = getPayload('', '', '', '', '', '');
             }

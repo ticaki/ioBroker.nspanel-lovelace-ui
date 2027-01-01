@@ -63,7 +63,7 @@ async function configuration (): Promise<void> {
 }
 
 
-const version = '0.13.3';
+const version = '0.13.4';
 const HMIOff = {red: 68, green: 115, blue: 158};     // Blue-Off - Original Entity Off
 const HMIOn = {red: 3, green: 169, blue: 244};     // Blue-On
 const HMIDark = {red: 29, green: 29, blue: 29};     // Original Background Color
@@ -165,6 +165,7 @@ type PageThermo = ScriptConfig.PageThermo;
 type PageThermo2 = ScriptConfig.PageThermo2;
 type PageMedia = ScriptConfig.PageMedia;
 type PageAlarm = ScriptConfig.PageAlarm;
+type PagePopupItem = ScriptConfig.PagePopupItem;
 type PageUnlock = ScriptConfig.PageUnlock;
 type PageQR = ScriptConfig.PageQR;
 type PagePower = ScriptConfig.PagePower;
@@ -362,7 +363,8 @@ declare namespace ScriptConfig {
         | 'cardUnlock'
         | 'cardQR'
         | 'cardAlarm'
-        | 'cardPower'; //| 'cardBurnRec'
+        | 'cardPower'
+        | 'popupPage'; //| 'cardBurnRec'
 
     export type PageTypeGlobal =
         | PageChart
@@ -378,6 +380,7 @@ declare namespace ScriptConfig {
         | PageQR
         | PageAlarm
         | PagePower
+        | PagePopupItem
         | PageNative;
     
     export type PageType =
@@ -443,6 +446,21 @@ declare namespace ScriptConfig {
         items: PageItem[];
     } & Omit<PageBaseType, 'useColor' | 'autoCreateAlias'> &
         PageMenuBaseConfig;
+    /**
+     * The light or the timer popup of one item as a page, only in `subPages`. X leads to the page shown before. The page has
+     * no navigation: open it as target of an item, an indicator or a hardware button, or make it the start page.
+     */
+    export type PagePopupItem = {
+        type: 'popupPage';
+        /** exactly one: a lamp, a switch or a timer */
+        items: [PageItem];
+        /** there is no navigation on this page */
+        prev?: undefined;
+        next?: undefined;
+        home?: undefined;
+        parent?: undefined;
+    } & Omit<PageBaseType, 'useColor' | 'type' | 'items' | 'prev' | 'next' | 'home' | 'parent'>;
+
     export type PageAlarm = {
         type: 'cardAlarm';
         items: [PageItem];

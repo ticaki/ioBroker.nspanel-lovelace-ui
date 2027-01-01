@@ -288,6 +288,7 @@ export namespace NSPanel {
         | 'indicator'
         | 'alternate'
         | 'favorit'
+        | 'mainIcon'
         | 'mricon'
         | 'time'
         | 'date'
@@ -1799,6 +1800,8 @@ export namespace NSPanel {
         // Popup Cards
         | 'popupNotify'
         | 'popupNotify2'
+        // the light or the timer popup of one item as a page (pagePopupItem.ts)
+        | 'popupPage'
         // device page of a device item (device-page.ts), not selectable in the admin
         | 'cardDevice1'
         | 'cardDevice2'

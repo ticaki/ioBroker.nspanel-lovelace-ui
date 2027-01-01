@@ -1,0 +1,8 @@
+# NSKnob popupShutter2: field 2 is the share that is closed (25 = 75 % open), field 22 = 1: the number shown is 100 - field 2.
+# Three more buttons in the fields 12-20, the third one is not released.
+# The knob opens the popup itself and asks with event,pageOpenDetail,popupShutter2,3?5; the adapter answers with entityUpdateDetail only.
+# pageType~popupShutter2 stands here to open the popup for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupShutter2~Rollladen~3?5~
+entityUpdateDetail~3?5~25~Offen~Position~~~~~enable~enable~enable~~65535~enable~~65504~enable~~33808~disable~shutter~1

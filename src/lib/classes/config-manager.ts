@@ -4750,7 +4750,7 @@ export class ConfigManager extends BaseClass {
 
         const loadElementSection = async (
             items: ScriptConfig.ScreenSaverElement[] | undefined,
-            mode: 'favorit' | 'alternate',
+            mode: 'mainIcon' | 'favorit' | 'alternate',
             errorLabel: string,
         ): Promise<NSPanel.PageItemDataItemsOptions[]> => {
             if (!items || items.length === 0) {
@@ -4858,8 +4858,16 @@ export class ConfigManager extends BaseClass {
             }
         };
 
+        if ((config.mainIconScreensaverEntity?.length ?? 0) > 1) {
+            const msg = 'mainIconScreensaverEntity: there is one place only - the first item is used';
+            messages.push(msg);
+            this.log.warn(msg);
+        }
+        const mainIcon = config.mainIconScreensaverEntity?.slice(0, 1);
+
         // Abschnitte parallel laden
         const countBefore = {
+            mainIcon: mainIcon?.length || 0,
             favorit: config.favoritScreensaverEntity?.length || 0,
             alternate: config.alternateScreensaverEntity?.length || 0,
             left: config.leftScreensaverEntity?.length || 0,
@@ -4878,6 +4886,7 @@ export class ConfigManager extends BaseClass {
         };
 
         const blocks = await Promise.all<NSPanel.PageItemDataItemsOptions[]>([
+            loadElementSection(mainIcon, 'mainIcon', 'mainIconScreensaverEntity'),
             loadElementSection(config.favoritScreensaverEntity, 'favorit', 'favoritScreensaverEntity'),
             loadElementSection(config.alternateScreensaverEntity, 'alternate', 'alternateScreensaverEntity'),
             loadElementSectionUndef(config.leftScreensaverEntity, 'left', 'leftScreensaverEntity'),
@@ -4890,6 +4899,7 @@ export class ConfigManager extends BaseClass {
 
         // In fixer Block-Reihenfolge zusammenführen
         const blockNames = [
+            'mainIcon',
             'favorit',
             'alternate',
             'left',

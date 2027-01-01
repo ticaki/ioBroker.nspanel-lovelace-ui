@@ -3053,6 +3053,17 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
         expect(result.cleanedRaw.mrIcon1ScreensaverEntity).to.deep.include({ ScreensaverEntity: null });
     });
 
+    it('takes the main icon of a knob along and empties it in the script', () => {
+        const [item] = templateConfig().leftScreensaverEntity;
+        const result = plan({ ...baseConfig(), mainIconScreensaverEntity: item ? [item] : [] });
+        expect(result.screensaverEntry?.mainIcon?.state).to.be.a('string');
+        // the two status icons of the base configuration and the main icon
+        expect(result.plan.screensaver?.itemCount).to.equal(3);
+        expect(result.cleanedRaw.mainIconScreensaverEntity).to.deep.equal([]);
+        // without one nothing is added to the script
+        expect(plan(templateConfig()).cleanedRaw).to.not.have.property('mainIconScreensaverEntity');
+    });
+
     it('takes the screensaver version from the input, the weather entity from the instance and the weather items', () => {
         const result = plan(
             {
@@ -3261,6 +3272,7 @@ describe('lib/configuration - planScriptToAdmin: screensaver', () => {
                 'left[0].native.modeScr: bottom differs from the area left',
             ],
             [{ favoritScreensaverEntity: [item, item] }, 'favorit: the admin takes one item'],
+            [{ mainIconScreensaverEntity: [item, item] }, 'mainIcon: the admin takes one item'],
             [
                 { bottomScreensaverEntity: [{ type: 'template', template: 't', dpInit: 'x', modeScr: 'favorit' }] },
                 'bottom[0].modeScr: favorit differs from the area bottom',

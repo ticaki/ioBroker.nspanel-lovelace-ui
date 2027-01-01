@@ -56,11 +56,28 @@ describe('lib/pages/knob-message - size of a message', () => {
             'entityUpd',
             items(() => 'Name', 'Wert').map(i => i.replace('3?', 'temp253451_12?')),
             [],
-            900,
+            { maxBytes: 900 },
         );
         expect(bytes(message)).to.be.at.most(900);
         expect(message).to.not.contain(':');
         expect(message.split('~')).to.have.length(1 + KNOB_MAX_ITEMS * 6);
+    });
+
+    it('shortens the items behind the tail as well, the fields of the tail stay', () => {
+        const list = items(() => 'Name', 'Wert');
+        const behind = ['~~x~64000:65430~Ein sehr langer Name des Hauptsymbols~21,5°C'];
+        const all = fitKnobItems('weatherUpdate', list, ['4', 'w-sonnig-9b1f04ce'], { behind });
+        expect(all.split('~').slice(-8)).to.deep.equal(['4', 'w-sonnig-9b1f04ce', ...behind[0].split('~')]);
+        const short = fitKnobItems('weatherUpdate', list, ['4', 'w-sonnig-9b1f04ce'], {
+            behind,
+            maxBytes: bytes(all) - 10,
+        }).split('~');
+        expect(short).to.have.length(all.split('~').length);
+        expect(short.slice(-8, -6)).to.deep.equal(['4', 'w-sonnig-9b1f04ce']);
+        expect(short.at(-2)).to.match(/^Ein sehr .*\.\.\.$/);
+        expect(short[5]).to.equal('Name');
+        // an empty one keeps its fields
+        expect(fitKnobItems('weatherUpdate', [], ['0', ''], { behind: [''] })).to.equal('weatherUpdate~0~~~~~~~');
     });
 
     it('fits 20 items with the long ids of a generated page', () => {
@@ -88,10 +105,12 @@ describe('lib/pages/knob-message - second function', () => {
             expect(hasKnobSecondFunction(`${type}~1`, plain), type).to.equal(true);
             expect(hasKnobSecondFunction(`${type}~1`, { ...plain, role: 'volume.mute' }), type).to.equal(false);
         }
-        for (const type of ['switch', 'button', 'text', 'shutter2', 'input_sel', 'timer']) {
+        for (const type of ['switch', 'button', 'text', 'shutter2', 'timer']) {
             expect(hasKnobSecondFunction(`${type}~1`, plain), type).to.equal(false);
             expect(hasKnobSecondFunction(`${type}~1`, { longPress: true }), type).to.equal(true);
         }
+        // the knob cannot show its list
+        expect(hasKnobSecondFunction('input_sel~1', { longPress: true })).to.equal(false);
         expect(hasKnobSecondFunction('~~~~~', { longPress: true })).to.equal(false);
         expect(hasKnobSecondFunction('light~1', undefined)).to.equal(false);
     });
@@ -100,7 +119,7 @@ describe('lib/pages/knob-message - second function', () => {
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
         expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'))).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort~0',
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~0',
         );
         expect(
             knobCfgPayload({ mode: 'direct', focusTimeout: 0, manualScreensaver: true }, '', knobTexts('en')),

@@ -271,6 +271,7 @@ export class Screensaver extends Page {
         'indicator',
         'alternate',
         'favorit',
+        'mainIcon',
         'mricon',
         'notify',
     ]);
@@ -1008,6 +1009,7 @@ export class Screensaver extends Page {
                 bottom: [],
                 mricon: [],
                 favorit: [],
+                mainIcon: [],
                 alternate: [],
                 notify: [],
             },
@@ -1020,6 +1022,7 @@ export class Screensaver extends Page {
             bottom: [],
             mricon: [],
             favorit: [],
+            mainIcon: [],
             alternate: [],
             notify: [],
         };
@@ -1130,6 +1133,7 @@ export class Screensaver extends Page {
             bottom: [],
             mricon: [],
             favorit: [],
+            mainIcon: [],
             alternate: [],
             notify: [],
         };
@@ -1747,7 +1751,11 @@ export class Screensaver extends Page {
         this.updateCount++;
         await super.update();
 
-        const message = await this.getData(['left', 'bottom', 'indicator', 'alternate', 'favorit']);
+        const places: NSPanel.ScreenSaverPlaces[] = ['left', 'bottom', 'indicator', 'alternate', 'favorit'];
+        if (this.isKnob) {
+            places.push('mainIcon');
+        }
+        const message = await this.getData(places);
         if (run !== this.updateRun || !this.visibility) {
             // a newer update takes over, also the time after a pageType
             return;
@@ -2014,6 +2022,13 @@ export class Screensaver extends Page {
                 }
                 case 'notify': {
                     await this.HandleNotification();
+                    break;
+                }
+                case 'mainIcon': {
+                    // a place of the knob only
+                    if (this.isKnob) {
+                        await this.update();
+                    }
                     break;
                 }
             }
@@ -2420,7 +2435,7 @@ export class Screensaver extends Page {
     /**
      * The first tap on a shown timer switches to the clock: no gesture, no notification, no page change. Taps of the
      * same double click that follow are swallowed, see {@link Screensaver.timerTapWindow}. Not on a knob: there the press
-     * on the favorit is the way out of the screensaver, a timer must not use it up.
+     * on the main icon is the way out of the screensaver, a timer must not use it up.
      *
      * @param action action of the event
      * @param opt taps counted by the HMI
@@ -2566,7 +2581,7 @@ export class Screensaver extends Page {
      * true when a tap on the indicator does something itself: an action configured at the item - button, switch,
      * cycle values, page or popup. `confirm` only guards such an action, alone it is none; a state that is merely
      * writable is no action either (a blind never moves). On a knob only the indicators can be keys, whatever a script
-     * gives the favorit or another item: a press there leaves the screensaver.
+     * gives the main icon, the favorit or another item: a press there leaves the screensaver.
      *
      * @param item the indicator item
      */
@@ -2618,7 +2633,7 @@ export class Screensaver extends Page {
      * getScreensaverIndicatorPopup)
      *
      * @param item the indicator item
-     * @returns the page item, undefined when the indicator has none
+     * @returns the page item, undefined when the indicator has none or the panel cannot show its popup
      */
     longPressPopupItem(item: PageItem | undefined): PageItem | undefined {
         const index = item?.config?.longPressPopup;
@@ -2627,7 +2642,11 @@ export class Screensaver extends Page {
         }
         const popupItem = this.pageItems[index];
         // never an item that is drawn on the screensaver
-        return popupItem && !popupItem.config?.modeScr ? popupItem : undefined;
+        if (!popupItem || popupItem.config?.modeScr) {
+            return undefined;
+        }
+        // a knob cannot show the list of a selection
+        return this.isKnob && popupItem.config?.type === 'input_sel' ? undefined : popupItem;
     }
 
     /**
@@ -2699,7 +2718,8 @@ export class Screensaver extends Page {
 
     /**
      * The `weatherUpdate` of a message of {@link getData}: favorit, left, bottom, alternate (behind an empty slot) and
-     * indicator slots, then the long press mask when the panel reads it ({@link sendsLongPressMask}).
+     * indicator slots, then the long press mask when the panel reads it ({@link sendsLongPressMask}); for a knob also the
+     * picture and the main icon.
      *
      * @param message the places favorit, left, bottom, alternate and indicator; alternate gets its empty slot here
      * @returns the message
@@ -2718,11 +2738,13 @@ export class Screensaver extends Page {
         ];
 
         if (this.isKnob) {
-            // mask and picture always follow, shortened to one message
-            return fitKnobItems('weatherUpdate', arr, [
-                String(indicatorLongPressMask(message.indicatorLongPress ?? [])),
-                this.knobImageId(message),
-            ]);
+            // mask, picture and the main icon always follow, shortened to one message
+            return fitKnobItems(
+                'weatherUpdate',
+                arr,
+                [String(indicatorLongPressMask(message.indicatorLongPress ?? [])), this.knobImageId(message)],
+                { behind: [message.options.mainIcon[0] ?? ''] },
+            );
         }
         const msg = tools.getPayload('weatherUpdate', tools.getPayloadArray(arr));
         if (!this.sendsLongPressMask()) {

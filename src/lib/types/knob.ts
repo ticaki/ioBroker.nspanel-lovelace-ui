@@ -134,6 +134,13 @@ export const KNOB_TEXTS = [
     'brightness',
     'notDisplayable',
     'noAnswer',
+    'up',
+    'stop',
+    'down',
+    'position',
+    'tilt',
+    'time',
+    'level',
 ] as const;
 export type KnobText = (typeof KNOB_TEXTS)[number];
 
@@ -224,11 +231,66 @@ export function parseKnobColors(field: string): KnobColors | undefined {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// E8: two targets of a direction in the navigation of a page
+
+/** first fields of the two directions in every `entityUpd`, counted from 1 behind the command: type, id, icon, color */
+export const KNOB_NAVIGATION_FIELDS = { left: 2, right: 8 } as const;
+
+/** separates first and second target in the icon and in the color field of the navigation */
+export const KNOB_NAVIGATION_SEPARATOR = ':';
+
+/**
+ * Icon or color field of a direction with two targets. The first one is the short press (`buttonPress2`), the second one
+ * the long press of the NSPanel (`buttonPress3`); the id of the field is the same for both.
+ *
+ * @param first icon or RGB565 color of the first target
+ * @param second icon or RGB565 color of the second target
+ * @returns `<first>:<second>`
+ */
+export function knobNavigationPair(first: string | number, second: string | number): string {
+    return `${first}${KNOB_NAVIGATION_SEPARATOR}${second}`;
+}
+
+/**
+ * Reads an icon or color field of the navigation.
+ *
+ * @param field content of the field
+ * @returns the value of the first and, with two targets, of the second one
+ */
+export function parseKnobNavigationPair(field: string): { first: string; second?: string } {
+    const index = field.indexOf(KNOB_NAVIGATION_SEPARATOR);
+    return index < 0 ? { first: field } : { first: field.slice(0, index), second: field.slice(index + 1) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// popups
+
+/** popups a knob shows, as they are called in its events; `popupLight2` of the adapter is `popupLight` */
+export const KNOB_POPUPS = [
+    'popupLight',
+    'popupShutter',
+    'popupShutter2',
+    'popupTimer',
+    'popupFan',
+    'popupSlider',
+    'popupNotify',
+    'popupNotify3',
+] as const;
+
+/**
+ * Field 5 of `pageType~<popup>~<name>~<id>~<icon>~page`, only for a knob: the popup is a page of its own (`popupPage`), not
+ * a popup on top of another page.
+ */
+export const KNOB_POPUP_PAGE_MARK = 'page';
+
+// ---------------------------------------------------------------------------------------------------------------
 // E4: weatherUpdate of the screensaver `tiles` (page screensaver5)
 
 /** places of the screensaver, same numbers as ScreenSaverConst.tiles */
-export const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7 } as const;
+export const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 } as const;
 
+/** number of fields of `weatherUpdate`, always all of them */
+export const KNOB_WEATHER_FIELD_COUNT = 86;
 /** first field of the places and the two single fields of `weatherUpdate`, counted from 1 behind the command */
 export const KNOB_WEATHER_FIELDS = {
     favorit: 1,
@@ -238,6 +300,8 @@ export const KNOB_WEATHER_FIELDS = {
     longPressMask: 79,
     /** id of the picture in the middle, empty = none */
     image: 80,
+    /** the item on top of the ring, never with an id; six empty fields = not configured, a clock stands there */
+    mainIcon: 81,
 } as const;
 
 // ---------------------------------------------------------------------------------------------------------------

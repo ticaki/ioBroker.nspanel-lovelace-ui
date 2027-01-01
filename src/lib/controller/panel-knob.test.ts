@@ -229,8 +229,9 @@ describe('lib/pages/screensaver - knob', () => {
      * @param model panel model
      * @param icon icon of the favorit
      * @param knobImage picture set for the screensaver
+     * @param mainIcon the screensaver has a main icon
      */
-    async function weather(model: NSpanelModel, icon: string, knobImage?: string): Promise<string[]> {
+    async function weather(model: NSpanelModel, icon: string, knobImage?: string, mainIcon = true): Promise<string[]> {
         const item = (modeScr: string, n: number, glyph = 'i'): unknown => ({
             id: `0?${n}`,
             config: { modeScr },
@@ -240,25 +241,55 @@ describe('lib/pages/screensaver - knob', () => {
         });
         const saver = Object.create(Screensaver.prototype) as Screensaver;
         Object.assign(saver, {
-            pageItems: [item('favorit', 1, icon), item('bottom', 2), item('indicator', 3)],
+            pageItems: [
+                item('favorit', 1, icon),
+                item('bottom', 2),
+                item('indicator', 3),
+                ...(mainIcon ? [item('mainIcon', 4)] : []),
+            ],
             card: 'screensaver5',
             config: { card: 'screensaver5', mode: 'tiles', model, knobImage },
             step: 0,
             adapter: { knobImages: { weatherImageId: (name: string): string => `w-${name}-00000000` } },
             basePanel: { isVirtual: false, meetsVersion: (): boolean => true, info: { nspanel: { model } } },
         });
-        const message = await saver.getData(['left', 'bottom', 'indicator', 'alternate', 'favorit']);
+        const message = await saver.getData(['left', 'bottom', 'indicator', 'alternate', 'favorit', 'mainIcon']);
         return message ? saver.weatherPayload(message).split('~') : [];
     }
 
-    it('favorit in front, mask and picture behind the indicators', async () => {
+    it('favorit in front, mask, picture and main icon behind the indicators', async () => {
         const fields = await weather('knob', '\uE598');
-        expect(fields).to.have.length(81);
+        expect(fields).to.have.length(87);
         expect(fields.slice(1, 7)).to.deep.equal(['', '', '\uE598', '1', 'n1', 'v1']);
         expect(fields.slice(7, 13)).to.deep.equal(['', '', 'i', '2', 'n2', 'v2']);
         expect(fields.slice(37, 43)).to.deep.equal(['', '0?3', 'i', '3', 'n3', 'v3']);
         expect(fields[79]).to.equal('1');
         expect(fields[80]).to.equal('w-sonnig-00000000');
+        // never with an id
+        expect(fields.slice(81)).to.deep.equal(['', '', 'i', '4', 'n4', 'v4']);
+    });
+
+    it('without a main icon its fields are empty, another model never gets it', async () => {
+        const fields = await weather('knob', '\uE598', undefined, false);
+        expect(fields).to.have.length(87);
+        expect(fields.slice(81)).to.deep.equal(['', '', '', '', '', '']);
+        expect(await weather('eu', '\uE598')).to.deep.equal(await weather('eu', '\uE598', undefined, false));
+    });
+
+    it('a long press never opens the list of a selection, on another model it does', () => {
+        for (const [model, type, opens] of [
+            ['knob', 'input_sel', false],
+            ['knob', 'light', true],
+            ['eu', 'input_sel', true],
+        ] as const) {
+            const indicator = { config: { modeScr: 'indicator', longPressPopup: 1 }, dataItems: { type: 'text' } };
+            const saver = Object.create(Screensaver.prototype) as Screensaver;
+            Object.assign(saver, {
+                pageItems: [indicator, { config: { type } }],
+                basePanel: { info: { nspanel: { model } } },
+            });
+            expect(saver.supportsIndicatorLongPress(indicator as never), `${model} ${type}`).to.equal(opens);
+        }
     });
 
     it('own picture, no picture, no weather icon', async () => {
@@ -277,6 +308,7 @@ describe('lib/pages/screensaver - knob', () => {
             const item = (modeScr: string): Parameters<Screensaver['isIndicatorKey']>[0] =>
                 ({ config: { modeScr }, dataItems: { type: 'button', data: { setNavi: {}, longPress: {} } } }) as never;
             expect(saver.isIndicatorKey(item('favorit')), model).to.equal(favorit);
+            expect(saver.isIndicatorKey(item('mainIcon')), model).to.equal(favorit);
             expect(saver.hasIndicatorLongPress(item('favorit')), model).to.equal(favorit);
             expect(saver.isIndicatorKey(item('indicator')), model).to.equal(true);
             expect(saver.hasIndicatorLongPress(item('indicator')), model).to.equal(true);

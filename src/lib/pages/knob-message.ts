@@ -61,18 +61,24 @@ function isTextValue(value: string): boolean {
  * @param head everything in front of the first item, without a separator at the end
  * @param items items with 6 fields each, '' = empty place
  * @param tail fields behind the last item
- * @param maxBytes largest message in bytes
+ * @param options more about the message
+ * @param options.behind items behind the tail, shortened together with the others
+ * @param options.maxBytes largest message in bytes
  * @returns the message
  */
 export function fitKnobItems(
     head: string,
     items: readonly string[],
     tail: readonly string[] = [],
-    maxBytes: number = KNOB_MAX_PAYLOAD_BYTES,
+    options: { behind?: readonly string[]; maxBytes?: number } = {},
 ): string {
+    const { behind = [], maxBytes = KNOB_MAX_PAYLOAD_BYTES } = options;
     const empty = '~'.repeat(KNOB_ITEM_FIELDS - 1);
-    let fields = items.map(item => (item || empty).split('~'));
-    const build = (): string => [head, ...fields.map(f => f.join('~')), ...tail].join('~');
+    let fields = [...items, ...behind].map(item => (item || empty).split('~'));
+    const build = (): string => {
+        const places = fields.map(f => f.join('~'));
+        return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length)].join('~');
+    };
     const fits = (): boolean => byteLength(build()) <= maxBytes;
 
     for (const [index, allowed] of [
@@ -147,7 +153,8 @@ const SECOND_FUNCTION_TYPES: ReadonlySet<string> = new Set(['light', 'light2', '
  */
 export function hasKnobSecondFunction(payload: string, traits: KnobItemTraits | undefined): boolean {
     const type = payload.split('~', 1)[0];
-    if (!type || !traits) {
+    // a knob cannot show the list of a selection, a click only tells so
+    if (!type || !traits || type === 'input_sel') {
         return false;
     }
     return traits.longPress || (SECOND_FUNCTION_TYPES.has(type) && traits.role !== 'volume.mute');

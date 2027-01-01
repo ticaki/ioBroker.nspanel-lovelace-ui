@@ -1,5 +1,5 @@
-# NSKnob screensaver: favorit (fields 1-6), 5 entries bottom (7-36), 7 indicators with id (37-78), long press mask (79),
-# picture id (80). Indicator 3 has two colors and a long press (mask 4); indicator 7 has no value, the name is shown.
+# NSKnob screensaver: favorit for the middle (fields 1-6), 5 entries bottom (7-36), 7 indicators with id (37-78), long press
+# mask (79), picture id (80), main icon on top of the ring (81-86, never with an id, two colors here). Indicator 3 has two colors and a long press (mask 4); indicator 7 has no value, the name is shown.
 # The knob ignores the colors of pageType and color~.
 timeout~20
 dimmode~15~80~0~65535
@@ -7,5 +7,5 @@ pageType~screensaver5~~0?65535?65504?50712
 time~14:05
 date~Do., 31. Dez. 2026
 color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374
-weatherUpdate~~~~65504~~21,5°C~~~~64512~Außen~21,5°C~~~~1055~Feuchte~48%~~~~65535~Wind~2,4m/s~~~~1055~Regen~10%~~~~65504~Solar~1234W~~1?8~~2016~Haustür~zu~~1?9~~63488~Fenster~2~~1?10~~64000:65430~Licht~3~~1?11~~64512~Heizung~21~~1?12~~1055~Wäsche~0:42~~1?13~~2016~Akku~87%~~1?14~~50712~Klingel~~4~w-sonnig-9b1f04ce
+weatherUpdate~~~~65504~~21,5°C~~~~64512~Außen~21,5°C~~~~1055~Feuchte~48%~~~~65535~Wind~2,4m/s~~~~1055~Regen~10%~~~~65504~Solar~1234W~~1?8~~2016~Haustür~zu~~1?9~~63488~Fenster~2~~1?10~~64000:65430~Licht~3~~1?11~~64512~Heizung~21~~1?12~~1055~Wäsche~0:42~~1?13~~2016~Akku~87%~~1?14~~50712~Klingel~~4~w-sonnig-9b1f04ce~~~~64000:65430~Wohnen~21,5°C
 statusUpdate~~~~~~

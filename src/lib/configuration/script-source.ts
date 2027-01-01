@@ -57,6 +57,7 @@ export type BackupPlan = {
 export const MAX_SCRIPT_BACKUPS = 4;
 
 const SCREENSAVER_ARRAY_PROPS = [
+    'mainIconScreensaverEntity',
     'favoritScreensaverEntity',
     'alternateScreensaverEntity',
     'leftScreensaverEntity',

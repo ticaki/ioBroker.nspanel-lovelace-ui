@@ -331,7 +331,8 @@ declare namespace ScriptConfig {
         | 'cardUnlock'
         | 'cardQR'
         | 'cardAlarm'
-        | 'cardPower'; //| 'cardBurnRec'
+        | 'cardPower' //| 'cardBurnRec'
+        | 'popupPage';
 
     export type PageTypeGlobal =
         | PageChart
@@ -347,6 +348,7 @@ declare namespace ScriptConfig {
         | PageQR
         | PageAlarm
         | PagePower
+        | PagePopupItem
         | PageNative
         | PageLink;
 
@@ -364,6 +366,7 @@ declare namespace ScriptConfig {
         | PageQR
         | PageAlarm
         | PagePower
+        | PagePopupItem
         | PageNative;
 
     export type PageLink = {
@@ -425,6 +428,21 @@ declare namespace ScriptConfig {
         items: PageItem[];
     } & Omit<PageBaseType, 'useColor' | 'autoCreateAlias'> &
         PageMenuBaseConfig;
+
+    /**
+     * The light or the timer popup of one item as a page, only in `subPages`. X leads to the page shown before. The page has
+     * no navigation: open it as target of an item, an indicator or a hardware button, or make it the start page.
+     */
+    export type PagePopupItem = {
+        type: 'popupPage';
+        /** exactly one: a lamp, a switch or a timer */
+        items: [PageItem];
+        /** there is no navigation on this page */
+        prev?: undefined;
+        next?: undefined;
+        home?: undefined;
+        parent?: undefined;
+    } & Omit<PageBaseType, 'useColor' | 'type' | 'items' | 'prev' | 'next' | 'home' | 'parent'>;
 
     export type PageAlarm = {
         type: 'cardAlarm';
@@ -908,6 +926,11 @@ declare namespace ScriptConfig {
          * - `undefined` → keine Items hinzufügen
          */
         weatherAddDefaultItems?: WeatherAddDefaultItemsJson | boolean;
+        /**
+         * NSKnob only: the item on top of the ring (at most one), where the screensaver rests. A press on it always leaves
+         * the screensaver. Without it a clock stands there.
+         */
+        mainIconScreensaverEntity?: ScreenSaverElement[];
         favoritScreensaverEntity: ScreenSaverElement[];
         alternateScreensaverEntity: ScreenSaverElement[];
         leftScreensaverEntity: ScreenSaverElementWithUndefined[];
@@ -1119,7 +1142,7 @@ declare namespace ScriptConfig {
               readOptions?: Record<string, string | number>;
               /** font id of the icon field, see the script element */
               ScreensaverEntityIconTextSize?: number;
-              modeScr: 'left' | 'bottom' | 'indicator' | 'favorit' | 'alternate';
+              modeScr: 'left' | 'bottom' | 'indicator' | 'favorit' | 'mainIcon' | 'alternate';
           } & ScreenSaverIndicatorAction &
               ScreenSaverIndicatorLongPress &
               ({ enabled: string; visibleCondition?: string } | { enabled?: string }))
