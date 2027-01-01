@@ -20,7 +20,9 @@ const KNOB_WEB = {
     model: 'knob',
 };
 
-const HEADLINES = { main: 'Knob Main', many: 'Knob Many', thermo: 'Knob Thermo' };
+const HEADLINES = { main: 'Knob Main', many: 'Knob Many', thermo: 'Knob Thermo', popups: 'Knob Popups' };
+/** the lamp as a page */
+const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
 
 /** address of the ioBroker for the knobs (TEST-NET-1, nothing connects to it) */
 const HOST = '192.0.2.1';
@@ -87,6 +89,32 @@ function knobConfig(IDS, item) {
             pageItems: ['A', 'B', 'C'].map(name => item(IDS.socket, name)),
             navigationAssignment: assign({ prev: 'knob_many' }),
         },
+        {
+            // an item for every popup, two targets on the left
+            card: 'cardGrid',
+            uniqueName: 'knob_popups',
+            headline: HEADLINES.popups,
+            pageItems: [
+                item(IDS.blind, 'Blind'),
+                item(IDS.timer, 'Timer'),
+                item(IDS.fan, 'Fan'),
+                item(IDS.slider, 'Slider'),
+                item(IDS.volume, 'Volume'),
+                item(IDS.gate, 'Gate'),
+                item(IDS.lock, 'Lock'),
+                item(IDS.select, 'Select'),
+                { ...item('', 'To lamp'), isNavigation: true, targetPage: LAMP.page },
+            ],
+            navigationAssignment: assign({ prev: 'knob_thermo', parent: 'main' }),
+        },
+        {
+            card: 'popupPage',
+            uniqueName: LAMP.page,
+            headline: LAMP.title,
+            pageItems: [item(IDS.light, 'Lamp')],
+            // no links, like the admin stores it
+            navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+        },
     ];
     const screensaver = {
         name: 'knob',
@@ -94,6 +122,16 @@ function knobConfig(IDS, item) {
         mode: 'standard',
         panels: [KNOB.topic, KNOB_WEB.topic],
         favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
+        mainIcon: {
+            state: IDS.temperature,
+            headline: 'Main icon',
+            unit: '°C',
+            decimals: 1,
+            iconOn: 'home-thermometer',
+            iconOff: 'home-thermometer',
+            colorOn: COLORS.on,
+            colorOn2: COLORS.on2,
+        },
         left: [],
         bottom: [
             { state: IDS.humidity, headline: 'Hum', unit: '%', decimals: 0 },
@@ -135,4 +173,4 @@ function knobConfig(IDS, item) {
     return { pages, screensaver };
 }
 
-module.exports = { KNOB, KNOB_WEB, HEADLINES, HOST, MANY, manyName, COLORS, knobConfig };
+module.exports = { KNOB, KNOB_WEB, HEADLINES, LAMP, HOST, MANY, manyName, COLORS, knobConfig };

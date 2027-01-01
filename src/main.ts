@@ -12,6 +12,7 @@ import {
     migrateLegacyPower,
     legacyPowerStates,
     isHardwarePanelModel,
+    popupPageCard,
 } from './lib/types/adminShareConfig';
 /*
  * Created with @iobroker/create-adapter v2.5.0..
@@ -32,6 +33,7 @@ import { FidoService } from './lib/web/fido';
 import { FidoCredentialStore } from './lib/web/fido-store';
 import { Icons } from './lib/const/icon_mapping';
 import * as definition from './lib/const/definition';
+import { popupPageItemOf } from './lib/pages/popup-page';
 import { ConfigManager, NoPanelsConfiguredError } from './lib/classes/config-manager';
 import { pageItemTemplateInfos } from './lib/templates/template-info';
 import { mediaPlayerInfo } from './lib/configuration/admin-media';
@@ -4372,6 +4374,15 @@ class NspanelLovelaceUi extends utils.Adapter {
                 messages = result.messages;
                 pageItem = result.itemConfig;
                 pageConfig = result.pageConfig;
+                if (prePage.card === popupPageCard) {
+                    // the popup of this item is the page: neither a page behind it nor a long press
+                    pageItem = popupPageItemOf(pageItem);
+                    if (!pageItem) {
+                        error =
+                            'The page shows the popup of a light, a switch or a timer - this item has none of them!';
+                    }
+                    return { pageItem, messages, error };
+                }
                 // device with details: a raw item brings all of its fields itself
                 const deviceDetails = preItem.useNative ? undefined : deviceDetailsRuntimeOf(preItem.device);
                 if (pageItem && deviceDetails) {

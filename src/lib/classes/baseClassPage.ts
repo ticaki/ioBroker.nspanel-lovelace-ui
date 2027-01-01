@@ -154,7 +154,7 @@ export class BaseTriggeredPage extends BaseClass {
             }
             this.alwaysOnState = this.adapter.setTimeout(
                 () => {
-                    this.basePanel.sendScreensaverTimeout(this.basePanel.timeout);
+                    this.basePanel.sendScreensaverTimeout(this.basePanel.timeout, this);
                 },
                 this.basePanel.timeout * 1000 || 5000,
             );
@@ -183,7 +183,7 @@ export class BaseTriggeredPage extends BaseClass {
                         }
                         this.alwaysOnState = this.adapter.setTimeout(
                             () => {
-                                this.basePanel.sendScreensaverTimeout(this.basePanel.timeout);
+                                this.basePanel.sendScreensaverTimeout(this.basePanel.timeout, this);
                             },
                             this.basePanel.timeout * 1000 || 5000,
                         );
@@ -305,15 +305,15 @@ export class BaseTriggeredPage extends BaseClass {
                             }
                             this.alwaysOnState = this.adapter.setTimeout(
                                 async () => {
-                                    this.basePanel.sendScreensaverTimeout(this.basePanel.timeout);
+                                    this.basePanel.sendScreensaverTimeout(this.basePanel.timeout, this);
                                 },
                                 this.basePanel.timeout * 2 * 1000 || 5000,
                             );
                         } else {
-                            this.basePanel.sendScreensaverTimeout(0);
+                            this.basePanel.sendScreensaverTimeout(0, this);
                         }
                     } else {
-                        this.basePanel.sendScreensaverTimeout(this.basePanel.timeout);
+                        this.basePanel.sendScreensaverTimeout(this.basePanel.timeout, this);
                     }
                 }
             }

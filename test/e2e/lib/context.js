@@ -43,6 +43,18 @@ class E2EContext {
             model: config.knob.KNOB.model,
         });
         this.knobWeb = new VirtualKnobWeb({ port: ports.web, topicOrId: config.knob.KNOB_WEB.topic });
+        /** NSPanel and web panel with popups of items as pages, connected by scenario 12 */
+        this.popup = new VirtualNSPanel({
+            port: ports.mqtt,
+            username: config.MQTT.username,
+            password: config.MQTT.password,
+            topic: config.popupPage.POPUP.topic,
+            mac: config.popupPage.POPUP.mac,
+            model: config.popupPage.POPUP.model,
+            tftVersion: '6.1.0',
+            displayAck: true,
+        });
+        this.popupWeb = new VirtualWebPanel({ port: ports.web, topicOrId: config.popupPage.POPUP_WEB.topic });
         /** @type {any} hello frame of the web panel */
         this.webHello = undefined;
         this.config = config;
@@ -109,6 +121,8 @@ class E2EContext {
         await this.web.close().catch(() => undefined);
         await this.knob.close().catch(() => undefined);
         await this.knobWeb.close().catch(() => undefined);
+        await this.popup.close().catch(() => undefined);
+        await this.popupWeb.close().catch(() => undefined);
     }
 
     /**

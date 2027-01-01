@@ -26,6 +26,7 @@ import { adminPageItemToScriptItem } from './admin-page-item';
 import { deviceDetailsDeviceName, deviceDetailsRuntimeOf, deviceShortPressOf } from '../types/deviceDetails';
 import { buildDevicePage, devicePageName } from '../pages/device-page';
 import { isPageItemWithoutTemplate } from '../types/type-pageItem';
+import { popupPageItemOf } from '../pages/popup-page';
 import type { NSPanel } from '../types/NSPanel';
 import { screensaverItemToScript } from './admin-screensaver-item';
 import { ensureMainPage } from './main-page';
@@ -287,6 +288,8 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         'buildDevicePage',
         'devicePageName',
         'isPageItemWithoutTemplate',
+        'popupPageCard',
+        'popupPageItemOf',
         js,
     ) as (
         module: typeof mod,
@@ -298,6 +301,8 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         build: typeof buildDevicePage,
         pageName: typeof devicePageName,
         withoutTemplate: typeof isPageItemWithoutTemplate,
+        popupCard: typeof ShareConfig.popupPageCard,
+        popupItemOf: typeof popupPageItemOf,
     ) => void;
     factory(
         mod,
@@ -309,6 +314,8 @@ function loadConvertAdminPageItem(): ConvertAdminItem {
         buildDevicePage,
         devicePageName,
         isPageItemWithoutTemplate,
+        ShareConfig.popupPageCard,
+        popupPageItemOf,
     );
     return mod.exports!.prototype.convertAdminPageItemToPageItemConfig;
 }
@@ -4078,6 +4085,75 @@ describe('lib/configuration - planScriptToAdmin: equivalence of the runtime page
         expect(result.plan.skipped).to.deep.equal([]);
         expect(result.plan.pages[0].itemCount).to.equal(4);
         expectIdempotent(result);
+    });
+
+    it('the popup of an item as a page: a lamp, a switch and a timer, no links and no stop of the ring', async () => {
+        const popup = (uniqueName: string, id: string, heading = ''): ScriptConfig.PageType => ({
+            type: 'popupPage',
+            uniqueName,
+            heading,
+            items: [{ id, name: 'Name' }],
+        });
+        const config = baseConfig({
+            pages: [
+                page({
+                    type: 'cardGrid',
+                    uniqueName: 'main',
+                    heading: 'Main',
+                    items: [{ navigate: true, id: 'alias.0.Licht.lights.Gerät_1', targetPage: 'lamp' }],
+                }),
+                popup('timer', 'alias.0.Tests.Timer'),
+                page({ type: 'cardGrid', uniqueName: 'second', heading: 'Second', items: [] }),
+            ],
+            subPages: [
+                popup('lamp', '0_userdata.0.Einzelne_Geräte.dimmer', 'Stehlampe'),
+                popup('plug', 'alias.0.dp.socket'),
+            ],
+            mrIcon1ScreensaverEntity: mrIcon(null),
+            mrIcon2ScreensaverEntity: mrIcon(null),
+        });
+        const result = await expectEquivalent(config);
+        expect(result.plan.skipped).to.deep.equal([]);
+        expect(result.newPages.map(e => e.uniqueName)).to.have.members(['main', 'timer', 'second', 'lamp', 'plug']);
+        const { pages, navigation, logs } = await runScript(config, { pageConfig: [] });
+        expect(
+            logs.some(l => l[0] === 'warn' && l[1].includes('Page: timer (popupPage) has no navigation - it belongs')),
+        ).to.equal(true);
+        const node = (name: string): NavigationItemConfig | undefined => navigation.find(n => n?.name === name);
+        for (const name of ['timer', 'lamp', 'plug']) {
+            expect(node(name), name).to.deep.equal({ name, page: name });
+        }
+        expect(node('main')?.right).to.deep.equal({ single: 'second' });
+        const itemOf = (name: string): unknown => pages.find(p => p.uniqueID === name)?.pageItems?.[0];
+        expect(itemOf('timer')).to.include({ type: 'timer' });
+        expect(itemOf('lamp')).to.include({ type: 'light', role: 'dimmer' });
+        // a switch is shown with the light popup, on and off only
+        expect(itemOf('plug')).to.include({ type: 'light', role: 'socket' });
+        expect(itemOf('plug')).to.have.nested.property('data.entity1.set');
+        // BUTTONTEXT of the channel wins over the name, like for a switch on a grid
+        expect(itemOf('plug')).to.have.nested.property('data.headline.dp', 'alias.0.dp.socket.BUTTONTEXT');
+        expectIdempotent(result);
+    });
+
+    it('the popup of an item as a page: another item leaves the page out, on both paths', async () => {
+        const config = baseConfig({
+            subPages: [
+                {
+                    type: 'popupPage',
+                    uniqueName: 'blind',
+                    heading: '',
+                    items: [{ id: 'alias.0.ShutterTest' }],
+                },
+            ],
+        });
+        const script = await runScript(config, { pageConfig: [] });
+        expect(script.pages.some(p => p.uniqueID === 'blind')).to.equal(false);
+        expect(script.logs.some(l => l[0] === 'warn' && l[1].includes('blind (popupPage) needs one light'))).to.equal(
+            true,
+        );
+        const admin = await runAdmin(plan(config));
+        expect(admin.pages.some(p => p.uniqueID === 'blind')).to.equal(false);
+        expect(admin.logs.some(l => l[0] === 'warn' && l[1].includes("Page 'blind' skipped"))).to.equal(true);
     });
 
     it('a media item generates its media page on the admin path like on the script path', async () => {

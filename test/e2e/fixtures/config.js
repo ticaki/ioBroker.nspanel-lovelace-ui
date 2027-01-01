@@ -7,6 +7,7 @@
  */
 
 const knob = require('./knob');
+const popupPage = require('./popup-page');
 
 const NSPANEL = {
     name: 'E2E NSPanel',
@@ -61,6 +62,14 @@ const IDS = {
     knobButton: `${BASE}.knobButton`,
     knobLong: `${BASE}.knobLong`,
     knobTarget: `${BASE}.knobTarget`,
+    /** channels of the popups of a knob (scenario 11), the timer also of scenario 12 - not in STATES */
+    timer: `${BASE}.timer`,
+    fan: `${BASE}.fan`,
+    slider: `${BASE}.slider`,
+    volume: `${BASE}.volume`,
+    select: `${BASE}.select`,
+    gate: `${BASE}.gate`,
+    lock: `${BASE}.lock`,
 };
 
 /** display names - the tests find the items of a page by them */
@@ -134,6 +143,27 @@ const OBJECTS = {
     [IDS.knobButton]: state('Knob button', 'boolean', 'switch', true),
     [IDS.knobLong]: state('Knob long press', 'boolean', 'button', true),
     [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
+    // without states: a timer of the adapter itself
+    [IDS.timer]: channel('E2E Timer', 'level.timer'),
+    [IDS.fan]: channel('E2E Fan', 'level.mode.fan'),
+    [`${IDS.fan}.SET`]: state('on', 'boolean', 'switch', true),
+    [`${IDS.fan}.SPEED`]: state('speed', 'number', 'level.speed', true, { min: 0, max: 3 }),
+    [`${IDS.fan}.MODE`]: state('mode', 'number', 'level.mode.fan', true, { states: { 0: 'Auto', 1: 'Night' } }),
+    [IDS.slider]: channel('E2E Slider', 'slider'),
+    [`${IDS.slider}.SET`]: state('bass', 'number', 'level', true, { min: 0, max: 100 }),
+    [`${IDS.slider}.SET2`]: state('treble', 'number', 'level', true, { min: 0, max: 100 }),
+    [IDS.volume]: channel('E2E Volume', 'volume'),
+    [`${IDS.volume}.SET`]: state('volume', 'number', 'level.volume', true, { min: 0, max: 100 }),
+    [IDS.select]: channel('E2E Select', 'select'),
+    [`${IDS.select}.ACTUAL`]: state('mode', 'number', 'value.mode.select', false, { states: { 0: 'A', 1: 'B' } }),
+    [`${IDS.select}.SET`]: state('mode', 'number', 'level.mode.select', true, { states: { 0: 'A', 1: 'B' } }),
+    [IDS.gate]: channel('E2E Gate', 'gate'),
+    [`${IDS.gate}.ACTUAL`]: state('position', 'number', 'value.blind', false, { min: 0, max: 100, unit: '%' }),
+    [`${IDS.gate}.SET`]: state('open', 'boolean', 'switch.gate', true),
+    [`${IDS.gate}.STOP`]: state('stop', 'boolean', 'button.stop', true),
+    [IDS.lock]: channel('E2E Lock', 'lock'),
+    [`${IDS.lock}.ACTUAL`]: state('locked', 'boolean', 'sensor.lock', false),
+    [`${IDS.lock}.SET`]: state('lock', 'boolean', 'switch.lock', true),
 };
 
 /** start values of the test states */
@@ -167,6 +197,19 @@ const EXTRA_STATES = {
     [IDS.knobButton]: false,
     [IDS.knobLong]: false,
     [IDS.knobTarget]: 21,
+    [`${IDS.fan}.SET`]: true,
+    [`${IDS.fan}.SPEED`]: 2,
+    [`${IDS.fan}.MODE`]: 1,
+    [`${IDS.slider}.SET`]: 40,
+    [`${IDS.slider}.SET2`]: 20,
+    [`${IDS.volume}.SET`]: 35,
+    [`${IDS.select}.ACTUAL`]: 1,
+    [`${IDS.select}.SET`]: 1,
+    [`${IDS.gate}.ACTUAL`]: 30,
+    [`${IDS.gate}.SET`]: false,
+    [`${IDS.gate}.STOP`]: false,
+    [`${IDS.lock}.ACTUAL`]: true,
+    [`${IDS.lock}.SET`]: true,
 };
 
 /** notification of the admin list (`native.screensaverNotify`), switched on by IDS.notifyAdmin (scenario 08) */
@@ -311,6 +354,7 @@ const SCREENSAVER_CONFIG = [
  */
 function nativeConfig(ports) {
     const knobs = knob.knobConfig(IDS, item);
+    const popups = popupPage.popupConfig(IDS, item);
     return {
         mqttServer: true,
         mqttPort: ports.mqtt,
@@ -360,11 +404,28 @@ function nativeConfig(ports) {
                 kind: 'web',
                 noScript: true,
             },
+            {
+                name: popupPage.POPUP.name,
+                topic: popupPage.POPUP.topic,
+                id: popupPage.POPUP.id,
+                ip: '127.0.0.1',
+                model: popupPage.POPUP.model,
+                noScript: true,
+            },
+            {
+                name: popupPage.POPUP_WEB.name,
+                topic: popupPage.POPUP_WEB.topic,
+                id: popupPage.POPUP_WEB.id,
+                ip: '',
+                model: popupPage.POPUP_WEB.model,
+                kind: 'web',
+                noScript: true,
+            },
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages],
-        screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages],
+        screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, popups.screensaver],
         screensaverNotify: [
             {
                 id: ADMIN_NOTIFY.id,
@@ -382,6 +443,7 @@ module.exports = {
     NSPANEL,
     WEBPANEL,
     knob,
+    popupPage,
     MQTT,
     IDS,
     NAMES,

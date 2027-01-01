@@ -44,6 +44,7 @@
 - [Thermostat (classic)](cardThermo)  
 - [Media player](cardMedia)  
 - [Page link](pageLink)  
+- [Light and timer as a page](popupPage)  
 - [Device with details and device page](deviceDetails)  
 - [List from rooms](enumList)  
 - [Recurring dialogs](PageConfig-Dialoge)  

@@ -56,9 +56,9 @@ Zur Auswahl stehen alle Panels der Panel-Tabelle, auch die [Web-Panels](WebPanel
 
 ## Seitentyp
 
-Der Seitentyp filtert die Liste **und** bestimmt, was ein Klick auf **+** anlegt. Die Auswahl hat zwölf Einträge: zwei reine Filter und die zehn Seitentypen.
+Der Seitentyp filtert die Liste **und** bestimmt, was ein Klick auf **+** anlegt. Die Auswahl hat dreizehn Einträge: zwei reine Filter und die elf Seitentypen.
 
-![Die geöffnete Auswahl Seitentyp mit allen zwölf Einträgen](../Pictures/pageConfig/pageconfig-02-seitentyp.png)
+![Die geöffnete Auswahl Seitentyp](../Pictures/pageConfig/pageconfig-02-seitentyp.png)
 
 | Eintrag | Bedeutung | Beschrieben unter |
 |---|---|---|
@@ -74,6 +74,7 @@ Der Seitentyp filtert die Liste **und** bestimmt, was ein Klick auf **+** anlegt
 | **Thermostat (klassisch)** | Die ältere Thermostatkarte mit acht Plätzen. | [Thermostat (klassisch)](cardThermo) |
 | **Mediaplayer** | Musik, Lautsprecher, Playlisten und Favoriten. | [Mediaplayer](cardMedia) |
 | **Verknüpfung** | Zeigt eine andere Admin-Seite unter eigenem Namen und eigener Navigation. | [Verknüpfung](pageLink) |
+| **Licht / Timer als Seite** | Das Popup eines Lichts oder Timers als eigene Seite, X führt zur vorherigen Seite. | [Licht und Timer als Seite](popupPage) |
 
 Dazu:
 
@@ -263,6 +264,7 @@ Die Einstellungen der einzelnen Seitentypen, in der Reihenfolge der Auswahl *Sei
 - [Thermostat (klassisch)](cardThermo)
 - [Mediaplayer](cardMedia)
 - [Verknüpfung](pageLink)
+- [Licht und Timer als Seite](popupPage)
 
 Dazu die Dialoge, die in mehreren Editoren gleich aussehen: [Wiederkehrende Dialoge](PageConfig-Dialoge) — Pageitem, Objektauswahl, Farben, Modusliste, Rohdaten.
 

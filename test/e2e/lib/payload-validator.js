@@ -87,6 +87,16 @@ const CARDS = new Set([
     'popupNotify3',
 ]);
 
+/**
+ * Popups opened by the adapter - as a page (`popupPage`) or by the long press of an indicator - and the type of the item
+ * that describes their content
+ */
+const ITEM_POPUPS = new Map([
+    ['popupLight', 'light'],
+    ['popupLight2', 'light2'],
+    ['popupTimer', 'timer'],
+]);
+
 /** item types of `entityUpd` (NSPanel.SerialTypePageElements and what the page items send besides) */
 const ITEM_TYPES = new Set([
     'button',
@@ -322,6 +332,17 @@ class PayloadValidator {
      */
     checkPageType(f, p) {
         const card = f[1] ?? '';
+        const popupType = ITEM_POPUPS.get(card);
+        if (popupType) {
+            // pageType~<popup>~<title>~<page>?<n>~<icon> (pagePopupItem.ts)
+            p.check(f.length === 5, `pageType~${card} has 4 fields, got ${f.length - 1}`);
+            p.field(f, 3, s => /^\d+\?\d+$/.test(s), 'id of the item');
+            p.field(f, 4, s => isGlyph(s), 'icon');
+            this.card = card;
+            this.itemTypes.clear();
+            this.itemTypes.set(f[3] ?? '', popupType);
+            return;
+        }
         p.check(CARDS.has(card), `unknown page ${JSON.stringify(card)}`);
         if (card.startsWith('screensaver')) {
             // pageType~<screensaver>~~<bg>?<time>?<ampm>?<date> (Screensaver.getPageTypePayload)

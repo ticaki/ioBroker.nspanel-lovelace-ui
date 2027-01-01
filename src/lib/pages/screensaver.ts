@@ -35,6 +35,7 @@ import {
     type ScreensaverClockTimer,
 } from '../types/adminShareConfig';
 import { isKnobModel, knobWeatherImage } from '../types/knob';
+import { itemPopup } from './popup-page';
 import { fitKnobItems } from './knob-message';
 import {
     applyScreensaverNotify,
@@ -317,16 +318,6 @@ export class Screensaver extends Page {
      * is shown again ({@link onVisibilityChange}).
      */
     private indicatorPopup: PageItem | undefined = undefined;
-    /** the popup of the HMI for the type of a page item (the first field of its payload), as a card page opens it */
-    private static readonly popupOfItemType: Readonly<Record<string, string>> = {
-        light: 'popupLight',
-        light2: 'popupLight2',
-        shutter: 'popupShutter',
-        shutter2: 'popupShutter2',
-        fan: 'popupFan',
-        input_sel: 'popupInSel',
-        timer: 'popupTimer',
-    };
     /**
      * The current run of the tap counter of the HMI (`vaTap`, the opt of `bExit`) began with a tap on a dark display
      * (standby brightness 0) while a notification stood on it, see {@link onExitTap}. Decided once with opt 1 and kept
@@ -2668,11 +2659,11 @@ export class Screensaver extends Page {
      * @returns false when the item has no popup (then a long press acts like a tap)
      */
     private async openIndicatorPopup(popupItem: PageItem, opt: string): Promise<boolean> {
-        const fields = (await popupItem.getPageItemPayload(true)).split('~');
-        const popup = Screensaver.popupOfItemType[fields[0]];
+        const payload = await popupItem.getPageItemPayload(true);
+        const popup = itemPopup(payload, popupItem.id);
         if (!popup) {
             this.log.warn(
-                `Screensaver indicator: the page item ${popupItem.id} (type ${fields[0]}) has no popup - a long press acts like a tap`,
+                `Screensaver indicator: the page item ${popupItem.id} (type ${payload.split('~', 1)[0]}) has no popup - a long press acts like a tap`,
             );
             return false;
         }
@@ -2682,7 +2673,7 @@ export class Screensaver extends Page {
         // like a popup of a card page: the screensaver sleeps below it, the next pageType must reach the panel
         this.sleep = true;
         this.basePanel.lastCard = '';
-        this.sendToPanel(tools.getPayload('pageType', popup, fields[4] ?? '', popupItem.id, fields[2] ?? ''), false);
+        this.sendToPanel(popup.payload, false);
         return true;
     }
 

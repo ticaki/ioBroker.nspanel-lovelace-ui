@@ -22,7 +22,7 @@ const BOTH = { panels: ['knob', 'knobWeb'] };
 module.exports = ctx => {
     describe('11 Knob', () => {
         const { IDS } = ctx.config;
-        const { KNOB, KNOB_WEB, HEADLINES, HOST, MANY, manyName, COLORS } = ctx.config.knob;
+        const { KNOB, KNOB_WEB, HEADLINES, LAMP, HOST, MANY, manyName, COLORS } = ctx.config.knob;
         const mask = p => Number(p.split('~')[134]);
         const sendTo = (command, message) =>
             new Promise(resolve => ctx.harness.sendTo(ctx.namespace, command, message, resolve));
@@ -292,6 +292,123 @@ module.exports = ctx => {
             );
         });
 
+        describe('popups', () => {
+            /** @type {Record<string, { type: string, id: string }>} items of the page by name */
+            let items;
+            before(async function () {
+                this.timeout(30_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+                for (const headline of [HEADLINES.many, HEADLINES.many, HEADLINES.thermo]) {
+                    await turn('bSubNext', headline);
+                }
+                const { page } = await turn('bSubNext', HEADLINES.popups);
+                items = Object.fromEntries(parseMenuUpdate(page).items.map(i => [i.name, i]));
+            });
+
+            step(
+                'two targets on the left: both icons and colors, a double click takes the second one',
+                async () => {
+                    const page = ctx.knob.findLast(isMenuUpdate(HEADLINES.popups)).split('~');
+                    expect(page.slice(2, 5)).to.deep.equal([
+                        'button',
+                        'bUp',
+                        `${icon('arrow-left-bold')}:${icon('arrow-up-bold')}`,
+                    ]);
+                    expect(page[5]).to.match(/^\d+:\d+$/);
+                    expect(page.slice(6, 8)).to.deep.equal(['', '']);
+                    await turn('bUp', HEADLINES.thermo);
+                    await turn('bSubNext', HEADLINES.popups);
+                    const mark = await press(ctx.knob, 'event,buttonPress3,bUp,button');
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: mark, what: HEADLINES.main });
+                    for (const headline of [HEADLINES.many, HEADLINES.many, HEADLINES.thermo, HEADLINES.popups]) {
+                        await turn('bSubNext', headline);
+                    }
+                },
+                DEVICE,
+            );
+
+            it('a second function for fan and sliders, none for the selection', () => {
+                const page = ctx.knob.findLast(isMenuUpdate(HEADLINES.popups));
+                const names = parseMenuUpdate(page).items.map(i => i.name);
+                const marked = names.filter((_, k) => (mask(page) >> k) & 1);
+                expect(marked).to.deep.equal(['Fan', 'Slider', 'Volume']);
+            });
+
+            for (const [name, type, popup, count] of [
+                ['Blind', 'shutter2', 'popupShutter2', 22],
+                ['Timer', 'timer', 'popupTimer', 13],
+                ['Fan', 'fan', 'popupFan', 9],
+                ['Slider', 'number', 'popupSlider', 28],
+                ['Volume', 'number', 'popupSlider', 28],
+                ['Gate', 'shutter', 'popupShutter', 19],
+                ['Lock', 'shutter', 'popupShutter', 19],
+            ]) {
+                step(
+                    `${name}: the knob opens ${popup} itself and gets the content, back to the same page`,
+                    async () => {
+                        const { type: sent, id } = items[name];
+                        expect(sent).to.equal(type);
+                        let mark = await press(ctx.knob, `event,pageOpenDetail,${popup},${id}`);
+                        const detail = (await ctx.knob.waitFor(`entityUpdateDetail~${id}~`, { since: mark })).split('~');
+                        expect(detail.length - 1).to.equal(count);
+                        expect(ctx.knob.payloads(mark).filter(p => p.startsWith('pageType~'))).to.deep.equal([]);
+                        mark = await press(ctx.knob, buttonPress(popup, 'bExit'));
+                        await ctx.knob.waitFor(isMenuUpdate(HEADLINES.popups), { since: mark });
+                    },
+                    DEVICE,
+                );
+            }
+
+            it('the events of the popups reach the states', async () => {
+                for (const [name, popup, action, value, id, expected] of [
+                    ['Fan', 'popupFan', 'number-set', 3, `${IDS.fan}.SPEED`, 3],
+                    ['Fan', 'popupFan', 'mode-preset_modes', 0, `${IDS.fan}.MODE`, 0],
+                    ['Slider', 'popupSlider', 'positionSlider1', 5, `${IDS.slider}.SET`, 5],
+                    ['Slider', 'popupSlider', 'positionSlider2', 30, `${IDS.slider}.SET2`, 30],
+                    ['Volume', 'popupSlider', 'positionSlider1', 50, `${IDS.volume}.SET`, 50],
+                    ['Gate', 'popupShutter', 'up', '', `${IDS.gate}.SET`, true],
+                    ['Lock', 'popupShutter', 'down', '', `${IDS.lock}.SET`, false],
+                ]) {
+                    const before = (await ctx.getState(id)).ts;
+                    const mark = await press(ctx.knob, `event,pageOpenDetail,${popup},${items[name].id}`);
+                    await ctx.knob.waitFor(`entityUpdateDetail~${items[name].id}~`, { since: mark });
+                    await ctx.knob.send(buttonPress(items[name].id, action, value));
+                    await ctx.waitForState(
+                        id,
+                        (val, st) => !!st && st.ts > before && val === expected,
+                    );
+                    const closed = await press(ctx.knob, buttonPress(popup, 'bExit'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.popups), { since: closed });
+                }
+            });
+
+            step(
+                'the lamp as a page: opened by the adapter with its own page number, back with the exit of the popup',
+                async () => {
+                    let mark = await press(ctx.knob, buttonPress(items['To lamp'].id, 'button'));
+                    const type = (await ctx.knob.waitFor('pageType~popupLight', { since: mark })).split('~');
+                    // no field more than on an NSPanel
+                    expect(type).to.have.length(5);
+                    expect(type[2]).to.equal(LAMP.title);
+                    const pageOf = id => id.split('?')[0];
+                    expect(pageOf(type[3])).to.not.equal(pageOf(items['To lamp'].id));
+                    // the knob gets the real timeout and tells its end itself
+                    await ctx.knob.waitFor('timeout~15', { since: mark });
+                    await press(ctx.knob, `event,pageOpenDetail,popupLight,${type[3]}`);
+                    await ctx.knob.waitFor(`entityUpdateDetail~${type[3]}~`, { since: mark });
+                    mark = await press(ctx.knob, buttonPress('popupLight', 'bExit'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.popups), { since: mark });
+                    mark = await press(ctx.knob, buttonPress(items['To lamp'].id, 'button'));
+                    await ctx.knob.waitFor('pageType~popupLight', { since: mark });
+                    mark = await press(ctx.knob, 'event,sleepReached,popupLight2');
+                    const saver = await ctx.knob.waitFor('weatherUpdate~', { since: mark });
+                    // the number of the screensaver is another one: so the knob tells a popup from a page
+                    expect(pageOf(saver.split('~')[38])).to.not.equal(pageOf(type[3]));
+                },
+                DEVICE,
+            );
+        });
+
         describe('screensaver', () => {
             it('a dimmed page sets info.standby and stays', async () => {
                 const id = ctx.panelState(KNOB.id, 'info.standby');
@@ -323,6 +440,16 @@ module.exports = ctx => {
                         expect([f[47], f[48]]).to.deep.equal(['Power', '1234W']);
                         expect(f[79]).to.equal('2');
                         expect(f[80]).to.match(/^w-sonnig-[0-9a-f]{8}$/);
+                        // the main icon: never with an id, two colors
+                        const colors = `${color565(COLORS.on)}:${color565(COLORS.on2)}`;
+                        expect(f.slice(81)).to.deep.equal([
+                            '',
+                            '',
+                            icon('home-thermometer'),
+                            colors,
+                            'Main icon',
+                            '21,5°C',
+                        ]);
                     }
                 },
                 BOTH,

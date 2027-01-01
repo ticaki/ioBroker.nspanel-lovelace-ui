@@ -623,6 +623,29 @@ export class Navigation extends BaseClass {
     }
 
     /**
+     * @returns name and page of the node that acts as start page, undefined when it has no page
+     */
+    getMainNode(): { name: string; page: Page } | undefined {
+        const name = this.getMainNodeName();
+        const page = this.database[this.navigationConfig.findIndex(a => a.name === name)]?.page;
+        return page ? { name, page } : undefined;
+    }
+
+    /**
+     * Shows a page and moves the position onto its node, so its arrows lead on from there. A page without a node of its
+     * own (generated below another page) is only shown.
+     *
+     * @param page the page
+     */
+    async showPage(page: Page): Promise<void> {
+        const index = this.database.findIndex(item => item?.page === page);
+        if (index !== -1) {
+            this.currentItem = index;
+        }
+        await this.panel.setActivePage(page);
+    }
+
+    /**
      * Name of the node that acts as start page.
      *
      * Prefers the node named {@link mainPageName}; if the configuration has none, the first

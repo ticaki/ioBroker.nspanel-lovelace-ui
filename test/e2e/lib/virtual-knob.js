@@ -38,7 +38,7 @@ class KnobValidator {
                 : cmd === 'entityUpd' && this.card === 'cardThermo2'
                   ? 116
                   : cmd === 'weatherUpdate'
-                    ? 80
+                    ? 86
                     : cmd === 'knobCfg'
                       ? 5
                       : fields;

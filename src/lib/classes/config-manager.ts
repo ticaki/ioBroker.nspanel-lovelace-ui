@@ -50,6 +50,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { PageThermo2 } from '../pages/pageThermo2';
 import { PageMedia } from '../pages/pageMedia';
+import { popupPageItemOf } from '../pages/popup-page';
 import { isPageItemDataItemsOptions } from '../types/type-pageItem';
 import { copyEnumListConfig, ENUM_LIST_DEFAULT_ICON, isEnumListConfig } from '../types/enumList';
 import { deepAssign, getVersionAsNumber } from '../const/tools';
@@ -396,6 +397,18 @@ export class ConfigManager extends BaseClass {
             messages.push(`Screensaver configuration error - ${error}`);
             this.log.warn(messages[messages.length - 1]);
         }
+        // the popup of an item as a page is no stop when paging: there is no way on from it
+        const popupPages = config.pages.filter(page => page.type === 'popupPage');
+        if (popupPages.length > 0) {
+            for (const page of popupPages) {
+                messages.push(
+                    `Page: ${page.uniqueName} (popupPage) has no navigation - it belongs to subPages, treated so!`,
+                );
+                this.log.warn(messages[messages.length - 1]);
+            }
+            config.pages = config.pages.filter(page => page.type !== 'popupPage');
+            config.subPages = [...(config.subPages ?? []), ...popupPages];
+        }
         if (config.pages.length > 0) {
             for (let a = 0; a < config.pages.length; a++) {
                 const page = config.pages[a];
@@ -645,7 +658,8 @@ export class ConfigManager extends BaseClass {
                     page.type !== 'cardSchedule' &&
                     page.type !== 'cardQR' &&
                     page.type !== 'cardAlarm' &&
-                    page.type !== 'cardUnlock'
+                    page.type !== 'cardUnlock' &&
+                    page.type !== 'popupPage'
                 ) {
                     const msg = `${page.heading || 'unknown'} with card type ${page.type} not implemented yet!..`;
                     messages.push(msg);
@@ -668,6 +682,16 @@ export class ConfigManager extends BaseClass {
                     messages.push(msg);
                     this.log.warn(msg);
                     this.pagesLeftToAdmin.add(page.uniqueName);
+                    continue;
+                }
+                if (page.type === 'popupPage') {
+                    const popupPage = await this.getPopupPage(page, messages);
+                    if (popupPage) {
+                        panelConfig.pages.push(popupPage);
+                        // a node without links: reached as a target only
+                        panelConfig.navigation = panelConfig.navigation.filter(n => n?.name !== page.uniqueName);
+                        panelConfig.navigation.push({ name: page.uniqueName, page: page.uniqueName });
+                    }
                     continue;
                 }
                 if ((config.subPages || []).includes(page)) {
@@ -887,6 +911,49 @@ export class ConfigManager extends BaseClass {
                 );
             }
         }
+    }
+
+    /**
+     * The popup of an item as a page.
+     *
+     * @param page page of the script
+     * @param messages receives the messages for the script
+     * @returns the page, undefined when it has no item whose popup can be a page
+     */
+    private async getPopupPage(
+        page: ScriptConfig.PagePopupItem,
+        messages: string[],
+    ): Promise<pages.PageBase | undefined> {
+        const [item, ...others] = (page.items ?? []).filter(i => !!i);
+        let pageItem: NSPanel.PageItemDataItemsOptions | undefined;
+        try {
+            pageItem = item && popupPageItemOf((await this.getPageItemConfig(item, page, messages)).itemConfig);
+        } catch (error: unknown) {
+            messages.push(`Configuration error in page ${page.uniqueName} pageitem - ${String(error)}`);
+            this.log.warn(messages[messages.length - 1]);
+        }
+        if (!pageItem) {
+            messages.push(
+                `Page: ${page.uniqueName} (popupPage) needs one light, switch or timer as item - the page is skipped!`,
+            );
+            this.log.warn(messages[messages.length - 1]);
+            return undefined;
+        }
+        if (others.length > 0) {
+            messages.push(`Page: ${page.uniqueName} (popupPage) shows one item - the others are ignored!`);
+            this.log.warn(messages[messages.length - 1]);
+        }
+        return {
+            dpInit: '',
+            alwaysOn: page.alwaysOnDisplay ? (page.alwaysOnDisplay === 'action' ? 'action' : 'always') : 'none',
+            uniqueID: page.uniqueName,
+            hidden: page.hiddenByTrigger || false,
+            config: {
+                card: 'popupPage',
+                data: { headline: page.heading ? await this.getFieldAsDataItemConfig(page.heading) : undefined },
+            },
+            pageItems: [pageItem],
+        };
     }
 
     async getPageThermo(

@@ -2,13 +2,15 @@
 
 const mqtt = require('mqtt');
 const { PayloadLog } = require('./payload-log');
+const { panelFrameCrc } = require('../../../build/lib/tools/crc16');
 
 /**
  * A virtual NSPanel: Tasmota + Berry driver + Nextion display, reduced to what the adapter talks to over MQTT.
  *
  * - `<topic>/cmnd/CustomSend` (display payloads) is recorded and acknowledged like the real driver:
  *   `stat/RESULT {"CustomSend":"Done"}` for every payload, a `pageType~…` additionally with
- *   `event,renderCurrentPage` (old ack mode without crc, TFT < 6.1.0).
+ *   `event,renderCurrentPage` (old ack mode without crc, TFT < 6.1.0). With `displayAck` the display answers every
+ *   payload with its crc like TFT 6.1.0+.
  * - `pageType~pageStartup` is answered with `event,startup,<hmi>,<model>,<tft>` (like the startup page of the HMI).
  * - Tasmota commands `STATUS0`, `POWER1/2`, `GetDriverVersion` get plausible answers, everything else is ignored.
  * - The display timeout (`timeout~<s>`) is NOT simulated by default - tests send `sleepReached` themselves, so
@@ -25,6 +27,7 @@ class VirtualNSPanel extends PayloadLog {
      * @param {string} [opt.model] panel model
      * @param {string} [opt.tftVersion] TFT version reported in the startup event
      * @param {string} [opt.driverVersion] berry driver generation (`nlui_driver_version`)
+     * @param {boolean} [opt.displayAck] acknowledge with the crc of the payload (TFT 6.1.0+)
      */
     constructor(opt) {
         super(`nspanel ${opt.topic}`);
@@ -138,6 +141,7 @@ class VirtualNSPanel extends PayloadLog {
     async onCustomSend(payload) {
         this.record(payload);
         await this.publish('stat/RESULT', JSON.stringify({ CustomSend: 'Done' }));
+        const crc = this.opt.displayAck ? `,${panelFrameCrc(payload)}` : '';
         if (payload.startsWith('pageType~')) {
             const card = payload.split('~')[1];
             this.currentCard = card;
@@ -148,9 +152,14 @@ class VirtualNSPanel extends PayloadLog {
                 }
                 return;
             }
-            await this.publish('tele/RESULT', JSON.stringify({ CustomRecv: 'event,renderCurrentPage' }));
+            await this.publish('tele/RESULT', JSON.stringify({ CustomRecv: `event,renderCurrentPage${crc}` }));
             this.restartSleepTimer();
-        } else if (payload.startsWith('timeout~')) {
+            return;
+        }
+        if (crc) {
+            await this.publish('tele/RESULT', JSON.stringify({ CustomRecv: `event,ack${crc}` }));
+        }
+        if (payload.startsWith('timeout~')) {
             this.timeoutSec = Number(payload.split('~')[1]);
             this.restartSleepTimer();
         }

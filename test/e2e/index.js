@@ -31,6 +31,7 @@ const scenarios = [
     require('./scenarios/09-screensaver-pinned'),
     require('./scenarios/10-battery'),
     require('./scenarios/11-knob'),
+    require('./scenarios/12-popup-page'),
 ];
 
 console.log(
@@ -67,6 +68,8 @@ tests.integration(env.adapterDir, {
                         ...ctx.web.entries.map(e => `web ${e.index} ${e.payload}`),
                         ...ctx.knob.entries.map(e => `knob ${e.index} ${e.payload}`),
                         ...ctx.knobWeb.entries.map(e => `knobweb ${e.index} ${e.payload}`),
+                        ...ctx.popup.entries.map(e => `popup ${e.index} ${e.payload}`),
+                        ...ctx.popupWeb.entries.map(e => `popupweb ${e.index} ${e.payload}`),
                     ];
                     fs.writeFileSync(file, `${lines.join('\n')}\n`);
                     console.log(`E2E: payloads written to ${file}`);

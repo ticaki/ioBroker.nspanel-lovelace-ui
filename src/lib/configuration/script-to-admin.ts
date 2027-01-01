@@ -76,6 +76,8 @@ import {
     type Thermo2Entry,
     type Thermo2SortOrder,
     type ThermoEntry,
+    popupPageCard,
+    type PopupPageEntry,
 } from '../types/adminShareConfig';
 import { isIconColorScaleElement } from '../types/function-and-const';
 import { findScreensaverEntry } from './admin-screensaver';
@@ -811,7 +813,8 @@ function entryCoversPanel(entry: PageConfigEntry, topic: string): boolean {
  */
 function pageNavigation(page: Dict, isSub: boolean): NavigationLinks {
     const reason: ConvertSkipReason = 'fieldNotSupported';
-    if (!isSub) {
+    // the popup of an item as a page has no links, wherever it stands
+    if (!isSub || page.type === popupPageCard) {
         return {};
     }
     const links: NavigationLinks = {};
@@ -893,7 +896,8 @@ function pageCommon(page: Dict, isSub: boolean): PageCommon {
     const reason: ConvertSkipReason = 'fieldNotSupported';
     const uniqueName = String(page.uniqueName);
     let heading = str(page.heading, reason, 'heading') ?? '';
-    if (!heading) {
+    // the popup of an item as a page takes the name of the item then, in the admin as well
+    if (!heading && page.type !== popupPageCard) {
         if (page.type !== 'cardThermo') {
             throw new ConvertError(reason, 'heading: empty - the admin shows the uniqueName instead');
         }
@@ -987,6 +991,27 @@ function convertMenuPage(
         alwaysOn: common.alwaysOn,
         ...scrollFields(page, card),
         navigationAssignment: [{ topic, navigation: common.navigation }],
+    };
+}
+
+/**
+ * Admin entry of the popup of an item as a page. The page has no links, the config manager gives it none either.
+ *
+ * @param page Page of the script.
+ * @param common Converted common fields.
+ * @param topic Topic of the panel.
+ * @param rawItems Collects the items taken over as raw items.
+ */
+function convertPopupPage(page: Dict, common: PageCommon, topic: string, rawItems: ConvertRawItem[]): PopupPageEntry {
+    rejectUnknownKeys(page, pageMappedKeys, pageIgnoredKeys, 'fieldNotSupported', 'page');
+    return {
+        card: popupPageCard,
+        uniqueName: common.uniqueName,
+        headline: common.headline,
+        pageItems: convertPageItems(page.items, rawItems, []).slice(0, 1),
+        hidden: common.hidden,
+        alwaysOn: common.alwaysOn,
+        navigationAssignment: [{ topic, navigation: {} }],
     };
 }
 
@@ -2646,6 +2671,11 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
             continue;
         }
         const type = page.type;
+        if (type === popupPageCard) {
+            // no stop of the ring, the config manager treats it like a sub page
+            deadRing.add(page.uniqueName);
+            continue;
+        }
         let entry: PageConfigEntry | undefined;
         if (type === 'cardQR' || type === 'cardAlarm' || type === 'cardUnlock') {
             entry = input.pageConfig.find(e => e.uniqueName === page.uniqueName);
@@ -2702,6 +2732,8 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
             entry = convertThermoPage(page, common, panel.topic);
         } else if (typeName === 'cardMedia') {
             entry = convertMediaPage(page, common, panel.topic, rawItems, longPressDropped);
+        } else if (typeName === popupPageCard) {
+            entry = convertPopupPage(page, common, panel.topic, rawItems);
         } else {
             entry = convertMenuPage(page, common, panel.topic, rawItems, longPressDropped);
         }
@@ -2785,7 +2817,7 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
                 ? { ...entry, navigationAssignment: assignments }
                 : { ...existing, navigationAssignment: assignments };
         updatedPages = updatedPages.map(e => (e === existing ? replacement : e));
-        if (!isSub) {
+        if (!isSub && typeName !== popupPageCard) {
             ringAssignments.set(uniqueName, assignment);
         }
         plan.pages.push({
@@ -2938,7 +2970,8 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
             typeName !== 'cardSchedule' &&
             typeName !== 'cardThermo' &&
             typeName !== 'cardThermo2' &&
-            typeName !== 'cardMedia'
+            typeName !== 'cardMedia' &&
+            typeName !== popupPageCard
         ) {
             skip(uniqueName, typeName, 'unsupportedPageType');
             return;
@@ -2974,7 +3007,7 @@ export function planScriptToAdmin(input: ScriptToAdminInput): ScriptToAdminResul
             updatedPages.push(entry);
             usedNames.add(entry.uniqueName);
             remove(uniqueName, isSub, source);
-            if (!isSub && entry.navigationAssignment) {
+            if (!isSub && typeName !== popupPageCard && entry.navigationAssignment) {
                 ringAssignments.set(uniqueName, entry.navigationAssignment[0]);
             }
             const planned: ConvertPagePlan = {

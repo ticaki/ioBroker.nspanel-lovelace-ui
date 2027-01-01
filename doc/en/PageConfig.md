@@ -56,9 +56,9 @@ Every panel of the panel table can be chosen, including the [web panels](WebPane
 
 ## Page type
 
-The page type filters the list **and** determines what a click on **+** creates. The selection has twelve entries: two pure filters and the ten page types.
+The page type filters the list **and** determines what a click on **+** creates. The selection has thirteen entries: two pure filters and the eleven page types.
 
-![The opened Page Type selection with all twelve entries](../Pictures/pageConfig/pageconfig-02-seitentyp.png)
+![The opened Page Type selection](../Pictures/pageConfig/pageconfig-02-seitentyp.png)
 
 | Entry | Meaning | Described under |
 |---|---|---|
@@ -74,6 +74,7 @@ The page type filters the list **and** determines what a click on **+** creates.
 | **Thermostat (classic)** | The older thermostat card with eight slots. | [Thermostat (classic)](cardThermo) |
 | **Media player** | Music, speakers, playlists and favourites. | [Media player](cardMedia) |
 | **Page link** | Shows another admin page under its own name and with its own navigation. | [Page link](pageLink) |
+| **Light / timer as a page** | The popup of a light or timer as a page of its own, X leads to the previous page. | [Light and timer as a page](popupPage) |
 
 In addition:
 
@@ -263,6 +264,7 @@ The settings of the individual page types, in the order of the *Page Type* selec
 - [Thermostat (classic)](cardThermo)
 - [Media player](cardMedia)
 - [Page link](pageLink)
+- [Light and timer as a page](popupPage)
 
 Plus the dialogs that look the same in several editors: [Recurring dialogs](PageConfig-Dialoge) — page item, object picker, colours, mode list, raw data.
 

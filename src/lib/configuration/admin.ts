@@ -857,6 +857,44 @@ export class AdminConfiguration extends BaseClass {
 
                     break;
                 }
+                case 'popupPage': {
+                    if (!isAlwaysOnMode(entry.alwaysOn)) {
+                        entry.alwaysOn = 'none';
+                    }
+                    const index = entry.pageItems?.findIndex(i => !!i) ?? -1;
+                    const item = entry.pageItems?.[index];
+                    if (!item) {
+                        this.log.warn(`Page '${entry.uniqueName}' has no item whose popup it could show, skipping!`);
+                        continue;
+                    }
+                    const { pageItem, error, unloggedMessages } =
+                        await this.adapter.convertAdminPageItemToPageItemConfig(
+                            { ...item, channelId: ShareConfig.normalizeChannelId(item.channelId) },
+                            { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
+                            [],
+                            this.getManager(),
+                        );
+                    this.logItemMessages(entry.uniqueName, index, unloggedMessages);
+                    if (!pageItem) {
+                        this.log.warn(`Page '${entry.uniqueName}' skipped: ${error ?? 'no item'}`);
+                        continue;
+                    }
+                    newPage = {
+                        uniqueID: entry.uniqueName,
+                        hidden: !!entry.hidden,
+                        alwaysOn: entry.alwaysOn,
+                        dpInit: '',
+                        config: {
+                            card: 'popupPage',
+                            // empty = name of the item
+                            data: {
+                                headline: entry.headline ? await this.headlineDataItem(entry.headline, '') : undefined,
+                            },
+                        },
+                        pageItems: [{ ...pageItem, adminIndex: index }],
+                    };
+                    break;
+                }
                 default: {
                     // every card of the union has a case above - this only guards data of an older or newer admin
                     const unknown = entry as { card?: string; uniqueName?: string };
@@ -955,6 +993,10 @@ export class AdminConfiguration extends BaseClass {
 
             const navigation = navAssign.navigation;
             if (!navigation) {
+                continue;
+            }
+            if (entry.card === ShareConfig.popupPageCard) {
+                // X leads to the page shown before, there are no links
                 continue;
             }
 
