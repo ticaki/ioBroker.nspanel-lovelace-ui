@@ -2196,6 +2196,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         message.text2 = await tools.getEntryTextOnOff(item.text, typeof pos1 === "boolean" ? pos1 : true) ?? "";
         message.text2 = this.library.getTranslation(message.text2);
         let pos2 = await tools.getValueEntryNumber(item.entity2) ?? "disable";
+        const tilt = pos2;
         if (pos1 !== "disable") {
           pos1 = !this.adapter.config.shutterClosedIsZero && typeof pos1 === "number" ? 100 - pos1 : pos1;
           message.icon = await tools.getIconEntryValue(item.icon, pos1, "") ?? "";
@@ -2251,9 +2252,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             message.iconL2 = optionalValueC[0];
             message.iconM2 = optionalValueC[1];
             message.iconR2 = optionalValueC[2];
-            message.statusL2 = pos === 0 ? "disable" : optionalValueC[3];
+            message.statusL2 = tools.isTiltButtonDisabled("open", tilt) ? "disable" : optionalValueC[3];
             message.statusM2 = optionalValueC[4];
-            message.statusR2 = pos === 100 ? "disable" : optionalValueC[5];
+            message.statusR2 = tools.isTiltButtonDisabled("close", tilt) ? "disable" : optionalValueC[5];
           }
         }
         break;
@@ -3060,10 +3061,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               switch (action) {
                 case "tiltOpen": {
                   if (tools.ifValueEntryIs(items.entity2, "number")) {
-                    const value2 = await items.entity2.maxScale.getNumber();
-                    if (value2 !== null) {
-                      await tools.setValueEntry(items.entity2, value2);
-                    }
+                    await tools.setValueEntry(items.entity2, tools.TILT_OPEN_PERCENT);
                   }
                   break;
                 }
@@ -3078,10 +3076,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
                 case "tiltClose": {
                   if (tools.ifValueEntryIs(items.entity2, "number")) {
-                    const value2 = await items.entity2.minScale.getNumber();
-                    if (value2 !== null) {
-                      await tools.setValueEntry(items.entity2, value2);
-                    }
+                    await tools.setValueEntry(items.entity2, tools.TILT_CLOSED_PERCENT);
                   }
                   break;
                 }

@@ -2622,6 +2622,8 @@ export class PageItem extends BaseTriggeredPage {
                     (await tools.getEntryTextOnOff(item.text, typeof pos1 === 'boolean' ? pos1 : true)) ?? '';
                 message.text2 = this.library.getTranslation(message.text2);
                 let pos2 = (await tools.getValueEntryNumber(item.entity2)) ?? 'disable';
+                // the tilt as the buttons write it: 100 = open (maximum), 0 = closed (minimum) - never turned around
+                const tilt = pos2;
                 if (pos1 !== 'disable') {
                     pos1 = !this.adapter.config.shutterClosedIsZero && typeof pos1 === 'number' ? 100 - pos1 : pos1;
                     message.icon = (await tools.getIconEntryValue(item.icon, pos1, '')) ?? '';
@@ -2687,9 +2689,10 @@ export class PageItem extends BaseTriggeredPage {
                         message.iconL2 = optionalValueC[0];
                         message.iconM2 = optionalValueC[1];
                         message.iconR2 = optionalValueC[2];
-                        message.statusL2 = pos === 0 ? 'disable' : optionalValueC[3];
+                        // a button is disabled when the tilt already has the value the button writes
+                        message.statusL2 = tools.isTiltButtonDisabled('open', tilt) ? 'disable' : optionalValueC[3];
                         message.statusM2 = optionalValueC[4];
-                        message.statusR2 = pos === 100 ? 'disable' : optionalValueC[5];
+                        message.statusR2 = tools.isTiltButtonDisabled('close', tilt) ? 'disable' : optionalValueC[5];
                     }
                 }
                 break;
@@ -3592,10 +3595,8 @@ export class PageItem extends BaseTriggeredPage {
                             switch (action) {
                                 case 'tiltOpen': {
                                     if (tools.ifValueEntryIs(items.entity2, 'number')) {
-                                        const value = await items.entity2.maxScale.getNumber();
-                                        if (value !== null) {
-                                            await tools.setValueEntry(items.entity2, value);
-                                        }
+                                        // percent: setValueEntry maps it to minScale..maxScale -> the maximum
+                                        await tools.setValueEntry(items.entity2, tools.TILT_OPEN_PERCENT);
                                     }
                                     break;
                                 }
@@ -3610,10 +3611,8 @@ export class PageItem extends BaseTriggeredPage {
                                 }
                                 case 'tiltClose': {
                                     if (tools.ifValueEntryIs(items.entity2, 'number')) {
-                                        const value = await items.entity2.minScale.getNumber();
-                                        if (value !== null) {
-                                            await tools.setValueEntry(items.entity2, value);
-                                        }
+                                        // percent: setValueEntry maps it to minScale..maxScale -> the minimum
+                                        await tools.setValueEntry(items.entity2, tools.TILT_CLOSED_PERCENT);
                                     }
                                     break;
                                 }

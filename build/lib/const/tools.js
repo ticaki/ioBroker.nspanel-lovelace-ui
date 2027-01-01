@@ -30,6 +30,8 @@ var tools_exports = {};
 __export(tools_exports, {
   GetIconColor: () => GetIconColor,
   POPUP_TEXT_SIZE_DEFAULT: () => POPUP_TEXT_SIZE_DEFAULT,
+  TILT_CLOSED_PERCENT: () => TILT_CLOSED_PERCENT,
+  TILT_OPEN_PERCENT: () => TILT_OPEN_PERCENT,
   alignText: () => alignText,
   buildScrollingText: () => buildScrollingText,
   compareVersions: () => compareVersions,
@@ -73,6 +75,7 @@ __export(tools_exports, {
   insertLinebreak: () => insertLinebreak,
   isPortraitModel: () => isPortraitModel,
   isScaledToPercent: () => isScaledToPercent,
+  isTiltButtonDisabled: () => isTiltButtonDisabled,
   isTiltInverted: () => isTiltInverted,
   isValidDate: () => isValidDate,
   isVersionGreaterOrEqual: () => isVersionGreaterOrEqual,
@@ -284,6 +287,11 @@ function sliderValueToEntity(value, min, max, percent) {
 }
 function isTiltInverted(hasPosition, shutterClosedIsZero) {
   return !hasPosition && !shutterClosedIsZero;
+}
+const TILT_OPEN_PERCENT = 100;
+const TILT_CLOSED_PERCENT = 0;
+function isTiltButtonDisabled(button, tilt) {
+  return tilt === (button === "open" ? TILT_OPEN_PERCENT : TILT_CLOSED_PERCENT);
 }
 async function setScaledNumber(i, value) {
   if (!i || !i.set && !i.value) {
@@ -1278,6 +1286,8 @@ function shortenHeadline(text, model, maxBytes) {
 0 && (module.exports = {
   GetIconColor,
   POPUP_TEXT_SIZE_DEFAULT,
+  TILT_CLOSED_PERCENT,
+  TILT_OPEN_PERCENT,
   alignText,
   buildScrollingText,
   compareVersions,
@@ -1320,6 +1330,7 @@ function shortenHeadline(text, model, maxBytes) {
   insertLinebreak,
   isPortraitModel,
   isScaledToPercent,
+  isTiltButtonDisabled,
   isTiltInverted,
   isValidDate,
   isVersionGreaterOrEqual,

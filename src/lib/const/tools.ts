@@ -314,6 +314,23 @@ export function isTiltInverted(hasPosition: boolean, shutterClosedIsZero: boolea
     return !hasPosition && !shutterClosedIsZero;
 }
 
+/** tilt of popupShutter in percent of minScale..maxScale: tiltOpen writes the maximum */
+export const TILT_OPEN_PERCENT = 100;
+/** tilt of popupShutter in percent of minScale..maxScale: tiltClose writes the minimum */
+export const TILT_CLOSED_PERCENT = 0;
+
+/**
+ * Whether a tilt button of popupShutter is disabled: the tilt already has the value the button writes.
+ * It follows the datapoint (100 % = open, 0 % = closed), not a display that is turned around.
+ *
+ * @param button tilt open or tilt close
+ * @param tilt tilt in percent of minScale..maxScale, not turned around; anything else = no value
+ * @returns true when the button has nothing to do
+ */
+export function isTiltButtonDisabled(button: 'open' | 'close', tilt: number | string | boolean): boolean {
+    return tilt === (button === 'open' ? TILT_OPEN_PERCENT : TILT_CLOSED_PERCENT);
+}
+
 export async function setScaledNumber(
     i: ChangeTypeOfKeys<NSPanel.ScaledNumberType, Dataitem | undefined>,
     value: number,

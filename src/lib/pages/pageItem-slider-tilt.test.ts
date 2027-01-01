@@ -180,6 +180,7 @@ function shutter(
     tilt: number,
     position: number | boolean | null,
     shutterClosedIsZero: boolean,
+    range: { min: number; max: number } = { min: 0, max: 100 },
 ): { item: PageItem; value: FakeState } {
     const value = state(tilt);
     const item = pageItem(
@@ -188,7 +189,7 @@ function shutter(
             role: 'blind',
             data: {
                 entity1: { value: position === null ? undefined : state(position) },
-                entity2: { value, minScale: num(0), maxScale: num(100) },
+                entity2: { value, minScale: num(range.min), maxScale: num(range.max) },
             },
         },
         shutterClosedIsZero,
@@ -238,5 +239,62 @@ describe('lib/pages/pageItem - popupShutter tilt is written as it is shown', () 
         await item.onCommand('tiltSlider', '40');
         expect(value.raw).to.equal(40);
         expect(await shownTilt(item)).to.equal(40);
+    });
+});
+
+/**
+ * Status of tilt open and tilt close in the payload of popupShutter.
+ *
+ * @param item the page item
+ * @returns [statusL2, statusR2]
+ */
+async function tiltButtons(item: PageItem): Promise<[string, string]> {
+    const p = ((await item.GeneratePopup('popupShutter')) ?? '').split('~');
+    return [p[16], p[18]];
+}
+
+describe('lib/pages/pageItem - popupShutter tilt buttons: disabled when the tilt already has their value', () => {
+    const ranges = [
+        { min: 0, max: 100 },
+        { min: 0, max: 255 },
+        { min: 10, max: 30 },
+    ];
+    for (const closedIsZero of [false, true]) {
+        for (const position of [50, true, null] as const) {
+            for (const range of ranges) {
+                const name = `${position === null ? 'tilt only' : `position (${typeof position})`}, shutterClosedIsZero ${closedIsZero}, range ${range.min}-${range.max}`;
+                it(`${name}: maximum = open -> open disabled, minimum = closed -> close disabled`, async () => {
+                    expect(await tiltButtons(shutter(range.max, position, closedIsZero, range).item)).to.deep.equal([
+                        'disable',
+                        'enable',
+                    ]);
+                    expect(await tiltButtons(shutter(range.min, position, closedIsZero, range).item)).to.deep.equal([
+                        'enable',
+                        'disable',
+                    ]);
+                    const between = (range.min + range.max) / 2;
+                    expect(await tiltButtons(shutter(between, position, closedIsZero, range).item)).to.deep.equal([
+                        'enable',
+                        'enable',
+                    ]);
+                });
+                it(`${name}: round trip of the buttons without own datapoints`, async () => {
+                    const between = (range.min + range.max) / 2;
+                    const { item, value } = shutter(between, position, closedIsZero, range);
+                    await item.onCommand('tiltOpen', '');
+                    expect(value.raw).to.equal(range.max);
+                    expect(await tiltButtons(item)).to.deep.equal(['disable', 'enable']);
+                    await item.onCommand('tiltClose', '');
+                    expect(value.raw).to.equal(range.min);
+                    expect(await tiltButtons(item)).to.deep.equal(['enable', 'disable']);
+                });
+            }
+        }
+    }
+
+    it('tilt only, shutterClosedIsZero false: the display is turned around, the buttons are not', async () => {
+        const { item } = shutter(100, null, false);
+        expect(await shownTilt(item)).to.equal(0);
+        expect(await tiltButtons(item)).to.deep.equal(['disable', 'enable']);
     });
 });
