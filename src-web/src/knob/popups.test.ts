@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PopupOption } from './popups';
-import { FanPopup, ShutterPopup, SliderPopup, TimerPopup } from './popups';
+import { clockMinutes, FanPopup, ShutterPopup, SliderPopup, TimerPopup } from './popups';
 import { Bench, example, exampleLine } from './testing';
 
 const GRID = exampleLine('cardGrid-6', 'entityUpd');
@@ -159,24 +159,115 @@ describe('knob popups: shutter', () => {
         // the shown number does not matter
         expect(top(send('popupShutter2', { 2: 49, 22: 0 }))).toBe('down');
         expect(top(send('popupShutter2', { 2: 50, 22: 0 }))).toBe('up');
-        // without a position: the only one that is released, otherwise stop
-        expect(top(send('popupShutter-nopos', {}))).toBe('stop');
-        expect(top(send('popupShutter-nopos', { 9: 'disable' }))).toBe('down');
-        expect(top(send('popupShutter-nopos', { 11: 'disable' }))).toBe('up');
+        // "down" is missing: "up" takes its place
+        expect(top(send('popupShutter', { 2: 100, 11: 'disable' }))).toBe('up');
+        expect(top(send('popupShutter', { 2: 0, 9: 'disable' }))).toBe('down');
         const b = send('popupShutter', {});
         expect(keys(b)).toEqual(['down', 'position', 'up', 'stop', 'close']);
         b.turn(-3).run(1.2).press().run(0.2);
         expect(b.took()).toEqual(['buttonPress2,popupShutter,bExit']);
     });
 
-    it('turning only selects, a press sends and nothing jumps', () => {
+    it('without a position (a lock) the lower button is selected, without it the next one above', () => {
+        expect(top(send('popupShutter-nopos', {}))).toBe('down');
+        expect(top(send('popupShutter-nopos', { 9: 'disable' }))).toBe('down');
+        expect(top(send('popupShutter-nopos', { 10: 'disable' }))).toBe('down');
+        // locked or without an icon: stop, then up
+        expect(top(send('popupShutter-nopos', { 11: 'disable' }))).toBe('stop');
+        expect(top(send('popupShutter-nopos', { 8: '' }))).toBe('stop');
+        expect(top(send('popupShutter-nopos', { 10: 'disable', 11: 'disable' }))).toBe('up');
+        const b = send('popupShutter-nopos', {});
+        expect(keys(b)).toEqual(['down', 'up', 'stop', 'close']);
+        b.press().run(0.1);
+        expect(b.took()).toEqual(['buttonPress2,3?0,down']);
+    });
+
+    it('after a press on "up" or "down" the selection runs to "stop", the second press stops', () => {
+        for (const [open, key] of [
+            [0, 'up'],
+            [100, 'down'],
+        ] as const) {
+            const b = send('popupShutter', { 2: open });
+            b.press().run(0.05);
+            expect(b.took()).toEqual([`buttonPress2,3?0,${key}`]);
+            // on its way: the press already counts for "stop"
+            expect(top(b)).toBe('stop');
+            expect(b.engine.popup?.ring.pos).not.toBe(b.engine.popup?.ring.target);
+            b.run(1).press().run(0.5);
+            expect(b.took()).toEqual(['buttonPress2,3?0,stop']);
+            expect(top(b)).toBe('stop');
+            expect(b.engine.popup?.level).toBe('options');
+        }
+        // the shorter way round: from "down" one place back
+        const c = send('popupShutter2', { 2: 0 });
+        expect(keys(c)).toEqual(['down', 'button1', 'button2', 'position', 'up', 'stop', 'close']);
+        c.press().run(0.02);
+        const ring = c.engine.popup?.ring ?? { target: 0, pos: 0 };
+        expect(ring.target - ring.pos).toBeGreaterThan(-2);
+        expect(ring.target - ring.pos).toBeLessThan(-1.5);
+        c.run(1);
+        expect(top(c)).toBe('stop');
+    });
+
+    it('nothing jumps without "stop", after the buttons of the slats and after an additional button', () => {
+        const b = send('popupShutter', { 2: 0, 10: 'disable' });
+        b.press().run(1);
+        expect(b.took()).toEqual(['buttonPress2,3?0,up']);
+        expect(top(b)).toBe('up');
+
+        const c = select(send('popupShutter-tilt', { 19: 'disable' }), 'tilt');
+        c.press().run(0.5);
+        select(c, 'tiltOpen').press().run(1);
+        expect(c.took()).toEqual(['buttonPress2,3?0,tiltOpen']);
+        expect(top(c)).toBe('tiltOpen');
+        select(c, 'tiltClose').press().run(1);
+        expect(top(c)).toBe('tiltClose');
+
+        const d = select(send('popupShutter2', {}), 'button1');
+        d.press().run(1);
+        expect(d.took()).toEqual(['buttonPress2,3?0,button1Press']);
+        expect(top(d)).toBe('button1');
+    });
+
+    it('it drives before anybody touched something: the selection runs to "stop"', () => {
+        const moved = change(detail('popupShutter', '3?0'), { 2: 55 });
+        const b = send('popupShutter', { 2: 60 });
+        expect(top(b)).toBe('down');
+        // the same position again says nothing
+        b.send(change(detail('popupShutter', '3?0'), { 2: 60 })).run(1);
+        expect(top(b)).toBe('down');
+        b.send(moved).run(1);
+        expect(top(b)).toBe('stop');
+        expect(b.engine.popup).toMatchObject({ drives: true });
+        expect(b.took()).toEqual([]);
+
+        // turned or pressed before: the selection is the one of the user
+        const c = send('popupShutter', { 2: 60 });
+        c.turn(3).run(1.2).turn(-3).run(1.2).send(moved).run(1);
+        expect(top(c)).toBe('down');
+        const d = select(send('popupShutter2', { 2: 40 }), 'button1');
+        d.press()
+            .run(0.5)
+            .send(change(detail('popupShutter2', '3?0'), { 2: 45 }))
+            .run(1);
+        expect(top(d)).toBe('button1');
+        // only the first change: afterwards it stays where it is turned to
+        select(b, 'up')
+            .send(change(moved, { 2: 50 }))
+            .run(1);
+        expect(top(b)).toBe('up');
+    });
+
+    it('turning only selects, a press sends', () => {
         const b = send('popupShutter', { 2: 0 });
         b.turn(3).run(1.2);
         expect(b.took()).toEqual([]);
-        b.turn(-3).run(1.2).press().run(0.1);
+        b.turn(-3).run(1.2).press().run(1);
         expect(b.took()).toEqual(['buttonPress2,3?0,up']);
         // it drives, then "up" is not released any more: it stays at the top but does nothing
-        b.send(change(detail('popupShutter', '3?0'), { 2: 40 })).run(1);
+        select(b, 'up')
+            .send(change(detail('popupShutter', '3?0'), { 2: 40 }))
+            .run(1);
         expect(top(b)).toBe('up');
         b.send(change(detail('popupShutter', '3?0'), { 2: 100, 9: 'disable' })).run(1);
         expect(b.engine.popup?.option).toMatchObject({ key: 'up', enabled: false });
@@ -210,6 +301,37 @@ describe('knob popups: shutter', () => {
             .send(change(detail('popupShutter', '3?0'), { 2: 52 }))
             .run(0.5);
         expect(top(b)).toBe('stop');
+        expect(keys(b)).toEqual(['stop', 'down', 'position', 'up', 'close']);
+    });
+
+    it('opened again later another position says nothing, it can be hours old', () => {
+        const again = (b: Bench, wait: number, position: number): Bench => {
+            b.hold().run(0.3);
+            b.send('pageType~cardGrid', GRID.replace('~light2~3?0~', '~shutter~3?0~')).run(wait);
+            b.press()
+                .run(0.1)
+                .send(change(detail('popupShutter', '3?0'), { 2: position }))
+                .run(0.5);
+            return b;
+        };
+        const b = again(send('popupShutter', { 2: 60 }), 0.5, 20);
+        expect(top(b)).toBe('up');
+        expect(b.engine.popup).toMatchObject({ drives: false });
+        // 3 s after the last change it stands
+        b.send(change(detail('popupShutter', '3?0'), { 2: 25 })).run(0.5);
+        expect(b.engine.popup).toMatchObject({ drives: true });
+        again(b, 3, 30);
+        expect(top(b)).toBe('up');
+        expect(b.engine.popup).toMatchObject({ drives: false });
+        // it drives, but "stop" is locked: the position decides
+        b.send(change(detail('popupShutter', '3?0'), { 2: 35 })).run(0.5);
+        b.hold().run(0.3);
+        b.send('pageType~cardGrid', GRID.replace('~light2~3?0~', '~shutter~3?0~')).run(0.5);
+        b.press()
+            .run(0.1)
+            .send(change(detail('popupShutter', '3?0'), { 2: 60, 10: 'disable' }))
+            .run(0.5);
+        expect(top(b)).toBe('down');
     });
 
     it('the position is a target that only the next click sends, in the sense it came', () => {
@@ -368,7 +490,9 @@ describe('knob popups: timer', () => {
     it('running: turning selects, it stays open as long as messages come', () => {
         const b = open('timer', 'popupTimer-run');
         b.took();
-        b.turn(3).run(1.2);
+        // the main function first, whatever the order of the fields is
+        expect(keys(b)).toEqual(['pause', 'finish', 'clear', 'close']);
+        b.turn(6).run(1.2);
         expect(top(b)).toBe('clear');
         for (let s = 59; s > 0; s--) {
             b.send(change(detail('popupTimer-run', '3?0'), { 6: s })).run(1);
@@ -394,6 +518,136 @@ describe('knob popups: timer', () => {
         b.press().run(0.3);
         expect(b.took()).toEqual(['buttonPress2,3?0,timer-finish', 'buttonPress2,popupTimer,bExit']);
         expect(b.engine.popup).toBeInstanceOf(TimerPopup);
+    });
+});
+
+describe('knob popups: "ready at" of a timer', () => {
+    const RUN = detail('popupTimer-run', '3?0');
+    const left = (b: Bench, minutes: number, seconds: number, fields: Record<number, string | number> = {}): Bench =>
+        b.send(change(RUN, { 5: minutes, 6: seconds, ...fields })).run(0.2);
+    const end = (b: Bench): number | undefined =>
+        b.engine.popup instanceof TimerPopup ? b.engine.popup.finishAt : undefined;
+    /** a timer that runs somewhere else, opened with 12:41 left */
+    const running = (clock = '17:29'): Bench => {
+        const b = grid('timer', `time~${clock}`);
+        b.press().run(0.2);
+        return left(b, 12, 41);
+    };
+
+    it('reads the clock as 24 hours only', () => {
+        expect(clockMinutes('17:29')).toBe(1049);
+        expect(clockMinutes('7:05')).toBe(425);
+        expect(clockMinutes('00:00')).toBe(0);
+        for (const clock of ['--:--', '', '5:29 PM', '05:29 AM', '24:00', '12:60', '12:3:4', '1230']) {
+            expect(clockMinutes(clock)).toBe(-1);
+        }
+    });
+
+    it('only after less time was left twice in a row: time of the knob plus the rest, rounded to the minute', () => {
+        const b = running();
+        expect(end(b)).toBeUndefined();
+        left(b, 12, 40);
+        expect(end(b)).toBeUndefined();
+        // the same time again is no step
+        left(b, 12, 40);
+        expect(end(b)).toBeUndefined();
+        left(b, 12, 39);
+        // 17:29 + 12:39 = 17:41:39
+        expect(end(b)).toBe(17 * 60 + 42);
+        // over midnight
+        const c = running('23:55');
+        left(c, 12, 40);
+        left(c, 12, 39);
+        expect(end(c)).toBe(8);
+    });
+
+    it('stays while the new end is not more than a minute away', () => {
+        const b = running();
+        left(b, 12, 40);
+        left(b, 12, 35);
+        expect(end(b)).toBe(17 * 60 + 42);
+        // the clock has no seconds: 17:30 + 12:34 would be 17:43
+        b.send('time~17:30');
+        left(b, 12, 34);
+        expect(end(b)).toBe(17 * 60 + 42);
+        // a minute earlier stays as well
+        b.send('time~17:28');
+        left(b, 12, 33);
+        expect(end(b)).toBe(17 * 60 + 42);
+        b.send('time~17:32');
+        left(b, 12, 32);
+        expect(end(b)).toBe(17 * 60 + 45);
+    });
+
+    it('never for a stopwatch, an alarm, a timer that can be set or one that is over', () => {
+        // counts up
+        const b = running();
+        left(b, 12, 42);
+        left(b, 12, 43);
+        left(b, 12, 44);
+        expect(end(b)).toBeUndefined();
+        // stands
+        const c = running();
+        left(c, 12, 41);
+        left(c, 12, 41);
+        expect(end(c)).toBeUndefined();
+        // more time again: it starts anew
+        const d = running();
+        left(d, 12, 40);
+        left(d, 12, 39);
+        expect(end(d)).toBeDefined();
+        left(d, 12, 50);
+        expect(end(d)).toBeUndefined();
+        left(d, 12, 49);
+        expect(end(d)).toBeUndefined();
+        left(d, 12, 48);
+        expect(end(d)).toBe(17 * 60 + 42);
+        // field 7 = 1: it can be set
+        left(d, 12, 47, { 7: 1 });
+        expect(end(d)).toBeUndefined();
+        left(d, 12, 46);
+        expect(end(d)).toBeUndefined();
+        left(d, 12, 45);
+        expect(end(d)).toBeDefined();
+        // over
+        left(d, 0, 0);
+        expect(d.engine.popup).toMatchObject({ over: true, finishAt: undefined });
+    });
+
+    it('not without a time of 24 hours', () => {
+        for (const clock of ['5:29 PM', '--:--']) {
+            const b = running(clock);
+            left(b, 12, 40);
+            left(b, 12, 39);
+            expect(end(b)).toBeUndefined();
+            b.send('time~17:29').run(0.1);
+            expect(end(b)).toBe(17 * 60 + 42);
+            b.send(`time~${clock}`).run(0.1);
+            expect(end(b)).toBeUndefined();
+        }
+    });
+
+    it('at once for a timer that was started here', () => {
+        const b = open('timer', 'popupTimer', 'time~17:29');
+        expect(end(b)).toBeUndefined();
+        b.press().run(0.2).press().run(0.2);
+        expect(b.took().at(-1)).toBe('buttonPress2,3?0,timer-begin');
+        left(b, 4, 59);
+        expect(end(b)).toBe(17 * 60 + 34);
+        // paused: it can be set again
+        b.send(change(detail('popupTimer', '3?0'), { 5: 4, 6: 50 })).run(0.2);
+        expect(end(b)).toBeUndefined();
+    });
+
+    it('the countdown is known again when the same timer is opened again', () => {
+        const b = running();
+        left(b, 12, 40);
+        left(b, 12, 39);
+        b.hold().run(0.3);
+        b.send('pageType~cardGrid', GRID.replace('~light2~3?0~', '~timer~3?0~')).run(0.5);
+        b.press().run(0.2);
+        left(b, 12, 38);
+        expect(end(b)).toBe(17 * 60 + 42);
     });
 });
 
@@ -648,25 +902,55 @@ describe('knob: a popup as a page', () => {
         expect(b.took()).toEqual(['sleepReached,popupTimer']);
     });
 
-    it('in the dark turning sets only a timer that stands, one that is over wakes', () => {
+    it('in the dark turning sets only a timer that stands', () => {
         const b = new Bench().toPage('cardGrid-6', MANUAL);
         b.send(...TIMER_PAGE).run(21);
         b.took();
         b.turn(1).run(0.6);
         expect(b.took()).toEqual(['standby,popupTimer,0,80', 'buttonPress2,13?0,timer-start,00:6:0']);
-        const run = detail('popupTimer-run', '13?0');
-        b.run(3);
-        for (let s = 30; s > 0; s--) {
-            b.send(change(run, { 6: s })).run(1);
-        }
+        b.run(21);
         expect(b.took()).toEqual(['standby,popupTimer,1,15']);
+        // one that runs: the step only wakes
+        b.send(detail('popupTimer-run', '13?0')).run(0.5);
         b.turn(1).run(0.3);
         expect(b.took()).toEqual(['standby,popupTimer,0,80']);
         expect(top(b)).toBe('pause');
-        b.run(21);
-        b.took();
+    });
+
+    it('like the HMI: every message of a timer starts the timeout again, its end wakes nothing', () => {
+        const run = detail('popupTimer-run', '13?0');
         const [, , over = ''] = example('popupTimer-run').filter(l => l.startsWith('entityUpdateDetail'));
-        b.send(change(over, { 1: '13?0' })).run(0.1);
-        expect(b.took()).toEqual(['standby,popupTimer,0,80']);
+        // "screensaver only by hand": a running timer keeps the display bright
+        const b = new Bench().toPage('cardGrid-6', MANUAL);
+        b.send(...TIMER_PAGE).run(1);
+        b.took();
+        for (let s = 40; s > 0; s--) {
+            b.send(change(run, { 6: s })).run(1);
+        }
+        expect(b.took()).toEqual([]);
+        // over: the adapter is silent, the time runs out
+        b.send(change(over, { 1: '13?0' })).run(19);
+        expect(b.took()).toEqual([]);
+        b.run(2);
+        expect(b.took()).toEqual(['standby,popupTimer,1,15']);
+        // a display that is dark stays dark, whatever the timer reports
+        b.send(change(run, { 6: 30 })).run(1);
+        b.send(change(run, { 6: 29 })).run(1);
+        b.send(change(over, { 1: '13?0' })).run(5);
+        expect(b.took()).toEqual([]);
+        expect(b.engine).toMatchObject({ dimmed: true, stateName: 'timer' });
+
+        // as a popup: a message of a timer that can be set counts as well
+        const c = open('timer', 'popupTimer');
+        c.took();
+        for (let s = 0; s < 3; s++) {
+            c.run(15).send(detail('popupTimer', '3?0'));
+        }
+        expect(c.took()).toEqual([]);
+        // the end does not keep it open longer than the timeout
+        c.send(change(over, { 1: '3?0' })).run(19);
+        expect(c.took()).toEqual([]);
+        c.run(2);
+        expect(c.took()).toEqual(['buttonPress2,popupTimer,bExit']);
     });
 });

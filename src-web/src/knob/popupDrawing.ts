@@ -150,6 +150,12 @@ const ARCH_STYLES = {
     neutralHint: { tint: 1, content: 0.3 },
 } satisfies Readonly<Record<string, ArchStyle>>;
 const ARCH_STYLE: ArchStyle = ARCH_STYLES.tinted;
+/**
+ * The line at the inner edge of the arch: 0 = it fades with the metal, 1 and 2 = it leaves the joint 50 degrees beside
+ * the top and runs on to the rim, 1 in a sweep, 2 in a curve and then level. Below it there is neither metal nor an
+ * option. Geometry: `buildArchLine` in `mount.ts`.
+ */
+export const ARCH_LINE: 0 | 1 | 2 = 2;
 /** usual tone of the metal */
 const ANTHRACITE = hex(0x1b1e23);
 
@@ -162,7 +168,10 @@ export function archGround(content: RGB): RGB {
     return mixColor(ANTHRACITE, content, ARCH_STYLE.content);
 }
 
-/** tone the relief of the metal is laid on, undefined = the black metal as it is */
+/**
+ * Tone the relief of the metal is laid on, undefined = the black metal as it is. Also for the whole ring of light, fan
+ * and slider, whose ground is the field.
+ */
 export function archTone(ground: RGB): RGB | undefined {
     return ARCH_STYLE.tint === undefined ? undefined : mixColor(ANTHRACITE, ground, ARCH_STYLE.tint);
 }
@@ -230,6 +239,8 @@ const SHUTTER_STATE: TextLine = { y: 214, size: 12 };
 /** the time of a timer, smaller from 100 minutes on */
 const TIMER = { y: 125, sizes: [64, 56, 40], width: 184, line: 60, icon: { y: 72, size: 40 } } as const;
 const TIMER_NAME: TextLine = { y: 172, size: 16 };
+/** "ready at" below the name: an icon and the time of day */
+const TIMER_END = { y: 194, icon: 16, gap: 4, size: 14 } as const;
 
 /** everything within the rim; `ground` = luminance of the field or of the plain ground */
 export function drawPopup(pen: Pen, g: Context, popup: KnobPopup, ground: number, pressed: boolean): void {
@@ -500,6 +511,14 @@ function drawTimer(pen: Pen, g: Context, popup: TimerPopup, ground: number): voi
     }
     const options = popup.level === 'options';
     drawLine(pen, g, popup.title, TIMER_NAME, options ? COLORS.white : COLORS.gray, options ? RIM_EDGE : SCALE_EDGE);
+    if (popup.finishAt !== undefined) {
+        const { y: line, icon, gap, size: font } = TIMER_END;
+        const time = `${two(Math.floor(popup.finishAt / 60))}:${two(popup.finishAt % 60)}`;
+        const width = pen.width(time, font);
+        const from = 120 - Math.floor((icon + gap + width) / 2);
+        pen.namedIcon(g, 'clock-check-outline', from + icon / 2, line, icon, COLORS.gray, { shadow: false });
+        pen.text(g, time, from + icon + gap + Math.floor(width / 2), line, font, COLORS.gray);
+    }
 }
 
 // ---- fan ---------------------------------------------------------------------------------------------------------

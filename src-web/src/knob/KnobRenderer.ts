@@ -41,6 +41,7 @@ import type { KnobPopup } from './popups';
 import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
 import {
+    ARCH_LINE,
     archGround,
     archTone,
     drawArchMenu,
@@ -52,6 +53,7 @@ import {
     popupColor,
 } from './popupDrawing';
 import {
+    buildArchLine,
     buildMount,
     type Mount,
     neutralPicture,
@@ -247,6 +249,8 @@ export class KnobRenderer {
     private readonly noteOldLayer: Context;
     private readonly newsLayer: Context;
     private readonly archLayer: Context;
+    /** the line of the arch that runs on to the rim and what is below it */
+    private readonly archLine: { line: Context; under: Context } | undefined;
     private newsKey = '';
 
     private readonly startImage: HTMLImageElement;
@@ -302,6 +306,10 @@ export class KnobRenderer {
         this.noteOldLayer = layer(size);
         this.newsLayer = layer(size);
         this.archLayer = layer(size);
+        if (ARCH_LINE !== 0) {
+            const { line, under } = buildArchLine(size, ARCH_LINE);
+            this.archLine = { line: pixelLayer(line), under: pixelLayer(under) };
+        }
         this.favoritPicture = this.takePicture(neutralPicture(hex(0x6f8fb0)));
         const loaded = (): void => this.invalidate();
         this.startImage = picture(startUrl, loaded);
@@ -458,15 +466,33 @@ export class KnobRenderer {
 
     // ---- basics --------------------------------------------------------------------------------------------------
 
-    private paintMount(g: Context, floor: RGB, joint: RGB, withPicture: boolean): void {
+    /**
+     * @param g where to draw
+     * @param floor color of the field
+     * @param joint color of the light in the joint
+     * @param withPicture the picture lies in the field
+     * @param tone metal of this tone instead of the black one
+     */
+    private paintMount(g: Context, floor: RGB, joint: RGB, withPicture: boolean, tone?: RGB): void {
         g.fillStyle = css(floor);
         g.fillRect(0, 0, SIZE, SIZE);
         if (withPicture) {
             g.drawImage(this.pictureLayer, PICTURE.x, PICTURE.y, PICTURE.width, PICTURE.height);
         }
         copy(g, this.shadow);
-        copy(g, this.metal);
+        this.copyMetal(g, tone);
         this.copyJoint(g, joint);
+    }
+
+    /** the metal track; of another tone only its shape counts, as shadow and as light with a breath of the popup */
+    private copyMetal(g: Context, tone: RGB | undefined): void {
+        if (!tone) {
+            copy(g, this.metal);
+            return;
+        }
+        this.copyColored(g, this.metal, tone);
+        this.copyColored(g, this.shade, { r: 0, g: 0, b: 0 });
+        this.copyColored(g, this.shine, mixColor(COLORS.pureWhite, this.popup, 0.35));
     }
 
     /** a layer of which only the opacity counts, in a color */
@@ -1422,8 +1448,10 @@ export class KnobRenderer {
         }
     }
 
+    /** light, fan and slider keep the whole ring, its metal has the tone of the field */
     private popupMount(g: Context): void {
-        this.paintMount(g, withLuminance(this.popup, 0.022, 0.6), this.popup, false);
+        const field = withLuminance(this.popup, 0.022, 0.6);
+        this.paintMount(g, field, this.popup, false, archTone(field));
     }
 
     private renderLamp(e: KnobEngine): void {
@@ -1513,23 +1541,32 @@ export class KnobRenderer {
         this.finishPopup(e, g);
     }
 
-    /** the upper arch of the metal track with the options, both fade to the sides */
+    /**
+     * The upper arch of the metal track with the options, both fade to the sides. A line that runs on to the rim cuts
+     * both off: nothing is below it.
+     */
     private drawArch(g: Context, e: KnobEngine, popup: KnobPopup, ground: RGB): void {
         const arch = this.archLayer;
+        const line = this.archLine;
+        const finish = (): void => {
+            maskArch(arch);
+            if (line) {
+                arch.globalCompositeOperation = 'destination-out';
+                copy(arch, line.under);
+                arch.globalCompositeOperation = 'source-over';
+            }
+            copy(g, arch);
+        };
         arch.clearRect(0, 0, SIZE, SIZE);
-        const tone = archTone(ground);
-        if (tone) {
-            // metal of another color: its tone, then the shape as light and shadow
-            this.copyColored(arch, this.metal, tone);
-            this.copyColored(arch, this.shade, { r: 0, g: 0, b: 0 });
-            this.copyColored(arch, this.shine, mixColor(COLORS.pureWhite, this.popup, 0.35));
-        } else {
-            copy(arch, this.metal);
-        }
+        this.copyMetal(arch, archTone(ground));
         this.copyJoint(arch, this.popup);
+        finish();
+        arch.clearRect(0, 0, SIZE, SIZE);
         drawArchMenu(this, arch, popup, e.pressed);
-        maskArch(arch);
-        copy(g, arch);
+        finish();
+        if (line) {
+            this.copyColored(g, line.line, this.popup);
+        }
     }
 
     /** cross-fade between the levels; a popup page has faded in from the page before and is kept as one */

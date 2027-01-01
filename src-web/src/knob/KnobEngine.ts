@@ -60,6 +60,8 @@ import {
     type PopupItem,
     type ShutterMove,
     TimerPopup,
+    type TimerWatch,
+    timerWatch,
 } from './popups';
 import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
 import { messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
@@ -321,6 +323,7 @@ export class KnobEngine {
     private leftByHand = false;
     private readonly timerTotals = new Map<string, number>();
     private readonly shutterMoves = new Map<string, ShutterMove>();
+    private readonly timerWatch: TimerWatch = timerWatch();
 
     lamp: Lamp = newLamp({ id: '', name: '', color: COLORS.white }, false);
     level: LampLevel = 'brightness';
@@ -2158,7 +2161,7 @@ export class KnobEngine {
     }
 
     private newPopup(name: KnobPopupName, item: PopupItem): void {
-        const { timerTotals, shutterMoves, settings } = this;
+        const { timerTotals, shutterMoves, timerWatch: watch, settings } = this;
         const host: PopupHost = {
             send: event => this.send(`buttonPress2,${event}`),
             value: event => this.sendValue(`buttonPress2,${event}`),
@@ -2173,6 +2176,8 @@ export class KnobEngine {
             asPage: this.pagePopup === 'popup',
             timerTotals,
             shutterMoves,
+            timerWatch: watch,
+            clock: () => this.time,
         };
         this.popup = createPopup(name, item, host);
         this.popupSerial = this.popup.serial;
@@ -2185,7 +2190,6 @@ export class KnobEngine {
             return;
         }
         const { ready, serial } = popup;
-        const ran = popup instanceof TimerPopup && ready && !popup.over;
         popup.receive(args);
         if (!(popup instanceof TimerPopup)) {
             return;
@@ -2194,14 +2198,9 @@ export class KnobEngine {
             // a press that is on its way must not hit the new button
             this.lock = Math.max(this.lock, 0.35);
         }
-        const ended = ran && popup.over;
-        if (ended) {
-            this.wakePage();
-        }
-        // a running timer reports every second and so stays, like on the NSPanel; only the display may get dark
-        if (ended || !this.pagePopup || !this.settings.manualScreensaver) {
-            this.idle = 0;
-        }
+        // like the HMI (sleepValue=0 with every message): a running timer reports every second and so keeps what it
+        // shows. Its end wakes nothing, afterwards the adapter is silent and the time runs out
+        this.idle = 0;
     }
 
     private tickPopup(dt: number): void {

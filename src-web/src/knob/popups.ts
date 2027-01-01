@@ -16,6 +16,7 @@ import {
     type RingParam,
     ringParam,
     ringSelected,
+    ringSnap,
     type RingState,
     ringState,
     ringStep,
@@ -71,10 +72,14 @@ export interface PopupHost {
     readonly direct: boolean;
     /** the popup is a page of its own, it stays when a timer is confirmed */
     readonly asPage: boolean;
-    /** total time in seconds of the timers that were started here, by their id */
+    /** total time in seconds of the timer that was started here, by its id; like the firmware only the last one */
     readonly timerTotals: Map<string, number>;
-    /** where a shutter was and how many seconds ago it moved, by its id */
+    /** where the shutter was and how many seconds ago it moved, by its id; like the firmware only the last one */
     readonly shutterMoves: Map<string, ShutterMove>;
+    /** what the last timer reported, it tells a countdown from a stopwatch and an alarm */
+    readonly timerWatch: TimerWatch;
+    /** the time of day as the adapter sent it */
+    readonly clock: () => string;
 }
 
 /** the entry a popup belongs to */
@@ -86,15 +91,41 @@ export interface PopupItem {
 }
 
 export interface ShutterMove {
+    /** the position as it came, -1 = none */
     position: number;
     /** seconds since the position changed */
     age: number;
+}
+
+/** the last timer that reported, it outlives its popup */
+export interface TimerWatch {
+    id: string;
+    /** seconds that were left, -1 = nothing yet */
+    left: number;
+    /** how often in a row less time was left, 2 is enough */
+    down: number;
+    /** the end that is shown in minutes of the day, -1 = none */
+    end: number;
+}
+
+export function timerWatch(): TimerWatch {
+    return { id: '', left: -1, down: 0, end: -1 };
+}
+
+/** a time of day `HH:MM` in minutes, -1 = none or not readable as 24 hours (like `12:30 PM`) */
+export function clockMinutes(clock: string): number {
+    const match = /^\s*(\d{1,2}):\s*(\d{1,2})$/.exec(clock);
+    const hours = Number(match?.[1] ?? -1);
+    const minutes = Number(match?.[2] ?? -1);
+    return hours < 0 || hours > 23 || minutes > 59 ? -1 : hours * 60 + minutes;
 }
 
 /** own changes win over values of the adapter this long */
 const OWN_VALUE_TIME = 2.5;
 /** a shutter drives as long as its position changed within this time */
 export const DRIVE_TIME = 3;
+/** age of a position nobody saw changing */
+const STANDS = 9;
 /** a target that is not confirmed is dropped after this time */
 const DISCARD_TIME = 10;
 /** the time of a timer is sent this long after the last step */
@@ -312,6 +343,26 @@ export abstract class KnobPopup {
         }
     }
 
+    /**
+     * The selection runs to an option by itself, on the shorter way. Nothing happens if it is missing, locked or
+     * already at the top.
+     */
+    protected jumpTo(key: string): void {
+        const n = this.options.length;
+        const at = ringSelected(this.ring, Math.max(1, n));
+        const to = this.options.findIndex((o, i) => o.key === key && o.enabled && i !== at);
+        if (to < 0) {
+            return;
+        }
+        let way = to - at;
+        if (n > 2) {
+            const half = Math.floor(n / 2);
+            way = way > half ? way - n : way < -half ? way + n : way;
+        }
+        this.ring.target = ringSnap(this.ring) + way;
+        this.ring.settling = true;
+    }
+
     // ---- operation -----------------------------------------------------------------------------------------------
 
     protected setLevel(level: PopupLevel, fresh = true): void {
@@ -448,6 +499,10 @@ export class ShutterPopup extends KnobPopup {
     /** open part 0-1 as it is drawn */
     openShown = 0;
     targetShown = 0;
+    /** the option a press hits without turning, decided once when the content arrives */
+    private preselect = 'up';
+    /** nobody has turned or pressed yet and the position did not change */
+    private fresh = false;
 
     constructor(
         readonly name: 'popupShutter' | 'popupShutter2',
@@ -485,7 +540,31 @@ export class ShutterPopup extends KnobPopup {
     }
 
     get drives(): boolean {
-        return (this.host.shutterMoves.get(this.id)?.age ?? DRIVE_TIME) < DRIVE_TIME;
+        return (this.host.shutterMoves.get(this.id)?.age ?? STANDS) < DRIVE_TIME;
+    }
+
+    /**
+     * The position changed: it drives. When the popup is opened another value says nothing, it can be hours old; only
+     * a change within {@link DRIVE_TIME} before still counts.
+     */
+    private watch(first: boolean): void {
+        const moves = this.host.shutterMoves;
+        const now = this.raw ?? -1;
+        const move = moves.get(this.id);
+        if (!move) {
+            moves.clear();
+            moves.set(this.id, { position: now, age: STANDS });
+            return;
+        }
+        if (move.position !== now && !first) {
+            move.age = 0;
+            // it drives before anybody touched something: "stop" comes to the top
+            if (this.fresh && this.level === 'options' && !this.tiltMenu) {
+                this.jumpTo('stop');
+            }
+            this.fresh = false;
+        }
+        move.position = now;
     }
 
     protected read(f: Detail): void {
@@ -533,17 +612,22 @@ export class ShutterPopup extends KnobPopup {
                   button('tiltOpen', 13, host.text('up'), f.enabled(16)),
                   button('tiltClose', 15, host.text('down'), f.enabled(18)),
               ];
-        const { open } = this;
-        if (open !== undefined) {
-            const move = host.shutterMoves.get(this.id);
-            if (!move) {
-                host.shutterMoves.set(this.id, { position: open, age: DRIVE_TIME });
-            } else if (move.position !== open) {
-                host.shutterMoves.set(this.id, { position: open, age: 0 });
-            }
-        }
+        this.watch(first);
         if (first) {
             this.openShown = this.openDrawn;
+            const has = (key: string): boolean => this.main.some(o => o.key === key && o.enabled);
+            const { open } = this;
+            if (this.drives && has('stop')) {
+                this.preselect = 'stop';
+            } else if (open === undefined) {
+                // e.g. a lock: always the lower button, without it the next one above
+                this.preselect = has('down') ? 'down' : has('stop') ? 'stop' : 'up';
+            } else if (open > 50) {
+                this.preselect = has('down') ? 'down' : 'up';
+            } else {
+                this.preselect = has('up') ? 'up' : 'down';
+            }
+            this.fresh = true;
         }
         if (this.sent !== undefined && this.sent === this.position) {
             this.sent = undefined;
@@ -568,36 +652,42 @@ export class ShutterPopup extends KnobPopup {
         ];
     }
 
-    /** what it is not; of a shutter between open and closed the longer way, of one that drives the stop */
+    /**
+     * What it is not; of a shutter between open and closed the longer way, of one that drives the stop, without a
+     * position the lower button. A missing one gives its place to its neighbor.
+     */
     protected first(options: readonly PopupOption[]): string {
-        if (this.tiltMenu) {
-            return options[0]?.key ?? '';
-        }
-        const has = (key: string): boolean => options.some(o => o.key === key);
-        const { open } = this;
-        let want: readonly string[];
-        if (open === undefined) {
-            want = has('up') !== has('down') ? ['up', 'down'] : ['stop', 'up'];
-        } else if (this.drives) {
-            want = ['stop'];
-        } else {
-            want = open >= 51 ? ['down', 'up'] : ['up', 'down'];
-        }
-        return want.find(has) ?? options[0]?.key ?? '';
+        return this.tiltMenu ? (options[0]?.key ?? '') : this.preselect;
+    }
+
+    override turn(dir: 1 | -1, dt: number): void {
+        this.fresh &&= !this.ready;
+        super.turn(dir, dt);
+    }
+
+    override click(): void {
+        this.fresh &&= !this.ready;
+        super.click();
     }
 
     protected choose(key: string): void {
-        if (key === 'position' || (key === 'tilt' && this.tilt !== undefined)) {
+        if (key === 'tilt' && this.tilt === undefined) {
+            this.tiltMenu = true;
+            this.setLevel('options');
+            return;
+        }
+        this.sent = undefined;
+        if (key === 'position' || key === 'tilt') {
             this.adjusting = key;
             this.target = (key === 'tilt' ? this.tilt : this.position) ?? 0;
             this.targetShown = this.target / 100;
             this.setLevel('adjust');
-        } else if (key === 'tilt') {
-            this.tiltMenu = true;
-            this.setLevel('options');
         } else {
-            this.sent = undefined;
             this.host.send(`${this.id},${SHUTTER_EVENTS[key] ?? key}`);
+            if (key === 'up' || key === 'down') {
+                // the next press stops it
+                this.jumpTo('stop');
+            }
         }
     }
 
@@ -681,11 +771,12 @@ export class ShutterPopup extends KnobPopup {
 // ---------------------------------------------------------------------------------------------------------------
 // timer
 
+/** the actions in the order of their options, the main function first */
 const TIMER_LOOKS: Readonly<Record<string, { icon: string; color: RGB }>> = {
     begin: { icon: 'play', color: hex(0x6fdc8c) },
     pause: { icon: 'pause', color: COLORS.white },
-    clear: { icon: 'stop', color: COLORS.red },
     finish: { icon: 'check', color: hex(0x6fdc8c) },
+    clear: { icon: 'stop', color: COLORS.red },
 };
 
 export class TimerPopup extends KnobPopup {
@@ -701,6 +792,8 @@ export class TimerPopup extends KnobPopup {
     private sendIn = -1;
     /** part of the circle that is left, as it is drawn */
     arcShown = 0;
+    /** "ready at" in minutes of the day, only of a countdown that is sure */
+    finishAt: number | undefined;
 
     override get hasValue(): boolean {
         return this.editable;
@@ -710,13 +803,18 @@ export class TimerPopup extends KnobPopup {
         return this.minutes * 60 + this.seconds;
     }
 
+    /** it cannot be set and is not over */
+    private get counts(): boolean {
+        return !this.editable && !this.over;
+    }
+
     get runs(): boolean {
-        return this.actions.some(a => a.action === 'pause');
+        return this.ready && this.counts;
     }
 
     /** over and not confirmed yet */
     get over(): boolean {
-        return !this.editable && this.left === 0 && this.actions.length === 1 && this.actions[0]?.action === 'finish';
+        return !this.editable && this.left === 0 && this.actions.some(a => a.action === 'finish');
     }
 
     /** stopped on its way */
@@ -740,14 +838,27 @@ export class TimerPopup extends KnobPopup {
         this.minutes = Math.max(0, Math.round(f.number(5) ?? 0));
         this.seconds = Math.max(0, Math.round(f.number(6) ?? 0));
         this.editable = f.text(7) === '1';
-        this.actions = [8, 9, 10]
-            .map(n => ({ action: f.text(n), text: f.clean(n + 3) }))
-            .filter(({ action }) => action in TIMER_LOOKS);
+        const sent = [8, 9, 10].map(n => ({ action: f.text(n), text: f.clean(n + 3) }));
+        this.actions = Object.keys(TIMER_LOOKS).flatMap(action => sent.find(a => a.action === action) ?? []);
         const total = this.host.timerTotals.get(this.id) ?? 0;
         if (this.left > total || (this.editable && this.left === 0)) {
             // set again or finished somewhere else
             this.host.timerTotals.delete(this.id);
         }
+        // a countdown only if less time was left twice in a row: a stopwatch counts up, an alarm stands
+        const watch = this.host.timerWatch;
+        if (watch.id !== this.id) {
+            watch.id = this.id;
+            watch.down = 0;
+            watch.end = -1;
+        } else if (this.editable || this.left > watch.left) {
+            watch.down = 0;
+            watch.end = -1;
+        } else if (this.left < watch.left && watch.down < 2) {
+            watch.down++;
+        }
+        watch.left = this.left;
+        this.findEnd();
         if (first) {
             this.arcShown = this.arc;
         } else if (before !== this.actions.map(a => a.action).join('|')) {
@@ -779,6 +890,26 @@ export class TimerPopup extends KnobPopup {
 
     protected first(options: readonly PopupOption[]): string {
         return options[0]?.key ?? '';
+    }
+
+    /**
+     * "Ready at": the time of the knob plus what is left, rounded to the minute. The clock has no seconds, so the end
+     * stays as long as the new one is not more than a minute away.
+     */
+    private findEnd(): void {
+        const watch = this.host.timerWatch;
+        const now = clockMinutes(this.host.clock());
+        const sure = this.host.timerTotals.has(this.id) || watch.down >= 2;
+        if (now < 0 || this.left <= 0 || !this.counts || !sure) {
+            watch.end = -1;
+        } else {
+            const end = Math.floor((now * 60 + this.left + 30) / 60) % 1440;
+            const off = watch.end < 0 ? 9 : (((end - watch.end) % 1440) + 1440) % 1440;
+            if (off > 1 && off < 1439) {
+                watch.end = end;
+            }
+        }
+        this.finishAt = watch.end < 0 ? undefined : watch.end;
     }
 
     private set(minutes: number, seconds: number): void {
@@ -819,17 +950,20 @@ export class TimerPopup extends KnobPopup {
             return;
         }
         this.flush();
+        const { over } = this;
         this.host.send(`${this.id},timer-${key}`);
         this.trust();
         const totals = this.host.timerTotals;
         if (key === 'begin') {
             if (!totals.has(this.id)) {
+                totals.clear();
                 totals.set(this.id, this.left);
             }
         } else if (key !== 'pause') {
             totals.delete(this.id);
         }
-        if (key === 'finish' && this.over && !this.host.asPage) {
+        if (over && !this.host.asPage) {
+            // confirmed. A page stays
             this.host.close();
         }
     }
@@ -847,6 +981,9 @@ export class TimerPopup extends KnobPopup {
 
     protected override animate(dt: number): void {
         this.arcShown = near(this.arcShown, this.arc, dt);
+        if (this.ready) {
+            this.findEnd();
+        }
         if (this.sendIn >= 0) {
             this.sendIn -= dt;
             if (this.sendIn <= 0) {
@@ -864,6 +1001,7 @@ export class TimerPopup extends KnobPopup {
             this.runs,
             this.paused,
             this.part,
+            this.finishAt,
             Math.round(this.arcShown * 1000),
         ];
     }

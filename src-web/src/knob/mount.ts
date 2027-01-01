@@ -191,6 +191,91 @@ export function buildMount(size: number = SIZE): Mount {
     };
 }
 
+/** where the line of the arch leaves the joint and how it reaches the rim, like the firmware */
+const LINE = { radius: FIELD_RADIUS + 0.45, rim: 119, from: 50, to: 80, corner: 14, half: 1.25, points: 48 } as const;
+/** rows of the display the arch can reach: it never goes further than 100 degrees */
+const ARCH_HEIGHT = 150;
+
+/** the line of the arch that runs on to the rim */
+export interface ArchLine {
+    /** opacity of the line */
+    line: PixelLayer;
+    /** opaque where neither metal nor options are: below the line */
+    under: PixelLayer;
+}
+
+/**
+ * The line at the inner edge of the arch that does not fade with the metal. It follows the joint up to 50 degrees
+ * beside the top and runs from there between the labels of the options and the content to the rim.
+ *
+ * @param size pixels of the canvas per side
+ * @param variant 1 = a sweep that meets the rim at 80 degrees, 2 = a curve with a radius of 14 px until it is level,
+ * then straight
+ */
+export function buildArchLine(size: number, variant: 1 | 2): ArchLine {
+    const { radius, rim, from, to, corner, half, points } = LINE;
+    const c = Math.cos((from * Math.PI) / 180);
+    const s = Math.sin((from * Math.PI) / 180);
+    // the right half, x to the right and y down from the middle
+    const px: number[] = [];
+    const py: number[] = [];
+    for (let i = 0; i <= points; i++) {
+        const u = i / points;
+        if (variant === 1) {
+            const w = ((from + u * (to - from)) * Math.PI) / 180;
+            const r = radius + (rim - radius) * smooth(u);
+            px.push(r * Math.sin(w));
+            py.push(-r * Math.cos(w));
+        } else {
+            // first half of the points: the curve, second half: straight to the rim
+            const v = ((u < 0.5 ? u * 2 : 1) * from * Math.PI) / 180;
+            const out = radius + corner - corner * Math.cos(v);
+            const side = corner * Math.sin(v);
+            const y = -out * c + side * s;
+            let x = out * s + side * c;
+            if (u > 0.5) {
+                x += (u - 0.5) * 2 * (Math.sqrt(rim * rim - y * y) - x);
+            }
+            px.push(x);
+            py.push(y);
+        }
+    }
+    const line = newLayer(size);
+    const under = newLayer(size);
+    eachPixel(size, (i, mx, y) => {
+        if (y >= ARCH_HEIGHT - SIZE / 2) {
+            return;
+        }
+        const x = Math.abs(mx);
+        let v: number;
+        let below = false;
+        if (x * c + y * s <= 0) {
+            // before the branch: the joint itself
+            const a = fieldDistance(x, y);
+            v = clamp(a + 0.8, 0, 1) * clamp(half + 0.45 - a, 0, 1);
+        } else {
+            let best = Infinity;
+            let cross = 0;
+            for (let k = 0; k < points; k++) {
+                const [ax, ay] = [px[k] ?? 0, py[k] ?? 0];
+                const dx = (px[k + 1] ?? 0) - ax;
+                const dy = (py[k + 1] ?? 0) - ay;
+                const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+                const d = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2;
+                if (d < best) {
+                    best = d;
+                    cross = dx * (y - ay) - dy * (x - ax);
+                }
+            }
+            v = clamp(half - Math.sqrt(best), 0, 1);
+            below = cross > 0;
+        }
+        line.data[4 * i + 3] = 255 * v;
+        under.data[4 * i + 3] = below ? 255 : 0;
+    });
+    return { line, under };
+}
+
 export interface RimMark {
     /** degrees, 0 = top */
     angle: number;

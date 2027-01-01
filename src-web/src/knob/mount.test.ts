@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLORS, contrast, hex, luminance, rimColor } from './colors';
-import { buildMount, neutralPicture, paintRim, PICTURE, preparePicture, SIZE } from './mount';
+import { buildArchLine, buildMount, neutralPicture, paintRim, PICTURE, preparePicture, SIZE } from './mount';
 
 const at = (data: Uint8ClampedArray, size: number, x: number, y: number): number[] => {
     const i = 4 * (Math.floor((y * size) / SIZE) * size + Math.floor((x * size) / SIZE));
@@ -77,5 +77,52 @@ describe('mount of the knob', () => {
         expect(color.r).toBeGreaterThan(color.b);
         const rim = rimColor(color, true);
         expect(contrast(luminance(rim), luminance(COLORS.metal))).toBeGreaterThanOrEqual(2.9);
+    });
+});
+
+describe('line of the arch that runs on to the rim', () => {
+    const alpha = (layer: { data: Uint8ClampedArray; size: number }, x: number, y: number): number =>
+        at(layer.data, layer.size, x, y)[3] ?? 0;
+
+    it('follows the joint at the top and is the same on both sides', () => {
+        for (const variant of [1, 2] as const) {
+            const { line, under } = buildArchLine(240, variant);
+            // flat top of the field: 52 px above the middle
+            expect(Math.max(...[66, 67, 68, 69].map(y => alpha(line, 120, y)))).toBeGreaterThan(200);
+            expect(alpha(under, 120, 40)).toBe(0);
+            expect(alpha(under, 120, 100)).toBe(0);
+            for (const [x, y] of [
+                [30, 70],
+                [20, 100],
+                [60, 84],
+            ] as const) {
+                expect(alpha(line, x, y)).toBe(alpha(line, 239 - x, y));
+                expect(alpha(under, x, y)).toBe(alpha(under, 239 - x, y));
+            }
+        }
+    });
+
+    it('2: level to the rim in row 81.8, nothing below it; 1: a sweep that meets the rim at 80 degrees', () => {
+        const level = buildArchLine(240, 2);
+        for (const x of [12, 25, 40, 200, 228]) {
+            expect(alpha(level.line, x, 82)).toBeGreaterThan(200);
+            expect(alpha(level.line, x, 78)).toBe(0);
+            expect(alpha(level.line, x, 85)).toBe(0);
+            expect(alpha(level.under, x, 78)).toBe(0);
+            expect(alpha(level.under, x, 85)).toBe(255);
+        }
+        const sweep = buildArchLine(240, 1);
+        // 119 px from the middle at 80 degrees: x = 120 + 117.2, y = 120 - 20.7
+        expect(Math.max(...[98, 99, 100].map(y => alpha(sweep.line, 236, y)))).toBeGreaterThan(150);
+        expect(alpha(sweep.line, 228, 81)).toBe(0);
+        expect(alpha(sweep.under, 225, 85)).toBe(0);
+        expect(alpha(sweep.under, 225, 110)).toBe(255);
+    });
+
+    it('has the resolution of the canvas', () => {
+        const { line, under } = buildArchLine(480, 2);
+        expect([line.size, under.size]).toEqual([480, 480]);
+        expect(alpha(line, 30, 82.3)).toBeGreaterThan(200);
+        expect(alpha(under, 30, 90)).toBe(255);
     });
 });
