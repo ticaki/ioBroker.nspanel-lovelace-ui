@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { KNOB_IMAGE, KNOB_WEATHER_IMAGES } from '../../../src/lib/types/knob';
-import { crc32, decodeKnobImage, KnobImages, knobImageUrl, weatherImageOf } from './images';
+import { KNOB_IMAGE } from '../../../src/lib/types/knob';
+import { crc32, decodeKnobImage, KnobImages, knobImageUrl } from './images';
 
 function file(): ArrayBuffer {
     const buffer = new ArrayBuffer(KNOB_IMAGE.fileBytes);
@@ -15,8 +15,6 @@ function file(): ArrayBuffer {
     return buffer;
 }
 
-const WEATHER = new Uint8ClampedArray([7]);
-
 function images(answers: ({ status: number; body?: ArrayBuffer } | 'down')[]): {
     images: KnobImages;
     urls: string[];
@@ -26,7 +24,6 @@ function images(answers: ({ status: number; body?: ArrayBuffer } | 'down')[]): {
     let changes = 0;
     const loader = new KnobImages({
         onChange: () => changes++,
-        loadWeather: () => Promise.resolve(WEATHER),
         fetch: url => {
             urls.push(url);
             const answer = answers.shift() ?? 'down';
@@ -67,17 +64,10 @@ describe('pictures of the knob', () => {
 
     it('asks only the own server', () => {
         expect(knobImageUrl('/knobimg/', 'w-regen-00000000')).toBe('/knobimg/w-regen-00000000.rgb');
-        expect(knobImageUrl('http://192.168.1.7:8091/3f/', 'u-1a2b3c4d')).toBeUndefined();
-        expect(knobImageUrl('//example.com/', 'u-1a2b3c4d')).toBeUndefined();
+        expect(knobImageUrl('http://192.168.1.7:8091/3f/', 'u-1a2b3c4d')).toBe('/knobimg/u-1a2b3c4d.rgb');
+        expect(knobImageUrl('//example.com/', 'u-1a2b3c4d')).toBe('/knobimg/u-1a2b3c4d.rgb');
         expect(knobImageUrl('/knobimg/', '')).toBeUndefined();
-        expect(weatherImageOf('w-klare-nacht-9b1f04ce')).toBe('klare-nacht');
-        expect(weatherImageOf('u-1a2b3c4d')).toBeUndefined();
-        expect(weatherImageOf('w-unbekannt-9b1f04ce')).toBeUndefined();
-    });
-
-    it('has a drawing for every weather picture', () => {
-        const drawings = Object.keys(import.meta.glob('./weather/*.svg')).map(p => p.slice(10, -4));
-        expect(drawings.sort()).toEqual([...KNOB_WEATHER_IMAGES].sort());
+        expect(knobImageUrl('', 'u-1a2b3c4d')).toBeUndefined();
     });
 
     it('takes the picture of the adapter and asks once', async () => {
@@ -93,12 +83,12 @@ describe('pictures of the knob', () => {
         expect(t.changed()).toBe(2);
     });
 
-    it('missing on the server: weather picture of the bundle, not asked again', async () => {
+    it('missing on the server: no picture, not asked again', async () => {
         const t = images([{ status: 404 }]);
         t.images.want('/knobimg/', 'w-regen-9b1f04ce');
         await vi.advanceTimersByTimeAsync(600_000);
         expect(t.urls).toHaveLength(1);
-        expect(t.images.picture).toBe(WEATHER);
+        expect(t.images.picture).toBeUndefined();
     });
 
     it('server away: tried again after 5 s, 30 s and every 5 min', async () => {

@@ -22,7 +22,8 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 
 - Auf dem Display lässt sich nichts antippen, ein Klick irgendwo auf dem Display ist ein Druck auf den Knopf.
 - 3 Schritte je Platz in Ring, Menü und Buttons, 2 je Seite, 1 je Wert.
-- Das Bild hat 240 × 240 Punkte und wird in ganzen Vielfachen der Bildschirmpunkte vergrößert.
+- Gezeichnet wird in den Koordinaten des Displays (240 × 240), aber in der Auflösung des Bildschirms, höchstens
+  720 CSS-Pixel groß. Punkt für Punkt vergrößert sähe es aus wie ein Mosaik, am Gerät sieht niemand die Bildpunkte.
 - Ohne Verbindung verfallen alle Eingaben.
 
 ## Was er versteht
@@ -43,12 +44,18 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 ![Popups und Meldungen](../Pictures/nsknob/web/popups.png)
 
 **Bild des Favoriten:** Geladen wird `<bildbasis><kennung>.rgb` aus `knobCfg`, geprüft auf Größe, Kopf und
-Prüfsumme. Nur Adressen des eigenen Servers (`/knobimg/`) werden gefragt, die eines echten Knob kann der Browser
-nicht lesen. Fehlt das Bild, nimmt der Zwilling für `w-<name>-…` die mitgelieferte Zeichnung aus
-`src-web/src/knob/weather/`, sonst zeigt er das Symbol des Favoriten groß.
+Prüfsumme, immer vom eigenen Server (`/knobimg/`). Fehlt das Bild, zeigt der Zwilling das Symbol des Favoriten groß.
+Der Entwicklungsserver (`npm start`) liefert unter `/knobimg/` die Wetterbilder aus `templates/knob/`.
 
-**Texte** kommen aus `knobCfg`. Nur die Texte der Startanimation und die drei Texte danach stehen im Zwilling, wie
-in der Firmware.
+**Texte** kommen aus `knobCfg`. Nur die Texte der Startanimation, die drei Texte danach („Verbunden!“,
+„Warmdrehen …“, „Los geht's!“) und die Bedienhilfe stehen im Zwilling: deutsch, englisch nur, wenn der Adapter
+englische Texte schickt. Die Sprache des Browsers zählt nicht.
+
+**Quittung:** Der `ack`-Frame geht sofort hinaus, `event,renderCurrentPage,…` erst mit dem gezeichneten Bild,
+spätestens nach 300 ms (ein Browser im Hintergrund zeichnet nicht).
+
+**Helligkeit:** Abgedunkelt wird wie beim Bildschirmschoner der anderen Web-Panels, ab Standby-Helligkeit 1 aber nur
+so weit, dass man noch etwas lesen kann. Nur 0 ist dunkel.
 
 ## Aufbau (`src-web/src/knob/`)
 
@@ -60,10 +67,15 @@ in der Firmware.
 | `motion.ts` | Bewegung des Rings, dieselben Zahlen wie `ringmotion.h` der Firmware |
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen |
-| `images.ts` | Bild des Favoriten |
+| `images.ts` | Bild des Favoriten laden und prüfen |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
 
 Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der gemeinsamen Datei mit dem Adapter.
+
+**Nie ein Canvas auslesen** (`getImageData`, `toDataURL` …): Browser mit Schutz vor Fingerprinting (Firefox mit
+`privacy.resistFingerprinting`, Tor, LibreWolf) liefern dabei bunte senkrechte Streifen statt des Bildes. Was Punkt
+für Punkt gerechnet wird, entsteht in Arrays und geht nur mit `putImageData` hinaus, alles andere machen die
+Mischmodi des Canvas. Derselbe Schutz meldet Englisch als Sprache und rundet Zeitstempel. Ein Test sucht danach.
 
 **Noch nicht entschieden, deshalb an einer Stelle gekapselt:**
 

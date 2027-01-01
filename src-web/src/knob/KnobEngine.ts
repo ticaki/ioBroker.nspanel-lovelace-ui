@@ -67,6 +67,8 @@ const CATCH = 1;
 const HOME = 10;
 /** seconds without an answer of the adapter until the old page is back */
 const LOAD_TIMEOUT = 3;
+/** seconds after which a page is reported as drawn even if the browser did not draw */
+const DRAW_LIMIT = 0.3;
 /** duration of the way from the page selection into a page */
 const ENTER_TIME = 0.8;
 /** placeholder to content */
@@ -204,6 +206,11 @@ export class KnobEngine {
     saver: KnobSaver = EMPTY_SAVER;
     private saverItems: readonly KnobItem[] = saverRing(EMPTY_SAVER);
     settings: KnobSettings = KNOB_SETTINGS_DEFAULT;
+    /**
+     * Language of the few texts the adapter does not send: German, English only if the texts of the adapter are. The
+     * browser is not asked, protection against fingerprinting makes it claim to be English.
+     */
+    language: 'de' | 'en' = 'de';
     time = '--:--';
     date = '';
     /** the clock is red right now */
@@ -322,7 +329,8 @@ export class KnobEngine {
     clickWait = -1;
     private clickSecond = false;
     private rushed = false;
-    private lastStep = 0;
+    /** times of the last steps in ms */
+    private stepTimes: number[] = [];
     private pushCount = 0;
     private pushIdle = 0;
     private rotation = 0;
@@ -334,14 +342,14 @@ export class KnobEngine {
     private standby = 20;
     private active = 100;
     private awake = false;
-    /** the dark display was woken since it was dimmed or loaded */
-    private woken = false;
+    /** presses since the screensaver was dimmed or loaded, counted like on the NSPanel: 1 = it was still dimmed */
+    private presses = 0;
+    /** the count of the press that is being handled */
+    private pressCount = 0;
     /** a page is dimmed instead of the change to the screensaver: turning works at once, a press only wakes */
     private dimmed = false;
     /** seconds a page still counts as the answer to a press on the screensaver */
     private pageExpected = 0;
-    /** seconds the screensaver waits to be left, further presses are dropped */
-    private leaving = 0;
     private blinkClock = false;
     private blinkTime = 0;
     private nextCard = '';
@@ -365,6 +373,8 @@ export class KnobEngine {
     private startTarget: KnobScene = 'saver';
     /** the first content after the start is there */
     private seen = false;
+    /** pages that are reported once their picture is drawn, with their age in seconds */
+    private undrawn: { event: string; age: number }[] = [];
 
     // ---- values to send ------------------------------------------------------------------------------------------
     private valueText = '';
@@ -470,14 +480,9 @@ export class KnobEngine {
             : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
     }
 
-    /** the display is off, any input only wakes it */
-    private get dark(): boolean {
-        return (
-            this.scene === 'saver' &&
-            !this.awake &&
-            this.standby === 0 &&
-            (this.overlay === 'none' || this.overlay === 'news')
-        );
+    /** the screensaver or its headline gets the input, no popup stands above it */
+    private get onSaver(): boolean {
+        return this.scene === 'saver' && (this.overlay === 'none' || this.overlay === 'news');
     }
 
     /**
@@ -605,6 +610,7 @@ export class KnobEngine {
         this.info = false;
         this.infoFade = 0;
         this.seen = false;
+        this.undrawn = [];
         this.startTarget = 'saver';
     }
 
@@ -617,8 +623,12 @@ export class KnobEngine {
      * @param time time stamp of the step in ms, the speed comes from it
      */
     step(dir: 1 | -1, time: number): void {
-        const dt = Math.max(0.001, (time - this.lastStep) / 1000);
-        this.lastStep = time;
+        // over several steps: some browsers round the time so much that two steps seem to come at once
+        const first = this.stepTimes.at(-3) ?? this.stepTimes[0] ?? 0;
+        const steps = Math.max(1, Math.min(3, this.stepTimes.length));
+        const gap = (time - (this.stepTimes.at(-1) ?? 0)) / 1000;
+        const dt = gap > 0.25 ? gap : Math.max(0.001, (time - first) / 1000 / steps);
+        this.stepTimes = gap > 0.25 ? [time] : [...this.stepTimes.slice(-2), time];
         this.idle = 0;
         // on a dimmed page the first step wakes and already counts
         this.wakePage();
@@ -629,12 +639,10 @@ export class KnobEngine {
             return;
         }
         if (this.scene === 'saver') {
-            const { dark } = this;
-            this.wake();
+            this.awake = true;
+            this.presses = Math.max(1, this.presses);
             if (this.overlay === 'none') {
                 this.rotation += dir;
-            } else if (dark) {
-                this.options.recv(saverExitEvent('wake', false));
             }
         }
         // pressing moves the ring by a step easily: only the second one counts as turning
@@ -707,16 +715,14 @@ export class KnobEngine {
             this.idle = 0;
             // nobody knows what a press hits on a dimmed display: the whole gesture only wakes
             this.downWake = this.wakePage();
-            const wake = this.dark;
-            if (this.scene === 'saver') {
-                this.wake();
+            if (this.onSaver) {
+                this.awake = true;
+                this.presses++;
+                this.pressCount = this.presses;
             }
             this.down = true;
             this.downTime = 0;
-            this.downDone = wake || this.downWake;
-            if (wake) {
-                this.options.recv(saverExitEvent('wake', false));
-            }
+            this.downDone = this.downWake;
             this.downMute = this.lock > 0;
             if (!this.downMute && this.scene === 'page' && !this.browse && this.enter > 0) {
                 this.rushed = true;
@@ -770,9 +776,9 @@ export class KnobEngine {
         if (this.wakePage()) {
             return;
         }
-        if (this.dark) {
-            this.key(true);
-            this.key(false);
+        if (this.onSaver) {
+            this.awake = true;
+            this.presses++;
             return;
         }
         this.longPress();
@@ -793,7 +799,6 @@ export class KnobEngine {
         this.showList = less(this.showList);
         this.hint = less(this.hint);
         this.pageExpected = less(this.pageExpected);
-        this.leaving = less(this.leaving);
         this.kick = less(this.kick, dt / 0.25);
         this.fade = less(this.fade, dt / this.fadeTime);
         if (this.pulse >= 0) {
@@ -849,6 +854,7 @@ export class KnobEngine {
         ) {
             this.showNews();
         }
+        this.tickUndrawn(dt);
         this.blinkTime += dt;
         this.clockRed = this.blinkClock && this.blinkTime % 1 < 0.5;
         this.tickRotation(dt);
@@ -1332,7 +1338,7 @@ export class KnobEngine {
         this.send(`sleepReached,${this.page.card}`);
         this.saverFresh = false;
         this.awake = false;
-        this.woken = false;
+        this.presses = 0;
         this.go('saver', false);
     }
 
@@ -1392,6 +1398,9 @@ export class KnobEngine {
             }
             case 'knobCfg':
                 this.settings = parseSettings(args, this.settings);
+                if (args[3]) {
+                    this.language = this.settings.texts.off === KNOB_SETTINGS_DEFAULT.texts.off ? 'en' : 'de';
+                }
                 this.contentSerial++;
                 break;
             case 'color':
@@ -1404,6 +1413,23 @@ export class KnobEngine {
         this.options.ack(seq);
         for (const fn of after) {
             fn();
+        }
+    }
+
+    /** the picture with everything that has arrived so far is on the display */
+    drawn(): void {
+        for (const { event } of this.undrawn.splice(0)) {
+            this.options.recv(event);
+        }
+    }
+
+    /** a browser in the background draws nothing: reported after 300 ms all the same */
+    private tickUndrawn(dt: number): void {
+        for (const page of this.undrawn) {
+            page.age += dt;
+        }
+        if (this.undrawn.some(page => page.age >= DRAW_LIMIT)) {
+            this.drawn();
         }
     }
 
@@ -1428,18 +1454,19 @@ export class KnobEngine {
             this.awaiting = false;
             this.saverFresh = false;
             this.awake = false;
-            this.woken = false;
-            this.leaving = 0;
+            this.presses = 0;
             this.dimmed = false;
-            after.push(
-                () => this.options.recv(renderCurrentPageEvent(pageType)),
-                () => this.sendStandby(),
-            );
+            this.undrawn.push({ event: renderCurrentPageEvent(pageType), age: 0 });
+            after.push(() => this.sendStandby());
             if (this.overlay === 'news') {
                 this.closeOverlay();
             }
             if (this.scene === 'start') {
                 this.startTarget = 'saver';
+            } else if (this.scene === 'saver' && this.change === 'out') {
+                // it was just being left: stays
+                this.change = 'none';
+                this.loading = false;
             } else if (this.scene !== 'saver' && !(this.change === 'out' && this.changeScene === 'saver')) {
                 this.go('saver', false);
             }
@@ -1457,14 +1484,13 @@ export class KnobEngine {
                 this.startLoad();
             }
             this.pageExpected = 0;
-            this.leaving = 0;
             this.awaiting = true;
             // values for an entry of the page before must not reach the new one
             this.valueText = '';
             this.switchText = '';
             this.temperatureIn = -1;
             this.typeKnown = placeholderOf(pageType);
-            after.push(() => this.options.recv(renderCurrentPageEvent(pageType)));
+            this.undrawn.push({ event: renderCurrentPageEvent(pageType), age: 0 });
             return;
         }
         if (pageType === 'popupNotify' || pageType === 'popupNotify3') {
@@ -1538,15 +1564,12 @@ export class KnobEngine {
         this.send(`standby,screensaver5,1,${this.standby}`);
     }
 
-    /** any input on the screensaver: full brightness until the timeout */
-    private wake(): void {
-        this.woken ||= this.dark;
-        this.awake = true;
-    }
-
     private sleepDim(): void {
         this.awake = false;
-        this.woken = false;
+        this.presses = 0;
+        if (this.overlay !== 'news' && this.ring.target !== 0) {
+            this.ringHome();
+        }
         this.sendStandby();
     }
 
@@ -1565,7 +1588,8 @@ export class KnobEngine {
             return false;
         }
         if (this.scene === 'saver') {
-            return item.id !== '';
+            // a press that brightens is sent at once
+            return item.id !== '' && this.pressCount > 1;
         }
         if (this.scene !== 'page' || (this.isThermo && !this.heatFocus)) {
             return false;
@@ -1591,8 +1615,12 @@ export class KnobEngine {
                 this.clickNote();
                 return;
             case 'news':
-                this.options.recv(saverExitEvent('dismiss', this.woken));
-                this.closeOverlay();
+                // only the press that wakes from darkness leaves it there
+                if (this.pressCount > 1 || this.standby > 0) {
+                    this.closeOverlay();
+                }
+                this.pageExpected = LOAD_TIMEOUT;
+                this.options.recv(saverExitEvent(this.pressCount));
                 return;
             case 'light':
                 this.clickLamp();
@@ -1638,24 +1666,24 @@ export class KnobEngine {
     }
 
     /**
-     * An indicator goes to the adapter, any other entry and always the favorit leave the screensaver. In both cases
-     * the adapter decides: a page that follows is shown in the page selection, otherwise the screensaver stays.
+     * Every press is sent with its count, an indicator with its id, any other entry and always the favorit as `bExit`.
+     * The adapter decides whether it only brightened, triggers an action or leaves: a page that follows is shown in
+     * the page selection, otherwise the screensaver stays.
      */
     private pressSaver(second: boolean): void {
         const item = this.items[this.selected];
-        if (this.leaving > 0 || (item?.id && this.changing)) {
+        if (item?.id && this.changing) {
             return;
         }
         this.flushRotation();
-        this.pulse = 0;
-        this.pulseColor = item ? accentColor(item) : COLORS.white;
         this.pageExpected = LOAD_TIMEOUT;
-        if (item?.id) {
-            this.options.recv(saverIndicatorEvent(item.id, this.woken, second));
-        } else {
-            this.leaving = LOAD_TIMEOUT;
-            this.options.recv(saverExitEvent('leave', this.woken));
+        if (this.pressCount > 1) {
+            this.pulse = 0;
+            this.pulseColor = item ? accentColor(item) : COLORS.white;
         }
+        this.options.recv(
+            item?.id ? saverIndicatorEvent(item.id, this.pressCount, second) : saverExitEvent(this.pressCount),
+        );
     }
 
     private clickItem(second: boolean): void {
@@ -1709,10 +1737,7 @@ export class KnobEngine {
             this.exitNote();
             return;
         }
-        if (this.overlay === 'news') {
-            this.click();
-            return;
-        }
+        // on the screensaver a long press only brightens
         if (this.scene !== 'page' || (this.loading && this.loadTime < LOAD_TIMEOUT) || this.change === 'out') {
             return;
         }

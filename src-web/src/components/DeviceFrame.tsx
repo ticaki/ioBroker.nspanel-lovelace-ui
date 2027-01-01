@@ -70,6 +70,11 @@ export function language(): 'de' | 'en' {
     return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
+/** the connection ended for good, only loading the page again helps */
+export function isFinalBye(byeReason: string | undefined): boolean {
+    return byeReason !== undefined && !RECONNECTING_BYE_REASONS.has(byeReason);
+}
+
 /** the notice of the overlay: the `bye` reason wins over the connection status */
 export function offlineNotice(status: ConnectionStatus, byeReason: string | undefined, lang: 'de' | 'en'): string {
     if (byeReason === undefined) {
@@ -203,7 +208,7 @@ export class DeviceFrame extends React.Component<DeviceFrameProps, DeviceFrameSt
         const offline = DeviceFrame.isOffline(this.props);
         const overlay = offline && this.state.overlay;
         const notice = offlineNotice(status, byeReason, lang);
-        const final = byeReason !== undefined && !RECONNECTING_BYE_REASONS.has(byeReason);
+        const final = isFinalBye(byeReason);
         const noticeColor = final ? '#ff8a65' : '#ffb300';
         const stageFilter = DeviceFrame.dimFilter(brightness);
         return (

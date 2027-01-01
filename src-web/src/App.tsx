@@ -2,6 +2,7 @@ import React from 'react';
 import { Buzzer } from './audio/buzzer';
 import { registry } from './cards/registry';
 import { cardStage } from './cards/stageLayout';
+import { ConnectingScreen } from './components/ConnectingScreen';
 import { DeviceFrame } from './components/DeviceFrame';
 import { loadIconPaths } from './icons/iconData';
 import { KnobEngine } from './knob/KnobEngine';
@@ -283,6 +284,15 @@ export class App extends React.Component<AppProps, AppState> {
                     status={status}
                     byeReason={byeReason}
                     onInput={this.onKnobInput}
+                />
+            );
+        }
+        if (!hello) {
+            // the model is not known yet: no display of another model that jumps into the right one
+            return (
+                <ConnectingScreen
+                    status={status}
+                    byeReason={byeReason}
                 />
             );
         }
