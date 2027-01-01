@@ -88,6 +88,13 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 - Bei `1` und `2` steht unter der Linie kein Metall, und Symbole und Texte der Optionen sind an ihr hart abgeschnitten.
   Oberhalb laufen sie weiter nach dem Winkel aus.
 
+- Die kleinen Beschriftungen am Ring überdecken sich nicht (`ringFields` in `text.ts`, wie in der Firmware): Jede hat
+  ihre Zeile zwischen Mittelfeld und Rand, unter dem Mittelfeld die ganze Zeile. Gegen eine andere Beschriftung auf
+  gleicher Höhe (Zeilenabstand unter 13 px) endet ihr Feld 2 px vor der Mitte zwischen den beiden Symbolen. Zu langer
+  Text wird dort hart abgeschnitten, höchstens 66 px breit, im Bildschirmschoner 56.
+
+![Ring mit 7 Einträgen: Die beiden unteren teilen sich die Zeile](../Pictures/nsknob/web/ring-7.png)
+
 ![Linie am Bogen: 0, 1 und 2](../Pictures/nsknob/web/line.png)
 
 ![Licht, Lüfter, Regler](../Pictures/nsknob/web/ring-a2.png)

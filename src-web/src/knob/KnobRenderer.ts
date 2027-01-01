@@ -38,7 +38,17 @@ import {
     tenthsText,
 } from './messages';
 import type { KnobPopup } from './popups';
-import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
+import {
+    centerAlpha,
+    clamp,
+    CLOSED_MAX,
+    labelAlpha,
+    RING,
+    type RingMode,
+    ringPlace,
+    ringSpots,
+    smooth,
+} from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
 import {
     ARCH_LINE,
@@ -79,15 +89,14 @@ import {
     MESSAGE_FONT,
     MESSAGE_RADIUS,
     type NewsPage,
+    ringFields,
+    type RingLabel,
     type TextMeasure,
     wrapText,
 } from './text';
 
 type Context = CanvasRenderingContext2D;
 
-const RING: RingLayout = { places: 8, radius: 94, radiusTop: 86, icon: 24, iconTop: 36, iconPreview: 16 };
-/** the ring is closed up to this number of entries */
-const CLOSED_MAX = 8;
 /** radius of the scales and half their angle */
 const ARC_RADIUS = 93;
 const LAMP_LIMIT = 135;
@@ -570,28 +579,6 @@ export class KnobRenderer {
         g.restore();
     }
 
-    /** a label of the ring: only as wide as the track between field and rim */
-    private ringText(g: Context, text: string, cx: number, cy: number, color: RGB, alpha: number): void {
-        if (alpha <= 0.02 || text === '') {
-            return;
-        }
-        const h = 0.36 * 12 + 1;
-        const y0 = cy - 120 - h;
-        const y1 = cy - 120 + h;
-        const outer = Math.sqrt(Math.max(0, 115 * 115 - Math.max(y0 * y0, y1 * y1)));
-        const near = y0 > 0 ? y0 : y1 < 0 ? y1 : 0;
-        const field = FIELD_RADIUS + 3;
-        const inner = y1 < -FIELD_FLAT - 2 || Math.abs(near) >= field ? -outer : Math.sqrt(field * field - near * near);
-        const width = Math.min(this.measure(text, 12), Math.floor(outer - inner), 56);
-        if (width <= 0) {
-            return;
-        }
-        const lo = inner + width / 2;
-        const middle = clamp(Math.abs(cx - 120), lo, Math.max(lo, outer - width / 2));
-        const x = Math.round(120 + (cx < 120 ? -middle : middle));
-        this.text(g, text, x, cy, 12, color, { alpha, max: width, shadow: true });
-    }
-
     /** text on a circle, `angle` = its middle, upright at the top and at the bottom */
     private arcText(
         g: Context,
@@ -1061,32 +1048,40 @@ export class KnobRenderer {
             return;
         }
         const mode: RingMode = n <= CLOSED_MAX ? 'closed' : 'open';
-        const places: { item: KnobItem; d: number }[] = [];
-        if (mode === 'closed') {
-            items.forEach((item, i) => {
-                const d = i - view.pos;
-                places.push({ item, d: d - n * Math.ceil(d / n - 0.5) });
-            });
-        } else {
-            for (let k = Math.ceil(view.pos - 4.7); k <= view.pos + 4.7; k++) {
-                const item = items[((k % n) + n) % n];
-                if (item) {
-                    places.push({ item, d: k - view.pos });
-                }
+        // the labels come last: only when all places are known, neighbours limit each other
+        const labels: RingLabel[] = [];
+        for (const { index, d } of ringSpots(n, view.pos)) {
+            const item = items[index];
+            if (item) {
+                this.drawPlace(g, e, view, mode, item, d, labels);
             }
         }
-        // the one at the top last, it lies above its neighbours
-        places.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-        for (const { item, d } of places) {
-            this.drawPlace(g, e, view, mode, item, d);
-        }
+        ringFields(this.measure, labels, e.scene === 'saver').forEach(({ x0, x1 }, i) => {
+            const label = labels[i];
+            if (label && x1 > x0) {
+                const width = x1 - x0;
+                this.text(g, label.text, x0 + width / 2, label.cy, 12, COLORS.gray, {
+                    alpha: label.alpha,
+                    max: width,
+                    shadow: true,
+                });
+            }
+        });
         if (mode === 'open') {
             const alpha = view.seen * smooth(view.showList / 0.4);
             this.text(g, `${view.top + 1}/${n}`, 120, 213, 12, COLORS.gray, { alpha, shadow: true });
         }
     }
 
-    private drawPlace(g: Context, e: KnobEngine, view: View, mode: RingMode, item: KnobItem, d: number): void {
+    private drawPlace(
+        g: Context,
+        e: KnobEngine,
+        view: View,
+        mode: RingMode,
+        item: KnobItem,
+        d: number,
+        small: RingLabel[],
+    ): void {
         const saver = e.scene === 'saver';
         const focus = smooth(view.focus);
         const o = ringPlace(RING, mode, e.items.length, d);
@@ -1135,7 +1130,10 @@ export class KnobRenderer {
         });
         const label = (saver && item.value !== '') || item.name === '' ? item.value : item.name;
         const labels = labelAlpha(view.speed) * view.seen;
-        this.ringText(g, label, cx, cy + 12, COLORS.gray, o.alpha * o.small * labels);
+        const alphaSmall = o.alpha * o.small * labels;
+        if (alphaSmall > 0.02 && label !== '') {
+            small.push({ text: label, cx, cy: cy + 12, alpha: alphaSmall });
+        }
         if (saver) {
             this.text(g, label, cx, cy + 17, 16, COLORS.white, { alpha: o.big * labels, max: 84, shadow: true });
         }

@@ -2,7 +2,7 @@
  * Fonts, wrapping and splitting of the texts on the round display. The widths come from a {@link TextMeasure}, so all
  * of it runs without a canvas in the tests.
  */
-import { smooth } from './motion';
+import { clamp, smooth } from './motion';
 
 /** font sizes of the firmware, 12 px is medium, the others are semi-bold */
 export type FontSize = 12 | 14 | 16 | 18 | 20 | 22 | 24 | 40 | 56 | 64;
@@ -292,4 +292,63 @@ export function labelBig(d: number): number {
 
 export function labelSmall(d: number): number {
     return smooth((Math.abs(d) - 0.36) / 0.12);
+}
+
+/** a small label at the ring: the middle of its icon, the middle of its line and its opacity */
+export interface RingLabel {
+    text: string;
+    cx: number;
+    cy: number;
+    alpha: number;
+}
+
+/** what is drawn of a {@link RingLabel}: from `x0` to `x1`, nothing if both are the same */
+export interface RingField {
+    x0: number;
+    x1: number;
+}
+
+/** labels closer than this are on the same line, each ends this far from the middle between the two icons */
+const LABEL_ROW = 13;
+const LABEL_GAP = 2;
+
+/**
+ * Fields of the small labels at the ring. A label has its line between the field in the middle and the rim, below
+ * the field the whole line. Against every other label at the same height it ends 2 px before the middle between the
+ * two icons. A text that is too long is cut at the end of its field.
+ *
+ * @param measure width of a text
+ * @param labels all visible labels of the ring
+ * @param saver on the screensaver: a wide text stands in the middle at the top
+ */
+export function ringFields(measure: TextMeasure, labels: readonly RingLabel[], saver: boolean): RingField[] {
+    return labels.map((label, i) => {
+        const h = 0.36 * 12 + 1;
+        const y0 = label.cy - 120 - h;
+        const y1 = label.cy - 120 + h;
+        const outer = Math.sqrt(Math.max(0, 115 * 115 - Math.max(y0 * y0, y1 * y1)));
+        const near = y0 > 0 ? y0 : y1 < 0 ? y1 : 0;
+        const field = FIELD_RADIUS + 3;
+        const inner = y1 < -FIELD_FLAT - 2 || Math.abs(near) >= field ? -outer : Math.sqrt(field * field - near * near);
+        let a = label.cx < 120 ? 120 - outer : 120 + inner;
+        let b = label.cx < 120 ? 120 - inner : 120 + outer;
+        labels.forEach((other, k) => {
+            if (k === i || Math.abs(other.cy - label.cy) >= LABEL_ROW || other.cx === label.cx) {
+                return;
+            }
+            const mid = (other.cx + label.cx) / 2;
+            if (other.cx > label.cx) {
+                b = Math.min(b, mid - LABEL_GAP);
+            } else {
+                a = Math.max(a, mid + LABEL_GAP);
+            }
+        });
+        const width = Math.min(measure(label.text, 12), Math.trunc(b - a), saver ? 56 : 66);
+        if (width <= 0) {
+            return { x0: 0, x1: 0 };
+        }
+        const lo = a + width / 2;
+        const x0 = Math.round(clamp(label.cx, lo, Math.max(lo, b - width / 2)) - width / 2);
+        return { x0, x1: x0 + width };
+    });
 }

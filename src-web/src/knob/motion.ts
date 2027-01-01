@@ -241,6 +241,37 @@ export function ringPlace(l: RingLayout, mode: RingMode, n: number, d: number): 
     };
 }
 
+/** the ring of the pages and of the screensaver, more than {@link CLOSED_MAX} entries open it */
+export const RING: RingLayout = { places: 8, radius: 94, radiusTop: 86, icon: 24, iconTop: 36, iconPreview: 16 };
+export const CLOSED_MAX = 8;
+
+/** an entry that is to be seen at the ring and its distance to the place at the top */
+export interface RingSpot {
+    index: number;
+    d: number;
+}
+
+/**
+ * The entries to be seen while the ring stands at `pos`, the one at the top last: it lies above its neighbours.
+ *
+ * @param n number of entries
+ * @param pos position of the ring in places
+ */
+export function ringSpots(n: number, pos: number): RingSpot[] {
+    const spots: RingSpot[] = [];
+    if (n <= CLOSED_MAX) {
+        for (let index = 0; index < n; index++) {
+            const d = index - pos;
+            spots.push({ index, d: d - n * Math.ceil(d / n - 0.5) });
+        }
+    } else {
+        for (let k = Math.ceil(pos - 4.7); k <= pos + 4.7; k++) {
+            spots.push({ index: ((k % n) + n) % n, d: k - pos });
+        }
+    }
+    return spots.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+}
+
 /** opacity of the text in the middle: it changes half way between two places and is invisible there */
 export function centerAlpha(pos: number): number {
     return smooth((0.5 - Math.abs(pos - Math.floor(pos + 0.5))) / 0.3);
