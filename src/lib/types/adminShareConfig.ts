@@ -2328,6 +2328,12 @@ export type PageScrollFields = {
     scrollType?: 'page' | 'half';
     /** `auto` only: seconds until the next page; default {@link scrollAutoTimingDefault} */
     scrollAutoTiming?: number;
+    /**
+     * panel model `knob` only, `cardEntities` and `cardSchedule`: the knob draws the list as an ellipse with the entries
+     * on the rim instead of a roller (knob.ts KNOB_LIST_KIND). A knob never pages through a list, it gets all entries:
+     * the scroll fields above have no effect there.
+     */
+    knobListEllipse?: boolean;
 };
 
 /** cards built on PageMenu - they take the {@link PageScrollFields} */
