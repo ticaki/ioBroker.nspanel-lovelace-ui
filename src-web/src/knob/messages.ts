@@ -101,8 +101,30 @@ export interface KnobListContent extends ListPart<KnobItem> {
 }
 
 /** blurred picture that stands for a page until its content arrives, order of `assets/placeholders.webp` */
-export type KnobPlaceholder = 'grid' | 'thermo' | 'media' | 'chart' | 'shutter' | 'unknown';
-export const KNOB_PLACEHOLDERS: readonly KnobPlaceholder[] = ['grid', 'thermo', 'media', 'chart', 'shutter', 'unknown'];
+export type KnobPlaceholder =
+    | 'grid'
+    | 'thermo'
+    | 'media'
+    | 'chart'
+    | 'shutter'
+    | 'unknown'
+    | 'list'
+    | 'ellipse'
+    | 'bar'
+    | 'line';
+/** the pictures of the firmware (`nlui_ui_platzhalter.h`) in its order; `chart` is the pie */
+export const KNOB_PLACEHOLDERS: readonly KnobPlaceholder[] = [
+    'grid',
+    'thermo',
+    'media',
+    'chart',
+    'shutter',
+    'unknown',
+    'list',
+    'ellipse',
+    'bar',
+    'line',
+];
 
 export interface KnobHeatLine {
     icon: string;
@@ -447,14 +469,34 @@ export function parseSelection(args: readonly string[]): KnobSelection {
     };
 }
 
-export function placeholderOf(card: string): KnobPlaceholder {
-    if (isRingCard(card) || isKnobListCard(card)) {
+/**
+ * The stand-in of a page type, as the firmware chooses it (`placeholderOf()` in `nlui_model.h`).
+ *
+ * @param card name of the card as in `pageType`
+ * @param ellipse a list that is drawn as an ellipse; only the page list knows that before the content is there
+ * @returns the picture; `unknown` for everything the knob has no picture for (`cardPower`, `cardAlarm`, the
+ *          screensaver as a target)
+ */
+export function placeholderOf(card: string, ellipse = false): KnobPlaceholder {
+    if (isKnobListCard(card)) {
+        return ellipse ? 'ellipse' : 'list';
+    }
+    if (isRingCard(card)) {
         return 'grid';
     }
     if (card.startsWith('cardThermo')) {
         return 'thermo';
     }
-    return card === 'cardMedia' ? 'media' : isKnobChartCard(card) ? 'chart' : 'unknown';
+    if (card === 'cardMedia') {
+        return 'media';
+    }
+    if (card === 'cardChart') {
+        return 'bar';
+    }
+    if (card === 'cardLChart') {
+        return 'line';
+    }
+    return isKnobChartCard(card) ? 'chart' : 'unknown';
 }
 
 /** tenths as `21,5`, always with a comma like the device */

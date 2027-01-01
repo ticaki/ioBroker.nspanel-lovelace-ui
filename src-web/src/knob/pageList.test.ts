@@ -93,6 +93,16 @@ describe('store of the page list', () => {
         expect(store.list?.generation).toBe(7);
     });
 
+    it('a list without entries never counts, a position that is no entry is none', () => {
+        const store = new KnobPageListStore();
+        store.apply(parts('ring')[0]);
+        expect(store.apply(part('pageList~8~0?0~0~0~0'))).toBe(false);
+        expect(store.list?.generation).toBe(7);
+        const [ring] = exampleLines('pageList-ring', 'pageList');
+        expect(store.apply(part(ring.replace('pageList~7~0?6~0~', 'pageList~8~0?6~6~')))).toBe(true);
+        expect(store.list).toMatchObject({ generation: 8, position: -1 });
+    });
+
     it('keeps 96 entries and counts the rest', () => {
         const store = new KnobPageListStore();
         const all = parts('overflow');
@@ -149,7 +159,8 @@ describe('page selection with the page list', () => {
             b.turn(2, 0.02);
             seen.push(`${b.engine.title} ${b.engine.placeholder}`);
         }
-        expect(seen).toEqual(['Heizung thermo', 'Küche grid', 'Musik media', 'Akkus grid', 'Verbrauch chart']);
+        // a list has its own stand-in (roller), so have the bars
+        expect(seen).toEqual(['Heizung thermo', 'Küche grid', 'Musik media', 'Akkus list', 'Verbrauch bar']);
         expect(b.took()).toEqual([]);
         // the ring closes: back on the shown page it is there at once and nothing is asked
         b.turn(2, 0.02);
@@ -268,13 +279,41 @@ describe('page selection with the page list', () => {
         expect(b.engine).toMatchObject({ pageSelection: 0, title: 'Wohnzimmer', second: false });
         // the start page has one target per direction: no arc, no waiting for a second click
         expect(b.engine.hasSecondTarget).toBe(false);
-        // the selection rested on entry 2 during the double click: that request is on its way, the next one follows
-        // its answer
+        // the double click started the 300 ms again: only the request for the target goes out
         b.run(0.35);
-        expect(asked(b)).toEqual(['pageGo,7,2']);
-        b.send('pageType~cardGrid2~7?2', GRID).run(0.05);
         expect(asked(b)).toEqual(['pageGo,7,0']);
         expect(b.engine).toMatchObject({ pageSelection: 0, title: 'Wohnzimmer', placeholder: 'grid' });
+    });
+
+    it('a double click in the preview starts the 300 ms again, as on the device', () => {
+        const b = selection('ring', '7?1');
+        b.turn(2, 0.02).run(0.1);
+        // 0.1 s rested, the double click takes its time too: without the reset the request would be out by now
+        b.double().run(0.2);
+        expect(b.engine.second).toBe(true);
+        expect(asked(b)).toEqual([]);
+        b.run(0.15);
+        expect(asked(b)).toEqual(['pageGo,7,2']);
+        // an entry with one target per direction: the double click does nothing, it is two clicks
+        const c = selection('ring', '7?1');
+        c.turn(-2, 0.02);
+        expect(c.engine).toMatchObject({ pageSelection: 0, hasSecondTarget: false });
+        c.double().run(0.05);
+        expect(c.engine.second).toBe(false);
+        expect(asked(c)).toEqual(['pageGo,7,0']);
+    });
+
+    it('the arc of the two targets comes and goes in 0.2 s, in the color that counts', () => {
+        const b = selection('ring', '7?0');
+        expect(b.engine.secondSeen).toBe(0);
+        b.turn(2, 0.02);
+        // headline and arrows are there with the step, the arc has begun
+        expect(b.engine).toMatchObject({ title: 'Heizung', titleAlpha: 1, hasSecondTarget: true });
+        expect(b.engine.secondSeen).toBeGreaterThan(0);
+        b.run(0.25);
+        expect(b.engine.secondSeen).toBe(1);
+        b.turn(-2, 0.02).run(0.25);
+        expect(b.engine).toMatchObject({ pageSelection: 0, secondSeen: 0 });
     });
 
     it('a double click on the shown page counts for the first step as well', () => {
@@ -294,8 +333,9 @@ describe('page selection with the page list', () => {
         // the only target on the left of the first page is the page above, entry 7
         b.turn(-2, 0.02);
         expect(b.engine).toMatchObject({ pageSelection: 7, title: 'Übersicht', placeholder: 'grid' });
+        // an extra entry has no targets: both arrows are pale as on the device, also the one that leads back
         expect(b.engine.canBrowse(-1)).toBe(false);
-        expect(b.engine.canBrowse(1)).toBe(true);
+        expect(b.engine.canBrowse(1)).toBe(false);
         b.turn(-2, 0.02);
         expect(b.engine.pageSelection).toBe(7);
         b.turn(2, 0.02);
@@ -367,7 +407,7 @@ describe('page selection with the page list', () => {
         // passing it in the list it counts like any other entry
         const c = selection('chain', '8?1');
         c.turn(4, 0.02);
-        expect(c.engine).toMatchObject({ pageSelection: 3, title: 'Temperatur', placeholder: 'chart' });
+        expect(c.engine).toMatchObject({ pageSelection: 3, title: 'Temperatur', placeholder: 'line' });
         expect(c.took()).toEqual([]);
     });
 
@@ -401,13 +441,19 @@ describe('page selection with the page list', () => {
         const other = selection('ring', '7?0');
         other.send('pageType~cardGrid~9?3').run(0.1);
         expect(asked(other)).toEqual(['pageList,7']);
-        // the list arrives: the shown page is its entry
+        // the list arrives: the shown page is the entry the adapter stands on, as the list says
         const late = new Bench();
         late.engine.reset('0.0.22');
         late.send('pageType~cardGrid~7?2', GRID).run(4);
         expect(late.engine.pageSelection).toBeUndefined();
         late.send(...exampleLines('pageList-ring', 'pageList')).run(0.1);
-        expect(late.engine.pageSelection).toBe(2);
+        expect(late.engine.pageSelection).toBe(0);
+        // a page without field 2 (generated subpage) stays without an entry
+        const sub = new Bench();
+        sub.engine.reset('0.0.22');
+        sub.send('pageType~cardGrid', GRID).run(4);
+        sub.send(...exampleLines('pageList-ring', 'pageList')).run(0.1);
+        expect(sub.engine.pageSelection).toBeUndefined();
     });
 
     it('a new list with other content only: the selection stays, its request goes out again with the new generation', () => {
@@ -422,6 +468,150 @@ describe('page selection with the page list', () => {
         expect(asked(b)).toEqual(['pageGo,12,1']);
         b.send('pageType~cardThermo2~12?1', THERMO).run(1);
         expect(b.engine).toMatchObject({ pageSelection: 1, loading: false });
+    });
+
+    it('a new list where only the position differs, or the same list again: the selection stays', () => {
+        const moved = exampleLines('pageList-ring', 'pageList').map(line =>
+            line.replace('pageList~7~0?6~0~', 'pageList~13~0?6~3~'),
+        );
+        const b = selection('ring', '7?0');
+        b.turn(4, 0.02);
+        b.send(...moved).run(0.05);
+        expect(b.engine).toMatchObject({ pageListGeneration: 13, pageSelection: 2, title: 'Küche', loading: true });
+        // nothing was on its way: the 300 ms run on
+        b.run(0.3);
+        expect(asked(b)).toEqual(['pageGo,13,2']);
+        // the same generation once more while the request is on its way: it goes out again
+        b.send(...moved).run(0.05);
+        expect(b.engine).toMatchObject({ pageSelection: 2, loading: true });
+        b.run(0.3);
+        expect(asked(b)).toEqual(['pageGo,13,2']);
+        // the page has answered: the list does not disturb it
+        b.send('pageType~cardGrid2~13?2');
+        b.send(...moved).run(0.4);
+        expect(asked(b)).toEqual([]);
+        b.send(GRID).run(1);
+        expect(b.engine).toMatchObject({ pageSelection: 2, loading: false, placeholder: undefined });
+    });
+
+    it('a new list of another shape while a request is on its way: the stand-in stays on the entry of the adapter', () => {
+        const b = selection('chain', '8?1');
+        // up to the page above, an extra entry
+        b.turn(-4, 0.02).run(0.35);
+        expect(asked(b)).toEqual(['pageGo,8,7']);
+        // the list of its level comes first, the adapter stands on its entry 1
+        const level = exampleLines('pageList-ring', 'pageList').map(line =>
+            line.replace('pageList~7~0?6~0~', 'pageList~7~0?6~1~'),
+        );
+        b.send(...level).run(0.05);
+        expect(b.engine).toMatchObject({ pageSelection: 1, title: 'Heizung', placeholder: 'thermo', loading: true });
+        b.run(0.5);
+        expect(asked(b)).toEqual([]);
+        b.send('pageType~cardThermo2~7?1', THERMO).run(1);
+        expect(b.engine).toMatchObject({ pageSelection: 1, loading: false, placeholder: undefined });
+        expect(asked(b)).toEqual([]);
+    });
+
+    it('a new state of the shown page behind the preview: only a list takes it, everything else is asked for again', () => {
+        const b = selection('ring', '7?0');
+        b.turn(2, 0.02);
+        const changed = exampleLine('cardGrid-6', 'entityUpd').replace('Wohnen', 'Wohnen neu');
+        b.send(changed).run(0.02);
+        // not taken
+        expect(b.engine.page.title).not.toBe('Wohnen neu');
+        expect(b.engine).toMatchObject({ pageSelection: 1, title: 'Heizung' });
+        // back on the shown page: it stays a preview and is asked for with its own entry
+        b.turn(-2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 0, loading: true, placeholder: 'grid', title: 'Wohnzimmer' });
+        b.run(0.35);
+        expect(asked(b)).toEqual(['pageGo,7,0']);
+        b.send('pageType~cardGrid~7?0', changed).run(1);
+        expect(b.engine).toMatchObject({ pageSelection: 0, loading: false, placeholder: undefined });
+        expect(b.engine.page.title).toBe('Wohnen neu');
+        // with its content the page is complete again: back on it, it is there at once
+        b.turn(2, 0.02).turn(-2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 0, loading: false, placeholder: undefined });
+        b.run(1);
+        expect(asked(b)).toEqual([]);
+    });
+
+    it('a list page behind the preview takes its new state and is there at once', () => {
+        const b = new Bench();
+        b.engine.reset('0.0.22');
+        const page = example('cardEntities').map(line => (line.startsWith('pageType~') ? `${line}~7?4` : line));
+        b.send(...exampleLines('pageList-ring', 'pageList'), ...page).run(4);
+        b.hold().run(1);
+        b.took();
+        expect(b.engine).toMatchObject({ stateName: 'browse', pageSelection: 4 });
+        b.turn(2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 5, placeholder: 'bar' });
+        b.send(...exampleLines('cardEntities', 'entityUpd')).run(0.02);
+        b.turn(-2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 4, loading: false, placeholder: undefined });
+        b.run(1);
+        expect(asked(b)).toEqual([]);
+    });
+
+    it('back on the shown page while a request is on its way: it stays a preview and is asked for after the answer', () => {
+        const b = selection('ring', '7?0');
+        b.turn(2).run(0.35);
+        expect(asked(b)).toEqual(['pageGo,7,1']);
+        b.turn(-2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 0, loading: true, placeholder: 'grid' });
+        // the next request waits until the page of the first one is taken, not only for its pageType
+        b.send('pageType~cardThermo2~7?1').run(0.5);
+        expect(asked(b)).toEqual([]);
+        b.send(THERMO).run(0.05);
+        expect(asked(b)).toEqual(['pageGo,7,0']);
+    });
+
+    it('the page has answered but its content does not come: "no answer" after 3 s, the late page is entered', () => {
+        const b = selection('ring', '7?0');
+        b.turn(2).run(0.35);
+        expect(asked(b)).toEqual(['pageGo,7,1']);
+        b.send('pageType~cardThermo2~7?1').run(2.5);
+        expect(b.engine).toMatchObject({ loading: true, placeholder: 'thermo' });
+        b.run(0.4);
+        expect(b.engine).toMatchObject({ loading: false, placeholder: undefined, hintText: 'noAnswer' });
+        b.send(THERMO).run(1.5);
+        expect(b.engine).toMatchObject({ stateName: 'page', pageSelection: 1 });
+        expect(b.engine.page.card).toBe('cardThermo2');
+    });
+
+    it('a long press while the page of the preview is arriving does nothing', () => {
+        const b = selection('ring', '7?0');
+        b.turn(2).run(0.35);
+        asked(b);
+        b.send('pageType~cardThermo2~7?1').run(0.05);
+        b.hold();
+        expect(asked(b)).toEqual([]);
+        expect(b.engine).toMatchObject({ stateName: 'browse', pageSelection: 1, loading: true });
+    });
+
+    it('the stand-ins of the firmware: roller, ellipse, bars, line, pie; the list says which list it is', () => {
+        const b = selection('chain', '8?1');
+        const seen: string[] = [];
+        for (let i = 0; i < 5; i++) {
+            b.turn(2, 0.02);
+            seen.push(`${b.engine.title} ${b.engine.placeholder}`);
+        }
+        expect(seen).toEqual([
+            'Rollläden grid',
+            'Temperatur line',
+            'Strom heute chart',
+            'Termine list',
+            'Sensoren ellipse',
+        ]);
+        // the pageType of the list only says cardEntities: the entry knows that it is an ellipse
+        b.run(0.35);
+        expect(asked(b)).toEqual(['pageGo,8,6']);
+        b.send('pageType~cardEntities~8?6').run(0.05);
+        expect(b.engine.placeholder).toBe('ellipse');
+        // without a list the type alone decides
+        const plain = new Bench().toPage('cardGrid-6');
+        plain.hold().run(1);
+        plain.turn(2).send('pageType~cardEntities').run(0.3);
+        expect(plain.engine.placeholder).toBe('list');
     });
 
     it('a new list of another shape: the selection falls back, the preview ends', () => {

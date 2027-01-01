@@ -573,27 +573,48 @@ bei jedem gezielten Sprung, nie eine Zwischenseite.
 
 ### Verhalten in der Seitenwahl
 
-- Drehen verschiebt nur die Auswahl, 2 Schritte je Seite wie bisher. Es geht kein Ereignis hinaus. Sofort zu sehen:
-  Überschrift, Pfeile und Bogen der doppelten Belegung aus dem Eintrag, dazu der verschwommene Platzhalter der
-  Seitenart. Den alten Inhalt einer Seite zeigt der Knob dabei nie.
+Vorlage ist die Firmware 0.0.22 (`pageStep()`, `previewShow()`, `previewEnd()`, `tickPages()`, `onPageList()`), der
+Zwilling folgt ihr Regel für Regel.
+
+- Drehen verschiebt nur die Auswahl, 2 Schritte je Seite wie bisher. Es geht kein Ereignis hinaus. Im selben Bild
+  stehen Überschrift und Pfeile mit Symbol und Farbe aus dem Eintrag, der Bogen der doppelten Belegung und der
+  verschwommene Platzhalter der Seitenart blenden in 0,2 s ein. Den alten Inhalt einer Seite zeigt der Knob dabei nie.
+- Platzhalter sind die Bilder der Firmware (`nlui_ui_platzhalter.h`): Ring, Heizung, Musik, Liste als Walze, Liste als
+  Ellipse (`cardEntities?1`), Balken (`cardChart`), Linie (`cardLChart`), Torte (`cardPChart`), Rollladen und
+  „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardAlarm` und der
+  Bildschirmschoner als Ziel. Ob eine Liste Walze oder Ellipse ist, weiß nur die Seitenliste, ohne sie gilt die Walze.
 - Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick fordert sofort an und betritt die Seite, sobald ihr
   Inhalt da ist. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
-- Nur eine Anforderung ist unterwegs. Die nächste folgt nach der Antwort oder nach 3 s ohne Antwort („Keine Antwort“,
-  die Auswahl fällt auf die gezeigte Seite zurück).
+- Nur eine Anforderung ist unterwegs. Die nächste folgt, wenn der Inhalt der Antwort übernommen ist, oder nach 3 s
+  („Keine Antwort“, die Auswahl fällt auf die gezeigte Seite zurück). Die 3 s gelten auch, wenn `pageType` schon da ist
+  und nur der Inhalt fehlt. Kommt er danach noch, wird die Seite wie bei einem Sprung betreten.
 - Eine Antwort, die überholt ist (die Auswahl steht inzwischen woanders), übernimmt der Knob, zeigt sie aber nicht: Die
-  Vorschau bleibt, die nächste Anforderung folgt. Eine Seite, die nicht angefordert war, nimmt die Auswahl mit.
-- Steht die Auswahl wieder auf der gezeigten Seite, ist sie sofort da und nichts wird gesendet.
+  Vorschau bleibt, die nächste Anforderung folgt. Eine Seite, die nicht angefordert war, nimmt die Auswahl mit, ihre
+  Überschrift und ihr Platzhalter stehen sofort da.
+- Steht die Auswahl wieder auf der gezeigten Seite, ist sie sofort da und nichts wird gesendet. Ausnahmen: Ist eine
+  Anforderung unterwegs, oder kam hinter der Vorschau ein neuer Stand der gezeigten Seite, bleibt sie Vorschau und wird
+  mit `pageGo` auf die eigene Stelle neu angefordert. Nur Listen übernehmen einen neuen Stand hinter der Vorschau.
 - Der Doppelklick wählt die zweite Belegung, Drehen folgt dann dem zweiten Ziel. Nach jedem Schritt gilt wieder die
-  erste.
-- Auf einem Zusatzeintrag führt nur die Gegenrichtung zurück. Weiter geht es erst mit der Liste der neuen Ebene.
-- Ziel `-`: sofort `pageGo` mit dem Weg, Platzhalter „unbekannt“ ohne Überschrift.
+  erste. In der Vorschau setzt er die 300 ms zurück, so geht nur die Anforderung für das Ziel hinaus. Hat der gewählte
+  Eintrag keine doppelte Belegung, bewirkt er nichts.
+- Ein langer Druck gilt der gezeigten Seite und beendet die Vorschau ohne `pageGo`. Kommt gerade eine Seite
+  (`pageType` ist da), bewirkt er nichts.
+- Auf einem Zusatzeintrag führt nur die Gegenrichtung zurück, beide Pfeile sind blass (der Eintrag hat keine Ziele).
+  Weiter geht es erst mit der Liste der neuen Ebene.
+- Ziel `-`: sofort `pageGo` mit dem Weg, Platzhalter „unbekannt“ ohne Überschrift. Nur dafür wird der Weg gesendet.
 - Ist die gezeigte Seite eine mit Merkmal `2`, sendet Drehen wie ohne Liste `buttonPress2,<Pfeil>,button`: Nur der
   Adapter weiß, ob die Seite selbst weiterblättert.
 - Ohne gültige Liste (Start) und auf einer Seite ohne Stelle gilt das alte Verhalten: je Seite ein Ereignis.
-- Neue Liste mit gleich vielen Einträgen, derselben Ebene und derselben Stelle: Die Auswahl bleibt, ihre Anforderung
-  geht mit der neuen Generation neu hinaus. Sonst endet die Vorschau.
+- Neue Liste (auch dieselbe Generation noch einmal) mit gleich vielen Einträgen und derselben Ebene, die Auswahl steht
+  nicht auf einem Zusatzeintrag: Die Auswahl bleibt, die `<stelle>` zählt dabei nicht. Eine Anforderung, die unterwegs
+  ist, geht nach 300 ms mit der neuen Generation neu hinaus. Sonst fällt die Auswahl auf die `<stelle>` der Liste: Ist
+  eine Seite unterwegs, bleibt der Platzhalter stehen, sonst endet die Vorschau.
+- Außerhalb der Vorschau nennt die `<stelle>` einer neuen Liste die gezeigte Seite, außer auf einer Seite ohne Feld 2.
+- Eine Liste ohne Einträge gilt nie. Eine `<stelle>`, die kein Eintrag ist, heißt: keine Stelle.
 - `pageType` mit einer Generation, die der Knob nicht hat: Die Seite gilt als Seite ohne Stelle, der Knob sendet einmal
   `event,pageList,<seine Generation>`.
+
+![Blättern: Überschrift und Platzhalter](../Pictures/nsknob/web/seitenwahl-platzhalter.png)
 
 Beispiele: `knob-pageList-ring.txt`, `-chain.txt` (offene Ebene mit Zusatzeinträgen), `-parts.txt` (drei Nachrichten),
 `-update.txt` (geänderte Überschrift), `-overflow.txt` (100 Einträge, nur zum Testen) und `-events.txt`.
@@ -721,10 +742,10 @@ firmware 0.0.15.
 
 ## Unterschiede zum Gerät
 
-Stand: Firmware 0.0.21. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
+Stand: Firmware 0.0.22. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
 dem, was nur ein Gerät hat.
 
-| Thema | Gerät (Firmware 0.0.21) | Zwilling |
+| Thema | Gerät (Firmware 0.0.22) | Zwilling |
 |---|---|---|
 | Farbtiefe | 16 Bit | volle Farbtiefe |
 | Auflösung | 240 × 240, Punkt für Punkt | Koordinaten des Displays, gezeichnet in der Auflösung des Bildschirms |
@@ -739,6 +760,9 @@ dem, was nur ein Gerät hat.
 | Diagramme: Fläche, Kante, Fassung | Torte mit den festen Farben des Entwurfs, Kante oben in der Farbe des Stücks nur außerhalb der Stücke | Fläche und Kante in der Farbe des Diagramms (Stil A2) wie auf allen Seiten des Zwillings |
 | Diagramme: Überschrift von Balken und Linie | wandert beim Betreten aus der Seitenwahl ins Mittelfeld | blendet in der Seitenwahl groß aus und steht dann klein im Mittelfeld |
 | Diagramme: Darstellungs-Schalter | `NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam` | gibt es nicht, die Vorgaben sind fest |
-| Rückmeldung nach einem fremden Wert | die Stelle der Anzeige lebt wieder auf, sobald später ein Wert nahe dem alten eigenen gemeldet wird (außer bei der Analoguhr) | die Stelle verfällt mit der ersten Meldung außerhalb der Toleranz, danach steht die Anzeige auf dem Gemeldeten |
 | Mehrere Browser am selben Zwilling | – | nur der bediente sieht die Seitenwahl, die anderen zeigen die Seite gleich betreten |
-| Seitenliste | Firmware 0.0.22 | nach dem Schnittstellen-Dokument gebaut, der Abgleich mit der Firmware 0.0.22 steht aus. Der Bildschirmschoner als Ziel zeigt den Platzhalter „unbekannt“ |
+| Seitenliste: Ziel `-`, während eine andere Anforderung unterwegs ist | die Firmware fordert es nie an, die Vorschau bleibt auf „unbekannt“ stehen, bis ein langer Druck oder eine fremde Seite sie beendet | fordert es an, sobald die Antwort auf die erste Anforderung übernommen ist |
+| Seitenliste: gezeigte Seite ist ein Zusatzeintrag (schickt der Adapter nie) | blättert lokal, nur zurück zur Herkunft der letzten Vorschau | sendet je Schritt das Ereignis wie ohne Liste |
+| Seitenliste: in der Vorschau legt sich etwas darüber (Popup vom Adapter) | die Vorschau bleibt darunter stehen | die Vorschau endet |
+| Seitenliste: Überschrift, wenn der Inhalt eintrifft | blendet mit dem Bild neu ein | bleibt stehen, wenn die Seite dieselbe Überschrift hat |
+| Seitenliste: unvollständiger Kopf von `pageList` | fehlende Felder gelten als 0 bzw. keine Stelle | die Nachricht wird verworfen |

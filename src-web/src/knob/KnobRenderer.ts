@@ -1745,12 +1745,12 @@ export class KnobRenderer {
         if (shown <= 0.02) {
             return;
         }
-        if (e.hasSecondTarget) {
-            // which of two targets counts, a double click switches
+        if (e.secondSeen > 0) {
+            // which of two targets counts, a double click switches. The arc comes and goes in 0.2 s
             const arc = mixColor(this.rim, secondTargetColor(this.rim), smooth(e.secondFade));
             paintRimArc(this.mount, this.rimImage.data, arc, 60);
             this.rimLayer.putImageData(this.rimImage, 0, 0);
-            copy(g, this.rimLayer, shown * smooth(e.titleAlpha));
+            copy(g, this.rimLayer, shown * smooth(e.secondSeen));
         }
         for (const dir of [-1, 1] as const) {
             const target = navigationTarget(e.navigation(dir), e.second);

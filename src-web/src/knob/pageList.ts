@@ -30,7 +30,10 @@ interface ComingList {
  * then the old one stays. A part of another generation drops what was started.
  */
 export class KnobPageListStore {
-    /** the valid list, undefined = none (since the start) */
+    /**
+     * the valid list, undefined = none (since the start). Its `position` is -1 when the message named an entry the
+     * list does not have
+     */
     list: KnobPageList | undefined;
     /** entries beyond the limit that were not kept, since the start */
     dropped = 0;
@@ -69,12 +72,14 @@ export class KnobPageListStore {
             }
         });
         const entries = coming.entries.filter((entry): entry is KnobPageEntry => entry !== undefined);
-        if (entries.length < total) {
+        if (entries.length < total || total === 0) {
+            // a list without entries never counts
             return false;
         }
         this.list = {
             generation: coming.generation,
-            position: Math.min(coming.position, Math.max(0, total - 1)),
+            // a position that is no entry: the adapter stands on none, -1
+            position: coming.position < total ? coming.position : -1,
             level: Math.min(coming.level, total),
             ring: coming.ring,
             entries,

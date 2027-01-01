@@ -118,7 +118,10 @@ describe('knob messages', () => {
         expect(page('cardEntities', 'cardEntities')).toMatchObject({ view: 'list', title: 'Service', items: [] });
         expect(page('cardSchedule', 'cardSchedule')).toMatchObject({ view: 'list', title: 'Termine' });
         expect(page('cardGrid-6', 'cardGrid').list).toBeUndefined();
-        expect(placeholderOf('cardEntities')).toBe('grid');
+        expect(placeholderOf('cardEntities')).toBe('list');
+        expect(placeholderOf('cardSchedule', true)).toBe('ellipse');
+        expect(placeholderOf('cardGrid2')).toBe('grid');
+        expect(placeholderOf('screensaver')).toBe('unknown');
         for (const card of ['cardThermo', 'cardPower', 'cardAlarm']) {
             expect(page('cardGrid-6', card)).toMatchObject({ view: 'notice', title: 'Wohnen', items: [] });
         }

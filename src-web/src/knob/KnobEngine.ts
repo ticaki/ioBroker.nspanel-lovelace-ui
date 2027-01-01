@@ -8,6 +8,7 @@
  */
 import {
     KNOB_MODEL,
+    isKnobListCard,
     KNOB_ROTATE_INTERVAL_MS,
     KNOB_ROTATE_METHOD,
     knobAcceleratedSteps,
@@ -180,16 +181,15 @@ export interface Lamp {
 interface PagePick {
     /** number of the entry, undefined = a target that is no entry of the list (`-`): nothing is known about it */
     at: number | undefined;
-    /** for a target that is no entry: the entry it belongs to and the way from there */
+    /**
+     * for a target that is no entry and that is not asked for yet, because another request is on its way: the entry it
+     * belongs to and the way from there
+     */
     way?: { entry: number; way: KnobPageWay };
     /** the entry the selection came from and the direction it was turned in */
     from?: { at: number; dir: 1 | -1 };
     /** seconds the selection rests on this entry */
     rest: number;
-    /** a click: the request goes out without waiting */
-    now: boolean;
-    /** the adapter has answered with this page, its content is coming */
-    answered: boolean;
 }
 
 export interface KnobEngineOptions {
@@ -307,6 +307,8 @@ export class KnobEngine {
     second = false;
     /** 0 = first, 1 = second targets, on its way for the color of the arc */
     secondFade = 0;
+    /** 0 to 1: the arc of the two targets is to be seen */
+    secondSeen = 0;
 
     /** 1 = page selection, 0 = entered */
     enter = 0;
@@ -535,12 +537,19 @@ export class KnobEngine {
     private readonly pageLists = new KnobPageListStore();
     /** entry of the shown page in the page list, undefined = it is none: there the page selection asks per step */
     private shownAt: number | undefined;
-    /** field 2 of the last `pageType` of a card */
-    private typeAt: { generation: number; position: number } | undefined;
-    /** the local selection of the page selection, undefined = it stands on the shown page */
+    /** entry of the page the last `pageType` of a card named, undefined = none of the list the knob held then */
+    private nextAt: number | undefined;
+    /** the last `pageType` of a card had no field 2: a page that is no entry (generated subpage) */
+    private noPlace = false;
+    /** the local selection of the page selection (preview), undefined = it stands on the shown page */
     private pick: PagePick | undefined;
-    /** the request for a page that is on its way (`pageGo`), only one at a time */
-    private asked: { at: number | undefined; time: number } | undefined;
+    /**
+     * the request for a page that is on its way (`pageGo`), only one at a time, until its content is taken;
+     * `at` undefined = the target that is no entry
+     */
+    private asked: { at: number | undefined } | undefined;
+    /** behind the preview a new state of the shown page was not taken: turned back onto it, it is asked for again */
+    private missed = false;
     /** the list was asked for because a `pageType` named a generation the knob does not have */
     private listAsked = false;
     /** counts the page lists that became valid */
@@ -872,19 +881,16 @@ export class KnobEngine {
         return !!(this.page.left.second ?? this.page.right.second);
     }
 
+    /** the arc of the two targets is shown: in the page selection, not while a page without a preview is loading */
+    private get showsSecondTarget(): boolean {
+        return this.browse && (this.pick !== undefined || !this.loading) && this.hasSecondTarget;
+    }
+
     /** where turning goes nowhere the arrow is pale */
     canBrowse(dir: 1 | -1): boolean {
-        const { pick } = this;
-        if (pick) {
-            const list = this.pageLists.list;
-            if (!list || pick.at === undefined) {
-                return false;
-            }
-            if (pick.at >= list.level) {
-                // an extra entry: only back to where the selection came from
-                return pick.from?.dir === -dir;
-            }
-            const entry = list.entries[pick.at];
+        if (this.pick) {
+            // as the entry says; an extra entry has no targets, also where turning leads back
+            const entry = this.pickEntry;
             return !!(dir > 0 ? entry?.right : entry?.left);
         }
         return this.loading || (dir > 0 ? this.page.right.there : this.page.left.there);
@@ -954,6 +960,7 @@ export class KnobEngine {
             ...[
                 this.second,
                 r(this.secondFade),
+                r(this.secondSeen),
                 this.time,
                 this.date,
                 this.clockRed,
@@ -1041,7 +1048,9 @@ export class KnobEngine {
         // a knob that starts has no page list
         this.pageLists.clear();
         this.shownAt = undefined;
-        this.typeAt = undefined;
+        this.nextAt = undefined;
+        this.noPlace = false;
+        this.missed = false;
         this.listAsked = false;
         this.enterScene('start', false);
         this.startTime = 0;
@@ -1340,6 +1349,11 @@ export class KnobEngine {
         const { focusTimeout } = this.settings;
         if (this.second && (!this.hasSecondTarget || (focusTimeout > 0 && this.idle > focusTimeout))) {
             this.second = false;
+        }
+        this.secondSeen = clamp(this.secondSeen + (this.showsSecondTarget ? dt : -dt) / 0.2, 0, 1);
+        if (this.secondSeen <= 0) {
+            // not to be seen: it appears in the color that counts
+            this.secondFade = this.second ? 1 : 0;
         }
         this.secondFade = clamp(this.secondFade + (this.second ? dt : -dt) / 0.2, 0, 1);
         const focused = this.scene !== 'page' || !this.browse;
@@ -1903,6 +1917,9 @@ export class KnobEngine {
     }
 
     // ---- page selection with the page list ----------------------------------------------------------------------
+    // As the firmware does it (`pageStep()`, `previewShow()`, `previewEnd()`, `tickPages()`, `onPageList()` in
+    // `nlui_ui.h`): `pick` is its preview with the selection, `asked` the request on its way, `shownAt` the entry of
+    // the shown page.
 
     /**
      * One step of the page selection within the page list: the selection moves to the target of the entry it stands
@@ -1926,8 +1943,7 @@ export class KnobEngine {
         if (pick && this.contentReady) {
             // the page of the selection has just arrived and the selection moves on before it was drawn: the knob
             // takes it, it is the shown page from now on
-            this.contentReady = false;
-            this.swapPage();
+            this.takePage();
         }
         const from = pick ? pick.at : this.shownAt;
         if (!pick && (from === undefined || from >= list.level || this.loading || this.changing)) {
@@ -1941,15 +1957,16 @@ export class KnobEngine {
             // only the adapter knows whether the shown page pages on by itself
             return false;
         }
-        let next: PagePick;
+        let to: number | undefined;
+        let way: KnobPageWay | undefined;
+        let back: PagePick['from'];
         if (from >= list.level) {
             // an extra entry leads on only with the list of its level: back to where the selection came from
-            const back = pick?.from;
-            if (!back || back.dir !== -dir) {
+            if (pick?.from?.dir !== -dir) {
                 this.kick = 0;
                 return true;
             }
-            next = { at: back.at, rest: 0, now: false, answered: false };
+            to = pick.from.at;
         } else {
             const side = dir > 0 ? entry.right : entry.left;
             const target = knobPageTarget(side, this.second);
@@ -1957,69 +1974,112 @@ export class KnobEngine {
                 this.kick = 0;
                 return true;
             }
-            next =
-                target.entry === undefined
-                    ? {
-                          at: undefined,
-                          way: { entry: from, way: `${dir > 0 ? 'r' : 'l'}${this.second && side.second ? '2' : '1'}` },
-                          rest: 0,
-                          now: true,
-                          answered: false,
-                      }
-                    : { at: target.entry, from: { at: from, dir }, rest: 0, now: false, answered: false };
+            to = target.entry;
+            way = `${dir > 0 ? 'r' : 'l'}${this.second && side.second ? '2' : '1'}`;
+            back = { at: from, dir };
         }
         this.flushTemperature();
         // after every step the first targets count again
         this.second = false;
-        if (next.at !== undefined && next.at === this.shownAt && !this.asked && !this.awaiting && !this.contentReady) {
-            // back on the shown page: it is there at once, nothing is asked
-            this.dropPick();
+        this.wantClick = false;
+        this.idle = 0;
+        if (!pick) {
+            this.loading = true;
+            this.loadTime = 0;
+            this.contentReady = false;
+            this.queued = 0;
+        }
+        if (to === undefined) {
+            // no entry of the list: asked for at once, to be seen is the stand-in "unknown"
+            this.pick = { at: undefined, rest: 0 };
+            if (!this.asked && !this.awaiting && way) {
+                this.options.recv(knobPageGoEvent(list.generation, from, way));
+                this.asked = { at: undefined };
+                this.loadTime = 0;
+            } else if (way) {
+                // the firmware never asks for it in this case and stays on the stand-in; here it follows the answer
+                this.pick.way = { entry: from, way };
+            }
+            this.showPick();
             return true;
         }
-        this.pick = next;
-        this.loading = true;
-        this.loadTime = 0;
-        this.contentReady = false;
-        this.wantClick = false;
-        this.queued = 0;
+        this.pick = { at: to, from: back, rest: 0 };
+        if (to === this.shownAt && !this.missed && !this.awaiting && !this.contentReady && !this.asked) {
+            // back on the shown page: it is there at once, nothing is asked
+            this.endPick(false);
+            return true;
+        }
         this.showPick();
         return true;
     }
 
-    /** headline and stand-in of the entry the selection stands on */
+    /** the stand-in of an entry of the page list: the screensaver as a target has none of its own */
+    private entryPlaceholder(entry: KnobPageEntry): KnobPlaceholder {
+        const { card, ellipse } = parseKnobPageEntryType(entry.type);
+        return placeholderOf(card, ellipse);
+    }
+
+    /** headline and stand-in of the entry the selection stands on, in the same picture */
     private showPick(): void {
         const entry = this.pickEntry;
-        this.typeKnown = entry ? placeholderOf(parseKnobPageEntryType(entry.type).card) : 'unknown';
+        this.typeKnown = entry ? this.entryPlaceholder(entry) : 'unknown';
         this.title = entry ? cleanText(entry.headline) : '';
+        this.titleAlpha = 1;
         if (this.placeholder !== this.typeKnown && this.scene === 'page' && this.browse && this.change !== 'out') {
             this.keepPicture(0.2);
             this.placeholder = this.typeKnown;
         }
     }
 
-    /** the selection falls back onto the shown page, unless a page is just arriving: that one is shown */
-    private dropPick(): void {
-        const had = this.pick !== undefined;
-        this.pick = undefined;
-        this.asked = undefined;
-        if (!had || this.awaiting || this.contentReady) {
+    /**
+     * The preview ends: the shown page is there again.
+     *
+     * @param lost without an answer: "no answer"
+     */
+    private endPick(lost: boolean): void {
+        if (!this.pick) {
             return;
         }
+        this.pick = undefined;
+        this.asked = undefined;
         this.loading = false;
+        this.contentReady = false;
         this.wantClick = false;
-        this.queued = 0;
         this.typeKnown = undefined;
         if (this.placeholder !== undefined) {
             this.keepPicture(0.2);
             this.placeholder = undefined;
         }
-        this.title = this.page.title;
         this.second = false;
+        this.title = this.page.title;
+        this.titleAlpha = 0;
+        if (lost) {
+            this.hint = 2;
+            this.hintText = 'noAnswer';
+        }
+    }
+
+    /** the preview ends unless a page is just arriving: that one is shown as without a list */
+    private dropPick(): void {
+        if (this.awaiting || this.contentReady) {
+            this.pick = undefined;
+            this.asked = undefined;
+            return;
+        }
+        this.endPick(false);
+    }
+
+    /** an answer the selection has left since: the knob takes the page, to be seen is the preview of the selection */
+    private takePage(): void {
+        this.contentReady = false;
+        this.asked = undefined;
+        this.loadTime = 0;
+        this.swapPage();
     }
 
     /**
      * The selection rests: after 300 ms, or at once after a click, the knob asks for its page. Only one request is on
-     * its way; without an answer within 3 s the selection falls back.
+     * its way, the next one follows when its page is taken. The 3 s without an answer are counted in `tickLoad()`.
      *
      * @param dt seconds since the last call
      */
@@ -2034,49 +2094,30 @@ export class KnobEngine {
             return;
         }
         pick.rest += dt;
-        if (this.asked) {
-            this.asked.time += dt;
-            if (this.asked.time > KNOB_PAGE_GO_TIMEOUT_MS / 1000) {
-                this.dropPick();
-                this.hint = 2;
-                this.hintText = 'noAnswer';
-            }
+        if (this.asked || this.awaiting || this.contentReady) {
             return;
         }
-        if (pick.answered) {
-            return;
-        }
-        const { focusTimeout } = this.settings;
-        if (focusTimeout > 0 && this.idle > focusTimeout) {
-            this.dropPick();
-            return;
-        }
+        // the 3 s only count from the request on
+        this.loadTime = 0;
         // while the button is down the press decides: a click asks at once, a long press leaves the selection
-        if (this.down || (!pick.now && pick.rest < KNOB_PAGE_GO_DELAY_MS / 1000)) {
+        if (this.down) {
             return;
         }
-        pick.now = false;
-        this.asked = { at: pick.at, time: 0 };
-        if (pick.at !== undefined) {
+        if (pick.at !== undefined && pick.rest >= KNOB_PAGE_GO_DELAY_MS / 1000) {
+            this.asked = { at: pick.at };
             this.options.recv(knobPageGoEvent(list.generation, pick.at));
-        } else if (pick.way) {
-            this.options.recv(knobPageGoEvent(list.generation, pick.way.entry, pick.way.way));
+        } else if (pick.at === undefined && pick.way) {
+            const { entry, way } = pick.way;
+            pick.way = undefined;
+            this.asked = { at: undefined };
+            this.options.recv(knobPageGoEvent(list.generation, entry, way));
         }
-    }
-
-    /** the entry the last `pageType` of a card named, undefined when it named none of the list the knob holds */
-    private get typedAt(): number | undefined {
-        const list = this.pageLists.list;
-        const at = this.typeAt;
-        return list && at && at.generation === list.generation && at.position < list.entries.length
-            ? at.position
-            : undefined;
     }
 
     /**
-     * A part of the page list. The list counts once all parts are there. When only its content changed (as many
-     * entries, the same level, the same position) a local selection stays and its request goes out again, otherwise the
-     * selection falls back.
+     * A part of the page list. The list counts once all parts are there, also when it is the same generation again.
+     * With as many entries and the same level as before only its content changed: a local selection stays and a
+     * request that is on its way goes out again. Otherwise the selection falls onto the entry the adapter stands on.
      *
      * @param args the fields behind the command
      */
@@ -2095,31 +2136,47 @@ export class KnobEngine {
             return;
         }
         this.listAsked = false;
+        this.pageListSerial++;
+        const { pick } = this;
+        const position = list.position >= 0 ? list.position : undefined;
+        if (!pick) {
+            if (!this.noPlace || this.scene !== 'page') {
+                // a page without an entry (subpage) stays without
+                this.shownAt = position;
+            }
+            return;
+        }
+        // where the adapter stands meanwhile does not count. On an extra entry the new list is the one of its level
         const same =
             old !== undefined &&
             old.entries.length === list.entries.length &&
             old.level === list.level &&
-            old.position === list.position;
-        if (same && this.typeAt?.generation === old.generation) {
-            // the page of the last pageType is still the same entry
-            this.typeAt = { generation: list.generation, position: this.typeAt.position };
-        }
-        if (!same || this.shownAt === undefined) {
-            // the shown page is an entry when it is the page the last pageType named
-            const shown = !this.awaiting && !this.contentReady && !this.changeSwap && (!this.loading || !!this.pick);
-            this.shownAt = shown ? this.typedAt : undefined;
-        }
-        if (this.pick) {
-            if (same && this.pick.at !== undefined && !this.pick.answered) {
+            !(pick.at !== undefined && pick.at >= old.level);
+        if (same && pick.at !== undefined) {
+            if (this.asked && !this.awaiting && !this.contentReady) {
                 // what was asked with the old generation counts as lost
                 this.asked = undefined;
-                this.pick.rest = 0;
-                this.showPick();
-            } else if (!this.pick.answered) {
-                this.dropPick();
+                pick.rest = 0;
             }
+            this.showPick();
+            return;
         }
-        this.pageListSerial++;
+        this.shownAt = position;
+        if (position === undefined) {
+            this.endPick(false);
+            return;
+        }
+        pick.at = position;
+        pick.way = undefined;
+        if (this.asked || this.awaiting || this.contentReady) {
+            // the page for it is on its way: the stand-in stays
+            if (this.asked) {
+                this.asked = { at: position };
+            }
+            this.showPick();
+            return;
+        }
+        this.endPick(false);
     }
 
     private startLoad(): void {
@@ -2148,8 +2205,13 @@ export class KnobEngine {
                         this.keepPicture(0.2);
                         this.placeholder = want;
                     }
-                    // once the type is there the adapter is at the new page: its content is waited for
-                    if (this.loadTime > LOAD_TIMEOUT && this.typeKnown === undefined) {
+                    // once the type is there the adapter is at the new page: its content is waited for. A preview
+                    // ends in any case, as on the device
+                    if (this.pick) {
+                        if (this.loadTime > KNOB_PAGE_GO_TIMEOUT_MS / 1000) {
+                            this.giveUp();
+                        }
+                    } else if (this.loadTime > LOAD_TIMEOUT && this.typeKnown === undefined) {
                         this.giveUp();
                     }
                 }
@@ -2192,7 +2254,12 @@ export class KnobEngine {
 
     /** no answer: the old page again */
     private giveUp(): void {
-        this.pick = undefined;
+        if (this.pick) {
+            // the preview: back to the shown page. A page that still arrives is entered like a jump
+            this.queued = 0;
+            this.endPick(true);
+            return;
+        }
         this.asked = undefined;
         this.loading = false;
         this.wantClick = false;
@@ -2337,8 +2404,6 @@ export class KnobEngine {
      */
     private swapPage(keep = false): void {
         this.page = this.nextPage;
-        // the shown page is always the one of the last pageType of a card
-        this.shownAt = this.typedAt;
         this.heldChart = undefined;
         this.contentSerial++;
         if (this.listComing) {
@@ -2617,37 +2682,51 @@ export class KnobEngine {
             // values for an entry of the page before must not reach the new one
             this.dropValues();
             this.temperatureIn = -1;
-            this.typeAt = parseKnobPageTypePosition(args[1]);
-            const at = this.typedAt;
-            if (this.typeAt && at === undefined && !this.listAsked) {
+            // field 2 `<generation>?<entry>`: the page is an entry of the page list. Without it, it is none
+            const typeAt = parseKnobPageTypePosition(args[1]);
+            const list = this.pageLists.list;
+            const at =
+                list && typeAt && typeAt.generation === list.generation && typeAt.position < list.entries.length
+                    ? typeAt.position
+                    : undefined;
+            this.nextAt = at;
+            this.noPlace = !typeAt;
+            if (typeAt && at === undefined && !this.listAsked) {
                 // a generation the knob does not have: the page counts as one without an entry, the list is asked for
                 this.listAsked = true;
                 const generation = this.pageListGeneration;
                 after.push(() => this.options.recv(knobPageListEvent(generation)));
             }
-            const asked = this.asked;
-            this.asked = undefined;
-            const { pick } = this;
-            if (pick) {
-                if (pick.at !== undefined && pick.at === at) {
-                    // the page the selection stands on
-                    pick.answered = true;
-                } else if (!asked || asked.at === undefined || asked.at !== at) {
-                    // not asked for (or the answer to a target the list does not know): the selection falls onto it
-                    this.pick = undefined;
-                }
-                // otherwise the answer to a request the selection has left since: taken, not shown
+            // roller or ellipse: only the list knows
+            const entry = at === undefined ? undefined : list?.entries[at];
+            const kind = entry && isKnobListCard(pageType) ? this.entryPlaceholder(entry) : placeholderOf(pageType);
+            const { pick, asked } = this;
+            if (!pick) {
+                this.typeKnown = kind;
+            } else if (at === pick.at || (asked && asked.at === undefined)) {
+                // the answer to the selection, or to the target the list did not know
+                pick.at = at;
+                pick.way = undefined;
+                this.showPick();
+                this.typeKnown = kind;
+            } else if (!asked || asked.at !== at) {
+                // not asked for (jump from ioBroker): the selection falls onto this page
+                pick.at = at;
+                pick.way = undefined;
+                this.asked = undefined;
+                this.showPick();
+                this.typeKnown = kind;
             }
-            if (!this.pick || this.pick.answered) {
-                this.typeKnown = placeholderOf(pageType);
-            }
+            // otherwise the answer to a request the selection has left since: taken, not shown
             this.undrawn.push({ event: renderCurrentPageEvent(pageType), age: 0 });
             return;
         }
         if (pageType === 'popupNotify' || pageType === 'popupNotify3') {
             after.push(() => this.wakePage());
             // a message instead of the page that was asked for ("page locked"): the selection falls back
-            this.dropPick();
+            if (!this.awaiting && !this.contentReady) {
+                this.endPick(false);
+            }
             this.noteDue = pageType;
             return;
         }
@@ -2724,6 +2803,9 @@ export class KnobEngine {
             this.awaiting = false;
             this.pagePopup = undefined;
             this.startTarget = 'page';
+            if (coming) {
+                this.shownAt = this.nextAt;
+            }
             this.swapPage(!coming);
             this.seen = true;
             return;
@@ -2731,6 +2813,8 @@ export class KnobEngine {
         if (this.pagePopup) {
             if (this.awaiting) {
                 this.awaiting = false;
+                this.shownAt = this.nextAt;
+                this.missed = false;
                 this.nextPage = parsePage(this.nextCard, args);
                 this.takeList(this.nextPage, true);
                 this.leavePopupPage('page');
@@ -2742,8 +2826,11 @@ export class KnobEngine {
                 // new state of the page that is just coming
                 this.nextPage = parsePage(this.nextCard, args);
                 this.takeList(this.nextPage, true);
+            } else if (this.scene === 'page' && this.pick && this.page.view !== 'list') {
+                // behind the preview only a list takes its new state. Everything else remembers that something is
+                // missing: turned back onto this page, it stays a preview and is asked for again
+                this.missed = true;
             } else if (this.scene === 'page' && (!this.loading || this.pick)) {
-                // also behind a local selection: the shown page stays up to date
                 this.nextPage = parsePage(this.page.card, args);
                 this.takeList(this.nextPage, false);
                 this.keepPlace();
@@ -2754,14 +2841,16 @@ export class KnobEngine {
             return;
         }
         this.awaiting = false;
+        // from here on it is the page of the knob, shown or not
+        this.shownAt = this.nextAt;
+        this.missed = false;
         this.nextPage = parsePage(this.nextCard, args);
         if (this.loading) {
             this.takeList(this.nextPage, true);
-            if (this.pick && this.pick.at !== this.typedAt) {
+            if (this.pick && this.pick.at !== this.shownAt) {
                 // the answer to a request the selection has left since: the knob takes the page, to be seen is the
                 // selection
-                this.pick.answered = false;
-                this.swapPage();
+                this.takePage();
                 this.showPick();
                 return;
             }
@@ -2894,9 +2983,9 @@ export class KnobEngine {
         if (this.changing) {
             // entering is remembered, everything else is dropped
             this.wantClick = this.browse && this.loading;
-            if (this.pick && this.wantClick) {
+            if (this.pick) {
                 // the page of the local selection is asked for at once
-                this.pick.now = true;
+                this.pick.rest = KNOB_PAGE_GO_DELAY_MS / 1000;
             }
             return;
         }
@@ -2979,9 +3068,15 @@ export class KnobEngine {
     }
 
     private doubleClick(): void {
-        if (this.pick && this.browse && this.overlay === 'none') {
-            this.second = !this.second;
-            this.pushCount = 0;
+        if (this.pick && this.overlay === 'none') {
+            // the targets of the entry the selection stands on. The 300 ms start again: after switching only the
+            // request for the target goes out
+            if (this.showsSecondTarget) {
+                this.second = !this.second;
+                this.pushCount = 0;
+                this.idle = 0;
+                this.pick.rest = 0;
+            }
             return;
         }
         if (this.changing) {
@@ -3024,15 +3119,17 @@ export class KnobEngine {
             return;
         }
         // on the screensaver a long press only brightens
+        if (this.pick && this.scene === 'page' && this.change !== 'out' && !this.awaiting && !this.contentReady) {
+            // it counts for the shown page: a local selection ends
+            this.endPick(false);
+        }
         if (
             this.scene !== 'page' ||
-            (this.loading && !this.pick && this.loadTime < LOAD_TIMEOUT) ||
+            (this.loading && (this.pick !== undefined || this.loadTime < LOAD_TIMEOUT)) ||
             this.change === 'out'
         ) {
             return;
         }
-        // it counts for the shown page: a local selection ends
-        this.dropPick();
         if (this.isThermo && !this.browse && this.heatFocus && !this.direct) {
             this.focusThermo(false);
             return;

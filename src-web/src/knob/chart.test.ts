@@ -55,7 +55,8 @@ function turned(b: Bench): number {
 describe('knob charts: messages', () => {
     it('the three cards are chart pages with the placeholder of a chart, no notice', () => {
         for (const card of ['cardChart', 'cardLChart', 'cardPChart']) {
-            expect(placeholderOf(card)).toBe('chart');
+            // bars, line and pie have their own stand-in each, as on the device
+            expect(placeholderOf(card)).toBe({ cardChart: 'bar', cardLChart: 'line', cardPChart: 'chart' }[card]);
             const page = parsePage(card, exampleLine(card, 'entityUpd').split('~').slice(1));
             expect(page.view).toBe('chart');
             expect(page.chart?.kind).toBe(card === 'cardChart' ? 'bar' : card === 'cardLChart' ? 'line' : 'pie');
