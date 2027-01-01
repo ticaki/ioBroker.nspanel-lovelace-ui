@@ -32,7 +32,7 @@ import Tooltip from '@mui/material/Tooltip';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { I18n } from '@iobroker/gui-components';
 import { DocHelp } from './DocHelp';
-import { knobPageIssueKey, knobPageSupport, type KnobPageIssue } from '../knobAdmin';
+import { KNOB_PAGE_ISSUE_KEY, assignedPanels, knobListUse, knobPageSupport, type KnobPageIssue } from '../knobAdmin';
 import { popupPageNames } from '../popupPage';
 import { isKnobModel } from '../../../src/lib/types/knob';
 import type {
@@ -1293,8 +1293,7 @@ class NavigationAssignmentPanel extends ConfigGeneric<
         const entries = this.props.allEntries ?? [];
         const entry = isKnob ? entries.find(e => e.uniqueName === this.props.uniqueName) : undefined;
         const support = entry ? knobPageSupport(entry, entries) : undefined;
-        // the media page is shown, its hint stands above its editor
-        return support === 'full' || support === 'media' ? undefined : support;
+        return support === 'full' ? undefined : support;
     }
 
     /**
@@ -1508,6 +1507,43 @@ class NavigationAssignmentPanel extends ConfigGeneric<
         );
     }
 
+    /**
+     * The scroll settings of the selected page. A knob never pages through a list: a list page only knobs show has no
+     * scroll settings, on a shared one they count for the other panels.
+     *
+     * @param fields Stored fields of the selected page.
+     * @returns The scroll settings, null for a page without them.
+     */
+    private renderScrollSection(fields: PageCommonFields): React.JSX.Element | null {
+        const card = this.props.scrollCard;
+        if (!card) {
+            return null;
+        }
+        const panels: unknown = this.props.data?.panels;
+        const models = assignedPanels(this.state.assignments, Array.isArray(panels) ? panels : []).map(
+            p => p.model ?? '',
+        );
+        const knobList = knobListUse(card, models);
+        if (knobList === 'all') {
+            return null;
+        }
+        return (
+            <>
+                {this.renderScrollFields(fields, card)}
+                {knobList === 'some' && (
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', mt: 0.5 }}
+                        data-knob="list-no-scroll"
+                    >
+                        {I18n.t('knob_list_noScroll')}
+                    </Typography>
+                )}
+            </>
+        );
+    }
+
     /** a light / timer page has no links: what X does, and the panels the page is not added to */
     private renderPopupPageNavigation(): React.JSX.Element {
         const { added, assignments } = this.state;
@@ -1616,7 +1652,7 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                     />
                 </Box>
 
-                {this.props.scrollCard && this.renderScrollFields(commonFields, this.props.scrollCard)}
+                {this.renderScrollSection(commonFields)}
 
                 {/* AlwaysOn Radio Group */}
                 <Box sx={{ mt: 2 }}>
@@ -2122,7 +2158,7 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                                                         {knobIssue && (
                                                                             <Tooltip
                                                                                 title={I18n.t(
-                                                                                    knobPageIssueKey(knobIssue),
+                                                                                    KNOB_PAGE_ISSUE_KEY,
                                                                                 ).replace('%s', () => a.friendlyName)}
                                                                             >
                                                                                 <WarningAmberIcon

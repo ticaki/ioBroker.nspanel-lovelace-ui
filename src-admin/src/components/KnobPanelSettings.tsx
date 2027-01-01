@@ -18,7 +18,6 @@ import {
 } from '@mui/material';
 import {
     KNOB_MODES,
-    KNOB_SAVER_ANALOG_MIN_FIRMWARE,
     KNOB_SAVER_KINDS,
     isKnobMode,
     isKnobSaverKind,
@@ -152,11 +151,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                             </MenuItem>
                         ))}
                     </Select>
-                    <FormHelperText>
-                        {getText(`knob_saver_${screensaver}Help`)}
-                        {screensaver === 'analog' &&
-                            ` ${getText('knob_saver_firmware').replace('%s', KNOB_SAVER_ANALOG_MIN_FIRMWARE)}`}
-                    </FormHelperText>
+                    <FormHelperText>{getText(`knob_saver_${screensaver}Help`)}</FormHelperText>
                 </FormControl>
                 <Box data-knob="manual-screensaver">
                     <FormControlLabel

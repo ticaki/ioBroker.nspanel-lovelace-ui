@@ -45,13 +45,7 @@ import { ItemTransferButtons } from './ItemTransferButtons';
 import { ItemOverwriteDialog } from './ItemOverwriteDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
 import { templateFitsArea } from '../screensaverMainIcon';
-import {
-    KNOB_SECOND_COLOR_FIELDS,
-    hasScreensaverAction,
-    knobItemHintKey,
-    knobRotateCanSet,
-    withKnobSecondColor,
-} from '../knobAdmin';
+import { KNOB_SECOND_COLOR_FIELDS, hasScreensaverAction, knobRotateCanSet, withKnobSecondColor } from '../knobAdmin';
 import { KNOB_ZENITH_ROTATES, KNOB_ZENITH_ROTATE_DEFAULT, knobZenithRotate } from '../../../src/lib/types/knob';
 import {
     isEmptyScreensaverItem,
@@ -1373,28 +1367,6 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
         );
     }
 
-    /** the popup of a long press the knob does not have */
-    private renderKnobPopupHint(): React.JSX.Element | null {
-        if (!this.hasKnob()) {
-            return null;
-        }
-        const { draft, objKind, objRole, channelRole } = this.state;
-        const role = objKind === 'channel' || objKind === 'device' ? objRole : channelRole;
-        const key = draft.longPress?.kind === 'popup' ? knobItemHintKey(role) : undefined;
-        if (!key) {
-            return null;
-        }
-        return (
-            <Alert
-                severity="info"
-                sx={{ mb: 2 }}
-                data-ss="knob-popup"
-            >
-                {this.getText(key)}
-            </Alert>
-        );
-    }
-
     private renderText(
         field: 'headline' | 'unit' | 'textOn' | 'textOff' | 'visibleCondition',
         labelKey: string,
@@ -2515,7 +2487,6 @@ export class ScreensaverItemDialog extends React.Component<ScreensaverItemDialog
 
                     {fields.action && (known || templateActs) && this.renderActionSection()}
                     {fields.action && (known || templateActs) && this.renderLongPressSection()}
-                    {fields.action && (known || templateActs) && this.renderKnobPopupHint()}
                     {this.renderKnobExitHint()}
                     {this.renderKnobRotate()}
 

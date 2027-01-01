@@ -1,6 +1,8 @@
 import {
+    KNOB_LIST_MAX_ENTRIES,
     isKnobImageSetting,
     isKnobLargeImageId,
+    isKnobListCard,
     isKnobModel,
     knobPanelConfig,
     type KnobImageSetting,
@@ -193,11 +195,8 @@ export function assignedPanels(
 // ---------------------------------------------------------------------------------------------------------------
 // pages
 
-/**
- * What a knob does with a page: `full` = shows it, `list` = a list card the admin does not offer for a knob,
- * `placeholder` = only a page with a hint.
- */
-export type KnobCardSupport = 'full' | 'list' | 'media' | 'placeholder';
+/** What a knob does with a page: `full` = shows it, `placeholder` = only a page with a hint. */
+export type KnobCardSupport = 'full' | 'placeholder';
 
 /**
  * @param card card of a page, with a page link the one of its target
@@ -208,15 +207,12 @@ export function knobCardSupport(card: string): KnobCardSupport {
         case 'cardGrid':
         case 'cardGrid2':
         case 'cardGrid3':
-        case 'cardThermo2':
-        case popupPageCard:
-            return 'full';
         case 'cardEntities':
         case 'cardSchedule':
-            return 'list';
+        case 'cardThermo2':
         case 'cardMedia':
-            // shown, but without the toolbar entries that open a selection list
-            return 'media';
+        case popupPageCard:
+            return 'full';
         default:
             return 'placeholder';
     }
@@ -268,28 +264,69 @@ export function knobPageIssue(
     return knobs.length ? { support, panels: knobs.map(p => p.name || p.topic || '') } : undefined;
 }
 
+/** i18n key of the text of an issue, `%s` = names of the knobs */
+export const KNOB_PAGE_ISSUE_KEY = 'knob_page_placeholder';
+
+// ---------------------------------------------------------------------------------------------------------------
+// list pages (cardEntities, cardSchedule): a knob gets all entries at once and never pages through them
+
 /**
- * The text of an issue.
+ * Whether a knob shows a page as a list, and whether other models show it too.
  *
- * @param support what the knob does with the page
- * @returns i18n key, `%s` = names of the knobs
+ * @param card card of the page
+ * @param models models of the panels the page is assigned to
+ * @returns `all` = a list only knobs show, `some` = other models show it too, `none` = no list of a knob
  */
-export function knobPageIssueKey(support: KnobPageIssue['support']): string {
-    return support === 'list' ? 'knob_page_list' : support === 'media' ? 'knob_page_media' : 'knob_page_placeholder';
+export function knobListUse(card: string, models: readonly string[]): 'all' | 'some' | 'none' {
+    if (!isKnobListCard(card) || !models.some(isKnobModel)) {
+        return 'none';
+    }
+    return models.every(isKnobModel) ? 'all' : 'some';
+}
+
+/**
+ * The entries of a page that count for the limit of a list: the adapter leaves out empty places.
+ *
+ * @param pageItems items of the page
+ * @returns number of entries
+ */
+export function knobListEntryCount(pageItems: readonly unknown[] | undefined): number {
+    return (pageItems ?? []).filter(item => item != null).length;
+}
+
+/**
+ * @param count entries of the list
+ * @returns true if a knob shows one entry more
+ */
+export function knobListCanAdd(count: number): boolean {
+    return count < KNOB_LIST_MAX_ENTRIES;
+}
+
+/**
+ * @param count entries of the list
+ * @returns how many entries at the end a knob does not show
+ */
+export function knobListExcess(count: number): number {
+    return Math.max(0, count - KNOB_LIST_MAX_ENTRIES);
+}
+
+/**
+ * @param entry page, stays unchanged
+ * @param ellipse true = the knob draws the list as an ellipse, false = as a roller (the field is removed)
+ * @returns a copy of the page
+ */
+export function withKnobListEllipse<T extends { knobListEllipse?: boolean }>(entry: T, ellipse: boolean): T {
+    const out = { ...entry };
+    if (ellipse) {
+        out.knobListEllipse = true;
+    } else {
+        delete out.knobListEllipse;
+    }
+    return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// page items
-
-/**
- * The hint for a page item a knob cannot open. It has every popup but the selection list (`popupInSel`).
- *
- * @param role role of the channel
- * @returns i18n key, undefined if the item works
- */
-export function knobItemHintKey(role: string | null | undefined): string | undefined {
-    return role === 'select' ? 'knob_item_noSelection' : undefined;
-}
+// screensaver items
 
 /** fields of a raw script element with an action of a tap or a long press */
 const SCRIPT_ACTION_FIELD = /^ScreensaverEntity(Button|Switch|Cycle|NaviToPage|LongPress)/;

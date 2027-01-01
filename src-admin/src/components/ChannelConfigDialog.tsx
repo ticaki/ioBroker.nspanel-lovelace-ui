@@ -137,7 +137,8 @@ import { textSizeLabel, textSizeOfOption, textSizeOptions } from '../textSizeOpt
 import { adminPageItemToScriptItem } from '../../../src/lib/configuration/admin-page-item';
 import ChannelColorDialog from './ChannelColorDialog';
 import { KnobSecondColorField } from './KnobSecondColorField';
-import { knobItemHintKey, withKnobSecondColor } from '../knobAdmin';
+import { withKnobSecondColor } from '../knobAdmin';
+import { KNOB_LIST_MAX_ENTRIES, isKnobListCard } from '../../../src/lib/types/knob';
 import { isPopupPageItemRefused } from '../popupPage';
 import ChannelModeListDialog from './ChannelModeListDialog';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
@@ -246,7 +247,7 @@ type ChannelConfigDialogProps = {
     currentPageCard?: MenuEntry['card'] | Thermo2Entry['card'] | MediaEntry['card'] | typeof popupPageCard;
     /** suggested name of the file of an export */
     exportFileName?: string;
-    /** the page is assigned to a knob: offers the second color and names items a knob cannot open */
+    /** the page is assigned to a knob: offers the second color and names the longest list of a knob */
     knob?: boolean;
     /** cardThermo2: Bezeichnungen der Heizkreise (Index = filter); gesetzt → Heizkreis-Auswahl sichtbar */
     heatCircuits?: string[];
@@ -2828,22 +2829,20 @@ class ChannelConfigDialog extends React.Component<ChannelConfigDialogProps, Chan
         );
     }
 
-    /** names an item whose popup a knob does not have, only on a page of a knob */
+    /** a list item grows at runtime: names the longest list of a knob, only on a list page of a knob */
     private renderKnobHint(): React.JSX.Element | null {
-        const { raw, alexaTimer, enumList, channelRole, slot } = this.state;
-        if (!this.props.knob || raw || enumList !== null || slot !== null || this.itemIsNavigation()) {
+        if (!this.props.knob || this.state.enumList === null || !isKnobListCard(this.props.currentPageCard)) {
             return null;
         }
-        const key = knobItemHintKey(alexaTimer !== null ? ALEXA_TIMER_ROLE : channelRole);
-        return key ? (
+        return (
             <Alert
                 severity="info"
                 sx={{ mb: 1 }}
                 data-knob="item-hint"
             >
-                {I18n.t(key)}
+                {I18n.t('knob_list_max').replace('%s', String(KNOB_LIST_MAX_ENTRIES))}
             </Alert>
-        ) : null;
+        );
     }
 
     /**

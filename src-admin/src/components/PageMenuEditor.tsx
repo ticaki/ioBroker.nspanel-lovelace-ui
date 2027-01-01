@@ -2,10 +2,13 @@ import { DEEP_LINK_OUTLINE, scrollDeepLinkTarget } from '../deepLinkHighlight';
 import React from 'react';
 import type { DeviceDetailsLearned } from '../../../src/lib/types/deviceDetails';
 import {
+    Alert,
     Box,
     Button,
+    Checkbox,
     TextField,
     FormControl,
+    FormHelperText,
     FormLabel,
     RadioGroup,
     FormControlLabel,
@@ -42,8 +45,14 @@ import {
     isMainPageEntry,
 } from '../../../src/lib/types/adminShareConfig';
 import ChannelConfigDialog from './ChannelConfigDialog';
-import { knobCardSupport } from '../knobAdmin';
-import { KNOB_MAX_ITEMS, KNOB_MAX_PAYLOAD_BYTES, isKnobModel } from '../../../src/lib/types/knob';
+import { knobListCanAdd, knobListEntryCount, knobListExcess, knobListUse, withKnobListEllipse } from '../knobAdmin';
+import {
+    KNOB_LIST_MAX_ENTRIES,
+    KNOB_MAX_ITEMS,
+    KNOB_MAX_PAYLOAD_BYTES,
+    isKnobListCard,
+    isKnobModel,
+} from '../../../src/lib/types/knob';
 import { assignedPanelName, itemTransferFileName } from '../itemTransfer';
 import { DocHelp } from './DocHelp';
 import icons from '../icons.json';
@@ -70,7 +79,12 @@ interface CardSlotInfo {
     columns: number;
     /** die zugewiesenen Modelle zeigen unterschiedlich viele Elemente */
     mixed: boolean;
+    /** a list only knobs show: it has no pages, `slots` is the longest list */
+    unpaged: boolean;
 }
+
+/** rows of a list only knobs show, as long as it is shorter - one of them is always free for the next entry */
+const KNOB_LIST_MIN_ROWS = 4;
 
 /** columns of the preview of a grid for the knob - its ring has no columns, one tile per row would be too long */
 const KNOB_PREVIEW_COLUMNS = 5;
@@ -236,9 +250,22 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
      * @param models Modelle der zugewiesenen Panels
      */
     private getCardSlotInfo(card: MenuEntry['card'], models: PanelModel[]): CardSlotInfo {
-        const counts = models.map(model => ({ model, count: menuCardItemLimits[card][model] }));
+        const knobList = knobListUse(card, models);
+        if (knobList === 'all') {
+            // a knob gets all entries of a list at once and never pages
+            return { counts: [], slots: KNOB_LIST_MAX_ENTRIES, columns: 1, mixed: false, unpaged: true };
+        }
+        // on a shared list page only the other models page
+        const paging = knobList === 'some' ? models.filter(model => !isKnobModel(model)) : models;
+        const counts = paging.map(model => ({ model, count: menuCardItemLimits[card][model] }));
         if (counts.length === 0) {
-            return { counts, slots: menuCardItemLimits[card].eu, columns: columnsOf(card, 'eu'), mixed: false };
+            return {
+                counts,
+                slots: menuCardItemLimits[card].eu,
+                columns: columnsOf(card, 'eu'),
+                mixed: false,
+                unpaged: false,
+            };
         }
         const widest = counts.reduce((acc, cur) => (cur.count > acc.count ? cur : acc));
         return {
@@ -246,7 +273,17 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
             slots: widest.count,
             columns: columnsOf(card, widest.model),
             mixed: counts.some(c => c.count !== widest.count),
+            unpaged: false,
         };
+    }
+
+    /** a list only knobs show is full: an empty place takes no entry any more */
+    private isKnobListFull(): boolean {
+        const { entry } = this.props;
+        return (
+            knobListUse(entry.card, this.getAssignedModels()) === 'all' &&
+            !knobListCanAdd(knobListEntryCount(entry.pageItems))
+        );
     }
 
     /**
@@ -256,11 +293,11 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
      * @param models Modelle der zugewiesenen Panels
      */
     private cardLabel(card: MenuEntry['card'], models: PanelModel[]): string {
-        const { slots, mixed } = this.getCardSlotInfo(card, models);
+        const { slots, mixed, unpaged } = this.getCardSlotInfo(card, models);
         const list = card === 'cardEntities' || card === 'cardSchedule';
         const count = this.getText(list ? 'pageMenu_rows' : 'pageMenu_slots').replace(
             '%s',
-            `${mixed ? '≤ ' : ''}${slots}`,
+            `${mixed || unpaged ? '≤ ' : ''}${slots}`,
         );
         return `${this.getText(`pageMenu_name_${card}`)} (${count})`;
     }
@@ -422,6 +459,10 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
             return;
         }
         const pageItems = [...(this.props.entry.pageItems ?? [])];
+        if (pageItems[contextMenuIndex] == null && this.isKnobListFull()) {
+            this.setState({ contextMenuEl: null, contextMenuIndex: null });
+            return;
+        }
         while (pageItems.length <= contextMenuIndex) {
             pageItems.push(undefined);
         }
@@ -731,19 +772,30 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
 
         if (item == null) {
             const hasClipboard = this.state.clipboard !== null;
+            // a full list of a knob takes no entry more: the place only receives drops (moving an entry)
+            const full = this.isKnobListFull();
+            const canAdd = alive && !full;
             // Leerer Slot – klickbar, empfängt Drops
             return (
                 <Tooltip
                     key={index}
-                    title={alive ? this.getText('pageMenu_add_item') : ''}
+                    title={
+                        full
+                            ? this.getText('knob_list_full').replace('%s', String(KNOB_LIST_MAX_ENTRIES))
+                            : alive
+                              ? this.getText('pageMenu_add_item')
+                              : ''
+                    }
                 >
                     <Paper
                         elevation={0}
-                        onClick={alive ? () => this.handleSlotClick(index, isGridCard) : undefined}
+                        aria-disabled={full || undefined}
+                        data-knob={full ? 'list-full' : undefined}
+                        onClick={canAdd ? () => this.handleSlotClick(index, isGridCard) : undefined}
                         onDragOver={alive ? e => this.handleDragOver(index, e) : undefined}
                         onDragLeave={alive ? this.handleDragLeave : undefined}
                         onDrop={alive ? e => this.handleDrop(index, e) : undefined}
-                        onContextMenu={alive && hasClipboard ? e => this.handleContextMenu(index, e) : undefined}
+                        onContextMenu={canAdd && hasClipboard ? e => this.handleContextMenu(index, e) : undefined}
                         sx={{
                             width: '100%',
                             height: wide ? 44 : 96,
@@ -753,10 +805,10 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                             border: isDragOver ? '2px dashed' : '1px dashed',
                             borderColor: isDragOver ? 'primary.main' : 'divider',
                             backgroundColor: isDragOver ? 'action.hover' : 'transparent',
-                            cursor: alive ? 'pointer' : 'not-allowed',
-                            opacity: alive ? (isLastSlot ? 0.5 : 0.35) : 0.2,
+                            cursor: canAdd ? 'pointer' : 'not-allowed',
+                            opacity: canAdd ? (isLastSlot ? 0.5 : 0.35) : 0.2,
                             transition: 'border-color 0.15s, background-color 0.15s',
-                            '&:hover': alive ? { opacity: 0.8, borderColor: 'primary.light' } : {},
+                            '&:hover': canAdd ? { opacity: 0.8, borderColor: 'primary.light' } : {},
                         }}
                     >
                         <AddIcon sx={{ color: 'text.disabled', fontSize: 20 }} />
@@ -1064,8 +1116,9 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
         const baseSlots = slotInfo.slots;
         const isGridCard = ['cardGrid', 'cardGrid2', 'cardGrid3'].includes(entry.card);
         const knob = models.some(isKnobModel);
-        // a page only knobs show: the list cards are not offered, they stay choosable for the other models
-        const onlyKnobs = knob && models.every(isKnobModel);
+        // a knob shows a list page in one go: `all` = only knobs show this page, `some` = other models page through it
+        const knobList = knobListUse(entry.card, models);
+        const unpaged = slotInfo.unpaged;
         // adapter default is classic, the setting itself lives in the page details
         const scrollPresentation = entry.scrollPresentation ?? 'classic';
         // the panel reserves the arrow on every scroll card (pageMenu.ts), not only on the grids
@@ -1086,8 +1139,11 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
         // Endgültige Seitenanzahl (Pfeilmodus kann durch weniger Slots pro Seite mehr Seiten erzwingen)
         const basePagesFinal = Math.max(1, Math.ceil(filledLength / effectiveSlots));
         const totalPages = Math.max(basePagesFinal, totalPagesEst);
-        const totalRealSlots = effectiveSlots * totalPages;
-        const filledCount = pageItems.filter(p => p != null).length;
+        const filledCount = knobListEntryCount(pageItems);
+        // a list only knobs show: one list without pages, with a free row as long as the knob shows one entry more
+        const knobRows = knobListCanAdd(filledCount) ? Math.max(filledLength + 1, KNOB_LIST_MIN_ROWS) : filledLength;
+        const totalRealSlots = unpaged ? knobRows : effectiveSlots * totalPages;
+        const knobExcess = knobList === 'none' ? 0 : knobListExcess(filledCount);
 
         return (
             <Box>
@@ -1206,19 +1262,35 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                                     <FormControlLabel
                                         value="cardEntities"
                                         control={<Radio />}
-                                        disabled={onlyKnobs && knobCardSupport('cardEntities') !== 'full'}
                                         label={this.cardLabel('cardEntities', models)}
                                     />
                                     <FormControlLabel
                                         value="cardSchedule"
                                         control={<Radio />}
-                                        disabled={onlyKnobs && knobCardSupport('cardSchedule') !== 'full'}
                                         label={this.cardLabel('cardSchedule', models)}
                                     />
                                 </RadioGroup>
                             </Box>
                         </Box>
                     </FormControl>
+                    {knobList !== 'none' && (
+                        <Box data-knob="list-ellipse">
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        size="small"
+                                        checked={entry.knobListEllipse === true}
+                                        onChange={(_e, checked) =>
+                                            this.props.onEntryChange(withKnobListEllipse(entry, checked))
+                                        }
+                                        disabled={!this.state.alive}
+                                    />
+                                }
+                                label={this.getText('knob_list_ellipse')}
+                            />
+                            <FormHelperText sx={{ mt: 0 }}>{this.getText('knob_list_ellipseHelp')}</FormHelperText>
+                        </Box>
+                    )}
                 </Box>
 
                 {/* Items */}
@@ -1230,11 +1302,42 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                         variant="subtitle2"
                         sx={{ mb: 1 }}
                     >
-                        {this.getText('pageMenu_items')} ({filledCount}/{totalRealSlots})
-                        {this.renderModelHint(slotInfo)}
+                        {this.getText('pageMenu_items')} ({filledCount}/
+                        {unpaged ? KNOB_LIST_MAX_ENTRIES : totalRealSlots})
+                        {unpaged ? null : this.renderModelHint(slotInfo)}
                         <DocHelp topic="pages1.menuTiles" />
                     </Typography>
-                    {knob && (
+                    {knobList !== 'none' && (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block', mb: 1 }}
+                            data-knob="list-limit"
+                        >
+                            {this.getText('knob_list_limits').replace('%s', String(KNOB_LIST_MAX_ENTRIES))}
+                        </Typography>
+                    )}
+                    {knobExcess > 0 && (
+                        <Alert
+                            severity="warning"
+                            sx={{ mb: 1 }}
+                            data-knob="list-excess"
+                        >
+                            {this.getText('knob_list_tooMany')
+                                .replace('%s', String(KNOB_LIST_MAX_ENTRIES))
+                                .replace('%s', String(filledCount))}
+                        </Alert>
+                    )}
+                    {unpaged && knobExcess === 0 && !knobListCanAdd(filledCount) && (
+                        <Alert
+                            severity="info"
+                            sx={{ mb: 1 }}
+                            data-knob="list-full"
+                        >
+                            {this.getText('knob_list_full').replace('%s', String(KNOB_LIST_MAX_ENTRIES))}
+                        </Alert>
+                    )}
+                    {knob && !isKnobListCard(entry.card) && (
                         <Typography
                             variant="caption"
                             color="text.secondary"
@@ -1246,7 +1349,19 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                                 .replace('%s', String(KNOB_MAX_PAYLOAD_BYTES))}
                         </Typography>
                     )}
-                    {Array.from({ length: totalPages }, (_, pageIdx) => {
+                    {unpaged &&
+                        this.renderPage(
+                            0,
+                            1,
+                            knobRows,
+                            knobRows,
+                            false,
+                            entry.card,
+                            slotInfo.columns,
+                            knobRows,
+                            isGridCard,
+                        )}
+                    {Array.from({ length: unpaged ? 0 : totalPages }, (_, pageIdx) => {
                         const startIdx = pageIdx * effectiveSlots;
                         const pageHasItems = (entry.pageItems ?? [])
                             .slice(startIdx, startIdx + effectiveSlots)
@@ -1287,19 +1402,21 @@ export class PageMenuEditor extends ConfigGeneric<ConfigGenericProps & PageMenuE
                     })}
                 </Paper>
 
-                {/* Weitere Seite hinzufügen */}
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mt: 1 }}>
-                    <Button
-                        variant="outlined"
-                        size="small"
-                        startIcon={<AddIcon />}
-                        onClick={() => this.setState(s => ({ extraPages: s.extraPages + 1 }))}
-                        disabled={!this.state.alive}
-                    >
-                        {this.getText('pageMenu_add_page')}
-                    </Button>
-                    <DocHelp topic="pages1.menuMorePages" />
-                </Box>
+                {/* Weitere Seite hinzufügen - a list only knobs show has no pages */}
+                {unpaged ? null : (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mt: 1 }}>
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            startIcon={<AddIcon />}
+                            onClick={() => this.setState(s => ({ extraPages: s.extraPages + 1 }))}
+                            disabled={!this.state.alive}
+                        >
+                            {this.getText('pageMenu_add_page')}
+                        </Button>
+                        <DocHelp topic="pages1.menuMorePages" />
+                    </Box>
+                )}
 
                 {/* Kontextmenü für Kopieren / Einfügen */}
                 <Menu

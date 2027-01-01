@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { KNOB_LIST_MAX_ENTRIES } from '../../src/lib/types/knob';
 import {
     ALL_PANELS_SPECIAL_ID,
     emptyScreensaverEntry,
@@ -21,13 +22,16 @@ import {
     knobCardSupport,
     knobImageLargeOf,
     knobImageOf,
-    knobItemHintKey,
+    knobListCanAdd,
+    knobListEntryCount,
+    knobListExcess,
+    knobListUse,
     knobPageIssue,
-    knobPageIssueKey,
     knobRotateCanSet,
     knobUpdatePending,
     parseFocusTimeout,
     withKnobImage,
+    withKnobListEllipse,
     withKnobSecondColor,
 } from './knobAdmin';
 
@@ -49,20 +53,70 @@ function menu(card: MenuEntry['card'], ...topics: string[]): MenuEntry {
 }
 
 describe('knobAdmin', () => {
-    it('knows the cards of the first stage', () => {
-        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardThermo2', 'popupPage']) {
+    it('knows the cards a knob shows', () => {
+        for (const card of [
+            'cardGrid',
+            'cardGrid2',
+            'cardGrid3',
+            'cardEntities',
+            'cardSchedule',
+            'cardThermo2',
+            'cardMedia',
+            'popupPage',
+        ]) {
             expect(knobCardSupport(card), card).to.equal('full');
-        }
-        for (const card of ['cardEntities', 'cardSchedule']) {
-            expect(knobCardSupport(card), card).to.equal('list');
         }
         for (const card of ['cardThermo', 'cardPower', 'cardAlarm', 'cardQR', 'cardChart', 'cardTrash']) {
             expect(knobCardSupport(card), card).to.equal('placeholder');
         }
-        // shown, with a hint about the places with a selection list
-        expect(knobCardSupport('cardMedia')).to.equal('media');
-        expect(knobPageIssueKey('media')).to.equal('knob_page_media');
-        expect(knobPageIssueKey('placeholder')).to.equal('knob_page_placeholder');
+    });
+
+    it('finds the list pages of a knob', () => {
+        for (const card of ['cardEntities', 'cardSchedule']) {
+            expect(knobListUse(card, ['knob']), card).to.equal('all');
+            expect(knobListUse(card, ['knob', 'knob']), card).to.equal('all');
+            expect(knobListUse(card, ['eu', 'knob']), card).to.equal('some');
+            expect(knobListUse(card, ['eu', 'us-p']), card).to.equal('none');
+            // without a panel nothing is known about a knob
+            expect(knobListUse(card, []), card).to.equal('none');
+        }
+        for (const card of ['cardGrid', 'cardGrid2', 'cardGrid3', 'cardThermo2', 'cardMedia']) {
+            expect(knobListUse(card, ['knob']), card).to.equal('none');
+        }
+    });
+
+    it('limits a list of a knob to 48 entries', () => {
+        expect(KNOB_LIST_MAX_ENTRIES).to.equal(48);
+        expect(knobListCanAdd(0)).to.equal(true);
+        expect(knobListCanAdd(47)).to.equal(true);
+        // the 49th entry
+        expect(knobListCanAdd(48)).to.equal(false);
+        expect(knobListCanAdd(63)).to.equal(false);
+        expect(knobListExcess(0)).to.equal(0);
+        expect(knobListExcess(48)).to.equal(0);
+        expect(knobListExcess(49)).to.equal(1);
+        expect(knobListExcess(63)).to.equal(15);
+    });
+
+    it('counts the entries of a list without the empty places', () => {
+        expect(knobListEntryCount(undefined)).to.equal(0);
+        expect(knobListEntryCount([])).to.equal(0);
+        expect(knobListEntryCount([{}, undefined, {}, null, undefined])).to.equal(2);
+        // 48 entries with a gap: the list is full, the gap takes no entry
+        const full: unknown[] = Array.from({ length: 49 }, (_, i) => (i === 10 ? undefined : {}));
+        expect(knobListEntryCount(full)).to.equal(48);
+        expect(knobListCanAdd(knobListEntryCount(full))).to.equal(false);
+        expect(knobListExcess(knobListEntryCount(full))).to.equal(0);
+    });
+
+    it('stores the ellipse of a list only when it is chosen', () => {
+        const page = menu('cardEntities', 'knob');
+        const ellipse = withKnobListEllipse(page, true);
+        expect(ellipse.knobListEllipse).to.equal(true);
+        expect(page).to.not.have.property('knobListEllipse');
+        // the roller is the default: no field
+        expect(withKnobListEllipse(ellipse, false)).to.deep.equal(page);
+        expect(withKnobListEllipse(page, false)).to.not.have.property('knobListEllipse');
     });
 
     it('finds the panels of an assignment, "all panels" without the excluded ones', () => {
@@ -92,7 +146,9 @@ describe('knobAdmin', () => {
         expect(issue(menu('cardGrid', 'knob'))).to.equal(undefined);
         expect(issue(thermo2)).to.equal(undefined);
         expect(issue(menu('cardEntities', 'eu'))).to.equal(undefined);
-        expect(issue(menu('cardEntities', 'eu', 'twin'))).to.deep.equal({ support: 'list', panels: ['twin'] });
+        // lists and the media page are pages of a knob
+        expect(issue(menu('cardEntities', 'eu', 'twin'))).to.equal(undefined);
+        expect(issue(menu('cardSchedule', 'knob'))).to.equal(undefined);
         expect(issue(thermo)).to.deep.equal({ support: 'placeholder', panels: ['Knob'] });
         const link = (target: string): PageConfigEntry => ({
             card: pageLinkCard,
@@ -163,14 +219,6 @@ describe('knobAdmin', () => {
         for (const text of ['', '-1', '1.5', 'x', '1234567']) {
             expect(parseFocusTimeout(text), text).to.equal(undefined);
         }
-    });
-
-    it('has every popup but the selection list', () => {
-        expect(knobItemHintKey('select')).to.equal('knob_item_noSelection');
-        for (const role of ['blind', 'gate', 'lock', 'level.timer', 'level.mode.fan', 'volume', 'slider', 'hue']) {
-            expect(knobItemHintKey(role), role).to.equal(undefined);
-        }
-        expect(knobItemHintKey(null)).to.equal(undefined);
     });
 
     it('finds an action the favorite of a knob ignores', () => {
