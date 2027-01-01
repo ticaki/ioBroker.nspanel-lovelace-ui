@@ -200,6 +200,9 @@ function applyScreensaverEntry(page, entry) {
   if ((0, import_knob.isKnobImageSetting)(entry.knobImage)) {
     config.knobImage = entry.knobImage;
   }
+  if ((0, import_knob.isKnobLargeImageId)(entry.knobImageLarge)) {
+    config.knobImageLarge = entry.knobImageLarge;
+  }
   for (const raw of page.pageItems ?? []) {
     const item = raw;
     const format = item?.data?.entity2?.dateFormat?.constVal?.format;

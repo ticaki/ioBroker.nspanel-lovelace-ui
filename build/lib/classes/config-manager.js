@@ -3954,7 +3954,12 @@ class ConfigManager extends import_library.BaseClass {
         return [];
       }
       const tasks = items.map(
-        (item) => this.getEntityData(item, mode, config).then((result) => withKnobColors(withAdminIndex(result, item), item)).catch((err) => {
+        (item) => this.getEntityData(item, mode, config).then((result) => withKnobColors(withAdminIndex(result, item), item)).then((result) => {
+          if (mode === "mainIcon" && item.ScreensaverEntityKnobRotate === "set") {
+            result.knobRotateSet = true;
+          }
+          return result;
+        }).catch((err) => {
           const msg = `${errorLabel} - ${String(err)}`;
           messages.push(msg);
           this.log.error(msg);
@@ -4676,7 +4681,8 @@ class ConfigManager extends import_library.BaseClass {
         "ScreensaverEntityLongPressTrigger",
         "ScreensaverEntityShowText",
         "ScreensaverEntityOnColor2",
-        "ScreensaverEntityOffColor2"
+        "ScreensaverEntityOffColor2",
+        "ScreensaverEntityKnobRotate"
       ]) {
         delete temp[key];
       }

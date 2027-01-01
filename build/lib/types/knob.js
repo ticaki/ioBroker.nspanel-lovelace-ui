@@ -24,14 +24,20 @@ __export(knob_exports, {
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
+  KNOB_CFG_SAVER_KIND: () => KNOB_CFG_SAVER_KIND,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS: () => KNOB_COVER_ICONS,
   KNOB_COVER_NOT_ICONS: () => KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION: () => KNOB_IMAGE_EXTENSION,
+  KNOB_IMAGE_FORMATS: () => KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER: () => KNOB_IMAGE_HEADER,
   KNOB_IMAGE_ID_PATTERN: () => KNOB_IMAGE_ID_PATTERN,
+  KNOB_IMAGE_ID_SIZE: () => KNOB_IMAGE_ID_SIZE,
+  KNOB_IMAGE_LARGE: () => KNOB_IMAGE_LARGE,
+  KNOB_IMAGE_LARGE_FOLDER: () => KNOB_IMAGE_LARGE_FOLDER,
+  KNOB_IMAGE_SIZES: () => KNOB_IMAGE_SIZES,
   KNOB_IMAGE_TAG: () => KNOB_IMAGE_TAG,
   KNOB_IMAGE_TAG_PATTERN: () => KNOB_IMAGE_TAG_PATTERN,
   KNOB_ITEMS_FIRST_FIELD: () => KNOB_ITEMS_FIRST_FIELD,
@@ -47,30 +53,53 @@ __export(knob_exports, {
   KNOB_PORT_DEFAULT: () => KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS: () => KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD: () => KNOB_ROTATE_METHOD,
+  KNOB_SAVER_ANALOG_MIN_FIRMWARE: () => KNOB_SAVER_ANALOG_MIN_FIRMWARE,
+  KNOB_SAVER_KINDS: () => KNOB_SAVER_KINDS,
   KNOB_SCREENSAVER_SLOTS: () => KNOB_SCREENSAVER_SLOTS,
   KNOB_SECOND_FUNCTION_FIELD: () => KNOB_SECOND_FUNCTION_FIELD,
   KNOB_TEXTS: () => KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR: () => KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS: () => KNOB_WEATHER_FIELDS,
   KNOB_WEATHER_FIELD_COUNT: () => KNOB_WEATHER_FIELD_COUNT,
+  KNOB_WEATHER_FIELD_COUNT_ANALOG: () => KNOB_WEATHER_FIELD_COUNT_ANALOG,
   KNOB_WEATHER_ICONS: () => KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES: () => KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE: () => KNOB_WEB_IMAGE_BASE,
+  KNOB_ZENITH_HOLD_MS: () => KNOB_ZENITH_HOLD_MS,
+  KNOB_ZENITH_RANGE_DEFAULT: () => KNOB_ZENITH_RANGE_DEFAULT,
+  KNOB_ZENITH_ROTATES: () => KNOB_ZENITH_ROTATES,
+  KNOB_ZENITH_ROTATE_DEFAULT: () => KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration: () => clampKnobAcceleration,
   isKnobImageSetting: () => isKnobImageSetting,
+  isKnobLargeImageId: () => isKnobLargeImageId,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
+  isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
   knobCoverKind: () => knobCoverKind,
+  knobDateWindow: () => knobDateWindow,
   knobHasSecondFunction: () => knobHasSecondFunction,
+  knobImageSizeOf: () => knobImageSizeOf,
+  knobImageSizeOfId: () => knobImageSizeOfId,
   knobNavigationPair: () => knobNavigationPair,
+  knobNumberField: () => knobNumberField,
+  knobOwnImageId: () => knobOwnImageId,
   knobPanelConfig: () => knobPanelConfig,
+  knobRotateEvent: () => knobRotateEvent,
   knobSecondFunctionMask: () => knobSecondFunctionMask,
   knobTwoColors: () => knobTwoColors,
   knobWeatherImage: () => knobWeatherImage,
+  knobWeatherImageId: () => knobWeatherImageId,
+  knobZenithFields: () => knobZenithFields,
+  knobZenithRotate: () => knobZenithRotate,
+  knobZenithStep: () => knobZenithStep,
+  knobZenithTarget: () => knobZenithTarget,
   parseKnobColors: () => parseKnobColors,
-  parseKnobNavigationPair: () => parseKnobNavigationPair
+  parseKnobNavigationPair: () => parseKnobNavigationPair,
+  parseKnobRotate: () => parseKnobRotate,
+  parseKnobSaverKind: () => parseKnobSaverKind,
+  parseKnobWeatherExtension: () => parseKnobWeatherExtension
 });
 module.exports = __toCommonJS(knob_exports);
 const KNOB_MODEL = "knob";
@@ -83,10 +112,16 @@ function isKnobTasmotaVersion(version) {
   return typeof version === "string" && KNOB_IMAGE_TAG_PATTERN.test(version);
 }
 const KNOB_MODES = ["focus", "direct"];
+const KNOB_SAVER_KINDS = ["ring", "analog"];
+const KNOB_SAVER_ANALOG_MIN_FIRMWARE = "0.0.16";
+function isKnobSaverKind(value) {
+  return value === "ring" || value === "analog";
+}
 const KNOB_PANEL_DEFAULTS = {
   mode: "focus",
   focusTimeout: 30,
-  manualScreensaver: false
+  manualScreensaver: false,
+  screensaver: "ring"
 };
 function isKnobMode(value) {
   return value === "focus" || value === "direct";
@@ -97,7 +132,8 @@ function knobPanelConfig(config) {
   return {
     mode: isKnobMode(mode) ? mode : KNOB_PANEL_DEFAULTS.mode,
     focusTimeout: typeof timeout === "number" && Number.isFinite(timeout) && timeout >= 0 ? Math.round(timeout) : KNOB_PANEL_DEFAULTS.focusTimeout,
-    manualScreensaver: config?.manualScreensaver === true
+    manualScreensaver: config?.manualScreensaver === true,
+    screensaver: isKnobSaverKind(config?.screensaver) ? config.screensaver : KNOB_PANEL_DEFAULTS.screensaver
   };
 }
 const KNOB_PORT_DEFAULT = 8091;
@@ -114,9 +150,15 @@ const KNOB_CFG_FIELDS = {
   /** 1 = the screensaver is opened by hand only (`manualScreensaver`), 0 = after the timeout */
   manualScreensaver: 5,
   /** {@link clampKnobAcceleration}: 0 to 100, missing or empty = 0 (firmware 0.0.15) */
-  acceleration: 6
+  acceleration: 6,
+  /** {@link KNOB_CFG_SAVER_KIND}: 0 = ring, 1 = analog clock; missing, empty or unknown = 0 (firmware 0.0.16) */
+  saverKind: 7
 };
-const KNOB_CFG_FIELD_COUNT = 6;
+const KNOB_CFG_FIELD_COUNT = 7;
+const KNOB_CFG_SAVER_KIND = { ring: "0", analog: "1" };
+function parseKnobSaverKind(field) {
+  return field === KNOB_CFG_SAVER_KIND.analog ? "analog" : "ring";
+}
 const KNOB_ACCELERATION_DEFAULT = 0;
 const KNOB_ACCELERATION_MAX = 100;
 function clampKnobAcceleration(value) {
@@ -212,6 +254,7 @@ const KNOB_POPUPS = [
 ];
 const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 };
 const KNOB_WEATHER_FIELD_COUNT = 86;
+const KNOB_WEATHER_FIELD_COUNT_ANALOG = 96;
 const KNOB_WEATHER_FIELDS = {
   favorit: 1,
   bottom: 7,
@@ -221,10 +264,148 @@ const KNOB_WEATHER_FIELDS = {
   /** id of the picture in the middle, empty = none */
   image: 80,
   /** the item on top of the ring, never with an id; six empty fields = not configured, a clock stands there */
-  mainIcon: 81
+  mainIcon: 81,
+  /** always empty, kept for a mask of the items that can be tapped */
+  reserved: 87,
+  /** {@link KnobZenithKind} of the value of the main icon, empty = no value for the rim */
+  zenithKind: 88,
+  /** the value as a number with a decimal point, a switch: 1 = on, 0 = off */
+  zenithValue: 89,
+  /** `number` only */
+  zenithMin: 90,
+  /** `number` only */
+  zenithMax: 91,
+  /** amount of one step, a switch: 1; 0 = the knob shows the value and does not set it */
+  zenithStep: 92,
+  /** `number` only: appended to the value as it is, a space in front of it belongs to the field */
+  zenithUnit: 93,
+  /** `boolean` only: `<true>:<false>`, RGB565 - always both, whatever the state is */
+  zenithColors: 94,
+  /** `boolean` only: `<true>?<false>`, empty = the texts on and off of `knobCfg` */
+  zenithTexts: 95,
+  /** text of the date window of the analog clock, e.g. `Fr 1` */
+  dateWindow: 96
 };
+const KNOB_ZENITH_ROTATES = ["state", "set"];
+const KNOB_ZENITH_ROTATE_DEFAULT = "state";
+function knobZenithRotate(value) {
+  return value === "set" || value === "state" ? value : KNOB_ZENITH_ROTATE_DEFAULT;
+}
+const KNOB_ZENITH_RANGE_DEFAULT = { min: 0, max: 100 };
+function knobNumberField(value) {
+  if (!Number.isFinite(value)) {
+    return "";
+  }
+  const text = value.toFixed(6).replace(/\.?0+$/, "");
+  return text === "-0" ? "0" : text;
+}
+function knobZenithStep(min, max, step) {
+  if (typeof step === "number" && Number.isFinite(step) && step > 0) {
+    return Number(knobNumberField(step));
+  }
+  return Number(knobNumberField((max - min) / 100));
+}
+function knobZenithFields(zenith, dateWindow = "") {
+  const clean = (text) => text.replaceAll("~", "-");
+  const fields = ["", "", "", "", "", "", "", "", "", clean(dateWindow)];
+  const at = (field) => field - KNOB_WEATHER_FIELDS.reserved;
+  if (zenith?.kind === "number") {
+    fields[at(KNOB_WEATHER_FIELDS.zenithKind)] = zenith.kind;
+    fields[at(KNOB_WEATHER_FIELDS.zenithValue)] = knobNumberField(zenith.value);
+    fields[at(KNOB_WEATHER_FIELDS.zenithMin)] = knobNumberField(zenith.min);
+    fields[at(KNOB_WEATHER_FIELDS.zenithMax)] = knobNumberField(zenith.max);
+    fields[at(KNOB_WEATHER_FIELDS.zenithStep)] = knobNumberField(Math.max(0, zenith.step));
+    fields[at(KNOB_WEATHER_FIELDS.zenithUnit)] = clean(zenith.unit);
+  } else if (zenith?.kind === "boolean") {
+    fields[at(KNOB_WEATHER_FIELDS.zenithKind)] = zenith.kind;
+    fields[at(KNOB_WEATHER_FIELDS.zenithValue)] = zenith.value ? "1" : "0";
+    fields[at(KNOB_WEATHER_FIELDS.zenithStep)] = zenith.step ? "1" : "0";
+    if (zenith.colors) {
+      fields[at(KNOB_WEATHER_FIELDS.zenithColors)] = knobTwoColors(zenith.colors.on, zenith.colors.off);
+    }
+    if (zenith.texts) {
+      const text = (value) => clean(value).replaceAll(KNOB_TEXT_SEPARATOR, " ");
+      fields[at(KNOB_WEATHER_FIELDS.zenithTexts)] = `${text(zenith.texts.on)}${KNOB_TEXT_SEPARATOR}${text(zenith.texts.off)}`;
+    }
+  }
+  return fields;
+}
+function parseKnobWeatherExtension(fields) {
+  const field = (n) => fields[n] ?? "";
+  const number = (n) => /^-?\d+(\.\d+)?$/.test(field(n)) ? Number(field(n)) : NaN;
+  const dateWindow = field(KNOB_WEATHER_FIELDS.dateWindow);
+  const kind = field(KNOB_WEATHER_FIELDS.zenithKind);
+  const value = number(KNOB_WEATHER_FIELDS.zenithValue);
+  const step = number(KNOB_WEATHER_FIELDS.zenithStep);
+  if (Number.isNaN(value) || Number.isNaN(step) || step < 0) {
+    return { dateWindow };
+  }
+  if (kind === "number") {
+    const min = number(KNOB_WEATHER_FIELDS.zenithMin);
+    const max = number(KNOB_WEATHER_FIELDS.zenithMax);
+    if (Number.isNaN(min) || Number.isNaN(max) || max <= min) {
+      return { dateWindow };
+    }
+    return {
+      dateWindow,
+      zenith: { kind, value, min, max, step, unit: field(KNOB_WEATHER_FIELDS.zenithUnit) }
+    };
+  }
+  if (kind === "boolean") {
+    const zenith = { kind, value: value !== 0, step: step > 0 ? 1 : 0 };
+    const colors = parseKnobColors(field(KNOB_WEATHER_FIELDS.zenithColors));
+    if (colors?.top !== void 0) {
+      zenith.colors = { on: colors.bottom, off: colors.top };
+    }
+    const texts = field(KNOB_WEATHER_FIELDS.zenithTexts);
+    const separator = texts.indexOf(KNOB_TEXT_SEPARATOR);
+    if (separator >= 0) {
+      zenith.texts = { on: texts.slice(0, separator), off: texts.slice(separator + 1) };
+    }
+    return { dateWindow, zenith };
+  }
+  return { dateWindow };
+}
+function knobZenithTarget(zenith, value) {
+  if (!zenith || !(zenith.step > 0) || !Number.isFinite(value)) {
+    return void 0;
+  }
+  if (zenith.kind === "boolean") {
+    return value === 1 ? true : value === 0 ? false : void 0;
+  }
+  const steps = Math.round((Math.min(zenith.max, Math.max(zenith.min, value)) - zenith.min) / zenith.step);
+  return Number(knobNumberField(Math.min(zenith.max, Math.max(zenith.min, zenith.min + steps * zenith.step))));
+}
+function knobDateWindow(date, language) {
+  let weekday;
+  try {
+    weekday = new Intl.DateTimeFormat(/^zh/i.test(language) ? "en" : language || "en", { weekday: "short" }).format(
+      date
+    );
+  } catch {
+    weekday = new Intl.DateTimeFormat("en", { weekday: "short" }).format(date);
+  }
+  const letters = Array.from(weekday.replace(/[^\p{L}]/gu, "")).slice(0, 2);
+  const short = letters.length ? letters[0].toUpperCase() + letters.slice(1).join("") : "";
+  return `${short} ${date.getDate()}`.trim();
+}
 const KNOB_ROTATE_METHOD = "rotate";
 const KNOB_ROTATE_INTERVAL_MS = 250;
+const KNOB_ZENITH_HOLD_MS = 2500;
+function parseKnobRotate(steps, value) {
+  if (steps === void 0 || !/^-?\d{1,5}$/.test(steps) || Number(steps) === 0) {
+    return void 0;
+  }
+  const rotate = { steps: Number(steps) };
+  if (value !== void 0 && /^-?\d{1,9}(\.\d{1,6})?$/.test(value)) {
+    rotate.value = Number(value);
+  }
+  return rotate;
+}
+function knobRotateEvent(steps, value) {
+  const field = value === void 0 ? "" : `,${typeof value === "boolean" ? value ? "1" : "0" : knobNumberField(value)}`;
+  return `event,${KNOB_ROTATE_METHOD},${Math.trunc(steps)}${field}`;
+}
 const KNOB_WEB_IMAGE_BASE = "/knobimg/";
 const KNOB_IMAGE_BASE_MAX_LENGTH = 120;
 const KNOB_IMAGE_EXTENSION = ".rgb";
@@ -241,6 +422,33 @@ const KNOB_IMAGE = {
   /** RGB888 */
   format: 1
 };
+const KNOB_IMAGE_LARGE = {
+  ...KNOB_IMAGE,
+  width: 197,
+  height: 197,
+  /** size of every file: 16 + 197 * 197 * 3 */
+  fileBytes: 116443
+};
+const KNOB_IMAGE_SIZES = ["small", "large"];
+const KNOB_IMAGE_FORMATS = {
+  small: KNOB_IMAGE,
+  large: KNOB_IMAGE_LARGE
+};
+const KNOB_IMAGE_ID_SIZE = { small: "", large: "197" };
+const KNOB_IMAGE_LARGE_FOLDER = "197";
+function knobImageSizeOf(kind) {
+  return kind === "analog" ? "large" : "small";
+}
+function knobWeatherImageId(name, hash, size = "small") {
+  return `w${KNOB_IMAGE_ID_SIZE[size]}-${name}-${hash}`;
+}
+function knobOwnImageId(hash, size = "small") {
+  return `u${KNOB_IMAGE_ID_SIZE[size]}-${hash}`;
+}
+function knobImageSizeOfId(id) {
+  const match = /^[wu](197)?-/.exec(id);
+  return match ? match[1] ? "large" : "small" : void 0;
+}
 const KNOB_IMAGE_HEADER = {
   /** 4 bytes ASCII */
   magic: 0,
@@ -259,6 +467,9 @@ const KNOB_IMAGE_HEADER = {
 };
 function isKnobImageSetting(value) {
   return typeof value === "string" && (value === "none" || /^u-[0-9a-f]{8}$/.test(value));
+}
+function isKnobLargeImageId(value) {
+  return typeof value === "string" && /^u197-[0-9a-f]{8}$/.test(value);
 }
 const KNOB_WEATHER_IMAGES = [
   "sonnig",
@@ -431,14 +642,20 @@ function knobCoverKind(glyph) {
   KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE,
+  KNOB_CFG_SAVER_KIND,
   KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS,
   KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION,
+  KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER,
   KNOB_IMAGE_ID_PATTERN,
+  KNOB_IMAGE_ID_SIZE,
+  KNOB_IMAGE_LARGE,
+  KNOB_IMAGE_LARGE_FOLDER,
+  KNOB_IMAGE_SIZES,
   KNOB_IMAGE_TAG,
   KNOB_IMAGE_TAG_PATTERN,
   KNOB_ITEMS_FIRST_FIELD,
@@ -454,29 +671,52 @@ function knobCoverKind(glyph) {
   KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD,
+  KNOB_SAVER_ANALOG_MIN_FIRMWARE,
+  KNOB_SAVER_KINDS,
   KNOB_SCREENSAVER_SLOTS,
   KNOB_SECOND_FUNCTION_FIELD,
   KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS,
   KNOB_WEATHER_FIELD_COUNT,
+  KNOB_WEATHER_FIELD_COUNT_ANALOG,
   KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE,
+  KNOB_ZENITH_HOLD_MS,
+  KNOB_ZENITH_RANGE_DEFAULT,
+  KNOB_ZENITH_ROTATES,
+  KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration,
   isKnobImageSetting,
+  isKnobLargeImageId,
   isKnobMode,
   isKnobModel,
+  isKnobSaverKind,
   isKnobTasmotaVersion,
   knobAcceleratedSteps,
   knobCoverKind,
+  knobDateWindow,
   knobHasSecondFunction,
+  knobImageSizeOf,
+  knobImageSizeOfId,
   knobNavigationPair,
+  knobNumberField,
+  knobOwnImageId,
   knobPanelConfig,
+  knobRotateEvent,
   knobSecondFunctionMask,
   knobTwoColors,
   knobWeatherImage,
+  knobWeatherImageId,
+  knobZenithFields,
+  knobZenithRotate,
+  knobZenithStep,
+  knobZenithTarget,
   parseKnobColors,
-  parseKnobNavigationPair
+  parseKnobNavigationPair,
+  parseKnobRotate,
+  parseKnobSaverKind,
+  parseKnobWeatherExtension
 });
 //# sourceMappingURL=knob.js.map

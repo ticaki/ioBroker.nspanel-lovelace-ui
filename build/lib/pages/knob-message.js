@@ -39,12 +39,12 @@ function isTextValue(value) {
   return value !== "1" && value !== "0" && !value.includes("|");
 }
 function fitKnobItems(head, items, tail = [], options = {}) {
-  const { behind = [], maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES } = options;
+  const { behind = [], end = [], maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES } = options;
   const empty = "~".repeat(import_knob.KNOB_ITEM_FIELDS - 1);
   let fields = [...items, ...behind].map((item) => (item || empty).split("~"));
   const build = () => {
     const places = fields.map((f) => f.join("~"));
-    return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length)].join("~");
+    return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length), ...end].join("~");
   };
   const fits = () => byteLength(build()) <= maxBytes;
   for (const [index, allowed] of [
@@ -101,7 +101,8 @@ function knobCfgPayload(config, imageBase, texts, acceleration) {
     imageBase,
     import_knob.KNOB_TEXTS.map((key) => texts[key]).join(import_knob.KNOB_TEXT_SEPARATOR),
     config.manualScreensaver ? "1" : "0",
-    String((0, import_knob.clampKnobAcceleration)(acceleration))
+    String((0, import_knob.clampKnobAcceleration)(acceleration)),
+    import_knob.KNOB_CFG_SAVER_KIND[config.screensaver] ?? import_knob.KNOB_CFG_SAVER_KIND.ring
   ].join("~");
 }
 // Annotate the CommonJS export names for ESM import in node:

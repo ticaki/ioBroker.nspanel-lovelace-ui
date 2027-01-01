@@ -64,7 +64,7 @@ function screensaverItemToScript(item, area, info = {}) {
     setScreensaverIconTextSize(element2, item, area);
     setScreensaverPinned(element2, item, area);
     setScreensaverShowText(element2, item, area);
-    setScreensaverKnobFields(element2, item);
+    setScreensaverKnobFields(element2, item, area);
     return element2;
   }
   let iconOn = item.iconOn || null;
@@ -130,7 +130,7 @@ function screensaverItemToScript(item, area, info = {}) {
   setScreensaverIconTextSize(element, item, area);
   setScreensaverPinned(element, item, area);
   setScreensaverShowText(element, item, area);
-  setScreensaverKnobFields(element, item);
+  setScreensaverKnobFields(element, item, area);
   return element;
 }
 function setScreensaverPinned(element, item, area) {
@@ -143,7 +143,10 @@ function setScreensaverShowText(element, item, area) {
     element.ScreensaverEntityShowText = true;
   }
 }
-function setScreensaverKnobFields(element, item) {
+function setScreensaverKnobFields(element, item, area) {
+  if (area === "mainIcon" && item.knobRotate === "set") {
+    element.ScreensaverEntityKnobRotate = "set";
+  }
   const onColor2 = hexToScriptRGB(item.colorOn2);
   if (onColor2) {
     element.ScreensaverEntityOnColor2 = onColor2;

@@ -2039,6 +2039,10 @@ class Panel extends import_library.BaseClass {
     const topic = this.options.sourceTopic ?? this.topic;
     return this.adapter.config.panels.find((p) => p && p.topic === topic);
   }
+  /** NSKnob: how it draws its screensaver (`knob.screensaver` of the panel table), `ring` for every other panel */
+  get knobSaverKind() {
+    return this.isKnob ? (0, import_knob.knobPanelConfig)(this.panelTableEntry?.knob).screensaver : "ring";
+  }
   /** Sends the settings of a NSKnob (`knobCfg`), before the first page of a startup - nothing to any other panel */
   sendKnobCfg() {
     if (!this.isKnob) {
@@ -2822,7 +2826,7 @@ class Panel extends import_library.BaseClass {
         break;
       }
       case "rotate": {
-        await this.onRotate(event.id);
+        await this.onRotate(event.id, event.action);
         break;
       }
       default: {
@@ -2831,20 +2835,27 @@ class Panel extends import_library.BaseClass {
     }
   }
   /**
-   * The knob was turned on its screensaver (`event,rotate,<steps>`): every event writes `buttons.rotate`, also with
-   * the same value as before, and it is never set back to 0.
+   * The knob was turned on its screensaver (`event,rotate,<steps>[,<value>]`): every event writes `buttons.rotate`,
+   * also with the same value as before, and it is never set back to 0. A knob that sets the value of its main icon
+   * itself tells the value it shows now: the screensaver writes it into the state of the main icon.
    *
    * @param field steps since the last event, right = positive
+   * @param valueField the value the knob shows after these steps, missing when it does not set one
    */
-  async onRotate(field) {
-    const steps = /^-?\d{1,5}$/.test(field) ? Number(field) : 0;
-    if (!this.isKnob || steps === 0) {
+  async onRotate(field, valueField) {
+    const rotate = this.isKnob ? (0, import_knob.parseKnobRotate)(field, valueField || void 0) : void 0;
+    if (!rotate) {
       this.log.debug(`Ignore rotate event '${field}'`);
       return;
     }
     this.screenSaver?.endWakeTapRun();
     await this.setStandby(false);
-    await this.library.writedp(`panels.${this.name}.buttons.rotate`, steps, null, true, true);
+    await this.library.writedp(`panels.${this.name}.buttons.rotate`, rotate.steps, null, true, true);
+    if (rotate.value !== void 0) {
+      await this.screenSaver?.onKnobRotate(rotate.value);
+    } else if (valueField) {
+      this.log.debug(`Ignore the value of rotate event '${field},${valueField}': not a number`);
+    }
   }
   /**
    * A hardware button was pressed: on the display, in the browser or through the state `cmd.buttons.<side>`.
