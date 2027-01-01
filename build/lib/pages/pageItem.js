@@ -2196,11 +2196,12 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         message.text2 = await tools.getEntryTextOnOff(item.text, typeof pos1 === "boolean" ? pos1 : true) ?? "";
         message.text2 = this.library.getTranslation(message.text2);
         let pos2 = await tools.getValueEntryNumber(item.entity2) ?? "disable";
+        const tilt = pos2;
         if (pos1 !== "disable") {
           pos1 = !this.adapter.config.shutterClosedIsZero && typeof pos1 === "number" ? 100 - pos1 : pos1;
           message.icon = await tools.getIconEntryValue(item.icon, pos1, "") ?? "";
         } else if (typeof pos2 !== "string") {
-          pos2 = !this.adapter.config.shutterClosedIsZero && typeof pos2 === "number" ? 100 - pos2 : pos2;
+          pos2 = tools.isTiltInverted(false, this.adapter.config.shutterClosedIsZero) ? 100 - pos2 : pos2;
           message.icon = await tools.getIconEntryValue(item.icon, pos2, "") ?? "";
         }
         const optionalValue = item.valueList ? await item.valueList.getObject() : [
@@ -2251,9 +2252,9 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             message.iconL2 = optionalValueC[0];
             message.iconM2 = optionalValueC[1];
             message.iconR2 = optionalValueC[2];
-            message.statusL2 = pos === 0 ? "disable" : optionalValueC[3];
+            message.statusL2 = tools.isTiltButtonDisabled("open", tilt) ? "disable" : optionalValueC[3];
             message.statusM2 = optionalValueC[4];
-            message.statusR2 = pos === 100 ? "disable" : optionalValueC[5];
+            message.statusR2 = tools.isTiltButtonDisabled("close", tilt) ? "disable" : optionalValueC[5];
           }
         }
         break;
@@ -2378,7 +2379,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             max = entity.value.common.max;
           }
           message[`hSlider${b}MaxVal`] = String(max);
-          v = v != null ? import_Color.Color.scale(v, 0, 100, min, max) : v;
+          v = tools.sliderValueFromEntity(v, min, max, tools.isScaledToPercent(entity));
           message[`hSlider${b}CurVal`] = String(v ?? "");
           const steps = item[`steps${b}`];
           message[`hSlider${b}Step`] = "1";
@@ -3060,10 +3061,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
               switch (action) {
                 case "tiltOpen": {
                   if (tools.ifValueEntryIs(items.entity2, "number")) {
-                    const value2 = await items.entity2.maxScale.getNumber();
-                    if (value2 !== null) {
-                      await tools.setValueEntry(items.entity2, value2);
-                    }
+                    await tools.setValueEntry(items.entity2, tools.TILT_OPEN_PERCENT);
                   }
                   break;
                 }
@@ -3078,10 +3076,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 }
                 case "tiltClose": {
                   if (tools.ifValueEntryIs(items.entity2, "number")) {
-                    const value2 = await items.entity2.minScale.getNumber();
-                    if (value2 !== null) {
-                      await tools.setValueEntry(items.entity2, value2);
-                    }
+                    await tools.setValueEntry(items.entity2, tools.TILT_CLOSED_PERCENT);
                   }
                   break;
                 }
@@ -3204,14 +3199,16 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
         break;
       }
       /**
-       * zu 100% geschlossen zu 0% geschlossen
+       * The tilt is written as the slider shows it. It is only turned around where popupShutter
+       * turns it around for the display: without a position (see tools.isTiltInverted).
        */
       case "tiltSlider": {
         if (entry.type === "shutter") {
           const items = entry.data;
           if (tools.ifValueEntryIs(items.entity2, "number")) {
             let v = parseInt(value.trim());
-            v = !this.adapter.config.shutterClosedIsZero ? 100 - v : v;
+            const hasPosition = (await tools.getValueEntryNumber(items.entity1) ?? await tools.getValueEntryBoolean(items.entity1)) !== null;
+            v = tools.isTiltInverted(hasPosition, this.adapter.config.shutterClosedIsZero) ? 100 - v : v;
             await tools.setValueEntry(items.entity2, v);
           }
         }
@@ -3230,7 +3227,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             const entity = item[`entity${b}`];
             if (entity) {
               {
-                let v = parseInt(value.trim());
+                const v = parseInt(value.trim());
                 const minValue = item[`minValue${b}`];
                 let min = 0;
                 if (minValue) {
@@ -3245,8 +3242,10 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
                 } else if (entity && entity.value && entity.value.common.max != void 0) {
                   max = entity.value.common.max;
                 }
-                v = v != null ? import_Color.Color.scale(v, min, max, 0, 100) : v;
-                await tools.setScaledNumber(entity, Math.round(v));
+                await tools.setScaledNumber(
+                  entity,
+                  tools.sliderValueToEntity(v, min, max, tools.isScaledToPercent(entity))
+                );
               }
             }
           }
