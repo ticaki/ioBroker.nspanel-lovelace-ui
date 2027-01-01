@@ -30,6 +30,8 @@ var tools_exports = {};
 __export(tools_exports, {
   GetIconColor: () => GetIconColor,
   POPUP_TEXT_SIZE_DEFAULT: () => POPUP_TEXT_SIZE_DEFAULT,
+  TILT_CLOSED_PERCENT: () => TILT_CLOSED_PERCENT,
+  TILT_OPEN_PERCENT: () => TILT_OPEN_PERCENT,
   alignText: () => alignText,
   buildScrollingText: () => buildScrollingText,
   compareVersions: () => compareVersions,
@@ -72,6 +74,9 @@ __export(tools_exports, {
   ifValueEntryIs: () => ifValueEntryIs,
   insertLinebreak: () => insertLinebreak,
   isPortraitModel: () => isPortraitModel,
+  isScaledToPercent: () => isScaledToPercent,
+  isTiltButtonDisabled: () => isTiltButtonDisabled,
+  isTiltInverted: () => isTiltInverted,
   isValidDate: () => isValidDate,
   isVersionGreaterOrEqual: () => isVersionGreaterOrEqual,
   isVersionOlder: () => isVersionOlder,
@@ -88,6 +93,8 @@ __export(tools_exports, {
   setValueEntry: () => setValueEntry,
   shortenHeadline: () => shortenHeadline,
   siPrefixes: () => siPrefixes,
+  sliderValueFromEntity: () => sliderValueFromEntity,
+  sliderValueToEntity: () => sliderValueToEntity,
   stripIconFontSuffix: () => stripIconFontSuffix,
   toPanelLineBreaks: () => toPanelLineBreaks,
   webButtonsVisible: () => webButtonsVisible,
@@ -260,6 +267,32 @@ async function setSliderCTFromValue(i, value) {
   const { cold, warm } = await getSliderCTRange(i);
   const slider = Math.max(0, Math.min(100, value));
   await i.value.setState(Math.round(import_Color.Color.scale(slider, 0, 100, cold, warm)));
+}
+function isScaledToPercent(i) {
+  if (!i) {
+    return false;
+  }
+  return i.minScale !== void 0 && i.maxScale !== void 0 || i.value?.options.scale !== void 0 || i.set?.options.scale !== void 0;
+}
+function sliderValueFromEntity(value, min, max, percent) {
+  if (value === null || !percent) {
+    return value;
+  }
+  return import_Color.Color.scale(value, 0, 100, min, max);
+}
+function sliderValueToEntity(value, min, max, percent) {
+  if (!percent) {
+    return value;
+  }
+  return Math.round(import_Color.Color.scale(value, min, max, 0, 100));
+}
+function isTiltInverted(hasPosition, shutterClosedIsZero) {
+  return !hasPosition && !shutterClosedIsZero;
+}
+const TILT_OPEN_PERCENT = 100;
+const TILT_CLOSED_PERCENT = 0;
+function isTiltButtonDisabled(button, tilt) {
+  return tilt === (button === "open" ? TILT_OPEN_PERCENT : TILT_CLOSED_PERCENT);
 }
 async function setScaledNumber(i, value) {
   if (!i || !i.set && !i.value) {
@@ -1257,6 +1290,8 @@ function shortenHeadline(text, model, maxBytes) {
 0 && (module.exports = {
   GetIconColor,
   POPUP_TEXT_SIZE_DEFAULT,
+  TILT_CLOSED_PERCENT,
+  TILT_OPEN_PERCENT,
   alignText,
   buildScrollingText,
   compareVersions,
@@ -1298,6 +1333,9 @@ function shortenHeadline(text, model, maxBytes) {
   ifValueEntryIs,
   insertLinebreak,
   isPortraitModel,
+  isScaledToPercent,
+  isTiltButtonDisabled,
+  isTiltInverted,
   isValidDate,
   isVersionGreaterOrEqual,
   isVersionOlder,
@@ -1314,6 +1352,8 @@ function shortenHeadline(text, model, maxBytes) {
   setValueEntry,
   shortenHeadline,
   siPrefixes,
+  sliderValueFromEntity,
+  sliderValueToEntity,
   stripIconFontSuffix,
   toPanelLineBreaks,
   webButtonsVisible,
