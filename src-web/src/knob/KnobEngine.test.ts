@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { colorWheelValue } from './KnobEngine';
 import { tenthsText } from './messages';
-import { Bench, example, exampleLine, EXAMPLES, LARGE_NOTE } from './testing';
+import { Bench, example, exampleLine, EXAMPLES, LARGE_NOTE, WEATHER_MAIN } from './testing';
 
 const GRID = exampleLine('cardGrid-6', 'entityUpd');
 const LIGHT = exampleLine('popupLight', 'entityUpdateDetail');
@@ -13,7 +13,7 @@ const OTHER = GRID.replace('Wohnen', 'Küche').replaceAll('~3?', '~4?');
 /** "select at once", focus never dropped, automatic screensaver */
 const DIRECT = 'knobCfg~1~0~~~0';
 /** the grid with two targets on the left: previous page and page above */
-const DOUBLE = GRID.replace(/bSubPrev~.~65535~~/, 'bUp~\uE736~65535~\uE730~65504');
+const DOUBLE = GRID.replace(/bSubPrev~.~65535~/, 'bUp~\uE730:\uE736~65504:65535~');
 
 /** the light popup of the first entry, filled by the adapter */
 function openLight(b: Bench, detail = LIGHT): Bench {
@@ -104,8 +104,10 @@ describe('KnobEngine: start', () => {
 });
 
 describe('KnobEngine: screensaver', () => {
-    it('starts at the favorit and turns 3 steps per entry', () => {
+    it('starts at the main icon and turns 3 steps per entry', () => {
         const b = new Bench().toSaver();
+        b.send(WEATHER_MAIN);
+        expect(b.engine.items[0]).toMatchObject({ name: 'Haus', value: '20,8°C' });
         expect(b.engine.items).toHaveLength(13);
         expect(b.engine.selected).toBe(0);
         b.turn(3).run(1.5);
@@ -155,7 +157,7 @@ describe('KnobEngine: screensaver', () => {
         expect(c.engine.brightness).toBe(100);
         c.press();
         expect(c.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
-        // dimmed again it starts from the beginning, with the favorit at the top
+        // dimmed again it starts from the beginning, with the main icon at the top
         c.turn(6).run(22);
         expect(c.engine.selected).toBe(0);
         c.took();
@@ -165,7 +167,7 @@ describe('KnobEngine: screensaver', () => {
 
     it('a press on an indicator goes to the adapter and the screensaver stays', () => {
         const b = new Bench().toSaver();
-        // favorit, 5 entries, then indicator 1
+        // main icon, 5 entries, then indicator 1
         b.turn(18).run(1.5);
         b.took();
         b.press().run(0.1);
@@ -233,16 +235,45 @@ describe('KnobEngine: screensaver', () => {
         expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
     });
 
-    it('goes on without a favorit, there is always a way out', () => {
+    it('goes on without a favorit and a main icon, there is always a way out', () => {
         const b = new Bench();
         b.engine.reset('0.0.9');
         const fields = exampleLine('screensaver', 'weatherUpdate').split('~');
-        fields.fill('', 1, 7);
+        fields.fill('', 1, 7).fill('', 81);
         b.send('pageType~screensaver5', fields.join('~')).run(4);
         expect(b.engine.items).toHaveLength(13);
         b.took();
         b.press().run(0.1);
         expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
+    });
+
+    it('a dark display: a long press wakes, counts and sends nothing, the next press already leaves', () => {
+        const b = new Bench().toSaver();
+        b.send('dimmode~0~80~0~65535', exampleLine('notify', 'notify')).run(1);
+        b.took();
+        b.hold().run(0.5);
+        expect(b.took()).toEqual([]);
+        expect(b.engine).toMatchObject({ stateName: 'news', brightness: 100 });
+        b.press().run(0.6);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        expect(b.engine.stateName).toBe('saver');
+    });
+
+    it('a step that slips before the button closes is a turn: it wakes and the press is the second one', () => {
+        for (const standby of [0, 15]) {
+            const b = new Bench().toSaver();
+            b.send(`dimmode~${standby}~80~0~65535`);
+            b.took();
+            b.turn(1, 0.02).press().run(0.5);
+            expect(b.took()).toEqual(['rotate,1', 'buttonPress2,screensaver,bExit,2']);
+        }
+        // one that slips while the button is down changes nothing
+        const b = new Bench().toSaver();
+        b.engine.key(true);
+        b.turn(1, 0.02);
+        b.engine.key(false);
+        b.run(0.5);
+        expect(b.took().filter(e => e.startsWith('buttonPress2'))).toEqual(['buttonPress2,screensaver,bExit,1']);
     });
 
     it('blinks the clock on field 7 of statusUpdate', () => {

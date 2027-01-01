@@ -63,7 +63,7 @@ const LONG_PRESS = 0.6;
 const DOUBLE_CLICK = 0.3;
 /** seconds without a step until the ring catches a place and a started page change is dropped */
 const CATCH = 1;
-/** seconds until the ring of the screensaver goes back to the favorit */
+/** seconds until the ring of the screensaver goes back to the main icon */
 const HOME = 10;
 /** seconds without an answer of the adapter until the old page is back */
 const LOAD_TIMEOUT = 3;
@@ -430,7 +430,8 @@ export class KnobEngine {
     }
 
     /**
-     * Entries of the ring. On the screensaver the first one is the favorit, the place the ring rests at. On a thermostat with "select at once" the target temperature is the first one.
+     * Entries of the ring. On the screensaver the first one is the main icon, the place the ring rests at. On a
+     * thermostat with "select at once" the target temperature is the first one.
      */
     get items(): readonly KnobItem[] {
         if (this.scene !== 'page') {
@@ -1666,9 +1667,9 @@ export class KnobEngine {
     }
 
     /**
-     * Every press is sent with its count, an indicator with its id, any other entry and always the favorit as `bExit`.
-     * The adapter decides whether it only brightened, triggers an action or leaves: a page that follows is shown in
-     * the page selection, otherwise the screensaver stays.
+     * Every press is sent with its count, an indicator with its id, any other entry and always the main icon as
+     * `bExit`. The adapter decides whether it only brightened, triggers an action or leaves: a page that follows is
+     * shown in the page selection, otherwise the screensaver stays.
      */
     private pressSaver(second: boolean): void {
         const item = this.items[this.selected];

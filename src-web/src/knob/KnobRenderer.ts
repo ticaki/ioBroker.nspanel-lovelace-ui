@@ -1079,18 +1079,15 @@ export class KnobRenderer {
         }
     }
 
-    /** value of the favorit as long as it does not stand at the top itself, while turning the name of the entry there */
+    /** value of the favorit, while turning the name of the entry at the top */
     private drawSaverCenter(g: Context, e: KnobEngine, view: View): void {
         const zone = this.favoritPicture.value;
-        const n = Math.max(1, e.items.length);
-        const away = Math.min(Math.abs(view.pos), Math.abs(n - view.pos));
-        const name = smooth(e.showName / 0.3);
-        const max = fieldWidth(28, 6);
-        const ink = zone.dark ? COLORS.black : COLORS.white;
-        const alpha = (1 - name) * smooth(2 * away);
-        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha, max });
         const item = e.items[view.top];
         const label = item ? item.name || item.value : '';
+        const name = label ? smooth(e.showName / 0.3) : 0;
+        const max = fieldWidth(28, 6);
+        const ink = zone.dark ? COLORS.black : COLORS.white;
+        this.text(g, e.saver.favorit?.value ?? '', 120, 148, 16, ink, { alpha: 1 - name, max });
         if (item && label) {
             const size = this.measure(label, 14) <= max ? 14 : 12;
             const color = ensureContrast(accentColor(item), zone.luminance, 4.5, zone.dark);

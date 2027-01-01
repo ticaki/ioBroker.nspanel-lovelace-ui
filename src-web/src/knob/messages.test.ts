@@ -18,7 +18,8 @@ import {
     tenthsText,
 } from './messages';
 import { isSideArrow, navigationEvent, navigationTarget, secondTargetColor } from './navigation';
-import { EXAMPLES, example, exampleLine } from './testing';
+import { saverRing } from './saverEvents';
+import { EXAMPLES, example, exampleLine, WEATHER_MAIN } from './testing';
 
 function args(name: string, command: string): string[] {
     return exampleLine(name, command).split('~').slice(1);
@@ -86,18 +87,25 @@ describe('knob messages', () => {
         expect(m.right.there).toBe(false);
     });
 
-    it('reads two targets of a direction from the fields that are empty otherwise', () => {
+    it('reads two targets of a direction as `<first>:<second>` in the icon and the color field', () => {
         const single = page('cardGrid-6').left;
         expect(single.second).toBeUndefined();
         expect(navigationEvent(single, true)).toBe('buttonPress2,bSubPrev,button');
         const fields = args('cardGrid-6', 'entityUpd');
-        fields.splice(1, 6, 'button', 'bUp', '\uE736', '65535', '\uE730', '65504');
+        fields.splice(1, 6, 'button', 'bUp', '\uE730:\uE736', '65504:65535', '', '');
         const { left, right } = parsePage('cardGrid', fields);
         expect(right.second).toBeUndefined();
         expect(navigationTarget(left, false)).toEqual({ icon: '\uE730', color: { r: 255, g: 255, b: 0 } });
         expect(navigationTarget(left, true)).toEqual({ icon: '\uE736', color: { r: 255, g: 255, b: 255 } });
         expect(navigationEvent(left, false)).toBe('buttonPress2,bUp,button');
         expect(navigationEvent(left, true)).toBe('buttonPress3,bUp,button');
+        // without a second color the first one counts for both, without a colon there is one target, also behind bUp
+        fields[4] = '65504';
+        expect(parsePage('cardGrid', fields).left.second).toEqual({ icon: '\uE736', color: { r: 255, g: 255, b: 0 } });
+        fields[3] = '\uE736';
+        const up = parsePage('cardGrid', fields).left;
+        expect(up).toMatchObject({ there: true, first: { icon: '\uE736' }, second: undefined });
+        expect(navigationEvent(up, true)).toBe('buttonPress2,bUp,button');
         expect(isSideArrow('\uE730')).toBe(true);
         expect(isSideArrow('\uE736')).toBe(false);
         // the arc stands out from the light in the rim
@@ -151,6 +159,25 @@ describe('knob messages', () => {
         expect(none.picture).toBe('');
         expect(parseSaver(args('screensaver-ownimage', 'weatherUpdate')).picture).toBe('u-1a2b3c4d');
         expect(parseSaver([]).favorit).toBeUndefined();
+    });
+
+    it('reads the main icon behind the picture; without it a clock stands at the top, never the favorit', () => {
+        const fields = WEATHER_MAIN.split('~').slice(1);
+        fields[81] = '1?99';
+        const main = parseSaver(fields);
+        expect(main.mainIcon).toMatchObject({ icon: '\uE2DB', name: 'Haus', value: '20,8°C' });
+        expect(main.mainIcon?.top).toBeDefined();
+        expect(main.favorit?.value).toBe('21,5°C');
+        expect(main.items).toHaveLength(12);
+        const ring = saverRing(main);
+        expect(ring).toHaveLength(13);
+        // an id that came by mistake does not count, this place is the way out
+        expect(ring[0]).toMatchObject({ id: '', name: 'Haus', second: false });
+        for (const rest of [fields.slice(0, 80), [...fields.slice(0, 80), '', '', '', '', '', '']]) {
+            const none = parseSaver(rest);
+            expect(none.mainIcon).toBeUndefined();
+            expect(saverRing(none)[0]).toMatchObject({ id: '', icon: '\uE14F', name: '', value: '' });
+        }
     });
 
     it('drops an id of a picture that could be a path', () => {

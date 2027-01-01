@@ -99,7 +99,10 @@ export interface KnobPage {
 }
 
 export interface KnobSaver {
+    /** only in the middle: picture and value */
     favorit: KnobItem | undefined;
+    /** place 0 of the ring, undefined = not configured */
+    mainIcon: KnobItem | undefined;
     items: readonly KnobItem[];
     /** id of the picture, empty = none */
     picture: string;
@@ -367,9 +370,12 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
 }
 
 export const EMPTY_PAGE: KnobPage = parsePage('', []);
-export const EMPTY_SAVER: KnobSaver = { favorit: undefined, items: [], picture: '' };
+export const EMPTY_SAVER: KnobSaver = { favorit: undefined, mainIcon: undefined, items: [], picture: '' };
 
-/** `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture */
+/** first field of the main icon, behind the id of the picture */
+const MAIN_ICON_FIELD = 81;
+
+/** `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture, main icon */
 export function parseSaver(args: readonly string[]): KnobSaver {
     const f = new Fields(args);
     const mask = f.number(KNOB_WEATHER_FIELDS.longPressMask);
@@ -387,6 +393,7 @@ export function parseSaver(args: readonly string[]): KnobSaver {
     const picture = f.text(KNOB_WEATHER_FIELDS.image);
     return {
         favorit: isEmptyPlace(f, KNOB_WEATHER_FIELDS.favorit) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.favorit),
+        mainIcon: isEmptyPlace(f, MAIN_ICON_FIELD) ? undefined : readItem(f, MAIN_ICON_FIELD),
         items,
         picture: KNOB_IMAGE_ID_PATTERN.test(picture) ? picture : '',
     };
