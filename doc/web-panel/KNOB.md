@@ -48,6 +48,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `popupThermo` | gibt es am Knob nicht: kurzer Hinweis, dann `bExit` |
 | `popupNotify` | Meldung im Stil der Schlagzeile, ein Icon steht darüber, Buttons unten |
 | `popupNotify3` | große Meldung: Icon in der Mitte, gebogener Text, Buttons mit Icons oben |
+| `pageList` | [Seitenliste](#seitenliste-und-lokales-blättern): die Seiten der Ebene, der Knob blättert darin selbst |
 | `knobCfg`, `timeout`, `dimmode` | Einstellungen, Abdunkeln |
 
 ![Popups und Meldungen](../Pictures/nsknob/web/popups.png)
@@ -498,6 +499,88 @@ Was der Adapter für den Knob anders macht als für ein NSPanel (dessen Nachrich
 Der Knob behält die letzten 60 Balken, die ersten 240 Punkte, 32 X-Striche und 8 Stücke. Beispiele:
 `scripts/examples/knob-cardChart*.txt`, `knob-cardLChart*.txt`, `knob-cardPChart*.txt`.
 
+## Seitenliste und lokales Blättern
+
+In der Seitenwahl schickte der Knob früher je Seite ein Ereignis, und der Adapter lieferte jede Zwischenseite ganz aus.
+Wer sechs Seiten weiterdrehte, sah sekundenlang nichts. Seit Firmware 0.0.22 bekommt der Knob die Seiten der Ebene als
+Liste und blättert darin selbst. Erst die Seite, auf der die Auswahl stehen bleibt, wird angefordert. Die Liste pflegt
+allein der Adapter, der Knob hält sie nur. Kein anderes Panel-Modell bekommt sie.
+
+**Ebene** heißt: alle Seiten, die man von der aktuellen aus mit „weiter“ und „zurück“ (erste Belegung der Pfeile)
+erreicht. Die Seite darüber, die Startseite und der Bildschirmschoner gehören nicht dazu, sie hängen als Zusatzeinträge
+hinten an.
+
+### Nachrichten
+
+```
+pageList~<generation>~<erster>?<gesamt>~<stelle>~<ebene>~<ring>~<eintrag>~<eintrag>…
+eintrag   <überschrift>~<seitenart>~<links>~<rechts>~<merkmale>
+richtung  <ziel>?<symbol>?<farbe>          doppelt belegt: <ziel1>:<ziel2>?<symbol1>:<symbol2>?<farbe1>:<farbe2>
+
+pageType~<karte>~<generation>?<stelle>     die Seite ist dieser Eintrag der Liste
+event,pageGo,<generation>,<stelle>         diese Seite zeigen
+event,pageGo,<generation>,<stelle>,<weg>   das Ziel dieses Eintrags zeigen, <weg> = l1 | r1 | l2 | r2
+event,pageList,<generation>                Liste bitte, 0 = der Knob hat keine
+```
+
+| Feld | Inhalt |
+|---|---|
+| Generation | `1` bis `65535`, jede Liste mit anderem Inhalt bekommt eine neue |
+| `<erster>?<gesamt>` | wie bei den [Listen](#mehrere-nachrichten): Die Liste kommt in so vielen Nachrichten, wie sie mit 1017 Byte braucht. Gültig ist sie erst mit dem letzten Teil, bis dahin gilt die alte |
+| Stelle | Eintrag, auf dem die Navigation des Adapters steht |
+| Ebene | Zahl der Einträge der Ebene, sie stehen vorn in Blätter-Reihenfolge, dahinter die Zusatzeinträge |
+| Ring | `1` = die Ebene schließt sich. Nur für die Anzeige, geblättert wird nach den Zielen |
+| Überschrift | wie in der Titelzeile der Seite, höchstens 39 Byte |
+| Seitenart | der Name aus `pageType`, eine Liste als Ellipse mit `?1` dahinter, der Bildschirmschoner als `screensaver` |
+| Ziel | Nummer eines Eintrags, `-` = es gibt ein Ziel, das nicht in der Liste steht (nur über 96 Einträgen) |
+| Symbol, Farbe | die Felder der Navigation dieser Seite, mit zwei Zielen `erste:zweite` |
+| Merkmale | `1` = gesperrt, `2` = die Seite blättert erst durch ihre eigenen Einträge |
+
+Höchstens 96 Einträge. Hat eine Ebene mehr, schickt der Adapter die Seiten um die aktuelle und meldet das einmal im Log.
+
+### Wann der Adapter die Liste schickt
+
+| Anlass | Adapter schickt |
+|---|---|
+| Start des Knobs | die Liste der Startebene nach `knobCfg`, dann `pageType` mit der Stelle |
+| Seite derselben Ebene (Blättern, `pageGo`, Sprung, zurück aus Schoner oder Popup) | nur `pageType~<karte>~<generation>?<stelle>` |
+| Seite einer anderen Ebene (Seite darüber, Startseite, Ziel eines Navigations-Eintrags, Sprung aus ioBroker) | neue Liste mit neuer Generation, dann `pageType` |
+| Überschrift, Sperre oder Merkmal eines Eintrags ändert sich | neue Liste mit neuer Generation, ohne `pageType` |
+| `event,pageList` oder `pageGo` mit fremder Generation | dieselbe Liste noch einmal |
+| erzeugte Unterseite (Gerätedetails), Popup als Seite | nichts, ihr `pageType` hat kein Feld 2 |
+
+Die Überschriften liest der Adapter beim Start des Knobs aus den Seiten, ohne sie zu zeigen. Zeigt eine Seite später
+eine andere Überschrift als ihr Eintrag, geht die Liste neu hinaus. Überschriften aus einem State liest er jede Stunde
+neu. `pageGo` springt direkt zur Seite des Eintrags: Seite, „Seite gesperrt“, Systemseite oder Bildschirmschoner wie
+bei jedem gezielten Sprung, nie eine Zwischenseite.
+
+### Verhalten in der Seitenwahl
+
+- Drehen verschiebt nur die Auswahl, 2 Schritte je Seite wie bisher. Es geht kein Ereignis hinaus. Sofort zu sehen:
+  Überschrift, Pfeile und Bogen der doppelten Belegung aus dem Eintrag, dazu der verschwommene Platzhalter der
+  Seitenart. Den alten Inhalt einer Seite zeigt der Knob dabei nie.
+- Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick fordert sofort an und betritt die Seite, sobald ihr
+  Inhalt da ist. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
+- Nur eine Anforderung ist unterwegs. Die nächste folgt nach der Antwort oder nach 3 s ohne Antwort („Keine Antwort“,
+  die Auswahl fällt auf die gezeigte Seite zurück).
+- Eine Antwort, die überholt ist (die Auswahl steht inzwischen woanders), übernimmt der Knob, zeigt sie aber nicht: Die
+  Vorschau bleibt, die nächste Anforderung folgt. Eine Seite, die nicht angefordert war, nimmt die Auswahl mit.
+- Steht die Auswahl wieder auf der gezeigten Seite, ist sie sofort da und nichts wird gesendet.
+- Der Doppelklick wählt die zweite Belegung, Drehen folgt dann dem zweiten Ziel. Nach jedem Schritt gilt wieder die
+  erste.
+- Auf einem Zusatzeintrag führt nur die Gegenrichtung zurück. Weiter geht es erst mit der Liste der neuen Ebene.
+- Ziel `-`: sofort `pageGo` mit dem Weg, Platzhalter „unbekannt“ ohne Überschrift.
+- Ist die gezeigte Seite eine mit Merkmal `2`, sendet Drehen wie ohne Liste `buttonPress2,<Pfeil>,button`: Nur der
+  Adapter weiß, ob die Seite selbst weiterblättert.
+- Ohne gültige Liste (Start) und auf einer Seite ohne Stelle gilt das alte Verhalten: je Seite ein Ereignis.
+- Neue Liste mit gleich vielen Einträgen, derselben Ebene und derselben Stelle: Die Auswahl bleibt, ihre Anforderung
+  geht mit der neuen Generation neu hinaus. Sonst endet die Vorschau.
+- `pageType` mit einer Generation, die der Knob nicht hat: Die Seite gilt als Seite ohne Stelle, der Knob sendet einmal
+  `event,pageList,<seine Generation>`.
+
+Beispiele: `knob-pageList-ring.txt`, `-chain.txt` (offene Ebene mit Zusatzeinträgen), `-parts.txt` (drei Nachrichten),
+`-update.txt` (geänderte Überschrift), `-overflow.txt` (100 Einträge, nur zum Testen) und `-events.txt`.
+
 ## Aufbau (`src-web/src/knob/`)
 
 | Datei | Inhalt |
@@ -510,6 +593,7 @@ Der Knob behält die letzten 60 Balken, die ersten 240 Punkte, 32 X-Striche und 
 | `popups.ts`, `popupDrawing.ts` | Rollladen, Timer, Lüfter, Regler, Auswahl: Zustand und Ereignisse, Zeichnung |
 | `list.ts`, `listDrawing.ts` | Listen: Maße von Walze und Ellipse, Bewegung mit Dehnung, Umspringen und Lücke (`ListRoll`), Zeichnung für Seite und Auswahl-Popup |
 | `listStore.ts` | Speicher einer Liste aus mehreren Nachrichten: Länge, bekannt / unbekannt, überschreiben, Grenze 48 |
+| `pageList.ts` | Seitenliste: gültige und eintreffende Liste, Ersatz erst mit dem letzten Teil, Grenze 96, Pfeile eines Eintrags |
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen, Umbruch der Namen einer Liste |
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
@@ -604,14 +688,17 @@ firmware 0.0.15.
 
 - `npm test` in `src-web` spielt die Beispielnachrichten `scripts/examples/knob-*.txt` ein und prüft Zustände und
   gesendete Ereignisse. Ein Zufallstest bedient den Zwilling gegen einen Adapter, der verzögert antwortet: Kein
-  Ereignis darf einen Eintrag einer anderen Seite treffen.
+  Ereignis darf einen Eintrag einer anderen Seite treffen. Derselbe Test läuft auch mit einer Seitenliste: Dann ist
+  außerdem nie mehr als eine Anforderung unterwegs.
 - Von Hand: `http://localhost:4174/demo?mock=1&model=knob`, Nachrichten mit `window.__panel.dispatch('…')`,
   gesendete Ereignisse in `window.__panel.sent`.
 - Bilder: `node scripts/screenshot.mjs --model knob --in scripts/examples/knob-cardGrid-6.txt --wait 4000`. Eigene
   Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`.
 - Das Canvas trägt den Zustand als Attribute: `data-page` (`start`, `ready`, `saver`, `browse`, `page`, `light`,
   `shutter`, `timer`, `fan`, `slider`, `select`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
-  `data-picture`, `data-saver` (`ring` oder `analog`, nur im Bildschirmschoner).
+  `data-picture`, `data-saver` (`ring` oder `analog`, nur im Bildschirmschoner), `data-page-list` (Generation der
+  Seitenliste, `0` = keine), `data-page-total` (Zahl ihrer Einträge), `data-page-selection` (Eintrag, auf dem die
+  Seitenwahl steht, leer auf einer Seite ohne Stelle).
 - Analoguhr: `knob-cfg-analog.txt` und `knob-screensaver-analog-*.txt` hintereinander einspielen. Der Vite-Server und
   `vite preview` liefern dazu auch die großen Wetterbilder des Pakets unter `/knobimg/w197-<name>-<8 Hex>.rgb`.
 
@@ -637,3 +724,4 @@ dem, was nur ein Gerät hat.
 | Diagramme: Darstellungs-Schalter | `NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam` | gibt es nicht, die Vorgaben sind fest |
 | Rückmeldung nach einem fremden Wert | die Stelle der Anzeige lebt wieder auf, sobald später ein Wert nahe dem alten eigenen gemeldet wird (außer bei der Analoguhr) | die Stelle verfällt mit der ersten Meldung außerhalb der Toleranz, danach steht die Anzeige auf dem Gemeldeten |
 | Mehrere Browser am selben Zwilling | – | nur der bediente sieht die Seitenwahl, die anderen zeigen die Seite gleich betreten |
+| Seitenliste | Firmware 0.0.22 | nach dem Schnittstellen-Dokument gebaut, der Abgleich mit der Firmware 0.0.22 steht aus. Der Bildschirmschoner als Ziel zeigt den Platzhalter „unbekannt“ |
