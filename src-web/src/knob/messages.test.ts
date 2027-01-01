@@ -114,8 +114,11 @@ describe('knob messages', () => {
         expect(secondTargetColor(COLORS.yellow)).toEqual(COLORS.blue);
     });
 
-    it('shows lists as a ring, every unknown card and cardThermo as a notice', () => {
-        expect(page('cardEntities', 'cardEntities')).toMatchObject({ view: 'ring', title: 'Service' });
+    it('shows lists as a list and never as a ring, every unknown card and cardThermo as a notice', () => {
+        expect(page('cardEntities', 'cardEntities')).toMatchObject({ view: 'list', title: 'Service', items: [] });
+        expect(page('cardSchedule', 'cardSchedule')).toMatchObject({ view: 'list', title: 'Termine' });
+        expect(page('cardGrid-6', 'cardGrid').list).toBeUndefined();
+        expect(placeholderOf('cardEntities')).toBe('grid');
         for (const card of ['cardThermo', 'cardPower', 'cardChart']) {
             expect(page('cardGrid-6', card)).toMatchObject({ view: 'notice', title: 'Wohnen', items: [] });
         }

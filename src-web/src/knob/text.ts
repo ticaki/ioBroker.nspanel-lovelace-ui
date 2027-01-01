@@ -352,3 +352,44 @@ export function ringFields(measure: TextMeasure, labels: readonly RingLabel[], s
         return { x0, x1: x0 + width };
     });
 }
+
+// ---- lists: roller, ellipse and selection popup ------------------------------------------------------------------
+
+/** the one font of a name in a list */
+export const LIST_NAME_FONT: FontSize = 16;
+
+/** the name of an entry of a list as it stands in its field */
+export interface ListName {
+    /** one or two lines */
+    lines: string[];
+    /** px the last line is wider than the field: it is cut hard and scrolls while its entry is selected */
+    over: number;
+}
+
+/**
+ * Wraps the name of an entry of a list, always in one size: a name that fits stands in one line; otherwise as many
+ * words as fit stand in the first line and the whole rest in the second one; a first word that does not fit alone is
+ * not wrapped at all. So only the last line can be too long.
+ *
+ * @param measure widths of texts
+ * @param name the name
+ * @param field width of the field in px
+ */
+export function listName(measure: TextMeasure, name: string, field: number): ListName {
+    // widths are whole px, rounded up: a line may be that one px wider than its field
+    const over = (line: string): number => Math.max(0, measure(line, LIST_NAME_FONT) - Math.ceil(field));
+    if (over(name) === 0) {
+        return { lines: [name], over: 0 };
+    }
+    const words = name.split(' ');
+    let first = words[0] ?? '';
+    let taken = 1;
+    if (over(first) > 0) {
+        return { lines: [name], over: over(name) };
+    }
+    while (taken < words.length && over(`${first} ${words[taken]}`) === 0) {
+        first += ` ${words[taken++]}`;
+    }
+    const rest = words.slice(taken).join(' ').trimStart();
+    return rest === '' ? { lines: [first], over: 0 } : { lines: [first, rest], over: over(rest) };
+}

@@ -10,7 +10,9 @@ import { knobCoverKind, type KnobCoverKind, type KnobText } from '../../../src/l
 import { color565ToRgb } from '../protocol/color';
 import { field, toNumber } from '../protocol/split';
 import { COLORS, hex, type RGB } from './colors';
-import { cleanText } from './messages';
+import { ListRoll, listField } from './list';
+import { ListStore } from './listStore';
+import { cleanText, parseSelection } from './messages';
 import {
     clamp,
     type RingParam,
@@ -23,9 +25,10 @@ import {
     ringTick,
     ringWrap,
 } from './motion';
+import { listName, type TextMeasure } from './text';
 
 /** the names of the protocol */
-export type KnobPopupName = 'popupShutter' | 'popupShutter2' | 'popupTimer' | 'popupFan' | 'popupSlider';
+export type KnobPopupName = 'popupShutter' | 'popupShutter2' | 'popupTimer' | 'popupFan' | 'popupSlider' | 'popupInSel';
 
 const POPUP_NAMES: readonly KnobPopupName[] = [
     'popupShutter',
@@ -33,6 +36,7 @@ const POPUP_NAMES: readonly KnobPopupName[] = [
     'popupTimer',
     'popupFan',
     'popupSlider',
+    'popupInSel',
 ];
 
 export function isKnobPopupName(name: string): name is KnobPopupName {
@@ -85,6 +89,8 @@ export interface PopupHost {
     readonly timerWatch: TimerWatch;
     /** the time of day as the adapter sent it */
     readonly clock: () => string;
+    /** widths of texts: a name that is too long scrolls */
+    readonly measure: TextMeasure;
 }
 
 /** the entry a popup belongs to */
@@ -175,7 +181,7 @@ function near(from: number, to: number, dt: number, tau = 0.05): number {
 export abstract class KnobPopup {
     abstract readonly name: KnobPopupName;
     /** name of the shown state */
-    abstract readonly kind: 'shutter' | 'timer' | 'fan' | 'slider';
+    abstract readonly kind: 'shutter' | 'timer' | 'fan' | 'slider' | 'select';
     level: PopupLevel = 'options';
     ring: RingState = ringState();
     options: readonly PopupOption[] = [];
@@ -1340,6 +1346,116 @@ export class SliderPopup extends KnobPopup {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// selection
+
+/**
+ * The selection popup (`popupInSel`): a list of texts as a roller. It opens at the active entry, a click selects and
+ * closes, a long press only closes. Its list may come in several `entityUpdateDetail2`, the parts.
+ */
+export class SelectPopup extends KnobPopup {
+    readonly name = 'popupInSel';
+    readonly kind = 'select';
+    readonly store = new ListStore<string>();
+    readonly roll = new ListRoll();
+    /** stands above the list; until the content arrives the name of the entry the popup belongs to */
+    headline: string;
+    /** accent color, undefined until the content arrives */
+    color: RGB | undefined;
+    /** number of the active entry in the whole list */
+    active: number | undefined;
+    /** counts the parts */
+    private parts = 0;
+
+    constructor(item: PopupItem, host: PopupHost) {
+        super(item, host);
+        this.headline = item.name;
+    }
+
+    /** the number of the selected entry, undefined in an empty list */
+    get selected(): number | undefined {
+        return this.roll.selected;
+    }
+
+    /** px the last line of the name of the selected entry has scrolled */
+    get scroll(): number {
+        const text = this.selected === undefined ? undefined : this.store.at(this.selected);
+        return text === undefined ? 0 : this.roll.scroll(listName(this.host.measure, text, listField('roller')).over);
+    }
+
+    override get signature(): string {
+        return [this.ready, this.parts, this.roll.signature, this.scroll].join('|');
+    }
+
+    /** a part of the list: it overwrites its entries, the head counts as it came last */
+    override receive(args: readonly string[]): void {
+        const part = parseSelection(args);
+        const first = !this.ready;
+        const before = this.selected === undefined ? undefined : this.store.at(this.selected);
+        this.headline = part.headline;
+        this.color = part.color;
+        this.active = part.active;
+        this.store.apply(part);
+        this.parts++;
+        this.ready = true;
+        if (first) {
+            this.roll.start('roller', this.store.total, this.active ?? 0);
+            return;
+        }
+        this.roll.fit('roller', this.store.total);
+        const now = this.selected === undefined ? undefined : this.store.at(this.selected);
+        if (now !== before) {
+            this.roll.rest = 0;
+        }
+    }
+
+    override turn(dir: 1 | -1, dt: number): void {
+        if (this.ready) {
+            this.roll.step(dir, dt);
+        }
+    }
+
+    /** selects and closes, also the entry that is active already; an entry that is not known yet does nothing */
+    override click(): void {
+        const { selected } = this;
+        if (!this.ready || selected === undefined || this.store.at(selected) === undefined) {
+            return;
+        }
+        this.host.send(`${this.id},mode-insel,${selected}`);
+        this.host.close();
+    }
+
+    /** there is only one level: a long press closes */
+    override back(): boolean {
+        return false;
+    }
+
+    override toRest(): void {}
+
+    override toBase(): void {}
+
+    override tick(dt: number): void {
+        this.roll.tick(dt, true);
+    }
+
+    /** the button goes down: the roller stands at the entry a click will hit */
+    hold(): void {
+        this.roll.hold();
+    }
+
+    protected read(): void {}
+    protected list(): PopupOption[] {
+        return [];
+    }
+    protected first(): string {
+        return '';
+    }
+    protected choose(): void {}
+    protected state(): readonly string[] {
+        return [];
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 
 /** a popup without content, it comes with the first `entityUpdateDetail` */
 export function createPopup(name: KnobPopupName, item: PopupItem, host: PopupHost): KnobPopup {
@@ -1353,5 +1469,7 @@ export function createPopup(name: KnobPopupName, item: PopupItem, host: PopupHos
             return new FanPopup(item, host);
         case 'popupSlider':
             return new SliderPopup(item, host);
+        case 'popupInSel':
+            return new SelectPopup(item, host);
     }
 }

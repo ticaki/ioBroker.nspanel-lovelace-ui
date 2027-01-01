@@ -1109,7 +1109,9 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress[23],1\?\d+,button,\d+$/,
         /^buttonPress[23],(bSubNext|bSubPrev|bUp|bHome),button$/,
         /^buttonPress[23],\w+\?\d+,button$/,
-        /^pageOpenDetail,popup(Light|Shutter2?|Timer|Fan|Slider),\w+\?\d+$/,
+        /^pageOpenDetail,popup(Light|Shutter2?|Timer|Fan|Slider|InSel),\w+\?\d+$/,
+        // selection popup: the number of the entry in the whole list
+        /^buttonPress2,\w+\?\d+,mode-insel,\d+$/,
         /^buttonPress2,\w+\?\d+,(brightnessSlider|colorTempSlider),\d+$/,
         /^buttonPress2,\w+\?\d+,colorWheel,\d+\|\d+\|160$/,
         /^buttonPress2,\w+\?\d+,OnOff,[01]$/,
@@ -1120,11 +1122,12 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress2,\w+\?\d+,positionSlider[123],-?\d+$/,
         /^buttonPress2,bad,tempUpd,\d+$/,
         /^buttonPress2,popupNotify,notifyAction,button[123]$/,
-        /^buttonPress2,popup(Notify3?|Light|Shutter2?|Timer|Fan|Slider),bExit$/,
+        /^buttonPress2,popup(Notify3?|Light|Shutter2?|Timer|Fan|Slider|InSel),bExit$/,
         // media page: the events of the NSPanel, the places of its toolbar have plain numbers as ids
         /^buttonPress2,media,(volumeSlider,\d+|media-(pause|next|back|shuffle|OnOff))$/,
         /^buttonPress2,\d+,button$/,
-        /^pageOpenDetail,popup(Slider|Timer|Shutter2?),\d+$/,
+        /^pageOpenDetail,popup(Slider|Timer|Shutter2?|InSel),\d+$/,
+        /^buttonPress2,\d+,mode-insel,\d+$/,
     ];
 
     it('knows every event of the examples', () => {
@@ -1145,6 +1148,8 @@ describe('KnobEngine: only events of the protocol', () => {
         const popups = OTHER.split('~');
         // one entry with each popup, all with a second function
         types.forEach((type, k) => popups.splice(14 + 6 * k, 1, type));
+        // and a seventh one with a selection
+        popups.splice(14 + 6 * types.length, 6, 'input_sel', '4?6', '', '65535', 'Quelle', 'TV');
         const pages = [
             DOUBLE,
             exampleLine('cardThermo2', 'entityUpd'),
@@ -1160,6 +1165,7 @@ describe('KnobEngine: only events of the protocol', () => {
             popupTimer: exampleLine('popupTimer', 'entityUpdateDetail'),
             popupFan: exampleLine('popupFan', 'entityUpdateDetail'),
             popupSlider: exampleLine('popupSlider-3', 'entityUpdateDetail'),
+            popupInSel: exampleLine('popupInSel', 'entityUpdateDetail2'),
         };
         let seed = 7;
         const random = (n: number): number => {
@@ -1203,7 +1209,7 @@ describe('KnobEngine: only events of the protocol', () => {
                 reply(...card());
             } else if (method === 'pageOpenDetail') {
                 const line = contents[id] ?? '';
-                reply(line.replace(/^entityUpdateDetail~[^~]*/, `entityUpdateDetail~${event.split(',')[2] ?? ''}`));
+                reply(line.replace(/^(entityUpdateDetail2?)~[^~]*/, `$1~${event.split(',')[2] ?? ''}`));
             } else if (action === 'notifyAction') {
                 reply(...card());
             }
@@ -1241,7 +1247,9 @@ describe('KnobEngine: only events of the protocol', () => {
         }
         expect(wrong).toEqual([]);
         expect([...names]).toEqual(
-            expect.arrayContaining(['browse', 'fan', 'light', 'note', 'page', 'saver', 'shutter', 'slider', 'timer']),
+            expect.arrayContaining([
+                ...['browse', 'fan', 'light', 'note', 'page', 'saver', 'select', 'shutter', 'slider', 'timer'],
+            ]),
         );
     });
 });

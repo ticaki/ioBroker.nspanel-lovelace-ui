@@ -23,6 +23,11 @@ export function example(name: string): string[] {
         .map(line => line.replaceAll(String.raw`\r`, '\r').replaceAll(String.raw`\n`, '\n'));
 }
 
+/** every line of an example with a command, in their order: the parts of a list */
+export function exampleLines(name: string, command: string): string[] {
+    return example(name).filter(line => line.startsWith(`${command}~`));
+}
+
 /** the line of an example with a command */
 export function exampleLine(name: string, command: string): string {
     const line = example(name).find(l => l.startsWith(`${command}~`));

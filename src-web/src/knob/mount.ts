@@ -307,6 +307,15 @@ export interface RimRun {
     span: number;
 }
 
+/** the rim takes another color on the left between two rows: there the tab of a list runs into it */
+export interface RimTab {
+    color: RGB;
+    alpha: number;
+    /** middle of the rows and half their distance in px of the display */
+    y: number;
+    half: number;
+}
+
 /**
  * The light in the rim as a layer of its own, brighter and deeper at a mark.
  *
@@ -324,6 +333,7 @@ export function paintRim(
     mark?: RimMark,
     list?: RimList,
     progress?: RimRun,
+    tab?: RimTab,
 ): void {
     const { index, angle, depth } = mount.rim;
     const dim = mixColor(color, COLORS.metal, 0.72);
@@ -364,6 +374,14 @@ export function paintRim(
                 c = mixColor(c, mark.color, z);
                 full += 2 * z;
                 run += 1.5 * z;
+            }
+        }
+        if (tab && tab.alpha > 0 && w < 0) {
+            // only the color changes, with 2.5 px of soft transition at both ends
+            const y = 120 - (120 - (depth[i] ?? 0)) * Math.cos((w * Math.PI) / 180);
+            const z = clamp((tab.half + 0.5 - Math.abs(y - tab.y)) / 2.5, 0, 1) * tab.alpha;
+            if (z > 0) {
+                c = mixColor(c, tab.color, z);
             }
         }
         const at = 4 * (index[i] ?? 0);

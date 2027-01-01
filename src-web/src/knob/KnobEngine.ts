@@ -13,6 +13,7 @@ import {
     knobAcceleratedSteps,
     KNOB_MEDIA_ACTIONS,
     KNOB_MEDIA_ID,
+    type KnobListKind,
     type KnobSaverKind,
     type KnobText,
     KNOB_ZENITH_HOLD_MS,
@@ -21,6 +22,8 @@ import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent }
 import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
 import { DIAL, readClock } from './dial';
+import { listField, ListRoll } from './list';
+import { ListStore } from './listStore';
 import {
     accentColor,
     cleanText,
@@ -70,13 +73,14 @@ import {
     type KnobPopupName,
     type PopupHost,
     type PopupItem,
+    SelectPopup,
     type ShutterMove,
     TimerPopup,
     type TimerWatch,
     timerWatch,
 } from './popups';
 import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
-import { messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
+import { listName, messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
 
 export type KnobScene = 'start' | 'saver' | 'page';
 /** `popup` = shutter, timer, fan or slider */
@@ -366,6 +370,18 @@ export class KnobEngine {
     /** media page: what the knob keeps by itself */
     readonly deck = new MediaDeck();
 
+    // list page: the entries come in parts, see `listStore.ts`
+    /** the list of the shown page */
+    list = new ListStore<KnobItem>();
+    /** the list of the page that is coming, empty since its `pageType` */
+    private nextList = new ListStore<KnobItem>();
+    /** a part for the coming page has arrived */
+    private listComing = false;
+    /** where the list stands */
+    readonly roll = new ListRoll();
+    /** counts the parts the shown list got */
+    listSerial = 0;
+
     // analog clock: the value of the main icon in the rim
     /** 0-1, the end of the value arc on its way */
     dialShown = 0;
@@ -487,6 +503,49 @@ export class KnobEngine {
         return this.scene === 'page' && this.page.view === 'media';
     }
 
+    /** a list page: roller or ellipse */
+    get isList(): boolean {
+        return this.scene === 'page' && this.page.view === 'list';
+    }
+
+    /** list page: how it is drawn */
+    get listKind(): KnobListKind {
+        return this.roll.kind;
+    }
+
+    /** list page: length of the whole list and how many of its entries have arrived */
+    get listTotal(): number {
+        return this.list.total;
+    }
+
+    get listKnown(): number {
+        return this.list.known;
+    }
+
+    /** list page: number of the selected entry; undefined in the gap of the ellipse and in an empty list */
+    get listSelected(): number | undefined {
+        return this.roll.selected;
+    }
+
+    /** list page: px the last line of the name of the selected entry has scrolled */
+    get listScroll(): number {
+        const at = this.roll.selected;
+        const item = at === undefined ? undefined : this.list.at(at);
+        if (!item || !this.isList || this.browse) {
+            return 0;
+        }
+        return this.roll.scroll(listName(this.options.measure, item.name, listField(this.roll.kind)).over);
+    }
+
+    /** the entry a press counts for, undefined = none or not known yet */
+    private get chosen(): KnobItem | undefined {
+        if (this.isList) {
+            const at = this.roll.selected;
+            return at === undefined ? undefined : this.list.at(at);
+        }
+        return this.items[this.selected];
+    }
+
     /** a card the knob cannot show, it can only be passed */
     get isNotice(): boolean {
         return this.scene === 'page' && this.page.view === 'notice';
@@ -529,6 +588,10 @@ export class KnobEngine {
                 value: '',
                 second: false,
             }));
+        }
+        if (this.page.view === 'list') {
+            // what has arrived so far, the color of the page comes from it
+            return this.list.entries.filter(item => item !== undefined);
         }
         return this.hasSetItem ? [this.setItem(), ...this.page.items] : this.page.items;
     }
@@ -679,7 +742,7 @@ export class KnobEngine {
 
     /**
      * Name of the shown state, also for the tests: `start`, `ready`, `saver`, `browse`, `page`, `light`, `shutter`,
-     * `timer`, `fan`, `slider`, `note`, `news`.
+     * `timer`, `fan`, `slider`, `select`, `note`, `news`.
      */
     get stateName(): string {
         if (this.overlay === 'popup' && this.popup) {
@@ -725,6 +788,9 @@ export class KnobEngine {
             parts.push(d.serial, d.volume, d.playing, r(d.arch), r(d.scale), r(d.volumeShown), this.settings.mode);
             // what runs by itself: the texts, the position by the second, the head in the rim by the pixel
             parts.push(...this.mediaOffsets, d.duration > 0 ? Math.floor(d.position) : -1, Math.round(d.part * 270));
+        }
+        if (this.isList) {
+            parts.push(this.listSerial, this.roll.signature, this.listScroll);
         }
         if (this.dialMode) {
             parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
@@ -862,6 +928,10 @@ export class KnobEngine {
             this.turnVolume(dir, dt);
         } else if (this.scene === 'page' && this.browse) {
             this.push(dir);
+        } else if (this.isList) {
+            // three steps per entry, never accelerated
+            this.roll.step(dir, dt);
+            this.hint = 0;
         } else if (this.analog) {
             // no ring: turning sets the value of the main icon
             this.turnDial(dir, dt);
@@ -922,7 +992,11 @@ export class KnobEngine {
             if (this.clickWait >= 0) {
                 this.clickSecond = true;
             }
-            if (this.overlay !== 'note') {
+            if (this.overlay === 'popup' && this.popup instanceof SelectPopup) {
+                this.popup.hold();
+            } else if (this.overlay === 'none' && this.isList && !this.browse) {
+                this.roll.hold();
+            } else if (this.overlay !== 'note') {
                 const ring = this.overlay === 'popup' && this.popup ? this.popup.ring : this.ring;
                 ring.target = ringSnap(ring);
                 ring.settling = true;
@@ -1012,6 +1086,12 @@ export class KnobEngine {
         }
         this.tickKey(dt);
         this.tickRing(dt);
+        if (this.page.view === 'list') {
+            // the scrolling text only runs on the bright page while nothing else happens
+            const quiet =
+                this.isList && !this.browse && this.overlay === 'none' && !this.dimmed && this.change === 'none';
+            this.roll.tick(dt, quiet);
+        }
         this.tickChange(dt);
         // 1 = page selection, 0 = entered. Who already operates does not wait: the rest runs three times as fast
         const way = this.browse ? 1 : this.rushed ? -3 : -1;
@@ -1412,8 +1492,18 @@ export class KnobEngine {
         if (this.browse && this.page.view !== 'notice') {
             this.browse = false;
             this.ring = ringState();
+            this.listHome();
+        } else if (this.page.view === 'list') {
+            this.roll.home();
         } else if (this.ring.target !== 0) {
             this.ringHome();
+        }
+    }
+
+    /** a list stands at its first entry */
+    private listHome(): void {
+        if (this.page.view === 'list') {
+            this.roll.start(this.roll.kind, this.list.total);
         }
     }
 
@@ -1689,9 +1779,23 @@ export class KnobEngine {
         this.changeTime = 0;
     }
 
-    private swapPage(): void {
+    /**
+     * The page that was read is the shown one from now on.
+     *
+     * @param keep it is the same page with new content: a list stays where it stands
+     */
+    private swapPage(keep = false): void {
         this.page = this.nextPage;
         this.contentSerial++;
+        if (this.listComing) {
+            [this.list, this.nextList] = [this.nextList, this.list];
+            this.nextList.clear();
+            this.listComing = false;
+        }
+        if (this.page.list && !keep) {
+            this.roll.start(this.page.list.kind, this.list.total);
+            this.listSerial++;
+        }
         this.heatOwn = 0;
         this.heatSet = this.page.heat.set;
         if (this.page.view === 'media') {
@@ -1701,6 +1805,12 @@ export class KnobEngine {
 
     /** the same page with new content: the selection stays at its entry */
     private keepPlace(): void {
+        if (this.page.view === 'list' && this.nextPage.view === 'list') {
+            // its parts are in the store already, the selected number stays
+            this.swapPage(true);
+            this.title = this.page.title;
+            return;
+        }
         const at = this.selected;
         const id = this.items[at]?.id;
         const { heatSet, heatOwn } = this;
@@ -1754,6 +1864,9 @@ export class KnobEngine {
                 break;
             case 'entityUpdateDetail':
                 this.onDetail(args);
+                break;
+            case 'entityUpdateDetail2':
+                this.onSelection(args);
                 break;
             case 'weatherUpdate':
                 this.onWeather(args);
@@ -1892,6 +2005,9 @@ export class KnobEngine {
             this.popupBack = false;
             this.sameCard = back && this.scene === 'page';
             this.nextCard = pageType;
+            // the list of the coming page is empty; a part of the page before cannot come any more
+            this.nextList.clear();
+            this.listComing = false;
             if (this.scene === 'saver' && this.pageExpected > 0 && this.change === 'none') {
                 this.go('page', true);
                 this.startLoad();
@@ -1927,8 +2043,8 @@ export class KnobEngine {
             after.push(() => this.send(`pageOpenDetail,${name},${id}`));
             return;
         }
-        if (pageType === 'popupInSel' || pageType === 'popupThermo') {
-            // these do not exist here; without an answer the page of the adapter would go on sleeping
+        if (pageType === 'popupThermo') {
+            // it does not exist here; without an answer the page of the adapter would go on sleeping
             this.hint = 2;
             this.hintText = 'notDisplayable';
             after.push(() => this.send(`buttonPress2,${pageType},bExit`));
@@ -1937,16 +2053,53 @@ export class KnobEngine {
         this.options.log?.(`pageType ${pageType} not handled`);
     }
 
+    /**
+     * Takes the part of a list an `entityUpd` carries: into the store of the coming page, which is empty since its
+     * `pageType`, or into the one of the shown page, where it overwrites its entries and everything else stays.
+     *
+     * @param page the message
+     * @param coming it belongs to the page that is not shown yet
+     */
+    private takeList(page: KnobPage, coming: boolean): void {
+        const { list } = page;
+        if (!list) {
+            return;
+        }
+        if (coming) {
+            if (!this.listComing) {
+                this.nextList.clear();
+                this.listComing = true;
+            }
+            this.nextList.apply(list);
+            return;
+        }
+        const name = (): string | undefined => {
+            const at = this.roll.selected;
+            return at === undefined ? undefined : this.list.at(at)?.name;
+        };
+        const before = name();
+        this.list.apply(list);
+        this.listSerial++;
+        // the selected number stays; behind a new end the list glides to the last entry
+        this.roll.fit(list.kind, this.list.total);
+        if (name() !== before) {
+            // another name: its scrolling text starts again, a new value lets it run on
+            this.roll.rest = 0;
+        }
+    }
+
     private onPage(args: readonly string[]): void {
         if (this.scene === 'start' || this.loading || this.awaiting) {
             this.idle = 0;
         }
         if (this.scene === 'start') {
-            this.nextPage = parsePage(this.awaiting ? this.nextCard : this.page.card, args);
+            const coming = this.awaiting;
+            this.nextPage = parsePage(coming ? this.nextCard : this.page.card, args);
+            this.takeList(this.nextPage, coming);
             this.awaiting = false;
             this.pagePopup = undefined;
             this.startTarget = 'page';
-            this.swapPage();
+            this.swapPage(!coming);
             this.seen = true;
             return;
         }
@@ -1954,6 +2107,7 @@ export class KnobEngine {
             if (this.awaiting) {
                 this.awaiting = false;
                 this.nextPage = parsePage(this.nextCard, args);
+                this.takeList(this.nextPage, true);
                 this.leavePopupPage('page');
             }
             return;
@@ -1962,8 +2116,10 @@ export class KnobEngine {
             if (this.changeSwap || this.contentReady) {
                 // new state of the page that is just coming
                 this.nextPage = parsePage(this.nextCard, args);
+                this.takeList(this.nextPage, true);
             } else if (this.scene === 'page' && !this.loading) {
                 this.nextPage = parsePage(this.page.card, args);
+                this.takeList(this.nextPage, false);
                 this.keepPlace();
             }
             return;
@@ -1971,12 +2127,15 @@ export class KnobEngine {
         this.awaiting = false;
         this.nextPage = parsePage(this.nextCard, args);
         if (this.loading) {
+            this.takeList(this.nextPage, true);
             this.contentReady = true;
         } else if (this.sameCard && this.nextPage.title === this.page.title) {
-            // back from a popup: level and selection stay
+            // back from a popup: level and selection stay, a list keeps what it has
+            this.takeList(this.nextPage, false);
             this.keepPlace();
         } else {
             // the page changed on its own: entered at once
+            this.takeList(this.nextPage, true);
             this.go('page', this.nextPage.view === 'notice', true);
         }
     }
@@ -2027,7 +2186,7 @@ export class KnobEngine {
         if (this.scene === 'page' && this.browse) {
             return this.hasSecondTarget;
         }
-        const item = this.items[this.selected];
+        const item = this.chosen;
         if (!item?.second) {
             return false;
         }
@@ -2101,6 +2260,7 @@ export class KnobEngine {
                 this.idle = 0;
                 this.rushed = false;
                 this.ring = ringState();
+                this.listHome();
                 this.heatFocus = this.direct && this.isThermo;
                 this.deck.enter(this.direct);
             }
@@ -2143,21 +2303,19 @@ export class KnobEngine {
     }
 
     private clickItem(second: boolean): void {
-        const item = this.items[this.selected];
+        // in a list: nothing in the gap and for an entry that has not arrived yet
+        const item = this.chosen;
         if (!item || this.changing) {
             return;
         }
         this.flushTemperature();
+        // the resistance at the end of a list is gone
+        this.roll.release();
         this.pulse = 0;
         this.pulseColor = accentColor(item);
-        if (item.popup && (second || item.kind === 'shutter' || item.kind === 'timer')) {
+        if (item.popup && (second || item.kind === 'shutter' || item.kind === 'timer' || item.kind === 'select')) {
             this.openPopup(item.popup, item);
             this.send(`pageOpenDetail,${item.popup},${item.id}`);
-        } else if (item.kind === 'select') {
-            // its list does not exist here
-            this.hint = 1.2;
-            this.hintText = 'notDisplayable';
-            this.pulseColor = COLORS.red;
         } else if (second && item.kind === 'light') {
             this.openLamp(item, isOn(item));
             this.send(`pageOpenDetail,popupLight,${item.id}`);
@@ -2223,8 +2381,9 @@ export class KnobEngine {
         this.heatFocus = false;
         this.deck.enter(this.direct);
         this.hint = 0;
-        this.holdPos = this.ring.pos;
+        this.holdPos = this.page.view === 'list' ? this.roll.pos : this.ring.pos;
         this.ring = ringState();
+        this.listHome();
     }
 
     // ---- overlays ------------------------------------------------------------------------------------------------
@@ -2382,6 +2541,8 @@ export class KnobEngine {
         } else if ((this.overlay === 'light' || this.pagePopup === 'light') && id === this.lamp.id) {
             this.onLight(parseLight(args));
             this.seen = true;
+        } else if (this.popup instanceof SelectPopup) {
+            // its content comes with `entityUpdateDetail2`
         } else if ((this.overlay === 'popup' || this.pagePopup === 'popup') && id === this.popup?.id) {
             this.onPopup(args);
             this.seen = true;
@@ -2510,6 +2671,11 @@ export class KnobEngine {
     private waitForContent(dt: number): void {
         this.lampWait += dt;
         if (this.lampWait > CONTENT_TIMEOUT && !this.pagePopup) {
+            if (this.overlay === 'popup' && this.popup instanceof SelectPopup) {
+                // no answer: said on the page below
+                this.hint = 2;
+                this.hintText = 'noAnswer';
+            }
             this.closeDialog();
         }
     }
@@ -2541,10 +2707,21 @@ export class KnobEngine {
             shutterMoves,
             timerWatch: watch,
             clock: () => this.time,
+            measure: this.options.measure,
         };
         this.popup = createPopup(name, item, host);
         this.popupSerial = this.popup.serial;
         this.lampWait = 0;
+    }
+
+    /** `entityUpdateDetail2`: a part of the list of the selection popup; for a closed popup it is ignored */
+    private onSelection(args: readonly string[]): void {
+        const { popup } = this;
+        if (this.overlay !== 'popup' || this.closing || !(popup instanceof SelectPopup) || args[0] !== popup.id) {
+            return;
+        }
+        popup.receive(args);
+        this.seen = true;
     }
 
     private onPopup(args: readonly string[]): void {

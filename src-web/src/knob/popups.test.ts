@@ -95,14 +95,24 @@ describe('knob popups: opening', () => {
         expect(c.took()).toEqual(['buttonPress2,3?0,button']);
     });
 
-    it('a selection has no popup on a knob', () => {
+    it('a selection opens the selection popup with a click, in a grid too; the adapter may open it as well', () => {
         const b = grid('input_sel');
         b.press().run(0.1);
-        expect(b.took()).toEqual([]);
-        expect(b.engine).toMatchObject({ overlay: 'none', hintText: 'notDisplayable' });
-        b.send('pageType~popupInSel~Szene~3?0~x').run(0.1);
+        expect(b.took()).toEqual(['pageOpenDetail,popupInSel,3?0']);
+        expect(b.engine).toMatchObject({ overlay: 'popup', stateName: 'select' });
+        b.run(0.5).hold();
         expect(b.took()).toEqual(['buttonPress2,popupInSel,bExit']);
+        b.send('pageType~cardGrid', GRID.replace('~light2~3?0~', '~input_sel~3?0~')).run(1);
         expect(b.engine.stateName).toBe('page');
+        // long press of an indicator: the adapter opens the popup, the knob asks for its content
+        b.send('pageType~popupInSel~Szene~3?0~x').run(0.1);
+        expect(b.took()).toEqual(['renderCurrentPage,cardGrid', 'pageOpenDetail,popupInSel,3?0']);
+        expect(b.engine.stateName).toBe('select');
+        // popupThermo still does not exist on a knob
+        b.run(0.5).hold().run(0.5);
+        b.took();
+        b.send('pageType~popupThermo~x~3?0~x').run(0.1);
+        expect(b.took()).toEqual(['buttonPress2,popupThermo,bExit']);
     });
 
     it('a long press closes it, back on the card the selection stays', () => {

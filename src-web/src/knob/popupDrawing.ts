@@ -10,6 +10,7 @@ import {
     type KnobPopup,
     type KnobSlider,
     type PopupOption,
+    SelectPopup,
     ShutterPopup,
     sliderPart,
     SliderPopup,
@@ -40,6 +41,10 @@ export function popupColor(popup: KnobPopup): RGB {
     }
     if (popup instanceof SliderPopup) {
         return popup.shown?.color ?? COLORS.blue;
+    }
+    if (popup instanceof SelectPopup) {
+        // until its content is there a neutral blue
+        return popup.color ?? hex(0x7f9cc0);
     }
     return COLORS.blue;
 }

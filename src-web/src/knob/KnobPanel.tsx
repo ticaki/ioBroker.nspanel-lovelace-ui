@@ -7,6 +7,7 @@ import { KnobCoverImages, KnobImages } from './images';
 import type { KnobEngine } from './KnobEngine';
 import { type CanvasMeasure, KnobRenderer } from './KnobRenderer';
 import { SIZE } from './mount';
+import { SelectPopup } from './popups';
 import { cssFont } from './text';
 
 export interface KnobPanelProps {
@@ -249,9 +250,16 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         if (engine.overlay === 'light') {
             canvas.dataset.selected = engine.lampOption;
             canvas.dataset.level = engine.level;
+        } else if (popup instanceof SelectPopup) {
+            canvas.dataset.selected = String(popup.selected ?? '');
+            canvas.dataset.level = '';
         } else if (popup) {
             canvas.dataset.selected = popup.option?.key ?? '';
             canvas.dataset.level = popup.level;
+        } else if (engine.isList) {
+            // the number of the selected entry, empty in the gap of the ellipse and in an empty list
+            canvas.dataset.selected = String(engine.listSelected ?? '');
+            canvas.dataset.level = '';
         } else if (engine.isMedia) {
             canvas.dataset.selected = engine.mediaOptions[engine.selected]?.key ?? '';
             canvas.dataset.level = engine.deck.level;
@@ -259,6 +267,15 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
             canvas.dataset.selected = String(engine.selected);
             canvas.dataset.level = engine.heatFocus ? 'focus' : engine.second ? 'second' : '';
         }
+        // a list: how it is drawn, its length and how many of its entries have arrived, for the page and for the popup
+        const select = popup instanceof SelectPopup ? popup : undefined;
+        canvas.dataset.listKind = select ? 'roller' : engine.isList ? engine.listKind : '';
+        canvas.dataset.listTotal = select ? String(select.store.total) : engine.isList ? String(engine.listTotal) : '';
+        canvas.dataset.listKnown = select ? String(select.store.known) : engine.isList ? String(engine.listKnown) : '';
+        canvas.dataset.listActive = String(select?.active ?? '');
+        // where the list stands, in entries
+        const roll = select ? select.roll : engine.isList ? engine.roll : undefined;
+        canvas.dataset.listPos = roll ? roll.pos.toFixed(2) : '';
         canvas.dataset.cover = engine.isMedia ? (this.covers?.id ?? '') : '';
         canvas.dataset.volume = engine.isMedia ? String(engine.deck.volume ?? '') : '';
         canvas.dataset.playing = engine.isMedia ? String(engine.deck.playing) : '';

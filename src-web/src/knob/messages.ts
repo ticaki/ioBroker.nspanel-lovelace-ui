@@ -11,6 +11,7 @@ import {
     KNOB_CFG_MODE,
     KNOB_IMAGE_BASE_MAX_LENGTH,
     KNOB_IMAGE_ID_PATTERN,
+    isKnobListCard,
     KNOB_ITEM_FIELDS,
     KNOB_ITEMS_FIRST_FIELD,
     KNOB_MAX_ITEMS,
@@ -22,6 +23,8 @@ import {
     KNOB_TEXTS,
     KNOB_WEATHER_FIELDS,
     knobHasSecondFunction,
+    type KnobListEntry,
+    type KnobListKind,
     type KnobMedia,
     type KnobMode,
     knobNumberField,
@@ -29,22 +32,26 @@ import {
     type KnobText,
     type KnobZenithValue,
     parseKnobColors,
+    parseKnobListPart,
     parseKnobMedia,
     parseKnobSaverKind,
+    parseKnobSelectPart,
     parseKnobWeatherExtension,
 } from '../../../src/lib/types/knob';
 import { color565ToRgb } from '../protocol/color';
 import { field, toNumber } from '../protocol/split';
 import { COLORS, mixColor, type RGB } from './colors';
 import { type KnobNavigation, parseKnobNavigation } from './navigation';
+import type { ListPart } from './listStore';
 import type { KnobPopupName } from './popups';
 
 /** what an entry does, the types of the protocol grouped by behaviour */
 export type KnobItemKind = 'text' | 'light' | 'switch' | 'button' | 'fan' | 'number' | 'shutter' | 'select' | 'timer';
 
-/** the popup of an entry, `input_sel` has none on a knob */
+/** the popup of an entry besides the one of a light */
 const POPUPS: Readonly<Record<string, KnobPopupName>> = {
     fan: 'popupFan',
+    input_sel: 'popupInSel',
     number: 'popupSlider',
     shutter: 'popupShutter',
     shutter2: 'popupShutter2',
@@ -82,7 +89,13 @@ export interface KnobItem {
 }
 
 /** what the knob draws for a card */
-export type KnobView = 'ring' | 'thermo' | 'media' | 'notice';
+export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'notice';
+
+/** what one `entityUpd` of a list page says about the list, the entries as the knob draws them */
+export interface KnobListContent extends ListPart<KnobItem> {
+    /** roller or ellipse, field 136 */
+    kind: KnobListKind;
+}
 
 /** blurred picture that stands for a page until its content arrives, order of `assets/placeholders.webp` */
 export type KnobPlaceholder = 'grid' | 'thermo' | 'media' | 'chart' | 'shutter' | 'unknown';
@@ -120,6 +133,8 @@ export interface KnobPage {
     heat: KnobHeat;
     /** the media page: fields 14 to 62 */
     media: KnobMedia;
+    /** a list page: the part of the list this message carries, the store is kept by the engine */
+    list: KnobListContent | undefined;
 }
 
 export interface KnobSaver {
@@ -329,13 +344,98 @@ export function isToggle(item: KnobItem): boolean {
     return item.kind === 'light' || item.kind === 'switch' || item.kind === 'fan';
 }
 
+/**
+ * What stands below the name of an entry of a list: `On` or `Off` for what is switched, the value of a number, nothing
+ * for a shutter, otherwise the text as it came. Empty = the entry has no second line.
+ *
+ * @param item the entry
+ * @param on text for a switched on entry
+ * @param off text for a switched off one
+ */
+export function listValue(item: KnobItem, on: string, off: string): string {
+    if (isToggle(item)) {
+        return item.value === '' ? '' : isOn(item) ? on : off;
+    }
+    if (item.kind === 'shutter') {
+        return '';
+    }
+    return item.kind === 'number' ? (item.value.split('|')[0] ?? '') : item.value;
+}
+
 /** the ring shows these cards, nothing tells them apart */
 function isRingCard(card: string): boolean {
-    return card.startsWith('cardGrid') || card === 'cardEntities' || card === 'cardSchedule';
+    return card.startsWith('cardGrid');
+}
+
+/** an entry of a list page as the knob keeps it */
+function listItem(entry: KnobListEntry): KnobItem {
+    const colors = parseKnobColors(entry.color);
+    const item: KnobItem = {
+        kind: KINDS[entry.type] ?? 'text',
+        id: entry.id,
+        icon: cleanText(entry.icon),
+        color: colors ? color565ToRgb(colors.bottom) : COLORS.white,
+        name: cleanText(entry.name),
+        value: cleanText(entry.value),
+        second: entry.secondFunction,
+    };
+    if (colors?.top !== undefined) {
+        item.top = color565ToRgb(colors.top);
+    }
+    const popup = POPUPS[entry.type];
+    if (popup) {
+        item.popup = popup;
+    }
+    return item;
+}
+
+/**
+ * The list of an `entityUpd` of `cardEntities` and `cardSchedule`: 20 places like the grid, the mask in field 134,
+ * behind it the position `<first>?<total>` (field 135) and the kind (field 136).
+ *
+ * @param args fields behind `entityUpd`
+ */
+function readList(args: readonly string[]): KnobListContent {
+    const part = parseKnobListPart(['entityUpd', ...args]);
+    return {
+        kind: part.kind,
+        valid: part.valid,
+        total: part.total,
+        entries: part.entries.map(({ index, entry }) => ({ index, value: listItem(entry) })),
+    };
+}
+
+/** `entityUpdateDetail2` of the selection popup: one part of its list */
+export interface KnobSelection extends ListPart<string> {
+    id: string;
+    /** accent color of the popup */
+    color: RGB;
+    headline: string;
+    /** number of the active entry in the whole list, undefined = none */
+    active: number | undefined;
+}
+
+/**
+ * `entityUpdateDetail2` of `popupInSel`: id, color, headline, the entries of this part, the number of the active entry
+ * (field 7) and the position `<first>?<total>` (field 8).
+ *
+ * @param args fields behind `entityUpdateDetail2`
+ */
+export function parseSelection(args: readonly string[]): KnobSelection {
+    const part = parseKnobSelectPart(['entityUpdateDetail2', ...args]);
+    return {
+        id: part.id,
+        color: color(part.color),
+        headline: cleanText(part.headline),
+        active: part.active,
+        valid: part.valid,
+        total: part.total,
+        entries: part.entries.map(({ index, text }) => ({ index, value: cleanText(text) })),
+    };
 }
 
 export function placeholderOf(card: string): KnobPlaceholder {
-    if (isRingCard(card)) {
+    if (isRingCard(card) || isKnobListCard(card)) {
         return 'grid';
     }
     if (card.startsWith('cardThermo')) {
@@ -400,11 +500,13 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
     const f = new Fields(args);
     const view: KnobView = isRingCard(card)
         ? 'ring'
-        : card === 'cardThermo2'
-          ? 'thermo'
-          : card === 'cardMedia'
-            ? 'media'
-            : 'notice';
+        : isKnobListCard(card)
+          ? 'list'
+          : card === 'cardThermo2'
+            ? 'thermo'
+            : card === 'cardMedia'
+              ? 'media'
+              : 'notice';
     const items: KnobItem[] = [];
     if (view === 'ring' || view === 'thermo') {
         const ring = view === 'ring';
@@ -431,6 +533,7 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
         items,
         heat: readHeat(f),
         media: parseKnobMedia(['entityUpd', ...args].map((text, n) => (n === 15 || n === 17 ? cleanText(text) : text))),
+        list: view === 'list' ? readList(args) : undefined,
     };
 }
 

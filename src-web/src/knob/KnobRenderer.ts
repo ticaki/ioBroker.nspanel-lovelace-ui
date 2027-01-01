@@ -25,6 +25,7 @@ import {
 } from './colors';
 import {
     KNOB_IMAGE_COVER,
+    KNOB_LIST_NO_WRAP_ENTRIES,
     KNOB_MEDIA_ICON_NAMES,
     type KnobImageSize,
     knobMediaTime,
@@ -50,13 +51,16 @@ import {
     isToggle,
     KNOB_PLACEHOLDERS,
     type KnobItem,
+    listValue,
     type KnobNews,
     type KnobNote,
     type KnobNoteButton,
     tenthsText,
 } from './messages';
+import { LIST_HEAD, type ListRow, type ListScene } from './list';
+import { drawEllipse, drawListHead, drawListHint, drawRoller, LIST_HEAD_TEXT } from './listDrawing';
 import { MEDIA } from './media';
-import type { KnobPopup } from './popups';
+import { type KnobPopup, SelectPopup } from './popups';
 import {
     centerAlpha,
     clamp,
@@ -95,6 +99,7 @@ import {
     type RimList,
     type RimMark,
     type RimRun,
+    type RimTab,
     SIZE,
 } from './mount';
 import {
@@ -611,8 +616,8 @@ export class KnobRenderer {
         copy(g, this.jointColored);
     }
 
-    private paintRim(g: Context, color: RGB, mark?: RimMark, list?: RimList, progress?: RimRun): void {
-        paintRim(this.mount, this.rimImage.data, color, mark, list, progress);
+    private paintRim(g: Context, color: RGB, mark?: RimMark, list?: RimList, progress?: RimRun, tab?: RimTab): void {
+        paintRim(this.mount, this.rimImage.data, color, mark, list, progress, tab);
         this.rimLayer.putImageData(this.rimImage, 0, 0);
         copy(g, this.rimLayer);
     }
@@ -664,6 +669,117 @@ export class KnobRenderer {
         g.globalAlpha = Math.min(1, alpha);
         g.fillStyle = css(color);
         g.fillText(text, x, y);
+        g.restore();
+    }
+
+    /**
+     * A line that starts at `x`, in any size between two fonts: the entries of a list grow and shrink as a whole. What
+     * does not fit is cut hard at both ends of its field.
+     *
+     * @param g where to draw
+     * @param text the line
+     * @param x its left end
+     * @param cy its middle
+     * @param size the font it is measured in
+     * @param px the size it is drawn in
+     * @param color of the text
+     * @param options `max` = width of the field, `scroll` = px a line that is too long is moved to the left
+     * @param options.alpha opacity
+     * @param options.max width of the field
+     * @param options.scroll px a line that is too long is moved to the left
+     */
+    lineAt(
+        g: Context,
+        text: string,
+        x: number,
+        cy: number,
+        size: FontSize,
+        px: number,
+        color: RGB,
+        { alpha = 1, max, scroll = 0 }: { alpha?: number; max?: number; scroll?: number } = {},
+    ): void {
+        if (alpha <= 0.02 || text === '') {
+            return;
+        }
+        const width = (this.measure(text, size) * px) / size;
+        const shown = max !== undefined && Math.ceil(max) < width ? Math.max(0, Math.ceil(max)) : width;
+        const x0 = Math.round(x);
+        const y = Math.round(cy + 0.357 * px);
+        g.save();
+        if (shown < width) {
+            g.beginPath();
+            g.rect(x0, 0, shown, SIZE);
+            g.clip();
+        }
+        g.font = cssFont(size, Math.round(px * 2) / 2);
+        const from = x0 - (shown < width ? Math.round(scroll) : 0);
+        if (px >= 10) {
+            g.globalAlpha = 0.5 * Math.min(1, alpha);
+            g.fillStyle = '#000';
+            g.fillText(text, from + 1, y + 1);
+        }
+        g.globalAlpha = Math.min(1, alpha);
+        g.fillStyle = css(color);
+        g.fillText(text, from, y);
+        g.restore();
+    }
+
+    /**
+     * An icon in any size at any place, not caught by the pixel grid: it moves smoothly with its list. A character of
+     * the icon font, the name of an icon or a short text that stands in its place.
+     *
+     * @param g where to draw
+     * @param icon character, name or text
+     * @param cx its middle
+     * @param cy its middle
+     * @param size in px
+     * @param color with two colors the one of the lower end
+     * @param options `top` = color of the upper end
+     * @param options.top color of the upper end
+     * @param options.alpha opacity
+     */
+    iconAt(
+        g: Context,
+        icon: string,
+        cx: number,
+        cy: number,
+        size: number,
+        color: RGB,
+        { top, alpha = 1 }: { top?: RGB | undefined; alpha?: number } = {},
+    ): void {
+        if (alpha <= 0.02 || icon === '') {
+            return;
+        }
+        const glyph = isIconGlyph(icon);
+        const path = this.path(glyph ? (glyphToName(icon) ?? '') : icon);
+        if (!path) {
+            // a short text instead of an icon
+            const text = glyph ? '?' : icon;
+            this.text(g, text, cx, cy, size >= 28 ? 18 : size >= 20 ? 14 : 12, color, { alpha, max: size + 6 });
+            return;
+        }
+        const k = size / 24;
+        g.save();
+        g.translate(cx - size / 2, cy - size / 2);
+        g.scale(k, k);
+        if (size >= 14) {
+            g.save();
+            g.translate(1 / k, 1.5 / k);
+            g.globalAlpha = 0.5 * Math.min(1, alpha);
+            g.fillStyle = '#000';
+            g.fill(path);
+            g.restore();
+        }
+        g.globalAlpha = Math.min(1, alpha);
+        if (top) {
+            const gradient = g.createLinearGradient(0, 22, 0, 2);
+            gradient.addColorStop(0, css(color));
+            gradient.addColorStop(1, css(top));
+            g.fillStyle = gradient;
+        } else {
+            g.fillStyle = css(color);
+        }
+        g.fill(path);
         g.restore();
     }
 
@@ -1016,7 +1132,7 @@ export class KnobRenderer {
         let weight = e.browse ? 1 - (1 - e.enter) ** 2 : e.enter ** 2;
         if (e.change !== 'none') {
             weight = view.seen;
-            if (e.isMedia) {
+            if (e.isMedia || e.isList) {
                 // no metal track: the plain field and the rim
                 page.fillStyle = css(this.field);
                 page.fillRect(0, 0, SIZE, SIZE);
@@ -1044,6 +1160,10 @@ export class KnobRenderer {
         const saver = e.scene === 'saver';
         if (e.isMedia) {
             this.drawMedia(g, e, view, true);
+            return;
+        }
+        if (e.isList) {
+            this.drawList(g, e, view, true);
             return;
         }
         this.paintMount(g, this.field, this.rim, saver);
@@ -1083,12 +1203,14 @@ export class KnobRenderer {
         } else {
             if (e.isMedia) {
                 this.drawMedia(g, e, view, false);
+            } else if (e.isList) {
+                this.drawList(g, e, view, false);
             } else {
                 this.paintMount(g, this.field, this.rim, false);
             }
             if (e.isThermo) {
                 this.drawThermo(g, e, view);
-            } else if (!e.isNotice && !e.isMedia) {
+            } else if (!e.isNotice && !e.isMedia && !e.isList) {
                 this.drawRing(g, e, view);
             }
         }
@@ -1546,14 +1668,15 @@ export class KnobRenderer {
 
     /** arrows and heading of the page selection; the heading wanders to its place in the page */
     private drawHead(g: Context, e: KnobEngine, seen: number): void {
-        const home = e.isThermo ? 76 : e.isNotice ? undefined : e.isMedia ? MEDIA.head.y : 81;
+        const home = e.isThermo ? 76 : e.isNotice ? undefined : e.isMedia ? MEDIA.head.y : e.isList ? LIST_HEAD.y : 81;
         // media page: below the arch and the volume scale the headline is gone
         const rest = e.isMedia ? (1 - e.deck.arch) * (1 - e.deck.scale) : 1;
-        const narrow = e.isMedia ? MEDIA.head.width : 92;
+        const narrow = e.isMedia ? MEDIA.head.width : e.isList ? LIST_HEAD_TEXT : 92;
         const u = smooth(e.enter);
         const sizes: readonly FontSize[] = [24, 22, 20, 18];
         const size = sizes.find(q => this.measure(e.title, q) <= 172) ?? 16;
-        const color = u > 0.5 ? COLORS.white : mixColor(COLORS.gray, COLORS.white, 2 * u);
+        // in its field above a list the headline is white
+        const color = u > 0.5 || e.isList ? COLORS.white : mixColor(COLORS.gray, COLORS.white, 2 * u);
         const alpha = seen * smooth(e.titleAlpha) * (home === undefined ? u : 1) * (1 - (1 - rest) * (1 - u));
         const max = Math.floor(narrow + (176 - narrow) * u);
         if (u <= 0) {
@@ -1613,6 +1736,81 @@ export class KnobRenderer {
             g.strokeStyle = css(color);
             g.stroke();
             g.restore();
+        }
+    }
+
+    // ---- list page -----------------------------------------------------------------------------------------------
+
+    /** an entry of a list page as it is drawn */
+    private listRow(e: KnobEngine, item: KnobItem): ListRow {
+        return {
+            icon: item.icon,
+            color: item.color,
+            ...(item.top ? { top: item.top } : {}),
+            name: item.name,
+            value: listValue(item, e.text('on'), e.text('off')),
+        };
+    }
+
+    /**
+     * A list page: no metal track, the plain field with the roller or the ellipse, the field of the headline and the
+     * rim.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param view `live` = as it moves; otherwise the list at rest at `pos`
+     * @param bright the entered page with the field of the headline and the rim; otherwise what stands behind the page
+     *   selection, where the headline is big
+     */
+    private drawList(g: Context, e: KnobEngine, view: View, bright: boolean): void {
+        const { roll } = e;
+        const total = e.list.total;
+        const ellipse = roll.kind === 'ellipse';
+        const pos = view.live ? roll.pos : view.pos;
+        const place = Math.round(pos);
+        const pressed = view.live && !e.browse && (e.pressed || e.clickWait >= 0);
+        const scene: ListScene = {
+            kind: roll.kind,
+            rows: e.list.entries.map(item => item && this.listRow(e, item)),
+            pos,
+            pull: view.live ? roll.pull : 0,
+            jump: view.live ? roll.jump : undefined,
+            selected: view.live ? roll.selected : place >= 0 && place < total ? place : undefined,
+            scroll: view.live ? e.listScroll : 0,
+            accent: this.rim,
+            field: this.field,
+            wraps: total > KNOB_LIST_NO_WRAP_ENTRIES,
+            empty: e.text('noEntries'),
+            press: view.live && !e.browse ? Math.max(pressed ? 0.6 : 0, e.pulse >= 0 ? 1 - e.pulse / 0.2 : 0) : 0,
+            pressColor: e.pulse >= 0 ? e.pulseColor : COLORS.white,
+        };
+        g.fillStyle = css(this.field);
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.save();
+        g.beginPath();
+        g.arc(120, 120, 112, 0, 2 * Math.PI);
+        g.clip();
+        let tab: RimTab | undefined;
+        if (ellipse) {
+            tab = drawEllipse(this, g, scene);
+        } else {
+            drawRoller(this, g, scene);
+        }
+        if (bright) {
+            // the text wanders in from the page selection, see drawHead
+            drawListHead(this, g, e.title, scene, false);
+            if (view.live && e.hint > 0) {
+                drawListHint(this, g, e.text(e.hintText), scene, smooth(e.hint / 0.3));
+            }
+        }
+        if (view.seen < 1) {
+            // the change of the scene: the content comes and goes as a whole
+            g.fillStyle = css(this.field, 1 - view.seen);
+            g.fillRect(0, 0, SIZE, SIZE);
+        }
+        g.restore();
+        if (bright) {
+            this.paintRim(g, this.rim, undefined, undefined, undefined, tab);
         }
     }
 
@@ -1991,6 +2189,11 @@ export class KnobRenderer {
         const g = this.overLayer;
         this.label = key => e.text(key);
         const field = withLuminance(this.popup, 0.022, 0.6);
+        if (popup instanceof SelectPopup) {
+            this.drawSelect(g, e, popup, field);
+            this.finishPopup(e, g);
+            return;
+        }
         const ground = hasArch(popup) ? archGround(field) : field;
         if (hasArch(popup)) {
             g.fillStyle = css(ground);
@@ -2012,6 +2215,40 @@ export class KnobRenderer {
         this.paintRim(g, this.popup, options ? mark : undefined);
         drawPopup(this, g, popup, luminance(ground), e.pressed);
         this.finishPopup(e, g);
+    }
+
+    /** the selection popup: a roller of texts, a check mark at the active one, the headline in its field */
+    private drawSelect(g: Context, e: KnobEngine, popup: SelectPopup, field: RGB): void {
+        const { roll, store } = popup;
+        const scene: ListScene = {
+            kind: 'roller',
+            rows: store.entries.map((name, i) =>
+                name === undefined
+                    ? undefined
+                    : { icon: '', color: COLORS.white, name, value: '', active: i === popup.active },
+            ),
+            pos: roll.pos,
+            pull: roll.pull,
+            jump: roll.jump,
+            selected: roll.selected,
+            scroll: popup.scroll,
+            accent: this.popup,
+            field,
+            wraps: store.total > KNOB_LIST_NO_WRAP_ENTRIES,
+            empty: popup.ready ? e.text('noEntries') : '…',
+            press: e.pressed ? 0.6 : 0,
+            pressColor: COLORS.white,
+        };
+        g.fillStyle = css(field);
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.save();
+        g.beginPath();
+        g.arc(120, 120, 112, 0, 2 * Math.PI);
+        g.clip();
+        drawRoller(this, g, scene);
+        drawListHead(this, g, popup.headline, scene, true);
+        g.restore();
+        this.paintRim(g, this.popup);
     }
 
     /**

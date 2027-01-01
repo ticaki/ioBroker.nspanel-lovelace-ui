@@ -53,7 +53,7 @@ describe('knob media page: messages', () => {
         const old = parsePage('cardMedia', exampleLine('cardMedia-old', 'entityUpd').split('~').slice(1));
         expect(old.media).toMatchObject({ cover: '', playing: true, volume: 35 });
         expect(old.media.duration).toBeUndefined();
-        expect(old.media.items.map(item => item.type)).toEqual(['text', 'text', 'number', 'button']);
+        expect(old.media.items.map(item => item.type)).toEqual(['text', 'text', 'input_sel', 'number', 'button']);
         // still a blurred stand-in until the content is there
         expect(placeholderOf('cardMedia')).toBe('media');
     });
