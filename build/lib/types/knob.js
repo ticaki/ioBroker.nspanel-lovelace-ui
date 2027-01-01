@@ -27,9 +27,11 @@ __export(knob_exports, {
   KNOB_CFG_SAVER_KIND: () => KNOB_CFG_SAVER_KIND,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS: () => KNOB_COVER_ICONS,
+  KNOB_COVER_ID_PREFIX: () => KNOB_COVER_ID_PREFIX,
   KNOB_COVER_NOT_ICONS: () => KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
+  KNOB_IMAGE_COVER: () => KNOB_IMAGE_COVER,
   KNOB_IMAGE_EXTENSION: () => KNOB_IMAGE_EXTENSION,
   KNOB_IMAGE_FORMATS: () => KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER: () => KNOB_IMAGE_HEADER,
@@ -44,6 +46,22 @@ __export(knob_exports, {
   KNOB_ITEM_FIELDS: () => KNOB_ITEM_FIELDS,
   KNOB_MAX_ITEMS: () => KNOB_MAX_ITEMS,
   KNOB_MAX_PAYLOAD_BYTES: () => KNOB_MAX_PAYLOAD_BYTES,
+  KNOB_MEDIA_ACTIONS: () => KNOB_MEDIA_ACTIONS,
+  KNOB_MEDIA_ARTIST_MAX_CHARS: () => KNOB_MEDIA_ARTIST_MAX_CHARS,
+  KNOB_MEDIA_ARTIST_MIN_CHARS: () => KNOB_MEDIA_ARTIST_MIN_CHARS,
+  KNOB_MEDIA_COVER_WAIT_MS: () => KNOB_MEDIA_COVER_WAIT_MS,
+  KNOB_MEDIA_FIELDS: () => KNOB_MEDIA_FIELDS,
+  KNOB_MEDIA_FIELD_COUNT: () => KNOB_MEDIA_FIELD_COUNT,
+  KNOB_MEDIA_FIELD_COUNT_OLD: () => KNOB_MEDIA_FIELD_COUNT_OLD,
+  KNOB_MEDIA_HOLD_MS: () => KNOB_MEDIA_HOLD_MS,
+  KNOB_MEDIA_ICONS: () => KNOB_MEDIA_ICONS,
+  KNOB_MEDIA_ICON_NAMES: () => KNOB_MEDIA_ICON_NAMES,
+  KNOB_MEDIA_ID: () => KNOB_MEDIA_ID,
+  KNOB_MEDIA_ITEMS: () => KNOB_MEDIA_ITEMS,
+  KNOB_MEDIA_NO_POWER: () => KNOB_MEDIA_NO_POWER,
+  KNOB_MEDIA_POSITION_JUMP_S: () => KNOB_MEDIA_POSITION_JUMP_S,
+  KNOB_MEDIA_TITLE_MAX_CHARS: () => KNOB_MEDIA_TITLE_MAX_CHARS,
+  KNOB_MEDIA_VOLUME_SHOW_MS: () => KNOB_MEDIA_VOLUME_SHOW_MS,
   KNOB_MODEL: () => KNOB_MODEL,
   KNOB_MODES: () => KNOB_MODES,
   KNOB_NAVIGATION_FIELDS: () => KNOB_NAVIGATION_FIELDS,
@@ -70,6 +88,8 @@ __export(knob_exports, {
   KNOB_ZENITH_ROTATES: () => KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT: () => KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration: () => clampKnobAcceleration,
+  cutKnobMediaText: () => cutKnobMediaText,
+  isKnobCoverImageId: () => isKnobCoverImageId,
   isKnobImageSetting: () => isKnobImageSetting,
   isKnobLargeImageId: () => isKnobLargeImageId,
   isKnobMode: () => isKnobMode,
@@ -77,11 +97,21 @@ __export(knob_exports, {
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
+  knobCoverImageId: () => knobCoverImageId,
   knobCoverKind: () => knobCoverKind,
   knobDateWindow: () => knobDateWindow,
   knobHasSecondFunction: () => knobHasSecondFunction,
+  knobImageFormatOfId: () => knobImageFormatOfId,
   knobImageSizeOf: () => knobImageSizeOf,
   knobImageSizeOfId: () => knobImageSizeOfId,
+  knobMediaExtension: () => knobMediaExtension,
+  knobMediaItemAction: () => knobMediaItemAction,
+  knobMediaOptionKey: () => knobMediaOptionKey,
+  knobMediaOptions: () => knobMediaOptions,
+  knobMediaPositionAt: () => knobMediaPositionAt,
+  knobMediaRing: () => knobMediaRing,
+  knobMediaTime: () => knobMediaTime,
+  knobMediaTimes: () => knobMediaTimes,
   knobNavigationPair: () => knobNavigationPair,
   knobNumberField: () => knobNumberField,
   knobOwnImageId: () => knobOwnImageId,
@@ -96,6 +126,7 @@ __export(knob_exports, {
   knobZenithStep: () => knobZenithStep,
   knobZenithTarget: () => knobZenithTarget,
   parseKnobColors: () => parseKnobColors,
+  parseKnobMedia: () => parseKnobMedia,
   parseKnobNavigationPair: () => parseKnobNavigationPair,
   parseKnobRotate: () => parseKnobRotate,
   parseKnobSaverKind: () => parseKnobSaverKind,
@@ -198,7 +229,14 @@ const KNOB_TEXTS = [
   "position",
   "tilt",
   "time",
-  "level"
+  "level",
+  "noTitle",
+  "volume",
+  "previous",
+  "next",
+  "pause",
+  "play",
+  "shuffle"
 ];
 const KNOB_MAX_ITEMS = 20;
 const KNOB_ITEM_FIELDS = 6;
@@ -429,6 +467,20 @@ const KNOB_IMAGE_LARGE = {
   /** size of every file: 16 + 197 * 197 * 3 */
   fileBytes: 116443
 };
+const KNOB_IMAGE_COVER = {
+  ...KNOB_IMAGE,
+  width: 112,
+  height: 112,
+  /** size of every file: 16 + 112 * 112 * 3 */
+  fileBytes: 37648
+};
+const KNOB_COVER_ID_PREFIX = "c112-";
+function knobCoverImageId(hash) {
+  return `${KNOB_COVER_ID_PREFIX}${hash}`;
+}
+function isKnobCoverImageId(value) {
+  return typeof value === "string" && /^c112-[0-9a-f]{8}$/.test(value);
+}
 const KNOB_IMAGE_SIZES = ["small", "large"];
 const KNOB_IMAGE_FORMATS = {
   small: KNOB_IMAGE,
@@ -448,6 +500,13 @@ function knobOwnImageId(hash, size = "small") {
 function knobImageSizeOfId(id) {
   const match = /^[wu](197)?-/.exec(id);
   return match ? match[1] ? "large" : "small" : void 0;
+}
+function knobImageFormatOfId(id) {
+  if (isKnobCoverImageId(id)) {
+    return KNOB_IMAGE_COVER;
+  }
+  const size = knobImageSizeOfId(id);
+  return size ? KNOB_IMAGE_FORMATS[size] : void 0;
 }
 const KNOB_IMAGE_HEADER = {
   /** 4 bytes ASCII */
@@ -538,6 +597,204 @@ const weatherImageByGlyph = new Map(
 );
 function knobWeatherImage(glyph) {
   return weatherImageByGlyph.get(glyph);
+}
+const KNOB_MEDIA_FIELDS = {
+  /** id of the card, always `media` */
+  id: 14,
+  /** title, '' = none */
+  title: 15,
+  titleColor: 16,
+  /** the artist alone, without one the station */
+  artist: 17,
+  artistColor: 18,
+  /** 0 to 100, '' = the player has no volume */
+  volume: 19,
+  /** icon of the middle option: pause or play */
+  playIcon: 20,
+  /** color of the on/off button, {@link KNOB_MEDIA_NO_POWER} = there is none */
+  power: 21,
+  /** icon of shuffle, '' = there is none, {@link KNOB_MEDIA_ICONS}.shuffleOff = off, any other = on */
+  shuffle: 22,
+  /** six fields, ignored by the knob and sent empty */
+  logo: 23,
+  /** first field of the five places of the toolbar, {@link KNOB_ITEM_FIELDS} each */
+  items: 29,
+  /** id of the cover ({@link knobCoverImageId}), '' = none */
+  cover: 59,
+  /** 1 = playing, 0 = paused or stopped */
+  state: 60,
+  /** length in whole seconds, '' = unknown (radio, stream) */
+  duration: 61,
+  /** position in whole seconds at the moment of sending, '' like the duration */
+  position: 62
+};
+const KNOB_MEDIA_FIELD_COUNT = 62;
+const KNOB_MEDIA_FIELD_COUNT_OLD = 58;
+const KNOB_MEDIA_ITEMS = 5;
+const KNOB_MEDIA_NO_POWER = "disable";
+const KNOB_MEDIA_ID = "media";
+const KNOB_MEDIA_TITLE_MAX_CHARS = 120;
+const KNOB_MEDIA_ARTIST_MAX_CHARS = 80;
+const KNOB_MEDIA_ARTIST_MIN_CHARS = 20;
+const KNOB_MEDIA_POSITION_JUMP_S = 2;
+const KNOB_MEDIA_HOLD_MS = 2500;
+const KNOB_MEDIA_VOLUME_SHOW_MS = 4e3;
+const KNOB_MEDIA_COVER_WAIT_MS = 500;
+const KNOB_MEDIA_ICONS = {
+  pause: "\uE3E3",
+  play: "\uE409",
+  next: "\uE4AC",
+  previous: "\uE4AD",
+  volume: "\uE57D",
+  power: "\uE424",
+  shuffleOff: "\uE49D",
+  music: "\uE759",
+  musicOff: "\uE75A"
+};
+const KNOB_MEDIA_ICON_NAMES = {
+  pause: "pause",
+  play: "play",
+  next: "skip-next",
+  previous: "skip-previous",
+  volume: "volume-high",
+  power: "power",
+  shuffleOff: "shuffle-disabled",
+  music: "music",
+  musicOff: "music-off"
+};
+const KNOB_MEDIA_ACTIONS = {
+  pause: "media-pause",
+  next: "media-next",
+  previous: "media-back",
+  shuffle: "media-shuffle",
+  off: "media-OnOff",
+  /** with the volume 0 to 100 as a whole number behind it */
+  volume: "volumeSlider"
+};
+function knobMediaItemAction(type) {
+  switch (type) {
+    case "button":
+    case "switch":
+    case "text":
+    case "light":
+    case "light2":
+    case "fan":
+      return "button";
+    case "number":
+      return "popupSlider";
+    case "timer":
+      return "popupTimer";
+    case "shutter":
+      return "popupShutter";
+    case "shutter2":
+      return "popupShutter2";
+  }
+  return void 0;
+}
+function knobMediaExtension(media) {
+  const time = knobMediaTimes(media.duration, media.position);
+  return [
+    media.cover !== void 0 && isKnobCoverImageId(media.cover) ? media.cover : "",
+    media.playing ? "1" : "0",
+    time ? String(time.duration) : "",
+    time ? String(time.position) : ""
+  ];
+}
+function knobMediaTimes(duration, position) {
+  if (typeof duration !== "number" || typeof position !== "number") {
+    return void 0;
+  }
+  const d = Math.floor(duration);
+  const p = Math.floor(position);
+  if (!Number.isFinite(d) || !Number.isFinite(p) || d <= 0 || p < 0 || p > d) {
+    return void 0;
+  }
+  return { duration: d, position: p };
+}
+function parseKnobMedia(fields) {
+  const field = (n) => fields[n] ?? "";
+  const whole = (n) => /^\d{1,7}$/.test(field(n)) ? Number(field(n)) : void 0;
+  const volume = whole(KNOB_MEDIA_FIELDS.volume);
+  const items = [];
+  for (let slot = 0; slot < KNOB_MEDIA_ITEMS; slot++) {
+    const first = KNOB_MEDIA_FIELDS.items + slot * KNOB_ITEM_FIELDS;
+    const action = knobMediaItemAction(field(first));
+    if (action) {
+      items.push({
+        slot,
+        type: field(first),
+        id: field(first + 1),
+        icon: field(first + 2),
+        color: field(first + 3),
+        name: field(first + 4),
+        value: field(first + 5),
+        action
+      });
+    }
+  }
+  const shuffleIcon = field(KNOB_MEDIA_FIELDS.shuffle);
+  const cover = field(KNOB_MEDIA_FIELDS.cover);
+  const time = knobMediaTimes(whole(KNOB_MEDIA_FIELDS.duration), whole(KNOB_MEDIA_FIELDS.position));
+  const media = {
+    id: field(KNOB_MEDIA_FIELDS.id),
+    title: field(KNOB_MEDIA_FIELDS.title),
+    titleColor: field(KNOB_MEDIA_FIELDS.titleColor),
+    artist: field(KNOB_MEDIA_FIELDS.artist),
+    artistColor: field(KNOB_MEDIA_FIELDS.artistColor),
+    playIcon: field(KNOB_MEDIA_FIELDS.playIcon),
+    power: field(KNOB_MEDIA_FIELDS.power) !== KNOB_MEDIA_NO_POWER,
+    shuffleIcon,
+    shuffle: shuffleIcon !== "" && shuffleIcon !== KNOB_MEDIA_ICONS.shuffleOff,
+    items,
+    cover: isKnobCoverImageId(cover) ? cover : "",
+    playing: fields.length > KNOB_MEDIA_FIELDS.state ? field(KNOB_MEDIA_FIELDS.state) === "1" : field(KNOB_MEDIA_FIELDS.playIcon) === KNOB_MEDIA_ICONS.pause
+  };
+  if (volume !== void 0 && volume <= 100) {
+    media.volume = volume;
+  }
+  if (time) {
+    media.duration = time.duration;
+    media.position = time.position;
+  }
+  return media;
+}
+function knobMediaOptions(media, mode) {
+  const options = [{ kind: "pause" }, { kind: "next" }];
+  if (mode === "direct" && media.volume !== void 0) {
+    options.push({ kind: "volume" });
+  }
+  for (const item of media.items) {
+    options.push({ kind: "item", item });
+  }
+  if (media.power) {
+    options.push({ kind: "off" });
+  }
+  if (media.shuffleIcon !== "") {
+    options.push({ kind: "shuffle" });
+  }
+  options.push({ kind: "previous" });
+  return options;
+}
+function knobMediaRing(media, mode) {
+  const [rest, ...right] = knobMediaOptions(media, mode);
+  return [rest, ...right.reverse()];
+}
+function knobMediaOptionKey(option) {
+  return option.kind === "item" ? `item${option.item.slot}` : option.kind;
+}
+function knobMediaPositionAt(position, duration, playing, elapsedMs) {
+  return playing ? Math.min(duration, position + Math.max(0, elapsedMs) / 1e3) : Math.min(duration, position);
+}
+function knobMediaTime(seconds) {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total % 3600 / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+function cutKnobMediaText(text, maxChars) {
+  const chars = Array.from(text);
+  return chars.length <= maxChars ? text : chars.slice(0, Math.max(0, maxChars)).join("").trimEnd();
 }
 const KNOB_COVER_ICONS = [
   { icon: "window-shutter", glyph: "\uF11B", kind: "shutter" },
@@ -645,9 +902,11 @@ function knobCoverKind(glyph) {
   KNOB_CFG_SAVER_KIND,
   KNOB_COLOR_SEPARATOR,
   KNOB_COVER_ICONS,
+  KNOB_COVER_ID_PREFIX,
   KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
+  KNOB_IMAGE_COVER,
   KNOB_IMAGE_EXTENSION,
   KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER,
@@ -662,6 +921,22 @@ function knobCoverKind(glyph) {
   KNOB_ITEM_FIELDS,
   KNOB_MAX_ITEMS,
   KNOB_MAX_PAYLOAD_BYTES,
+  KNOB_MEDIA_ACTIONS,
+  KNOB_MEDIA_ARTIST_MAX_CHARS,
+  KNOB_MEDIA_ARTIST_MIN_CHARS,
+  KNOB_MEDIA_COVER_WAIT_MS,
+  KNOB_MEDIA_FIELDS,
+  KNOB_MEDIA_FIELD_COUNT,
+  KNOB_MEDIA_FIELD_COUNT_OLD,
+  KNOB_MEDIA_HOLD_MS,
+  KNOB_MEDIA_ICONS,
+  KNOB_MEDIA_ICON_NAMES,
+  KNOB_MEDIA_ID,
+  KNOB_MEDIA_ITEMS,
+  KNOB_MEDIA_NO_POWER,
+  KNOB_MEDIA_POSITION_JUMP_S,
+  KNOB_MEDIA_TITLE_MAX_CHARS,
+  KNOB_MEDIA_VOLUME_SHOW_MS,
   KNOB_MODEL,
   KNOB_MODES,
   KNOB_NAVIGATION_FIELDS,
@@ -688,6 +963,8 @@ function knobCoverKind(glyph) {
   KNOB_ZENITH_ROTATES,
   KNOB_ZENITH_ROTATE_DEFAULT,
   clampKnobAcceleration,
+  cutKnobMediaText,
+  isKnobCoverImageId,
   isKnobImageSetting,
   isKnobLargeImageId,
   isKnobMode,
@@ -695,11 +972,21 @@ function knobCoverKind(glyph) {
   isKnobSaverKind,
   isKnobTasmotaVersion,
   knobAcceleratedSteps,
+  knobCoverImageId,
   knobCoverKind,
   knobDateWindow,
   knobHasSecondFunction,
+  knobImageFormatOfId,
   knobImageSizeOf,
   knobImageSizeOfId,
+  knobMediaExtension,
+  knobMediaItemAction,
+  knobMediaOptionKey,
+  knobMediaOptions,
+  knobMediaPositionAt,
+  knobMediaRing,
+  knobMediaTime,
+  knobMediaTimes,
   knobNavigationPair,
   knobNumberField,
   knobOwnImageId,
@@ -714,6 +1001,7 @@ function knobCoverKind(glyph) {
   knobZenithStep,
   knobZenithTarget,
   parseKnobColors,
+  parseKnobMedia,
   parseKnobNavigationPair,
   parseKnobRotate,
   parseKnobSaverKind,

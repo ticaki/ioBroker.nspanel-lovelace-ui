@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "Primeiro focar",
     "knob_page_limits": "O knob mostra até %s elementos por página, os restantes seguem na próxima. Uma página pode ter no máximo %s bytes: o adaptador encurta nomes longos com \"...\".",
     "knob_page_list": "As páginas de lista não estão previstas para o knob (%s). Use aí uma página de grelha.",
+    "knob_page_media": "No knob (%s) as entradas da barra com lista de seleção (altifalante, playlist, favoritos ...) ainda não aparecem. As entradas seguintes avançam, o knob mostra cinco de cada vez.",
     "knob_page_placeholder": "O knob não consegue mostrar esta página; em vez dela mostra uma página com um aviso: %s",
     "knob_port": "Porta",
     "knob_rotate": "Rodar",

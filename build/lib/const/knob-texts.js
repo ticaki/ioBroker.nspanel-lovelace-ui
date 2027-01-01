@@ -38,7 +38,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Position",
     tilt: "Slats",
     time: "Time",
-    level: "Level"
+    level: "Level",
+    noTitle: "No title",
+    volume: "Volume",
+    previous: "Previous",
+    next: "Next",
+    pause: "Pause",
+    play: "Play",
+    shuffle: "Shuffle"
   },
   de: {
     on: "An",
@@ -56,7 +63,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Position",
     tilt: "Lamellen",
     time: "Zeit",
-    level: "Stufe"
+    level: "Stufe",
+    noTitle: "Kein Titel",
+    volume: "Lautst\xE4rke",
+    previous: "Zur\xFCck",
+    next: "Weiter",
+    pause: "Pause",
+    play: "Start",
+    shuffle: "Zufall"
   },
   es: {
     on: "Encendido",
@@ -74,7 +88,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Posici\xF3n",
     tilt: "Lamas",
     time: "Tiempo",
-    level: "Nivel"
+    level: "Nivel",
+    noTitle: "Sin t\xEDtulo",
+    volume: "Volumen",
+    previous: "Anterior",
+    next: "Siguiente",
+    pause: "Pausa",
+    play: "Reproducir",
+    shuffle: "Aleatorio"
   },
   fr: {
     on: "Allum\xE9",
@@ -92,7 +113,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Position",
     tilt: "Lames",
     time: "Dur\xE9e",
-    level: "Niveau"
+    level: "Niveau",
+    noTitle: "Aucun titre",
+    volume: "Volume",
+    previous: "Pr\xE9c\xE9dent",
+    next: "Suivant",
+    pause: "Pause",
+    play: "Lecture",
+    shuffle: "Al\xE9atoire"
   },
   it: {
     on: "Acceso",
@@ -110,7 +138,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Posizione",
     tilt: "Lamelle",
     time: "Tempo",
-    level: "Livello"
+    level: "Livello",
+    noTitle: "Nessun titolo",
+    volume: "Volume",
+    previous: "Precedente",
+    next: "Successivo",
+    pause: "Pausa",
+    play: "Riproduci",
+    shuffle: "Casuale"
   },
   nl: {
     on: "Aan",
@@ -128,7 +163,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Positie",
     tilt: "Lamellen",
     time: "Tijd",
-    level: "Stand"
+    level: "Stand",
+    noTitle: "Geen titel",
+    volume: "Volume",
+    previous: "Vorige",
+    next: "Volgende",
+    pause: "Pauze",
+    play: "Afspelen",
+    shuffle: "Willekeurig"
   },
   pl: {
     on: "W\u0142.",
@@ -146,7 +188,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Pozycja",
     tilt: "Lamele",
     time: "Czas",
-    level: "Poziom"
+    level: "Poziom",
+    noTitle: "Brak tytu\u0142u",
+    volume: "G\u0142o\u015Bno\u015B\u0107",
+    previous: "Poprzedni",
+    next: "Nast\u0119pny",
+    pause: "Pauza",
+    play: "Odtw\xF3rz",
+    shuffle: "Losowo"
   },
   pt: {
     on: "Ligado",
@@ -164,7 +213,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "Posi\xE7\xE3o",
     tilt: "L\xE2minas",
     time: "Tempo",
-    level: "N\xEDvel"
+    level: "N\xEDvel",
+    noTitle: "Sem t\xEDtulo",
+    volume: "Volume",
+    previous: "Anterior",
+    next: "Seguinte",
+    pause: "Pausa",
+    play: "Reproduzir",
+    shuffle: "Aleat\xF3rio"
   },
   ru: {
     on: "\u0412\u043A\u043B.",
@@ -182,7 +238,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "\u041F\u043E\u0437\u0438\u0446\u0438\u044F",
     tilt: "\u041B\u0430\u043C\u0435\u043B\u0438",
     time: "\u0412\u0440\u0435\u043C\u044F",
-    level: "\u0421\u0442\u0443\u043F\u0435\u043D\u044C"
+    level: "\u0421\u0442\u0443\u043F\u0435\u043D\u044C",
+    noTitle: "\u041D\u0435\u0442 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F",
+    volume: "\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C",
+    previous: "\u041D\u0430\u0437\u0430\u0434",
+    next: "\u0412\u043F\u0435\u0440\u0451\u0434",
+    pause: "\u041F\u0430\u0443\u0437\u0430",
+    play: "\u0421\u0442\u0430\u0440\u0442",
+    shuffle: "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u043E"
   },
   uk: {
     on: "\u0423\u0432\u0456\u043C\u043A.",
@@ -200,7 +263,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "\u041F\u043E\u0437\u0438\u0446\u0456\u044F",
     tilt: "\u041B\u0430\u043C\u0435\u043B\u0456",
     time: "\u0427\u0430\u0441",
-    level: "\u0421\u0442\u0443\u043F\u0456\u043D\u044C"
+    level: "\u0421\u0442\u0443\u043F\u0456\u043D\u044C",
+    noTitle: "\u041D\u0435\u043C\u0430\u0454 \u043D\u0430\u0437\u0432\u0438",
+    volume: "\u0413\u0443\u0447\u043D\u0456\u0441\u0442\u044C",
+    previous: "\u041D\u0430\u0437\u0430\u0434",
+    next: "\u0412\u043F\u0435\u0440\u0435\u0434",
+    pause: "\u041F\u0430\u0443\u0437\u0430",
+    play: "\u0421\u0442\u0430\u0440\u0442",
+    shuffle: "\u0412\u0438\u043F\u0430\u0434\u043A\u043E\u0432\u043E"
   },
   "zh-cn": {
     on: "\u5F00",
@@ -218,7 +288,14 @@ const KNOB_INTERFACE_TEXTS = {
     position: "\u4F4D\u7F6E",
     tilt: "\u53F6\u7247",
     time: "\u65F6\u95F4",
-    level: "\u6863\u4F4D"
+    level: "\u6863\u4F4D",
+    noTitle: "\u65E0\u6807\u9898",
+    volume: "\u97F3\u91CF",
+    previous: "\u4E0A\u4E00\u9996",
+    next: "\u4E0B\u4E00\u9996",
+    pause: "\u6682\u505C",
+    play: "\u64AD\u653E",
+    shuffle: "\u968F\u673A"
   }
 };
 function knobTexts(language) {

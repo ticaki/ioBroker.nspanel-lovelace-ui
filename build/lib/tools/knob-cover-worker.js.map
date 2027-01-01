@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/lib/tools/knob-cover-worker.ts"],
+  "sourcesContent": ["/**\n * Worker thread of {@link ./knob-cover}: decodes one cover and ends. The adapter stops it when it takes too long, and\n * a picture that needs too much memory only ends this thread.\n */\nimport { parentPort, workerData } from 'node:worker_threads';\nimport { decodeCover } from './knob-cover-decode';\n\nif (parentPort) {\n    try {\n        if (!(workerData instanceof Uint8Array)) {\n            throw new Error('no data');\n        }\n        const pixels = decodeCover(workerData);\n        parentPort.postMessage({ pixels }, [pixels.buffer]);\n    } catch (e) {\n        parentPort.postMessage({ error: e instanceof Error ? e.message : String(e) });\n    }\n}\n"],
+  "mappings": ";AAIA,iCAAuC;AACvC,+BAA4B;AAE5B,IAAI,uCAAY;AACZ,MAAI;AACA,QAAI,EAAE,iDAAsB,aAAa;AACrC,YAAM,IAAI,MAAM,SAAS;AAAA,IAC7B;AACA,UAAM,aAAS,sCAAY,qCAAU;AACrC,0CAAW,YAAY,EAAE,OAAO,GAAG,CAAC,OAAO,MAAM,CAAC;AAAA,EACtD,SAAS,GAAG;AACR,0CAAW,YAAY,EAAE,OAAO,aAAa,QAAQ,EAAE,UAAU,OAAO,CAAC,EAAE,CAAC;AAAA,EAChF;AACJ;",
+  "names": []
+}

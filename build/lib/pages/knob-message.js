@@ -19,6 +19,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var knob_message_exports = {};
 __export(knob_message_exports, {
   fitKnobItems: () => fitKnobItems,
+  fitKnobMedia: () => fitKnobMedia,
   fitKnobText: () => fitKnobText,
   hasKnobSecondFunction: () => hasKnobSecondFunction,
   knobCfgPayload: () => knobCfgPayload
@@ -105,9 +106,56 @@ function knobCfgPayload(config, imageBase, texts, acceleration) {
     import_knob.KNOB_CFG_SAVER_KIND[config.screensaver] ?? import_knob.KNOB_CFG_SAVER_KIND.ring
   ].join("~");
 }
+function fitKnobMedia(message, maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES) {
+  const items = Array.from({ length: import_knob.KNOB_MEDIA_ITEMS }, (_unused, k) => {
+    const item = message.items[k] ?? "";
+    return item.startsWith("input_sel~") ? "" : item;
+  });
+  const build = (title2, artist2) => fitKnobItems(
+    [
+      "entityUpd",
+      message.headline,
+      message.navigation,
+      import_knob.KNOB_MEDIA_ID,
+      title2,
+      message.titleColor,
+      artist2,
+      message.artistColor,
+      message.volume,
+      message.playIcon,
+      message.power,
+      message.shuffle,
+      // the logo: six fields the knob ignores
+      "~".repeat(import_knob.KNOB_ITEM_FIELDS - 1)
+    ].join("~"),
+    items,
+    message.extension,
+    { maxBytes }
+  );
+  let title = (0, import_knob.cutKnobMediaText)(message.title, import_knob.KNOB_MEDIA_TITLE_MAX_CHARS);
+  let artist = (0, import_knob.cutKnobMediaText)(message.artist, import_knob.KNOB_MEDIA_ARTIST_MAX_CHARS);
+  let result = build(title, artist);
+  for (const [text, min, set] of [
+    [artist, import_knob.KNOB_MEDIA_ARTIST_MIN_CHARS, (value) => artist = value],
+    [title, 0, (value) => title = value]
+  ]) {
+    const chars = Array.from(text);
+    let over = byteLength(result) - maxBytes;
+    if (over <= 0) {
+      break;
+    }
+    while (over > 0 && chars.length > min) {
+      over -= byteLength(chars.pop() ?? "");
+    }
+    set(chars.join("").trimEnd());
+    result = build(title, artist);
+  }
+  return result;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   fitKnobItems,
+  fitKnobMedia,
   fitKnobText,
   hasKnobSecondFunction,
   knobCfgPayload

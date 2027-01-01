@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "先聚焦",
     "knob_page_limits": "旋钮每页最多显示 %s 个元素，其余显示在下一页。每页最多 %s 字节：过长的名称由适配器用“...”缩短。",
     "knob_page_list": "列表页面不适用于旋钮（%s）。请在旋钮上使用网格页面。",
+    "knob_page_media": "在 Knob（%s）上，带选择列表的工具栏条目（扬声器、播放列表、收藏等）暂不显示。后面的条目依次前移，Knob 每次显示五个。",
     "knob_page_placeholder": "旋钮无法显示此页面，会改为显示带提示的替代页面：%s",
     "knob_port": "端口",
     "knob_rotate": "旋转",

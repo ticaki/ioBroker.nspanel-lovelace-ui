@@ -102,6 +102,14 @@ async function getPageSqueezebox(configManager, page, gridItem, messages, justCh
       },
       data: {
         headline: page.media.name ? await configManager.getFieldAsDataItemConfig(page.media.name) : void 0,
+        // cover of the current title for a NSKnob: address at the media server (http)
+        cover: {
+          mode: "auto",
+          type: "triggered",
+          role: "",
+          regexp: /\.ArtworkUrl$/,
+          dp: ""
+        },
         album: {
           mode: "auto",
           type: "state",

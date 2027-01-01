@@ -1145,6 +1145,7 @@
     "knob_mode_focus": "Najpierw fokus",
     "knob_page_limits": "Knob pokazuje do %s elementów na stronie, kolejne są na następnej. Strona może mieć najwyżej %s bajtów: adapter skraca długie nazwy za pomocą „...”.",
     "knob_page_list": "Strony listy nie są przewidziane dla knoba (%s). Użyj tam strony siatki.",
+    "knob_page_media": "Na knobie (%s) pozycje paska z listą wyboru (głośnik, playlista, ulubione ...) jeszcze się nie pojawiają. Kolejne pozycje przesuwają się w ich miejsce, knob pokazuje po pięć naraz.",
     "knob_page_placeholder": "Knob nie może pokazać tej strony, zamiast niej pokazuje stronę z informacją: %s",
     "knob_port": "Port",
     "knob_rotate": "Obracanie",

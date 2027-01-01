@@ -46,6 +46,9 @@ var import_getSonos = require("./tools/getSonos");
 var import_getSqueezebox = require("./tools/getSqueezebox");
 var import_pageItem = require("./pageItem");
 var import_media_headline = require("./media-headline");
+var import_knob = require("../types/knob");
+var import_knob_message = require("./knob-message");
+var import_media_knob = require("./media-knob");
 function isMediaServiceName(name) {
   return name === "alexa2" || name === "spotify-premium" || name === "mpd" || name === "sonos" || name === "squeezeboxrpc" || name === "";
 }
@@ -95,6 +98,11 @@ class PageMedia extends import_pageMenu.PageMenu {
    * restarts.
    */
   moveMusic;
+  /** panel model `knob`: what it was told about the position */
+  knobPosition = new import_media_knob.KnobMediaPosition();
+  /** panel model `knob`: the cover a message waits for, at most {@link KNOB_MEDIA_COVER_WAIT_MS} */
+  knobCoverWait;
+  knobCoverTimeout;
   get logo() {
     return this.currentItem?.logoItem;
   }
@@ -201,6 +209,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       this.headlinePos = 0;
       this.titelPos = 0;
       this.artistPos = 0;
+      this.knobPosition.reset();
     } else {
       for (const item of this.items) {
         if (item.logoItem) {
@@ -297,13 +306,16 @@ class PageMedia extends import_pageMenu.PageMenu {
       return;
     }
     await super.update();
+    const knob = (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model);
     if (this.updateViewTimeout) {
       this.adapter.clearTimeout(this.updateViewTimeout);
     }
-    this.updateViewTimeout = this.adapter.setTimeout(async () => {
-      this.updateViewTimeout = null;
-      await this.update();
-    }, 5e3);
+    if (!knob) {
+      this.updateViewTimeout = this.adapter.setTimeout(async () => {
+        this.updateViewTimeout = null;
+        await this.update();
+      }, 5e3);
+    }
     if (this.coordinator) {
       const ident = await this.getCoordinatorIdent();
       if (ident && ident !== this.currentPlayer) {
@@ -336,7 +348,8 @@ class PageMedia extends import_pageMenu.PageMenu {
       if (!headline) {
         const ident = item.ident ?? "";
         headline = (0, import_media_headline.mediaHeadline)({
-          mode: this.config.headlineMode,
+          // a knob always shows the name of the device or room, the title has its own line
+          mode: knob ? "device" : this.config.headlineMode,
           title,
           ident,
           playerName: this.playerName,
@@ -381,6 +394,7 @@ class PageMedia extends import_pageMenu.PageMenu {
         album = v;
       }
     }
+    const knobHeadline = message.headline;
     if (message.headline) {
       const { text, nextPos } = tools.buildScrollingText(message.headline, {
         // scroll within the title line of the model, shortHeadline() then leaves it unchanged
@@ -507,7 +521,7 @@ class PageMedia extends import_pageMenu.PageMenu {
       const v = await tools.getIconEntryColor(item.data.onOffColor, power ?? isPlaying, import_Color.Color.mediaOnOffColor);
       message.onoffbuttonColor = v !== null ? v : "disable";
     }
-    if (item.logoItem) {
+    if (item.logoItem && !knob) {
       message.logo = tools.getPayload(await item.logoItem.getPageItemPayload());
     }
     const pageItems = (await this.getOptions([])).slice(0, this.maxItems);
@@ -521,7 +535,121 @@ class PageMedia extends import_pageMenu.PageMenu {
       id: "media",
       options: pageItems.map((o) => o ? o : "~~~~~")
     };
+    if (knob) {
+      await this.sendKnobMessage(item, {
+        ...msg,
+        headline: knobHeadline,
+        name: title,
+        // without an artist the station, never the album
+        artist: artist || station,
+        station
+      });
+      return;
+    }
     this.sendToPanel(this.getMessage(msg), false);
+  }
+  /**
+   * The message for the panel model `knob`: headline, title and artist whole, the logo empty, behind the places the
+   * cover, the state and the times as numbers (fields 59 to 62). It only goes out when something changed - the
+   * position is no change as long as the knob counts it right.
+   *
+   * @param item the data of the current player
+   * @param message the message with the texts as the player reports them
+   */
+  async sendKnobMessage(item, message) {
+    const playing = message.iconplaypause === "pause";
+    const now = Date.now();
+    let clock;
+    if (!message.station && item.data.duration && item.data.elapsed) {
+      const elapsed = item.data.elapsed;
+      clock = (0, import_media_knob.knobMediaClock)(
+        {
+          durationMs: await item.data.duration.getNumber(),
+          elapsedMs: elapsed.type === "string" ? (0, import_media_knob.parseMediaTime)(await elapsed.getString()) : await elapsed.getNumber(),
+          ts: (await elapsed.getState())?.ts,
+          playing
+        },
+        now
+      );
+    }
+    const cover = await this.getKnobCover(item);
+    if (!this.visibility || this.sleep || this.unload) {
+      return;
+    }
+    const clean = (text) => text.replaceAll("~", "-");
+    const build = (times2) => (0, import_knob_message.fitKnobMedia)({
+      headline: clean(
+        (0, import_knob.cutKnobMediaText)(message.headline, tools.headlineMaxChars(this.basePanel.info.nspanel.model))
+      ),
+      navigation: message.navigation,
+      title: clean(message.name),
+      titleColor: message.titelColor,
+      artist: clean(message.artist),
+      artistColor: message.artistColor,
+      volume: message.volume,
+      playIcon: import_icon_mapping.Icons.GetIcon(message.iconplaypause),
+      power: message.onoffbuttonColor,
+      shuffle: import_icon_mapping.Icons.GetIcon(message.shuffle_icon),
+      items: message.options,
+      extension: (0, import_knob.knobMediaExtension)({ cover, playing, duration: times2?.duration, position: times2?.position })
+    });
+    const times = this.knobPosition.times(clock, playing, now);
+    if (this.isLastMessage(build(times.last))) {
+      return;
+    }
+    this.sendToPanel(build(times.now), false);
+    this.knobPosition.told(times.now, playing, now);
+  }
+  /**
+   * The cover of the current title for the panel model `knob`. A cover that has to be loaded holds the message back
+   * at most {@link KNOB_MEDIA_COVER_WAIT_MS}; when it arrives later the page is updated again.
+   *
+   * @param item the data of the current player
+   * @returns id of the picture, '' = none (yet)
+   */
+  async getKnobCover(item) {
+    const covers = this.adapter.knobImages?.covers;
+    const state = covers && item.data.cover ? await item.data.cover.getState() : null;
+    const source = typeof state?.val === "string" ? state.val.trim() : "";
+    if (!covers || !state || !source) {
+      return "";
+    }
+    const key = source.startsWith("/") && !source.includes("?") ? `${source}#${state.lc}` : source;
+    const known = covers.known(key);
+    if (known !== void 0) {
+      return known;
+    }
+    if (this.knobCoverWait?.key !== key) {
+      const loading = covers.load(key);
+      void loading.then((id) => {
+        if (id && this.visibility && !this.sleep && !this.unload) {
+          this.update().catch((e) => this.log.debug(`update with the cover failed: ${String(e)}`));
+        }
+      });
+      if (this.knobCoverTimeout) {
+        this.adapter.clearTimeout(this.knobCoverTimeout);
+      }
+      this.knobCoverWait = {
+        key,
+        done: Promise.race([
+          loading,
+          new Promise((resolve) => {
+            this.knobCoverTimeout = this.adapter.setTimeout(() => resolve(""), import_knob.KNOB_MEDIA_COVER_WAIT_MS);
+          })
+        ])
+      };
+    }
+    return this.knobCoverWait.done;
+  }
+  /**
+   * A knob has no list to select from yet: it gets the next items it can operate instead of those with a selection
+   * popup. The order stays, and nothing changes for any other panel.
+   *
+   * @param items the items after enabled / filterType
+   * @returns the items the page places
+   */
+  filterPlacedItems(items) {
+    return (0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model) ? items.filter((item) => item?.dataItems?.type !== "input_sel") : items;
   }
   async getMediaState() {
     if (!this.currentItem) {
@@ -936,6 +1064,11 @@ class PageMedia extends import_pageMenu.PageMenu {
       this.adapter.clearTimeout(this.updateViewTimeout);
       this.updateViewTimeout = null;
     }
+    if (this.knobCoverTimeout) {
+      this.adapter.clearTimeout(this.knobCoverTimeout);
+      this.knobCoverTimeout = void 0;
+    }
+    this.knobCoverWait = void 0;
     this.coordinator = void 0;
     for (const item of this.items) {
       if (item.logoItem) {

@@ -41,12 +41,13 @@ var http = __toESM(require("node:http"));
 var os = __toESM(require("node:os"));
 var path = __toESM(require("node:path"));
 var import_knob = require("../types/knob");
+var import_knob_cover = require("./knob-cover");
 var import_tft_server = require("./tft-server");
 var import_used_resources = require("./used-resources");
 const KNOB_IMAGE_FOLDER = "knob";
 const KEY_LENGTH = 16;
 function isKnobImageFile(data, size = "small") {
-  const format = import_knob.KNOB_IMAGE_FORMATS[size];
+  const format = size === "cover" ? import_knob.KNOB_IMAGE_COVER : import_knob.KNOB_IMAGE_FORMATS[size];
   return data.length === format.fileBytes && data.toString("latin1", 0, import_knob.KNOB_IMAGE.magic.length) === format.magic && data.readUInt8(import_knob.KNOB_IMAGE_HEADER.version) === format.version && data.readUInt8(import_knob.KNOB_IMAGE_HEADER.format) === format.format && data.readUInt16LE(import_knob.KNOB_IMAGE_HEADER.width) === format.width && data.readUInt16LE(import_knob.KNOB_IMAGE_HEADER.height) === format.height;
 }
 function ownAddressFor(deviceIp, interfaces = os.networkInterfaces()) {
@@ -84,6 +85,8 @@ class KnobImageServer {
     small: /* @__PURE__ */ new Map(),
     large: /* @__PURE__ */ new Map()
   };
+  /** the covers of the media pages, made while a knob shows one */
+  covers;
   server;
   port = 0;
   /**
@@ -93,6 +96,7 @@ class KnobImageServer {
   constructor(adapter, options) {
     this.adapter = adapter;
     this.options = options;
+    this.covers = new import_knob_cover.KnobCovers(adapter);
     this.key = (0, import_node_crypto.createHmac)("sha256", options.secret).update("knob-images").digest("hex").slice(0, KEY_LENGTH);
     for (const size of import_knob.KNOB_IMAGE_SIZES) {
       const folder = size === "large" ? path.join(options.templatePath, import_knob.KNOB_IMAGE_LARGE_FOLDER) : options.templatePath;
@@ -133,6 +137,9 @@ class KnobImageServer {
     const id = name.slice(0, -import_knob.KNOB_IMAGE_EXTENSION.length);
     if (!import_knob.KNOB_IMAGE_ID_PATTERN.test(id)) {
       return void 0;
+    }
+    if ((0, import_knob.isKnobCoverImageId)(id)) {
+      return this.covers.getFile(id);
     }
     const weather = this.weather.get(id);
     const large = (0, import_knob.isKnobLargeImageId)(id);
@@ -225,6 +232,7 @@ class KnobImageServer {
   }
   /** Stops the server */
   async stop() {
+    this.covers.stop();
     const server = this.server;
     this.server = void 0;
     if (server) {

@@ -107,6 +107,14 @@ async function getPageAlexa(configManager, page, gridItem, messages, justCheck =
       },
       data: {
         headline: page.media.name ? await configManager.getFieldAsDataItemConfig(page.media.name) : void 0,
+        // cover of the current title for a NSKnob: address at Amazon (https)
+        cover: {
+          mode: "auto",
+          type: "triggered",
+          role: "",
+          regexp: /.?\.Player\.mainArtUrl$/,
+          dp: ""
+        },
         album: {
           mode: "auto",
           type: "state",

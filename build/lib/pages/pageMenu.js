@@ -210,7 +210,7 @@ class PageMenu extends import_Page.Page {
       }
       this.tempItems = filtered;
     }
-    this.tempItems = await this.arrangeEnumLists(this.tempItems);
+    this.tempItems = this.filterPlacedItems(await this.arrangeEnumLists(this.tempItems));
     const items = this.tempItems ?? [];
     const total = items.length;
     const maxItems = Math.max(0, this.maxItems | 0);
@@ -292,6 +292,15 @@ class PageMenu extends import_Page.Page {
       return result;
     }
     return result;
+  }
+  /**
+   * Lets a page leave out items a panel model cannot show; the places behind them move up.
+   *
+   * @param items the items after enabled / filterType and the lists of room enums
+   * @returns the items the page places
+   */
+  filterPlacedItems(items) {
+    return items;
   }
   /**
    * @param item an item of the page

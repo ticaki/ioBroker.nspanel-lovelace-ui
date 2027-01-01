@@ -97,6 +97,14 @@ async function getPageSonos(configManager, page, gridItem, messages, justCheck =
       },
       data: {
         headline: page.media.name ? await configManager.getFieldAsDataItemConfig(page.media.name) : void 0,
+        // cover of the current title for a NSKnob: ioBroker file `/sonos/coverImage/<ip>.png?v=<hash>`, of the coordinator in a group
+        cover: {
+          mode: "auto",
+          type: "triggered",
+          role: "",
+          regexp: /\.current_cover$/,
+          dp: ""
+        },
         album: {
           mode: "auto",
           type: "state",
