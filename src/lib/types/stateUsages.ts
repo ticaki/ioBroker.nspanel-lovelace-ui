@@ -73,7 +73,7 @@ export const PAGE_CONFIG_TAB = '_pageConfig';
 export const SCREENSAVER_TAB = '_screensaver';
 
 /** areas of a screensaver entry that hold items (`ScreensaverArea` of adminShareConfig) */
-export const DEEP_LINK_SCREENSAVER_AREAS = ['favorit', 'alternate', 'left', 'bottom', 'indicator'] as const;
+export const DEEP_LINK_SCREENSAVER_AREAS = ['mainIcon', 'favorit', 'alternate', 'left', 'bottom', 'indicator'] as const;
 /** see {@link DEEP_LINK_SCREENSAVER_AREAS} */
 export type DeepLinkScreensaverArea = (typeof DEEP_LINK_SCREENSAVER_AREAS)[number];
 

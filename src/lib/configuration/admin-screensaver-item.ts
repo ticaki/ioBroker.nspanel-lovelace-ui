@@ -19,7 +19,7 @@ import {
 } from '../const/page-item-defaults';
 
 /** areas of the screensaver whose items the entry stores (the script names of the arrays follow) */
-export type ScreensaverScriptArea = 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
+export type ScreensaverScriptArea = 'mainIcon' | 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
 
 /** icon of an item that has none and whose role knows no default - the panel cannot draw an item without icon */
 export const screensaverFallbackIcon = 'help-circle-outline';

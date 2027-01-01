@@ -3,7 +3,7 @@
 # acknowledge: cards and screensaver, everything else
 event,renderCurrentPage,55119
 event,ack,58843
-# screensaver: the last field counts the presses like on the NSPanel - favorit or an entry without id: leave (2); indicator
+# screensaver: the last field counts the presses like on the NSPanel - main icon or an entry without id: leave (2); indicator
 # 3: click (its action, without one the adapter leaves the screensaver) and double click with a bit in the mask
 event,buttonPress2,screensaver,bExit,2
 event,buttonPress2,1?10,button,2
@@ -33,6 +33,46 @@ event,buttonPress2,3?0,OnOff,0
 event,buttonPress2,3?0,colorTempSlider,40
 event,buttonPress2,3?0,colorWheel,159|80|160
 event,buttonPress2,popupLight,bExit
+# popup as a page: the timeout, a long press is popupLight,bExit
+event,sleepReached,popupLight2
+event,sleepReached,popupTimer
+# blind: open the popup, up, stop, down, position and slats (once, with the confirmation), additional buttons, close
+event,pageOpenDetail,popupShutter,3?4
+event,buttonPress2,3?4,up
+event,buttonPress2,3?4,stop
+event,buttonPress2,3?4,down
+event,buttonPress2,3?4,positionSlider,45
+event,buttonPress2,3?4,tiltOpen
+event,buttonPress2,3?4,tiltStop
+event,buttonPress2,3?4,tiltClose
+event,buttonPress2,3?4,tiltSlider,30
+event,buttonPress2,popupShutter,bExit
+event,pageOpenDetail,popupShutter2,3?5
+event,buttonPress2,3?5,button1Press
+event,buttonPress2,3?5,button2Press
+event,buttonPress2,3?5,button3Press
+event,buttonPress2,popupShutter2,bExit
+# timer: set the time (always in front of begin), the buttons, close
+event,pageOpenDetail,popupTimer,3?6
+event,buttonPress2,3?6,timer-start,00:5:30
+event,buttonPress2,3?6,timer-begin
+event,buttonPress2,3?6,timer-pause
+event,buttonPress2,3?6,timer-clear
+event,buttonPress2,3?6,timer-finish
+event,buttonPress2,popupTimer,bExit
+# fan: on / off, level, mode (number from 0), close
+event,pageOpenDetail,popupFan,3?7
+event,buttonPress2,3?7,OnOff,1
+event,buttonPress2,3?7,OnOff,0
+event,buttonPress2,3?7,number-set,2
+event,buttonPress2,3?7,mode-preset_modes,1
+event,buttonPress2,popupFan,bExit
+# slider: whole numbers only, close
+event,pageOpenDetail,popupSlider,3?8
+event,buttonPress2,3?8,positionSlider1,36
+event,buttonPress2,3?8,positionSlider2,-15
+event,buttonPress2,3?8,positionSlider3,70
+event,buttonPress2,popupSlider,bExit
 # thermostat: target temperature 22.0
 event,buttonPress2,bad,tempUpd,220
 # message: left, middle, right button, close

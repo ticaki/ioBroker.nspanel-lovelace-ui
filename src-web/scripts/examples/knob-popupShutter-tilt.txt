@@ -1,0 +1,7 @@
+# NSKnob popupShutter: closed (up is the first choice) with slats, field 19 = 30. "Up" and "stop" only are released.
+# The knob opens the popup itself and asks with event,pageOpenDetail,popupShutter,3?4; the adapter answers with entityUpdateDetail only.
+# pageType~popupShutter stands here to open the popup for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupShutter~Jalousie~3?4~
+entityUpdateDetail~3?4~0~Geschlossen~Position~~~~~enable~enable~disable~Lamellen~~~~enable~enable~enable~30

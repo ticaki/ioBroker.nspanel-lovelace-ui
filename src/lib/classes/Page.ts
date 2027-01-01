@@ -426,6 +426,7 @@ export class Page extends BaseClassPage {
                 break;
             case 'popupNotify':
             case 'popupNotify2':
+            case 'popupPage':
                 renderCurrentPage = false;
                 break;
             default:

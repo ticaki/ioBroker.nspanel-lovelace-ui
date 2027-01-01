@@ -4,5 +4,5 @@ dimmode~15~80~0~65535
 pageType~screensaver5~~0?65535?65504?50712
 time~14:05
 date~Do., 31. Dez. 2026
-weatherUpdate~~~~65535~~21,5°C~~~~64512~Außen~21,5°C~~~~1055~Feuchte~48%~~~~65535~Wind~2,4m/s~~~~1055~Regen~10%~~~~65504~Solar~1234W~~1?8~~2016~Haustür~zu~~1?9~~63488~Fenster~2~~1?10~~64000:65430~Licht~3~~1?11~~64512~Heizung~21~~1?12~~1055~Wäsche~0:42~~1?13~~2016~Akku~87%~~1?14~~50712~Klingel~~4~u-1a2b3c4d
+weatherUpdate~~~~65535~~21,5°C~~~~64512~Außen~21,5°C~~~~1055~Feuchte~48%~~~~65535~Wind~2,4m/s~~~~1055~Regen~10%~~~~65504~Solar~1234W~~1?8~~2016~Haustür~zu~~1?9~~63488~Fenster~2~~1?10~~64000:65430~Licht~3~~1?11~~64512~Heizung~21~~1?12~~1055~Wäsche~0:42~~1?13~~2016~Akku~87%~~1?14~~50712~Klingel~~4~u-1a2b3c4d~~~~64000:65430~Wohnen~21,5°C
 statusUpdate~~~~~~

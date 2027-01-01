@@ -1,0 +1,7 @@
+# NSKnob popupShutter: a blind without position (field 2 disable), the three buttons only.
+# The knob opens the popup itself and asks with event,pageOpenDetail,popupShutter,3?4; the adapter answers with entityUpdateDetail only.
+# pageType~popupShutter stands here to open the popup for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupShutter~Markise~3?4~
+entityUpdateDetail~3?4~disable~~Position~~~~~enable~enable~enable~~~~~disable~disable~disable~disable

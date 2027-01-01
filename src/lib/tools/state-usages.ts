@@ -218,6 +218,7 @@ const FIELD_LABELS: Record<string, Label> = {
 
 /** label of a place of the screensaver (`modeScr`) */
 const SCREENSAVER_PLACES: Record<string, string> = {
+    mainIcon: 'importField_mainIcon',
     favorit: 'importField_favorit',
     alternate: 'importField_alternate',
     left: 'importField_left',

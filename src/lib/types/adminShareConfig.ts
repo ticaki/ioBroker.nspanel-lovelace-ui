@@ -29,6 +29,8 @@ export type AdminCardTypes =
     | 'screensaver5'
     // Popup Cards
     | 'popupNotify'
+    // the light or the timer popup of one item as a page
+    | 'popupPage'
     | 'cardItemSpecial'; // Special card to manage pageItems (not selectable in admin UI)
 
 // Typ für pageInfo bei PageMenuConfig (siehe Panel)
@@ -363,8 +365,15 @@ export const screensaverModes: readonly ScreensaverMode[] = ['standard', 'altern
 export type ScreensaverCard = Extract<AdminCardTypes, 'screensaver' | 'screensaver2' | 'screensaver3' | 'screensaver5'>;
 
 /** areas of the screensaver that take page items (mricon, time, date and notify have their own dialogs) */
-export type ScreensaverArea = 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
-export const screensaverAreas: readonly ScreensaverArea[] = ['favorit', 'alternate', 'left', 'bottom', 'indicator'];
+export type ScreensaverArea = 'mainIcon' | 'favorit' | 'alternate' | 'left' | 'bottom' | 'indicator';
+export const screensaverAreas: readonly ScreensaverArea[] = [
+    'mainIcon',
+    'favorit',
+    'alternate',
+    'left',
+    'bottom',
+    'indicator',
+];
 
 /**
  * Panel models; same values as NSpanelModel in types.ts (a test keeps both equal). The web models
@@ -427,6 +436,7 @@ export const screensaverSlotLimits: Record<
     Record<ScreensaverArea | 'mricon', { eu: number } & Partial<Record<Exclude<ScreensaverPanelModel, 'eu'>, number>>>
 > = {
     standard: {
+        mainIcon: { eu: 0 },
         favorit: { eu: 1 },
         alternate: { eu: 0 },
         left: { eu: 0 },
@@ -435,6 +445,7 @@ export const screensaverSlotLimits: Record<
         mricon: { eu: 2 },
     },
     alternate: {
+        mainIcon: { eu: 0 },
         favorit: { eu: 1 },
         alternate: { eu: 1 },
         left: { eu: 0 },
@@ -443,6 +454,7 @@ export const screensaverSlotLimits: Record<
         mricon: { eu: 2 },
     },
     advanced: {
+        mainIcon: { eu: 0 },
         favorit: { eu: 1 },
         alternate: { eu: 0 },
         left: { eu: 3, 'web-l': 3, 'web-p': 4 },
@@ -451,6 +463,7 @@ export const screensaverSlotLimits: Record<
         mricon: { eu: 2 },
     },
     easyview: {
+        mainIcon: { eu: 0 },
         favorit: { eu: 1 },
         alternate: { eu: 0 },
         left: { eu: 0 },
@@ -459,6 +472,7 @@ export const screensaverSlotLimits: Record<
         mricon: { eu: 2 },
     },
     tiles: {
+        mainIcon: { eu: 0, knob: 1 },
         favorit: { eu: 0, knob: 1 },
         alternate: { eu: 0 },
         left: { eu: 0 },
@@ -1226,6 +1240,11 @@ export type ScreensaverEntry = {
     mode: ScreensaverMode;
     /** topics of the panels using this screensaver (multi select, no "all panels") */
     panels: string[];
+    /**
+     * panel model `knob` only: the item on top of the ring, where it rests. A press on it always leaves the screensaver,
+     * so it has no action; without it the knob shows a clock there. Kept, but not sent to the other models.
+     */
+    mainIcon?: ScreensaverItemConfig;
     favorit?: ScreensaverItemConfig;
     /**
      * items of the alternate line - the panel shows one at a time and rotates through them; gaps are kept
@@ -3479,6 +3498,67 @@ export function emptyThermoEntry(uniqueName: string): ThermoEntry {
 }
 
 // ---------------------------------------------------------------------------------------------
+// popupPage - the light or the timer popup of one item as a page (doc: 07-lichtseite). X leads to the page shown
+// before, the page has no navigation of its own and is no stop when paging.
+// ---------------------------------------------------------------------------------------------
+
+/** the page type: the popup of one item as a page */
+export const popupPageCard = 'popupPage';
+
+export type PopupPageEntry = {
+    card: typeof popupPageCard;
+    /** title of the popup, empty = name of the item */
+    headline: string;
+    /** exactly one item, its type decides which popup is shown ({@link popupPageItemTypes}) */
+    pageItems: (AdminPageItemConfig | undefined)[];
+    uniqueName: string;
+} & PageConfigBaseFields;
+
+/** types of a page item (first field of its message) whose popup can be a page */
+export const popupPageItemTypes = ['light', 'light2', 'timer'] as const;
+export type PopupPageItemType = (typeof popupPageItemTypes)[number];
+
+/**
+ * @param value type of a page item
+ * @returns true when its popup can be a page
+ */
+export function isPopupPageItemType(value: unknown): value is PopupPageItemType {
+    return popupPageItemTypes.some(type => type === value);
+}
+
+/**
+ * Roles of a channel whose popup can be a page, the same as {@link popupPageItemTypes} before the item is built: lamps of
+ * every kind, a switch (shown with on / off only) and a timer.
+ */
+export const popupPageRoles = ['light', 'socket', 'dimmer', 'ct', 'hue', 'rgb', 'rgbSingle', 'level.timer'] as const;
+
+/**
+ * @param role role of a channel
+ * @returns true when a page item of this role can be a page
+ */
+export function isPopupPageRole(role: string | null | undefined): boolean {
+    return popupPageRoles.some(r => r === role);
+}
+
+/**
+ * @param entry page of the admin
+ * @returns true for the popup of an item as a page
+ */
+export function isPopupPageEntry(entry: PageConfigEntry | undefined | null): entry is PopupPageEntry {
+    return !!entry && entry.card === popupPageCard;
+}
+
+/**
+ * Creates a fresh page for the popup of an item, without the item.
+ *
+ * @param uniqueName unique page name
+ * @returns the page
+ */
+export function emptyPopupPageEntry(uniqueName: string): PopupPageEntry {
+    return { card: popupPageCard, uniqueName, headline: '', pageItems: [], hidden: false, alwaysOn: 'none' };
+}
+
+// ---------------------------------------------------------------------------------------------
 // cardMedia - media player page, converted into the script form `ScriptConfig.PageMedia`
 // ---------------------------------------------------------------------------------------------
 
@@ -4050,6 +4130,7 @@ export type PageConfigEntry =
     | Thermo2Entry
     | ThermoEntry
     | MediaEntry
+    | PopupPageEntry
     | PageLinkEntry;
 export type PageConfig = PageConfigEntry;
 /** a page entry with real content - everything but a page link */

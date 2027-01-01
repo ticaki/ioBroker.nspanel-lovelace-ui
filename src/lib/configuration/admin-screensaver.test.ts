@@ -350,6 +350,7 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
             ...emptyScreensaverEntry('Wohnzimmer', 'advanced'),
             mrIcon2: undefined,
             panels: ['NSPanel_1'],
+            mainIcon: { state: 'm', colorOn: '#ff0000', colorOn2: '#00ff00', action: { kind: 'switch', state: 'x' } },
             favorit: { state: 'f' },
             left: [undefined, { state: 'l2' }],
             bottom: [{ state: 'b1' }, undefined, { state: 'b3' }],
@@ -368,6 +369,14 @@ describe('lib/configuration - admin screensaver (entry -> script configuration)'
         // the legacy weather items of the entry became weather elements behind the last bottom item
         expect(config.weatherAddDefaultItems).to.equal(undefined);
         expect(config.favoritScreensaverEntity).to.have.length(1);
+        // the main icon of a knob: one item with two colors, never with an action
+        expect(config.mainIconScreensaverEntity).to.have.length(1);
+        expect(config.mainIconScreensaverEntity?.[0]).to.deep.include({
+            ScreensaverEntity: 'm',
+            ScreensaverEntityOnColor2: { red: 0, green: 255, blue: 0 },
+            adminIndex: 0,
+        });
+        expect(config.mainIconScreensaverEntity?.[0]).to.not.have.property('ScreensaverEntitySwitch');
         expect(config.alternateScreensaverEntity).to.deep.equal([]);
         expect(config.leftScreensaverEntity).to.have.length(2);
         expect(config.leftScreensaverEntity[0]).to.equal(undefined);

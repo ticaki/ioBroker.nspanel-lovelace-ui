@@ -8,7 +8,10 @@ import { screensaverTargetPage } from '../types/adminShareConfig';
 
 const noop = (): void => undefined;
 
-function setup(nodes: Record<string, unknown>[]): {
+function setup(
+    nodes: Record<string, unknown>[],
+    model = 'eu',
+): {
     nav: any;
     warnings: string[];
     activated: () => number;
@@ -22,6 +25,7 @@ function setup(nodes: Record<string, unknown>[]): {
         name: 'p',
         friendlyName: 'p',
         hideCards: false,
+        info: { nspanel: { model } },
         getPagebyUniqueID: (id: string): unknown => {
             pages[id] ??= { name: id, id, hidden: false };
             return pages[id];
@@ -203,5 +207,61 @@ describe('lib/controller/panel - screensaver at once', () => {
             type: 'boolean',
             write: true,
         });
+    });
+});
+
+describe('lib/classes/navigation - two targets of a direction', () => {
+    const nodes = (): Record<string, unknown>[] => [
+        { name: 'main', page: 'main', right: { single: 'b' } },
+        {
+            name: 'b',
+            page: 'b',
+            left: { single: 'main', double: 'c' },
+            right: { single: screensaverTargetPage, double: 'main' },
+        },
+        { name: 'c', page: 'c', left: { double: 'main' }, right: { single: 'main' } },
+    ];
+    const headOf = async (model: string, index: number): Promise<string[]> => {
+        const f = setup(nodes(), model);
+        await f.nav.init();
+        f.nav.currentItem = index;
+        return f.nav.buildNavigationString().split('~');
+    };
+    const icon = (name: 'arrow-left-bold' | 'arrow-up-bold' | 'power-sleep' | 'home'): string => Icons.GetIcon(name);
+
+    it('a knob gets both icons and colors, short press first, the other fields stay empty', async () => {
+        const head = await headOf('knob', 1);
+        expect(head).to.have.length(12);
+        expect(head.slice(0, 3)).to.deep.equal([
+            'button',
+            'bUp',
+            `${icon('arrow-left-bold')}:${icon('arrow-up-bold')}`,
+        ]);
+        expect(head[3]).to.match(/^\d+:\d+$/);
+        expect(head.slice(4, 6)).to.deep.equal(['', '']);
+        expect(head.slice(6, 9)).to.deep.equal(['button', 'bHome', `${icon('power-sleep')}:${icon('home')}`]);
+        expect(head[9]).to.match(/^\d+:\d+$/);
+        expect(head.slice(10)).to.deep.equal(['', '']);
+    });
+
+    it('one target stays one icon, every other model only gets the second target', async () => {
+        for (const field of [...(await headOf('knob', 2)), ...(await headOf('knob', 0)), ...(await headOf('eu', 1))]) {
+            expect(field).to.not.contain(':');
+        }
+        expect((await headOf('eu', 1))[2]).to.equal(icon('arrow-up-bold'));
+    });
+
+    it('the short press takes the first target, the long one the second', async () => {
+        for (const [short, page] of [
+            [true, 'main'],
+            [false, 'c'],
+        ] as const) {
+            const f = setup(nodes(), 'knob');
+            await f.nav.init();
+            f.nav.currentItem = 1;
+            f.nav.goLeft(short);
+            await new Promise(resolve => setImmediate(resolve));
+            expect(f.shown).to.deep.equal([page]);
+        }
     });
 });

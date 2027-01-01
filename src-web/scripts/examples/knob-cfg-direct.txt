@@ -1,3 +1,3 @@
 # NSKnob: knobCfg with "select at once", focus never dropped, no pictures (field 3 empty), screensaver by hand only (field 5).
 dimmode~15~80~0~65535
-knobCfg~1~0~~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort~1
+knobCfg~1~0~~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe~1

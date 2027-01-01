@@ -1,0 +1,7 @@
+# NSKnob popupSlider: three sliders, the second one with a zero in the middle and steps of 5, the third one in steps of 10.
+# The knob opens the popup itself and asks with event,pageOpenDetail,popupSlider,3?8; the adapter answers with entityUpdateDetail only.
+# pageType~popupSlider stands here to open the popup for the test.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupSlider~Klang~3?8~
+entityUpdateDetail~3?8~Lautstärke~~~35~0~100~~1~enable~Bass~~~-10~-50~50~0~5~enable~Höhen~~~60~0~200~~10~enable
