@@ -25,6 +25,7 @@ import {
 } from './colors';
 import {
     KNOB_IMAGE_COVER,
+    KNOB_DAY_TEXTS,
     KNOB_LIST_NO_WRAP_ENTRIES,
     KNOB_MEDIA_ICON_NAMES,
     type KnobImageSize,
@@ -57,6 +58,7 @@ import {
     type KnobNoteButton,
     tenthsText,
 } from './messages';
+import { chartColor, drawChart } from './chartDrawing';
 import { LIST_HEAD, type ListRow, type ListScene } from './list';
 import { drawEllipse, drawListHead, drawListHint, drawRoller, LIST_HEAD_TEXT } from './listDrawing';
 import { MEDIA } from './media';
@@ -520,6 +522,9 @@ export class KnobRenderer {
         if (e.isMedia) {
             // the most frequent color of the cover, without one a neutral blue
             return this.cover?.color ?? COLORS.blue;
+        }
+        if (e.isChart) {
+            return chartColor(e.charts);
         }
         // the most frequent color of the entries, gray ones are mostly "off" and do not count
         const colors: WeightedColor[] = e.items
@@ -1132,7 +1137,7 @@ export class KnobRenderer {
         let weight = e.browse ? 1 - (1 - e.enter) ** 2 : e.enter ** 2;
         if (e.change !== 'none') {
             weight = view.seen;
-            if (e.isMedia || e.isList) {
+            if (e.isMedia || e.isList || e.isChart) {
                 // no metal track: the plain field and the rim
                 page.fillStyle = css(this.field);
                 page.fillRect(0, 0, SIZE, SIZE);
@@ -1164,6 +1169,10 @@ export class KnobRenderer {
         }
         if (e.isList) {
             this.drawList(g, e, view, true);
+            return;
+        }
+        if (e.isChart) {
+            this.drawChartPage(g, e, view, true);
             return;
         }
         this.paintMount(g, this.field, this.rim, saver);
@@ -1205,12 +1214,14 @@ export class KnobRenderer {
                 this.drawMedia(g, e, view, false);
             } else if (e.isList) {
                 this.drawList(g, e, view, false);
+            } else if (e.isChart) {
+                this.drawChartPage(g, e, view, false);
             } else {
                 this.paintMount(g, this.field, this.rim, false);
             }
             if (e.isThermo) {
                 this.drawThermo(g, e, view);
-            } else if (!e.isNotice && !e.isMedia && !e.isList) {
+            } else if (!e.isNotice && !e.isMedia && !e.isList && !e.isChart) {
                 this.drawRing(g, e, view);
             }
         }
@@ -1668,7 +1679,9 @@ export class KnobRenderer {
 
     /** arrows and heading of the page selection; the heading wanders to its place in the page */
     private drawHead(g: Context, e: KnobEngine, seen: number): void {
-        const home = e.isThermo ? 76 : e.isNotice ? undefined : e.isMedia ? MEDIA.head.y : e.isList ? LIST_HEAD.y : 81;
+        // a chart has its headline in the field in the middle, drawn with the chart
+        const none = e.isNotice || e.isChart;
+        const home = e.isThermo ? 76 : none ? undefined : e.isMedia ? MEDIA.head.y : e.isList ? LIST_HEAD.y : 81;
         // media page: below the arch and the volume scale the headline is gone
         const rest = e.isMedia ? (1 - e.deck.arch) * (1 - e.deck.scale) : 1;
         const narrow = e.isMedia ? MEDIA.head.width : e.isList ? LIST_HEAD_TEXT : 92;
@@ -1811,6 +1824,42 @@ export class KnobRenderer {
         g.restore();
         if (bright) {
             this.paintRim(g, this.rim, undefined, undefined, undefined, tab);
+        }
+    }
+
+    // ---- chart page ----------------------------------------------------------------------------------------------
+
+    /**
+     * A chart page: no metal track, the chart on the plain field and the rim in its color.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param view `live` = as it moves; otherwise the chart at rest
+     * @param bright the entered page with its rim; otherwise what stands behind the page selection
+     */
+    private drawChartPage(g: Context, e: KnobEngine, view: View, bright: boolean): void {
+        g.fillStyle = css(this.field);
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.save();
+        g.beginPath();
+        g.arc(120, 120, 112, 0, 2 * Math.PI);
+        g.clip();
+        const mark = drawChart(
+            g,
+            e.charts,
+            {
+                accent: ensureContrast(chartColor(e.charts), luminance(this.field), 3),
+                field: this.field,
+                title: e.page.title,
+                noData: e.text('noData'),
+                days: KNOB_DAY_TEXTS.map(day => e.text(day)),
+                seen: view.seen,
+            },
+            view.live && bright,
+        );
+        g.restore();
+        if (bright) {
+            this.paintRim(g, this.rim, mark);
         }
     }
 

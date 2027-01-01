@@ -11,6 +11,7 @@ import {
     KNOB_CFG_MODE,
     KNOB_IMAGE_BASE_MAX_LENGTH,
     KNOB_IMAGE_ID_PATTERN,
+    isKnobChartCard,
     isKnobListCard,
     KNOB_ITEM_FIELDS,
     KNOB_ITEMS_FIRST_FIELD,
@@ -23,6 +24,7 @@ import {
     KNOB_TEXTS,
     KNOB_WEATHER_FIELDS,
     knobHasSecondFunction,
+    type KnobChart,
     type KnobListEntry,
     type KnobListKind,
     type KnobMedia,
@@ -31,6 +33,7 @@ import {
     type KnobSaverKind,
     type KnobText,
     type KnobZenithValue,
+    parseKnobChart,
     parseKnobColors,
     parseKnobListPart,
     parseKnobMedia,
@@ -89,7 +92,7 @@ export interface KnobItem {
 }
 
 /** what the knob draws for a card */
-export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'notice';
+export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'chart' | 'notice';
 
 /** what one `entityUpd` of a list page says about the list, the entries as the knob draws them */
 export interface KnobListContent extends ListPart<KnobItem> {
@@ -135,6 +138,8 @@ export interface KnobPage {
     media: KnobMedia;
     /** a list page: the part of the list this message carries, the store is kept by the engine */
     list: KnobListContent | undefined;
+    /** a chart page: bars, line or pie */
+    chart: KnobChart | undefined;
 }
 
 export interface KnobSaver {
@@ -449,7 +454,7 @@ export function placeholderOf(card: string): KnobPlaceholder {
     if (card.startsWith('cardThermo')) {
         return 'thermo';
     }
-    return card === 'cardMedia' ? 'media' : card === 'cardPChart' ? 'chart' : 'unknown';
+    return card === 'cardMedia' ? 'media' : isKnobChartCard(card) ? 'chart' : 'unknown';
 }
 
 /** tenths as `21,5`, always with a comma like the device */
@@ -514,7 +519,9 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
             ? 'thermo'
             : card === 'cardMedia'
               ? 'media'
-              : 'notice';
+              : isKnobChartCard(card)
+                ? 'chart'
+                : 'notice';
     const items: KnobItem[] = [];
     if (view === 'ring' || view === 'thermo') {
         const ring = view === 'ring';
@@ -542,6 +549,13 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
         heat: readHeat(f),
         media: parseKnobMedia(['entityUpd', ...args].map((text, n) => (n === 15 || n === 17 ? cleanText(text) : text))),
         list: view === 'list' ? readList(args) : undefined,
+        chart:
+            view === 'chart'
+                ? parseKnobChart(
+                      card,
+                      ['entityUpd', ...args].map((t, n) => (n >= 15 ? cleanText(t) : t)),
+                  )
+                : undefined,
     };
 }
 

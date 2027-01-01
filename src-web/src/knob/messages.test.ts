@@ -119,7 +119,7 @@ describe('knob messages', () => {
         expect(page('cardSchedule', 'cardSchedule')).toMatchObject({ view: 'list', title: 'Termine' });
         expect(page('cardGrid-6', 'cardGrid').list).toBeUndefined();
         expect(placeholderOf('cardEntities')).toBe('grid');
-        for (const card of ['cardThermo', 'cardPower', 'cardChart']) {
+        for (const card of ['cardThermo', 'cardPower', 'cardAlarm']) {
             expect(page('cardGrid-6', card)).toMatchObject({ view: 'notice', title: 'Wohnen', items: [] });
         }
         expect(placeholderOf('cardGrid3')).toBe('grid');

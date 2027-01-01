@@ -1,4 +1,10 @@
-/** Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`. */
+/**
+ * Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`.
+ *
+ * The list of the examples is read when this file is transformed and vitest keeps that result (`.vitest-cache`): after
+ * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the
+ * charts (`knob-card*Chart*.txt`).
+ */
 import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';
 

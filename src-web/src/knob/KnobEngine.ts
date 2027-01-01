@@ -22,6 +22,7 @@ import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent }
 import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
 import { DIAL, readClock } from './dial';
+import { ChartDeck, CHART_TIMES } from './chart';
 import { listField, ListRoll } from './list';
 import { ListStore } from './listStore';
 import {
@@ -382,6 +383,9 @@ export class KnobEngine {
     /** counts the parts the shown list got */
     listSerial = 0;
 
+    /** chart page: the chart and where it stands, see `chart.ts` */
+    readonly charts = new ChartDeck();
+
     // analog clock: the value of the main icon in the rim
     /** 0-1, the end of the value arc on its way */
     dialShown = 0;
@@ -506,6 +510,11 @@ export class KnobEngine {
     /** a list page: roller or ellipse */
     get isList(): boolean {
         return this.scene === 'page' && this.page.view === 'list';
+    }
+
+    /** a chart page: bars, line or pie */
+    get isChart(): boolean {
+        return this.scene === 'page' && this.page.view === 'chart';
     }
 
     /** list page: how it is drawn */
@@ -792,6 +801,9 @@ export class KnobEngine {
         if (this.isList) {
             parts.push(this.listSerial, this.roll.signature, this.listScroll);
         }
+        if (this.isChart) {
+            parts.push(this.charts.signature);
+        }
         if (this.dialMode) {
             parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
             parts.push(this.zOwn ? this.zText : '');
@@ -931,6 +943,10 @@ export class KnobEngine {
         } else if (this.isList) {
             // three steps per entry, never accelerated
             this.roll.step(dir, dt);
+            this.hint = 0;
+        } else if (this.isChart) {
+            // the chart turns with the wheel, nothing is sent
+            this.charts.step(dir, dt);
             this.hint = 0;
         } else if (this.analog) {
             // no ring: turning sets the value of the main icon
@@ -1091,6 +1107,13 @@ export class KnobEngine {
             const quiet =
                 this.isList && !this.browse && this.overlay === 'none' && !this.dimmed && this.change === 'none';
             this.roll.tick(dt, quiet);
+        }
+        if (this.page.view === 'chart') {
+            // the 30 s until a chart is back at rest only run on the entered page
+            this.charts.tick(dt, this.isChart && !this.browse && this.overlay === 'none' && this.change === 'none');
+            if (this.charts.takeFade() && this.isChart && this.overlay === 'none' && this.change === 'none') {
+                this.keepPicture(CHART_TIMES.fade);
+            }
         }
         this.tickChange(dt);
         // 1 = page selection, 0 = entered. Who already operates does not wait: the rest runs three times as fast
@@ -1493,6 +1516,9 @@ export class KnobEngine {
             this.browse = false;
             this.ring = ringState();
             this.listHome();
+            this.charts.rest();
+        } else if (this.page.view === 'chart') {
+            this.charts.home();
         } else if (this.page.view === 'list') {
             this.roll.home();
         } else if (this.ring.target !== 0) {
@@ -1796,6 +1822,13 @@ export class KnobEngine {
             this.roll.start(this.page.list.kind, this.list.total);
             this.listSerial++;
         }
+        if (this.page.view === 'chart') {
+            if (keep) {
+                this.charts.update(this.page.chart);
+            } else {
+                this.charts.show(this.page.chart);
+            }
+        }
         this.heatOwn = 0;
         this.heatSet = this.page.heat.set;
         if (this.page.view === 'media') {
@@ -1805,6 +1838,12 @@ export class KnobEngine {
 
     /** the same page with new content: the selection stays at its entry */
     private keepPlace(): void {
+        if (this.page.view === 'chart' && this.nextPage.card === this.page.card) {
+            // bars and line wait until the chart is back at rest, the slices of a pie glide
+            this.swapPage(true);
+            this.title = this.page.title;
+            return;
+        }
         if (this.page.view === 'list' && this.nextPage.view === 'list') {
             // its parts are in the store already, the selected number stays
             this.swapPage(true);
@@ -2261,9 +2300,15 @@ export class KnobEngine {
                 this.rushed = false;
                 this.ring = ringState();
                 this.listHome();
+                this.charts.rest();
                 this.heatFocus = this.direct && this.isThermo;
                 this.deck.enter(this.direct);
             }
+            return;
+        }
+        if (this.isChart) {
+            // stays on the device: back to rest, a pie changes between overview and slice
+            this.charts.click();
             return;
         }
         if (this.isMedia) {
@@ -2338,6 +2383,10 @@ export class KnobEngine {
             this.pushCount = 0;
             return;
         }
+        if (this.isChart) {
+            this.charts.click();
+            return;
+        }
         this.clickItem(true);
     }
 
@@ -2384,6 +2433,7 @@ export class KnobEngine {
         this.holdPos = this.page.view === 'list' ? this.roll.pos : this.ring.pos;
         this.ring = ringState();
         this.listHome();
+        this.charts.home();
     }
 
     // ---- overlays ------------------------------------------------------------------------------------------------
