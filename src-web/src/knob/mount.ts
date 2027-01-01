@@ -26,6 +26,12 @@ const SMOOTH_SCALE = 2;
 export interface Mount {
     /** the metal track, transparent where the field is */
     metal: PixelLayer;
+    /**
+     * The shape of the track without its own color: how much lighter (`shine`) or darker (`shade`) than its usual tone
+     * it is, as opacity. Laid over any color it looks like metal of this color.
+     */
+    shine: PixelLayer;
+    shade: PixelLayer;
     /** opacity of the light in the joint and of the shadow on the field, without a color */
     joint: PixelLayer;
     shadow: PixelLayer;
@@ -126,6 +132,7 @@ export function buildMount(size: number = SIZE): Mount {
     const smoothSize = Math.min(size, SIZE * SMOOTH_SCALE);
     const metal = newLayer(smoothSize);
     const ring: number[] = [];
+    const levels: number[] = [];
     const rim: { index: number; angle: number; depth: number }[] = [];
     eachPixel(smoothSize, (i, x, y, r) => {
         const a = fieldDistance(x, y);
@@ -134,6 +141,7 @@ export function buildMount(size: number = SIZE): Mount {
             metal.data.set([c.r, c.g, c.b, 255 * clamp(a + 0.8, 0, 1)], 4 * i);
             if (a > 6 && r < 112 && i % 7 === 0) {
                 ring.push(luminance(c));
+                levels.push((c.r + c.g + c.b) / 3);
             }
         }
         const depth = SIZE / 2 - r;
@@ -141,6 +149,17 @@ export function buildMount(size: number = SIZE): Mount {
             rim.push({ index: i, angle: (Math.atan2(x, -y) * 180) / Math.PI, depth });
         }
     });
+    const usual = levels.sort((a, b) => a - b)[Math.floor(levels.length / 2)] ?? 33;
+    const shine = newLayer(smoothSize);
+    const shade = newLayer(smoothSize);
+    for (let i = 0; i < metal.data.length; i += 4) {
+        const there = metal.data[i + 3] ?? 0;
+        if (there > 0) {
+            const level = ((metal.data[i] ?? 0) + (metal.data[i + 1] ?? 0) + (metal.data[i + 2] ?? 0)) / 3;
+            shine.data[i + 3] = there * Math.max(0, (level - usual) / (255 - usual));
+            shade.data[i + 3] = there * Math.max(0, (usual - level) / usual);
+        }
+    }
     // the joint is a thin line, it gets every pixel of the canvas
     const joint = newLayer(size);
     const shadow = newLayer(size);
@@ -158,6 +177,8 @@ export function buildMount(size: number = SIZE): Mount {
     });
     return {
         metal,
+        shine,
+        shade,
         joint,
         shadow,
         rimSize: smoothSize,
