@@ -838,10 +838,11 @@ export type ScreensaverItemConfig = {
     /** like {@link colorOn2}, next to {@link colorOff} */
     colorOff2?: string;
     /**
-     * panel model `knob` only, the main icon (`mainIcon`) of both screensavers: what turning does. `set` = the adapter
+     * panel model `knob` only, the main icon (`mainIcon`) of the analog clock: what turning does. `set` = the adapter
      * writes the value the knob turned to into the state of the item (a writable number or boolean), not set or `state`
-     * = the knob only reports the steps in `buttons.rotate` (knob.ts knobZenithRotate). A value stored on another
-     * area is ignored.
+     * = the knob only reports the steps in `buttons.rotate` (knob.ts knobZenithRotate). On the ring it has no effect:
+     * there turning moves the ring and the main icon is the way out of the screensaver. A value stored on another area
+     * is ignored.
      */
     knobRotate?: KnobZenithRotate;
     /** color scale instead of fixed colors (ScreensaverEntityIconColor) */

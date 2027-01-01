@@ -417,8 +417,9 @@ export const KNOB_WEATHER_FIELDS = {
 export type KnobZenithKind = 'number' | 'boolean';
 
 /**
- * What turning does with the main icon: `state` = the knob reports the steps in `buttons.rotate` only (a script of the
- * user acts on it), `set` = the adapter writes the datapoint of the main icon itself
+ * What turning does with the main icon of the analog clock: `state` = the knob reports the steps in `buttons.rotate`
+ * only (a script of the user acts on it), `set` = the adapter writes the datapoint of the main icon itself. On the ring
+ * there is no such choice: turning moves the ring, the main icon is the way out of the screensaver.
  */
 export type KnobZenithRotate = 'state' | 'set';
 /** all choices, in the order of the admin */
