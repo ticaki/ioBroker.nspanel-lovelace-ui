@@ -59,6 +59,14 @@ function normalizePayload(payload) {
         f[2] = '<dim>';
         p = f.join('~');
     }
+    if (p.startsWith('pageList~')) {
+        // page list of a knob: the generation counts every list sent before, whatever step sent it
+        p = p.replace(/^pageList~\d+~/, 'pageList~<generation>~');
+    }
+    if (/^pageType~card\w*~\d+\?\d+$/.test(p)) {
+        // the same generation in front of the entry of the page
+        p = p.replace(/~\d+\?(\d+)$/, '~<generation>?$1');
+    }
     if (p.startsWith('knobCfg~')) {
         // port and path differ in every run
         p = p.replace(/http:\/\/[^~]*/, '<images>');

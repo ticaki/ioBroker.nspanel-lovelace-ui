@@ -9,6 +9,10 @@ const {
     KNOB_LIST_KIND_FIELD,
     KNOB_LIST_MAX_ENTRIES,
     KNOB_LIST_POSITION_FIELD,
+    KNOB_PAGE_LIST_ENTRY_FIELDS,
+    KNOB_PAGE_LIST_FIRST_FIELD,
+    KNOB_PAGE_LIST_MAX_ENTRIES,
+    KNOB_PAGE_TYPE_POSITION_FIELD,
     KNOB_SELECT_ACTIVE_FIELD,
     KNOB_SELECT_FIELD_COUNT,
     KNOB_SELECT_FIELDS,
@@ -17,6 +21,8 @@ const {
     isKnobListCard,
     parseKnobListPart,
     parseKnobListPosition,
+    parseKnobPageListPart,
+    parseKnobPageTypePosition,
 } = require('../../../build/lib/types/knob');
 
 /** largest payload in bytes */
@@ -29,12 +35,16 @@ const GRID_FIELDS = 134;
  * an eu panel): size of one message and number of fields (src/lib/types/knob.ts). A knob with the analog clock gets
  * `weatherUpdate` with 96 fields, every other one with 86. A list card (`cardEntities`, `cardSchedule`) comes in parts
  * of 136 fields with the position `<first>?<total>` and the kind of the list, the selection popup in parts of 8 fields.
+ * The page list (`pageList`) has a head of 5 fields and entries of 5 fields, at most 96 of them; the `pageType` of a card
+ * names an entry of the list sent last (`<generation>?<position>`) or nothing.
  */
 class KnobValidator {
     constructor() {
         this.card = '';
         /** knobCfg field 7: the knob draws the analog clock, its weatherUpdate has 96 fields */
         this.analog = false;
+        /** the page list sent last: its generation and the number of its entries */
+        this.pageList = undefined;
         this.violations = [];
     }
 
@@ -53,6 +63,10 @@ class KnobValidator {
         }
         if (cmd === 'pageType') {
             this.card = first;
+            problems.push(...this.pageTypeProblems(all));
+        }
+        if (cmd === 'pageList') {
+            problems.push(...this.pageListProblems(all));
         }
         if (cmd === 'knobCfg') {
             this.analog = all[7] === '1';
@@ -83,6 +97,69 @@ class KnobValidator {
         if (problems.length) {
             this.violations.push({ index, payload, problems });
         }
+    }
+
+    /**
+     * Field 2 of the `pageType` of a card: nothing, or an entry of the level of the page list sent last.
+     *
+     * @param {string[]} f the message split at `~`
+     * @returns {string[]} problems
+     */
+    pageTypeProblems(f) {
+        const field = f[KNOB_PAGE_TYPE_POSITION_FIELD];
+        if (!String(f[1]).startsWith('card') || field === undefined || field === '') {
+            return [];
+        }
+        const at = parseKnobPageTypePosition(field);
+        if (!at || f.length !== KNOB_PAGE_TYPE_POSITION_FIELD + 1) {
+            return [`pageType field ${KNOB_PAGE_TYPE_POSITION_FIELD} ${JSON.stringify(field)}`];
+        }
+        const list = this.pageList;
+        if (!list || list.generation !== at.generation || at.position >= list.level) {
+            return [`pageType names entry ${field}, the list sent last is ${JSON.stringify(list)}`];
+        }
+        return [];
+    }
+
+    /**
+     * A part of the page list: a valid head, whole entries, no more than 96 and a position within them.
+     *
+     * @param {string[]} f the message split at `~`
+     * @returns {string[]} problems
+     */
+    pageListProblems(f) {
+        const part = parseKnobPageListPart(f.slice(1));
+        if (!part) {
+            return ['invalid head of the page list'];
+        }
+        const problems = [];
+        if ((f.length - KNOB_PAGE_LIST_FIRST_FIELD) % KNOB_PAGE_LIST_ENTRY_FIELDS !== 0) {
+            problems.push('a part of an entry');
+        }
+        if (part.total > KNOB_PAGE_LIST_MAX_ENTRIES || part.dropped > 0) {
+            problems.push(`${part.total} entries, more than ${KNOB_PAGE_LIST_MAX_ENTRIES}`);
+        }
+        if (part.entries.length === 0 || part.first + part.entries.length > part.total) {
+            problems.push(`${part.entries.length} entries from ${part.first} on of ${part.total}`);
+        }
+        if (part.level > part.total || part.position >= part.total) {
+            problems.push(`level ${part.level}, position ${part.position} of ${part.total}`);
+        }
+        for (const [k, entry] of part.entries.entries()) {
+            const extra = part.first + k >= part.level;
+            if (extra && (entry.left || entry.right)) {
+                problems.push(`extra entry ${part.first + k} with a target`);
+            }
+            for (const side of [entry.left, entry.right]) {
+                for (const target of side ? [side.first, side.second] : []) {
+                    if (target && target.entry !== undefined && target.entry >= part.total) {
+                        problems.push(`entry ${part.first + k}: target ${target.entry} of ${part.total}`);
+                    }
+                }
+            }
+        }
+        this.pageList = { generation: part.generation, total: part.total, level: part.level };
+        return problems;
     }
 
     /** @returns {{ index: number, payload: string, problems: string[] }[]} violations since the last call */

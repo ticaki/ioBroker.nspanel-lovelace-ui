@@ -13,15 +13,29 @@ const {
     KNOB_SELECT_ACTIVE_FIELD,
     KNOB_SELECT_FIELD_COUNT,
     KNOB_SELECT_FIELDS,
+    KNOB_PAGE_FLAGS,
     parseKnobBarChart,
     parseKnobLineChart,
     parseKnobListPart,
+    parseKnobPageListPart,
     parseKnobPieChart,
     parseKnobSelectPart,
 } = require('../../../build/lib/types/knob');
 
 /** largest message of a knob in bytes */
 const MAX_BYTES = 1017;
+
+/**
+ * @param {string} payload a message
+ * @returns {string} `pageType~<page>` without what follows: a knob gets the entry of the page in its page list behind
+ *   the card (`pageType~cardGrid~<generation>?<position>`)
+ */
+const pageTypeOf = payload => payload.split('~').slice(0, 2).join('~');
+/**
+ * @param {string} card name of a card
+ * @returns {(payload: string) => boolean} true for the `pageType` of this card
+ */
+const isPageType = card => payload => pageTypeOf(payload) === `pageType~${card}`;
 
 /** snapshot and settling of the steps of this scenario */
 const DEVICE = { panels: ['knob'] };
@@ -77,9 +91,10 @@ module.exports = ctx => {
                             .filter((p, i, all) => p !== all[i - 1])
                             .map(p => p.split('~', 2));
                         const start = sent.findLastIndex(f => f[0] === 'dimmode');
-                        return sent.slice(start, start + 4).map(f => (f[0] === 'pageType' ? f.join('~') : f[0]));
+                        return sent.slice(start, start + 5).map(f => (f[0] === 'pageType' ? f.join('~') : f[0]));
                     };
-                    const expected = ['dimmode', 'knobCfg', 'pageType~cardGrid', 'entityUpd'];
+                    // the page list of the start level goes out in front of the first page
+                    const expected = ['dimmode', 'knobCfg', 'pageList', 'pageType~cardGrid', 'entityUpd'];
                     expect(order(ctx.knob)).to.deep.equal(expected);
                     expect(order(ctx.knobWeb)).to.deep.equal(expected);
                     const device = ctx.knob.findLast(p => p.startsWith('knobCfg~')).split('~');
@@ -172,7 +187,7 @@ module.exports = ctx => {
                 'another page of the same card starts with pageType, 20 items in one message',
                 async () => {
                     const { page, sent } = await turn('bSubNext', HEADLINES.many);
-                    expect(sent[0]).to.equal('pageType~cardGrid');
+                    expect(pageTypeOf(sent[0])).to.equal('pageType~cardGrid');
                     const { items } = parseMenuUpdate(page);
                     expect(items).to.have.length(20);
                     for (const [i, item] of items.entries()) {
@@ -188,7 +203,7 @@ module.exports = ctx => {
                 'the rest of the items is the next page',
                 async () => {
                     const { page, sent } = await turn('bSubNext', HEADLINES.many);
-                    expect(sent[0]).to.equal('pageType~cardGrid');
+                    expect(pageTypeOf(sent[0])).to.equal('pageType~cardGrid');
                     const names = parseMenuUpdate(page)
                         .items.map(i => i.name)
                         .filter(n => n);
@@ -253,7 +268,7 @@ module.exports = ctx => {
                     await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: closed });
                     // one page change, one pageType
                     const types = ctx.knob.payloads(closed).filter(p => p.startsWith('pageType~'));
-                    expect(types).to.deep.equal(['pageType~cardGrid']);
+                    expect(types.map(pageTypeOf)).to.deep.equal(['pageType~cardGrid']);
                 },
                 DEVICE,
             );
@@ -1028,7 +1043,7 @@ module.exports = ctx => {
                             '~',
                         );
                         const sent = ctx[name].payloads(mark);
-                        expect(sent.indexOf('pageType~cardMedia'), name).to.be.within(0, sent.findIndex(isMedia));
+                        expect(sent.findIndex(isPageType('cardMedia')), name).to.be.within(0, sent.findIndex(isMedia));
                         expect(f.length - 1, name).to.equal(62);
                         // the name of the player, never the title; title and artist as they are, no times behind them
                         expect([f[1], f[15], f[17]], name).to.deep.equal([MEDIA.name, MEDIA.title, MEDIA.artist]);
@@ -1279,9 +1294,11 @@ module.exports = ctx => {
              * @returns {ReturnType<typeof parseKnobListPart>[]} the parts
              */
             const expectWholeList = (name, sent, headline, kind) => {
-                expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal(['pageType~cardEntities']);
+                expect(sent.filter(p => p.startsWith('pageType~')).map(pageTypeOf), name).to.deep.equal([
+                    'pageType~cardEntities',
+                ]);
                 const messages = sent.filter(p => p.startsWith('entityUpd~'));
-                expect(sent.indexOf('pageType~cardEntities'), name).to.be.below(sent.indexOf(messages[0]));
+                expect(sent.findIndex(isPageType('cardEntities')), name).to.be.below(sent.indexOf(messages[0]));
                 // more entries than one message has places
                 expect(messages.length, name).to.be.at.least(2);
                 const parts = messages.map(p => {
@@ -1474,7 +1491,7 @@ module.exports = ctx => {
                 await ctx[name].settle(600);
                 const sent = ctx[name].payloads(mark);
                 // a pageType in front of the page, and the chart is one message
-                expect(sent.indexOf(`pageType~${card}`), name).to.be.within(0, sent.indexOf(payload) - 1);
+                expect(sent.findIndex(isPageType(card)), name).to.be.within(0, sent.indexOf(payload) - 1);
                 expect(sent.filter(isMenuUpdate(headline)), name).to.have.length(1);
                 expect(Buffer.byteLength(payload, 'utf8'), name).to.be.at.most(MAX_BYTES);
                 return payload.split('~');
@@ -1543,7 +1560,129 @@ module.exports = ctx => {
             );
         });
 
+        describe('page list', () => {
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const { LIST } = ctx.config.knob;
+            const isList = p => p.startsWith('pageList~');
+            /**
+             * @param {string[]} sent messages
+             * @returns {{ generation: number, position: number, level: number, entries: object[] }} the page list among
+             *   them, its parts put together
+             */
+            const readList = sent => {
+                const parts = sent.filter(isList).map(p => parseKnobPageListPart(p.split('~').slice(1)));
+                const last = parts[parts.length - 1];
+                const own = parts.filter(part => part.generation === last.generation);
+                const from = own.map(part => part.first).lastIndexOf(0);
+                const { generation, position, level } = last;
+                return { generation, position, level, entries: own.slice(from).flatMap(part => part.entries) };
+            };
+            /**
+             * Jumps to a navigation node and waits for its page.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {string} node name of the node
+             * @param {string} headline headline of its page
+             * @returns {Promise<string[]>} what the panel got for it
+             */
+            const jump = async (name, node, headline) => {
+                await ctx[name].settle(600);
+                const mark = ctx[name].mark();
+                await ctx.setState(ctx.panelState(PANELS[name].id, 'cmd.goToNavigationPoint'), node);
+                await ctx[name].waitFor(isMenuUpdate(headline), { since: mark, what: `${name}: ${headline}` });
+                await ctx[name].settle(600);
+                return ctx[name].payloads(mark);
+            };
+            /** the list both panels got for the start level, by the name of the panel */
+            const lists = {};
+
+            it('another level: the list goes out in front of the pageType, which names generation and entry', async function () {
+                this.timeout(60_000);
+                for (const name of Object.keys(PANELS)) {
+                    // from a page of another level, whatever ran before
+                    await jump(name, LIST.page, HEADLINES.list);
+                    const sent = await jump(name, 'main', HEADLINES.main);
+                    const list = readList(sent);
+                    lists[name] = list;
+                    const type = sent.findIndex(isPageType('cardGrid'));
+                    expect(sent.findLastIndex(isList), name).to.be.within(0, type - 1);
+                    expect(sent[type], name).to.equal(`pageType~cardGrid~${list.generation}?${list.position}`);
+                    expect(list.level, name).to.be.at.least(3);
+                    expect(list.entries.slice(0, 2).map(e => [e.headline, e.type]), name).to.deep.equal([
+                        [HEADLINES.main, 'cardGrid'],
+                        [HEADLINES.many, 'cardGrid'],
+                    ]);
+                    expect(list.position, name).to.equal(0);
+                    // the start page leads on to the second entry
+                    expect(list.entries[0].right.first.entry, name).to.equal(1);
+                    // more items than the grid shows: the page pages through them itself
+                    expect(list.entries[1].flags & KNOB_PAGE_FLAGS.pagesItself, name).to.equal(
+                        KNOB_PAGE_FLAGS.pagesItself,
+                    );
+                    for (const p of sent.filter(isList)) {
+                        expect(Buffer.byteLength(p, 'utf8'), name).to.be.at.most(MAX_BYTES);
+                    }
+                }
+            });
+
+            it('pageGo jumps to the entry: one pageType with the entry, no list and no page between', async function () {
+                this.timeout(60_000);
+                for (const name of Object.keys(PANELS)) {
+                    const { generation, entries } = lists[name];
+                    const at = entries.findIndex(e => e.type === 'cardThermo2');
+                    expect(at, name).to.be.at.least(2);
+                    lists[name].thermo = at;
+                    const mark = await press(ctx[name], `event,pageGo,${generation},${at}`);
+                    await ctx[name].waitFor(isMenuUpdate(HEADLINES.thermo), { since: mark, what: `${name}: the page` });
+                    await ctx[name].settle(600);
+                    const sent = ctx[name].payloads(mark);
+                    expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal([
+                        `pageType~cardThermo2~${generation}?${at}`,
+                    ]);
+                    expect(sent.filter(isList), name).to.deep.equal([]);
+                    expect(sent.filter(isMenuUpdate(HEADLINES.many)), name).to.deep.equal([]);
+                }
+            });
+
+            it('pageGo with another generation: the navigation stays, the list comes again', async function () {
+                this.timeout(60_000);
+                for (const name of Object.keys(PANELS)) {
+                    const { generation, entries } = lists[name];
+                    const mark = await press(ctx[name], `event,pageGo,${generation + 7},0`);
+                    await ctx[name].waitFor(isList, { since: mark, what: `${name}: the list` });
+                    await ctx[name].settle(600);
+                    const sent = ctx[name].payloads(mark);
+                    expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal([]);
+                    const list = readList(sent);
+                    expect(list.generation, name).to.equal(generation);
+                    // the entry the navigation stands on
+                    expect(list.position, name).to.equal(lists[name].thermo);
+                    expect(list.entries.length, name).to.equal(entries.length);
+                }
+            });
+
+            it('event pageList: the list once more and nothing else', async function () {
+                this.timeout(60_000);
+                for (const name of Object.keys(PANELS)) {
+                    const mark = await press(ctx[name], 'event,pageList,0');
+                    await ctx[name].waitFor(isList, { since: mark, what: `${name}: the list` });
+                    await ctx[name].settle(600);
+                    const sent = ctx[name].payloads(mark);
+                    expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal([]);
+                    expect(readList(sent).generation, name).to.equal(lists[name].generation);
+                }
+            });
+        });
+
         describe('the other panels', () => {
+            it('no NSPanel and no web panel ever got a page list or an entry in pageType', () => {
+                for (const name of ['nspanel', 'web']) {
+                    const sent = ctx[name].payloads();
+                    expect(sent.filter(p => p.startsWith('pageList~')), name).to.deep.equal([]);
+                    expect(sent.filter(p => /^pageType~card\w*~/.test(p)), name).to.deep.equal([]);
+                }
+            });
+
             it('no list of an NSPanel or of the web panel has the position (field 135), no selection an active entry (field 7)', async function () {
                 this.timeout(60_000);
                 const { main, entities } = ctx.config.HEADLINES;
