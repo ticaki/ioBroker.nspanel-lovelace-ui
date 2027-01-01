@@ -233,9 +233,17 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         canvas.dataset.page = engine.stateName;
         canvas.dataset.card = engine.scene === 'page' ? engine.page.card : engine.scene;
         canvas.dataset.title = engine.title;
-        canvas.dataset.selected = engine.overlay === 'light' ? engine.lampOption : String(engine.selected);
-        canvas.dataset.level =
-            engine.overlay === 'light' ? engine.level : engine.heatFocus ? 'focus' : engine.second ? 'second' : '';
+        const popup = engine.overlay === 'popup' ? engine.popup : undefined;
+        if (engine.overlay === 'light') {
+            canvas.dataset.selected = engine.lampOption;
+            canvas.dataset.level = engine.level;
+        } else if (popup) {
+            canvas.dataset.selected = popup.option?.key ?? '';
+            canvas.dataset.level = popup.level;
+        } else {
+            canvas.dataset.selected = String(engine.selected);
+            canvas.dataset.level = engine.heatFocus ? 'focus' : engine.second ? 'second' : '';
+        }
         canvas.dataset.loading = String(engine.changing);
         canvas.dataset.look = engine.overlay === 'note' ? (engine.note?.look ?? '') : '';
         canvas.dataset.picture = String(this.images?.picture !== undefined);

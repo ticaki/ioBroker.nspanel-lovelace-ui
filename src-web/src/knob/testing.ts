@@ -1,5 +1,5 @@
 /** Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`. */
-import { KnobEngine, type KnobEngineOptions } from './KnobEngine';
+import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';
 
 const files = import.meta.glob<string>('../../scripts/examples/knob-*.txt', {
@@ -57,13 +57,12 @@ export class Bench {
     drawing = true;
     readonly engine: KnobEngine;
 
-    constructor(options: Pick<KnobEngineOptions, 'keepLightOpen'> = {}) {
+    constructor() {
         this.engine = new KnobEngine({
             recv: payload => this.sent.push(payload),
             ack: seq => this.acks.push(seq),
             log: message => this.log.push(message),
             measure,
-            ...options,
         });
     }
 

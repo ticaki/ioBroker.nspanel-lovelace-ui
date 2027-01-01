@@ -59,6 +59,32 @@ export function ringState(pos = 0): RingState {
     return { target: pos, pos, period: 0.25, since: 10, speed: 0, tauHome: 0, dir: 1, settling: true };
 }
 
+/** encoder steps (about 60 per turn) per place and page */
+export const STEPS = { place: 3, page: 2 } as const;
+/** seconds without a step until the ring catches a place and a started page change is dropped */
+export const CATCH = 1;
+
+/**
+ * The ring of the knob.
+ *
+ * @param last last place of a list with two ends, undefined = endless
+ */
+export function ringParam(last?: number): RingParam {
+    return {
+        stepsPerUnit: STEPS.place,
+        follow: 0.35,
+        tauMin: 0.008,
+        tauMax: 0.055,
+        tauSettle: 0.12,
+        stillMin: CATCH,
+        stillMax: CATCH,
+        bump: 0.12,
+        bounded: last !== undefined,
+        lo: 0,
+        hi: last ?? 0,
+    };
+}
+
 /** the nearest place, exactly between two the one in the direction of turning */
 export function ringSnap(s: RingState): number {
     return s.dir >= 0 ? Math.floor(s.target + 0.501) : Math.ceil(s.target - 0.501);

@@ -12,6 +12,7 @@ import { toNumber } from '../protocol/split';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
 import {
     accentColor,
+    cleanText,
     EMPTY_PAGE,
     EMPTY_SAVER,
     isOn,
@@ -36,8 +37,10 @@ import {
     tenthsText,
 } from './messages';
 import {
+    CATCH,
     clamp,
     type RingParam,
+    ringParam,
     ringSelected,
     ringSnap,
     type RingState,
@@ -45,28 +48,38 @@ import {
     ringStep,
     ringTick,
     ringWrap,
+    STEPS,
 } from './motion';
 import { navigationEvent } from './navigation';
+import {
+    createPopup,
+    isKnobPopupName,
+    type KnobPopup,
+    type KnobPopupName,
+    type PopupHost,
+    type PopupItem,
+    type ShutterMove,
+    TimerPopup,
+} from './popups';
 import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
 import { messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
 
 export type KnobScene = 'start' | 'saver' | 'page';
-export type KnobOverlay = 'none' | 'light' | 'note' | 'news';
+/** `popup` = shutter, timer, fan or slider */
+export type KnobOverlay = 'none' | 'light' | 'popup' | 'note' | 'news';
 /** levels of the light popup */
 export type LampLevel = 'brightness' | 'options' | 'adjust';
 export type LampAdjust = 'white' | 'hue' | 'saturation';
 export type LampOption = 'brightness' | 'power' | 'white' | 'color' | 'close';
 
-/** encoder steps (about 60 per turn) per place, page and value */
-export const STEPS = { place: 3, page: 2 } as const;
 const LONG_PRESS = 0.6;
 const DOUBLE_CLICK = 0.3;
-/** seconds without a step until the ring catches a place and a started page change is dropped */
-const CATCH = 1;
 /** seconds until the ring of the screensaver goes back to the main icon */
 const HOME = 10;
 /** seconds without an answer of the adapter until the old page is back */
 const LOAD_TIMEOUT = 3;
+/** seconds without the content of a popup until it closes or asks again */
+const CONTENT_TIMEOUT = 2;
 /** seconds after which a page is reported as drawn even if the browser did not draw */
 const DRAW_LIMIT = 0.3;
 /** duration of the way from the page selection into a page */
@@ -123,11 +136,11 @@ export interface KnobEngineOptions {
     /** widths of texts, decides how many sections a message has */
     measure: TextMeasure;
     log?: (message: string) => void;
-    /**
-     * With "screensaver only by hand" the light popup stays open after the timeout, at the brightness: turning in the
-     * dark dims the lamp. A proposal, `false` switches it off.
-     */
-    keepLightOpen?: boolean;
+}
+
+/** the page an entry belongs to, the part of its id in front of the `?` */
+function pageNumber(id: string): string {
+    return id.split('?')[0] ?? '';
 }
 
 function newLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): Lamp {
@@ -294,6 +307,21 @@ export class KnobEngine {
     /** seconds since the overlay opened, icons and rims blink with it */
     overlayTime = 0;
 
+    /** the popup of a shutter, timer, fan or slider, the last one while none is open */
+    popup: KnobPopup | undefined;
+    /** the popup is a page of its own: it always stands below everything else */
+    pagePopup: 'light' | 'popup' | undefined;
+    /** seconds the adapter still has to answer the way out of a popup page */
+    private leaving = 0;
+    /** seconds since the content of a popup page was requested */
+    private askedFor = 0;
+    /** number of the screensaver in the ids of its indicators */
+    private saverNumber: string | undefined;
+    /** the popup page was left by hand, the page before is shown in the page selection */
+    private leftByHand = false;
+    private readonly timerTotals = new Map<string, number>();
+    private readonly shutterMoves = new Map<string, ShutterMove>();
+
     lamp: Lamp = newLamp({ id: '', name: '', color: COLORS.white }, false);
     level: LampLevel = 'brightness';
     adjust: LampAdjust = 'white';
@@ -385,6 +413,7 @@ export class KnobEngine {
     private heatOwn = 0;
     private lampRest = 9;
     private lampWait = 0;
+    private popupSerial = 0;
     private heldDetail: KnobLightDetail | undefined;
     private levelTime = 0;
 
@@ -478,7 +507,9 @@ export class KnobEngine {
     private get valueMode(): boolean {
         return this.overlay === 'light'
             ? this.level !== 'options'
-            : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
+            : this.overlay === 'popup'
+              ? this.popup?.level !== 'options'
+              : this.overlay === 'none' && this.isThermo && !this.browse && !this.heatFocus;
     }
 
     /** the screensaver or its headline gets the input, no popup stands above it */
@@ -494,7 +525,7 @@ export class KnobEngine {
         if (this.dimmed) {
             return this.standbyPart;
         }
-        if (this.scene !== 'saver' || this.awake || this.overlay === 'light' || this.overlay === 'note') {
+        if (this.scene !== 'saver' || this.awake || (this.overlay !== 'none' && this.overlay !== 'news')) {
             return 100;
         }
         return this.standbyPart;
@@ -511,6 +542,7 @@ export class KnobEngine {
             this.awaiting ||
             this.noteDue !== undefined ||
             this.changeSwap ||
+            this.leaving > 0 ||
             (this.scene === 'saver' && !this.saverFresh)
         );
     }
@@ -525,8 +557,14 @@ export class KnobEngine {
         return this.loading || (dir > 0 ? this.page.right.there : this.page.left.there);
     }
 
-    /** name of the shown state, also for the tests: `start`, `ready`, `saver`, `browse`, `page`, `light`, `note`, `news` */
+    /**
+     * Name of the shown state, also for the tests: `start`, `ready`, `saver`, `browse`, `page`, `light`, `shutter`,
+     * `timer`, `fan`, `slider`, `note`, `news`.
+     */
     get stateName(): string {
+        if (this.overlay === 'popup' && this.popup) {
+            return this.popup.kind;
+        }
         if (this.overlay !== 'none') {
             return this.overlay;
         }
@@ -573,6 +611,9 @@ export class KnobEngine {
             parts.push(r(this.lampShown), r(this.whiteShown), r(this.saturationShown), r(this.hueShown), r(this.cross));
             parts.push(this.lampOptions.join('+'), l.shown.r, l.shown.g, l.shown.b);
         }
+        if (this.overlay === 'popup' && this.popup) {
+            parts.push(this.popup.signature, r(this.cross));
+        }
         return parts.join('|');
     }
 
@@ -597,9 +638,12 @@ export class KnobEngine {
     }
 
     private toStart(): void {
+        this.pagePopup = undefined;
+        this.saverNumber = undefined;
+        this.leaving = 0;
+        this.leftByHand = false;
         this.closeNow();
-        this.valueText = '';
-        this.switchText = '';
+        this.dropValues();
         this.temperatureIn = -1;
         this.awaiting = false;
         this.noteDue = undefined;
@@ -632,7 +676,7 @@ export class KnobEngine {
         this.stepTimes = gap > 0.25 ? [time] : [...this.stepTimes.slice(-2), time];
         this.idle = 0;
         // on a dimmed page the first step wakes and already counts
-        this.wakePage();
+        const woke = this.wakePage();
         if (this.change === 'out') {
             this.finishOut();
         }
@@ -660,7 +704,11 @@ export class KnobEngine {
                 this.downDone = true;
             }
         }
-        if (this.overlay === 'note') {
+        if (this.changing && this.isDialog) {
+            // on the way to another page
+        } else if (woke && this.overlay === 'popup' && !this.popup?.turnsInDark) {
+            // nothing to set here: it only wakes
+        } else if (this.overlay === 'note') {
             this.turnNote(dir, dt);
         } else if (this.overlay === 'news') {
             this.push(dir);
@@ -670,12 +718,16 @@ export class KnobEngine {
             if (!this.closing) {
                 this.turnLamp(dir, dt);
             }
+        } else if (this.overlay === 'popup') {
+            if (!this.closing) {
+                this.popup?.turn(dir, dt);
+            }
         } else if (this.isThermo && !this.browse && !this.heatFocus) {
             this.turnTemperature(dir);
         } else if (this.scene === 'page' && this.browse) {
             this.push(dir);
         } else {
-            ringStep(this.ring, this.ringParam(), dir, dt);
+            ringStep(this.ring, ringParam(), dir, dt);
             this.showName = 3;
             this.showList = 1.5;
             this.hint = 0;
@@ -695,7 +747,7 @@ export class KnobEngine {
         }
         this.pushCount = 0;
         if (buttons > 1) {
-            ringStep(this.ring, this.ringParam(buttons - 1), dir, dt);
+            ringStep(this.ring, ringParam(buttons - 1), dir, dt);
         }
     }
 
@@ -732,8 +784,9 @@ export class KnobEngine {
                 this.clickSecond = true;
             }
             if (this.overlay !== 'note') {
-                this.ring.target = ringSnap(this.ring);
-                this.ring.settling = true;
+                const ring = this.overlay === 'popup' && this.popup ? this.popup.ring : this.ring;
+                ring.target = ringSnap(ring);
+                ring.settling = true;
             }
             return;
         }
@@ -800,6 +853,16 @@ export class KnobEngine {
         this.showList = less(this.showList);
         this.hint = less(this.hint);
         this.pageExpected = less(this.pageExpected);
+        if (this.leaving > 0) {
+            this.leaving = less(this.leaving);
+            if (this.leaving <= 0) {
+                // no answer: the popup page stays and works again
+                this.leftByHand = false;
+            }
+        }
+        for (const move of this.shutterMoves.values()) {
+            move.age += dt;
+        }
         this.kick = less(this.kick, dt / 0.25);
         this.fade = less(this.fade, dt / this.fadeTime);
         if (this.pulse >= 0) {
@@ -830,9 +893,12 @@ export class KnobEngine {
             this.tickStart(dt);
         }
         this.tickSend(dt);
+        this.tickPagePopup(dt);
         this.tickThermo(dt);
         if (this.overlay === 'light') {
             this.tickLamp(dt);
+        } else if (this.overlay === 'popup') {
+            this.tickPopup(dt);
         }
         if (this.overlay !== 'none') {
             this.tickOverlay(dt);
@@ -884,15 +950,15 @@ export class KnobEngine {
 
     private tickRing(dt: number): void {
         if (this.overlay === 'note') {
-            ringTick(this.ring, this.ringParam(Math.max(0, (this.note?.buttons.length ?? 0) - 1)), dt);
+            ringTick(this.ring, ringParam(Math.max(0, (this.note?.buttons.length ?? 0) - 1)), dt);
         } else if (this.overlay === 'light') {
             const p = this.lampParam();
             ringTick(this.ring, p, dt);
             if (!p.bounded) {
                 ringWrap(this.ring, this.lampOptions.length);
             }
-        } else {
-            ringTick(this.ring, this.ringParam(), dt);
+        } else if (this.overlay !== 'popup') {
+            ringTick(this.ring, ringParam(), dt);
             ringWrap(this.ring, this.count);
         }
     }
@@ -963,9 +1029,17 @@ export class KnobEngine {
         // softly into what the adapter sent last
         this.keepPicture(0.7);
         const { fade } = this;
-        this.enterScene(this.startTarget, this.startTarget === 'page' && this.page.view === 'notice');
-        if (this.settings.manualScreensaver) {
-            this.heatFocus = false;
+        if (this.pagePopup) {
+            this.enterScene('page', false);
+            this.showPagePopup();
+            if (this.settings.manualScreensaver) {
+                this.restDialog();
+            }
+        } else {
+            this.enterScene(this.startTarget, this.startTarget === 'page' && this.page.view === 'notice');
+            if (this.settings.manualScreensaver) {
+                this.heatFocus = false;
+            }
         }
         this.fade = fade;
     }
@@ -975,32 +1049,26 @@ export class KnobEngine {
         if (this.timeout <= 0 || this.idle <= this.timeout || this.down) {
             return;
         }
-        if (this.scene === 'saver' && this.overlay !== 'light') {
+        if (this.scene === 'saver' && !this.isDialog) {
             if (this.awake && this.overlay !== 'note') {
                 this.sleepDim();
             }
             return;
         }
         const { manualScreensaver } = this.settings;
-        if (this.overlay === 'light') {
-            if (this.closing || this.dimmed) {
+        if (this.isDialog) {
+            if (this.closing || this.dimmed || this.changing) {
                 return;
             }
-            if (
-                this.scene === 'page' &&
-                this.lamp.ready &&
-                this.settings.manualScreensaver &&
-                this.options.keepLightOpen !== false
-            ) {
-                const rest = this.lamp.canDim ? 'brightness' : 'options';
-                if (this.level !== rest) {
-                    this.setLevel(rest);
-                }
+            if (!this.pagePopup) {
+                this.closeDialog();
+                this.idle = 0;
+            } else if (manualScreensaver) {
+                this.restDialog();
                 this.dimPage();
-                return;
+            } else {
+                this.toSaver();
             }
-            this.closeLamp();
-            this.idle = 0;
             return;
         }
         if (this.scene !== 'page' || this.overlay !== 'none' || this.changing || this.change !== 'none') {
@@ -1036,13 +1104,17 @@ export class KnobEngine {
         this.send(`standby,${this.page.card},1,${this.standby}`);
     }
 
-    /** full brightness again, true if the page was dimmed */
-    private wakePage(): boolean {
+    /**
+     * Full brightness again, true if the page was dimmed.
+     *
+     * @param card the page it was
+     */
+    private wakePage(card = this.page.card): boolean {
         if (!this.dimmed) {
             return false;
         }
         this.dimmed = false;
-        this.send(`standby,${this.page.card},0,${this.active}`);
+        this.send(`standby,${card},0,${this.active}`);
         return true;
     }
 
@@ -1059,26 +1131,9 @@ export class KnobEngine {
 
     // ---- ring ----------------------------------------------------------------------------------------------------
 
-    /** @param last last place of a bounded list, undefined = endless */
-    private ringParam(last?: number): RingParam {
-        return {
-            stepsPerUnit: STEPS.place,
-            follow: 0.35,
-            tauMin: 0.008,
-            tauMax: 0.055,
-            tauSettle: 0.12,
-            stillMin: CATCH,
-            stillMax: CATCH,
-            bump: 0.12,
-            bounded: last !== undefined,
-            lo: 0,
-            hi: last ?? 0,
-        };
-    }
-
     /** from three options on in a circle, with two the same one would be there twice */
     private lampParam(): RingParam {
-        return this.ringParam(this.lampOptions.length > 2 ? undefined : this.lampOptions.length - 1);
+        return ringParam(this.lampOptions.length > 2 ? undefined : this.lampOptions.length - 1);
     }
 
     // ---- browsing ------------------------------------------------------------------------------------------------
@@ -1336,11 +1391,16 @@ export class KnobEngine {
     /** asks for the screensaver and shows it at once */
     private toSaver(): void {
         this.flushTemperature();
+        this.flushValues();
         this.send(`sleepReached,${this.page.card}`);
         this.saverFresh = false;
         this.awake = false;
         this.presses = 0;
-        this.go('saver', false);
+        if (this.pagePopup) {
+            this.leavePopupPage('saver');
+        } else {
+            this.go('saver', false);
+        }
     }
 
     // ---- messages ------------------------------------------------------------------------------------------------
@@ -1464,6 +1524,9 @@ export class KnobEngine {
             }
             if (this.scene === 'start') {
                 this.startTarget = 'saver';
+                this.pagePopup = undefined;
+            } else if (this.pagePopup) {
+                this.leavePopupPage('saver');
             } else if (this.scene === 'saver' && this.change === 'out') {
                 // it was just being left: stays
                 this.change = 'none';
@@ -1487,8 +1550,7 @@ export class KnobEngine {
             this.pageExpected = 0;
             this.awaiting = true;
             // values for an entry of the page before must not reach the new one
-            this.valueText = '';
-            this.switchText = '';
+            this.dropValues();
             this.temperatureIn = -1;
             this.typeKnown = placeholderOf(pageType);
             this.undrawn.push({ event: renderCurrentPageEvent(pageType), age: 0 });
@@ -1499,11 +1561,28 @@ export class KnobEngine {
             this.noteDue = pageType;
             return;
         }
+        const name = pageType.startsWith('popupLight') ? 'popupLight' : pageType;
         const id = args[2] ?? '';
-        if (pageType.startsWith('popupLight') && id !== '') {
-            // long press of an indicator, the adapter opens the popup
-            this.openLamp({ id, name: args[1] ?? '', color: COLORS.white }, true);
-            after.push(() => this.send(`pageOpenDetail,popupLight,${id}`));
+        if ((name === 'popupLight' || isKnobPopupName(name)) && id !== '') {
+            const title = cleanText(args[1] ?? '');
+            if (this.isPopupPage(name, id)) {
+                const { card } = this.page;
+                after.push(() => this.wakePage(card));
+                this.openPopupPage(pageType, name, id, title);
+            } else if (name === 'popupLight') {
+                // long press of an indicator, the adapter opens the popup
+                this.openLamp({ id, name: title, color: COLORS.white }, true);
+            } else {
+                this.openPopup(name, { id, name: title, icon: cleanText(args[3] ?? '') });
+            }
+            after.push(() => this.send(`pageOpenDetail,${name},${id}`));
+            return;
+        }
+        if (pageType === 'popupInSel' || pageType === 'popupThermo') {
+            // these do not exist here; without an answer the page of the adapter would go on sleeping
+            this.hint = 2;
+            this.hintText = 'notDisplayable';
+            after.push(() => this.send(`buttonPress2,${pageType},bExit`));
             return;
         }
         this.options.log?.(`pageType ${pageType} not handled`);
@@ -1516,9 +1595,18 @@ export class KnobEngine {
         if (this.scene === 'start') {
             this.nextPage = parsePage(this.awaiting ? this.nextCard : this.page.card, args);
             this.awaiting = false;
+            this.pagePopup = undefined;
             this.startTarget = 'page';
             this.swapPage();
             this.seen = true;
+            return;
+        }
+        if (this.pagePopup) {
+            if (this.awaiting) {
+                this.awaiting = false;
+                this.nextPage = parsePage(this.nextCard, args);
+                this.leavePopupPage('page');
+            }
             return;
         }
         if (!this.awaiting) {
@@ -1550,6 +1638,10 @@ export class KnobEngine {
         const before = this.saverItems[at];
         this.saver = parseSaver(args);
         this.saverItems = saverRing(this.saver);
+        const indicator = this.saver.items.find(item => item.id !== '');
+        if (indicator) {
+            this.saverNumber = pageNumber(indicator.id);
+        }
         const now = this.saverItems[at];
         if (this.scene === 'saver' && at > 0 && (now?.id !== before?.id || now?.name !== before?.name)) {
             this.ring = ringState();
@@ -1595,20 +1687,21 @@ export class KnobEngine {
         if (this.scene !== 'page' || (this.isThermo && !this.heatFocus)) {
             return false;
         }
-        return item.kind === 'light' || item.kind === 'switch' || item.kind === 'button' || item.kind === 'text';
+        return !(item.kind === 'shutter' || item.kind === 'select' || item.kind === 'timer');
     }
 
     private shortClick(): void {
-        const before = [this.overlay, this.scene, this.browse, this.change].join();
+        const state = (): string => [this.overlay, this.scene, this.browse, this.change].join();
+        const before = state();
         this.click();
-        if (this.closing || this.loading || before !== [this.overlay, this.scene, this.browse, this.change].join()) {
+        if (this.closing || this.loading || before !== state()) {
             // after a change of the level a hasty second click does not count
             this.lock = DOUBLE_CLICK;
         }
     }
 
     private click(): void {
-        if (this.closing) {
+        if (this.closing || (this.isDialog && this.changing)) {
             return;
         }
         switch (this.overlay) {
@@ -1625,6 +1718,9 @@ export class KnobEngine {
                 return;
             case 'light':
                 this.clickLamp();
+                return;
+            case 'popup':
+                this.popup?.click();
                 return;
             default:
                 break;
@@ -1695,8 +1791,11 @@ export class KnobEngine {
         this.flushTemperature();
         this.pulse = 0;
         this.pulseColor = accentColor(item);
-        if (item.kind === 'shutter' || item.kind === 'select' || item.kind === 'timer') {
-            // their popups follow later
+        if (item.popup && (second || item.kind === 'shutter' || item.kind === 'timer')) {
+            this.openPopup(item.popup, item);
+            this.send(`pageOpenDetail,${item.popup},${item.id}`);
+        } else if (item.kind === 'select') {
+            // its list does not exist here
             this.hint = 1.2;
             this.hintText = 'notDisplayable';
             this.pulseColor = COLORS.red;
@@ -1727,11 +1826,17 @@ export class KnobEngine {
 
     /** always exactly one level back */
     private longPress(): void {
-        if (this.closing) {
+        if (this.closing || (this.isDialog && this.changing)) {
             return;
         }
         if (this.overlay === 'light') {
             this.backLamp();
+            return;
+        }
+        if (this.overlay === 'popup') {
+            if (!this.popup?.back()) {
+                this.closeDialog();
+            }
             return;
         }
         if (this.overlay === 'note') {
@@ -1760,7 +1865,7 @@ export class KnobEngine {
     // ---- overlays ------------------------------------------------------------------------------------------------
 
     private openOverlay(overlay: KnobOverlay): void {
-        if (this.overlay === 'none') {
+        if (this.overlay === 'none' || this.overlay === this.pagePopup) {
             this.savedRing = this.ring;
             this.ring = ringState();
             this.overlaySerial++;
@@ -1796,18 +1901,19 @@ export class KnobEngine {
     /** the adapter shows something else: closed without `bExit` */
     private closePopup(): void {
         this.noteDue = undefined;
-        if (this.overlay === 'note' || this.overlay === 'light') {
+        if (this.overlay === 'note' || (this.isDialog && !this.pagePopup)) {
             this.closeOverlay();
         }
     }
 
+    /** the overlay is gone, below it stands the scene or a popup page */
     private closeNow(): void {
-        if (this.overlay === 'none') {
+        if (this.overlay === (this.pagePopup ?? 'none')) {
             return;
         }
-        this.overlay = 'none';
+        this.overlay = this.pagePopup ?? 'none';
         this.closing = false;
-        this.open = 0;
+        this.open = this.pagePopup ? 1 : 0;
         this.ring = this.savedRing;
         this.contentSerial++;
         this.snapSerial++;
@@ -1908,8 +2014,12 @@ export class KnobEngine {
             this.showNote(large ? parseLargeNote(args) : parseNote(args), true);
         } else if (this.overlay === 'note' && !this.closing && id === this.note?.id) {
             this.showNote(this.note.look === 'large' ? parseLargeNote(args) : parseNote(args), false);
-        } else if (this.overlay === 'light' && id === this.lamp.id) {
+        } else if ((this.overlay === 'light' || this.pagePopup === 'light') && id === this.lamp.id) {
             this.onLight(parseLight(args));
+            this.seen = true;
+        } else if ((this.overlay === 'popup' || this.pagePopup === 'popup') && id === this.popup?.id) {
+            this.onPopup(args);
+            this.seen = true;
         }
     }
 
@@ -2000,6 +2110,234 @@ export class KnobEngine {
         this.contentSerial++;
     }
 
+    // ---- popups: light, shutter, timer, fan, slider ------------------------------------------------------------------
+
+    /** a popup of an entry gets the input */
+    private get isDialog(): boolean {
+        return this.overlay === 'light' || this.overlay === 'popup';
+    }
+
+    /** closes the popup; on a popup page the adapter decides which page follows, until then it stays */
+    private closeDialog(): void {
+        this.flushValues();
+        this.send(`buttonPress2,${this.overlay === 'popup' && this.popup ? this.popup.name : 'popupLight'},bExit`);
+        if (this.pagePopup) {
+            this.leaving = LOAD_TIMEOUT;
+            this.leftByHand = true;
+        } else {
+            this.leavePopup();
+        }
+    }
+
+    /** the popup as it waits for the next turn: nothing focused, turning sets the value if there is one */
+    private restDialog(): void {
+        if (this.overlay === 'popup') {
+            this.popup?.toRest();
+        } else if (this.lamp.ready) {
+            const rest = this.lamp.canDim ? 'brightness' : 'options';
+            if (this.level !== rest) {
+                this.setLevel(rest);
+            }
+        }
+    }
+
+    /** a popup without an answer closes by itself */
+    private waitForContent(dt: number): void {
+        this.lampWait += dt;
+        if (this.lampWait > CONTENT_TIMEOUT && !this.pagePopup) {
+            this.closeDialog();
+        }
+    }
+
+    private openPopup(name: KnobPopupName, item: PopupItem): void {
+        this.flushValues();
+        this.closeNow();
+        this.newPopup(name, item);
+        this.openOverlay('popup');
+        this.lock = 0.35;
+    }
+
+    private newPopup(name: KnobPopupName, item: PopupItem): void {
+        const { timerTotals, shutterMoves, settings } = this;
+        const host: PopupHost = {
+            send: event => this.send(`buttonPress2,${event}`),
+            value: event => this.sendValue(`buttonPress2,${event}`),
+            toggle: event => this.sendSwitch(`buttonPress2,${event}`),
+            flush: () => this.flushValues(),
+            drop: () => {
+                this.valueText = '';
+            },
+            close: () => this.closeDialog(),
+            text: key => this.text(key),
+            direct: settings.mode === 'direct',
+            asPage: this.pagePopup === 'popup',
+            timerTotals,
+            shutterMoves,
+        };
+        this.popup = createPopup(name, item, host);
+        this.popupSerial = this.popup.serial;
+        this.lampWait = 0;
+    }
+
+    private onPopup(args: readonly string[]): void {
+        const { popup } = this;
+        if (!popup) {
+            return;
+        }
+        const { ready, serial } = popup;
+        const ran = popup instanceof TimerPopup && ready && !popup.over;
+        popup.receive(args);
+        if (!(popup instanceof TimerPopup)) {
+            return;
+        }
+        if (ready && popup.serial !== serial) {
+            // a press that is on its way must not hit the new button
+            this.lock = Math.max(this.lock, 0.35);
+        }
+        const ended = ran && popup.over;
+        if (ended) {
+            this.wakePage();
+        }
+        // a running timer reports every second and so stays, like on the NSPanel; only the display may get dark
+        if (ended || !this.pagePopup || !this.settings.manualScreensaver) {
+            this.idle = 0;
+        }
+    }
+
+    private tickPopup(dt: number): void {
+        const { popup } = this;
+        if (!popup) {
+            return;
+        }
+        if (popup.serial !== this.popupSerial) {
+            this.popupSerial = popup.serial;
+            this.crossSerial++;
+            this.cross = 1;
+        }
+        this.cross = Math.max(0, this.cross - dt / 0.18);
+        popup.tick(dt);
+        if (this.closing) {
+            return;
+        }
+        if (!popup.ready) {
+            this.waitForContent(dt);
+            return;
+        }
+        const { focusTimeout } = this.settings;
+        if (!this.dimmed && focusTimeout > 0 && this.idle > focusTimeout) {
+            popup.toBase();
+        }
+    }
+
+    // popup pages: light or timer as a page, there is neither a page selection nor another page below it
+
+    /**
+     * The adapter shows a popup as a page.
+     *
+     * @param pageType its type, for `sleepReached` and `standby`
+     * @param name name of the popup in the events
+     * @param id of the entry
+     * @param title its name
+     */
+    private openPopupPage(pageType: string, name: 'popupLight' | KnobPopupName, id: string, title: string): void {
+        const kind = name === 'popupLight' ? 'light' : 'popup';
+        const shown = kind === 'light' ? this.lamp.id : this.popup?.id;
+        const starting = this.scene === 'start';
+        this.noteDue = undefined;
+        this.awaiting = false;
+        this.leaving = 0;
+        this.leftByHand = false;
+        this.pageExpected = 0;
+        if (!starting && this.pagePopup === kind && this.page.card === pageType && shown === id) {
+            // back from a message: it still stands there
+            this.closePopup();
+            return;
+        }
+        if (!starting) {
+            this.flushRotation();
+            if (this.change === 'out') {
+                this.finishOut();
+            }
+            this.keepPicture(0.3);
+        }
+        // the adapter is at the new page already
+        this.dropValues();
+        this.temperatureIn = -1;
+        this.pagePopup = undefined;
+        this.closeNow();
+        this.nextPage = { ...EMPTY_PAGE, card: pageType, title };
+        this.swapPage();
+        this.pagePopup = kind;
+        if (name === 'popupLight') {
+            this.newLamp({ id, name: title, color: COLORS.white }, true);
+        } else {
+            this.newPopup(name, { id, name: title, icon: '' });
+        }
+        if (starting) {
+            this.startTarget = 'page';
+            return;
+        }
+        const { fade } = this;
+        this.enterScene('page', false);
+        this.fade = fade;
+        this.showPagePopup();
+    }
+
+    /**
+     * A popup the adapter opens is a page. The only other one is the popup of an indicator, its long press is handled by
+     * the adapter: the number in front of the `?` of an id is the page an entry belongs to, here the screensaver.
+     */
+    private isPopupPage(name: 'popupLight' | KnobPopupName, id: string): boolean {
+        return (name === 'popupLight' || name === 'popupTimer') && pageNumber(id) !== this.saverNumber;
+    }
+
+    /** nothing stands below a popup page: without an answer its content is requested again */
+    private tickPagePopup(dt: number): void {
+        const content = this.pagePopup === 'light' ? this.lamp : this.popup;
+        if (!this.pagePopup || !content || content.ready) {
+            this.askedFor = 0;
+            return;
+        }
+        this.askedFor += dt;
+        if (this.askedFor > CONTENT_TIMEOUT) {
+            this.askedFor = 0;
+            const name = this.pagePopup === 'popup' && this.popup ? this.popup.name : 'popupLight';
+            this.send(`pageOpenDetail,${name},${content.id}`);
+        }
+    }
+
+    private showPagePopup(): void {
+        const { fade, pagePopup } = this;
+        if (!pagePopup) {
+            return;
+        }
+        this.openOverlay(pagePopup);
+        this.open = 1;
+        this.fade = fade;
+        this.lock = 0.35;
+        if (pagePopup === 'light') {
+            this.setLevel(this.baseLevel);
+        }
+        this.cross = 0;
+    }
+
+    /** another page or the screensaver takes the place of a popup page */
+    private leavePopupPage(scene: 'page' | 'saver'): void {
+        const browse = scene === 'page' && (this.leftByHand || this.nextPage.view === 'notice');
+        this.keepPicture(0.3);
+        const { fade } = this;
+        this.dropValues();
+        this.pagePopup = undefined;
+        this.leaving = 0;
+        this.leftByHand = false;
+        this.closeNow();
+        if (scene === 'page') {
+            this.swapPage();
+        }
+        this.enterScene(scene, browse);
+        this.fade = fade;
+    }
+
     // ---- light popup ---------------------------------------------------------------------------------------------
 
     /** the level the popup starts with and the focus timeout goes back to */
@@ -2009,17 +2347,21 @@ export class KnobEngine {
 
     /** shows at once what the ring knows, the rest comes with `entityUpdateDetail` */
     private openLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): void {
-        this.flushLamp();
+        this.flushValues();
         this.closeNow();
+        this.newLamp(item, on);
+        this.openOverlay('light');
+        this.lock = 0.35;
+        this.setLevel(this.direct ? 'options' : 'brightness');
+        this.cross = 0;
+    }
+
+    private newLamp(item: Pick<KnobItem, 'id' | 'name' | 'color'>, on: boolean): void {
         this.lamp = newLamp(item, on);
         this.lampWait = 0;
         this.heldDetail = undefined;
         this.lampRest = 9;
-        this.openOverlay('light');
-        this.lock = 0.35;
         this.lampShown = on ? 1 : 0;
-        this.setLevel(this.direct ? 'options' : 'brightness');
-        this.cross = 0;
     }
 
     /**
@@ -2027,7 +2369,8 @@ export class KnobEngine {
      * here counts for a while, then the last report.
      */
     private onLight(detail: KnobLightDetail): void {
-        if (this.lamp.ready && this.lampRest < OWN_VALUE_TIME) {
+        // below a message the ring belongs to its buttons, the content waits as well
+        if ((this.lamp.ready && this.lampRest < OWN_VALUE_TIME) || this.overlay === 'note') {
             this.heldDetail = detail;
         } else {
             this.heldDetail = undefined;
@@ -2165,7 +2508,7 @@ export class KnobEngine {
                 l.on = true;
                 l.value = 1;
                 this.sendValue(`buttonPress2,${l.id},brightnessSlider,1`);
-                this.sendSwitch(true);
+                this.sendSwitch(`buttonPress2,${l.id},OnOff,1`);
             }
             return;
         }
@@ -2176,7 +2519,7 @@ export class KnobEngine {
         } else if (l.canSwitch) {
             l.on = false;
             this.valueText = '';
-            this.sendSwitch(false);
+            this.sendSwitch(`buttonPress2,${l.id},OnOff,0`);
         }
     }
 
@@ -2191,7 +2534,7 @@ export class KnobEngine {
         } else {
             this.valueText = '';
         }
-        this.sendSwitch(on);
+        this.sendSwitch(`buttonPress2,${l.id},OnOff,${on ? 1 : 0}`);
         this.lampRest = 0;
     }
 
@@ -2250,22 +2593,16 @@ export class KnobEngine {
                 this.setLevel('adjust');
                 break;
             default:
-                this.closeLamp();
+                this.closeDialog();
                 break;
         }
-    }
-
-    private closeLamp(): void {
-        this.flushLamp();
-        this.send('buttonPress2,popupLight,bExit');
-        this.leavePopup();
     }
 
     private backLamp(): void {
         if (this.level === 'adjust') {
             this.setLevel('options');
         } else if (this.level === this.baseLevel) {
-            this.closeLamp();
+            this.closeDialog();
         } else {
             this.setLevel(this.baseLevel);
         }
@@ -2299,10 +2636,7 @@ export class KnobEngine {
             this.setLevel(this.baseLevel);
         }
         if (!l.ready) {
-            this.lampWait += dt;
-            if (this.lampWait > 2) {
-                this.closeLamp();
-            }
+            this.waitForContent(dt);
         }
     }
 
@@ -2312,8 +2646,8 @@ export class KnobEngine {
         this.valueText = event;
     }
 
-    private sendSwitch(on: boolean): void {
-        this.switchText = `buttonPress2,${this.lamp.id},OnOff,${on ? 1 : 0}`;
+    private sendSwitch(event: string): void {
+        this.switchText = event;
         this.switchIn = this.valueGap > VALUE_INTERVAL - SWITCH_DELAY || this.valueText !== '' ? SWITCH_DELAY : 0;
     }
 
@@ -2334,12 +2668,19 @@ export class KnobEngine {
         }
     }
 
-    private flushLamp(): void {
+    private flushValues(): void {
+        this.popup?.flush();
         for (const event of [this.valueText, this.switchText]) {
             if (event !== '') {
                 this.send(event);
             }
         }
+        this.valueText = '';
+        this.switchText = '';
+    }
+
+    private dropValues(): void {
+        this.popup?.drop();
         this.valueText = '';
         this.switchText = '';
     }

@@ -7,7 +7,7 @@
  * is a single target, also behind `bUp` and `bHome`. The colon is safe: an icon is exactly one character of the icon
  * font.
  */
-import { parseKnobColors } from '../../../src/lib/types/knob';
+import { parseKnobColors, parseKnobNavigationPair } from '../../../src/lib/types/knob';
 import { glyphToName } from '../icons/iconData';
 import { color565ToRgb } from '../protocol/color';
 import { field } from '../protocol/split';
@@ -28,9 +28,6 @@ export interface KnobNavigation {
     second: KnobTarget | undefined;
 }
 
-/** between the first and the second target in the icon and in the color field */
-const TARGET_SEPARATOR = ':';
-
 /**
  * Reads the six fields of a direction.
  *
@@ -39,7 +36,7 @@ const TARGET_SEPARATOR = ':';
  */
 export function parseKnobNavigation(args: readonly string[], offset: number): KnobNavigation {
     const type = field(args, offset);
-    const [firstIcon = '', secondIcon = ''] = field(args, offset + 2).split(TARGET_SEPARATOR);
+    const icon = parseKnobNavigationPair(field(args, offset + 2));
     const there = type !== '' && type !== 'delete';
     // the same form as the two colors of an entry; without a second color the first one counts for both
     const colors = parseKnobColors(field(args, offset + 3));
@@ -48,8 +45,8 @@ export function parseKnobNavigation(args: readonly string[], offset: number): Kn
     return {
         id: field(args, offset + 1),
         there,
-        first: { icon: firstIcon, color: first },
-        second: there && secondIcon !== '' ? { icon: secondIcon, color: second } : undefined,
+        first: { icon: icon.first, color: first },
+        second: there && icon.second ? { icon: icon.second, color: second } : undefined,
     };
 }
 

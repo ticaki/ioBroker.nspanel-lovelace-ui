@@ -517,21 +517,6 @@ describe('KnobEngine: grid', () => {
         expect(b.took()).toEqual(['buttonPress3,3?3,button']);
     });
 
-    it('sends nothing for entries whose popup follows later', () => {
-        const b = new Bench().toPage('cardGrid-6');
-        b.turn(12).run(1.5);
-        b.press().run(0.1);
-        expect(b.took()).toEqual([]);
-        expect(b.engine).toMatchObject({ hintText: 'notDisplayable' });
-        expect(b.engine.hint).toBeGreaterThan(0);
-    });
-
-    it('fan and number do not wait for a second click', () => {
-        const b = new Bench().toPage('cardGrid-20');
-        b.turn(12).run(1.5).press();
-        expect(b.took()).toEqual(['buttonPress2,4?4,button']);
-    });
-
     it('one step slips while pressing, the second one is a turn', () => {
         const b = new Bench().toPage('cardGrid-6');
         b.turn(3).run(1.5);
@@ -1038,20 +1023,11 @@ describe('KnobEngine: screensaver only by hand', () => {
         expect(b.engine).toMatchObject({ stateName: 'page', heatFocus: false });
     });
 
-    it('the light popup stays at the brightness: turning in the dark dims the lamp', () => {
+    it('the light popup closes like without the option, only a page stays', () => {
         const b = openLight(new Bench().toPage('cardGrid-6', MANUAL));
-        b.press().run(0.5);
         b.took();
         b.run(21);
-        expect(b.engine).toMatchObject({ stateName: 'light', level: 'brightness', brightness: 19 });
-        expect(b.took()).toEqual(['standby,cardGrid,1,15']);
-        b.turn(1).run(0.3);
-        expect(b.took()).toEqual(['standby,cardGrid,0,80', 'buttonPress2,3?0,brightnessSlider,76']);
-        // switched off it closes like without the option
-        const c = openLight(new Bench({ keepLightOpen: false }).toPage('cardGrid-6', MANUAL));
-        c.took();
-        c.run(21);
-        expect(c.took()).toEqual(['buttonPress2,popupLight,bExit']);
+        expect(b.took()).toEqual(['buttonPress2,popupLight,bExit']);
     });
 
     it('a page ignores headlines, with the option as well as without it', () => {
@@ -1070,20 +1046,25 @@ describe('KnobEngine: only events of the protocol', () => {
     const ALLOWED = [
         /^startup,1,knob,[\d.]+$/,
         /^renderCurrentPage,(card|screensaver)\w+$/,
-        /^standby,(screensaver5,1|card\w+,[01]),\d+$/,
-        /^sleepReached,card\w+$/,
+        /^standby,(screensaver5,1|(card\w+|popupLight2|popupTimer),[01]),\d+$/,
+        /^sleepReached,(card\w+|popupLight2|popupTimer)$/,
         /^rotate,-?[1-9]\d*$/,
         /^buttonPress2,screensaver,bExit,\d+$/,
         /^buttonPress[23],1\?\d+,button,\d+$/,
         /^buttonPress[23],(bSubNext|bSubPrev|bUp|bHome),button$/,
         /^buttonPress[23],\w+\?\d+,button$/,
-        /^pageOpenDetail,popupLight,\w+\?\d+$/,
+        /^pageOpenDetail,popup(Light|Shutter2?|Timer|Fan|Slider),\w+\?\d+$/,
         /^buttonPress2,\w+\?\d+,(brightnessSlider|colorTempSlider),\d+$/,
         /^buttonPress2,\w+\?\d+,colorWheel,\d+\|\d+\|160$/,
         /^buttonPress2,\w+\?\d+,OnOff,[01]$/,
+        /^buttonPress2,\w+\?\d+,(up|stop|down|tiltOpen|tiltStop|tiltClose|button[123]Press)$/,
+        /^buttonPress2,\w+\?\d+,(positionSlider|tiltSlider),\d+$/,
+        /^buttonPress2,\w+\?\d+,timer-(begin|pause|clear|finish|start,00:\d+:\d+)$/,
+        /^buttonPress2,\w+\?\d+,(number-set|mode-preset_modes),\d+$/,
+        /^buttonPress2,\w+\?\d+,positionSlider[123],-?\d+$/,
         /^buttonPress2,bad,tempUpd,\d+$/,
         /^buttonPress2,popupNotify,notifyAction,button[123]$/,
-        /^buttonPress2,(popupNotify3?|popupLight),bExit$/,
+        /^buttonPress2,popup(Notify3?|Light|Shutter2?|Timer|Fan|Slider),bExit$/,
     ];
 
     it('knows every event of the examples', () => {
@@ -1100,8 +1081,26 @@ describe('KnobEngine: only events of the protocol', () => {
         ['screensaver only by hand', 'knobCfg~0~5~~~1'],
     ])('any operation at any time, %s: nothing else is sent, nothing hits another page', (_name, cfg) => {
         // an adapter that answers late: three pages, screensaver, popups, now and then a message
-        const pages = [DOUBLE, exampleLine('cardThermo2', 'entityUpd'), OTHER];
-        const prefix = ['3?', 'bad', '4?'];
+        const types = ['shutter', 'shutter2', 'timer', 'fan', 'number', 'light2'];
+        const popups = OTHER.split('~');
+        // one entry with each popup, all with a second function
+        types.forEach((type, k) => popups.splice(14 + 6 * k, 1, type));
+        const pages = [
+            DOUBLE,
+            exampleLine('cardThermo2', 'entityUpd'),
+            popups.join('~').replace(/~\d+$/, '~63'),
+            'pageType~popupLight2~Stehlampe~12?0~',
+            'pageType~popupTimer~Eieruhr~13?0~',
+        ];
+        const prefix = ['3?', 'bad', '4?', '12?', '13?'];
+        const contents: Readonly<Record<string, string>> = {
+            popupLight: LIGHT,
+            popupShutter: exampleLine('popupShutter-tilt', 'entityUpdateDetail'),
+            popupShutter2: exampleLine('popupShutter2', 'entityUpdateDetail'),
+            popupTimer: exampleLine('popupTimer', 'entityUpdateDetail'),
+            popupFan: exampleLine('popupFan', 'entityUpdateDetail'),
+            popupSlider: exampleLine('popupSlider-3', 'entityUpdateDetail'),
+        };
         let seed = 7;
         const random = (n: number): number => {
             // a small generator (mulberry32), the same operations in every run
@@ -1119,7 +1118,8 @@ describe('KnobEngine: only events of the protocol', () => {
             const last = queue.at(-1)?.at ?? now;
             messages.forEach((message, i) => queue.push({ at: last + 0.03 + 0.1 * i + random(10) / 100, message }));
         };
-        const card = (): string[] => [`pageType~${at === 1 ? 'cardThermo2' : 'cardGrid'}`, pages[at] ?? GRID];
+        const card = (): string[] =>
+            at > 2 ? [pages[at] ?? ''] : [`pageType~${at === 1 ? 'cardThermo2' : 'cardGrid'}`, pages[at] ?? GRID];
         const wrong: string[] = [];
         const answer = (event: string): void => {
             if (!ALLOWED.some(rule => rule.test(event))) {
@@ -1127,7 +1127,7 @@ describe('KnobEngine: only events of the protocol', () => {
             }
             const [method = '', id = '', action = ''] = event.split(',');
             // an event about an entry must belong to the page the adapter is at
-            if (/^([34]\?|bad)/.test(id) && !saver && !id.startsWith(prefix[at] ?? '')) {
+            if (/^([34]\?|1[23]\?|bad)/.test(id) && !saver && !id.startsWith(prefix[at] ?? '')) {
                 wrong.push(`${event} on page ${at}`);
             }
             if (method === 'sleepReached') {
@@ -1135,12 +1135,15 @@ describe('KnobEngine: only events of the protocol', () => {
                 reply(...example('screensaver').slice(2));
             } else if (action === 'bExit' && (id !== 'screensaver' || (saver && b.engine.stateName !== 'news'))) {
                 saver = false;
+                // the way out of a popup page leads to the grid before it
+                at = at > 2 && /^popup(Light|Timer)$/.test(id) ? 2 : at;
                 reply(...card());
             } else if (id === 'bSubNext' || id === 'bSubPrev' || id === 'bUp') {
                 at = (at + (id === 'bSubNext' ? 1 : 2)) % 3;
                 reply(...card());
             } else if (method === 'pageOpenDetail') {
-                reply(LIGHT.replace('3?0', event.split(',')[2] ?? ''));
+                const line = contents[id] ?? '';
+                reply(line.replace(/^entityUpdateDetail~[^~]*/, `entityUpdateDetail~${event.split(',')[2] ?? ''}`));
             } else if (action === 'notifyAction') {
                 reply(...card());
             }
@@ -1160,6 +1163,10 @@ describe('KnobEngine: only events of the protocol', () => {
                 now += 0.18;
             } else if (z === 66 && random(30) === 0 && queue.length === 0 && !saver) {
                 b.send(...(random(2) ? NOTE : ['pageType~popupNotify3', LARGE_NOTE]));
+            } else if (z === 68 && random(40) === 0 && queue.length === 0 && !saver) {
+                // a jump to one of the popup pages
+                at = 3 + random(2);
+                b.send(...card());
             } else if (z === 67 && random(4) === 0) {
                 b.send(exampleLine('notify', 'notify'));
             }
@@ -1173,6 +1180,8 @@ describe('KnobEngine: only events of the protocol', () => {
             names.add(b.engine.stateName);
         }
         expect(wrong).toEqual([]);
-        expect([...names]).toEqual(expect.arrayContaining(['browse', 'light', 'note', 'page', 'saver']));
+        expect([...names]).toEqual(
+            expect.arrayContaining(['browse', 'fan', 'light', 'note', 'page', 'saver', 'shutter', 'slider', 'timer']),
+        );
     });
 });

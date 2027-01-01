@@ -13,6 +13,7 @@ import {
     KNOB_ITEMS_FIRST_FIELD,
     KNOB_MAX_ITEMS,
     KNOB_MODES,
+    KNOB_NAVIGATION_FIELDS,
     KNOB_SCREENSAVER_SLOTS,
     KNOB_SECOND_FUNCTION_FIELD,
     KNOB_TEXT_SEPARATOR,
@@ -27,9 +28,19 @@ import { color565ToRgb } from '../protocol/color';
 import { field, toNumber } from '../protocol/split';
 import { COLORS, mixColor, type RGB } from './colors';
 import { type KnobNavigation, parseKnobNavigation } from './navigation';
+import type { KnobPopupName } from './popups';
 
 /** what an entry does, the types of the protocol grouped by behaviour */
 export type KnobItemKind = 'text' | 'light' | 'switch' | 'button' | 'fan' | 'number' | 'shutter' | 'select' | 'timer';
+
+/** the popup of an entry, `input_sel` has none on a knob */
+const POPUPS: Readonly<Record<string, KnobPopupName>> = {
+    fan: 'popupFan',
+    number: 'popupSlider',
+    shutter: 'popupShutter',
+    shutter2: 'popupShutter2',
+    timer: 'popupTimer',
+};
 
 const KINDS: Readonly<Record<string, KnobItemKind>> = {
     light: 'light',
@@ -57,6 +68,8 @@ export interface KnobItem {
     value: string;
     /** a double click does something else than a click */
     second: boolean;
+    /** the popup it opens, besides the one of a light */
+    popup?: KnobPopupName;
 }
 
 /** what the knob draws for a card */
@@ -192,6 +205,13 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
         brightness: 'Brightness',
         notDisplayable: 'Not available here',
         noAnswer: 'No answer',
+        up: 'Up',
+        stop: 'Stop',
+        down: 'Down',
+        position: 'Position',
+        tilt: 'Slats',
+        time: 'Time',
+        level: 'Level',
     },
 };
 
@@ -255,6 +275,10 @@ function readItem(f: Fields, at: number, second = false): KnobItem {
     };
     if (colors?.top !== undefined) {
         item.top = color565ToRgb(colors.top);
+    }
+    const popup = POPUPS[f.text(at)];
+    if (popup) {
+        item.popup = popup;
     }
     return item;
 }
@@ -353,7 +377,10 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
             const at = first + KNOB_ITEM_FIELDS * k;
             if (!isEmptyPlace(f, at)) {
                 const item = readItem(f, at);
-                item.second = ring ? knobHasSecondFunction(mask, k) : item.kind === 'light';
+                // cardThermo2 has no mask
+                item.second = ring
+                    ? knobHasSecondFunction(mask, k)
+                    : item.kind === 'light' || item.kind === 'fan' || item.kind === 'number';
                 items.push(item);
             }
         }
@@ -362,8 +389,8 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
         card,
         view,
         title: f.clean(1),
-        left: parseKnobNavigation(args, 1),
-        right: parseKnobNavigation(args, 7),
+        left: parseKnobNavigation(args, KNOB_NAVIGATION_FIELDS.left - 1),
+        right: parseKnobNavigation(args, KNOB_NAVIGATION_FIELDS.right - 1),
         items,
         heat: readHeat(f),
     };
@@ -371,9 +398,6 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
 
 export const EMPTY_PAGE: KnobPage = parsePage('', []);
 export const EMPTY_SAVER: KnobSaver = { favorit: undefined, mainIcon: undefined, items: [], picture: '' };
-
-/** first field of the main icon, behind the id of the picture */
-const MAIN_ICON_FIELD = 81;
 
 /** `weatherUpdate` of the screensaver `tiles`: favorit, 5 entries, 7 indicators, mask, id of the picture, main icon */
 export function parseSaver(args: readonly string[]): KnobSaver {
@@ -393,7 +417,7 @@ export function parseSaver(args: readonly string[]): KnobSaver {
     const picture = f.text(KNOB_WEATHER_FIELDS.image);
     return {
         favorit: isEmptyPlace(f, KNOB_WEATHER_FIELDS.favorit) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.favorit),
-        mainIcon: isEmptyPlace(f, MAIN_ICON_FIELD) ? undefined : readItem(f, MAIN_ICON_FIELD),
+        mainIcon: isEmptyPlace(f, KNOB_WEATHER_FIELDS.mainIcon) ? undefined : readItem(f, KNOB_WEATHER_FIELDS.mainIcon),
         items,
         picture: KNOB_IMAGE_ID_PATTERN.test(picture) ? picture : '',
     };
