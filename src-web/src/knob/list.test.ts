@@ -690,3 +690,60 @@ describe('knob lists: the motion alone', () => {
         expect(roll.rest).toBe(0);
     });
 });
+
+describe('knob lists: any operation at any time', () => {
+    it.each(['roller', 'ellipse'] as const)('%s: only events of the protocol, always a valid selection', kind => {
+        const [, , shrunk1 = '', shrunk2 = ''] = exampleLines('cardEntities-shrink', 'entityUpd');
+        const as = (line: string): string => changed(line, { [KNOB_LIST_KIND_FIELD]: kind === 'ellipse' ? '1' : '0' });
+        const lists = [[PART1, PART2], [shrunk1, shrunk2], [PART2, PART1], [PART1]].map(parts => parts.map(as));
+        const allowed = [
+            /^buttonPress2,7\?\d+,button$/,
+            /^buttonPress2,(bSubNext|bSubPrev),button$/,
+            /^(sleepReached|renderCurrentPage),cardEntities$/,
+            /^standby,cardEntities,[01],\d+$/,
+        ];
+        let seed = kind === 'roller' ? 11 : 12;
+        const random = (n: number): number => {
+            seed = (seed + 0x6d_2b_79_f5) | 0;
+            let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4_294_967_296) * n);
+        };
+        const b = listPage('knobCfg~0~5~~~1', 'pageType~cardEntities', ...(lists[0] ?? []));
+        const wrong: string[] = [];
+        for (let i = 0; i < 12_000; i++) {
+            const z = random(100);
+            if (z < 55) {
+                b.turn(random(3) ? 1 : -1, 1 / 60);
+            } else if (z < 62) {
+                b.engine.key(true);
+            } else if (z < 75) {
+                b.engine.key(false);
+            } else if (z < 78) {
+                b.double();
+            } else if (z === 80 && random(6) === 0) {
+                // new content at any time: both parts, one part, another length
+                b.send(...(lists[random(lists.length)] ?? []).slice(0, 1 + random(2)));
+            }
+            b.run(random(5) ? 1 / 60 : 0.4);
+            for (const event of b.took()) {
+                if (!allowed.some(rule => rule.test(event))) {
+                    wrong.push(event);
+                }
+                if (/^buttonPress2,bSub/.test(event) || event.startsWith('sleepReached')) {
+                    // the adapter shows the same page again
+                    b.send('pageType~cardEntities', ...(lists[random(lists.length)] ?? []));
+                }
+            }
+            const { listSelected, listTotal, roll } = b.engine;
+            if (listSelected !== undefined && (listSelected < 0 || listSelected >= listTotal)) {
+                wrong.push(`selected ${listSelected} of ${listTotal}`);
+            }
+            if (!Number.isFinite(roll.pos) || roll.pos < -1 || roll.pos > listTotal + 1) {
+                wrong.push(`position ${roll.pos} of ${listTotal}`);
+            }
+        }
+        expect(wrong).toEqual([]);
+        expect(b.engine.listKind).toBe(kind);
+    });
+});
