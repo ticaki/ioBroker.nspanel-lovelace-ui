@@ -47,6 +47,8 @@ export class Bench {
     readonly acks: (number | undefined)[] = [];
     readonly log: string[] = [];
     private time = 1000;
+    /** false = a browser in the background, it draws nothing */
+    drawing = true;
     readonly engine: KnobEngine;
 
     constructor(options: Pick<KnobEngineOptions, 'keepLightOpen'> = {}) {
@@ -71,6 +73,9 @@ export class Bench {
         for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
             this.time += 1000 / 60;
             this.engine.tick(1 / 60);
+            if (this.drawing) {
+                this.engine.drawn();
+            }
         }
         return this;
     }

@@ -1,34 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { COLORS, contrast, hex, luminance, rimColor } from './colors';
-import { buildMount, neutralPicture, paintMount, paintRim, PICTURE, preparePicture, SIZE } from './mount';
+import { buildMount, neutralPicture, paintRim, PICTURE, preparePicture, SIZE } from './mount';
 
-const mount = buildMount();
-const at = (data: Uint8ClampedArray, x: number, y: number): number[] => [
-    ...data.subarray(4 * (y * SIZE + x), 4 * (y * SIZE + x) + 3),
-];
+const at = (data: Uint8ClampedArray, size: number, x: number, y: number): number[] => {
+    const i = 4 * (Math.floor((y * size) / SIZE) * size + Math.floor((x * size) / SIZE));
+    return [...data.subarray(i, i + 4)];
+};
 
 describe('mount of the knob', () => {
-    it('shows field and picture in the middle, metal around it', () => {
-        const data = new Uint8ClampedArray(4 * SIZE * SIZE);
-        const floor = { r: 10, g: 20, b: 30 };
-        paintMount(mount, data, floor, COLORS.orange);
-        expect(at(data, 120, 120)).toEqual([10, 20, 30]);
-        const metal = at(data, 120, 215);
-        const picture = new Uint8ClampedArray(4 * PICTURE.width * PICTURE.height).fill(200);
-        paintMount(mount, data, floor, COLORS.orange, picture);
-        expect(at(data, 120, 120)).toEqual([200, 200, 200]);
-        expect(at(data, 120, 215)).toEqual(metal);
+    it('has the metal around the field, in any resolution', () => {
+        for (const size of [240, 500]) {
+            const { metal, joint, shadow } = buildMount(size);
+            expect(joint.size).toBe(size);
+            // the field is open, the track covers it completely
+            expect(at(metal.data, metal.size, 120, 120)[3]).toBe(0);
+            expect(at(metal.data, metal.size, 120, 215)[3]).toBe(255);
+            expect(at(shadow.data, size, 120, 120)[3]).toBe(0);
+            // the joint runs around the field: 66 px from the middle, flat at the top
+            expect(at(joint.data, size, 120, 120 + 66)[3]).toBeGreaterThan(200);
+            const top = [66, 67, 68, 69, 70].map(y => at(joint.data, size, 120, y)[3] ?? 0);
+            expect(Math.max(...top)).toBeGreaterThan(200);
+            expect(at(joint.data, size, 120, 120)[3]).toBe(0);
+        }
     });
 
-    it('lights the rim, a mark is brighter only where it stands', () => {
-        const plain = new Uint8ClampedArray(4 * SIZE * SIZE);
-        const marked = new Uint8ClampedArray(4 * SIZE * SIZE);
-        paintRim(mount, plain, hex(0x0000ff));
-        paintRim(mount, marked, hex(0x0000ff), { angle: 0, width: 26, soft: 16, color: hex(0xffffff), alpha: 1 });
-        expect(at(plain, 120, 0)[2]).toBeGreaterThan(200);
-        expect(at(plain, 120, 120)).toEqual([0, 0, 0]);
-        expect(at(marked, 120, 0)[0]).toBeGreaterThan(200);
-        expect(at(marked, 120, 239)).toEqual(at(plain, 120, 239));
+    it('lights the rim, a mark reaches deeper only where it stands', () => {
+        const mount = buildMount(240);
+        const layer = (mark: boolean): Uint8ClampedArray => {
+            const data = new Uint8ClampedArray(4 * mount.rimSize * mount.rimSize);
+            const top = { angle: 0, width: 26, soft: 16, color: hex(0xffffff), alpha: 1 };
+            paintRim(mount, data, hex(0x0000ff), mark ? top : undefined);
+            return data;
+        };
+        const [plain, marked] = [layer(false), layer(true)];
+        expect(at(plain, mount.rimSize, 120, 0)).toEqual([0, 0, 255, 255]);
+        expect(at(plain, mount.rimSize, 120, 120)).toEqual([0, 0, 0, 0]);
+        expect(at(marked, mount.rimSize, 120, 0)[0]).toBe(255);
+        expect(at(marked, mount.rimSize, 120, 5)[3]).toBeGreaterThan(at(plain, mount.rimSize, 120, 5)[3] ?? 0);
+        expect(at(marked, mount.rimSize, 120, 239)).toEqual(at(plain, mount.rimSize, 120, 239));
     });
 
     it('chooses black or white text and keeps the contrast with a veil', () => {
@@ -38,7 +47,7 @@ describe('mount of the knob', () => {
             [10, false],
         ] as const) {
             const raw = new Uint8ClampedArray(4 * PICTURE.width * PICTURE.height).fill(color);
-            const p = preparePicture(mount, raw);
+            const p = preparePicture(raw);
             expect(p.clock.dark, `gray ${color}`).toBe(dark);
             const i = 4 * (60 * PICTURE.width + 74);
             const behind = luminance({ r: p.data[i] ?? 0, g: p.data[i + 1] ?? 0, b: p.data[i + 2] ?? 0 });
@@ -48,7 +57,7 @@ describe('mount of the knob', () => {
     });
 
     it('takes the light in the rim from the color of the favorit without a picture', () => {
-        const { color } = preparePicture(mount, neutralPicture(COLORS.orange));
+        const { color } = preparePicture(neutralPicture(COLORS.orange));
         expect(color.r).toBeGreaterThan(color.b);
         const rim = rimColor(color, true);
         expect(contrast(luminance(rim), luminance(COLORS.metal))).toBeGreaterThanOrEqual(2.9);

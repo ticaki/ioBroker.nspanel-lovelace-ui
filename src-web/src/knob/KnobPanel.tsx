@@ -1,9 +1,9 @@
 import React from 'react';
 import './knob.css';
-import { DeviceFrame, language, offlineNotice, OVERLAY_DELAY_MS } from '../components/DeviceFrame';
+import { DeviceFrame, offlineNotice, OVERLAY_DELAY_MS } from '../components/DeviceFrame';
 import type { ConnectionStatus, HelloFrame } from '../protocol/types';
 import { theme } from '../style/theme';
-import { KnobImages, loadBundledWeather } from './images';
+import { KnobImages } from './images';
 import type { KnobEngine } from './KnobEngine';
 import { type CanvasMeasure, KnobRenderer } from './KnobRenderer';
 import { SIZE } from './mount';
@@ -24,6 +24,7 @@ interface KnobPanelState {
     viewportWidth: number;
     viewportHeight: number;
     brightness: number;
+    language: 'de' | 'en';
     /** the connection is not open for a moment already */
     overlay: boolean;
 }
@@ -38,6 +39,8 @@ const MAX_CATCH_UP = 300;
 const HIDDEN_INTERVAL_MS = 250;
 /** a touch pad sends many small steps, this many px are one of the wheel */
 const WHEEL_STEP = 40;
+/** after this rest the next amount is a new movement */
+const WHEEL_REST_MS = 120;
 /** a button of the help that is held turns on */
 const REPEAT_DELAY_MS = 400;
 const REPEAT_MS = 70;
@@ -61,17 +64,35 @@ const HELP = {
     },
 } as const;
 
+/** biggest display in css px, it has only 240 x 240 px to show */
+const MAX_SIZE = 720;
+/** most pixels of the canvas per side, the browser enlarges it beyond that */
+const MAX_PIXELS = 960;
+/** a backlight of a few percent can still be read, a monitor at a few percent cannot */
+const DIMMED_MIN = 12;
+
 /**
- * Scale of the round display: a whole number of screen pixels per pixel of the display, so it stays as sharp as the
- * device.
+ * Size of the round display in the browser. It is drawn in the resolution of the screen, not enlarged pixel by pixel:
+ * on the device nobody sees the pixels either.
  *
  * @param width free width in css px
  * @param height free height in css px
  * @param ratio screen pixels per css px
+ * @returns width in css px and pixels of the canvas
  */
-export function knobScale(width: number, height: number, ratio: number): number {
-    const dpr = ratio > 0 ? ratio : 1;
-    return Math.max(1, Math.floor((Math.min(width, height) * dpr) / SIZE)) / dpr;
+export function knobSize(width: number, height: number, ratio: number): { css: number; pixels: number } {
+    const css = Math.max(120, Math.min(MAX_SIZE, Math.floor(Math.min(width, height))));
+    const pixels = Math.round(css * (ratio > 0 ? ratio : 1));
+    return { css, pixels: Math.max(SIZE, Math.min(MAX_PIXELS, pixels)) };
+}
+
+/**
+ * Brightness for the filter of the stage.
+ *
+ * @param brightness 0-100 of the engine, 0 = the display is off
+ */
+export function shownBrightness(brightness: number): number {
+    return brightness > 0 ? Math.max(DIMMED_MIN, brightness) : 0;
 }
 
 /**
@@ -88,6 +109,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
     private repeat: ReturnType<typeof setTimeout> | undefined;
     private last = 0;
     private wheelRest = 0;
+    private lastWheel = 0;
 
     constructor(props: KnobPanelProps) {
         super(props);
@@ -95,26 +117,20 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
             viewportWidth: window.innerWidth,
             viewportHeight: window.innerHeight,
             brightness: 100,
+            language: props.engine.language,
             overlay: false,
         };
     }
 
     componentDidMount(): void {
-        const context = this.canvas.current?.getContext('2d', { willReadFrequently: true });
-        if (context) {
-            const renderer = new KnobRenderer(context, this.props.measure.width);
-            renderer.language = language();
-            this.renderer = renderer;
-            const images = new KnobImages({
-                onChange: () => {
-                    this.props.engine.fadePicture();
-                    renderer.setPicture(images.picture);
-                },
-                loadWeather: loadBundledWeather,
-            });
-            this.images = images;
-            this.setInfo();
-        }
+        const images = new KnobImages({
+            onChange: () => {
+                this.props.engine.fadePicture();
+                this.renderer?.setPicture(images.picture);
+            },
+        });
+        this.images = images;
+        this.createRenderer();
         // a canvas does not wait for its fonts: everything is measured and drawn again when they are there
         document.fonts.addEventListener('loadingdone', this.onFonts);
         void Promise.all([document.fonts.load(cssFont(12)), document.fonts.load(cssFont(14))]).then(this.onFonts);
@@ -131,7 +147,20 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         this.syncOverlay();
     }
 
-    componentDidUpdate(prev: KnobPanelProps): void {
+    /** the layers have the resolution of the canvas, another size needs new ones */
+    private createRenderer(): void {
+        const canvas = this.canvas.current;
+        if (canvas) {
+            this.renderer = new KnobRenderer(canvas, this.props.measure.width);
+            this.renderer.setPicture(this.images?.picture);
+            this.setInfo();
+        }
+    }
+
+    componentDidUpdate(prev: KnobPanelProps, prevState: KnobPanelState): void {
+        if (this.size(prevState).pixels !== this.size().pixels) {
+            this.createRenderer();
+        }
         if (prev.iconsLoaded !== this.props.iconsLoaded) {
             this.renderer?.invalidate();
         }
@@ -185,12 +214,13 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
     private draw(dt: number): void {
         const { engine } = this.props;
         this.images?.want(engine.settings.imageBase, engine.saver.picture);
-        if (engine.brightness !== this.state.brightness) {
-            this.setState({ brightness: engine.brightness });
+        if (engine.brightness !== this.state.brightness || engine.language !== this.state.language) {
+            this.setState({ brightness: engine.brightness, language: engine.language });
         }
         if (this.renderer?.render(engine, dt)) {
             this.describe();
         }
+        engine.drawn();
     }
 
     /** the state as attributes: a canvas cannot be read by tests and screen readers */
@@ -252,17 +282,28 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         }
     }
 
+    /**
+     * One notch of the wheel is one step. Touch pads, and the wheel on a Mac, send small amounts instead: the first one
+     * after a rest is a step, in a flood of them every {@link WHEEL_STEP} px are one.
+     */
     private readonly onWheel = (event: WheelEvent): void => {
         event.preventDefault();
-        if (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(event.deltaY) < WHEEL_STEP) {
-            this.wheelRest += event.deltaY;
-            if (Math.abs(this.wheelRest) < WHEEL_STEP) {
-                return;
-            }
-            this.turn(this.wheelRest > 0 ? 1 : -1, event.timeStamp);
+        if (event.deltaY === 0) {
+            return;
+        }
+        const dir = event.deltaY > 0 ? 1 : -1;
+        const rested = event.timeStamp - this.lastWheel > WHEEL_REST_MS;
+        this.lastWheel = event.timeStamp;
+        const big = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL || Math.abs(event.deltaY) >= WHEEL_STEP;
+        if (big || rested) {
             this.wheelRest = 0;
-        } else if (event.deltaY !== 0) {
-            this.turn(event.deltaY > 0 ? 1 : -1, event.timeStamp);
+            this.turn(dir, event.timeStamp);
+            return;
+        }
+        this.wheelRest += event.deltaY;
+        if (Math.abs(this.wheelRest) >= WHEEL_STEP) {
+            this.wheelRest = 0;
+            this.turn(dir, event.timeStamp);
         }
     };
 
@@ -379,7 +420,7 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
     }
 
     private renderHelp(): React.JSX.Element {
-        const text = HELP[language()];
+        const text = HELP[this.state.language];
         return (
             <div
                 data-knob-help=""
@@ -406,16 +447,19 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         );
     }
 
-    render(): React.JSX.Element {
-        const { viewportWidth, viewportHeight, brightness, overlay } = this.state;
-        const scale = knobScale(
-            viewportWidth - 2 * HOUSING,
-            viewportHeight - HELP_HEIGHT - 2 * HOUSING,
+    private size(state: KnobPanelState = this.state): { css: number; pixels: number } {
+        return knobSize(
+            state.viewportWidth - 2 * HOUSING,
+            state.viewportHeight - HELP_HEIGHT - 2 * HOUSING,
             window.devicePixelRatio,
         );
-        const size = SIZE * scale;
+    }
+
+    render(): React.JSX.Element {
+        const { brightness, overlay } = this.state;
+        const { css: size, pixels } = this.size();
         const offline = overlay && this.offline;
-        const filter = DeviceFrame.dimFilter(brightness);
+        const filter = DeviceFrame.dimFilter(shownBrightness(brightness));
         return (
             <div
                 data-device=""
@@ -454,13 +498,12 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
                     <canvas
                         ref={this.canvas}
                         data-page="start"
-                        width={SIZE}
-                        height={SIZE}
+                        width={pixels}
+                        height={pixels}
                         style={{
                             display: 'block',
                             width: size,
                             height: size,
-                            imageRendering: 'pixelated',
                             filter: offline ? DeviceFrame.offlineFilter(filter) : filter,
                             transition: 'filter 0.4s ease',
                         }}
@@ -478,11 +521,11 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
                                 boxSizing: 'border-box',
                                 textAlign: 'center',
                                 color: '#ffb300',
-                                fontSize: Math.max(12, 14 * scale * 0.7),
+                                fontSize: Math.max(12, size / 24),
                                 lineHeight: 1.3,
                             }}
                         >
-                            <span>{offlineNotice(this.props.status, this.props.byeReason, language())}</span>
+                            <span>{offlineNotice(this.props.status, this.props.byeReason, this.state.language)}</span>
                         </div>
                     ) : null}
                 </div>

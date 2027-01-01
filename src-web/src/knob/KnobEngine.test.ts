@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { colorWheelValue } from './KnobEngine';
 import { tenthsText } from './messages';
-import { saverPressCount } from './saverEvents';
 import { Bench, example, exampleLine, EXAMPLES, LARGE_NOTE } from './testing';
 
 const GRID = exampleLine('cardGrid-6', 'entityUpd');
@@ -57,13 +56,33 @@ describe('KnobEngine: start', () => {
         ['timeout~20', 'nonsense~1', 'pageType~cardGrid', GRID, 'pageType~screensaver5'].forEach((m, i) =>
             b.engine.dispatch(m, i),
         );
+        // `Done` at once, the page only when its picture is drawn
         expect(b.acks).toEqual([0, 1, 2, 3, 4]);
-        expect(b.took()).toEqual([
-            'renderCurrentPage,cardGrid',
-            'renderCurrentPage,screensaver5',
-            'standby,screensaver5,1,20',
-        ]);
+        expect(b.took()).toEqual(['standby,screensaver5,1,20']);
+        b.engine.drawn();
+        expect(b.took()).toEqual(['renderCurrentPage,cardGrid', 'renderCurrentPage,screensaver5']);
         expect(b.log).toEqual(['nonsense not handled']);
+    });
+
+    it('a browser in the background draws nothing and reports a page after 300 ms all the same', () => {
+        const b = new Bench().toPage('cardGrid-6');
+        b.drawing = false;
+        b.send('pageType~cardGrid').run(0.25);
+        expect(b.took()).toEqual([]);
+        b.run(0.1);
+        expect(b.took()).toEqual(['renderCurrentPage,cardGrid']);
+    });
+
+    it('speaks German, English only if the texts of the adapter are', () => {
+        const b = new Bench();
+        b.engine.reset('0.0.9');
+        expect(b.engine.language).toBe('de');
+        b.send(CFG);
+        expect(b.engine.language).toBe('de');
+        b.send('knobCfg~0~30~~On?Off?Close?White?Color?Saturation?Brightness?Not available here?No answer');
+        expect(b.engine.language).toBe('en');
+        b.send('knobCfg~0~30~~');
+        expect(b.engine.language).toBe('en');
     });
 
     it('pageStartup leads back to the start screen and is answered every time', () => {
@@ -111,27 +130,37 @@ describe('KnobEngine: screensaver', () => {
         expect(b.took()).toEqual([]);
     });
 
-    it('a press on the favorit or an entry without id leaves, the adapter decides', () => {
+    it('every press is sent with its count, 1 = the display was still dimmed; the adapter decides', () => {
         const b = new Bench().toSaver();
-        b.press().run(1);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
-        // waits, further presses are dropped
         b.press().run(0.5);
-        expect(b.engine.stateName).toBe('saver');
-        expect(b.took()).toEqual([]);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
+        expect(b.engine).toMatchObject({ stateName: 'saver', brightness: 100 });
+        b.press().run(0.1);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
         b.send('pageType~cardGrid').run(0.3);
         expect(b.engine).toMatchObject({ stateName: 'browse', loading: true, placeholder: 'grid' });
         b.send(GRID).run(1);
         expect(b.engine).toMatchObject({ stateName: 'browse', loading: false, title: 'Wohnen' });
+    });
 
+    it('counts a turn that wakes as the first one, a long press only brightens and counts', () => {
+        const b = new Bench().toSaver();
+        b.turn(3).run(1.5);
+        b.took();
+        b.press().run(0.1);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
         const c = new Bench().toSaver();
-        c.turn(3).run(1.5);
+        c.hold().run(0.5);
+        expect(c.took()).toEqual([]);
+        expect(c.engine.brightness).toBe(100);
+        c.press();
+        expect(c.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        // dimmed again it starts from the beginning, with the favorit at the top
+        c.turn(6).run(22);
+        expect(c.engine.selected).toBe(0);
         c.took();
-        c.press().run(0.1);
-        expect(c.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
-        // no page within 3 s: usable again
-        c.run(3.1).press().run(0.1);
-        expect(c.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        c.press();
+        expect(c.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
     });
 
     it('a press on an indicator goes to the adapter and the screensaver stays', () => {
@@ -142,7 +171,7 @@ describe('KnobEngine: screensaver', () => {
         b.press().run(0.1);
         expect(b.took()).toEqual(['buttonPress2,1?8,button,2']);
         b.run(0.5).press().run(0.1);
-        expect(b.took()).toEqual(['buttonPress2,1?8,button,2']);
+        expect(b.took()).toEqual(['buttonPress2,1?8,button,3']);
         expect(b.engine.stateName).toBe('saver');
         // one without an action leaves: the page starts in the page selection
         b.send('pageType~cardGrid').run(0.2).send(GRID).run(1);
@@ -159,7 +188,15 @@ describe('KnobEngine: screensaver', () => {
         b.run(0.2);
         expect(b.took()).toEqual(['buttonPress2,1?10,button,2']);
         b.double().run(0.5);
-        expect(b.took()).toEqual(['buttonPress3,1?10,button,2']);
+        expect(b.took()).toEqual(['buttonPress3,1?10,button,4']);
+    });
+
+    it('stays when the adapter sends the screensaver again while it is being left', () => {
+        const b = new Bench().toSaver();
+        b.turn(1).press().run(0.1);
+        b.send('pageType~cardGrid').run(0.02);
+        b.send(...example('screensaver')).run(1);
+        expect(b.engine).toMatchObject({ stateName: 'saver', loading: false });
     });
 
     it('a jump from the adapter enters the page', () => {
@@ -184,18 +221,16 @@ describe('KnobEngine: screensaver', () => {
         expect(b.took()).toEqual(['standby,screensaver5,1,30']);
     });
 
-    it('a dark display is only woken, after it the presses count one higher', () => {
+    it('a dark display: the press that wakes is sent as the first one, a turn wakes as well', () => {
         const b = new Bench().toSaver();
         b.send('dimmode~0~80~0~65535');
         b.took();
         expect(b.engine.brightness).toBe(0);
         b.press().run(0.5);
         expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
-        expect(b.engine.stateName).toBe('saver');
+        expect(b.engine.brightness).toBe(100);
         b.press().run(0.1);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,3']);
-        expect(saverPressCount('dismiss', false)).toBe(1);
-        expect(saverPressCount('dismiss', true)).toBe(2);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
     });
 
     it('goes on without a favorit, there is always a way out', () => {
@@ -207,7 +242,7 @@ describe('KnobEngine: screensaver', () => {
         expect(b.engine.items).toHaveLength(13);
         b.took();
         b.press().run(0.1);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
     });
 
     it('blinks the clock on field 7 of statusUpdate', () => {
@@ -231,7 +266,7 @@ describe('KnobEngine: headline', () => {
         b.turn(6).run(0.5);
         expect(b.took()).toEqual([]);
         b.press().run(0.6);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
         expect(b.engine.stateName).toBe('saver');
     });
 
@@ -245,14 +280,25 @@ describe('KnobEngine: headline', () => {
         expect(b.engine.stateName).toBe('saver');
     });
 
-    it('turning wakes a dark display and says so', () => {
+    it('on a dark display the press that wakes leaves the headline', () => {
+        const b = new Bench().toSaver();
+        b.send('dimmode~0~80~0~65535', exampleLine('notify', 'notify')).run(1);
+        b.took();
+        b.press().run(0.6);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
+        expect(b.engine.stateName).toBe('news');
+        b.press().run(0.6);
+        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        expect(b.engine.stateName).toBe('saver');
+    });
+
+    it('turning wakes, pages the text and sends nothing', () => {
         const b = new Bench().toSaver();
         b.send('dimmode~0~80~0~65535', exampleLine('notify', 'notify')).run(1);
         b.took();
         b.turn(1);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
-        b.press().run(0.1);
-        expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,2']);
+        expect(b.took()).toEqual([]);
+        expect(b.engine.brightness).toBe(100);
     });
 });
 
@@ -284,7 +330,7 @@ describe('KnobEngine: page selection', () => {
         // one page back again: two are left
         b.turn(-2, 0.02);
         b.send('pageType~cardGrid', OTHER).run(0.1);
-        expect(b.took()).toEqual(['renderCurrentPage,cardGrid', 'buttonPress2,bSubNext,button']);
+        expect(b.took()).toEqual(['buttonPress2,bSubNext,button', 'renderCurrentPage,cardGrid']);
         b.send('pageType~cardGrid', OTHER).run(0.1);
         b.send('pageType~cardGrid', OTHER).run(1);
         expect(b.took().filter(e => e.startsWith('buttonPress2'))).toEqual(['buttonPress2,bSubNext,button']);
@@ -471,7 +517,7 @@ describe('KnobEngine: grid', () => {
 
     it('no event about an entry between pageType and content', () => {
         const b = new Bench().toPage('cardGrid-6');
-        b.turn(3).run(1.5).send('pageType~cardGrid');
+        b.turn(3).run(1.5).send('pageType~cardGrid').run(0.02);
         b.took();
         for (let i = 0; i < 5; i++) {
             b.press().run(0.05);
@@ -996,8 +1042,8 @@ describe('KnobEngine: only events of the protocol', () => {
         /^standby,(screensaver5,1|card\w+,[01]),\d+$/,
         /^sleepReached,card\w+$/,
         /^rotate,-?[1-9]\d*$/,
-        /^buttonPress2,screensaver,bExit,[123]$/,
-        /^buttonPress[23],1\?\d+,button,[23]$/,
+        /^buttonPress2,screensaver,bExit,\d+$/,
+        /^buttonPress[23],1\?\d+,button,\d+$/,
         /^buttonPress[23],(bSubNext|bSubPrev|bUp|bHome),button$/,
         /^buttonPress[23],\w+\?\d+,button$/,
         /^pageOpenDetail,popupLight,\w+\?\d+$/,

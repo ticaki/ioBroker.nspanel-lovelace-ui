@@ -40,18 +40,17 @@ import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPla
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
 import {
     buildMount,
-    dampPage,
     type Mount,
     neutralPicture,
-    paintMount,
     paintRim,
     paintRimArc,
     preparePicture,
+    PICTURE,
+    type PixelLayer,
     type PreparedPicture,
     type RimList,
     type RimMark,
     SIZE,
-    softenPage,
 } from './mount';
 import {
     circleWidth,
@@ -101,14 +100,29 @@ const LAMP_OPTIONS: Readonly<Record<LampOption, { icon: string; bottom: RGB; top
     close: { icon: 'close', bottom: COLORS.gray },
 };
 
-function layer(): Context {
+/** a canvas for a square of `size` pixels; drawing uses the coordinates of the display, 240 x 240 */
+function layer(size: number): Context {
     const canvas = document.createElement('canvas');
-    canvas.width = SIZE;
-    canvas.height = SIZE;
-    const g = canvas.getContext('2d', { willReadFrequently: true });
+    canvas.width = size;
+    canvas.height = size;
+    return context(canvas);
+}
+
+/** the context of a canvas in the coordinates of the display */
+function context(canvas: HTMLCanvasElement): Context {
+    const g = canvas.getContext('2d');
     if (!g) {
         throw new Error('no 2d canvas');
     }
+    g.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
+    g.imageSmoothingQuality = 'high';
+    return g;
+}
+
+/** a layer with calculated pixels */
+function pixelLayer({ size, data }: PixelLayer): Context {
+    const g = layer(size);
+    g.putImageData(new ImageData(data, size, size), 0, 0);
     return g;
 }
 
@@ -117,7 +131,7 @@ function copy(to: Context, from: Context, alpha = 1): void {
         return;
     }
     to.globalAlpha = Math.min(1, alpha);
-    to.drawImage(from.canvas, 0, 0);
+    to.drawImage(from.canvas, 0, 0, SIZE, SIZE);
     to.globalAlpha = 1;
 }
 
@@ -165,7 +179,8 @@ export class CanvasMeasure {
     private cache = new Map<string, number>();
 
     constructor() {
-        this.g = layer();
+        this.g = layer(1);
+        this.g.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     readonly width: TextMeasure = (text, size) => {
@@ -190,25 +205,33 @@ export class CanvasMeasure {
 export class KnobRenderer {
     private readonly target: Context;
     private readonly measure: TextMeasure;
-    private readonly mount: Mount = buildMount();
+    private readonly mount: Mount;
     private readonly paths = new Map<string, Path2D | null>();
 
-    /** field, picture and metal in the current colors */
-    private readonly mountLayer = layer();
-    private mountKey = '';
+    private readonly metal: Context;
+    private readonly shadow: Context;
+    private readonly joint: Context;
+    /** the joint in its color */
+    private readonly jointColored: Context;
+    private jointKey = '';
+    private readonly rimLayer: Context;
+    private readonly rimImage: ImageData;
+    private readonly pictureLayer: HTMLCanvasElement;
+    private readonly softLayer = layer(Math.round(SIZE * 0.7));
+
     /** the scene without arrows and heading, as it was shown last */
-    private readonly pageLayer = layer();
+    private readonly pageLayer: Context;
     /** the picture before, to be faded out */
-    private readonly oldLayer = layer();
-    private readonly dampedLayer = layer();
+    private readonly oldLayer: Context;
+    private readonly dampedLayer: Context;
     /** what an overlay covers, the overlay, its last picture */
-    private readonly underLayer = layer();
-    private readonly overLayer = layer();
-    private readonly crossLayer = layer();
+    private readonly underLayer: Context;
+    private readonly overLayer: Context;
+    private readonly crossLayer: Context;
     /** message without its buttons, the section before */
-    private readonly noteLayer = layer();
-    private readonly noteOldLayer = layer();
-    private readonly newsLayer = layer();
+    private readonly noteLayer: Context;
+    private readonly noteOldLayer: Context;
+    private readonly newsLayer: Context;
     private newsKey = '';
 
     private readonly startImage: HTMLImageElement;
@@ -233,20 +256,46 @@ export class KnobRenderer {
 
     /** lines on the start screen after a press: label and value */
     info: readonly (readonly [string, string])[] = [];
-    language: 'de' | 'en' = 'en';
 
     /**
-     * @param target context of the visible canvas, 240 x 240
+     * @param canvas the visible canvas, square, with any number of pixels
      * @param measure widths of texts
      */
-    constructor(target: Context, measure: TextMeasure) {
-        this.target = target;
+    constructor(canvas: HTMLCanvasElement, measure: TextMeasure) {
+        const size = canvas.width;
+        this.target = context(canvas);
         this.measure = measure;
-        this.favoritPicture = preparePicture(this.mount, neutralPicture(hex(0x6f8fb0)));
+        this.mount = buildMount(size);
+        this.metal = pixelLayer(this.mount.metal);
+        this.shadow = pixelLayer(this.mount.shadow);
+        this.joint = pixelLayer(this.mount.joint);
+        this.jointColored = layer(size);
+        this.rimLayer = layer(this.mount.rimSize);
+        this.rimImage = new ImageData(this.mount.rimSize, this.mount.rimSize);
+        this.pictureLayer = document.createElement('canvas');
+        this.pictureLayer.width = PICTURE.width;
+        this.pictureLayer.height = PICTURE.height;
+        this.pageLayer = layer(size);
+        this.oldLayer = layer(size);
+        this.dampedLayer = layer(size);
+        this.underLayer = layer(size);
+        this.overLayer = layer(size);
+        this.crossLayer = layer(size);
+        this.noteLayer = layer(size);
+        this.noteOldLayer = layer(size);
+        this.newsLayer = layer(size);
+        this.favoritPicture = this.takePicture(neutralPicture(hex(0x6f8fb0)));
         const loaded = (): void => this.invalidate();
         this.startImage = picture(startUrl, loaded);
         this.startFrames = picture(startFramesUrl, loaded);
         this.placeholders = picture(placeholdersUrl, loaded);
+    }
+
+    private takePicture(raw: Uint8ClampedArray): PreparedPicture {
+        const prepared = preparePicture(raw);
+        const image = new ImageData(prepared.data, PICTURE.width, PICTURE.height);
+        this.pictureLayer.getContext('2d')?.putImageData(image, 0, 0);
+        return prepared;
     }
 
     /** something outside of the engine changed: fonts, icons, pictures */
@@ -264,9 +313,8 @@ export class KnobRenderer {
         this.raw = raw;
         this.neutralKey = '';
         if (raw) {
-            this.favoritPicture = preparePicture(this.mount, raw);
+            this.favoritPicture = this.takePicture(raw);
         }
-        this.mountKey = '';
         this.invalidate();
     }
 
@@ -336,8 +384,7 @@ export class KnobRenderer {
         const key = css(color);
         if (key !== this.neutralKey) {
             this.neutralKey = key;
-            this.favoritPicture = preparePicture(this.mount, neutralPicture(color));
-            this.mountKey = '';
+            this.favoritPicture = this.takePicture(neutralPicture(color));
         }
     }
 
@@ -389,24 +436,39 @@ export class KnobRenderer {
     // ---- basics --------------------------------------------------------------------------------------------------
 
     private paintMount(g: Context, floor: RGB, joint: RGB, withPicture: boolean): void {
-        const key = `${css(floor)} ${css(joint)} ${withPicture}`;
-        if (key !== this.mountKey) {
-            const image = this.mountLayer.createImageData(SIZE, SIZE);
-            paintMount(this.mount, image.data, floor, joint, withPicture ? this.favoritPicture.data : undefined);
-            this.mountLayer.putImageData(image, 0, 0);
-            this.mountKey = key;
+        g.fillStyle = css(floor);
+        g.fillRect(0, 0, SIZE, SIZE);
+        if (withPicture) {
+            g.drawImage(this.pictureLayer, PICTURE.x, PICTURE.y, PICTURE.width, PICTURE.height);
         }
-        copy(g, this.mountLayer);
+        copy(g, this.shadow);
+        copy(g, this.metal);
+        const key = css(joint);
+        if (key !== this.jointKey) {
+            this.jointKey = key;
+            const q = this.jointColored;
+            q.globalCompositeOperation = 'copy';
+            copy(q, this.joint);
+            q.globalCompositeOperation = 'source-in';
+            q.fillStyle = key;
+            q.fillRect(0, 0, SIZE, SIZE);
+            q.globalCompositeOperation = 'source-over';
+        }
+        copy(g, this.jointColored);
     }
 
     private paintRim(g: Context, color: RGB, mark?: RimMark, list?: RimList): void {
-        this.pixels(g, data => paintRim(this.mount, data, color, mark, list));
+        paintRim(this.mount, this.rimImage.data, color, mark, list);
+        this.rimLayer.putImageData(this.rimImage, 0, 0);
+        copy(g, this.rimLayer);
     }
 
-    private pixels(g: Context, change: (data: Uint8ClampedArray) => void): void {
-        const image = g.getImageData(0, 0, SIZE, SIZE);
-        change(image.data);
-        g.putImageData(image, 0, 0);
+    /** less color, 1 = gray */
+    private fade(g: Context, part: number): void {
+        g.globalCompositeOperation = 'saturation';
+        g.fillStyle = `rgba(128,128,128,${part})`;
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.globalCompositeOperation = 'source-over';
     }
 
     /**
@@ -674,7 +736,7 @@ export class KnobRenderer {
             if (e.readyFade > 0) {
                 copy(g, this.oldLayer, smooth(e.readyFade));
             }
-            const texts = READY_TEXT[this.language];
+            const texts = READY_TEXT[e.language];
             const into = smooth(e.readyTime / 0.15);
             if (e.ready > 0 && into < 1) {
                 const y = 164 - Math.round(5 * into);
@@ -875,13 +937,22 @@ export class KnobRenderer {
                 this.drawRing(g, e, view);
             }
         }
-        this.pixels(g, data => {
-            dampPage(data, PAGE_DAMPING);
-            paintRim(this.mount, data, this.rim);
-        });
+        this.dampPage(g);
+        this.paintRim(g, this.rim);
         if (e.placeholder === undefined && e.isNotice) {
             this.drawNotice(g, e);
         }
+    }
+
+    /** a page behind arrows and heading: less color, darker, at the top a bit more */
+    private dampPage(g: Context): void {
+        this.fade(g, 0.9 * PAGE_DAMPING);
+        const strong = 1 - (1 - PAGE_DAMPING) * (1 - 0.5 * Math.min(1, 1.4 * PAGE_DAMPING));
+        const shade = g.createLinearGradient(0, 63, 0, 92);
+        shade.addColorStop(0, `rgba(5,7,10,${strong})`);
+        shade.addColorStop(1, `rgba(5,7,10,${PAGE_DAMPING})`);
+        g.fillStyle = shade;
+        g.fillRect(0, 0, SIZE, SIZE);
     }
 
     private drawNotice(g: Context, e: KnobEngine): void {
@@ -1124,8 +1195,9 @@ export class KnobRenderer {
         if (e.hasSecondTarget) {
             // which of two targets counts, a double click switches
             const arc = mixColor(this.rim, secondTargetColor(this.rim), smooth(e.secondFade));
-            const opacity = shown * smooth(e.titleAlpha);
-            this.pixels(g, data => paintRimArc(this.mount, data, arc, 60, opacity));
+            paintRimArc(this.mount, this.rimImage.data, arc, 60);
+            this.rimLayer.putImageData(this.rimImage, 0, 0);
+            copy(g, this.rimLayer, shown * smooth(e.titleAlpha));
         }
         for (const dir of [-1, 1] as const) {
             const target = navigationTarget(dir > 0 ? e.page.right : e.page.left, e.second);
@@ -1747,26 +1819,19 @@ export class KnobRenderer {
 
     /** softens and dims what a headline or a message covers, with a breath of its color */
     private dampForNews(g: Context, ground: RGB): void {
-        this.pixels(g, data => {
-            softenPage(data);
-            for (let at = 0; at < data.length; at += 4) {
-                const l = 0.3 * (data[at] ?? 0) + 0.59 * (data[at + 1] ?? 0) + 0.11 * (data[at + 2] ?? 0);
-                const tone = (v: number, add: number): number => (l + (v - l) * 0.45) * 0.32 + add * 0.05;
-                data[at] = tone(data[at] ?? 0, ground.r);
-                data[at + 1] = tone(data[at + 1] ?? 0, ground.g);
-                data[at + 2] = tone(data[at + 2] ?? 0, ground.b);
-            }
-            let sum = 0;
-            let n = 0;
-            for (let y = 90; y < 150; y += 2) {
-                for (let x = 60; x < 180; x += 2) {
-                    const at = 4 * (y * SIZE + x);
-                    sum += luminance({ r: data[at] ?? 0, g: data[at + 1] ?? 0, b: data[at + 2] ?? 0 });
-                    n++;
-                }
-            }
-            this.newsLuminance = sum / n;
-        });
+        const soft = this.softLayer;
+        copy(soft, g);
+        copy(g, soft);
+        this.fade(g, 0.55);
+        g.fillStyle = 'rgba(0,0,0,0.68)';
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = css(mixColor({ r: 0, g: 0, b: 0 }, ground, 0.05));
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.globalCompositeOperation = 'source-over';
+        // about what is left behind the text: the field or the picture, both dimmed
+        const behind = mixColor({ r: 0, g: 0, b: 0 }, this.favoritPicture.color, 0.32);
+        this.newsLuminance = luminance(mixColor(behind, ground, 0.05));
     }
 
     private outlined(
