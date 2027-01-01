@@ -70,6 +70,13 @@ const IDS = {
     knobListSet: `${BASE}.knobList.SET`,
     knobListOwn: `${BASE}.knobListOwn`,
     knobListOwnSet: `${BASE}.knobListOwn.SET`,
+    /** scenario 11: the script data points of the chart pages and the slices of the pie - not in STATES */
+    knobChartTicks: `${BASE}.knobChartTicks`,
+    knobChartBars: `${BASE}.knobChartBars`,
+    knobChartLine: `${BASE}.knobChartLine`,
+    knobPieHeat: `${BASE}.knobPieHeat`,
+    knobPieCar: `${BASE}.knobPieCar`,
+    knobPieHome: `${BASE}.knobPieHome`,
     /** channels of the popups of a knob (scenario 11), the timer also of scenario 12 - not in STATES */
     timer: `${BASE}.timer`,
     fan: `${BASE}.fan`,
@@ -157,6 +164,12 @@ const OBJECTS = {
     [IDS.knobListSet]: state('switch', 'boolean', 'switch', true),
     [IDS.knobListOwn]: channel('E2E List own', 'socket'),
     [IDS.knobListOwnSet]: state('switch', 'boolean', 'switch', true),
+    [IDS.knobChartTicks]: state('Chart ticks', 'string', 'json', true),
+    [IDS.knobChartBars]: state('Chart bars', 'string', 'text', true),
+    [IDS.knobChartLine]: state('Chart line', 'string', 'text', true),
+    [IDS.knobPieHeat]: state('Heizung', 'number', 'value.power.consumption', true, { unit: 'kWh' }),
+    [IDS.knobPieCar]: state('Auto', 'number', 'value.power.consumption', true, { unit: 'kWh' }),
+    [IDS.knobPieHome]: state('Haushalt', 'number', 'value.power.consumption', true, { unit: 'kWh' }),
     // the player of the media page of the knobs: an instance that never runs
     [`system.adapter.${knob.MEDIA.instance}`]: {
         type: 'instance',
@@ -230,6 +243,12 @@ const EXTRA_STATES = {
     [IDS.knobSwitch]: false,
     [IDS.knobListSet]: false,
     [IDS.knobListOwnSet]: false,
+    [IDS.knobChartTicks]: JSON.stringify(knob.CHARTS.ticks),
+    [IDS.knobChartBars]: knob.CHARTS.barValues,
+    [IDS.knobChartLine]: knob.CHARTS.lineValues,
+    [IDS.knobPieHeat]: knob.CHARTS.slices[0].value,
+    [IDS.knobPieCar]: knob.CHARTS.slices[1].value,
+    [IDS.knobPieHome]: knob.CHARTS.slices[2].value,
     [`${IDS.fan}.SET`]: true,
     [`${IDS.fan}.SPEED`]: 2,
     [`${IDS.fan}.MODE`]: 1,
@@ -476,7 +495,7 @@ function nativeConfig(ports) {
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages, ...knobs.chartPages],
         screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {

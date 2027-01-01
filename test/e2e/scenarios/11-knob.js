@@ -13,7 +13,10 @@ const {
     KNOB_SELECT_ACTIVE_FIELD,
     KNOB_SELECT_FIELD_COUNT,
     KNOB_SELECT_FIELDS,
+    parseKnobBarChart,
+    parseKnobLineChart,
     parseKnobListPart,
+    parseKnobPieChart,
     parseKnobSelectPart,
 } = require('../../../build/lib/types/knob');
 
@@ -29,7 +32,7 @@ const BOTH = { panels: ['knob', 'knobWeb'] };
  * differs from an NSPanel: `knobCfg` at the start, the crc in front of every message without a Berry driver, 20 items
  * per page with the mask of the second functions, two colors per icon, `pageType` for every page, the screensaver with
  * favorit and picture, `rotate`, no input lock after a page change, a list page and the selection popup whole and in
- * several messages - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
+ * several messages, the three chart pages in the form of the knob - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
  *
  * @param {import('../lib/context').E2EContext} ctx shared context
  */
@@ -1441,6 +1444,99 @@ module.exports = ctx => {
                         for (const p of sent.filter(isMenuUpdate(HEADLINES.ellipse))) {
                             expect(p.split('~')[3], name).to.equal('bSubPrev');
                         }
+                    }
+                },
+                BOTH,
+            );
+        });
+
+        describe('charts', () => {
+            const { CHARTS } = ctx.config.knob;
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const names = Object.keys(PANELS);
+            /**
+             * Jumps to a chart page and waits for its content.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {string} page unique name of the page
+             * @param {string} card its card
+             * @param {string} headline its headline
+             * @returns {Promise<string[]>} the fields of its entityUpd
+             */
+            const open = async (name, page, card, headline) => {
+                await ctx[name].settle(600);
+                const mark = ctx[name].mark();
+                await ctx.setState(ctx.panelState(PANELS[name].id, 'cmd.goToNavigationPoint'), page);
+                const payload = await ctx[name].waitFor(isMenuUpdate(headline), {
+                    since: mark,
+                    what: `${name}: ${headline}`,
+                });
+                await ctx[name].settle(600);
+                const sent = ctx[name].payloads(mark);
+                // a pageType in front of the page, and the chart is one message
+                expect(sent.indexOf(`pageType~${card}`), name).to.be.within(0, sent.indexOf(payload) - 1);
+                expect(sent.filter(isMenuUpdate(headline)), name).to.have.length(1);
+                expect(Buffer.byteLength(payload, 'utf8'), name).to.be.at.most(MAX_BYTES);
+                return payload.split('~');
+            };
+
+            before(async function () {
+                this.timeout(60_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+            });
+
+            step(
+                'bars: every bar with its labels, behind them the empty field, ring 0 and the direction outwards',
+                async () => {
+                    for (const name of names) {
+                        const f = await open(name, CHARTS.bars, 'cardChart', HEADLINES.bars);
+                        expect(f.slice(15, 17), name).to.deep.equal([CHARTS.unit, CHARTS.ticks.join(':')]);
+                        expect(f.slice(17, 24).join('~'), name).to.equal(CHARTS.barValues);
+                        // the page has knobBarsOutward, a script data point is an open row
+                        expect(f.slice(24), name).to.deep.equal(['', '0', '1']);
+                        const chart = parseKnobBarChart(f);
+                        expect(chart.bars, name).to.have.length(7);
+                        expect(chart.bars[0], name).to.deep.equal({ value: 84, rim: 'Mo', center: 'Montag' });
+                        expect([chart.ring, chart.outward, chart.dropped], name).to.deep.equal([false, true, 0]);
+                    }
+                },
+                BOTH,
+            );
+
+            step(
+                'line: x ticks and points, behind them the empty field, ring 0 and no time',
+                async () => {
+                    for (const name of names) {
+                        const f = await open(name, CHARTS.line, 'cardLChart', HEADLINES.line);
+                        expect(f.slice(15, 17), name).to.deep.equal([CHARTS.unit, CHARTS.ticks.join(':')]);
+                        expect(f.slice(17, 25).join('~'), name).to.equal(CHARTS.lineValues);
+                        expect(f.slice(25), name).to.deep.equal(['', '0', '']);
+                        const chart = parseKnobLineChart(f);
+                        expect(chart.points, name).to.have.length(7);
+                        expect(chart.marks.map(mark => mark.rim).join(' '), name).to.equal('Mo Di Mi Do Fr Sa So');
+                        expect([chart.ring, chart.time, chart.dropped], name).to.deep.equal([false, undefined, 0]);
+                    }
+                },
+                BOTH,
+            );
+
+            step(
+                'pie: the sum in field 16, value texts with a comma',
+                async () => {
+                    for (const name of names) {
+                        const f = await open(name, CHARTS.pie, 'cardPChart', HEADLINES.pie);
+                        expect(f.slice(14, 17), name).to.deep.equal(['', '3', CHARTS.sum]);
+                        const chart = parseKnobPieChart(f);
+                        expect(chart.slices.map(slice => slice.name), name).to.deep.equal(
+                            CHARTS.slices.map(slice => slice.name),
+                        );
+                        expect(chart.slices.map(slice => slice.text), name).to.deep.equal([
+                            '4,20 kWh',
+                            '3,10 kWh',
+                            '2,60 kWh',
+                        ]);
+                        expect(f.length - 1, name).to.equal(16 + 4 * CHARTS.slices.length);
                     }
                 },
                 BOTH,

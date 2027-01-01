@@ -45,6 +45,9 @@ const HEADLINES = {
     clock: 'Knob Clock',
     list: 'Knob List',
     ellipse: 'Knob Ellipse',
+    bars: 'Knob Bars',
+    line: 'Knob Line',
+    pie: 'Knob Pie',
 };
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
@@ -112,13 +115,34 @@ const LIST = {
     name: i => `Steckdose im Obergeschoss Nummer ${i + 1}`,
 };
 
+/**
+ * The three chart pages: bars and line from a script data point (seven days, an open row), the bars from the middle to
+ * the rim, and a pie of three slots with the same unit. Reached with `cmd.goToNavigationPoint`.
+ */
+const CHARTS = {
+    bars: 'knob_bars',
+    line: 'knob_line',
+    pie: 'knob_pie',
+    unit: 'kWh',
+    ticks: ['0', '50', '100', '150'],
+    barValues: '84^Mo^Montag~79^Di~91^Mi~126^Do~88^Fr~142^Sa~110^So',
+    lineValues: '0^Mo+10^Di+20^Mi+30^Do+40^Fr+50^Sa+60^So~0:84~10:79~20:91~30:126~40:88~50:142~60:110',
+    slices: [
+        { name: 'Heizung', value: 4.2, color: '#e76624' },
+        { name: 'Auto', value: 3.1, color: '#338ced' },
+        { name: 'Haushalt', value: 2.6, color: '#d28e05' },
+    ],
+    /** the sum of the slices as the knob gets it in field 16 */
+    sum: '9,90 kWh',
+};
+
 const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], mediaPage: object, listPages: object[], screensaver: object, clockScreensavers: object[] }} additions to the
- *   admin configuration
+ * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], screensaver: object, clockScreensavers: object[] }}
+ *   additions to the admin configuration
  */
 function knobConfig(IDS, item) {
     const assign = navigation => [KNOB, KNOB_WEB].map(p => ({ topic: p.topic, navigation }));
@@ -245,6 +269,43 @@ function knobConfig(IDS, item) {
             navigationAssignment: assign({ prev: LIST.page }),
         },
     ];
+    /** the chart pages, behind all other pages like the lists */
+    const chart = (uniqueName, headline, selChartType, setStateForValues) => ({
+        card: 'cardChart',
+        uniqueName,
+        headline,
+        selChartType,
+        selInstanceDataSource: 0,
+        chartColor: '#FFC83C',
+        txtLabelYAchse: CHARTS.unit,
+        setStateForTicks: IDS.knobChartTicks,
+        setStateForValues,
+        hidden: false,
+        alwaysOn: 'none',
+        navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+    });
+    const pieStates = [IDS.knobPieHeat, IDS.knobPieCar, IDS.knobPieHome];
+    const chartPages = [
+        { ...chart(CHARTS.bars, HEADLINES.bars, 'cardChart', IDS.knobChartBars), knobBarsOutward: true },
+        chart(CHARTS.line, HEADLINES.line, 'cardLChart', IDS.knobChartLine),
+        {
+            card: 'cardPChart',
+            uniqueName: CHARTS.pie,
+            headline: HEADLINES.pie,
+            legendMode: 3,
+            decimals: 2,
+            selInstanceDataSource: 0,
+            slots: CHARTS.slices.map((slice, i) => ({
+                name: slice.name,
+                state: pieStates[i],
+                unit: CHARTS.unit,
+                color: slice.color,
+            })),
+            hidden: false,
+            alwaysOn: 'none',
+            navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+        },
+    ];
     /** what the two clocks share: items at the rim are configured and never sent */
     const clock = {
         mode: 'tiles',
@@ -344,7 +405,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, mediaPage, listPages, screensaver, clockScreensavers };
+    return { pages, mediaPage, listPages, chartPages, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -358,6 +419,7 @@ module.exports = {
     MEDIA_STATES,
     PRESETS,
     LIST,
+    CHARTS,
     mediaState,
     HOST,
     MANY,
