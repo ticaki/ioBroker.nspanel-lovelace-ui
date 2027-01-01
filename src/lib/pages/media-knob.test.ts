@@ -81,7 +81,7 @@ describe('lib/pages/knob-message - media page', () => {
         expect(empty.split('~').length - 1).to.equal(KNOB_MEDIA_FIELD_COUNT);
     });
 
-    it('always five places: more are dropped, a selection list is left empty', () => {
+    it('always five places: more are dropped, a selection list keeps its place', () => {
         const payload = fitKnobMedia(
             message({
                 items: [
@@ -94,8 +94,9 @@ describe('lib/pages/knob-message - media page', () => {
         );
         const fields = payload.split('~');
         expect(fields.length - 1).to.equal(KNOB_MEDIA_FIELD_COUNT);
-        expect(fields.includes('input_sel')).to.equal(false);
-        expect(parseKnobMedia(fields).items.map(i => i.slot)).to.deep.equal([0, 1, 3, 4]);
+        expect(fields.filter(field => field === 'input_sel')).to.have.length(1);
+        expect(parseKnobMedia(fields).items.map(i => i.slot)).to.deep.equal([0, 1, 2, 3, 4]);
+        expect(parseKnobMedia(fields).items[2].action).to.equal('popupInSel');
     });
 
     it('title and artist are cut at 120 and 80 characters without dots, whatever the size is', () => {

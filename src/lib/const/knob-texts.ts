@@ -29,6 +29,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pause',
         play: 'Play',
         shuffle: 'Shuffle',
+        noEntries: 'No entries',
     },
     de: {
         on: 'An',
@@ -54,6 +55,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pause',
         play: 'Start',
         shuffle: 'Zufall',
+        noEntries: 'Keine Einträge',
     },
     es: {
         on: 'Encendido',
@@ -79,6 +81,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pausa',
         play: 'Reproducir',
         shuffle: 'Aleatorio',
+        noEntries: 'Sin entradas',
     },
     fr: {
         on: 'Allumé',
@@ -104,6 +107,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pause',
         play: 'Lecture',
         shuffle: 'Aléatoire',
+        noEntries: 'Aucune entrée',
     },
     it: {
         on: 'Acceso',
@@ -129,6 +133,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pausa',
         play: 'Riproduci',
         shuffle: 'Casuale',
+        noEntries: 'Nessuna voce',
     },
     nl: {
         on: 'Aan',
@@ -154,6 +159,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pauze',
         play: 'Afspelen',
         shuffle: 'Willekeurig',
+        noEntries: 'Geen items',
     },
     pl: {
         on: 'Wł.',
@@ -179,6 +185,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pauza',
         play: 'Odtwórz',
         shuffle: 'Losowo',
+        noEntries: 'Brak wpisów',
     },
     pt: {
         on: 'Ligado',
@@ -204,6 +211,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Pausa',
         play: 'Reproduzir',
         shuffle: 'Aleatório',
+        noEntries: 'Sem entradas',
     },
     ru: {
         on: 'Вкл.',
@@ -229,6 +237,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Пауза',
         play: 'Старт',
         shuffle: 'Случайно',
+        noEntries: 'Нет записей',
     },
     uk: {
         on: 'Увімк.',
@@ -254,6 +263,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: 'Пауза',
         play: 'Старт',
         shuffle: 'Випадково',
+        noEntries: 'Немає записів',
     },
     'zh-cn': {
         on: '开',
@@ -279,6 +289,7 @@ const KNOB_INTERFACE_TEXTS: Readonly<Record<ioBroker.Languages, Readonly<Record<
         pause: '暂停',
         play: '播放',
         shuffle: '随机',
+        noEntries: '没有条目',
     },
 };
 

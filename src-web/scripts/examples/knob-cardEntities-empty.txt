@@ -1,0 +1,6 @@
+# NSKnob list page without entries (an error list without errors): 20 empty places, mask 0, field 135 = 0?0. The knob
+# shows the headline and text 24 of knobCfg ("No entries").
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardEntities
+entityUpd~Fehler~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~0?0~0

@@ -44,6 +44,7 @@ import {
     KNOB_PANEL_DEFAULTS,
     KNOB_PORT_DEFAULT,
     KNOB_SCREENSAVER_SLOTS,
+    KNOB_LIST_FIELD_COUNT,
     KNOB_SECOND_FUNCTION_FIELD,
     KNOB_TEXT_SEPARATOR,
     KNOB_TEXTS,
@@ -288,12 +289,15 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
         }
     });
 
-    it('lists: 20 places, then the mask in field 134, no value of a blind', () => {
-        const lists = of('entityUpd', /cardGrid|cardEntities/);
-        expect(lists).to.have.length(8);
+    it('menu pages: 20 places, then the mask in field 134, no value of a blind', () => {
+        const lists = of('entityUpd', /cardGrid|cardEntities|cardSchedule/);
+        expect(lists).to.have.length(25);
         expect(KNOB_SECOND_FUNCTION_FIELD).to.equal(134);
         for (const { file, fields } of lists) {
-            expect(fields.length - 1, file).to.equal(KNOB_SECOND_FUNCTION_FIELD);
+            // a list page has two fields more: position and kind
+            expect(fields.length - 1, file).to.equal(
+                /cardGrid/.test(file) ? KNOB_SECOND_FUNCTION_FIELD : KNOB_LIST_FIELD_COUNT,
+            );
             const mask = Number(fields[KNOB_SECOND_FUNCTION_FIELD]);
             for (let k = 0; k < KNOB_MAX_ITEMS; k++) {
                 const [type, , , color, , value] = fields.slice(KNOB_ITEMS_FIRST_FIELD + k * KNOB_ITEM_FIELDS);

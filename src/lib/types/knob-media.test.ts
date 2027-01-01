@@ -59,7 +59,7 @@ describe('lib/types/knob - media page', () => {
         expect(KNOB_MEDIA_FIELDS.logo + KNOB_ITEM_FIELDS).to.equal(KNOB_MEDIA_FIELDS.items);
     });
 
-    it('texts 17 to 23 stand behind the old ones', () => {
+    it('texts 17 to 23 stand behind the old ones, text 24 of the lists behind them', () => {
         expect(KNOB_TEXTS.slice(16)).to.deep.equal([
             'noTitle',
             'volume',
@@ -68,6 +68,7 @@ describe('lib/types/knob - media page', () => {
             'pause',
             'play',
             'shuffle',
+            'noEntries',
         ]);
         expect(KNOB_TEXTS[1]).to.equal('off');
     });
@@ -168,13 +169,13 @@ describe('lib/types/knob - media page', () => {
         expect(Array.from(cyrillic.artist).length).to.be.at.most(KNOB_MEDIA_ARTIST_MAX_CHARS);
     });
 
-    it('a message of an older adapter (58 fields): no cover, no times, the state from the icon, no selection list', () => {
+    it('a message of an older adapter (58 fields): no cover, no times, the state from the icon', () => {
         const fields = example('cardMedia-old');
         expect(fields.length - 1).to.equal(KNOB_MEDIA_FIELD_COUNT_OLD);
         const media = parseKnobMedia(fields);
         expect(media).to.deep.include({ cover: '', playing: true });
         expect(media.duration).to.equal(undefined);
-        expect(media.items.map(i => i.slot)).to.deep.equal([0, 1, 3, 4]);
+        expect(media.items.map(i => i.slot)).to.deep.equal([0, 1, 2, 3, 4]);
         expect(parseKnobMedia(fields.with(KNOB_MEDIA_FIELDS.playIcon, KNOB_MEDIA_ICONS.play)).playing).to.equal(false);
     });
 
@@ -195,7 +196,7 @@ describe('lib/types/knob - media page', () => {
         expect(parseKnobMedia([]).items).to.deep.equal([]);
     });
 
-    it('places: what a click does, a selection list is no place', () => {
+    it('places: what a click does, a selection list opens its popup', () => {
         for (const type of ['button', 'switch', 'text', 'light', 'light2', 'fan']) {
             expect(knobMediaItemAction(type), type).to.equal('button');
         }
@@ -203,7 +204,8 @@ describe('lib/types/knob - media page', () => {
         expect(knobMediaItemAction('timer')).to.equal('popupTimer');
         expect(knobMediaItemAction('shutter')).to.equal('popupShutter');
         expect(knobMediaItemAction('shutter2')).to.equal('popupShutter2');
-        for (const type of ['input_sel', '', 'delete', 'nonsense']) {
+        expect(knobMediaItemAction('input_sel')).to.equal('popupInSel');
+        for (const type of ['', 'delete', 'nonsense']) {
             expect(knobMediaItemAction(type), type).to.equal(undefined);
         }
     });
@@ -221,7 +223,9 @@ describe('lib/types/knob - media page', () => {
         expect(kinds('cardMedia-empty', 'focus')).to.equal('pause next previous');
         // without a volume there is nothing to set
         expect(kinds('cardMedia-empty', 'direct')).to.equal('pause next previous');
-        expect(kinds('cardMedia-old', 'focus')).to.equal('pause next item0 item1 item3 item4 off shuffle previous');
+        expect(kinds('cardMedia-old', 'focus')).to.equal(
+            'pause next item0 item1 item2 item3 item4 off shuffle previous',
+        );
     });
 
     it('the ring counts to the left: a step to the right brings previous up, next is the last place', () => {

@@ -242,6 +242,7 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
         pause: 'Pause',
         play: 'Play',
         shuffle: 'Shuffle',
+        noEntries: 'No entries',
     },
 };
 

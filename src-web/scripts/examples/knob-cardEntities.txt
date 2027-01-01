@@ -1,5 +1,9 @@
-# NSKnob: a service or detail page arrives as cardEntities - same fields and the same ring as the grid.
+# NSKnob list page (cardEntities) as a roller: one message with 12 entries. Layout of the grid - head, 20 places, mask of
+# the second functions in field 134 (88 = entries 3, 4 and 6) - and behind it field 135 <first>?<total> = 0?12 and
+# field 136 the kind: 0 = roller. Names that wrap (Steckdose / Terrasse), that scroll in their last line (Batterie /
+# Bewegungsmelder Flur), a name without a space (one line, scrolls); a blind comes without a value, a selection
+# (input_sel) opens popupInSel with a click.
 timeout~20
 dimmode~15~80~0~65535
 pageType~cardEntities
-entityUpd~Service~button~bUp~~65535~~~~~~~~~text~6?0~~65535~Adapter~6.4.1~switch~6?1~~2016~Tür~1~button~6?2~~65535~Neustart~Start~text~6?3~~64512~Temperatur~21,5°C~number~6?4~~65535~Lautstärke~35|0|100~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~16
+entityUpd~Service~button~bUp~~65535~~~button~bSubNext~~65535~~~text~6?0~~65535~Adapter~6.4.1~switch~6?1~~2016~Haustür~1~button~6?2~~65535~Neustart~Start~text~6?3~~64512~Temperatur~21,5°C~number~6?4~~65535~Lautstärke~35|0|100~text~6?5~~63488~Steckdose Terrasse~nicht erreichbar~light~6?6~~64000:65430~Stehlampe~1~shutter~6?7~~1055~Rollladen Wohnzimmer~~input_sel~6?8~~65535~Lautsprecher~Schlafzimmer Echo Show~text~6?9~~65504~Batterie Bewegungsmelder Flur~48 %~text~6?10~~2016~Rauchmelder Schlafzimmer Dachgeschoss links~ok~timer~6?11~~65535~Wohnzimmerdeckenleuchte~05:00~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~88~0?12~0

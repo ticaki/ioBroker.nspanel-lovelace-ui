@@ -97,3 +97,10 @@ event,pageOpenDetail,popupSlider,2
 event,pageOpenDetail,popupTimer,4
 event,sleepReached,cardMedia
 event,standby,cardMedia,1,15
+# list page (cardEntities, cardSchedule): the events of the grid. An entry of the type input_sel opens the selection popup
+event,buttonPress2,6?0,button
+event,buttonPress3,6?3,button
+event,pageOpenDetail,popupInSel,6?8
+# selection popup: a click selects (number of the entry in the whole list) and closes, a long press only closes
+event,buttonPress2,6?8,mode-insel,4
+event,buttonPress2,popupInSel,bExit

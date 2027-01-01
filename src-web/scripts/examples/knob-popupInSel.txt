@@ -1,0 +1,8 @@
+# NSKnob selection popup: the knob opens it itself after a click on an entry of the type input_sel and asks with
+# event,pageOpenDetail,popupInSel,12?3; the adapter answers with entityUpdateDetail2 only. Field 6 = the entries
+# without line breaks, field 7 = number of the active entry (2), field 8 = <first>?<total>. pageType~popupInSel stands
+# here for the test only. A click sends event,buttonPress2,12?3,mode-insel,<number> and event,buttonPress2,popupInSel,bExit.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupInSel~Lautsprecher~12?3~
+entityUpdateDetail2~12?3~~65535~Lautsprecher~Schlafzimmer Echo Show~Küche?Wohnzimmer?Schlafzimmer Echo Show?Bad?Arbeitszimmer?Überall?Terrasse und Garten~2~0?7

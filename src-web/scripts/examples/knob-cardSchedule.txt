@@ -1,0 +1,6 @@
+# NSKnob appointments (cardSchedule) as a roller: the same message as a list page - icon, text of the appointment in
+# the name field, date or time in the value field (drawn in the color of the icon). Never a second function: mask 0.
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardSchedule
+entityUpd~Termine~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~text~9?0~~33808~Restmüll~heute~text~9?1~~1055~Zahnarzt Dr. Sommer~Mo. 11.01. 08:30~text~9?2~~65504~Gelber Sack~morgen~text~9?3~~64512~Geburtstag Oma Hildegard~Mi. 13.01.~text~9?4~~2016~Biotonne~Do. 14.01.~text~9?5~~1055~Elternabend Grundschule Klasse 3b~Do. 14.01. 19:00~text~9?6~~1055~Papiertonne~Fr. 15.01.~text~9?7~~65535~Werkstatt Reifenwechsel~Mo. 18.01. 07:45~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~0?8~0

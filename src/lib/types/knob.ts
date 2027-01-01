@@ -7,7 +7,9 @@
  * E7 `pageType` at every change of the page (there is no E6). The second screensaver `analog` (a clock with hands) adds
  * field 7 of `knobCfg`, the fields 87 to 96 of `weatherUpdate`, a second field of `rotate` and a second picture size.
  * The media page (`cardMedia`) adds the fields 59 to 62 of its `entityUpd`, the texts 17 to 23 of `knobCfg` and a third
- * picture size for the cover.
+ * picture size for the cover. The list pages (`cardEntities`, `cardSchedule`) add the fields 135 and 136 of their
+ * `entityUpd` and come in several messages, the selection popup (`popupInSel`) adds the fields 7 and 8 of
+ * `entityUpdateDetail2`, text 24 of `knobCfg` belongs to them.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
  */
@@ -60,8 +62,6 @@ export const KNOB_MODES: readonly KnobMode[] = ['focus', 'direct'];
 export type KnobSaverKind = 'ring' | 'analog';
 /** all kinds, in the order of the admin */
 export const KNOB_SAVER_KINDS: readonly KnobSaverKind[] = ['ring', 'analog'];
-/** first firmware of the knob that draws `analog`; an older one shows the ring with the main icon only */
-export const KNOB_SAVER_ANALOG_MIN_FIRMWARE = '0.0.16';
 
 /**
  * Type guard for the kind of the screensaver.
@@ -236,13 +236,14 @@ export const KNOB_TEXTS = [
     'pause',
     'play',
     'shuffle',
+    'noEntries',
 ] as const;
 export type KnobText = (typeof KNOB_TEXTS)[number];
 
 // ---------------------------------------------------------------------------------------------------------------
-// E2: lists (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule)
+// E2: menu pages (cardGrid, cardGrid2, cardGrid3, cardEntities, cardSchedule)
 
-/** places of a list page; an item more starts the next page */
+/** places of one message of a menu page; a grid with an item more starts the next page, a list the next part */
 export const KNOB_MAX_ITEMS = 20;
 /** fields of an item: type, id, icon, color, name, value */
 export const KNOB_ITEM_FIELDS = 6;
@@ -282,6 +283,352 @@ export function knobSecondFunctionMask(items: readonly boolean[]): number {
  */
 export function knobHasSecondFunction(mask: number, k: number): boolean {
     return Math.floor(mask / 2 ** k) % 2 === 1;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// L1 to L7: the list pages (cardEntities, cardSchedule) and the selection popup (popupInSel)
+//
+// entityUpd~<headline>~<left, 6>~<right, 6>~<20 places of 6>~<mask>~<first>?<total>~<kind>
+// entityUpdateDetail2~<id>~~<color>~<headline>~<current text>~<entries>~<active>~<first>?<total>
+//
+// A list may come in several messages, the parts. Every part is a whole message and stands for itself: it tells which
+// entries it carries and how long the list is. The knob keeps a store of <total> entries and overwrites what a part
+// brings; an entry no part has brought yet is unknown. There is no part number and no end mark.
+
+/** the cards a knob shows as a list (roller or ellipse), every other menu card is a ring */
+export const KNOB_LIST_CARDS = ['cardEntities', 'cardSchedule'] as const;
+export type KnobListCard = (typeof KNOB_LIST_CARDS)[number];
+
+/**
+ * Type guard for the list cards.
+ *
+ * @param card name of a card
+ * @returns true for one of {@link KNOB_LIST_CARDS}
+ */
+export function isKnobListCard(card: unknown): card is KnobListCard {
+    return card === 'cardEntities' || card === 'cardSchedule';
+}
+
+/** longest list of a page and of the selection popup; adapter and admin cut behind it, the knob drops the rest */
+export const KNOB_LIST_MAX_ENTRIES = 48;
+/** field of a list `entityUpd` with `<first>?<total>`, counted from 1 behind the command */
+export const KNOB_LIST_POSITION_FIELD = KNOB_SECOND_FUNCTION_FIELD + 1;
+/** field of a list `entityUpd` with {@link KNOB_LIST_KIND} */
+export const KNOB_LIST_KIND_FIELD = KNOB_SECOND_FUNCTION_FIELD + 2;
+/** number of fields of a list `entityUpd`, every part has all of them */
+export const KNOB_LIST_FIELD_COUNT = KNOB_LIST_KIND_FIELD;
+/** separates `<first>` and `<total>` */
+export const KNOB_LIST_POSITION_SEPARATOR = '?';
+/** how a list is drawn: `roller` like a combination lock, `ellipse` with the entries on the rim */
+export type KnobListKind = 'roller' | 'ellipse';
+/** kind of the list as sent in field 136; missing, empty or unknown = roller */
+export const KNOB_LIST_KIND: Readonly<Record<KnobListKind, '0' | '1'>> = { roller: '0', ellipse: '1' };
+/** longest name (field +4) of an entry in characters, a longer one ends with `...` */
+export const KNOB_LIST_NAME_CHARS = 48;
+/** longest value text (field +5) of an entry in characters, a longer one ends with `...` */
+export const KNOB_LIST_VALUE_CHARS = 32;
+/** steps of the encoder per entry, on the page and in the popup; never accelerated */
+export const KNOB_LIST_STEPS = 3;
+/** steps of the encoder over the end of a list: the resistance of the roller, the gap of the ellipse */
+export const KNOB_LIST_END_STEPS = 6;
+/** a roller with up to this many entries never jumps over its end, it only gives way */
+export const KNOB_LIST_NO_WRAP_ENTRIES = 3;
+
+/** fields of `entityUpdateDetail2` of `popupInSel`, counted from 1 behind the command; 7 and 8 only a knob gets */
+export const KNOB_SELECT_FIELDS = {
+    id: 1,
+    /** always empty */
+    reserved: 2,
+    /** RGB565, accent color of the popup */
+    color: 3,
+    headline: 4,
+    /** the active entry as text - only used when field 7 is missing */
+    current: 5,
+    /** the entries of this part, separated by {@link KNOB_SELECT_SEPARATOR} */
+    entries: 6,
+    /** number of the active entry in the whole list, from 0; empty = none */
+    active: 7,
+    /** `<first>?<total>` like {@link KNOB_LIST_POSITION_FIELD} */
+    position: 8,
+} as const;
+export const KNOB_SELECT_ACTIVE_FIELD = KNOB_SELECT_FIELDS.active;
+export const KNOB_SELECT_POSITION_FIELD = KNOB_SELECT_FIELDS.position;
+/** number of fields of `entityUpdateDetail2` for a knob, every part has all of them */
+export const KNOB_SELECT_FIELD_COUNT = 8;
+/** separates the entries in field 6 */
+export const KNOB_SELECT_SEPARATOR = '?';
+/** longest entry of the selection popup in characters, a longer one ends with `...` */
+export const KNOB_SELECT_ENTRY_CHARS = 48;
+
+/**
+ * Field 135 of a list `entityUpd` and field 8 of `entityUpdateDetail2`.
+ *
+ * @param first number of the first entry of this part in the whole list, from 0
+ * @param total number of all entries of the list
+ * @returns `<first>?<total>`
+ */
+export function knobListPosition(first: number, total: number): string {
+    return `${Math.max(0, Math.trunc(first))}${KNOB_LIST_POSITION_SEPARATOR}${Math.max(0, Math.trunc(total))}`;
+}
+
+/** what `<first>?<total>` says */
+export interface KnobListPosition {
+    first: number;
+    /** as sent, not limited to {@link KNOB_LIST_MAX_ENTRIES} */
+    total: number;
+}
+
+/**
+ * Reads `<first>?<total>`.
+ *
+ * @param field content of the field, undefined when it is missing
+ * @returns both numbers, undefined for a missing, empty or invalid field
+ */
+export function parseKnobListPosition(field: string | undefined): KnobListPosition | undefined {
+    const match = /^(\d{1,6})\?(\d{1,6})$/.exec(field ?? '');
+    return match ? { first: Number(match[1]), total: Number(match[2]) } : undefined;
+}
+
+/**
+ * Reads field 136 of a list `entityUpd`.
+ *
+ * @param field content of the field, undefined when it is missing
+ * @returns `ellipse` for `1`, `roller` for everything else
+ */
+export function parseKnobListKind(field: string | undefined): KnobListKind {
+    return field === KNOB_LIST_KIND.ellipse ? 'ellipse' : 'roller';
+}
+
+/**
+ * The color of an entry the knob does not know yet, on the rim of the ellipse: made from its number, so it is fixed per
+ * place and the same in the firmware and in the browser. HSL with hue = n * 137 mod 360 degrees (the golden angle),
+ * saturation 70 %, lightness 60 %, each channel rounded to a whole number.
+ *
+ * @param n number of the entry in the whole list, from 0
+ * @returns red, green and blue, 0 to 255
+ */
+export function knobListPlaceholderColor(n: number): { r: number; g: number; b: number } {
+    const hue = ((((Math.trunc(n) * 137) % 360) + 360) % 360) / 60;
+    const saturation = 0.7;
+    const lightness = 0.6;
+    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+    const x = chroma * (1 - Math.abs((hue % 2) - 1));
+    const m = lightness - chroma / 2;
+    const [r, g, b] =
+        hue < 1
+            ? [chroma, x, 0]
+            : hue < 2
+              ? [x, chroma, 0]
+              : hue < 3
+                ? [0, chroma, x]
+                : hue < 4
+                  ? [0, x, chroma]
+                  : hue < 5
+                    ? [x, 0, chroma]
+                    : [chroma, 0, x];
+    const channel = (value: number): number => Math.round((value + m) * 255);
+    return { r: channel(r), g: channel(g), b: channel(b) };
+}
+
+/**
+ * Shortens a name, a value or an entry of a list to a number of characters.
+ *
+ * @param text the text
+ * @param maxChars longest text, the dots included
+ * @returns the text, or its beginning with `...`
+ */
+export function cutKnobListText(text: string, maxChars: number): string {
+    const chars = Array.from(text);
+    return chars.length <= maxChars
+        ? text
+        : `${chars
+              .slice(0, Math.max(0, maxChars - 3))
+              .join('')
+              .trimEnd()}...`;
+}
+
+/** an entry of a list page: the six fields of a place and its bit of the mask */
+export interface KnobListEntry {
+    type: string;
+    id: string;
+    icon: string;
+    /** color field as sent, may hold two colors ({@link parseKnobColors}) */
+    color: string;
+    name: string;
+    value: string;
+    /** a double click does something else than two clicks */
+    secondFunction: boolean;
+}
+
+/** what one `entityUpd` of a list page says */
+export interface KnobListPart {
+    headline: string;
+    kind: KnobListKind;
+    /**
+     * false = field 135 is there and wrong (no numbers, or `<first>` not below `<total>` of a list with entries): only
+     * headline, navigation and kind count, the store stays as it is
+     */
+    valid: boolean;
+    /** number of the first entry of this part, 0 for an invalid part */
+    first: number;
+    /** length of the whole list, at most {@link KNOB_LIST_MAX_ENTRIES}; 0 for an invalid part */
+    total: number;
+    /** the entries of this part with their number in the whole list; what lies behind the end is dropped */
+    entries: { index: number; entry: KnobListEntry }[];
+    /** entries dropped because their number is not below `<total>` or {@link KNOB_LIST_MAX_ENTRIES} */
+    dropped: number;
+}
+
+/**
+ * Reads an `entityUpd` of a list page the way the firmware does. The places are filled from the front without a gap:
+ * the first place without a type ends the part. Without field 135 the message is the whole list.
+ *
+ * @param fields the message split at `~`, the command first - field n is `fields[n]`
+ * @returns what the message says
+ */
+export function parseKnobListPart(fields: readonly string[]): KnobListPart {
+    const field = (n: number): string => fields[n] ?? '';
+    const mask = /^\d{1,7}$/.test(field(KNOB_SECOND_FUNCTION_FIELD)) ? Number(field(KNOB_SECOND_FUNCTION_FIELD)) : 0;
+    const places: KnobListEntry[] = [];
+    for (let k = 0; k < KNOB_MAX_ITEMS; k++) {
+        const at = KNOB_ITEMS_FIRST_FIELD + k * KNOB_ITEM_FIELDS;
+        if (field(at) === '') {
+            break;
+        }
+        places.push({
+            type: field(at),
+            id: field(at + 1),
+            icon: field(at + 2),
+            color: field(at + 3),
+            name: field(at + 4),
+            value: field(at + 5),
+            secondFunction: knobHasSecondFunction(mask, k),
+        });
+    }
+    const part: KnobListPart = {
+        headline: field(1),
+        kind: parseKnobListKind(fields[KNOB_LIST_KIND_FIELD]),
+        valid: true,
+        first: 0,
+        total: 0,
+        entries: [],
+        dropped: 0,
+    };
+    const raw = field(KNOB_LIST_POSITION_FIELD);
+    const position = raw === '' ? { first: 0, total: places.length } : parseKnobListPosition(raw);
+    if (!position || (position.first >= position.total && (position.total > 0 || position.first > 0))) {
+        part.valid = false;
+        return part;
+    }
+    part.first = position.first;
+    part.total = Math.min(KNOB_LIST_MAX_ENTRIES, position.total);
+    places.forEach((entry, k) => {
+        const index = position.first + k;
+        if (index < part.total) {
+            part.entries.push({ index, entry });
+        } else {
+            part.dropped++;
+        }
+    });
+    return part;
+}
+
+/** what one `entityUpdateDetail2` of the selection popup says */
+export interface KnobSelectPart {
+    id: string;
+    /** color field as sent */
+    color: string;
+    headline: string;
+    /** number of the active entry in the whole list, undefined = none */
+    active?: number;
+    /** false = field 8 is there and wrong: only the head counts */
+    valid: boolean;
+    first: number;
+    /** length of the whole list, at most {@link KNOB_LIST_MAX_ENTRIES} */
+    total: number;
+    /** the entries of this part with their number in the whole list */
+    entries: { index: number; text: string }[];
+    dropped: number;
+}
+
+/**
+ * Reads an `entityUpdateDetail2` of the selection popup the way the firmware does. Without field 8 the message is the
+ * whole list, without field 7 the first entry with the text of field 5 is the active one. A line break at the end of a
+ * text (the form of the NSPanel) is dropped.
+ *
+ * @param fields the message split at `~`, the command first - field n is `fields[n]`
+ * @returns what the message says
+ */
+export function parseKnobSelectPart(fields: readonly string[]): KnobSelectPart {
+    const field = (n: number): string => fields[n] ?? '';
+    const plain = (text: string): string => text.replace(/[\r\n]+/g, ' ').trim();
+    const raw = field(KNOB_SELECT_FIELDS.entries);
+    const texts = raw === '' ? [] : raw.split(KNOB_SELECT_SEPARATOR).map(plain);
+    const part: KnobSelectPart = {
+        id: field(KNOB_SELECT_FIELDS.id),
+        color: field(KNOB_SELECT_FIELDS.color),
+        headline: field(KNOB_SELECT_FIELDS.headline),
+        valid: true,
+        first: 0,
+        total: 0,
+        entries: [],
+        dropped: 0,
+    };
+    const rawPosition = field(KNOB_SELECT_FIELDS.position);
+    const position = rawPosition === '' ? { first: 0, total: texts.length } : parseKnobListPosition(rawPosition);
+    if (fields.length > KNOB_SELECT_FIELDS.active) {
+        const active = field(KNOB_SELECT_FIELDS.active);
+        if (/^\d{1,6}$/.test(active)) {
+            part.active = Number(active);
+        }
+    } else if (rawPosition === '') {
+        const current = plain(field(KNOB_SELECT_FIELDS.current));
+        const found = texts.indexOf(current);
+        if (current !== '' && found >= 0) {
+            part.active = found;
+        }
+    }
+    if (!position || (position.first >= position.total && (position.total > 0 || position.first > 0))) {
+        part.valid = false;
+        return part;
+    }
+    part.first = position.first;
+    part.total = Math.min(KNOB_LIST_MAX_ENTRIES, position.total);
+    if (part.active !== undefined && part.active >= part.total) {
+        part.active = undefined;
+    }
+    texts.forEach((text, k) => {
+        const index = position.first + k;
+        if (index < part.total) {
+            part.entries.push({ index, text });
+        } else {
+            part.dropped++;
+        }
+    });
+    return part;
+}
+
+/**
+ * What tells the parts of a list from each other in the send queue of the adapter: a waiting part is only replaced by a
+ * new one with the same key. A message that is no part of a list has none.
+ *
+ * @param payload a message
+ * @returns the key, undefined for every message without a valid position field
+ */
+export function knobPartKey(payload: string): string | undefined {
+    if (payload.startsWith('entityUpd~')) {
+        const fields = payload.split('~');
+        const position = parseKnobListPosition(fields[KNOB_LIST_POSITION_FIELD]);
+        return position && fields.length === KNOB_LIST_FIELD_COUNT + 1 ? `list ${position.first}` : undefined;
+    }
+    if (payload.startsWith('entityUpdateDetail2~')) {
+        const fields = payload.split('~');
+        const position = parseKnobListPosition(fields[KNOB_SELECT_FIELDS.position]);
+        return position && fields.length === KNOB_SELECT_FIELD_COUNT + 1
+            ? `select ${fields[KNOB_SELECT_FIELDS.id]} ${position.first}`
+            : undefined;
+    }
+    return undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -374,6 +721,7 @@ export const KNOB_POPUPS = [
     'popupSlider',
     'popupNotify',
     'popupNotify3',
+    'popupInSel',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1062,11 +1410,16 @@ export const KNOB_MEDIA_ACTIONS = {
 } as const;
 
 /** what a click on a place of the toolbar does: a press or a popup the knob opens itself */
-export type KnobMediaItemAction = 'button' | 'popupSlider' | 'popupTimer' | 'popupShutter' | 'popupShutter2';
+export type KnobMediaItemAction =
+    | 'button'
+    | 'popupSlider'
+    | 'popupTimer'
+    | 'popupShutter'
+    | 'popupShutter2'
+    | 'popupInSel';
 
 /**
- * What a click on a place of the toolbar does, by its type. A place with a selection list (`input_sel`) is none for a
- * knob: it has no list yet.
+ * What a click on a place of the toolbar does, by its type.
  *
  * @param type field +0 of the place
  * @returns the action, undefined for a place the knob does not offer
@@ -1088,6 +1441,8 @@ export function knobMediaItemAction(type: string): KnobMediaItemAction | undefin
             return 'popupShutter';
         case 'shutter2':
             return 'popupShutter2';
+        case 'input_sel':
+            return 'popupInSel';
     }
     return undefined;
 }
