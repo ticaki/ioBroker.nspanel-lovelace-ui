@@ -36,6 +36,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `notify` | Schlagzeile, nur auf dem Bildschirmschoner |
 | `cardGrid`, `cardGrid2`, `cardGrid3`, `cardEntities`, `cardSchedule` | Ring, bis 8 Einträge geschlossen |
 | `cardThermo2` | Thermostat |
+| `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
 | `popupShutter`, `popupShutter2` | Rollladen |
@@ -188,6 +189,73 @@ set the datapoint" at the main icon the adapter writes its datapoint while you t
 1 % of the range; switch: right = on, left = off); with "rotate state only" the knob only reports the steps in
 `buttons.rotate`. Pressing leaves the screensaver. Entries "bottom" and indicators are not shown on the analog clock.
 
+## Mediaplayer
+
+Die Mediaseite `cardMedia` (Firmware ab 0.0.17, Schnittstelle in `10-mediaplayer.md` des Knob-Projekts). Der Knob
+bekommt dieselbe Nachricht wie ein NSPanel, aber mit anderem Inhalt in einigen Feldern und vier Feldern mehr
+(`src/lib/types/knob.ts`, `KNOB_MEDIA_FIELDS`): Überschrift = Name des Geräts (außer an der Seite steht ein eigener
+Text), Titel und Interpret ganz und ohne angehängte Zeiten, kein Logo, in der Leiste keine Plätze mit Auswahlliste
+(die nächsten rücken nach), dahinter Feld 59 Cover-Kennung, 60 Zustand, 61 Dauer und 62 Position in Sekunden. Immer
+62 Felder.
+
+| Ruhe, ohne Fokus | Lautstärke stellen | Auswahl | Auswahl, gedreht | Pause | kein Titel | „sofort auswählen“ |
+|---|---|---|---|---|---|---|
+| ![Ruhe](../Pictures/nsknob/web/media-ruhe.png) | ![Lautstärke](../Pictures/nsknob/web/media-lautstaerke.png) | ![Auswahl](../Pictures/nsknob/web/media-auswahl.png) | ![gedreht](../Pictures/nsknob/web/media-auswahl-gedreht.png) | ![Pause](../Pictures/nsknob/web/media-pause.png) | ![kein Titel](../Pictures/nsknob/web/media-kein-titel.png) | ![sofort](../Pictures/nsknob/web/media-sofort-lautstaerke.png) |
+
+- **Ohne Fokus:** Cover als Kreis (112 px), oben der Name des Geräts, links und rechts die Zeiten, darunter Titel,
+  Interpret und die Lautstärke. Keine Metallbahn, die Fläche hat den dunklen Ton der Akzentfarbe. Die Akzentfarbe ist
+  die häufigste Farbe des Covers, gerechnet aus den Bildpunkten der geladenen Datei (jeder zweite, nur im Kreis), ohne
+  Cover ein neutrales Blau.
+- **Drehen ohne Fokus** stellt die Lautstärke: Skala oben am Rand, große Zahl auf dem abgedunkelten Cover, 4 s nach
+  der letzten Raste ist beides wieder weg. 1 je Raste, mit der [Dreh-Beschleunigung](#dreh-beschleunigung) mehr.
+  Gemeldet wird `buttonPress2,media,volumeSlider,<0–100>`, die erste Raste sofort, danach höchstens alle 250 ms. 2,5 s
+  nach der letzten eigenen Raste gilt wieder die Lautstärke des Adapters. Ein Player ohne Lautstärke (Feld 19 leer):
+  Drehen bewirkt nichts, die dritte Zeile fehlt.
+- **Ein Druck** holt den Bogen mit den Optionen (derselbe wie bei Rollladen und Timer), das Cover schrumpft auf 74 px.
+  In Ruhe stehen links „Zurück“, oben „Pause“ oder „Start“, rechts „Weiter“. Drei Rasten sind ein Platz, es geht
+  endlos rundum. Wie in jedem Ring holt eine Drehung nach rechts den linken Nachbarn nach oben: rechts herum folgen
+  Zurück, Zufall, Aus, die Plätze der Leiste von hinten nach vorn und Weiter. Ein Druck löst aus, die Auswahl bleibt
+  stehen. Ein Doppelklick ist hier zwei Klicks.
+- **Optionen:** Pause/Start `media-pause`, Weiter `media-next`, Zurück `media-back`, Zufall `media-shuffle` (nur wenn
+  Feld 22 nicht leer ist), Aus `media-OnOff` (nicht bei `disable` in Feld 21), die Plätze der Leiste nach ihrem Typ:
+  `button`, `switch`, `text`, `light`, `fan` senden `buttonPress2,<id>,button`; `number` öffnet den Regler, `timer` den
+  Timer. Plätze mit Auswahlliste (`input_sel`) gibt es am Knob noch nicht.
+- **Pause greift vor:** Symbol, Text, abgedunkeltes Cover und die stehende Position erscheinen sofort, die Felder 20
+  und 60 des Adapters zählen danach 2,5 s lang nicht. Reagiert der Player nicht, springt die Anzeige zurück.
+- **Position:** Der Knob zählt sie selbst weiter, solange es läuft, bis zur Dauer. Der Adapter schickt sie nur neu,
+  wenn sie um mindestens 2 s von dem abweicht, was der Knob zählt (Spulen, Titelwechsel), einen Takt gibt es nicht.
+  Der Fortschritt läuft in der Randkante von links unten über unten nach rechts unten, mit weißem Kopf. Ohne Dauer
+  (Radio): keine Zeiten, kein Fortschritt.
+- **Lauftext:** Titel (Feld 182 px) und Interpret (158 px) laufen nur, wenn sie zu breit sind, nacheinander: 2 s
+  stehen, mit 24 px/s zum Ende, 2 s stehen, in 0,6 s zurück. An der Feldgrenze hart abgeschnitten, nie „…“. Solange
+  gedreht wird oder die Lautstärke-Anzeige offen ist, stehen sie. Ein neuer Titel beginnt vorn.
+- **Langer Druck:** eine Ebene zurück – Lautstärke stellen, Auswahl, ohne Fokus, Seitenwahl. Nach dem Fokus-Timeout
+  fällt die Auswahl von selbst in den Zustand ohne Fokus.
+- **„Sofort auswählen“:** Die Seite beginnt in der Auswahl, einen Zustand ohne Fokus gibt es nicht. Dafür liegt
+  „Lautstärke“ als Option rechts neben „Weiter“: Ein Druck darauf, dann stellt Drehen die Lautstärke, bis zum nächsten
+  Druck, langen Druck oder 4 s ohne Raste. Das Fokus-Timeout dreht die Auswahl nur auf die Ruhestellung zurück.
+- **Cover:** Der Adapter holt das Bild des Players (alexa2 `Player.mainArtUrl`, sonos `current_cover`, spotify-premium
+  `player.albumImageUrl`, squeezeboxrpc `ArtworkUrl`; mpd hat keines), schneidet es quadratisch zu, rechnet es auf
+  112 × 112 um und liefert es als `c112-<8 Hex>.rgb` über den Bildserver und `/knobimg/`. Nur im Speicher, die letzten
+  20. JPEG und PNG, höchstens 5 MB und 8 Millionen Bildpunkte, 5 s zum Laden; dekodiert wird in einem eigenen Thread
+  mit Zeitgrenze. Alles andere heißt „kein Cover“: Kreis mit Notensymbol. Der Zwilling behält die letzten vier Cover,
+  ein altes bleibt beim Laden höchstens 1 s stehen.
+- **Bildschirmschoner von Hand:** Die gedimmte Seite ruht ohne Fokus, die erste Raste weckt und stellt schon die
+  Lautstärke, ein Druck weckt nur.
+- `data-level` des Canvas: leer = ohne Fokus, `select` = Auswahl, `volume` = Lautstärke stellen; `data-selected` =
+  Name der Option (`pause`, `next`, `previous`, `shuffle`, `off`, `volume`, `item<Platz>`), dazu `data-cover`,
+  `data-volume`, `data-playing`.
+- Beispiele: `knob-cardMedia.txt`, `-pause`, `-radio`, `-empty`, `-cyrillic`, `-old` (58 Felder eines älteren
+  Adapters). Der Vite-Server und `vite preview` liefern zu jeder Kennung `c112-<8 Hex>` ein gezeichnetes Ersatzcover.
+
+**English:** The media page of the knob (firmware 0.0.17 or newer). It shows the cover as a circle, the name of the
+device, the times, title and artist as scrolling texts and the volume. Turning sets the volume at once; a press brings
+an arch with the options: previous, pause/play, next, and further on shuffle, off and the entries of the toolbar.
+Toolbar entries that open a selection list (speaker, playlist, favorites ...) do not appear on the knob yet. A long
+press goes back one level. With "select at once" the page starts in the selection and the volume is an option right of
+"next". The adapter fetches the cover of the player (alexa2, sonos, spotify-premium, squeezeboxrpc; JPEG or PNG, up to
+5 MB), scales it to 112 x 112 and serves it to the knob; it is kept in memory only.
+
 ## Aufbau (`src-web/src/knob/`)
 
 | Datei | Inhalt |
@@ -200,7 +268,8 @@ set the datapoint" at the main icon the adapter writes its datapoint while you t
 | `messages.ts`, `navigation.ts`, `saverEvents.ts` | Felder der Nachrichten, zwei Ziele je Richtung, Klick im Bildschirmschoner |
 | `text.ts` | Schriften, Umbruch, Seiten von Meldungen |
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
-| `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr |
+| `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr; Cover der Mediaseite 112 × 112 mit Speicher für vier |
+| `media.ts` | Mediaseite: eigene Lautstärke und eigener Zustand mit Haltezeit, Position, Ebenen, Lauftext, Optionen |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
 
 Konstanten und Typen des Protokolls kommen aus `src/lib/types/knob.ts`, der gemeinsamen Datei mit dem Adapter.

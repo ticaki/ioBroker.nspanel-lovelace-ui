@@ -5,6 +5,7 @@ const { expect } = require('chai');
 const { buttonPress, color565, icon, isMenuUpdate, parseMenuUpdate } = require('../lib/protocol');
 const { press, toMainPage, protocolCheck } = require('../lib/steps');
 const { step } = require('../lib/snapshot');
+const { sleep } = require('../lib/context');
 
 /** snapshot and settling of the steps of this scenario */
 const DEVICE = { panels: ['knob'] };
@@ -870,6 +871,217 @@ module.exports = ctx => {
                 expect(row).to.include({ _nsPanelModel: 'knob', _noBerry: true, _isEmulator: false });
                 expect(row._tasmotaVersion).to.match(/^v16\.1\.0\.1/);
                 expect(row._tftVersion).to.match(/^v0\.0\.9/);
+            });
+        });
+
+        describe('media page', () => {
+            const { MEDIA, mediaState } = ctx.config.knob;
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const isMedia = p => p.startsWith('entityUpd~') && p.split('~')[14] === 'media';
+            /** @type {import('node:http').Server} */
+            let server;
+            const requests = [];
+            /** a PNG of 64 x 32: the left half red, the right half blue - the square in its middle has both */
+            const cover = () => {
+                const { crc32, deflateSync } = require('node:zlib');
+                const [width, height] = [64, 32];
+                const rows = Buffer.alloc((width * 3 + 1) * height);
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        rows.set(x < width / 2 ? [200, 30, 30] : [30, 30, 200], y * (width * 3 + 1) + 1 + x * 3);
+                    }
+                }
+                const chunk = (name, data) => {
+                    const body = Buffer.concat([Buffer.from(name, 'latin1'), data]);
+                    const out = Buffer.alloc(body.length + 8);
+                    out.writeUInt32BE(data.length, 0);
+                    body.copy(out, 4);
+                    out.writeUInt32BE(crc32(body), body.length + 4);
+                    return out;
+                };
+                const header = Buffer.alloc(13);
+                header.writeUInt32BE(width, 0);
+                header.writeUInt32BE(height, 4);
+                header.set([8, 2, 0, 0, 0], 8);
+                return Buffer.concat([
+                    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+                    chunk('IHDR', header),
+                    chunk('IDAT', deflateSync(rows)),
+                    chunk('IEND', Buffer.alloc(0)),
+                ]);
+            };
+            /** waits for a message of the media page */
+            const media = (name, since, test, what) =>
+                ctx[name].waitFor(p => isMedia(p) && test(p.split('~')), { since, timeout: 15_000, what });
+
+            before(async function () {
+                this.timeout(30_000);
+                const png = cover();
+                server = http.createServer((req, res) => {
+                    requests.push(req.url);
+                    if (req.url === '/cover.png') {
+                        res.writeHead(200, { 'Content-Type': 'image/png' }).end(png);
+                    } else if (req.url === '/broken.png') {
+                        res.writeHead(200, { 'Content-Type': 'image/png' }).end(png.subarray(0, 60));
+                    } else {
+                        res.writeHead(404).end();
+                    }
+                });
+                await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+                for (const [name, val] of Object.entries(ctx.config.knob.MEDIA_STATES)) {
+                    await ctx.setState(mediaState(name), val, true);
+                }
+                await ctx.setState(
+                    mediaState('albumImageUrl'),
+                    `http://127.0.0.1:${server.address().port}/cover.png`,
+                    true,
+                );
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+            });
+
+            after(async function () {
+                this.timeout(30_000);
+                await new Promise(resolve => server.close(resolve));
+                for (const [name, val] of Object.entries(ctx.config.knob.MEDIA_STATES)) {
+                    await ctx.setState(mediaState(name), val, true);
+                }
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+            });
+
+            step(
+                'paused: 62 fields - texts whole, no logo, no place with a selection list, cover, state and times',
+                async function () {
+                    this.timeout(60_000);
+                    for (const [name, panel] of Object.entries(PANELS)) {
+                        const mark = ctx[name].mark();
+                        await ctx.setState(ctx.panelState(panel.id, 'cmd.goToNavigationPoint'), MEDIA.page);
+                        const f = (await media(name, mark, q => q[59] !== '', `${name}: media page with a cover`)).split(
+                            '~',
+                        );
+                        const sent = ctx[name].payloads(mark);
+                        expect(sent.indexOf('pageType~cardMedia'), name).to.be.within(0, sent.findIndex(isMedia));
+                        expect(f.length - 1, name).to.equal(62);
+                        // the name of the player, never the title; title and artist as they are, no times behind them
+                        expect([f[1], f[15], f[17]], name).to.deep.equal([MEDIA.name, MEDIA.title, MEDIA.artist]);
+                        expect(f[19], name).to.equal(String(MEDIA.volume));
+                        expect(f[20], name).to.equal(icon('play'));
+                        expect(f.slice(23, 29), name).to.deep.equal(['', '', '', '', '', '']);
+                        const types = [29, 35, 41, 47, 53].map(at => f[at]);
+                        expect(types, name).to.not.include('input_sel');
+                        expect(
+                            types.filter(type => type !== ''),
+                            name,
+                        ).to.have.length.within(1, 5);
+                        // the places move up: no gap in front of a place
+                        expect(types.join(',').replace(/,+$/, ''), name).to.not.match(/,,/);
+                        expect(f[59], name).to.match(/^c112-[0-9a-f]{8}$/);
+                        expect(f.slice(60), name).to.deep.equal(['0', '245', '61']);
+                    }
+                    // one picture for both panels, loaded once
+                    expect(requests).to.deep.equal(['/cover.png']);
+                },
+                BOTH,
+            );
+
+            it('the cover can be loaded, from the own port and from the web panel server: 112 x 112', async () => {
+                const id = ctx.knob.findLast(isMedia).split('~')[59];
+                expect(ctx.knobWeb.findLast(isMedia).split('~')[59]).to.equal(id);
+                const base = ctx.knob
+                    .findLast(p => p.startsWith('knobCfg~'))
+                    .split('~')[3]
+                    .replace(HOST, '127.0.0.1');
+                const web = `http://127.0.0.1:${ctx.ports.web}/knobimg/`;
+                for (const url of [`${base}${id}.rgb`, `${web}${id}.rgb`]) {
+                    const answer = await fetch(url);
+                    expect(answer.status, url).to.equal(200);
+                    const data = Buffer.from(await answer.arrayBuffer());
+                    expect(data.length, url).to.equal(37_648);
+                    expect(data.toString('latin1', 0, 4), url).to.equal('KIMG');
+                    expect([data.readUInt16LE(6), data.readUInt16LE(8)], url).to.deep.equal([112, 112]);
+                    // cut to the square in the middle: red on the left, blue on the right
+                    const point = (x, y) => [...data.subarray(16 + (y * 112 + x) * 3, 19 + (y * 112 + x) * 3)];
+                    expect(point(10, 56), url).to.deep.equal([200, 30, 30]);
+                    expect(point(100, 56), url).to.deep.equal([30, 30, 200]);
+                }
+                for (const url of [`${web}c112-00000000.rgb`, `${base}c112-00000000.rgb`]) {
+                    expect((await fetch(url)).status, url).to.equal(404);
+                }
+            });
+
+            it('the volume of the knob reaches the player, its answer comes back', async () => {
+                for (const [name, volume] of [
+                    ['knob', 40],
+                    ['knobWeb', 55],
+                ]) {
+                    const mark = await press(ctx[name], buttonPress('media', 'volumeSlider', volume));
+                    const written = await ctx.waitForValue(mediaState('volume'), volume);
+                    expect(written.ack, name).to.equal(false);
+                    await ctx.setState(mediaState('volume'), volume, true);
+                    await media(name, mark, f => f[19] === String(volume), `${name}: volume ${volume}`);
+                }
+            });
+
+            it('pause and play: the event presses the button of the player, state 1 and 0 follow the player', async function () {
+                this.timeout(60_000);
+                const marks = () => Object.fromEntries(Object.keys(PANELS).map(name => [name, ctx[name].mark()]));
+                await ctx.knob.settle(600);
+                let since = marks();
+                await ctx.knob.send(buttonPress('media', 'media-pause'));
+                await ctx.waitForValue(mediaState('play'), true);
+                await ctx.setState(mediaState('isPlaying'), true, true);
+                for (const name of Object.keys(PANELS)) {
+                    const f = (await media(name, since[name], q => q[60] === '1', `${name}: playing`)).split('~');
+                    expect(f[20], name).to.equal(icon('pause'));
+                    expect(f.length - 1, name).to.equal(62);
+                }
+                await ctx.knobWeb.settle(600);
+                since = marks();
+                await ctx.knobWeb.send(buttonPress('media', 'media-pause'));
+                await ctx.waitForValue(mediaState('pause'), true);
+                await ctx.setState(mediaState('isPlaying'), false, true);
+                for (const name of Object.keys(PANELS)) {
+                    await media(name, since[name], q => q[60] === '0', `${name}: paused`);
+                }
+            });
+
+            it('the position is sent only when it jumps, there is no tick of 5 s', async function () {
+                this.timeout(60_000);
+                await ctx.setState(mediaState('progressMs'), 61_000, true);
+                const started = ctx.knob.mark();
+                await ctx.setState(mediaState('isPlaying'), true, true);
+                await media('knob', started, f => f[60] === '1', 'playing');
+                await ctx.knob.settle(600);
+                const mark = ctx.knob.mark();
+                const begin = Date.now();
+                // the player reports where the knob counts it: nothing
+                await sleep(3000);
+                await ctx.setState(mediaState('progressMs'), 61_000 + Date.now() - begin, true);
+                await sleep(4000);
+                expect(ctx.knob.payloads(mark).filter(isMedia)).to.deep.equal([]);
+                // sought
+                await ctx.setState(mediaState('progressMs'), 200_000, true);
+                const f = (await media('knob', mark, q => Number(q[62]) >= 200, 'position after the jump')).split('~');
+                expect(Number(f[62])).to.be.within(200, 203);
+                await ctx.setState(mediaState('isPlaying'), false, true);
+                await media('knob', mark, q => q[60] === '0', 'paused again');
+            });
+
+            it('a cover that is no picture: the page comes without one, the adapter lives on', async function () {
+                this.timeout(60_000);
+                const mark = ctx.knob.mark();
+                await ctx.setState(
+                    mediaState('albumImageUrl'),
+                    `http://127.0.0.1:${server.address().port}/broken.png`,
+                    true,
+                );
+                await ctx.setState(mediaState('trackName'), 'Next', true);
+                const f = (await media('knob', mark, q => q[15] === 'Next', 'next title')).split('~');
+                expect(f[59]).to.equal('');
+                await ctx.knob.settle(1500);
+                expect(ctx.knob.findLast(isMedia).split('~')[59]).to.equal('');
+                expect(requests.filter(url => url === '/broken.png')).to.have.length(1);
             });
         });
 

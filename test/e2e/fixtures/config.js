@@ -148,6 +148,20 @@ const OBJECTS = {
     [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
     [IDS.knobDim]: state('Knob dimmer', 'number', 'level.dimmer', true, { min: 0, max: 100, step: 5, unit: '%' }),
     [IDS.knobSwitch]: state('Knob switch', 'boolean', 'switch', true),
+    // the player of the media page of the knobs: an instance that never runs
+    [`system.adapter.${knob.MEDIA.instance}`]: {
+        type: 'instance',
+        common: { name: 'spotify-premium', enabled: false, mode: 'daemon', version: '0.0.0', platform: 'Javascript/Node.js' },
+        native: {},
+    },
+    [knob.MEDIA.instance]: { type: 'meta', common: { name: knob.MEDIA.name, type: 'meta.folder' }, native: {} },
+    [`${knob.MEDIA.instance}.player`]: channel('player', ''),
+    ...Object.fromEntries(
+        Object.entries(knob.MEDIA_STATES).map(([name, value]) => [
+            knob.mediaState(name),
+            state(name, typeof value, name === 'volume' ? 'level.volume' : 'state', true),
+        ]),
+    ),
     // without states: a timer of the adapter itself
     [IDS.timer]: channel('E2E Timer', 'level.timer'),
     [IDS.fan]: channel('E2E Fan', 'level.mode.fan'),
@@ -193,6 +207,7 @@ const STATES = {
  * Set before the adapter starts like STATES; the scenario that uses one sets it back itself.
  */
 const EXTRA_STATES = {
+    ...Object.fromEntries(Object.entries(knob.MEDIA_STATES).map(([name, value]) => [knob.mediaState(name), value])),
     [IDS.notifyAdmin]: false,
     [IDS.pinShown]: false,
     [IDS.pinExtra]: false,
@@ -450,7 +465,7 @@ function nativeConfig(ports) {
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage],
         screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {

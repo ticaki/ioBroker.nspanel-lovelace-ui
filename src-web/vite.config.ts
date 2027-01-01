@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { crc32 } from 'node:zlib';
 import react from '@vitejs/plugin-react';
 import { type Connect, defineConfig, type Plugin } from 'vite';
 
@@ -31,12 +32,59 @@ function webBuildId(): Plugin {
 }
 
 /**
+ * A cover for the media page of the mock: a picture made of the 8 hex characters of its id - two colors, a sun and a
+ * horizon. In the format of the knob pictures, 112 x 112 (src/lib/types/knob.ts KNOB_IMAGE_COVER).
+ *
+ * @param hash the 8 hex characters behind `c112-`
+ * @returns the file
+ */
+function mockCover(hash: string): Buffer {
+    const size = 112;
+    const [a, b, c, d] = [0, 2, 4, 6].map(at => Number.parseInt(hash.slice(at, at + 2), 16));
+    const hue = (h: number, light: number): number[] =>
+        [0, 8, 4].map(n => {
+            const k = (n + h / 30) % 12;
+            return Math.round(
+                255 * (light - 0.75 * Math.min(light, 1 - light) * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
+            );
+        });
+    const sky = hue((a / 255) * 360, 0.5);
+    const ground = hue((a / 255) * 360 + 30 + (b % 60), 0.22);
+    const sun = hue((a / 255) * 360 + 150 + (c % 60), 0.72);
+    const file = Buffer.alloc(16 + size * size * 3);
+    file.write('KIMG', 0, 'latin1');
+    file.writeUInt8(1, 4);
+    file.writeUInt8(1, 5);
+    file.writeUInt16LE(size, 6);
+    file.writeUInt16LE(size, 8);
+    const horizon = 58 + (d % 24);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const far = Math.hypot(x - 30 - (b % 50), y - 34);
+            const color = far < 17 ? sun : y > horizon + 5 * Math.sin((x + d) / 9) ? ground : sky;
+            const shade = y > horizon ? 1 : 0.62 + (0.38 * y) / horizon;
+            file.set(
+                color.map(v => Math.round(v * shade)),
+                16 + (y * size + x) * 3,
+            );
+        }
+    }
+    file.writeUInt32LE(crc32(file.subarray(16)), 12);
+    return file;
+}
+
+/**
  * The dev server and `vite preview` answer `/knobimg/w-<name>-<hash>.rgb` like the adapter with the weather picture of
  * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the large one of the analog
- * clock.
+ * clock. A cover of the media page (`c112-<hash>.rgb`) is a picture made of its id.
  */
 function knobPictures(): Plugin {
     const serve: Connect.NextHandleFunction = (req, res) => {
+        const cover = /^\/c112-([0-9a-f]{8})\.rgb$/.exec(req.url ?? '');
+        if (cover) {
+            res.setHeader('Content-Type', 'application/octet-stream').end(mockCover(cover[1] ?? ''));
+            return;
+        }
         const match = /^\/w(197)?-([a-z-]+)-[0-9a-f]{8}\.rgb$/.exec(req.url ?? '');
         const file = new URL(
             `../templates/knob/${match?.[1] ? '197/' : ''}${match?.[2] ?? 'none'}.rgb`,

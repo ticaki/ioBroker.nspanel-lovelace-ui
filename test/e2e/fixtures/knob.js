@@ -47,6 +47,42 @@ const HEADLINES = {
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
 
+/**
+ * The media page: a player of an instance `spotify-premium.0` that does not run - only its objects and states exist
+ * (fixtures/config.js). Reached with `cmd.goToNavigationPoint`, no other page leads to it.
+ */
+const MEDIA = {
+    page: 'knob_media',
+    instance: 'spotify-premium.0',
+    /** name of the instance object, the headline of the page on a knob */
+    name: 'E2E Player',
+    title: 'A very long title of a song that no display of a NSPanel could show in one line',
+    artist: 'The E2E Band',
+    album: 'Snapshots',
+    durationMs: 245_000,
+    progressMs: 61_000,
+    volume: 35,
+};
+/** states of the player below `<instance>.player.` with their start values */
+const MEDIA_STATES = {
+    trackName: MEDIA.title,
+    artistName: MEDIA.artist,
+    album: MEDIA.album,
+    albumImageUrl: '',
+    durationMs: MEDIA.durationMs,
+    progressMs: MEDIA.progressMs,
+    progressPercentage: 25,
+    volume: MEDIA.volume,
+    isPlaying: false,
+    shuffle: 'off',
+    repeat: 'off',
+    play: false,
+    pause: false,
+    skipPlus: false,
+    skipMinus: false,
+};
+const mediaState = name => `${MEDIA.instance}.player.${name}`;
+
 /** address of the ioBroker for the knobs (TEST-NET-1, nothing connects to it) */
 const HOST = '192.0.2.1';
 
@@ -59,7 +95,8 @@ const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], screensaver: object, clockScreensavers: object[] }} additions to the admin configuration
+ * @returns {{ pages: object[], mediaPage: object, screensaver: object, clockScreensavers: object[] }} additions to the
+ *   admin configuration
  */
 function knobConfig(IDS, item) {
     const assign = navigation => [KNOB, KNOB_WEB].map(p => ({ topic: p.topic, navigation }));
@@ -148,6 +185,20 @@ function knobConfig(IDS, item) {
             navigationAssignment: [KNOB_CLOCK, KNOB_CLOCK_WEB].map(p => ({ topic: p.topic })),
         },
     ];
+    /**
+     * the media page, the last page of the whole configuration: a page in front of others would change the numbers in
+     * the ids of their items. Without the clock in its toolbar, a snapshot would show the time of the run
+     */
+    const mediaPage = {
+        card: 'cardMedia',
+        uniqueName: MEDIA.page,
+        mediaId: MEDIA.instance,
+        toolbar: { clock: { enabled: false } },
+        pageItems: [],
+        hidden: false,
+        alwaysOn: 'none',
+        navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+    };
     /** what the two clocks share: items at the rim are configured and never sent */
     const clock = {
         mode: 'tiles',
@@ -247,7 +298,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, screensaver, clockScreensavers };
+    return { pages, mediaPage, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -257,6 +308,9 @@ module.exports = {
     KNOB_CLOCK_WEB,
     HEADLINES,
     LAMP,
+    MEDIA,
+    MEDIA_STATES,
+    mediaState,
     HOST,
     MANY,
     manyName,
