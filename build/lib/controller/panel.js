@@ -53,6 +53,7 @@ var import_pageThermo = require("../pages/pageThermo");
 var import_pagePower = require("../pages/pagePower");
 var import_pageEntities = require("../pages/pageEntities");
 var import_pagePopup = require("../pages/pagePopup");
+var import_pagePopupItem = require("../pages/pagePopupItem");
 var import_system_templates = require("../templates/system-templates");
 var import_pageAlarm = require("../pages/pageAlarm");
 var import_pageQR = require("../pages/pageQR");
@@ -109,6 +110,12 @@ function readTempOffset(msg) {
   }
   return Math.max(-12.6, Math.min(12.6, value));
 }
+const USER_EVENT_METHODS = /* @__PURE__ */ new Set([
+  "buttonPress2",
+  "buttonPress3",
+  "button1",
+  "button2"
+]);
 class Panel extends import_library.BaseClass {
   loopTimeout;
   pages = [];
@@ -541,10 +548,13 @@ class Panel extends import_library.BaseClass {
     if (scsFound === 0) {
       throw new Error("no screensaver found! Stop!");
     }
+    const popupPages = new Set(options.pages.filter((p) => p?.config?.card === "popupPage").map((p) => p.uniqueID));
     const navConfig = {
       adapter: this.adapter,
       panel: this,
-      navigationConfig: options.navigation
+      navigationConfig: options.navigation.map(
+        (node) => node && popupPages.has(node.page) ? { name: node.name, page: node.page } : node
+      )
     };
     this.navigation = new import_navigation.Navigation(navConfig);
   }
@@ -608,6 +618,10 @@ class Panel extends import_library.BaseClass {
       case "popupNotify": {
         pageConfig = Panel.getPage(pageConfig, this);
         return new import_pagePopup.PagePopup(pmconfig, pageConfig);
+      }
+      case "popupPage": {
+        pageConfig = Panel.getPage(pageConfig, this);
+        return new import_pagePopupItem.PagePopupItem(pmconfig, pageConfig);
       }
       case "screensaver":
       case "screensaver2":
@@ -1090,6 +1104,9 @@ class Panel extends import_library.BaseClass {
     if (targetPage && targetPage !== this._activePage) {
       await this._activePage.setVisibility(false);
       targetPage.setLastPage(this._activePage);
+      if (this._activePage instanceof import_pagePopupItem.PagePopupItem && !(targetPage instanceof import_pagePopup.PagePopup)) {
+        this._activePage.forgetBackPage();
+      }
       if (!targetSleep) {
         await targetPage.setVisibility(true);
       }
@@ -1117,6 +1134,25 @@ class Panel extends import_library.BaseClass {
       this._activePage.sendType(true);
       await this._activePage.update();
     }
+  }
+  /**
+   * X on the popup of an item as a page: back to the page shown before, without one (after a start or the screensaver)
+   * or when it is locked to the start page. When the page is the start page itself, the screensaver is shown.
+   *
+   * @param page the page to leave
+   */
+  async leavePopupPage(page) {
+    const back = page.backPage;
+    if (back && this.pages.includes(back) && !(this.hideCards && back.hidden)) {
+      await this.navigation.showPage(back);
+      return;
+    }
+    const main = this.navigation.getMainNode();
+    if (main && main.page !== page) {
+      await this.navigation.setTargetPageByName(main.name);
+      return;
+    }
+    await this.activateScreensaver();
   }
   /**
    * What the end of the timeout of the panel does.
@@ -1954,11 +1990,19 @@ class Panel extends import_library.BaseClass {
   /**
    * timeout screensaver after sec
    *
+   * For the popup of an item as a page (`popupPage`) the timeout of the HMI stays off, it would press X: the page counts
+   * itself. A knob tells its timeout also there.
+   *
    * @param sec seconds for timeout
+   * @param page the page it is for, default the one shown - at a start it is not the active one yet
    */
-  sendScreensaverTimeout(sec) {
+  sendScreensaverTimeout(sec, page = this._activePage) {
     if (this.unload) {
       return;
+    }
+    if (page instanceof import_pagePopupItem.PagePopupItem && !this.isKnob) {
+      page.startIdle(sec);
+      sec = 0;
     }
     this.log.debug(`Set screeensaver timeout to ${sec}s.`);
     this.sendToPanel(`timeout~${sec}`, false);
@@ -2586,6 +2630,9 @@ class Panel extends import_library.BaseClass {
       void this.restartLoops();
       return;
     }
+    if (this._activePage instanceof import_pagePopupItem.PagePopupItem && USER_EVENT_METHODS.has(event.method)) {
+      this._activePage.onUserInput();
+    }
     switch (event.method) {
       case "startup": {
         this.panelSend.displayAck = false;
@@ -2628,7 +2675,11 @@ class Panel extends import_library.BaseClass {
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
           if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {
-            await this.setActivePage(true);
+            if (this._activePage instanceof import_pagePopupItem.PagePopupItem && this._activePage.isOwnPopup(event.id)) {
+              await this.leavePopupPage(this._activePage);
+            } else {
+              await this.setActivePage(true);
+            }
           } else {
             const currentPage = this.getActivePage();
             if ("startReminder" in currentPage && typeof currentPage.startReminder === "function") {
@@ -2887,6 +2938,8 @@ class Panel extends import_library.BaseClass {
    * button: reminder started, back to the page it came from) and a child page (back to its parent page).
    * The screensaver is never left: a popup on top of it (the popup of an indicator, a notification) is closed like
    * with its exit button and the screensaver is shown again - no navigation. Without a popup nothing happens.
+   * The popup of an item as a page (`popupPage`) is no popup on top of a page: prev and parent work like its X, home
+   * leads to the start page, next does nothing.
    *
    * @param target which arrow the button presses
    */
@@ -2901,7 +2954,7 @@ class Panel extends import_library.BaseClass {
       }
       return;
     }
-    if (page.sleep) {
+    if (page.sleep && !(page instanceof import_pagePopupItem.PagePopupItem)) {
       await this.setActivePage(true);
       page = this._activePage;
     }
@@ -2945,7 +2998,7 @@ class Panel extends import_library.BaseClass {
     if (!page || !this.screenSaver) {
       return;
     }
-    if (page.sleep) {
+    if (page.sleep && !(page instanceof import_pagePopupItem.PagePopupItem)) {
       await this.setActivePage(true);
     } else if (page instanceof import_pagePopup.PagePopup) {
       const last = page.getLastPage();

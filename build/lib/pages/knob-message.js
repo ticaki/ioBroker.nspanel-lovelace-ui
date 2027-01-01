@@ -38,10 +38,14 @@ function cutChars(text, maxChars) {
 function isTextValue(value) {
   return value !== "1" && value !== "0" && !value.includes("|");
 }
-function fitKnobItems(head, items, tail = [], maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES) {
+function fitKnobItems(head, items, tail = [], options = {}) {
+  const { behind = [], maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES } = options;
   const empty = "~".repeat(import_knob.KNOB_ITEM_FIELDS - 1);
-  let fields = items.map((item) => (item || empty).split("~"));
-  const build = () => [head, ...fields.map((f) => f.join("~")), ...tail].join("~");
+  let fields = [...items, ...behind].map((item) => (item || empty).split("~"));
+  const build = () => {
+    const places = fields.map((f) => f.join("~"));
+    return [head, ...places.slice(0, items.length), ...tail, ...places.slice(items.length)].join("~");
+  };
   const fits = () => byteLength(build()) <= maxBytes;
   for (const [index, allowed] of [
     [NAME, () => true],
@@ -84,7 +88,7 @@ function fitKnobText(build, text, maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES)
 const SECOND_FUNCTION_TYPES = /* @__PURE__ */ new Set(["light", "light2", "fan", "number"]);
 function hasKnobSecondFunction(payload, traits) {
   const type = payload.split("~", 1)[0];
-  if (!type || !traits) {
+  if (!type || !traits || type === "input_sel") {
     return false;
   }
   return traits.longPress || SECOND_FUNCTION_TYPES.has(type) && traits.role !== "volume.mute";

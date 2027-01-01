@@ -50,7 +50,7 @@ function toStateUsagesRequest(value) {
 }
 const PAGE_CONFIG_TAB = "_pageConfig";
 const SCREENSAVER_TAB = "_screensaver";
-const DEEP_LINK_SCREENSAVER_AREAS = ["favorit", "alternate", "left", "bottom", "indicator"];
+const DEEP_LINK_SCREENSAVER_AREAS = ["mainIcon", "favorit", "alternate", "left", "bottom", "indicator"];
 function isDeepLinkScreensaverArea(value) {
   return typeof value === "string" && DEEP_LINK_SCREENSAVER_AREAS.some((area) => area === value);
 }

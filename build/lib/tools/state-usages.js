@@ -126,6 +126,7 @@ const FIELD_LABELS = {
   rightBottom: { key: "stateUsage_powerRightBottom" }
 };
 const SCREENSAVER_PLACES = {
+  mainIcon: "importField_mainIcon",
   favorit: "importField_favorit",
   alternate: "importField_alternate",
   left: "importField_left",

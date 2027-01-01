@@ -30,6 +30,7 @@ __export(script_source_exports, {
 module.exports = __toCommonJS(script_source_exports);
 const MAX_SCRIPT_BACKUPS = 4;
 const SCREENSAVER_ARRAY_PROPS = [
+  "mainIconScreensaverEntity",
   "favoritScreensaverEntity",
   "alternateScreensaverEntity",
   "leftScreensaverEntity",

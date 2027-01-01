@@ -2892,6 +2892,9 @@ const ScreenSaverConst = {
     mricon: {
       maxEntries: { eu: 2 }
     },
+    mainIcon: {
+      maxEntries: { eu: 0 }
+    },
     favorit: {
       maxEntries: { eu: 1 }
     },
@@ -2920,6 +2923,9 @@ const ScreenSaverConst = {
     },
     mricon: {
       maxEntries: { eu: 2 }
+    },
+    mainIcon: {
+      maxEntries: { eu: 0 }
     },
     favorit: {
       maxEntries: { eu: 1 }
@@ -2950,6 +2956,9 @@ const ScreenSaverConst = {
     mricon: {
       maxEntries: { eu: 2 }
     },
+    mainIcon: {
+      maxEntries: { eu: 0 }
+    },
     favorit: {
       maxEntries: { eu: 1 }
     },
@@ -2979,6 +2988,9 @@ const ScreenSaverConst = {
     mricon: {
       maxEntries: { eu: 2 }
     },
+    mainIcon: {
+      maxEntries: { eu: 0 }
+    },
     favorit: {
       maxEntries: { eu: 1 }
     },
@@ -3007,6 +3019,9 @@ const ScreenSaverConst = {
     },
     mricon: {
       maxEntries: { eu: 2 }
+    },
+    mainIcon: {
+      maxEntries: { eu: 0, knob: 1 }
     },
     favorit: {
       maxEntries: { eu: 0, knob: 1 }

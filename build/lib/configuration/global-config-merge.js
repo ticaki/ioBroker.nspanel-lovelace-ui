@@ -220,7 +220,7 @@ function mergeGlobalConfig(config, globalRaw, options = {}) {
           removeGlobalPageIndexs.add(gIndex);
         }
         const existNav = page.prev != null || page.parent != null || page.next != null || page.home != null;
-        const merged = {
+        const merged = gPage.type === "popupPage" ? { ...gPage } : {
           ...gPage,
           prev: existNav ? page.prev : gPage.prev,
           parent: existNav ? page.parent : gPage.parent,

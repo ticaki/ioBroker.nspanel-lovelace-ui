@@ -22,6 +22,8 @@ __export(knob_exports, {
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR: () => KNOB_COLOR_SEPARATOR,
+  KNOB_COVER_ICONS: () => KNOB_COVER_ICONS,
+  KNOB_COVER_NOT_ICONS: () => KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE: () => KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION: () => KNOB_IMAGE_EXTENSION,
@@ -35,7 +37,10 @@ __export(knob_exports, {
   KNOB_MAX_PAYLOAD_BYTES: () => KNOB_MAX_PAYLOAD_BYTES,
   KNOB_MODEL: () => KNOB_MODEL,
   KNOB_MODES: () => KNOB_MODES,
+  KNOB_NAVIGATION_FIELDS: () => KNOB_NAVIGATION_FIELDS,
+  KNOB_NAVIGATION_SEPARATOR: () => KNOB_NAVIGATION_SEPARATOR,
   KNOB_PANEL_DEFAULTS: () => KNOB_PANEL_DEFAULTS,
+  KNOB_POPUPS: () => KNOB_POPUPS,
   KNOB_PORT_DEFAULT: () => KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS: () => KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD: () => KNOB_ROTATE_METHOD,
@@ -44,6 +49,7 @@ __export(knob_exports, {
   KNOB_TEXTS: () => KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR: () => KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS: () => KNOB_WEATHER_FIELDS,
+  KNOB_WEATHER_FIELD_COUNT: () => KNOB_WEATHER_FIELD_COUNT,
   KNOB_WEATHER_ICONS: () => KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES: () => KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE: () => KNOB_WEB_IMAGE_BASE,
@@ -51,12 +57,15 @@ __export(knob_exports, {
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
+  knobCoverKind: () => knobCoverKind,
   knobHasSecondFunction: () => knobHasSecondFunction,
+  knobNavigationPair: () => knobNavigationPair,
   knobPanelConfig: () => knobPanelConfig,
   knobSecondFunctionMask: () => knobSecondFunctionMask,
   knobTwoColors: () => knobTwoColors,
   knobWeatherImage: () => knobWeatherImage,
-  parseKnobColors: () => parseKnobColors
+  parseKnobColors: () => parseKnobColors,
+  parseKnobNavigationPair: () => parseKnobNavigationPair
 });
 module.exports = __toCommonJS(knob_exports);
 const KNOB_MODEL = "knob";
@@ -111,7 +120,14 @@ const KNOB_TEXTS = [
   "saturation",
   "brightness",
   "notDisplayable",
-  "noAnswer"
+  "noAnswer",
+  "up",
+  "stop",
+  "down",
+  "position",
+  "tilt",
+  "time",
+  "level"
 ];
 const KNOB_MAX_ITEMS = 20;
 const KNOB_ITEM_FIELDS = 6;
@@ -146,7 +162,27 @@ function parseKnobColors(field) {
   }
   return top === void 0 ? { bottom } : { bottom, top };
 }
-const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7 };
+const KNOB_NAVIGATION_FIELDS = { left: 2, right: 8 };
+const KNOB_NAVIGATION_SEPARATOR = ":";
+function knobNavigationPair(first, second) {
+  return `${first}${KNOB_NAVIGATION_SEPARATOR}${second}`;
+}
+function parseKnobNavigationPair(field) {
+  const index = field.indexOf(KNOB_NAVIGATION_SEPARATOR);
+  return index < 0 ? { first: field } : { first: field.slice(0, index), second: field.slice(index + 1) };
+}
+const KNOB_POPUPS = [
+  "popupLight",
+  "popupShutter",
+  "popupShutter2",
+  "popupTimer",
+  "popupFan",
+  "popupSlider",
+  "popupNotify",
+  "popupNotify3"
+];
+const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 };
+const KNOB_WEATHER_FIELD_COUNT = 86;
 const KNOB_WEATHER_FIELDS = {
   favorit: 1,
   bottom: 7,
@@ -154,7 +190,9 @@ const KNOB_WEATHER_FIELDS = {
   /** long press mask: bit N-1 = indicator N, bits from 256 on have no meaning for the knob */
   longPressMask: 79,
   /** id of the picture in the middle, empty = none */
-  image: 80
+  image: 80,
+  /** the item on top of the ring, never with an id; six empty fields = not configured, a clock stands there */
+  mainIcon: 81
 };
 const KNOB_ROTATE_METHOD = "rotate";
 const KNOB_ROTATE_INTERVAL_MS = 250;
@@ -261,12 +299,109 @@ const weatherImageByGlyph = new Map(
 function knobWeatherImage(glyph) {
   return weatherImageByGlyph.get(glyph);
 }
+const KNOB_COVER_ICONS = [
+  { icon: "window-shutter", glyph: "\uF11B", kind: "shutter" },
+  { icon: "window-shutter-25", glyph: "\uFD42", kind: "shutter" },
+  { icon: "window-shutter-50", glyph: "\uFD43", kind: "shutter" },
+  { icon: "window-shutter-75", glyph: "\uFD44", kind: "shutter" },
+  { icon: "window-shutter-open", glyph: "\uF11D", kind: "shutter" },
+  { icon: "window-shutter-alert", glyph: "\uF11C", kind: "shutter" },
+  { icon: "window-shutter-auto", glyph: "\uFBA2", kind: "shutter" },
+  { icon: "window-shutter-cog", glyph: "\uFA89", kind: "shutter" },
+  { icon: "window-shutter-settings", glyph: "\uFA8A", kind: "shutter" },
+  { icon: "roller-shade", glyph: "\uFA6A", kind: "shutter" },
+  { icon: "roller-shade-closed", glyph: "\uFA6B", kind: "shutter" },
+  { icon: "awning", glyph: "\uFB86", kind: "awning" },
+  { icon: "awning-outline", glyph: "\uFB87", kind: "awning" },
+  { icon: "umbrella", glyph: "\uE549", kind: "awning" },
+  { icon: "umbrella-outline", glyph: "\uE54A", kind: "awning" },
+  { icon: "umbrella-closed", glyph: "\uE9AF", kind: "awning" },
+  { icon: "umbrella-closed-outline", glyph: "\uF3E1", kind: "awning" },
+  { icon: "umbrella-closed-variant", glyph: "\uF3E0", kind: "awning" },
+  { icon: "umbrella-beach", glyph: "\uF889", kind: "awning" },
+  { icon: "umbrella-beach-outline", glyph: "\uF88A", kind: "awning" },
+  { icon: "shield-sun", glyph: "\uF05C", kind: "awning" },
+  { icon: "shield-sun-outline", glyph: "\uF05D", kind: "awning" },
+  { icon: "garage", glyph: "\uE6D8", kind: "gate" },
+  { icon: "garage-open", glyph: "\uE6D9", kind: "gate" },
+  { icon: "garage-alert", glyph: "\uE871", kind: "gate" },
+  { icon: "garage-lock", glyph: "\uF7FA", kind: "gate" },
+  { icon: "garage-variant", glyph: "\uF2D2", kind: "gate" },
+  { icon: "garage-open-variant", glyph: "\uF2D3", kind: "gate" },
+  { icon: "garage-alert-variant", glyph: "\uF2D4", kind: "gate" },
+  { icon: "garage-variant-lock", glyph: "\uF7FB", kind: "gate" },
+  { icon: "gate", glyph: "\uE298", kind: "gate" },
+  { icon: "gate-open", glyph: "\uF169", kind: "gate" },
+  { icon: "gate-alert", glyph: "\uF7F7", kind: "gate" },
+  { icon: "gate-arrow-left", glyph: "\uF7F6", kind: "gate" },
+  { icon: "gate-arrow-right", glyph: "\uF168", kind: "gate" },
+  { icon: "boom-gate", glyph: "\uEE85", kind: "gate" },
+  { icon: "boom-gate-outline", glyph: "\uEE8A", kind: "gate" },
+  { icon: "boom-gate-up", glyph: "\uF7F8", kind: "gate" },
+  { icon: "boom-gate-up-outline", glyph: "\uF7F9", kind: "gate" },
+  { icon: "boom-gate-alert", glyph: "\uEE86", kind: "gate" },
+  { icon: "boom-gate-alert-outline", glyph: "\uEE87", kind: "gate" },
+  { icon: "boom-gate-arrow-up", glyph: "\uEE8B", kind: "gate" },
+  { icon: "boom-gate-arrow-up-outline", glyph: "\uEE8C", kind: "gate" },
+  { icon: "boom-gate-arrow-down", glyph: "\uEE88", kind: "gate" },
+  { icon: "boom-gate-arrow-down-outline", glyph: "\uEE89", kind: "gate" },
+  { icon: "blinds", glyph: "\uE0AB", kind: "blinds" },
+  { icon: "blinds-open", glyph: "\uF010", kind: "blinds" },
+  { icon: "blinds-horizontal", glyph: "\uFA2A", kind: "blinds" },
+  { icon: "blinds-horizontal-closed", glyph: "\uFA2B", kind: "blinds" },
+  { icon: "blinds-vertical", glyph: "\uFA2C", kind: "blinds" },
+  { icon: "blinds-vertical-closed", glyph: "\uFA2D", kind: "blinds" },
+  { icon: "curtains", glyph: "\uF845", kind: "curtain" },
+  { icon: "curtains-closed", glyph: "\uF846", kind: "curtain" },
+  { icon: "window-closed", glyph: "\uE5AD", kind: "window" },
+  { icon: "window-closed-variant", glyph: "\uF1DA", kind: "window" },
+  { icon: "window-open", glyph: "\uE5B0", kind: "window" },
+  { icon: "window-open-variant", glyph: "\uF1DB", kind: "window" },
+  { icon: "window-open-hinged-variant", glyph: "\uFD41", kind: "window" },
+  { icon: "window-tilt-variant", glyph: "\uFD40", kind: "window" },
+  { icon: "door", glyph: "\uE819", kind: "window" },
+  { icon: "door-open", glyph: "\uE81B", kind: "window" },
+  { icon: "door-closed", glyph: "\uE81A", kind: "window" },
+  { icon: "door-closed-lock", glyph: "\uF0AE", kind: "window" },
+  { icon: "door-closed-cancel", glyph: "\uFC92", kind: "window" },
+  { icon: "door-sliding", glyph: "\uF81D", kind: "window" },
+  { icon: "door-sliding-open", glyph: "\uF81F", kind: "window" },
+  { icon: "door-sliding-lock", glyph: "\uF81E", kind: "window" }
+];
+const KNOB_COVER_NOT_ICONS = [
+  "car-door",
+  "car-door-lock",
+  "car-door-lock-open",
+  "dock-window",
+  "gate-and",
+  "gate-buffer",
+  "gate-nand",
+  "gate-nor",
+  "gate-not",
+  "gate-or",
+  "gate-xnor",
+  "gate-xor",
+  "train-car-passenger-door",
+  "train-car-passenger-door-open",
+  "window-close",
+  "window-maximize",
+  "window-minimize",
+  "window-restore"
+];
+const coverKindByGlyph = new Map(
+  KNOB_COVER_ICONS.map(({ glyph, kind }) => [glyph, kind])
+);
+function knobCoverKind(glyph) {
+  return coverKindByGlyph.get(glyph) ?? "shutter";
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   KNOB_CFG,
   KNOB_CFG_FIELDS,
   KNOB_CFG_MODE,
   KNOB_COLOR_SEPARATOR,
+  KNOB_COVER_ICONS,
+  KNOB_COVER_NOT_ICONS,
   KNOB_IMAGE,
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_EXTENSION,
@@ -280,7 +415,10 @@ function knobWeatherImage(glyph) {
   KNOB_MAX_PAYLOAD_BYTES,
   KNOB_MODEL,
   KNOB_MODES,
+  KNOB_NAVIGATION_FIELDS,
+  KNOB_NAVIGATION_SEPARATOR,
   KNOB_PANEL_DEFAULTS,
+  KNOB_POPUPS,
   KNOB_PORT_DEFAULT,
   KNOB_ROTATE_INTERVAL_MS,
   KNOB_ROTATE_METHOD,
@@ -289,6 +427,7 @@ function knobWeatherImage(glyph) {
   KNOB_TEXTS,
   KNOB_TEXT_SEPARATOR,
   KNOB_WEATHER_FIELDS,
+  KNOB_WEATHER_FIELD_COUNT,
   KNOB_WEATHER_ICONS,
   KNOB_WEATHER_IMAGES,
   KNOB_WEB_IMAGE_BASE,
@@ -296,11 +435,14 @@ function knobWeatherImage(glyph) {
   isKnobMode,
   isKnobModel,
   isKnobTasmotaVersion,
+  knobCoverKind,
   knobHasSecondFunction,
+  knobNavigationPair,
   knobPanelConfig,
   knobSecondFunctionMask,
   knobTwoColors,
   knobWeatherImage,
-  parseKnobColors
+  parseKnobColors,
+  parseKnobNavigationPair
 });
 //# sourceMappingURL=knob.js.map

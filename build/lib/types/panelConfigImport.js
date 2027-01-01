@@ -457,6 +457,9 @@ function remapPageReferences(page, map) {
 function mapScreensaverItems(entry, fn) {
   const copy = structuredClone(entry);
   const each = (list) => list?.map((i) => i ? fn(i) : void 0);
+  if (copy.mainIcon) {
+    copy.mainIcon = fn(copy.mainIcon);
+  }
   if (copy.favorit) {
     copy.favorit = fn(copy.favorit);
   }

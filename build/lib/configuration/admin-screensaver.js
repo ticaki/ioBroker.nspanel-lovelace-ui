@@ -61,6 +61,7 @@ function screensaverStateIds(entry) {
 }
 function allItems(entry) {
   return [
+    entry.mainIcon,
     entry.favorit,
     ...(0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate),
     ...entry.left ?? [],
@@ -144,6 +145,7 @@ function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyLis
     return weather ? { type: "weather", weatherItem: weather, adminIndex: index } : convert(item, "bottom", index);
   };
   const present = (list) => list.filter((e) => !!e);
+  const mainIcon = convert(entry.mainIcon, "mainIcon");
   const favorit = convert(entry.favorit, "favorit");
   const config = {
     version: "admin",
@@ -151,6 +153,7 @@ function buildScreensaverScriptConfig(stored, panelTopic, states = {}, notifyLis
     panelName: void 0,
     panelTopic,
     weatherEntity: entry.weatherEntity,
+    mainIconScreensaverEntity: mainIcon ? [mainIcon] : [],
     favoritScreensaverEntity: favorit ? [favorit] : [],
     // the panel shows one alternate item at a time and rotates through them - gaps carry no position
     // (entries saved before `alternate` became a list hold a single item)

@@ -75,6 +75,7 @@ __export(adminShareConfig_exports, {
   emptyMediaEntry: () => emptyMediaEntry,
   emptyPChartEntry: () => emptyPChartEntry,
   emptyPChartSlot: () => emptyPChartSlot,
+  emptyPopupPageEntry: () => emptyPopupPageEntry,
   emptyPowerSlot: () => emptyPowerSlot,
   emptyScreensaverEntry: () => emptyScreensaverEntry,
   emptyThermo2Circuit: () => emptyThermo2Circuit,
@@ -111,6 +112,9 @@ __export(adminShareConfig_exports, {
   isPChartRangeKey: () => isPChartRangeKey,
   isPageLinkEntry: () => isPageLinkEntry,
   isPanelModel: () => isPanelModel,
+  isPopupPageEntry: () => isPopupPageEntry,
+  isPopupPageItemType: () => isPopupPageItemType,
+  isPopupPageRole: () => isPopupPageRole,
   isRawItemFormat: () => isRawItemFormat,
   isRawItemObject: () => isRawItemObject,
   isScreensaverPopupChannelRole: () => isScreensaverPopupChannelRole,
@@ -161,6 +165,9 @@ __export(adminShareConfig_exports, {
   parseMediaPlayerDefinitions: () => parseMediaPlayerDefinitions,
   pchartDefaults: () => pchartDefaults,
   pchartRangeKeys: () => pchartRangeKeys,
+  popupPageCard: () => popupPageCard,
+  popupPageItemTypes: () => popupPageItemTypes,
+  popupPageRoles: () => popupPageRoles,
   rawItemCondition: () => rawItemCondition,
   rawItemFormats: () => rawItemFormats,
   rawItemLabel: () => rawItemLabel,
@@ -253,7 +260,14 @@ function headlineFontOf(value) {
   return isHeadlineFont(n) ? n : void 0;
 }
 const screensaverModes = ["standard", "alternate", "advanced", "easyview", "tiles"];
-const screensaverAreas = ["favorit", "alternate", "left", "bottom", "indicator"];
+const screensaverAreas = [
+  "mainIcon",
+  "favorit",
+  "alternate",
+  "left",
+  "bottom",
+  "indicator"
+];
 const panelModels = ["eu", "us-l", "us-p", "web-p", "web-l", "knob"];
 const hardwarePanelModels = ["eu", "us-l", "us-p", "knob"];
 function isPanelModel(value) {
@@ -270,6 +284,7 @@ function webPanelButtonsDefault(model) {
 }
 const screensaverSlotLimits = {
   standard: {
+    mainIcon: { eu: 0 },
     favorit: { eu: 1 },
     alternate: { eu: 0 },
     left: { eu: 0 },
@@ -278,6 +293,7 @@ const screensaverSlotLimits = {
     mricon: { eu: 2 }
   },
   alternate: {
+    mainIcon: { eu: 0 },
     favorit: { eu: 1 },
     alternate: { eu: 1 },
     left: { eu: 0 },
@@ -286,6 +302,7 @@ const screensaverSlotLimits = {
     mricon: { eu: 2 }
   },
   advanced: {
+    mainIcon: { eu: 0 },
     favorit: { eu: 1 },
     alternate: { eu: 0 },
     left: { eu: 3, "web-l": 3, "web-p": 4 },
@@ -294,6 +311,7 @@ const screensaverSlotLimits = {
     mricon: { eu: 2 }
   },
   easyview: {
+    mainIcon: { eu: 0 },
     favorit: { eu: 1 },
     alternate: { eu: 0 },
     left: { eu: 0 },
@@ -302,6 +320,7 @@ const screensaverSlotLimits = {
     mricon: { eu: 2 }
   },
   tiles: {
+    mainIcon: { eu: 0, knob: 1 },
     favorit: { eu: 0, knob: 1 },
     alternate: { eu: 0 },
     left: { eu: 0 },
@@ -510,7 +529,7 @@ const screensaverDateFormats = [
 function screensaverItemFields(area, showText = false) {
   const value = area !== "indicator" || showText;
   return {
-    headline: area === "bottom",
+    headline: area === "bottom" || area === "mainIcon",
     value,
     text: value,
     action: area === "indicator"
@@ -1421,6 +1440,21 @@ function emptyThermoEntry(uniqueName) {
     hidden: false,
     alwaysOn: "none"
   };
+}
+const popupPageCard = "popupPage";
+const popupPageItemTypes = ["light", "light2", "timer"];
+function isPopupPageItemType(value) {
+  return popupPageItemTypes.some((type) => type === value);
+}
+const popupPageRoles = ["light", "socket", "dimmer", "ct", "hue", "rgb", "rgbSingle", "level.timer"];
+function isPopupPageRole(role) {
+  return popupPageRoles.some((r) => r === role);
+}
+function isPopupPageEntry(entry) {
+  return !!entry && entry.card === popupPageCard;
+}
+function emptyPopupPageEntry(uniqueName) {
+  return { card: popupPageCard, uniqueName, headline: "", pageItems: [], hidden: false, alwaysOn: "none" };
 }
 function isMediaHeadlineMode(value) {
   return value === "title" || value === "device";
@@ -2540,6 +2574,7 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   emptyMediaEntry,
   emptyPChartEntry,
   emptyPChartSlot,
+  emptyPopupPageEntry,
   emptyPowerSlot,
   emptyScreensaverEntry,
   emptyThermo2Circuit,
@@ -2576,6 +2611,9 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   isPChartRangeKey,
   isPageLinkEntry,
   isPanelModel,
+  isPopupPageEntry,
+  isPopupPageItemType,
+  isPopupPageRole,
   isRawItemFormat,
   isRawItemObject,
   isScreensaverPopupChannelRole,
@@ -2626,6 +2664,9 @@ const CONVERT_GLOBAL_DEFAULT_DECISION = "keepAdmin";
   parseMediaPlayerDefinitions,
   pchartDefaults,
   pchartRangeKeys,
+  popupPageCard,
+  popupPageItemTypes,
+  popupPageRoles,
   rawItemCondition,
   rawItemFormats,
   rawItemLabel,

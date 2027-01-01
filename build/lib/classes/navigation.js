@@ -31,6 +31,7 @@ var import_tools = require("../const/tools");
 var import_definition = require("../const/definition");
 var import_default_pages = require("../const/default-pages");
 var import_adminShareConfig = require("../types/adminShareConfig");
+var import_knob = require("../types/knob");
 var import_navigation_locked = require("./navigation-locked");
 const SCREENSAVER_NAV_INDEX = -2;
 const SCREENSAVER_NAV_ICON = "power-sleep";
@@ -431,6 +432,27 @@ class Navigation extends import_library.BaseClass {
       }
     }
   }
+  /**
+   * Icon and color field of a direction with a double target. The NSPanel shows only this one; a knob gets the single
+   * target in front of it when there are both, it switches between them with a double click.
+   *
+   * @param single the single target, undefined when there is none
+   * @param double icon and color of the double target
+   * @param arrow icon and color of a direction with the single target only
+   * @returns the two fields
+   */
+  doubleTarget(single, double, arrow) {
+    const icon = import_icon_mapping.Icons.GetIcon(double.icon);
+    const color = import_Color.Color.rgb_dec565(double.color);
+    if (single === void 0 || !(0, import_knob.isKnobModel)(this.panel?.info?.nspanel?.model)) {
+      return { icon, color: String(color) };
+    }
+    const first = import_icon_mapping.Icons.GetIcon(single === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : arrow.icon);
+    return {
+      icon: (0, import_knob.knobNavigationPair)(first, icon),
+      color: (0, import_knob.knobNavigationPair)(import_Color.Color.rgb_dec565(arrow.color), color)
+    };
+  }
   buildNavigationString(side) {
     const item = this.database[this.currentItem];
     if (!item) {
@@ -448,14 +470,15 @@ class Navigation extends import_library.BaseClass {
           ""
         );
       } else if (item.left.double !== void 0) {
-        navigationString = (0, import_tools.getPayloadRemoveTilde)(
-          "button",
-          "bUp",
-          import_icon_mapping.Icons.GetIcon(item.left.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : "arrow-up-bold"),
-          String(import_Color.Color.rgb_dec565(import_Color.Color.navParent)),
-          "",
-          ""
-        );
+        const double = {
+          icon: item.left.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : "arrow-up-bold",
+          color: import_Color.Color.navParent
+        };
+        const { icon, color } = this.doubleTarget(item.left.single, double, {
+          icon: "arrow-left-bold",
+          color: import_Color.Color.navLeft
+        });
+        navigationString = (0, import_tools.getPayloadRemoveTilde)("button", "bUp", icon, color, "", "");
       } else {
         navigationString = (0, import_tools.getPayload)("", "", "", "", "", "");
       }
@@ -472,14 +495,15 @@ class Navigation extends import_library.BaseClass {
           ""
         );
       } else if (item.right.double !== void 0) {
-        navigationString2 = (0, import_tools.getPayloadRemoveTilde)(
-          "button",
-          "bHome",
-          import_icon_mapping.Icons.GetIcon(item.right.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : "home"),
-          String(import_Color.Color.rgb_dec565(import_Color.Color.navHome)),
-          "",
-          ""
-        );
+        const double = {
+          icon: item.right.double === SCREENSAVER_NAV_INDEX ? SCREENSAVER_NAV_ICON : "home",
+          color: import_Color.Color.navHome
+        };
+        const { icon, color } = this.doubleTarget(item.right.single, double, {
+          icon: "arrow-right-bold",
+          color: import_Color.Color.navRight
+        });
+        navigationString2 = (0, import_tools.getPayloadRemoveTilde)("button", "bHome", icon, color, "", "");
       } else {
         navigationString2 = (0, import_tools.getPayload)("", "", "", "", "", "");
       }
@@ -507,6 +531,27 @@ class Navigation extends import_library.BaseClass {
     }
     const item = this.navigationConfig[index];
     return item ? item.name : this.getMainNodeName();
+  }
+  /**
+   * @returns name and page of the node that acts as start page, undefined when it has no page
+   */
+  getMainNode() {
+    const name = this.getMainNodeName();
+    const page = this.database[this.navigationConfig.findIndex((a) => a.name === name)]?.page;
+    return page ? { name, page } : void 0;
+  }
+  /**
+   * Shows a page and moves the position onto its node, so its arrows lead on from there. A page without a node of its
+   * own (generated below another page) is only shown.
+   *
+   * @param page the page
+   */
+  async showPage(page) {
+    const index = this.database.findIndex((item) => item?.page === page);
+    if (index !== -1) {
+      this.currentItem = index;
+    }
+    await this.panel.setActivePage(page);
   }
   /**
    * Name of the node that acts as start page.

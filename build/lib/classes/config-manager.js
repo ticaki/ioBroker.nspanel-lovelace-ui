@@ -53,6 +53,7 @@ var fs = __toESM(require("node:fs"));
 var import_node_path = __toESM(require("node:path"));
 var import_pageThermo2 = require("../pages/pageThermo2");
 var import_pageMedia = require("../pages/pageMedia");
+var import_popup_page = require("../pages/popup-page");
 var import_type_pageItem = require("../types/type-pageItem");
 var import_enumList = require("../types/enumList");
 var import_tools = require("../const/tools");
@@ -289,6 +290,17 @@ class ConfigManager extends import_library.BaseClass {
       messages.push(`Screensaver configuration error - ${error}`);
       this.log.warn(messages[messages.length - 1]);
     }
+    const popupPages = config.pages.filter((page) => page.type === "popupPage");
+    if (popupPages.length > 0) {
+      for (const page of popupPages) {
+        messages.push(
+          `Page: ${page.uniqueName} (popupPage) has no navigation - it belongs to subPages, treated so!`
+        );
+        this.log.warn(messages[messages.length - 1]);
+      }
+      config.pages = config.pages.filter((page) => page.type !== "popupPage");
+      config.subPages = [...config.subPages ?? [], ...popupPages];
+    }
     if (config.pages.length > 0) {
       for (let a = 0; a < config.pages.length; a++) {
         const page = config.pages[a];
@@ -482,7 +494,7 @@ class ConfigManager extends import_library.BaseClass {
           panelConfig.pages.push(page.native);
           continue;
         }
-        if (page.type !== "cardGrid" && page.type !== "cardGrid2" && page.type !== "cardGrid3" && page.type !== "cardEntities" && page.type !== "cardThermo" && page.type !== "cardThermo2" && page.type !== "cardPower" && page.type !== "cardChart" && page.type !== "cardLChart" && page.type !== "cardMedia" && page.type !== "cardSchedule" && page.type !== "cardQR" && page.type !== "cardAlarm" && page.type !== "cardUnlock") {
+        if (page.type !== "cardGrid" && page.type !== "cardGrid2" && page.type !== "cardGrid3" && page.type !== "cardEntities" && page.type !== "cardThermo" && page.type !== "cardThermo2" && page.type !== "cardPower" && page.type !== "cardChart" && page.type !== "cardLChart" && page.type !== "cardMedia" && page.type !== "cardSchedule" && page.type !== "cardQR" && page.type !== "cardAlarm" && page.type !== "cardUnlock" && page.type !== "popupPage") {
           const msg = `${page.heading || "unknown"} with card type ${page.type} not implemented yet!..`;
           messages.push(msg);
           this.log.warn(msg);
@@ -500,6 +512,15 @@ class ConfigManager extends import_library.BaseClass {
           messages.push(msg);
           this.log.warn(msg);
           this.pagesLeftToAdmin.add(page.uniqueName);
+          continue;
+        }
+        if (page.type === "popupPage") {
+          const popupPage = await this.getPopupPage(page, messages);
+          if (popupPage) {
+            panelConfig.pages.push(popupPage);
+            panelConfig.navigation = panelConfig.navigation.filter((n) => n?.name !== page.uniqueName);
+            panelConfig.navigation.push({ name: page.uniqueName, page: page.uniqueName });
+          }
           continue;
         }
         if ((config.subPages || []).includes(page)) {
@@ -691,6 +712,45 @@ class ConfigManager extends import_library.BaseClass {
         );
       }
     }
+  }
+  /**
+   * The popup of an item as a page.
+   *
+   * @param page page of the script
+   * @param messages receives the messages for the script
+   * @returns the page, undefined when it has no item whose popup can be a page
+   */
+  async getPopupPage(page, messages) {
+    const [item, ...others] = (page.items ?? []).filter((i) => !!i);
+    let pageItem;
+    try {
+      pageItem = item && (0, import_popup_page.popupPageItemOf)((await this.getPageItemConfig(item, page, messages)).itemConfig);
+    } catch (error) {
+      messages.push(`Configuration error in page ${page.uniqueName} pageitem - ${String(error)}`);
+      this.log.warn(messages[messages.length - 1]);
+    }
+    if (!pageItem) {
+      messages.push(
+        `Page: ${page.uniqueName} (popupPage) needs one light, switch or timer as item - the page is skipped!`
+      );
+      this.log.warn(messages[messages.length - 1]);
+      return void 0;
+    }
+    if (others.length > 0) {
+      messages.push(`Page: ${page.uniqueName} (popupPage) shows one item - the others are ignored!`);
+      this.log.warn(messages[messages.length - 1]);
+    }
+    return {
+      dpInit: "",
+      alwaysOn: page.alwaysOnDisplay ? page.alwaysOnDisplay === "action" ? "action" : "always" : "none",
+      uniqueID: page.uniqueName,
+      hidden: page.hiddenByTrigger || false,
+      config: {
+        card: "popupPage",
+        data: { headline: page.heading ? await this.getFieldAsDataItemConfig(page.heading) : void 0 }
+      },
+      pageItems: [pageItem]
+    };
   }
   async getPageThermo(page, gridItem, messages) {
     if (page.type !== "cardThermo" || !gridItem.config || gridItem.config.card !== "cardThermo") {
@@ -3971,7 +4031,14 @@ class ConfigManager extends import_library.BaseClass {
         }
       }
     };
+    if ((config.mainIconScreensaverEntity?.length ?? 0) > 1) {
+      const msg = "mainIconScreensaverEntity: there is one place only - the first item is used";
+      messages.push(msg);
+      this.log.warn(msg);
+    }
+    const mainIcon = config.mainIconScreensaverEntity?.slice(0, 1);
     const countBefore = {
+      mainIcon: mainIcon?.length || 0,
       favorit: config.favoritScreensaverEntity?.length || 0,
       alternate: config.alternateScreensaverEntity?.length || 0,
       left: config.leftScreensaverEntity?.length || 0,
@@ -3986,6 +4053,7 @@ class ConfigManager extends import_library.BaseClass {
       notify: config.notifyScreensaverEntity?.length || 0
     };
     const blocks = await Promise.all([
+      loadElementSection(mainIcon, "mainIcon", "mainIconScreensaverEntity"),
       loadElementSection(config.favoritScreensaverEntity, "favorit", "favoritScreensaverEntity"),
       loadElementSection(config.alternateScreensaverEntity, "alternate", "alternateScreensaverEntity"),
       loadElementSectionUndef(config.leftScreensaverEntity, "left", "leftScreensaverEntity"),
@@ -3996,6 +4064,7 @@ class ConfigManager extends import_library.BaseClass {
       loadNotifySection(config.notifyScreensaverEntity, "notify", "notifyScreensaverEntity")
     ]);
     const blockNames = [
+      "mainIcon",
       "favorit",
       "alternate",
       "left",

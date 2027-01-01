@@ -718,6 +718,43 @@ Stack: ${stack}`
           }
           break;
         }
+        case "popupPage": {
+          if (!isAlwaysOnMode(entry.alwaysOn)) {
+            entry.alwaysOn = "none";
+          }
+          const index = entry.pageItems?.findIndex((i) => !!i) ?? -1;
+          const item = entry.pageItems?.[index];
+          if (!item) {
+            this.log.warn(`Page '${entry.uniqueName}' has no item whose popup it could show, skipping!`);
+            continue;
+          }
+          const { pageItem, error, unloggedMessages } = await this.adapter.convertAdminPageItemToPageItemConfig(
+            { ...item, channelId: ShareConfig.normalizeChannelId(item.channelId) },
+            { card: entry.card, uniqueName: entry.uniqueName, alwaysOn: entry.alwaysOn },
+            [],
+            this.getManager()
+          );
+          this.logItemMessages(entry.uniqueName, index, unloggedMessages);
+          if (!pageItem) {
+            this.log.warn(`Page '${entry.uniqueName}' skipped: ${error ?? "no item"}`);
+            continue;
+          }
+          newPage = {
+            uniqueID: entry.uniqueName,
+            hidden: !!entry.hidden,
+            alwaysOn: entry.alwaysOn,
+            dpInit: "",
+            config: {
+              card: "popupPage",
+              // empty = name of the item
+              data: {
+                headline: entry.headline ? await this.headlineDataItem(entry.headline, "") : void 0
+              }
+            },
+            pageItems: [{ ...pageItem, adminIndex: index }]
+          };
+          break;
+        }
         default: {
           const unknown = entry;
           this.log.warn(
@@ -782,6 +819,9 @@ Stack: ${stack}`
       }
       const navigation = navAssign.navigation;
       if (!navigation) {
+        continue;
+      }
+      if (entry.card === ShareConfig.popupPageCard) {
         continue;
       }
       if (ShareConfig.isMainPageEntry(entry) || newPage.uniqueID === import_default_pages.mainPageName) {

@@ -482,7 +482,7 @@ function entryCoversPanel(entry, topic) {
 }
 function pageNavigation(page, isSub) {
   const reason = "fieldNotSupported";
-  if (!isSub) {
+  if (!isSub || page.type === import_adminShareConfig.popupPageCard) {
     return {};
   }
   const links = {};
@@ -530,7 +530,7 @@ function pageCommon(page, isSub) {
   const reason = "fieldNotSupported";
   const uniqueName = String(page.uniqueName);
   let heading = str(page.heading, reason, "heading") ?? "";
-  if (!heading) {
+  if (!heading && page.type !== import_adminShareConfig.popupPageCard) {
     if (page.type !== "cardThermo") {
       throw new ConvertError(reason, "heading: empty - the admin shows the uniqueName instead");
     }
@@ -596,6 +596,18 @@ function convertMenuPage(page, common, topic, rawItems, longPressDropped) {
     alwaysOn: common.alwaysOn,
     ...scrollFields(page, card),
     navigationAssignment: [{ topic, navigation: common.navigation }]
+  };
+}
+function convertPopupPage(page, common, topic, rawItems) {
+  rejectUnknownKeys(page, pageMappedKeys, pageIgnoredKeys, "fieldNotSupported", "page");
+  return {
+    card: import_adminShareConfig.popupPageCard,
+    uniqueName: common.uniqueName,
+    headline: common.headline,
+    pageItems: convertPageItems(page.items, rawItems, []).slice(0, 1),
+    hidden: common.hidden,
+    alwaysOn: common.alwaysOn,
+    navigationAssignment: [{ topic, navigation: {} }]
   };
 }
 const thermo2CommonKeys = [
@@ -1595,6 +1607,7 @@ function convertScreensaver(input) {
       }
       return items[0];
     };
+    const mainIcon = single("mainIcon", raw.mainIconScreensaverEntity);
     const favorit = single("favorit", raw.favoritScreensaverEntity);
     const alternate = area("alternate", raw.alternateScreensaverEntity, false);
     const left = area("left", raw.leftScreensaverEntity, true);
@@ -1619,7 +1632,7 @@ function convertScreensaver(input) {
       });
     }
     const present = (list) => list.some((i) => !!i);
-    if (!favorit && !present(alternate) && !present(left) && !present(bottom) && !present(indicator) && !mrIcon1 && !mrIcon2 && notify.length === 0) {
+    if (!mainIcon && !favorit && !present(alternate) && !present(left) && !present(bottom) && !present(indicator) && !mrIcon1 && !mrIcon2 && notify.length === 0) {
       return { skipped: { reason: "screensaverEmpty" } };
     }
     for (const [icon, where] of [
@@ -1644,6 +1657,9 @@ function convertScreensaver(input) {
       rotationTime: 0,
       screensaverSwipe: !!raw.advancedOptions?.screensaverSwipe
     };
+    if (mainIcon) {
+      entry.mainIcon = mainIcon;
+    }
     if (favorit) {
       entry.favorit = favorit;
     }
@@ -1853,6 +1869,10 @@ function planScriptToAdmin(input) {
       continue;
     }
     const type = page.type;
+    if (type === import_adminShareConfig.popupPageCard) {
+      deadRing.add(page.uniqueName);
+      continue;
+    }
     let entry;
     if (type === "cardQR" || type === "cardAlarm" || type === "cardUnlock") {
       entry = input.pageConfig.find((e) => e.uniqueName === page.uniqueName);
@@ -1893,6 +1913,8 @@ function planScriptToAdmin(input) {
       entry = convertThermoPage(page, common, panel.topic);
     } else if (typeName === "cardMedia") {
       entry = convertMediaPage(page, common, panel.topic, rawItems, longPressDropped);
+    } else if (typeName === import_adminShareConfig.popupPageCard) {
+      entry = convertPopupPage(page, common, panel.topic, rawItems);
     } else {
       entry = convertMenuPage(page, common, panel.topic, rawItems, longPressDropped);
     }
@@ -1952,7 +1974,7 @@ function planScriptToAdmin(input) {
     const assignments = [...(existing.navigationAssignment ?? []).filter((a) => a.topic !== panel.topic), assignment];
     const replacement = decision === "takeScript" ? { ...entry, navigationAssignment: assignments } : { ...existing, navigationAssignment: assignments };
     updatedPages = updatedPages.map((e) => e === existing ? replacement : e);
-    if (!isSub) {
+    if (!isSub && typeName !== import_adminShareConfig.popupPageCard) {
       ringAssignments.set(uniqueName, assignment);
     }
     plan.pages.push({
@@ -2088,7 +2110,7 @@ function planScriptToAdmin(input) {
       }
       return;
     }
-    if (typeName !== "cardGrid" && typeName !== "cardGrid2" && typeName !== "cardGrid3" && typeName !== "cardEntities" && typeName !== "cardSchedule" && typeName !== "cardThermo" && typeName !== "cardThermo2" && typeName !== "cardMedia") {
+    if (typeName !== "cardGrid" && typeName !== "cardGrid2" && typeName !== "cardGrid3" && typeName !== "cardEntities" && typeName !== "cardSchedule" && typeName !== "cardThermo" && typeName !== "cardThermo2" && typeName !== "cardMedia" && typeName !== import_adminShareConfig.popupPageCard) {
       skip(uniqueName, typeName, "unsupportedPageType");
       return;
     }
@@ -2121,7 +2143,7 @@ function planScriptToAdmin(input) {
       updatedPages.push(entry);
       usedNames.add(entry.uniqueName);
       remove(uniqueName, isSub, source);
-      if (!isSub && entry.navigationAssignment) {
+      if (!isSub && typeName !== import_adminShareConfig.popupPageCard && entry.navigationAssignment) {
         ringAssignments.set(uniqueName, entry.navigationAssignment[0]);
       }
       const planned = {
@@ -2182,7 +2204,7 @@ function planScriptToAdmin(input) {
     plan.screensaver = {
       name: entry.name,
       mode: entry.mode,
-      itemCount: (entry.favorit ? 1 : 0) + count((0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate)) + count(entry.left) + count(entry.bottom) + count(entry.indicator) + (entry.mrIcon1 ? 1 : 0) + (entry.mrIcon2 ? 1 : 0),
+      itemCount: (entry.mainIcon ? 1 : 0) + (entry.favorit ? 1 : 0) + count((0, import_adminShareConfig.screensaverAlternateItems)(entry.alternate)) + count(entry.left) + count(entry.bottom) + count(entry.indicator) + (entry.mrIcon1 ? 1 : 0) + (entry.mrIcon2 ? 1 : 0),
       notifyCount: newNotify.length
     };
     if (screensaver.rawItems.length) {
@@ -2230,6 +2252,9 @@ function planScriptToAdmin(input) {
   cleanedRaw.subPages = rawSubPages.filter(keep(removedSubPages));
   const clearScreensaverInScript = !!screensaverEntry;
   if (clearScreensaverInScript) {
+    if (cleanedRaw.mainIconScreensaverEntity) {
+      cleanedRaw.mainIconScreensaverEntity = [];
+    }
     cleanedRaw.favoritScreensaverEntity = [];
     cleanedRaw.alternateScreensaverEntity = [];
     cleanedRaw.leftScreensaverEntity = [];

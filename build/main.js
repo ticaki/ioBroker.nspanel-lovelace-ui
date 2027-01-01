@@ -33,6 +33,7 @@ var import_fido = require("./lib/web/fido");
 var import_fido_store = require("./lib/web/fido-store");
 var import_icon_mapping = require("./lib/const/icon_mapping");
 var definition = __toESM(require("./lib/const/definition"));
+var import_popup_page = require("./lib/pages/popup-page");
 var import_config_manager = require("./lib/classes/config-manager");
 var import_template_info = require("./lib/templates/template-info");
 var import_admin_media = require("./lib/configuration/admin-media");
@@ -3698,6 +3699,13 @@ class NspanelLovelaceUi extends utils.Adapter {
         messages = result.messages;
         pageItem = result.itemConfig;
         pageConfig = result.pageConfig;
+        if (prePage.card === import_adminShareConfig.popupPageCard) {
+          pageItem = (0, import_popup_page.popupPageItemOf)(pageItem);
+          if (!pageItem) {
+            error = "The page shows the popup of a light, a switch or a timer - this item has none of them!";
+          }
+          return { pageItem, messages, error };
+        }
         const deviceDetails = preItem.useNative ? void 0 : (0, import_deviceDetails.deviceDetailsRuntimeOf)(preItem.device);
         if (pageItem && deviceDetails) {
           pageItem.deviceDetails = deviceDetails;

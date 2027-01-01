@@ -385,6 +385,7 @@ class Page extends import_baseClassPage.BaseClassPage {
         break;
       case "popupNotify":
       case "popupNotify2":
+      case "popupPage":
         renderCurrentPage = false;
         break;
       default:

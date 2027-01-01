@@ -238,6 +238,7 @@ class PageItem extends import_baseClassPage.BaseTriggeredPage {
             case "indicator":
             case "alternate":
             case "favorit":
+            case "mainIcon":
               break;
             case "mricon":
               break;
