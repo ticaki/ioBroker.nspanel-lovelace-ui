@@ -43,6 +43,8 @@ const HEADLINES = {
     thermo: 'Knob Thermo',
     popups: 'Knob Popups',
     clock: 'Knob Clock',
+    list: 'Knob List',
+    ellipse: 'Knob Ellipse',
 };
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
@@ -63,6 +65,14 @@ const MEDIA = {
     progressMs: 61_000,
     volume: 35,
 };
+/**
+ * The volume presets of the media page: a place with a selection list in its toolbar, the list too long for one
+ * message. Every preset has a volume of its own, so the tests see which entry was taken.
+ */
+const PRESETS = Array.from({ length: 30 }, (_, i) => ({
+    name: `Lautstaerke fuer das Wohnzimmer Nummer ${i + 1}`,
+    value: 5 + i * 3,
+}));
 /** states of the player below `<instance>.player.` with their start values */
 const MEDIA_STATES = {
     trackName: MEDIA.title,
@@ -90,12 +100,24 @@ const HOST = '192.0.2.1';
 const MANY = 25;
 const manyName = i => `Verbraucher im Wohnzimmer Nummer ${i + 1}`;
 
+/**
+ * The two list pages (`cardEntities`): more entries than one message has places, all but one show the same socket.
+ * The entry `own` lies in the second message and has a socket of its own.
+ */
+const LIST = {
+    page: 'knob_list',
+    ellipsePage: 'knob_ellipse',
+    count: 30,
+    own: 24,
+    name: i => `Steckdose im Obergeschoss Nummer ${i + 1}`,
+};
+
 const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], mediaPage: object, screensaver: object, clockScreensavers: object[] }} additions to the
+ * @returns {{ pages: object[], mediaPage: object, listPages: object[], screensaver: object, clockScreensavers: object[] }} additions to the
  *   admin configuration
  */
 function knobConfig(IDS, item) {
@@ -188,17 +210,41 @@ function knobConfig(IDS, item) {
     /**
      * the media page, the last page of the whole configuration: a page in front of others would change the numbers in
      * the ids of their items. Without the clock in its toolbar, a snapshot would show the time of the run
+     * (the list pages of the knobs follow it for the same reason)
      */
     const mediaPage = {
         card: 'cardMedia',
         uniqueName: MEDIA.page,
         mediaId: MEDIA.instance,
-        toolbar: { clock: { enabled: false } },
+        // five places: without the track list the volume presets and the button for repeat both have one
+        toolbar: { clock: { enabled: false }, trackList: { enabled: false } },
+        volumePresets: PRESETS,
         pageItems: [],
         hidden: false,
         alwaysOn: 'none',
         navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
     };
+    /** the same list as roller (the default) and as ellipse, neighbours of each other */
+    const listItems = Array.from({ length: LIST.count }, (_, i) =>
+        item(i === LIST.own ? IDS.knobListOwn : IDS.knobList, LIST.name(i)),
+    );
+    const listPages = [
+        {
+            card: 'cardEntities',
+            uniqueName: LIST.page,
+            headline: HEADLINES.list,
+            pageItems: listItems,
+            navigationAssignment: assign({ next: LIST.ellipsePage }),
+        },
+        {
+            card: 'cardEntities',
+            uniqueName: LIST.ellipsePage,
+            headline: HEADLINES.ellipse,
+            knobListEllipse: true,
+            pageItems: listItems,
+            navigationAssignment: assign({ prev: LIST.page }),
+        },
+    ];
     /** what the two clocks share: items at the rim are configured and never sent */
     const clock = {
         mode: 'tiles',
@@ -298,7 +344,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, mediaPage, screensaver, clockScreensavers };
+    return { pages, mediaPage, listPages, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -310,6 +356,8 @@ module.exports = {
     LAMP,
     MEDIA,
     MEDIA_STATES,
+    PRESETS,
+    LIST,
     mediaState,
     HOST,
     MANY,

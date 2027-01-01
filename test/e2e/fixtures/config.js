@@ -65,6 +65,11 @@ const IDS = {
     /** scenario 11: what the main icon of the analog clock shows and sets - not in STATES */
     knobDim: `${BASE}.knobDim`,
     knobSwitch: `${BASE}.knobSwitch`,
+    /** scenario 11: the sockets of the list pages, one for all entries but one - not in STATES */
+    knobList: `${BASE}.knobList`,
+    knobListSet: `${BASE}.knobList.SET`,
+    knobListOwn: `${BASE}.knobListOwn`,
+    knobListOwnSet: `${BASE}.knobListOwn.SET`,
     /** channels of the popups of a knob (scenario 11), the timer also of scenario 12 - not in STATES */
     timer: `${BASE}.timer`,
     fan: `${BASE}.fan`,
@@ -148,6 +153,10 @@ const OBJECTS = {
     [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
     [IDS.knobDim]: state('Knob dimmer', 'number', 'level.dimmer', true, { min: 0, max: 100, step: 5, unit: '%' }),
     [IDS.knobSwitch]: state('Knob switch', 'boolean', 'switch', true),
+    [IDS.knobList]: channel('E2E List', 'socket'),
+    [IDS.knobListSet]: state('switch', 'boolean', 'switch', true),
+    [IDS.knobListOwn]: channel('E2E List own', 'socket'),
+    [IDS.knobListOwnSet]: state('switch', 'boolean', 'switch', true),
     // the player of the media page of the knobs: an instance that never runs
     [`system.adapter.${knob.MEDIA.instance}`]: {
         type: 'instance',
@@ -219,6 +228,8 @@ const EXTRA_STATES = {
     [IDS.knobTarget]: 21,
     [IDS.knobDim]: 35,
     [IDS.knobSwitch]: false,
+    [IDS.knobListSet]: false,
+    [IDS.knobListOwnSet]: false,
     [`${IDS.fan}.SET`]: true,
     [`${IDS.fan}.SPEED`]: 2,
     [`${IDS.fan}.MODE`]: 1,
@@ -465,7 +476,7 @@ function nativeConfig(ports) {
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages],
         screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {

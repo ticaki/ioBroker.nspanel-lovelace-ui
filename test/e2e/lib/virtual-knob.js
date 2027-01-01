@@ -4,13 +4,31 @@ const { VirtualNSPanel } = require('./virtual-nspanel');
 const { VirtualWebPanel } = require('./virtual-webpanel');
 const { panelFrameCrc } = require('../../../build/lib/tools/crc16');
 
+const {
+    KNOB_LIST_FIELD_COUNT,
+    KNOB_LIST_KIND_FIELD,
+    KNOB_LIST_MAX_ENTRIES,
+    KNOB_LIST_POSITION_FIELD,
+    KNOB_SELECT_ACTIVE_FIELD,
+    KNOB_SELECT_FIELD_COUNT,
+    KNOB_SELECT_FIELDS,
+    KNOB_SELECT_POSITION_FIELD,
+    KNOB_SELECT_SEPARATOR,
+    isKnobListCard,
+    parseKnobListPart,
+    parseKnobListPosition,
+} = require('../../../build/lib/types/knob');
+
 /** largest payload in bytes */
 const MAX_BYTES = 1017;
+/** fields of an `entityUpd` of a grid */
+const GRID_FIELDS = 134;
 
 /**
  * Structure check of the payloads for the model `knob` (instead of payload-validator.js, which describes the pages of
  * an eu panel): size of one message and number of fields (src/lib/types/knob.ts). A knob with the analog clock gets
- * `weatherUpdate` with 96 fields, every other one with 86.
+ * `weatherUpdate` with 96 fields, every other one with 86. A list card (`cardEntities`, `cardSchedule`) comes in parts
+ * of 136 fields with the position `<first>?<total>` and the kind of the list, the selection popup in parts of 8 fields.
  */
 class KnobValidator {
     constructor() {
@@ -26,8 +44,9 @@ class KnobValidator {
      */
     check(payload, index) {
         const problems = [];
-        const [cmd, first] = payload.split('~', 2);
-        const fields = payload.split('~').length - 1;
+        const all = payload.split('~');
+        const [cmd, first] = all;
+        const fields = all.length - 1;
         const bytes = Buffer.byteLength(payload, 'utf8');
         if (bytes > MAX_BYTES) {
             problems.push(`${bytes} bytes`);
@@ -36,22 +55,30 @@ class KnobValidator {
             this.card = first;
         }
         if (cmd === 'knobCfg') {
-            this.analog = payload.split('~')[7] === '1';
+            this.analog = all[7] === '1';
         }
-        const expected =
-            cmd === 'entityUpd' && this.card === 'cardGrid'
-                ? 134
-                : cmd === 'entityUpd' && this.card === 'cardThermo2'
-                  ? 116
-                  : cmd === 'weatherUpdate'
-                    ? this.analog
-                        ? 96
-                        : 86
-                    : cmd === 'knobCfg'
-                      ? 7
+        const isList = cmd === 'entityUpd' && isKnobListCard(this.card);
+        const expected = isList
+            ? KNOB_LIST_FIELD_COUNT
+            : cmd === 'entityUpd' && this.card === 'cardGrid'
+              ? GRID_FIELDS
+              : cmd === 'entityUpd' && this.card === 'cardThermo2'
+                ? 116
+                : cmd === 'weatherUpdate'
+                  ? this.analog
+                      ? 96
+                      : 86
+                  : cmd === 'knobCfg'
+                    ? 7
+                    : cmd === 'entityUpdateDetail2'
+                      ? KNOB_SELECT_FIELD_COUNT
                       : fields;
         if (fields !== expected) {
             problems.push(`${fields} fields instead of ${expected}`);
+        } else if (isList) {
+            problems.push(...listProblems(all));
+        } else if (cmd === 'entityUpdateDetail2') {
+            problems.push(...selectProblems(all));
         }
         if (problems.length) {
             this.violations.push({ index, payload, problems });
@@ -62,6 +89,89 @@ class KnobValidator {
     takeViolations() {
         return this.violations.splice(0);
     }
+}
+
+/**
+ * `<first>?<total>` of a part that carries `count` entries.
+ *
+ * @param {string} field the field
+ * @param {number} count entries of the part
+ * @param {string} what name of the field
+ * @returns {{ problems: string[], total: number }} what is wrong with it, and the length of the whole list
+ */
+function positionProblems(field, count, what) {
+    const position = parseKnobListPosition(field);
+    if (!position) {
+        return { problems: [`${what} ${JSON.stringify(field)} is no <first>?<total>`], total: 0 };
+    }
+    const problems = [];
+    const { first, total } = position;
+    if (total > KNOB_LIST_MAX_ENTRIES) {
+        problems.push(`${what}: ${total} entries, more than ${KNOB_LIST_MAX_ENTRIES}`);
+    }
+    if (total === 0 ? first !== 0 || count !== 0 : count === 0 || first + count > total) {
+        problems.push(`${what} ${field} with ${count} entries`);
+    }
+    return { problems, total };
+}
+
+/**
+ * A part of a list card: the places filled from the front without a gap, the position fits them, a known kind.
+ *
+ * @param {string[]} f the message split at `~`
+ * @returns {string[]} problems
+ */
+function listProblems(f) {
+    const problems = [];
+    const types = Array.from({ length: 20 }, (_, k) => f[14 + 6 * k]);
+    const count = types.findIndex(type => type === '');
+    const used = count < 0 ? types.length : count;
+    if (types.slice(used).some(type => type !== '')) {
+        problems.push('a gap in front of an entry');
+    }
+    if (!/^\d+$/.test(f[KNOB_LIST_POSITION_FIELD - 1])) {
+        problems.push(`mask ${JSON.stringify(f[KNOB_LIST_POSITION_FIELD - 1])}`);
+    }
+    problems.push(...positionProblems(f[KNOB_LIST_POSITION_FIELD], used, `field ${KNOB_LIST_POSITION_FIELD}`).problems);
+    if (!['0', '1'].includes(f[KNOB_LIST_KIND_FIELD])) {
+        problems.push(`field ${KNOB_LIST_KIND_FIELD} (kind) ${JSON.stringify(f[KNOB_LIST_KIND_FIELD])}`);
+    }
+    const part = parseKnobListPart(f);
+    if (!part.valid || part.dropped) {
+        problems.push('the firmware would drop entries of this part');
+    }
+    return problems;
+}
+
+/**
+ * A part of the selection popup: every entry on one line, the active entry a number of the whole list.
+ *
+ * @param {string[]} f the message split at `~`
+ * @returns {string[]} problems
+ */
+function selectProblems(f) {
+    const problems = [];
+    if (/[\r\n]/.test(f.join('~'))) {
+        problems.push('a line break');
+    }
+    if (f[KNOB_SELECT_FIELDS.id] === '' || f[KNOB_SELECT_FIELDS.reserved] !== '') {
+        problems.push('id or the empty field behind it');
+    }
+    if (!/^\d+$/.test(f[KNOB_SELECT_FIELDS.color])) {
+        problems.push(`color ${JSON.stringify(f[KNOB_SELECT_FIELDS.color])}`);
+    }
+    const entries = f[KNOB_SELECT_FIELDS.entries] === '' ? [] : f[KNOB_SELECT_FIELDS.entries].split(KNOB_SELECT_SEPARATOR);
+    if (entries.some(entry => entry === '')) {
+        problems.push('an empty entry');
+    }
+    const what = `field ${KNOB_SELECT_POSITION_FIELD}`;
+    const position = positionProblems(f[KNOB_SELECT_POSITION_FIELD], entries.length, what);
+    problems.push(...position.problems);
+    const active = f[KNOB_SELECT_ACTIVE_FIELD];
+    if (active !== '' && !(/^\d+$/.test(active) && Number(active) < position.total)) {
+        problems.push(`field ${KNOB_SELECT_ACTIVE_FIELD} (active entry) ${JSON.stringify(active)}`);
+    }
+    return problems;
 }
 
 /**

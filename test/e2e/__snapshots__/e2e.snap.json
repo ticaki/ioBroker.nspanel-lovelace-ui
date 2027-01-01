@@ -2733,14 +2733,14 @@
     "knobClock": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
-      "knobCfg": "knobCfg~0~30~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle~0~0~1",
+      "knobCfg": "knobCfg~0~30~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries~0~0~1",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
     "knobClockWeb": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
-      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle~0~0~1",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries~0~0~1",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },
@@ -2794,7 +2794,7 @@
   "11 Knob › events › a notification: popupNotify with the whole text": {
     "knob": {
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "entityUpdateDetail": "entityUpdateDetail~8~Knob~65504~No~65504~~~Yes~2016~Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmasc...~65535~0~~{U+E2DB}~65535",
+      "entityUpdateDetail": "entityUpdateDetail~10~Knob~65504~No~65504~~~Yes~2016~Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmaschine ist fertig. Die Waschmas...~65535~0~~{U+E2DB}~65535",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -2943,14 +2943,139 @@
       "0_userdata.0.e2e.window": false
     }
   },
-  "11 Knob › media page › paused: 62 fields - texts whole, no logo, no place with a selection list, cover, state and times": {
+  "11 Knob › lists › 30 entries: pageType, then all parts ascending with 136 fields - every entry once, the roller": {
     "knob": {
-      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~35~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~button~5?4~{U+E455}~35921~~1~~~~~~~~~~~~~~~~~~~c112-a51db90d~0~245~61",
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0",
+      "pageType": "pageType~cardEntities",
+      "timeout": "timeout~15"
+    },
+    "knobWeb": {
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0",
+      "pageType": "pageType~cardEntities",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › lists › a click on an entry of the second part switches this entry": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0"
+    },
+    "knobWeb": {
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › lists › one value changes: exactly one part, the one with this entry": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E424}~65222~Steckdose im Obergeschoss Nummer 25~1~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0"
+    },
+    "knobWeb": {
+      "entityUpd": "entityUpd~Knob List~~~~~~~button~bSubNext~{U+E733}~65535~~~switch~6?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~6?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~6?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~6?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~6?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~6?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~6?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~6?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~6?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~6?24~{U+E424}~65222~Steckdose im Obergeschoss Nummer 25~1~switch~6?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~6?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~6?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~6?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~6?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~0"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › lists › the neighbour page with knobListEllipse: the same list with 1 in field 136": {
+    "knob": {
+      "entityUpd": "entityUpd~Knob Ellipse~button~bSubPrev~{U+E730}~65535~~~~~~~~~switch~7?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~7?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~7?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~7?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~7?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~7?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~7?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~7?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~7?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~7?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~7?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~7?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~7?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~7?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~7?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~1",
+      "pageType": "pageType~cardEntities",
+      "timeout": "timeout~15"
+    },
+    "knobWeb": {
+      "entityUpd": "entityUpd~Knob Ellipse~button~bSubPrev~{U+E730}~65535~~~~~~~~~switch~7?15~{U+E905}~64512~Steckdose im Obergeschoss Nummer 16~0~switch~7?16~{U+E905}~64512~Steckdose im Obergeschoss Nummer 17~0~switch~7?17~{U+E905}~64512~Steckdose im Obergeschoss Nummer 18~0~switch~7?18~{U+E905}~64512~Steckdose im Obergeschoss Nummer 19~0~switch~7?19~{U+E905}~64512~Steckdose im Obergeschoss Nummer 20~0~switch~7?20~{U+E905}~64512~Steckdose im Obergeschoss Nummer 21~0~switch~7?21~{U+E905}~64512~Steckdose im Obergeschoss Nummer 22~0~switch~7?22~{U+E905}~64512~Steckdose im Obergeschoss Nummer 23~0~switch~7?23~{U+E905}~64512~Steckdose im Obergeschoss Nummer 24~0~switch~7?24~{U+E905}~64512~Steckdose im Obergeschoss Nummer 25~0~switch~7?25~{U+E905}~64512~Steckdose im Obergeschoss Nummer 26~0~switch~7?26~{U+E905}~64512~Steckdose im Obergeschoss Nummer 27~0~switch~7?27~{U+E905}~64512~Steckdose im Obergeschoss Nummer 28~0~switch~7?28~{U+E905}~64512~Steckdose im Obergeschoss Nummer 29~0~switch~7?29~{U+E905}~64512~Steckdose im Obergeschoss Nummer 30~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~0~15?30~1",
+      "pageType": "pageType~cardEntities",
+      "timeout": "timeout~15"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › media page › a place with a selection list opens popupInSel: 8 fields, every entry once, the part with the active entry first": {
+    "knob": {
+      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~80~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~input_sel~5?1~{U+ED37}~2016~speakerList~PRESS~input_sel~5?2~{U+E410}~65504~playList~PRESS~input_sel~5?3~{U+F11F}~65504~volumePresets~PRESS~button~5?4~{U+E455}~35921~~1~c112-a51db90d~0~245~61",
+      "entityUpdateDetail2": "entityUpdateDetail2~5?3~~65504~volumePresets~Lautstaerke fuer das Wohnzimmer Nummer 26~Lautstaerke fuer das Wohnzimmer Nummer 1?Lautstaerke fuer das Wohnzimmer Nummer 2?Lautstaerke fuer das Wohnzimmer Nummer 3?Lautstaerke fuer das Wohnzimmer Nummer 4?Lautstaerke fuer das Wohnzimmer Nummer 5?Lautstaerke fuer das Wohnzimmer Nummer 6?Lautstaerke fuer das Wohnzimmer Nummer 7?Lautstaerke fuer das Wohnzimmer Nummer 8?Lautstaerke fuer das Wohnzimmer Nummer 9?Lautstaerke fuer das Wohnzimmer Nummer 10?Lautstaerke fuer das Wohnzimmer Nummer 11?Lautstaerke fuer das Wohnzimmer Nummer 12?Lautstaerke fuer das Wohnzimmer Nummer 13?Lautstaerke fuer das Wohnzimmer Nummer 14?Lautstaerke fuer das Wohnzimmer Nummer 15?Lautstaerke fuer das Wohnzimmer Nummer 16?Lautstaerke fuer das Wohnzimmer Nummer 17?Lautstaerke fuer das Wohnzimmer Nummer 18?Lautstaerke fuer das Wohnzimmer Nummer 19?Lautstaerke fuer das Wohnzimmer Nummer 20?Lautstaerke fuer das Wohnzimmer Nummer 21?Lautstaerke fuer das Wohnzimmer Nummer 22~25~0?30"
+    },
+    "knobWeb": {
+      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~80~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~input_sel~5?1~{U+ED37}~2016~speakerList~PRESS~input_sel~5?2~{U+E410}~65504~playList~PRESS~input_sel~5?3~{U+F11F}~65504~volumePresets~PRESS~button~5?4~{U+E455}~35921~~1~c112-a51db90d~0~245~61",
+      "entityUpdateDetail2": "entityUpdateDetail2~5?3~~65504~volumePresets~Lautstaerke fuer das Wohnzimmer Nummer 26~Lautstaerke fuer das Wohnzimmer Nummer 1?Lautstaerke fuer das Wohnzimmer Nummer 2?Lautstaerke fuer das Wohnzimmer Nummer 3?Lautstaerke fuer das Wohnzimmer Nummer 4?Lautstaerke fuer das Wohnzimmer Nummer 5?Lautstaerke fuer das Wohnzimmer Nummer 6?Lautstaerke fuer das Wohnzimmer Nummer 7?Lautstaerke fuer das Wohnzimmer Nummer 8?Lautstaerke fuer das Wohnzimmer Nummer 9?Lautstaerke fuer das Wohnzimmer Nummer 10?Lautstaerke fuer das Wohnzimmer Nummer 11?Lautstaerke fuer das Wohnzimmer Nummer 12?Lautstaerke fuer das Wohnzimmer Nummer 13?Lautstaerke fuer das Wohnzimmer Nummer 14?Lautstaerke fuer das Wohnzimmer Nummer 15?Lautstaerke fuer das Wohnzimmer Nummer 16?Lautstaerke fuer das Wohnzimmer Nummer 17?Lautstaerke fuer das Wohnzimmer Nummer 18?Lautstaerke fuer das Wohnzimmer Nummer 19?Lautstaerke fuer das Wohnzimmer Nummer 20?Lautstaerke fuer das Wohnzimmer Nummer 21?Lautstaerke fuer das Wohnzimmer Nummer 22~25~0?30"
+    },
+    "states": {
+      "0_userdata.0.e2e.blind.ACTUAL": 50,
+      "0_userdata.0.e2e.blind.CLOSE": false,
+      "0_userdata.0.e2e.blind.OPEN": false,
+      "0_userdata.0.e2e.blind.SET": 50,
+      "0_userdata.0.e2e.blind.STOP": false,
+      "0_userdata.0.e2e.humidity": 48,
+      "0_userdata.0.e2e.light.ON_SET": false,
+      "0_userdata.0.e2e.light.SET": 40,
+      "0_userdata.0.e2e.power": 1234,
+      "0_userdata.0.e2e.socket.SET": false,
+      "0_userdata.0.e2e.socket2.SET": false,
+      "0_userdata.0.e2e.temperature": 21.5,
+      "0_userdata.0.e2e.window": false
+    }
+  },
+  "11 Knob › media page › paused: 62 fields - texts whole, no logo, places with a selection list, cover, state and times": {
+    "knob": {
+      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~35~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~input_sel~5?1~{U+ED37}~2016~speakerList~PRESS~input_sel~5?2~{U+E410}~65504~playList~PRESS~input_sel~5?3~{U+F11F}~65504~volumePresets~PRESS~button~5?4~{U+E455}~35921~~1~c112-a51db90d~0~245~61",
       "pageType": "pageType~cardMedia",
       "timeout": "timeout~15"
     },
     "knobWeb": {
-      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~35~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~button~5?4~{U+E455}~35921~~1~~~~~~~~~~~~~~~~~~~c112-a51db90d~0~245~61",
+      "entityUpd": "entityUpd~E2E Player~~~~~~~~~~~~~media~A very long title of a song that no display of a NSPanel could show in one line~35921~The E2E Band~35921~35~{U+E409}~1374~{U+E49D}~~~~~~~text~5?0~{U+E5A8}~2016~~~input_sel~5?1~{U+ED37}~2016~speakerList~PRESS~input_sel~5?2~{U+E410}~65504~playList~PRESS~input_sel~5?3~{U+F11F}~65504~volumePresets~PRESS~button~5?4~{U+E455}~35921~~1~c112-a51db90d~0~245~61",
       "pageType": "pageType~cardMedia",
       "timeout": "timeout~15"
     },
@@ -2973,7 +3098,7 @@
   "11 Knob › notification with a large icon › is popupNotify3 with every icon and the whole text": {
     "knob": {
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "entityUpdateDetail": "entityUpdateDetail~8~{U+E1C8}~65535~Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen.~65535~3~{U+F397}~65504~{U+EE1D}~2016~0",
+      "entityUpdateDetail": "entityUpdateDetail~10~{U+E1C8}~65535~Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen. Leck im Keller, bitte sofort nachsehen und den Haupthahn schliessen.~65535~3~{U+F397}~65504~{U+EE1D}~2016~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
@@ -3155,7 +3280,7 @@
       "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
       "timeout": "timeout~15",
-      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~6?4~{U+E901}~31:2047~Socket~~~6?5~{U+E240}~65222~Power~1234W~~6?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~8?4~{U+E901}~31:2047~Socket~~~8?5~{U+E240}~65222~Power~1234W~~8?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -3200,14 +3325,14 @@
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
       "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
-      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~6?4~{U+E901}~31:2047~Socket~~~6?5~{U+E240}~65222~Power~1234W~~6?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~8?4~{U+E901}~31:2047~Socket~~~8?5~{U+E240}~65222~Power~1234W~~8?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
     },
     "knobWeb": {
       "color": "color~6371~65535~65363~54938~65535~54938~54938~54938~54938~54938~54938~54938~54938~54938~65363~1374",
       "pageType": "pageType~screensaver5~~6371?65535?65363?54938",
       "statusUpdate": "statusUpdate~~~~~~",
       "timeout": "timeout~15",
-      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~6?4~{U+E901}~31:2047~Socket~~~6?5~{U+E240}~65222~Power~1234W~~6?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
+      "weatherUpdate": "weatherUpdate~~~{U+E598}~65222~Temperature~21,5°C~~~{U+E58D}~65222~Hum~48%~~~{U+E624}~65222~Pow~1234W~~~~~~~~~~~~~~~~~~~~8?4~{U+E901}~31:2047~Socket~~~8?5~{U+E240}~65222~Power~1234W~~8?6~{U+E901}~64512~Switch~off~~~~~~~~~~~~~~~~~~~~~~~~~2~w-sonnig-1f7b5de0~~~{U+EF53}~63488:65504~Main icon~21,5°C"
     },
     "states": {
       "0_userdata.0.e2e.blind.ACTUAL": 50,
@@ -3229,14 +3354,14 @@
     "knob": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle~1~0~0",
+      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries~1~0~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~15"
     },
     "knobWeb": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle~0~0~0",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries~0~0~0",
       "pageType": "pageType~cardGrid",
       "timeout": "timeout~2"
     },

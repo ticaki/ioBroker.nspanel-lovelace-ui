@@ -271,6 +271,13 @@ class PayloadValidator {
             case 'entityUpdateDetail':
                 this.checkDetail(f, p);
                 break;
+            case 'entityUpdateDetail2':
+                // entityUpdateDetail2~<id>~~<color>~<headline>~<current>~<list> (popupInSel). The active entry and the
+                // position behind it (fields 7 and 8) are for the model knob only
+                p.check(f.length === 7, `entityUpdateDetail2 has 6 fields, got ${f.length - 1}`);
+                p.field(f, 2, s => s === '', 'empty');
+                p.field(f, 3, isColor, 'color');
+                break;
             case 'weatherUpdate':
                 this.checkWeather(f, p);
                 break;

@@ -122,6 +122,17 @@ class E2EContext {
         const isMain = p => p.startsWith('entityUpd~') && p.split('~')[1] === config.HEADLINES.main;
         await this.nspanel.connect();
         await this.nspanel.waitFor(isMain, { timeout: 30_000, what: 'start page of the NSPanel' });
+        // A web panel gets the TFT version of the list of versions the adapter loads at the end of its start, after all
+        // panels are created (Controller.init, checkOnlineVersion). A browser that connects before gets the fallback
+        // version 1.0.0 and with it the items of an old TFT (`light` instead of `light2`) - how long the start takes
+        // depends on the size of the configuration. The adapter writes the version to the info of the NSPanel.
+        await this.waitForState(
+            this.panelState(config.NSPANEL.id, 'info.nspanel.onlineVersion'),
+            val => typeof val === 'string' && val !== '',
+            30_000,
+        ).catch(() => {
+            throw new Error('the adapter did not load its list of versions (version.json) - the web panel needs it');
+        });
         this.webHello = await this.web.connect();
         await this.web.waitFor(isMain, { timeout: 30_000, what: 'start page of the web panel' });
     }

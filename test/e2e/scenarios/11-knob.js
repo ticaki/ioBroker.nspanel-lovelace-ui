@@ -6,6 +6,19 @@ const { buttonPress, color565, icon, isMenuUpdate, parseMenuUpdate } = require('
 const { press, toMainPage, protocolCheck } = require('../lib/steps');
 const { step } = require('../lib/snapshot');
 const { sleep } = require('../lib/context');
+const {
+    KNOB_LIST_FIELD_COUNT,
+    KNOB_LIST_KIND_FIELD,
+    KNOB_LIST_POSITION_FIELD,
+    KNOB_SELECT_ACTIVE_FIELD,
+    KNOB_SELECT_FIELD_COUNT,
+    KNOB_SELECT_FIELDS,
+    parseKnobListPart,
+    parseKnobSelectPart,
+} = require('../../../build/lib/types/knob');
+
+/** largest message of a knob in bytes */
+const MAX_BYTES = 1017;
 
 /** snapshot and settling of the steps of this scenario */
 const DEVICE = { panels: ['knob'] };
@@ -15,8 +28,8 @@ const BOTH = { panels: ['knob', 'knobWeb'] };
  * Scenario 11: panel model `knob` (NSKnob, src/lib/types/knob.ts) - the device over MQTT and its browser twin. What
  * differs from an NSPanel: `knobCfg` at the start, the crc in front of every message without a Berry driver, 20 items
  * per page with the mask of the second functions, two colors per icon, `pageType` for every page, the screensaver with
- * favorit and picture, `rotate`, no input lock after a page change - and never a command for a Nextion display, a
- * Berry driver or the normal Tasmota image.
+ * favorit and picture, `rotate`, no input lock after a page change, a list page and the selection popup whole and in
+ * several messages - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
  *
  * @param {import('../lib/context').E2EContext} ctx shared context
  */
@@ -910,6 +923,57 @@ module.exports = ctx => {
                     chunk('IEND', Buffer.alloc(0)),
                 ]);
             };
+            /** first field of the five places of the toolbar */
+            const PLACES = [29, 35, 41, 47, 53];
+            const { PRESETS } = ctx.config.knob;
+            /** the preset that is active when the popup opens: it lies in the second message */
+            const ACTIVE = 25;
+            const isSelect = id => p => p.startsWith(`entityUpdateDetail2~${id}~`);
+            /** id of the place with the volume presets */
+            const presetsId = name => {
+                const f = ctx[name].findLast(isMedia).split('~');
+                return f[PLACES.find(at => f[at + 4] === 'volumePresets') + 1];
+            };
+            /**
+             * Sets the volume like the player reports it and waits for the page of both panels.
+             *
+             * @param {number} volume the volume
+             */
+            const reportVolume = async volume => {
+                const marks = Object.fromEntries(Object.keys(PANELS).map(name => [name, ctx[name].mark()]));
+                await ctx.setState(mediaState('volume'), volume, true);
+                for (const name of Object.keys(PANELS)) {
+                    await media(name, marks[name], f => f[19] === String(volume), `${name}: volume ${volume}`);
+                }
+            };
+            /**
+             * Waits until the messages of the selection popup since a mark bring every entry.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {number} since mark of the panel
+             * @param {string} id id of the place
+             * @param {number} active the active entry all of them must tell
+             * @returns {Promise<string[][]>} the messages in the order they came, split at `~`
+             */
+            const selection = async (name, since, id, active) => {
+                const seen = new Set();
+                await ctx[name].waitFor(
+                    p => {
+                        const part = isSelect(id)(p) ? parseKnobSelectPart(p.split('~')) : undefined;
+                        if (!part || part.active !== active) {
+                            return false;
+                        }
+                        part.entries.forEach(e => seen.add(e.index));
+                        return seen.size === part.total;
+                    },
+                    { since, what: `${name}: all parts of the selection with the active entry ${active}` },
+                );
+                return ctx[name]
+                    .payloads(since)
+                    .filter(isSelect(id))
+                    .map(p => p.split('~'))
+                    .filter(f => f[KNOB_SELECT_ACTIVE_FIELD] === String(active));
+            };
             /** waits for a message of the media page */
             const media = (name, since, test, what) =>
                 ctx[name].waitFor(p => isMedia(p) && test(p.split('~')), { since, timeout: 15_000, what });
@@ -951,7 +1015,7 @@ module.exports = ctx => {
             });
 
             step(
-                'paused: 62 fields - texts whole, no logo, no place with a selection list, cover, state and times',
+                'paused: 62 fields - texts whole, no logo, places with a selection list, cover, state and times',
                 async function () {
                     this.timeout(60_000);
                     for (const [name, panel] of Object.entries(PANELS)) {
@@ -968,8 +1032,10 @@ module.exports = ctx => {
                         expect(f[19], name).to.equal(String(MEDIA.volume));
                         expect(f[20], name).to.equal(icon('play'));
                         expect(f.slice(23, 29), name).to.deep.equal(['', '', '', '', '', '']);
-                        const types = [29, 35, 41, 47, 53].map(at => f[at]);
-                        expect(types, name).to.not.include('input_sel');
+                        const types = PLACES.map(at => f[at]);
+                        const names = PLACES.map(at => f[at + 4]);
+                        // the volume presets are one of the places with a selection list
+                        expect(types[names.indexOf('volumePresets')], name).to.equal('input_sel');
                         expect(
                             types.filter(type => type !== ''),
                             name,
@@ -1008,6 +1074,75 @@ module.exports = ctx => {
                 for (const url of [`${web}c112-00000000.rgb`, `${base}c112-00000000.rgb`]) {
                     expect((await fetch(url)).status, url).to.equal(404);
                 }
+            });
+
+            step(
+                'a place with a selection list opens popupInSel: 8 fields, every entry once, the part with the active entry first',
+                async function () {
+                    this.timeout(60_000);
+                    await reportVolume(PRESETS[ACTIVE].value);
+                    for (const name of Object.keys(PANELS)) {
+                        const id = presetsId(name);
+                        const mark = await press(ctx[name], `event,pageOpenDetail,popupInSel,${id}`);
+                        const sent = await selection(name, mark, id, ACTIVE);
+                        // more entries than one message holds
+                        expect(sent.length, name).to.be.at.least(2);
+                        for (const f of sent) {
+                            expect(f.length - 1, name).to.equal(KNOB_SELECT_FIELD_COUNT);
+                            expect(Buffer.byteLength(f.join('~'), 'utf8'), name).to.be.at.most(MAX_BYTES);
+                            // an NSPanel gets every entry broken into two lines
+                            expect(f[KNOB_SELECT_FIELDS.entries], name).to.not.match(/[\r\n]/);
+                            expect(f[KNOB_SELECT_FIELDS.current], name).to.equal(PRESETS[ACTIVE].name);
+                        }
+                        const parts = sent.map(f => parseKnobSelectPart(f));
+                        expect(
+                            parts.map(part => [part.valid, part.total, part.dropped]),
+                            name,
+                        ).to.deep.equal(parts.map(() => [true, PRESETS.length, 0]));
+                        // the popup opens at the active entry: its part first, the others ascending
+                        const [first, ...rest] = parts;
+                        expect(first.first, name).to.be.above(0);
+                        expect(first.entries.map(e => e.index), name).to.include(ACTIVE);
+                        expect(
+                            rest.map(part => part.first),
+                            name,
+                        ).to.deep.equal(rest.map(part => part.first).sort((a, b) => a - b));
+                        const entries = parts.flatMap(part => part.entries).sort((a, b) => a.index - b.index);
+                        expect(entries, name).to.deep.equal(PRESETS.map((preset, index) => ({ index, text: preset.name })));
+                        // the popup lies over the page, the knob opened it itself
+                        expect(ctx[name].payloads(mark).filter(p => p.startsWith('pageType~')), name).to.deep.equal([]);
+                    }
+                },
+                BOTH,
+            );
+
+            it('a click in the selection sends the number in the whole list and closes: the preset is set', async function () {
+                this.timeout(60_000);
+                // the knob takes an entry of the first message, the twin then one of the second
+                for (const [name, chosen] of [
+                    ['knob', 3],
+                    ['knobWeb', 27],
+                ]) {
+                    const panel = ctx[name];
+                    const { value } = PRESETS[chosen];
+                    const id = presetsId(name);
+                    await panel.settle(600);
+                    const before = (await ctx.getState(mediaState('volume'))).ts;
+                    const mark = panel.mark();
+                    await panel.send(buttonPress(id, 'mode-insel', chosen));
+                    await panel.send(buttonPress('popupInSel', 'bExit'));
+                    const written = await ctx.waitForState(
+                        mediaState('volume'),
+                        (val, st) => !!st && st.ts > before && val === value,
+                    );
+                    expect(written.ack, name).to.equal(false);
+                    await panel.waitFor('pageType~cardMedia', { since: mark, what: `${name}: the page after the popup` });
+                    // the player reports it, the page shows it
+                    await ctx.setState(mediaState('volume'), value, true);
+                    await media(name, mark, f => f[19] === String(value), `${name}: volume ${value} after the popup`);
+                }
+                // the start value for what follows
+                await reportVolume(MEDIA.volume);
             });
 
             it('the volume of the knob reaches the player, its answer comes back', async () => {
@@ -1085,6 +1220,259 @@ module.exports = ctx => {
             });
         });
 
+        describe('lists', () => {
+            const { LIST } = ctx.config.knob;
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const names = Object.keys(PANELS);
+            const all = Array.from({ length: LIST.count }, (_, i) => i);
+            /**
+             * Waits until the parts of a list page since a mark bring every entry, and until nothing follows.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {number} since mark of the panel
+             * @param {string} headline headline of the page
+             * @param {(entry: { value: string }, index: number) => boolean} [test] what every entry must fulfil
+             * @returns {Promise<string[]>} everything the panel got since the mark
+             */
+            const list = async (name, since, headline, test = () => true) => {
+                const seen = new Set();
+                await ctx[name].waitFor(
+                    p => {
+                        if (!isMenuUpdate(headline)(p)) {
+                            return false;
+                        }
+                        const part = parseKnobListPart(p.split('~'));
+                        part.entries.filter(e => test(e.entry, e.index)).forEach(e => seen.add(e.index));
+                        return part.valid && seen.size === part.total;
+                    },
+                    { since, what: `${name}: all parts of ${headline}` },
+                );
+                await ctx[name].settle(600);
+                return ctx[name].payloads(since);
+            };
+            /**
+             * Waits for the part of the list page that brings one entry with a value.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {number} since mark of the panel
+             * @param {number} index number of the entry in the whole list
+             * @param {string} value its value
+             * @returns {Promise<string>} the message
+             */
+            const entryWith = (name, since, index, value) =>
+                ctx[name].waitFor(
+                    p =>
+                        isMenuUpdate(HEADLINES.list)(p) &&
+                        parseKnobListPart(p.split('~')).entries.some(e => e.index === index && e.entry.value === value),
+                    { since, what: `${name}: the part with the entry ${index} and the value ${value}` },
+                );
+            /**
+             * A page that was just shown: `pageType`, then the whole list in parts.
+             *
+             * @param {string} name name of the panel in the context
+             * @param {string[]} sent everything the panel got since the page was asked for
+             * @param {string} headline headline of the page
+             * @param {'0' | '1'} kind field 136
+             * @returns {ReturnType<typeof parseKnobListPart>[]} the parts
+             */
+            const expectWholeList = (name, sent, headline, kind) => {
+                expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal(['pageType~cardEntities']);
+                const messages = sent.filter(p => p.startsWith('entityUpd~'));
+                expect(sent.indexOf('pageType~cardEntities'), name).to.be.below(sent.indexOf(messages[0]));
+                // more entries than one message has places
+                expect(messages.length, name).to.be.at.least(2);
+                const parts = messages.map(p => {
+                    const f = p.split('~');
+                    expect(f.length - 1, name).to.equal(KNOB_LIST_FIELD_COUNT);
+                    expect(Buffer.byteLength(p, 'utf8'), name).to.be.at.most(MAX_BYTES);
+                    expect(f[1], name).to.equal(headline);
+                    expect(f[KNOB_LIST_POSITION_FIELD], name).to.match(new RegExp(`^\\d+\\?${LIST.count}$`));
+                    expect(f[KNOB_LIST_KIND_FIELD], name).to.equal(kind);
+                    return parseKnobListPart(f);
+                });
+                for (const part of parts) {
+                    expect([part.valid, part.total, part.dropped], name).to.deep.equal([true, LIST.count, 0]);
+                    expect(part.entries.length, name).to.be.within(1, 20);
+                    expect(part.kind, name).to.equal(kind === '1' ? 'ellipse' : 'roller');
+                }
+                // ascending from 0 and without a gap: every entry exactly once
+                const entries = parts.flatMap(part => part.entries);
+                expect(
+                    entries.map(e => e.index),
+                    name,
+                ).to.deep.equal(all);
+                expect(
+                    entries.map(e => e.entry.name),
+                    name,
+                ).to.deep.equal(all.map(LIST.name));
+                expect(new Set(entries.map(e => e.entry.id)).size, name).to.equal(LIST.count);
+                for (const { entry } of entries) {
+                    expect([entry.type, entry.value], name).to.deep.equal(['switch', '0']);
+                }
+                return parts;
+            };
+            /** @returns {{ index: number, entry: { id: string, value: string } }[]} the list as the knob has it now */
+            const shown = (name, headline) => {
+                /** @type {{ index: number, entry: { id: string, value: string } }[]} */
+                const store = [];
+                for (const p of ctx[name].payloads().filter(isMenuUpdate(headline))) {
+                    for (const e of parseKnobListPart(p.split('~')).entries) {
+                        store[e.index] = e;
+                    }
+                }
+                return store;
+            };
+
+            before(async function () {
+                this.timeout(30_000);
+                await ctx.setState(IDS.knobListSet, false, true);
+                await ctx.setState(IDS.knobListOwnSet, false, true);
+            });
+
+            after(async function () {
+                this.timeout(30_000);
+                await ctx.setState(IDS.knobListSet, false, true);
+                await ctx.setState(IDS.knobListOwnSet, false, true);
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+            });
+
+            step(
+                '30 entries: pageType, then all parts ascending with 136 fields - every entry once, the roller',
+                async () => {
+                    for (const name of names) {
+                        await ctx[name].settle(600);
+                        const mark = ctx[name].mark();
+                        await ctx.setState(ctx.panelState(PANELS[name].id, 'cmd.goToNavigationPoint'), LIST.page);
+                        const sent = await list(name, mark, HEADLINES.list);
+                        const parts = expectWholeList(name, sent, HEADLINES.list, '0');
+                        // the entry with a socket of its own lies in the second part
+                        expect(parts[0].entries.length, name).to.be.at.most(LIST.own);
+                        // the navigation of every part shows the neighbour page
+                        for (const p of sent.filter(isMenuUpdate(HEADLINES.list))) {
+                            expect(p.split('~')[9], name).to.equal('bSubNext');
+                        }
+                    }
+                },
+                BOTH,
+            );
+
+            step(
+                'one value changes: exactly one part, the one with this entry',
+                async () => {
+                    const marks = Object.fromEntries(names.map(name => [name, ctx[name].mark()]));
+                    await ctx.setState(IDS.knobListOwnSet, true, true);
+                    for (const name of names) {
+                        await entryWith(name, marks[name], LIST.own, '1');
+                    }
+                    // longer than the pause between two updates of the page (1 s): nothing else follows
+                    await Promise.all(names.map(name => ctx[name].settle(1100)));
+                    for (const name of names) {
+                        const sent = ctx[name].payloads(marks[name]);
+                        expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal([]);
+                        const messages = sent.filter(p => p.startsWith('entityUpd~'));
+                        expect(messages, name).to.have.length(1);
+                        expect(messages[0].split('~').length - 1, name).to.equal(KNOB_LIST_FIELD_COUNT);
+                        const part = parseKnobListPart(messages[0].split('~'));
+                        expect(part.first, name).to.be.above(0);
+                        expect(part.total, name).to.equal(LIST.count);
+                        // only this entry differs from what the panel had
+                        expect(
+                            part.entries.filter(e => e.entry.value === '1').map(e => e.index),
+                            name,
+                        ).to.deep.equal([LIST.own]);
+                    }
+                },
+                BOTH,
+            );
+
+            step(
+                'a click on an entry of the second part switches this entry',
+                async () => {
+                    // the knob: the entry with the socket of its own, switched on by the step before
+                    const own = shown('knob', HEADLINES.list)[LIST.own].entry;
+                    expect(own.value).to.equal('1');
+                    const marks = Object.fromEntries(names.map(name => [name, ctx[name].mark()]));
+                    await ctx.knob.send(buttonPress(own.id, 'button'));
+                    const off = await ctx.waitForValue(IDS.knobListOwnSet, false);
+                    expect(off.ack).to.equal(false);
+                    expect((await ctx.getState(IDS.knobListSet)).val).to.equal(false);
+                    await ctx.setState(IDS.knobListOwnSet, false, true);
+                    for (const name of names) {
+                        await entryWith(name, marks[name], LIST.own, '0');
+                    }
+                    // the twin: its neighbour, one of the entries that share a socket
+                    const other = shown('knobWeb', HEADLINES.list)[LIST.own + 1].entry;
+                    expect(other.id).to.not.equal(own.id);
+                    for (const name of names) {
+                        marks[name] = ctx[name].mark();
+                    }
+                    await ctx.knobWeb.send(buttonPress(other.id, 'button'));
+                    const on = await ctx.waitForValue(IDS.knobListSet, true);
+                    expect(on.ack).to.equal(false);
+                    expect((await ctx.getState(IDS.knobListOwnSet)).val).to.equal(false);
+                    // the sockets report: every part changed and comes again, without pageType
+                    await ctx.setState(IDS.knobListSet, true, true);
+                    for (const name of names) {
+                        const sent = await list(
+                            name,
+                            marks[name],
+                            HEADLINES.list,
+                            (entry, index) => entry.value === (index === LIST.own ? '0' : '1'),
+                        );
+                        expect(sent.filter(p => p.startsWith('pageType~')), name).to.deep.equal([]);
+                        marks[name] = ctx[name].mark();
+                    }
+                    await ctx.setState(IDS.knobListSet, false, true);
+                    for (const name of names) {
+                        await list(name, marks[name], HEADLINES.list, entry => entry.value === '0');
+                    }
+                },
+                BOTH,
+            );
+
+            step(
+                'the neighbour page with knobListEllipse: the same list with 1 in field 136',
+                async () => {
+                    for (const name of names) {
+                        const mark = await press(ctx[name], buttonPress('bSubNext', 'button'));
+                        const sent = await list(name, mark, HEADLINES.ellipse);
+                        expectWholeList(name, sent, HEADLINES.ellipse, '1');
+                        for (const p of sent.filter(isMenuUpdate(HEADLINES.ellipse))) {
+                            expect(p.split('~')[3], name).to.equal('bSubPrev');
+                        }
+                    }
+                },
+                BOTH,
+            );
+        });
+
+        describe('the other panels', () => {
+            it('no list of an NSPanel or of the web panel has the position (field 135), no selection an active entry (field 7)', async function () {
+                this.timeout(60_000);
+                const { main, entities } = ctx.config.HEADLINES;
+                for (const name of ['nspanel', 'web']) {
+                    const panel = ctx[name];
+                    // their list page, whatever ran before
+                    await toMainPage(panel, main);
+                    let mark = await press(panel, buttonPress('bSubNext', 'button'));
+                    const page = await panel.waitFor(isMenuUpdate(entities), { since: mark, what: `${name}: ${entities}` });
+                    // headline, navigation and the four places of the card: nothing behind them
+                    expect(page.split('~').length - 1, name).to.equal(1 + 12 + 4 * 6);
+                    mark = await press(panel, buttonPress('bSubPrev', 'button'));
+                    await panel.waitFor(isMenuUpdate(main), { since: mark, what: `${name}: ${main}` });
+                    // and everything they ever got in this run
+                    const sent = panel.payloads().map(p => p.split('~'));
+                    for (const f of sent.filter(q => q[0] === 'entityUpd')) {
+                        expect(f.length - 1, `${name}: ${f.slice(0, 2).join('~')}`).to.be.below(KNOB_LIST_POSITION_FIELD);
+                    }
+                    for (const f of sent.filter(q => q[0] === 'entityUpdateDetail2')) {
+                        expect(f.length - 1, `${name}: ${f.join('~')}`).to.be.below(KNOB_SELECT_ACTIVE_FIELD);
+                    }
+                }
+            });
+        });
+
         describe('protocol', () => {
             it('every message had the right crc in front', () => {
                 expect(ctx.knob.crcErrors).to.deep.equal([]);
@@ -1092,7 +1480,7 @@ module.exports = ctx => {
             it('every message of the knob with the clock as well', () => {
                 expect(ctx.knobClock.crcErrors).to.deep.equal([]);
             });
-            protocolCheck(ctx, ['knob', 'knobWeb', 'knobClock', 'knobClockWeb']);
+            protocolCheck(ctx, ['knob', 'knobWeb', 'knobClock', 'knobClockWeb', 'nspanel', 'web']);
         });
     });
 };
