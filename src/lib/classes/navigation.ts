@@ -420,18 +420,18 @@ export class Navigation extends BaseClass {
      */
     private async waitForPageSwitch(previous: Promise<void>): Promise<boolean> {
         return new Promise<boolean>(resolve => {
-            let timer: ioBroker.Timeout | undefined = undefined;
+            const wait: { timer?: ioBroker.Timeout; release: () => void } = { release: () => undefined };
             const finish = (inTime: boolean): void => {
-                this.switchWaits.delete(release);
-                if (timer !== undefined) {
-                    this.adapter.clearTimeout(timer);
-                    timer = undefined;
+                this.switchWaits.delete(wait.release);
+                if (wait.timer !== undefined) {
+                    this.adapter.clearTimeout(wait.timer);
+                    wait.timer = undefined;
                 }
                 resolve(inTime);
             };
-            const release = (): void => finish(false);
-            timer = this.adapter.setTimeout(release, PAGE_SWITCH_MAX_WAIT_MS);
-            this.switchWaits.add(release);
+            wait.release = (): void => finish(false);
+            wait.timer = this.adapter.setTimeout(wait.release, PAGE_SWITCH_MAX_WAIT_MS);
+            this.switchWaits.add(wait.release);
             void previous.then(() => finish(true));
         });
     }
