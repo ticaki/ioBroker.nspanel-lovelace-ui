@@ -38,18 +38,34 @@ export function niceStep(span: number): number {
 }
 
 /**
+ * Smallest 1-2-5 step that gives at most five steps over the span, without an upper limit (panel model `knob`: it
+ * draws circles without numbers, the two-character rule does not exist there).
+ *
+ * @param span max - min in the x10 space
+ */
+export function niceStepUnbounded(span: number): number {
+    const raw = Math.max(span, 10) / 5;
+    let step = 10;
+    for (let i = 0; step < raw; i++) {
+        step *= i % 3 === 1 ? 2.5 : 2;
+    }
+    return step;
+}
+
+/**
  * Ticks for a set of x10 values: a 1-2-5 step, from the step below the minimum to the step above the maximum,
  * no extra ticks (the panel would not show them anyway, see above). At least two ticks.
  *
  * @param values x10 values
+ * @param stepFor step for a span, default the steps of the NSPanel
  */
-export function ticksFor(values: number[]): number[] {
+export function ticksFor(values: number[], stepFor: (span: number) => number = niceStep): number[] {
     if (values.length === 0) {
         return [];
     }
     const rawMax = Math.max(...values);
     const rawMin = Math.min(...values);
-    const step = niceStep(rawMax - rawMin);
+    const step = stepFor(rawMax - rawMin);
     const lo = Math.floor(rawMin / step) * step;
     const hi = Math.ceil(rawMax / step) * step;
     const ticks: number[] = [];
@@ -77,4 +93,14 @@ export function buildLineScale(values: number[]): LineScale {
         }
         factor *= 10;
     }
+}
+
+/**
+ * Scale of the line chart for the panel model `knob`: the values stay as they are (factor 1), the ticks follow the
+ * same 1-2-5 steps without the limit of two characters.
+ *
+ * @param values x10 values as read from the history
+ */
+export function buildKnobLineScale(values: number[]): LineScale {
+    return { factor: 1, values: [...values], ticks: ticksFor(values, niceStepUnbounded) };
 }

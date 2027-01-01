@@ -434,6 +434,8 @@ type PageChartConfig = {
 export type cardChartDataItemOptions = {
     card: Extract<AdminCardTypes, 'cardChart' | 'cardLChart'>;
     data: ChangeTypeOfKeys<PageChartConfig, NSPanel.DataItemsOptions | undefined>;
+    /** panel model `knob`, bar chart: the bars grow from the middle to the rim, not set = from the rim to the middle */
+    knobBarsOutward?: boolean;
 };
 export type cardChartDataItems = {
     card: Extract<AdminCardTypes, 'cardChart' | 'cardLChart'>;

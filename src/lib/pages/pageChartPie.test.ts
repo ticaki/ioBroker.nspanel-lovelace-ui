@@ -171,7 +171,13 @@ describe('lib/pages - PageChartPie', () => {
         const first = await page.getPieSlices();
         const second = await page.getPieSlices();
 
-        expect(first[1]).to.deep.equal({ name: 'Eigennutzung', value: 3.1, text: '3.10 Wh', color: '2016' });
+        expect(first[1]).to.deep.equal({
+            name: 'Eigennutzung',
+            value: 3.1,
+            text: '3.10 Wh',
+            color: '2016',
+            unit: 'Wh',
+        });
         expect(second[1].name).to.equal('Eigennutzung');
         expect(reads).to.equal(3);
     });

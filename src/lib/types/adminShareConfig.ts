@@ -2632,6 +2632,11 @@ export type ChartEntry = {
     factorCardChart?: number; // 1, 10, 100, 1000
     maxXAxisLabels?: number;
     /**
+     * panel model `knob` only, bar chart: the bars grow from the middle to the rim, not set = from the rim to the
+     * middle (knob.ts KNOB_CHART_BARS)
+     */
+    knobBarsOutward?: boolean;
+    /**
      * Deprecated transition: the page was migrated from the old admin table "Page Chart" and still
      * gets its navigation from the script. Ends as soon as a navigation is assigned in the admin.
      */

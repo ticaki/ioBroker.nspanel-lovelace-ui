@@ -4,9 +4,11 @@ import type { PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
 import { getIconEntryColor, getPayload } from '../const/tools';
 import { chartDefaults, type ChartDetailsExternal, type ChartEntry } from '../types/adminShareConfig';
+import { isKnobModel } from '../types/knob';
 import type { NSPanel } from '../types/NSPanel';
 import type * as pages from '../types/pages';
 import type { IncomingEvent } from '../types/types';
+import { knobBarsPayload, knobChartTicks } from './knob-chart';
 
 const PageChartMessageDefault: pages.PageChartMessage = {
     event: 'entityUpd',
@@ -24,6 +26,10 @@ export type ChartData = {
     valuesChart: string;
     /** the values were divided by this factor (line chart, automatic); 1 or undefined = untouched */
     factor?: number;
+    /** panel model `knob`: the values are a rolling window, the last one joins the first one */
+    ring?: boolean;
+    /** panel model `knob`, line chart: minute of the week at x = 0 */
+    time?: number;
 };
 
 /**
@@ -50,8 +56,10 @@ export function buildChartPageConfig(
                   maxLabels: entry.maxXAxisLabels ?? d.maxXAxisLabels,
               }
             : undefined;
+    const card = entry.selChartType || d.selChartType;
     return {
-        card: entry.selChartType || d.selChartType,
+        card,
+        ...(entry.knobBarsOutward === true && card === 'cardChart' ? { knobBarsOutward: true } : {}),
         data: {
             headline: stateHeadline ?? { type: 'const', constVal: entry.headline || 'Page Chart' },
             text: { type: 'const', constVal: entry.txtLabelYAchse || '' },
@@ -87,6 +95,11 @@ export class PageChart extends Page {
     protected chartTimeouts: Map<string, ioBroker.Timeout> = new Map();
     /** last history result per state id, returned while a query for the same state is still running */
     protected oldDatabaseData: Map<string, any[]> = new Map();
+    /** panel model `knob`: what the last chart data said about ring and time (fields behind the values) */
+    protected knobRing = false;
+    protected knobTime: number | undefined;
+    /** panel model `knob`: the warning about more than 60 bars was logged */
+    private knobBarsWarned = false;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         if (!chartCards.includes(config.card)) {
@@ -162,7 +175,9 @@ export class PageChart extends Page {
 
         if (this.items) {
             const items = this.items;
-            const { valuesChart, ticksChart, factor } = await this.getChartData();
+            const { valuesChart, ticksChart, factor, ring, time } = await this.getChartData();
+            this.knobRing = ring === true;
+            this.knobTime = time;
 
             message.headline = (items.data.headline && (await items.data.headline.getTranslatedString())) ?? this.name;
             message.color = await getIconEntryColor(items.data.color, true, Color.White);
@@ -358,18 +373,43 @@ export class PageChart extends Page {
         });
     }
 
+    /** the panel is a knob: it gets the charts in its own form (src/lib/types/knob.ts, "chart pages") */
+    protected get isKnob(): boolean {
+        return isKnobModel(this.basePanel?.info?.nspanel?.model);
+    }
+
     protected getMessage(_message: Partial<pages.PageChartMessage>): string {
         let result: pages.PageChartMessage = PageChartMessageDefault;
         result = { ...result, ..._message };
-        return getPayload(
-            'entityUpd',
-            this.shortHeadline(result.headline),
-            result.navigation,
-            result.color,
-            result.text,
-            result.ticks.join(':'),
-            result.value,
+        const head = ['entityUpd', this.shortHeadline(result.headline), result.navigation, result.color, result.text];
+        if (this.isKnob) {
+            return this.getKnobMessage(head, result);
+        }
+        return getPayload(...head, result.ticks.join(':'), result.value);
+    }
+
+    /**
+     * The entityUpd of a knob; the base builds the bar chart: every bar with its labels, behind the bars the empty
+     * field, "ring" and "direction". More than 60 bars of a script data point: the last 60, logged once.
+     *
+     * @param head command, headline, navigation, color and unit
+     * @param message the fields of the page
+     */
+    protected getKnobMessage(head: readonly string[], message: pages.PageChartMessage): string {
+        const outward = this.config?.card === 'cardChart' && this.config.knobBarsOutward === true;
+        const { payload, dropped } = knobBarsPayload(
+            [...head, knobChartTicks(message.ticks)],
+            message.value,
+            this.knobRing,
+            outward,
         );
+        if (dropped > 0 && !this.knobBarsWarned) {
+            this.knobBarsWarned = true;
+            this.log.warn(
+                `PageChart: ${this.name} - ${dropped} bars too many for the knob, it shows the last ones only`,
+            );
+        }
+        return payload;
     }
 
     protected async onVisibilityChange(val: boolean): Promise<void> {

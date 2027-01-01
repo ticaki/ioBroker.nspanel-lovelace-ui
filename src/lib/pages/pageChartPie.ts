@@ -13,6 +13,7 @@ import {
 } from '../types/adminShareConfig';
 import type { NSPanel } from '../types/NSPanel';
 import type * as pages from '../types/pages';
+import { fitKnobPie, knobPie, type KnobPie } from './knob-chart';
 import { PageChart } from './pageChart';
 import {
     finishPieSlices,
@@ -105,6 +106,8 @@ export class PageChartPie extends PageChart {
      * panel then shows another page or the screensaver) and on delete.
      */
     private lastPayload: string | undefined;
+    /** panel model `knob`: sum and slices of the message that is being built */
+    private knobSlices: KnobPie | undefined;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         super(config, options);
@@ -153,6 +156,7 @@ export class PageChartPie extends PageChart {
     }
 
     protected async getUpdateMessage(): Promise<Partial<pages.PageChartMessage>> {
+        this.knobSlices = undefined;
         const message: Partial<pages.PageChartMessage> = {
             navigation: this.getNavigation(),
             headline: this.name,
@@ -170,8 +174,29 @@ export class PageChartPie extends PageChart {
         const legendMode = pieLegendMode((data.legendMode && (await data.legendMode.getNumber())) ?? null);
         message.text = String(legendMode);
         const otherName = this.library.getTranslation(PCHART_OTHER_KEY);
+        if (this.isKnob) {
+            // longer names, value texts with a comma and the sum in field 16 (knob-chart.ts)
+            const decimals = this.scriptSource
+                ? undefined
+                : ((data.decimals && (await data.decimals.getNumber())) ?? pchartDefaults.decimals);
+            const pie = knobPie(await this.getPieSlices(), { legendMode, otherName, decimals });
+            message.ticks = [pie.sum];
+            message.value = pieSlicesToPayload(pie.slices);
+            this.knobSlices = pie;
+            return message;
+        }
         message.value = pieSlicesToPayload(finishPieSlices(await this.getPieSlices(), legendMode, otherName));
         return message;
+    }
+
+    /**
+     * The entityUpd of a knob: the sum in field 16, behind it the slices; names and value texts are shortened when the
+     * message would not fit.
+     *
+     * @param head command, headline, navigation, the empty field 14 and the legend mode
+     */
+    protected getKnobMessage(head: readonly string[]): string {
+        return fitKnobPie(head, this.knobSlices ?? { sum: '', slices: [] });
     }
 
     /**
@@ -203,7 +228,7 @@ export class PageChartPie extends PageChart {
                 const value = this.pieDetails
                     ? await this.getSliceAverage(slice.value, this.pieDetails, dbAlive)
                     : ((await slice.value.getNumber()) ?? 0);
-                return { name, value, text: formatPieValueText(value, decimals, unit), color };
+                return { name, value, text: formatPieValueText(value, decimals, unit), color, unit };
             }),
         );
     }

@@ -726,8 +726,9 @@ export const KNOB_CHART_HOME_SECONDS = 30;
  *
  * @param text the text
  * @param maxChars longest text
+ * @returns the text or its beginning
  */
-function firstChars(text: string, maxChars: number): string {
+export function cutKnobChartText(text: string, maxChars: number): string {
     const chars = Array.from(text);
     return chars.length <= maxChars ? text : chars.slice(0, maxChars).join('');
 }
@@ -779,8 +780,8 @@ export function parseKnobChartLabel(field: string): KnobChartLabel {
     const center = rest.join(KNOB_CHART_LABEL_SEPARATOR);
     return {
         value: leadingInteger(value),
-        rim: firstChars(rim, KNOB_CHART_RIM_CHARS),
-        center: firstChars(center === '' ? rim : center, KNOB_CHART_CENTER_CHARS),
+        rim: cutKnobChartText(rim, KNOB_CHART_RIM_CHARS),
+        center: cutKnobChartText(center === '' ? rim : center, KNOB_CHART_CENTER_CHARS),
     };
 }
 
@@ -940,7 +941,7 @@ export function parseKnobBarChart(fields: readonly string[]): KnobBarChart {
     return {
         kind: 'bar',
         color: chartColor(fields[KNOB_CHART_FIELDS.color]),
-        unit: firstChars(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
+        unit: cutKnobChartText(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
         ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
         bars: all.slice(-KNOB_CHART_MAX_BARS).map(parseKnobChartLabel),
         ring: tail.ring,
@@ -980,7 +981,7 @@ export function parseKnobLineChart(fields: readonly string[]): KnobLineChart {
     return {
         kind: 'line',
         color: chartColor(fields[KNOB_CHART_FIELDS.color]),
-        unit: firstChars(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
+        unit: cutKnobChartText(fields[KNOB_CHART_FIELDS.text] ?? '', KNOB_CHART_UNIT_CHARS),
         ticks: chartTicks(fields[KNOB_CHART_FIELDS.ticks]),
         marks: marks.slice(0, KNOB_CHART_MAX_TICKS).map(parseKnobChartLabel),
         points,
@@ -1010,9 +1011,9 @@ export function parseKnobPieChart(fields: readonly string[]): KnobPieChart {
             continue;
         }
         slices.push({
-            name: firstChars(name, KNOB_PIE_NAME_CHARS),
+            name: cutKnobChartText(name, KNOB_PIE_NAME_CHARS),
             value: Math.max(0, leadingInteger(value)),
-            text: firstChars(text, KNOB_PIE_TEXT_CHARS),
+            text: cutKnobChartText(text, KNOB_PIE_TEXT_CHARS),
             color: chartColor(color) ?? 65_535,
         });
     }
@@ -1020,7 +1021,7 @@ export function parseKnobPieChart(fields: readonly string[]): KnobPieChart {
     return {
         kind: 'pie',
         mode: mode === '0' ? 0 : mode === '1' ? 1 : mode === '2' ? 2 : 3,
-        sum: firstChars(fields[KNOB_PIE_SUM_FIELD] ?? '', KNOB_PIE_TEXT_CHARS),
+        sum: cutKnobChartText(fields[KNOB_PIE_SUM_FIELD] ?? '', KNOB_PIE_TEXT_CHARS),
         slices,
         dropped,
     };

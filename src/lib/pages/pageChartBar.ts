@@ -1,5 +1,8 @@
 import type { PageInterface } from '../classes/PageInterface';
 import type * as pages from '../types/pages';
+import { knobTexts } from '../const/knob-texts';
+import { KNOB_DAY_TEXTS } from '../types/knob';
+import { historyRows, knobBarsFromHistory } from './knob-chart';
 import { isChartDetailsExternal, PageChart, type ChartData } from './pageChart';
 
 /**
@@ -77,6 +80,18 @@ export class PageChartBar extends PageChart {
                     aggregate: 'average',
                     count: rangeHours,
                 });
+                if (this.isKnob && dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
+                    // a knob gets every bar with its label, more than 60 hours joined to blocks (knob-chart.ts)
+                    const texts = knobTexts(this.library.getLocalLanguage());
+                    const knob = knobBarsFromHistory(historyRows(dbDaten), Date.now(), {
+                        hours: rangeHours,
+                        maxLabels: maxXAxisLabels,
+                        factor,
+                        days: KNOB_DAY_TEXTS.map(day => texts[day]),
+                    });
+                    this.log.debug(`Knob: ${knob.bars.length} bars of ${knob.block} h`);
+                    return { ticksChart: knob.ticks, valuesChart: knob.bars.join('~'), ring: true };
+                }
                 if (dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
                     this.log.debug(`Data from DB: ${JSON.stringify(dbDaten)}`);
 

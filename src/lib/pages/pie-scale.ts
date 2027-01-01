@@ -27,7 +27,11 @@ export type PieSlice = {
 };
 
 /** a slice before scaling: the raw number as read from the state or the string */
-export type PieSliceInput = Omit<PieSlice, 'value'> & { value: number };
+export type PieSliceInput = Omit<PieSlice, 'value'> & {
+    value: number;
+    /** slot source: the unit behind the number of `text`; the knob needs it for the sum */
+    unit?: string;
+};
 
 /** the slice numbers are scaled to about this sum (panel limit: below 2 000 000) */
 export const PIE_TARGET_SUM = 1_000_000;

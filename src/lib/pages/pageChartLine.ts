@@ -3,6 +3,9 @@ import { buildLineScale } from './chart-scale';
 import { thinLinePoints, type LinePoint } from './chart-thin';
 import type { PageInterface } from '../classes/PageInterface';
 import type * as pages from '../types/pages';
+import { knobTexts } from '../const/knob-texts';
+import { KNOB_DAY_TEXTS } from '../types/knob';
+import { historyRows, knobChartTicks, knobLineFromHistory, knobLinePayload } from './knob-chart';
 
 /** the whole entityUpd of the line chart must not be larger (the display takes at most 1017 bytes, #925) */
 export const LINE_CHART_MAX_MESSAGE_BYTES = 1000;
@@ -66,6 +69,19 @@ export class PageChartLine extends PageChart {
                     aggregate: 'average',
                     count: Math.min(hoursRangeFromNow * 12, 500),
                 });
+                if (this.isKnob && dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
+                    // a knob gets the real values without a factor and x ticks on full hours (knob-chart.ts)
+                    const end = new Date();
+                    end.setSeconds(0, 0);
+                    const texts = knobTexts(this.library.getLocalLanguage());
+                    const knob = knobLineFromHistory(historyRows(dbDaten), end.getTime(), {
+                        hours: hoursRangeFromNow,
+                        maxTicks: maxXAxisTicks,
+                        maxLabels: maxXAxisLabels,
+                        days: KNOB_DAY_TEXTS.map(day => texts[day]),
+                    });
+                    return { ticksChart: knob.ticks, valuesChart: knob.values, factor: 1, ring: true, time: knob.time };
+                }
                 if (dbDaten && Array.isArray(dbDaten) && dbDaten.length > 0) {
                     const date = new Date();
                     date.setSeconds(0, 0);
@@ -141,6 +157,10 @@ export class PageChartLine extends PageChart {
      */
     protected getMessage(message: Partial<pages.PageChartMessage>): string {
         const payload = super.getMessage(message);
+        if (this.isKnob) {
+            // built and thinned out in getKnobMessage
+            return payload;
+        }
         const bytesBefore = Buffer.byteLength(payload, 'utf8');
         if (bytesBefore <= LINE_CHART_MAX_MESSAGE_BYTES || typeof message.value !== 'string') {
             return payload;
@@ -164,5 +184,25 @@ export class PageChartLine extends PageChart {
             `Line chart thinned out: ${points.length} -> ${thinned.length} points, ${bytesBefore} -> ${Buffer.byteLength(result, 'utf8')} bytes`,
         );
         return result;
+    }
+
+    /**
+     * The entityUpd of a knob: x ticks and points, behind them the empty field, "ring" and "time". The points are
+     * thinned out until all of it fits into one message of the knob.
+     *
+     * @param head command, headline, navigation, color and unit
+     * @param message the fields of the page
+     */
+    protected getKnobMessage(head: readonly string[], message: pages.PageChartMessage): string {
+        const { payload, points, sent } = knobLinePayload(
+            [...head, knobChartTicks(message.ticks)],
+            message.value,
+            this.knobRing,
+            this.knobTime,
+        );
+        if (sent < points) {
+            this.log.debug(`Line chart thinned out for the knob: ${points} -> ${sent} points`);
+        }
+        return payload;
     }
 }
