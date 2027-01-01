@@ -37,9 +37,10 @@ import {
     type KnobNoteButton,
     tenthsText,
 } from './messages';
+import type { KnobPopup } from './popups';
 import { centerAlpha, clamp, labelAlpha, type RingLayout, type RingMode, ringPlace, smooth } from './motion';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
-import { drawMenu, drawPopup, isPlain, type MenuOption, popupColor } from './popupDrawing';
+import { drawArchMenu, drawMenu, drawPopup, hasArch, maskArch, type MenuOption, popupColor } from './popupDrawing';
 import {
     buildMount,
     type Mount,
@@ -233,6 +234,7 @@ export class KnobRenderer {
     private readonly noteLayer: Context;
     private readonly noteOldLayer: Context;
     private readonly newsLayer: Context;
+    private readonly archLayer: Context;
     private newsKey = '';
 
     private readonly startImage: HTMLImageElement;
@@ -285,6 +287,7 @@ export class KnobRenderer {
         this.noteLayer = layer(size);
         this.noteOldLayer = layer(size);
         this.newsLayer = layer(size);
+        this.archLayer = layer(size);
         this.favoritPicture = this.takePicture(neutralPicture(hex(0x6f8fb0)));
         const loaded = (): void => this.invalidate();
         this.startImage = picture(startUrl, loaded);
@@ -449,7 +452,12 @@ export class KnobRenderer {
         }
         copy(g, this.shadow);
         copy(g, this.metal);
-        const key = css(joint);
+        this.copyJoint(g, joint);
+    }
+
+    /** the line of light between metal and field */
+    private copyJoint(g: Context, color: RGB): void {
+        const key = css(color);
         if (key !== this.jointKey) {
             this.jointKey = key;
             const q = this.jointColored;
@@ -1459,7 +1467,7 @@ export class KnobRenderer {
         }
         const g = this.overLayer;
         this.label = key => e.text(key);
-        if (isPlain(popup)) {
+        if (hasArch(popup)) {
             g.fillStyle = css(withLuminance(this.popup, 0.022, 0.6));
             g.fillRect(0, 0, SIZE, SIZE);
         } else {
@@ -1472,9 +1480,24 @@ export class KnobRenderer {
             color: markColor(popup.option?.color ?? COLORS.white, this.popup),
             alpha: 0.3 + 0.7 * centerAlpha(popup.ring.pos),
         };
-        this.paintRim(g, this.popup, popup.ready && popup.level === 'options' ? mark : undefined);
+        const options = popup.ready && popup.level === 'options';
+        if (options && hasArch(popup)) {
+            this.drawArch(g, e, popup);
+        }
+        this.paintRim(g, this.popup, options ? mark : undefined);
         drawPopup(this, g, popup, luminance(withLuminance(this.popup, 0.022, 0.6)), e.pressed);
         this.finishPopup(e, g);
+    }
+
+    /** the upper arch of the metal track with the options, both fade to the sides */
+    private drawArch(g: Context, e: KnobEngine, popup: KnobPopup): void {
+        const arch = this.archLayer;
+        arch.clearRect(0, 0, SIZE, SIZE);
+        copy(arch, this.metal);
+        this.copyJoint(arch, this.popup);
+        drawArchMenu(this, arch, popup, e.pressed);
+        maskArch(arch);
+        copy(g, arch);
     }
 
     /** cross-fade between the levels; a popup page has faded in from the page before and is kept as one */
