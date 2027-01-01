@@ -73,6 +73,7 @@
     "www/",
     "io-package.json",
     "LICENSE",
+    "json/version.json",
     "/templates",
     "lib/",
     "script/"

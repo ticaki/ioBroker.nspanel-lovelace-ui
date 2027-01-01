@@ -95,6 +95,8 @@ module.exports = ctx => {
             it('the browser twin has no hardware buttons and the version of the knob', () => {
                 expect(ctx.knobWeb.hello.model).to.equal('knob');
                 expect(ctx.knobWeb.hello.buttons).to.equal(false);
+                // also as long as the published version.json does not know the knob
+                expect(ctx.knobWeb.hello.tftVersion).to.match(/^0\.0\.\d+$/);
             });
         });
 

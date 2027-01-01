@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import versions from '../../../json/version.json';
 import type { Controller } from '../controller/controller';
 import { Panel as PanelClass } from '../controller/panel';
 import type { Panel, panelConfigPartial } from '../controller/panel';
@@ -448,6 +449,35 @@ describe('lib/web/virtual-panel-manager - virtual hardware buttons in hello', ()
         const b = client();
         await manager.attach(WEB_TOPIC, b);
         expect(b.frames[0]).to.include({ t: 'hello', buttons: true });
+    });
+});
+
+describe('lib/web/virtual-panel-manager - display version in hello', () => {
+    const versionOf = async (model: 'knob' | 'eu' | 'us-p', online: Record<string, string>): Promise<unknown> => {
+        const { ctrl, manager } = setup();
+        ctrl.globalPanelInfo.availableTftFirmwareVersion = online;
+        await ctrl.createPanel(
+            { name: WEB_ID, friendlyName: 'Webtest', topic: WEB_TOPIC, kind: 'web', model },
+            manager.channelFor(WEB_TOPIC),
+        );
+        const browser = client();
+        await manager.attach(WEB_TOPIC, browser);
+        return browser.frames[0].t === 'hello' ? browser.frames[0].tftVersion : undefined;
+    };
+
+    it('knob: the file of the package stands in for the online one that does not know it', async () => {
+        const files: Record<string, string>[] = [{}, { tft: '6.4.0' }];
+        for (const online of files) {
+            expect(await versionOf('knob', online)).to.equal(versions['tft-knob']);
+        }
+        expect(await versionOf('knob', { 'tft-knob': '0.1.0' })).to.equal('0.1.0');
+    });
+
+    it('the other models as before', async () => {
+        expect(await versionOf('eu', { tft: '5.1.1' })).to.equal('5.1.1');
+        for (const model of ['eu', 'us-p'] as const) {
+            expect(await versionOf(model, {}), model).to.equal('1.0.0');
+        }
     });
 });
 

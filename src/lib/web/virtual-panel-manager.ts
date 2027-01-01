@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import type { Controller } from '../controller/controller';
 import { BaseClass, type AdapterClassDefinition } from '../controller/library';
 import type { Panel, panelConfigPartial } from '../controller/panel';
@@ -14,6 +16,24 @@ export const WEB_PANEL_GRACE_MS = 24 * 60 * 60 * 1000;
 const MAX_PENDING_ACKS = 256;
 /** Display version reported to the adapter when no TFT version is known */
 const WEB_PANEL_FALLBACK_TFT_VERSION = '1.0.0';
+
+/**
+ * The versions json of this package - for a browser twin of a knob as long as the file on the internet was not loaded
+ * or does not know the knob.
+ *
+ * @returns content of `json/version.json`, undefined if it is missing
+ */
+function shippedVersions(): Record<string, unknown> | undefined {
+    try {
+        const json: unknown = JSON.parse(
+            fs.readFileSync(path.join(__dirname, '..', '..', '..', 'json', 'version.json'), 'utf-8'),
+        );
+        return typeof json === 'object' && json !== null ? { ...json } : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 /** Object trees of former web panels (one tree per browser session): `panels.<id>_web`, `panels.<id>_web2` … `_web9` */
 const LEGACY_WEB_TREE = /^(panels\.[^.]+_web[2-9]?)(\.|$)/;
 
@@ -527,8 +547,10 @@ export class VirtualPanelManager extends BaseClass {
         }
         if (isKnobModel(model)) {
             const versions = this.controller.globalPanelInfo.availableTftFirmwareVersion;
+            const beta = this.adapter.config.useBetaTFT === true;
             return (
-                getKnobFirmware(versions, this.adapter.config.useBetaTFT === true).knob ||
+                getKnobFirmware(versions, beta).knob ||
+                getKnobFirmware(shippedVersions(), beta).knob ||
                 WEB_PANEL_FALLBACK_TFT_VERSION
             );
         }
