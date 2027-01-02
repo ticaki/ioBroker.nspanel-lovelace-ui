@@ -12,7 +12,7 @@ const { panelFrameCrc } = require('../../../build/lib/tools/crc16');
  *   `event,renderCurrentPage` (old ack mode without crc, TFT < 6.1.0). With `displayAck` the display answers every
  *   payload with its crc like TFT 6.1.0+.
  * - `pageType~pageStartup` is answered with `event,startup,<hmi>,<model>,<tft>` (like the startup page of the HMI).
- * - Tasmota commands `STATUS0`, `POWER1/2`, `GetDriverVersion` get plausible answers, everything else is ignored.
+ * - Tasmota commands `STATUS0`, `POWER1/2`, `GetDriverVersion`, `SetOption128` (HTTP API) get plausible answers, everything else is ignored.
  * - The display timeout (`timeout~<s>`) is NOT simulated by default - tests send `sleepReached` themselves, so
  *   no screensaver jumps in while a test navigates. `autoSleep = true` switches the simulation on.
  */
@@ -47,6 +47,8 @@ class VirtualNSPanel extends PayloadLog {
         /** @type {{ topic: string, payload: string }[]} Tasmota commands (everything but CustomSend) */
         this.tasmotaCommands = [];
         this.relays = { POWER1: 'OFF', POWER2: 'OFF' };
+        /** HTTP API (SetOption128) of the device */
+        this.httpApi = true;
     }
 
     async connect() {
@@ -126,6 +128,12 @@ class VirtualNSPanel extends PayloadLog {
                 await this.publish(`stat/${key}`, this.relays[key]);
                 break;
             }
+            case 'SETOPTION128':
+                if (payload === '0' || payload === '1') {
+                    this.httpApi = payload === '1';
+                }
+                await this.publish('stat/RESULT', JSON.stringify({ SetOption128: this.httpApi ? 'ON' : 'OFF' }));
+                break;
             case 'GETDRIVERVERSION':
                 await this.publish('stat/RESULT', JSON.stringify({ nlui_driver_version: this.opt.driverVersion }));
                 break;
@@ -195,7 +203,13 @@ class VirtualNSPanel extends PayloadLog {
             Status: { Module: 0, DeviceName: 'NSPanel E2E', FriendlyName: ['Tasmota', ''], Topic: this.topic },
             StatusPRM: { Uptime: '0T00:01:00', RestartReason: 'Software/System restart' },
             StatusFWR: { Version: '14.4.1(release-nspanel)', Hardware: 'ESP32-D0WD-V3 v3.1' },
-            StatusLOG: { SerialLog: 2, WebLog: 2, MqttLog: 0 },
+            StatusLOG: {
+                SerialLog: 2,
+                WebLog: 2,
+                MqttLog: 0,
+                // the fifth element: SetOption114-145, bit 14 = SetOption128
+                SetOption: ['00008009', '2805C8000100060000005A0A192800000000', '00000080', '00006000', this.httpApi ? '00004000' : '00000000', '00000000'],
+            },
             StatusMEM: { ProgramSize: 2017, Free: 862, Heap: 148 },
             StatusNET: {
                 Hostname: 'nspanel-e2e',

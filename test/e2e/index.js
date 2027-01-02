@@ -32,6 +32,7 @@ const scenarios = [
     require('./scenarios/10-battery'),
     require('./scenarios/11-knob'),
     require('./scenarios/12-popup-page'),
+    require('./scenarios/13-http-api'),
 ];
 
 console.log(

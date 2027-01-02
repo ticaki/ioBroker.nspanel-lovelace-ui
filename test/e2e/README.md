@@ -52,7 +52,7 @@ Laufzeit etwa 12 Minuten (der erste Lauf länger: `@iobroker/testing` installier
 | empfängt        | `<topic>/cmnd/CustomSend`                                                                                        | `cmd`-Frames                                                                  |
 | quittiert       | `stat/RESULT {"CustomSend":"Done"}`, bei `pageType~` zusätzlich `event,renderCurrentPage` (alter Modus ohne CRC) | `ack {seq}`, bei `pageType~` zusätzlich `recv event,renderCurrentPage,<card>` |
 | Startup         | antwortet auf `pageType~pageStartup` mit `event,startup,55,<model>,<tft>`                                        | `event,startup` nach `hello` und auf `pageType~pageStartup`                   |
-| Tasmota         | `STATUS0`, `POWER1/2`, `GetDriverVersion` (Generation 11) werden beantwortet                                     | –                                                                             |
+| Tasmota         | `STATUS0`, `POWER1/2`, `GetDriverVersion` (Generation 11), `SetOption128` (HTTP-API) werden beantwortet            | –                                                                             |
 | Display-Timeout | aus; Tests senden `event,sleepReached` selbst. `autoSleep = true` simuliert `timeout~<s>`                        | –                                                                             |
 
 Beide sammeln alle Payloads (`PayloadLog`): `mark()` merkt die Position, `waitFor(prädikat, { since, timeout, what })`
