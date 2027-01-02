@@ -94,8 +94,21 @@ export class PageQREditor extends ConfigGeneric<ConfigGenericProps & PageQREdito
         this.props.onEntryChange(updated);
     }
 
+    /**
+     * `~` separates the fields of a panel message, the adapter replaces it by `-` - the code is wrong then
+     *
+     * @param value content of the field
+     * @returns hint below the field, undefined without a `~`
+     */
+    private getTildeHint(value: string | undefined): string | undefined {
+        return value?.includes('~') ? this.getText('qr_tilde_hint') : undefined;
+    }
+
     render(): React.JSX.Element {
         const { entry, oContext, theme } = this.props;
+        const contentHint = this.getTildeHint(entry.ssidUrlTel);
+        // with a central credential the field is locked and its content not used
+        const passwordHint = entry.qrCredentialId ? undefined : this.getTildeHint(entry.qrPass);
 
         return (
             <Box>
@@ -220,7 +233,9 @@ export class PageQREditor extends ConfigGeneric<ConfigGenericProps & PageQREdito
                     onChange={e => {
                         this.handleFieldChange('ssidUrlTel', e.target.value);
                     }}
+                    helperText={contentHint}
                     slotProps={{
+                        formHelperText: { sx: { color: 'warning.main' } },
                         input: {
                             sx: { backgroundColor: 'transparent', px: 1 },
                             endAdornment: (
@@ -297,7 +312,9 @@ export class PageQREditor extends ConfigGeneric<ConfigGenericProps & PageQREdito
                                 onChange={e => {
                                     this.handleFieldChange('qrPass', e.target.value);
                                 }}
+                                helperText={passwordHint}
                                 slotProps={{
+                                    formHelperText: { sx: { color: 'warning.main' } },
                                     input: {
                                         sx: { backgroundColor: 'transparent', px: 1 },
                                         endAdornment: (

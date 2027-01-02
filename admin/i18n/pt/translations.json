@@ -1731,6 +1731,7 @@
     "qr_pwd_hidden": "Não mostrar a senha no painel",
     "qr_pwd_hidden_hint": "O código QR continua a conter a senha.",
     "qr_set_state": "Mudar/estado para ativar o WiFi",
+    "qr_tilde_hint": "Contém \"~\": no painel é substituído por \"-\" e o código QR fica incorreto.",
     "qr_type": "Tipo de código QR",
     "qr_type_free": "Texto Livre",
     "qr_type_tel": "Telefone",

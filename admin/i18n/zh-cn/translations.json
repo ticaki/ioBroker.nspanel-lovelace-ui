@@ -1731,6 +1731,7 @@
     "qr_pwd_hidden": "不在面板上显示密码",
     "qr_pwd_hidden_hint": "二维码中仍然包含密码。",
     "qr_set_state": "开关/状态以启用 WiFi",
+    "qr_tilde_hint": "包含“~”：面板上会被替换为“-”，二维码将不正确。",
     "qr_type": "二维码类型",
     "qr_type_free": "自由文本",
     "qr_type_tel": "电话",

@@ -2190,7 +2190,7 @@ Example: `entityUpd~Guest Wifi~button~navigate.prev~<~65535~~~button~navigate.ne
     <td>14</td>
     <td colspan="3">cardQR specific</td>
     <td>qrcode text</td>
-    <td></td>
+    <td>max. 151 bytes (80 up to 6.4.0), longer text is cut</td>
   </tr>
   <tr>
     <td>15</td>
@@ -2707,6 +2707,8 @@ right; us-p has no set B. No protocol change.
 The icon fonts 1, 3 and 4 of the 6.4.1 files have 12 own icons more (U+FD4A–U+FD55: robot vacuum brushes and
 sensor, `hallway`, `tank-0` … `tank-100`; `HMI/tools/build_hmi.py` with `script/icons.json`, existing glyphs unchanged),
 see `doc/Pictures/icons-6.4.1/README.md`.
+On cardQR the text of the code (`vaQR`) takes 151 instead of 80 bytes and `strCommand` 511 instead of 400
+(`qr_text_buffer.py`): WiFi codes with an SSID and password of full length. No protocol change.
 
 `entityUpd~heading~navigation~main~[slot]*~info`
 
