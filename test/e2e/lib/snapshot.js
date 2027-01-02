@@ -108,14 +108,16 @@ function isHourlyDimmode(ts) {
  *
  * @param {import('./payload-log').PayloadLog} panel virtual panel
  * @param {number} since mark at the start of the step
+ * @param {boolean} [keepHourly] true for a step that looks at the startup: a panel always gets a `dimmode~` then, also
+ *   when it connects in the first seconds of an hour
  * @returns {Record<string, string>} message type → normalized payload, keys sorted
  */
-function endState(panel, since) {
+function endState(panel, since, keepHourly = false) {
     /** @type {Record<string, string>} */
     const last = {};
     for (const { payload: p, ts } of panel.entries.slice(since)) {
         const cmd = p.split('~', 1)[0];
-        if (SKIPPED.has(cmd) || (cmd === 'dimmode' && isHourlyDimmode(ts))) {
+        if (SKIPPED.has(cmd) || (cmd === 'dimmode' && !keepHourly && isHourlyDimmode(ts))) {
             continue;
         }
         last[cmd] = normalizePayload(p);
@@ -179,7 +181,7 @@ function step(title, fn, opt = {}) {
             states[id] = st ? st.val : null;
         }
         const actual = {
-            ...Object.fromEntries(names.map(n => [n, endState(ctx[n], marks[n])])),
+            ...Object.fromEntries(names.map(n => [n, endState(ctx[n], marks[n], opt.fromStart)])),
             states,
         };
         if (UPDATE) {
