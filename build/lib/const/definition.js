@@ -428,6 +428,26 @@ const genericStateObjects = {
           },
           native: {}
         },
+        knobAlarmInput: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.knobAlarmInput",
+            type: "number",
+            role: "level",
+            min: 0,
+            max: 2,
+            states: {
+              [import_knob.KNOB_CFG_ALARM_INPUT.safe]: "StateObjects.knobAlarmInput.safe",
+              [import_knob.KNOB_CFG_ALARM_INPUT.random]: "StateObjects.knobAlarmInput.random",
+              [import_knob.KNOB_CFG_ALARM_INPUT.zero]: "StateObjects.knobAlarmInput.zero"
+            },
+            def: import_knob.KNOB_CFG_ALARM_INPUT[import_knob.KNOB_ALARM_INPUT_DEFAULT],
+            read: true,
+            write: true
+          },
+          native: {}
+        },
         hideCards: {
           _id: "",
           type: "state",

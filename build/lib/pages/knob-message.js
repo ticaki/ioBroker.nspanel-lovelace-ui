@@ -97,7 +97,7 @@ function hasKnobSecondFunction(payload, traits) {
   }
   return traits.longPress || SECOND_FUNCTION_TYPES.has(type) && traits.role !== "volume.mute";
 }
-function knobCfgPayload(config, imageBase, texts, acceleration) {
+function knobCfgPayload(config, imageBase, texts, acceleration, alarmInput) {
   return [
     import_knob.KNOB_CFG,
     import_knob.KNOB_CFG_MODE[config.mode],
@@ -106,7 +106,8 @@ function knobCfgPayload(config, imageBase, texts, acceleration) {
     import_knob.KNOB_TEXTS.map((key) => texts[key]).join(import_knob.KNOB_TEXT_SEPARATOR),
     config.manualScreensaver ? "1" : "0",
     String((0, import_knob.clampKnobAcceleration)(acceleration)),
-    import_knob.KNOB_CFG_SAVER_KIND[config.screensaver] ?? import_knob.KNOB_CFG_SAVER_KIND.ring
+    import_knob.KNOB_CFG_SAVER_KIND[config.screensaver] ?? import_knob.KNOB_CFG_SAVER_KIND.ring,
+    String(import_knob.KNOB_CFG_ALARM_INPUT[alarmInput] ?? import_knob.KNOB_CFG_ALARM_INPUT[import_knob.KNOB_ALARM_INPUT_DEFAULT])
   ].join("~");
 }
 function fitKnobMedia(message, maxBytes = import_knob.KNOB_MAX_PAYLOAD_BYTES) {

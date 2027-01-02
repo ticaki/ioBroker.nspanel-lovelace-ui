@@ -258,6 +258,9 @@ class KnobUserImage {
     const value = kind === "url" ? source : (await this.adapter.getForeignStateAsync(source))?.val;
     const empty = value === void 0 || value === null || value === "";
     if (empty && kind === "state") {
+      if (!await this.adapter.getForeignObjectAsync(source)) {
+        throw new Error("there is no datapoint with this id");
+      }
       this.adapter.log.debug(`NSKnob: no new picture from ${this.sourceForLog()}: there is no value`);
       return;
     }

@@ -123,6 +123,8 @@ class Panel extends import_library.BaseClass {
   loopTimeout;
   /** NSKnob: acceleration of turning a value (`cmd.knobAcceleration`), 0 to 100 */
   knobAcceleration = import_knob.KNOB_ACCELERATION_DEFAULT;
+  /** NSKnob: how a code is entered on the alarm page (`cmd.knobAlarmInput`) */
+  knobAlarmInput = import_knob.KNOB_ALARM_INPUT_DEFAULT;
   /** NSKnob: a `knobCfg` with changed settings waits, see scheduleKnobCfg */
   knobCfgTimeout;
   pages = [];
@@ -775,6 +777,14 @@ class Panel extends import_library.BaseClass {
         `panels.${this.name}.cmd.knobAcceleration`,
         this.knobAcceleration,
         definition.genericStateObjects.panel.panels.cmd.knobAcceleration
+      );
+      this.knobAlarmInput = (0, import_knob.parseKnobAlarmInput)(
+        this.library.readdb(`panels.${this.name}.cmd.knobAlarmInput`)?.val
+      );
+      await this.library.writedp(
+        `panels.${this.name}.cmd.knobAlarmInput`,
+        import_knob.KNOB_CFG_ALARM_INPUT[this.knobAlarmInput],
+        definition.genericStateObjects.panel.panels.cmd.knobAlarmInput
       );
     }
     await this.handleDoubleButtonStates();
@@ -1815,6 +1825,18 @@ class Panel extends import_library.BaseClass {
           }
           break;
         }
+        case "knobAlarmInput": {
+          if (this.isKnob) {
+            this.knobAlarmInput = (0, import_knob.parseKnobAlarmInput)(state.val);
+            await this.library.writedp(
+              `panels.${this.name}.cmd.knobAlarmInput`,
+              import_knob.KNOB_CFG_ALARM_INPUT[this.knobAlarmInput],
+              definition.genericStateObjects.panel.panels.cmd.knobAlarmInput
+            );
+            this.scheduleKnobCfg();
+          }
+          break;
+        }
         case "screenSaver.doubleClick": {
           if (state && state.val != null) {
             await this.statesControler.setInternalState(
@@ -2062,7 +2084,8 @@ class Panel extends import_library.BaseClass {
         (0, import_knob.knobPanelConfig)(entry?.knob),
         imageBase,
         (0, import_knob_texts.knobTexts)(this.library.getLocalLanguage()),
-        this.knobAcceleration
+        this.knobAcceleration,
+        this.knobAlarmInput
       ),
       false
     );

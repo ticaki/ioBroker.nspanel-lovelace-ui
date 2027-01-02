@@ -23,8 +23,11 @@ __export(knob_exports, {
   KNOB_ALARM_CODE: () => KNOB_ALARM_CODE,
   KNOB_ALARM_FIELDS: () => KNOB_ALARM_FIELDS,
   KNOB_ALARM_FIELD_COUNT: () => KNOB_ALARM_FIELD_COUNT,
+  KNOB_ALARM_INPUTS: () => KNOB_ALARM_INPUTS,
+  KNOB_ALARM_INPUT_DEFAULT: () => KNOB_ALARM_INPUT_DEFAULT,
   KNOB_ALARM_MAX_DIGITS: () => KNOB_ALARM_MAX_DIGITS,
   KNOB_CFG: () => KNOB_CFG,
+  KNOB_CFG_ALARM_INPUT: () => KNOB_CFG_ALARM_INPUT,
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE: () => KNOB_CFG_MODE,
@@ -228,6 +231,7 @@ __export(knob_exports, {
   knobZenithRotate: () => knobZenithRotate,
   knobZenithStep: () => knobZenithStep,
   knobZenithTarget: () => knobZenithTarget,
+  parseKnobAlarmInput: () => parseKnobAlarmInput,
   parseKnobBarChart: () => parseKnobBarChart,
   parseKnobChart: () => parseKnobChart,
   parseKnobChartLabel: () => parseKnobChartLabel,
@@ -300,12 +304,21 @@ const KNOB_CFG_FIELDS = {
   /** {@link clampKnobAcceleration}: 0 to 100, missing or empty = 0 (firmware 0.0.15) */
   acceleration: 6,
   /** {@link KNOB_CFG_SAVER_KIND}: 0 = ring, 1 = analog clock; missing, empty or unknown = 0 (firmware 0.0.16) */
-  saverKind: 7
+  saverKind: 7,
+  /** {@link KNOB_CFG_ALARM_INPUT}: how a code is entered on the alarm page; missing, empty or unknown = 2 */
+  alarmInput: 8
 };
-const KNOB_CFG_FIELD_COUNT = 7;
+const KNOB_CFG_FIELD_COUNT = 8;
 const KNOB_CFG_SAVER_KIND = { ring: "0", analog: "1" };
 function parseKnobSaverKind(field) {
   return field === KNOB_CFG_SAVER_KIND.analog ? "analog" : "ring";
+}
+const KNOB_ALARM_INPUTS = ["safe", "random", "zero"];
+const KNOB_ALARM_INPUT_DEFAULT = "safe";
+const KNOB_CFG_ALARM_INPUT = { random: 0, zero: 1, safe: 2 };
+function parseKnobAlarmInput(value) {
+  const text = typeof value === "number" || typeof value === "string" ? String(value) : "";
+  return KNOB_ALARM_INPUTS.find((input) => String(KNOB_CFG_ALARM_INPUT[input]) === text) ?? KNOB_ALARM_INPUT_DEFAULT;
 }
 const KNOB_ACCELERATION_DEFAULT = 0;
 const KNOB_ACCELERATION_MAX = 100;
@@ -1678,8 +1691,11 @@ function knobCoverKind(glyph) {
   KNOB_ALARM_CODE,
   KNOB_ALARM_FIELDS,
   KNOB_ALARM_FIELD_COUNT,
+  KNOB_ALARM_INPUTS,
+  KNOB_ALARM_INPUT_DEFAULT,
   KNOB_ALARM_MAX_DIGITS,
   KNOB_CFG,
+  KNOB_CFG_ALARM_INPUT,
   KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT,
   KNOB_CFG_MODE,
@@ -1883,6 +1899,7 @@ function knobCoverKind(glyph) {
   knobZenithRotate,
   knobZenithStep,
   knobZenithTarget,
+  parseKnobAlarmInput,
   parseKnobBarChart,
   parseKnobChart,
   parseKnobChartLabel,
