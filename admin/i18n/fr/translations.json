@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Choisir une image",
     "knob_image_unreadable": "Le navigateur ne peut pas lire ce fichier comme image.",
     "knob_image_zoom": "Zoom",
+    "knob_level_assigned": "Knob %s : %s pages sont attribuées, plus de %s. Il n’est possible de vérifier si un niveau de navigation dépasse la limite que lorsque l’adaptateur fonctionne avec ce panneau.",
+    "knob_level_tooBig": "Knob %s : un niveau de navigation compte %s entrées (pages et leurs cibles hors du niveau), %s au maximum sont possibles. Le Knob n’affiche pas les pages au-delà. Veuillez diviser le niveau, p. ex. avec un sous-niveau.",
     "knob_list_ellipse": "Afficher en ellipse sur le knob",
     "knob_list_ellipseHelp": "Désactivé : rouleau, l'entrée choisie est au centre, la précédente au-dessus et la suivante en dessous. Activé : ellipse, l'icône est grande à gauche et toutes les autres entrées forment des arcs sur le bord.",
     "knob_list_full": "Une liste sur le knob compte au plus %s entrées. Il n'est pas possible d'en ajouter une autre.",

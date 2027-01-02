@@ -1,6 +1,7 @@
 import {
     KNOB_CHART_MAX_BARS,
     KNOB_LIST_MAX_ENTRIES,
+    KNOB_PAGE_LIST_MAX_ENTRIES,
     isKnobImageSetting,
     isKnobLargeImageId,
     isKnobListCard,
@@ -16,11 +17,16 @@ import {
     isPageLinkEntry,
     type AdminPanelConfig,
     type NavigationAssignmentList,
+    type NavigationMap,
+    type NavigationMapEntry,
     type PageConfigEntry,
+    type PanelListEntry,
     type ScreensaverEntry,
     type ScreensaverItemConfig,
     popupPageCard,
+    screensaverTargetPage,
 } from '../../src/lib/types/adminShareConfig';
+import { applyNavigationOverlay, isNavigationApplied } from '../../src/lib/types/navigationEdit';
 
 /**
  * What the admin does differently for the panel model `knob` (Sonoff NSKnob). Pure functions without React.
@@ -271,6 +277,163 @@ export function knobPageIssue(
 
 /** i18n key of the text of an issue, `%s` = names of the knobs */
 export const KNOB_PAGE_ISSUE_KEY = 'knob_page_placeholder';
+
+// ---------------------------------------------------------------------------------------------------------------
+// page list: a level of the navigation is limited
+
+/**
+ * The longest page list a knob would get with this navigation, counted as the adapter builds it: a level = all pages
+ * reached with next / prev alone, plus every other target of these pages once (page above, start page, screensaver).
+ *
+ * @param map navigation of a panel
+ * @returns number of entries, 0 without a page
+ */
+export function knobPageListSize(map: NavigationMap): number {
+    const pages = new Map(
+        map.filter(e => e.nodeType !== 'stateRef' && e.page !== screensaverTargetPage).map(e => [e.page, e]),
+    );
+    let size = 0;
+    for (const start of pages.values()) {
+        const level = new Map([[start.page, start]]);
+        const walk = (from: NavigationMapEntry | undefined, link: 'next' | 'prev'): NavigationMapEntry | undefined => {
+            const target = pages.get(from?.[link] ?? '');
+            return target && !level.has(target.page) ? target : undefined;
+        };
+        for (let next = walk(start, 'next'); next; next = walk(next, 'next')) {
+            level.set(next.page, next);
+        }
+        let first = start;
+        for (let prev = walk(first, 'prev'); prev; prev = walk(first, 'prev')) {
+            level.set(prev.page, prev);
+            first = prev;
+        }
+        const outside = new Set<string>();
+        for (const entry of level.values()) {
+            for (const target of [entry.next, entry.prev, entry.home, entry.parent]) {
+                if (target && !level.has(target)) {
+                    outside.add(target);
+                }
+            }
+        }
+        size = Math.max(size, level.size + outside.size);
+    }
+    return size;
+}
+
+/** the page of the editor with its assignment, saved or not */
+export interface KnobEditedPage {
+    /** `uniqueName` of the page */
+    uniqueName: string;
+    /** name of its node in the navigation, `main` for the start page */
+    node: string;
+    assignment: NavigationAssignmentList;
+}
+
+/**
+ * The navigation of a panel with the unsaved assignment of one page: what the adapter would run after a restart, as
+ * far as the admin can tell.
+ *
+ * @param map navigation the adapter runs with
+ * @param entries all pages, with the assignment of the edited one
+ * @param topic topic of the panel
+ * @param page the edited page
+ * @param assigned the panel is one of its panels
+ * @returns the expected navigation
+ */
+function expectedNavigation(
+    map: NavigationMap,
+    entries: PageConfigEntry[],
+    topic: string,
+    page: KnobEditedPage,
+    assigned: boolean,
+): NavigationMap {
+    const known = map.find(e => e.page === page.node);
+    if (!assigned) {
+        return map;
+    }
+    const all: NavigationMap = known
+        ? map
+        : [...map, { page: page.node, origin: 'admin', adminPageName: page.uniqueName }];
+    if (known && isNavigationApplied(all, entries, topic, page.node)) {
+        return all;
+    }
+    const result = applyNavigationOverlay(all, entries, topic, new Set([page.node])).map(e => ({ ...e }));
+    const byName = new Map(result.map(e => [e.page, e]));
+    const own = byName.get(page.node);
+    // the adapter puts a page between its neighbour and the page that followed it until now
+    for (const [link, back] of [
+        ['prev', 'next'],
+        ['next', 'prev'],
+    ] as const) {
+        const neighbour = byName.get(own?.[link] ?? '');
+        if (!own || !neighbour || neighbour[back] === own.page) {
+            continue;
+        }
+        const beyond = byName.get(neighbour[back] ?? '');
+        neighbour[back] = own.page;
+        if (beyond && !own[back]) {
+            own[back] = beyond.page;
+            beyond[link] = own.page;
+        }
+    }
+    return result;
+}
+
+/** a knob that gets more pages than it takes */
+export interface KnobLevelIssue {
+    /** name of the knob */
+    panel: string;
+    /**
+     * `level` = entries of its longest page list, `assigned` = pages assigned to it (without the navigation of the
+     * adapter the levels are unknown)
+     */
+    kind: 'level' | 'assigned';
+    count: number;
+}
+
+/**
+ * @param knobs the knobs to check
+ * @param navigation navigation of the panels as the adapter runs with it, missing = not known
+ * @param entries all pages
+ * @param page the edited page with its unsaved assignment
+ * @returns the knobs above the limit
+ */
+export function knobLevelIssues(
+    knobs: readonly AdminPanelConfig[],
+    navigation: readonly PanelListEntry[] | undefined,
+    entries: readonly PageConfigEntry[],
+    page?: KnobEditedPage,
+): KnobLevelIssue[] {
+    const current = entries.map(e =>
+        page && e.uniqueName === page.uniqueName ? { ...e, navigationAssignment: page.assignment } : e,
+    );
+    const issues: KnobLevelIssue[] = [];
+    for (const knob of knobs) {
+        if (!isKnobModel(knob.model) || !knob.topic) {
+            continue;
+        }
+        const panel = knob.name || knob.topic;
+        const map = navigation?.find(p => p.panelTopic === knob.topic)?.navigationMap;
+        const assigned = (assignment: NavigationAssignmentList | undefined): boolean =>
+            assignedPanels(assignment, [knob]).length > 0;
+        const kind = map?.length ? 'level' : 'assigned';
+        const count = map?.length
+            ? knobPageListSize(
+                  page ? expectedNavigation(map, current, knob.topic, page, assigned(page.assignment)) : map,
+              )
+            : current.filter(e => assigned(e.navigationAssignment)).length;
+        if (count > KNOB_PAGE_LIST_MAX_ENTRIES) {
+            issues.push({ panel, kind, count });
+        }
+    }
+    return issues;
+}
+
+/** i18n keys of the texts, `%s` = name of the knob, number, limit */
+export const KNOB_LEVEL_ISSUE_KEYS = {
+    level: 'knob_level_tooBig',
+    assigned: 'knob_level_assigned',
+} as const;
 
 // ---------------------------------------------------------------------------------------------------------------
 // list pages (cardEntities, cardSchedule): a knob gets all entries at once and never pages through them

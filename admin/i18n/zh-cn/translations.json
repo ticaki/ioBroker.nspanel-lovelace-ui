@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "选择图片",
     "knob_image_unreadable": "浏览器无法将此文件读取为图片。",
     "knob_image_zoom": "缩放",
+    "knob_level_assigned": "Knob %s：已分配 %s 个页面，超过 %s 个。只有当适配器与此面板一起运行时，才能检查某个翻页层级是否超过上限。",
+    "knob_level_tooBig": "Knob %s：某一翻页层级有 %s 个条目（页面及其层级外的目标），最多只能有 %s 个。超出的页面不会在 Knob 上显示。请拆分该层级，例如使用子层级。",
     "knob_list_ellipse": "在旋钮上显示为椭圆",
     "knob_list_ellipseHelp": "关闭：滚轮，选中的条目在中间，上一个在其上方，下一个在其下方。开启：椭圆，大图标在左侧，其余条目以弧段排列在边缘。",
     "knob_list_full": "旋钮上的列表最多有 %s 个条目，无法再添加。",

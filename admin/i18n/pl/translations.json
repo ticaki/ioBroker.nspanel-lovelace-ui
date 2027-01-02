@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Wybierz obraz",
     "knob_image_unreadable": "Przeglądarka nie może odczytać tego pliku jako obrazu.",
     "knob_image_zoom": "Powiększenie",
+    "knob_level_assigned": "Knob %s: przypisano %s stron, więcej niż %s. To, czy któryś poziom przewijania przekracza limit, można sprawdzić dopiero, gdy adapter działa z tym panelem.",
+    "knob_level_tooBig": "Knob %s: jeden poziom przewijania ma %s pozycji (strony i ich cele poza poziomem), możliwych jest najwyżej %s. Stron ponad ten limit Knob nie pokazuje. Podziel poziom, np. za pomocą podpoziomu.",
     "knob_list_ellipse": "Pokaż na Knob jako elipsę",
     "knob_list_ellipseHelp": "Wyłączone: walec, wybrany wpis stoi na środku, poprzedni nad nim, a następny pod nim. Włączone: elipsa, duża ikona po lewej, wszystkie pozostałe wpisy leżą jako łuki na brzegu.",
     "knob_list_full": "Lista na Knob ma najwyżej %s wpisów. Kolejnego nie można dodać.",

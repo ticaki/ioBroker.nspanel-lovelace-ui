@@ -13,6 +13,7 @@ import {
     ListItemText,
     Divider,
     Typography,
+    Alert,
     CircularProgress,
     IconButton,
     FormControl,
@@ -32,11 +33,20 @@ import Tooltip from '@mui/material/Tooltip';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import { I18n } from '@iobroker/gui-components';
 import { DocHelp } from './DocHelp';
-import { KNOB_PAGE_ISSUE_KEY, assignedPanels, knobListUse, knobPageSupport, type KnobPageIssue } from '../knobAdmin';
+import {
+    KNOB_LEVEL_ISSUE_KEYS,
+    KNOB_PAGE_ISSUE_KEY,
+    assignedPanels,
+    knobLevelIssues,
+    knobListUse,
+    knobPageSupport,
+    type KnobPageIssue,
+} from '../knobAdmin';
 import { popupPageNames } from '../popupPage';
-import { isKnobModel } from '../../../src/lib/types/knob';
+import { KNOB_PAGE_LIST_MAX_ENTRIES, isKnobModel } from '../../../src/lib/types/knob';
 import type {
     PanelInfo,
+    AdminPanelConfig,
     NavigationAssignmentList,
     NavigationAssignment,
     PageConfigBaseFields,
@@ -1297,6 +1307,40 @@ class NavigationAssignmentPanel extends ConfigGeneric<
     }
 
     /**
+     * Knobs of the selected page whose levels are too big for their page list (a configuration error).
+     *
+     * @returns one alert per knob
+     */
+    private renderKnobLevelIssues(): React.ReactNode {
+        const panels: unknown = this.props.data?.panels;
+        const node = this.getOwnNodeName();
+        const { uniqueName } = this.props;
+        if (!Array.isArray(panels) || !node || !uniqueName) {
+            return null;
+        }
+        const configured: AdminPanelConfig[] = panels;
+        const assignment = this.state.assignments;
+        return knobLevelIssues(
+            assignedPanels(assignment, configured),
+            this.state.panelNavigation,
+            this.props.allEntries ?? [],
+            { uniqueName, node, assignment },
+        ).map(issue => {
+            const values = [issue.panel, String(issue.count), String(KNOB_PAGE_LIST_MAX_ENTRIES)];
+            return (
+                <Alert
+                    key={issue.panel}
+                    severity="error"
+                    sx={{ mb: 1 }}
+                    data-knob="level-issue"
+                >
+                    {I18n.t(KNOB_LEVEL_ISSUE_KEYS[issue.kind]).replace(/%s/g, () => values.shift() ?? '')}
+                </Alert>
+            );
+        });
+    }
+
+    /**
      * Anzeigename eines Panels anhand seines Topics.
      *
      * @param topic Panel-Topic.
@@ -1943,6 +1987,7 @@ class NavigationAssignmentPanel extends ConfigGeneric<
                                     {I18n.t('main_page_locks_assignment')}
                                 </Typography>
                             )}
+                            {this.renderKnobLevelIssues()}
                             {/* controls: select + add button */}
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}>
                                 <Select

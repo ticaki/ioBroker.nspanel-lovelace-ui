@@ -418,7 +418,11 @@ export function parseKnobListKind(field: string | undefined): KnobListKind {
  * @param n number of the entry in the whole list, from 0
  * @returns red, green and blue, 0 to 255
  */
-export function knobListPlaceholderColor(n: number): { r: number; g: number; b: number } {
+export function knobListPlaceholderColor(n: number): {
+    r: number;
+    g: number;
+    b: number;
+} {
     const hue = ((((Math.trunc(n) * 137) % 360) + 360) % 360) / 60;
     const saturation = 0.7;
     const lightness = 0.6;
@@ -816,7 +820,10 @@ export function knobChartTail(ring: boolean, second: string | number = ''): stri
  * @param fields the fields behind the empty one, none = a message without them
  * @returns ring and the second field as it came
  */
-export function parseKnobChartTail(fields: readonly string[]): { ring: boolean; second: string } {
+export function parseKnobChartTail(fields: readonly string[]): {
+    ring: boolean;
+    second: string;
+} {
     return { ring: fields[0] === KNOB_CHART_RING.ring, second: fields[1] ?? '' };
 }
 
@@ -1146,7 +1153,10 @@ export function knobNavigationPair(first: string | number, second: string | numb
  * @param field content of the field
  * @returns the value of the first and, with two targets, of the second one
  */
-export function parseKnobNavigationPair(field: string): { first: string; second?: string } {
+export function parseKnobNavigationPair(field: string): {
+    first: string;
+    second?: string;
+} {
     const index = field.indexOf(KNOB_NAVIGATION_SEPARATOR);
     return index < 0 ? { first: field } : { first: field.slice(0, index), second: field.slice(index + 1) };
 }
@@ -1159,12 +1169,15 @@ export function parseKnobNavigationPair(field: string): { first: string; second?
 //   side   <target>?<icon>?<color>, with two targets <target1>:<target2>?<icon1>:<icon2>?<color1>:<color2>, empty = none
 //
 //   pageType~<card>~<generation>?<position>          the page is an entry of the list
-//   event,pageGo,<generation>,<position>[,<way>]     show this entry, with <way> the target of this entry
+//   event,pageGo,<generation>,<position>             show this entry
 //   event,pageList,<generation>                      send the list
 
 /** name of the message with the pages of the level */
 export const KNOB_PAGE_LIST = 'pageList';
-/** the adapter never sends more entries (level and extra entries together), the knob keeps no more */
+/**
+ * upper limit of a level with its extra entries: more is a configuration error, the adapter cuts the list there and
+ * the knob keeps no more
+ */
 export const KNOB_PAGE_LIST_MAX_ENTRIES = 96;
 /** longest headline of an entry in UTF-8 bytes, cut at a character */
 export const KNOB_PAGE_LIST_HEADLINE_BYTES = 39;
@@ -1178,7 +1191,7 @@ export const KNOB_PAGE_LIST_FIELDS = { generation: 1, position: 2, current: 3, l
 export const KNOB_PAGE_LIST_SEPARATOR = '?';
 /** separates the first and the second target of a direction, in each of its three parts */
 export const KNOB_PAGE_LIST_PAIR_SEPARATOR = KNOB_NAVIGATION_SEPARATOR;
-/** a target that exists but is no entry of the list (only beyond {@link KNOB_PAGE_LIST_MAX_ENTRIES}) */
+/** no target in this slot of a direction, e.g. `-:3` or `3:-`; a direction without any target is an empty field */
 export const KNOB_PAGE_LIST_NO_ENTRY = '-';
 /** page type of the screensaver as a target */
 export const KNOB_PAGE_LIST_SCREENSAVER = 'screensaver';
@@ -1204,21 +1217,9 @@ export const KNOB_PAGE_GO_DELAY_MS = 300;
 /** without an answer the request counts as lost after this time (ms) */
 export const KNOB_PAGE_GO_TIMEOUT_MS = 3000;
 
-/** `<way>` of `pageGo`: left or right, first or second assignment */
-export const KNOB_PAGE_WAYS = ['l1', 'r1', 'l2', 'r2'] as const;
-export type KnobPageWay = (typeof KNOB_PAGE_WAYS)[number];
-
-/**
- * @param value any value
- * @returns true for a `<way>` of `pageGo`
- */
-export function isKnobPageWay(value: unknown): value is KnobPageWay {
-    return KNOB_PAGE_WAYS.some(way => way === value);
-}
-
 /** one target of a direction */
 export interface KnobPageTarget {
-    /** number of the entry it leads to, undefined = there is a target that is no entry of the list (`-`) */
+    /** number of the entry it leads to, undefined = no target (`-`) */
     entry: number | undefined;
     /** icon of the arrow, as in the navigation of the page */
     icon: string;
@@ -1319,7 +1320,10 @@ export function knobPageEntryType(card: string, ellipse: boolean = false): strin
  * @param type page type of an entry
  * @returns the card (or `screensaver`) and whether a list is shown as ellipse
  */
-export function parseKnobPageEntryType(type: string): { card: string; ellipse: boolean } {
+export function parseKnobPageEntryType(type: string): {
+    card: string;
+    ellipse: boolean;
+} {
     return type.endsWith(KNOB_PAGE_LIST_ELLIPSE)
         ? { card: type.slice(0, -KNOB_PAGE_LIST_ELLIPSE.length), ellipse: true }
         : { card: type, ellipse: false };
@@ -1332,7 +1336,7 @@ export function parseKnobPageEntryType(type: string): { card: string; ellipse: b
  * @returns `<target>?<icon>?<color>`, with two targets each part as `<first>:<second>`, empty without a target
  */
 export function knobPageSideField(side: KnobPageSide | undefined): string {
-    if (!side) {
+    if (!side || (side.first.entry === undefined && side.second?.entry === undefined)) {
         return '';
     }
     const target = (t: KnobPageTarget): string => (t.entry === undefined ? KNOB_PAGE_LIST_NO_ENTRY : String(t.entry));
@@ -1352,7 +1356,7 @@ export function knobPageSideField(side: KnobPageSide | undefined): string {
  * Reads the field of a direction.
  *
  * @param field content of the field
- * @returns the targets, undefined for an empty or invalid field. A target beyond the list counts as `-`
+ * @returns the targets, undefined for an empty or invalid field. A target beyond the limit counts as `-` = no target
  */
 export function parseKnobPageSide(field: string | undefined): KnobPageSide | undefined {
     if (!field) {
@@ -1531,34 +1535,20 @@ export function parseKnobPageTypePosition(
 export interface KnobPageGo {
     generation: number;
     position: number;
-    /** show the target of the entry in this direction and assignment instead of the entry */
-    way?: KnobPageWay;
 }
 
 /**
- * Reads the fields of `event,pageGo,<generation>,<position>[,<way>]`.
+ * Reads the fields of `event,pageGo,<generation>,<position>`.
  *
  * @param generation first field
  * @param position second field
- * @param way third field, missing or empty = none
  * @returns the event, undefined when a field is invalid
  */
-export function parseKnobPageGo(
-    generation: string | undefined,
-    position: string | undefined,
-    way?: string,
-): KnobPageGo | undefined {
+export function parseKnobPageGo(generation: string | undefined, position: string | undefined): KnobPageGo | undefined {
     if (!/^\d{1,5}$/.test(generation ?? '') || !/^\d{1,5}$/.test(position ?? '')) {
         return undefined;
     }
-    const go: KnobPageGo = { generation: Number(generation), position: Number(position) };
-    if (way) {
-        if (!isKnobPageWay(way)) {
-            return undefined;
-        }
-        go.way = way;
-    }
-    return go;
+    return { generation: Number(generation), position: Number(position) };
 }
 
 /**
@@ -1566,11 +1556,10 @@ export function parseKnobPageGo(
  *
  * @param generation generation of the list the knob holds
  * @param position number of the entry
- * @param way with it the target of the entry is meant
- * @returns `event,pageGo,<generation>,<position>[,<way>]`
+ * @returns `event,pageGo,<generation>,<position>`
  */
-export function knobPageGoEvent(generation: number, position: number, way?: KnobPageWay): string {
-    return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}${way ? `,${way}` : ''}`;
+export function knobPageGoEvent(generation: number, position: number): string {
+    return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}`;
 }
 
 /**

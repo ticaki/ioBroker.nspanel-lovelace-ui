@@ -43,16 +43,16 @@ function scene(): { send: (event: string) => Promise<unknown[]> } {
 }
 
 describe('lib/controller/panel - events of the page list of a knob', () => {
-    it('pageGo: generation and entry, with a way when there is one', async () => {
+    it('pageGo: generation and entry, a third field of an older knob does not count', async () => {
         const s = scene();
         expect(await s.send('pageGo,7,4')).to.deep.equal([{ generation: 7, position: 4 }]);
-        expect(await s.send('pageGo,10,95,r1')).to.deep.equal([{ generation: 10, position: 95, way: 'r1' }]);
+        expect(await s.send('pageGo,10,95,r1')).to.deep.equal([{ generation: 10, position: 95 }]);
     });
 
     it('pageGo with fields that are no numbers reaches the navigation as invalid: it sends the list again', async () => {
         const s = scene();
         expect(await s.send('pageGo,x,4')).to.deep.equal([undefined]);
-        expect(await s.send('pageGo,7,4,q9')).to.deep.equal([undefined]);
+        expect(await s.send('pageGo,7')).to.deep.equal([undefined]);
     });
 
     it('pageList: the list goes out again, whatever generation the knob names', async () => {

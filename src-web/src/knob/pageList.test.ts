@@ -357,7 +357,12 @@ describe('page selection with the page list', () => {
         expect(b.engine.stateName).toBe('saver');
     });
 
-    it('a target that is no entry ("-"): pageGo with the way at once, the stand-in "unknown" without a headline', () => {
+    it('no target ("-", a number beyond the list, an empty field): pale arrow, the step is ignored', () => {
+        const to = (entry: number | undefined): { entry: number | undefined; icon: string; color: string } => ({
+            entry,
+            icon: '',
+            color: '65535',
+        });
         const list: KnobPageList = {
             generation: 10,
             position: 0,
@@ -368,30 +373,37 @@ describe('page selection with the page list', () => {
                     headline: 'Eins',
                     type: 'cardGrid',
                     flags: 0,
-                    right: { first: { entry: 1, icon: '', color: '65535' } },
+                    right: { first: to(1) },
                 },
                 {
                     headline: 'Zwei',
                     type: 'cardGrid',
                     flags: 0,
-                    left: { first: { entry: 0, icon: '', color: '65535' } },
-                    right: {
-                        first: { entry: undefined, icon: '', color: '65535' },
-                        second: { entry: undefined, icon: '', color: '65535' },
-                    },
+                    left: { first: to(0) },
+                    // first assignment: no target; second: a number that is no entry of the list
+                    right: { first: to(undefined), second: to(50) },
                 },
             ],
         };
         const b = selection('', '10?1', knobPageListPayloads(list));
-        b.turn(2, 0.02);
-        expect(asked(b)).toEqual(['pageGo,10,1,r1']);
-        expect(b.engine).toMatchObject({ title: '', placeholder: 'unknown', loading: true });
-        // nothing is known beyond it: turning on waits for the page
+        expect(b.engine.canBrowse(1)).toBe(false);
+        expect(b.engine.canBrowse(-1)).toBe(true);
         b.turn(2, 0.02).run(0.5);
         expect(asked(b)).toEqual([]);
+        expect(b.engine).toMatchObject({ pageSelection: 1, loading: false });
+        // the second assignment, the shown page has two targets itself
         const c = selection('', '10?1', knobPageListPayloads(list), GRID);
-        c.double().run(0.1).turn(2, 0.02);
-        expect(asked(c)).toEqual(['pageGo,10,1,r2']);
+        c.double().run(0.1);
+        expect(c.engine.canBrowse(1)).toBe(false);
+        c.turn(2, 0.02).run(0.5);
+        expect(asked(c)).toEqual([]);
+        // the same in the preview: entry 0 has no target on the left
+        b.turn(-2, 0.02);
+        expect(b.engine.pageSelection).toBe(0);
+        expect(b.engine.canBrowse(-1)).toBe(false);
+        b.turn(-2, 0.02);
+        expect(b.engine.pageSelection).toBe(0);
+        expect(pageSideNavigation({ first: to(undefined) }).there).toBe(false);
     });
 
     it('a page that pages through its own items: turning on it asks the adapter as without a list', () => {

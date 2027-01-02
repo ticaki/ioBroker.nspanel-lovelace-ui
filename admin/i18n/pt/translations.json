@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Escolher imagem",
     "knob_image_unreadable": "O navegador não consegue ler este ficheiro como imagem.",
     "knob_image_zoom": "Zoom",
+    "knob_level_assigned": "Knob %s: estão atribuídas %s páginas, mais de %s. Só é possível verificar se um nível de navegação ultrapassa o limite quando o adaptador estiver a funcionar com este painel.",
+    "knob_level_tooBig": "Knob %s: um nível de navegação tem %s entradas (páginas e os seus destinos fora do nível), são possíveis no máximo %s. O Knob não mostra as páginas além desse limite. Divida o nível, p. ex. com um subnível.",
     "knob_list_ellipse": "Mostrar no knob como elipse",
     "knob_list_ellipseHelp": "Desligado: rolo, a entrada selecionada fica no centro, a anterior por cima e a seguinte por baixo. Ligado: elipse, o ícone fica grande à esquerda e todas as outras entradas ficam como arcos na borda.",
     "knob_list_full": "Uma lista no knob tem no máximo %s entradas. Não é possível adicionar mais nenhuma.",

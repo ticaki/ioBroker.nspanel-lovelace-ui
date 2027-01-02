@@ -1134,8 +1134,8 @@ describe('KnobEngine: only events of the protocol', () => {
         /^buttonPress2,\d+,button$/,
         /^pageOpenDetail,popup(Slider|Timer|Shutter2?|InSel),\d+$/,
         /^buttonPress2,\d+,mode-insel,\d+$/,
-        // page list: the page of an entry (or its target), the list itself
-        /^pageGo,\d+,\d+(,[lr][12])?$/,
+        // page list: the page of an entry, the list itself
+        /^pageGo,\d+,\d+$/,
         /^pageList,\d+$/,
     ];
 
@@ -1187,8 +1187,7 @@ describe('KnobEngine: only events of the protocol', () => {
             return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4_294_967_296) * n);
         };
         const b = new Bench().toSaver(cfg);
-        // the three pages as a ring; the second targets of the first page are the page above (a target that is no
-        // entry) and the start page
+        // the three pages as a ring; the second target on the left of the first page is no target (`-`)
         const side = (entry: number | undefined): { entry: number | undefined; icon: string; color: string } => ({
             entry,
             icon: '',
@@ -1253,8 +1252,7 @@ describe('KnobEngine: only events of the protocol', () => {
                 }
                 going = true;
                 saver = false;
-                // the way of the first page to the left, second target: a page that is no entry - here the start page
-                at = event.split(',')[4] ? 0 : Number(action);
+                at = Number(action);
                 reply(...card());
             } else if (method === 'pageList') {
                 reply(...pageList);

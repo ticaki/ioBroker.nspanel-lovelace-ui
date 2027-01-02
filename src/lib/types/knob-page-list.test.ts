@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
     cutKnobPageHeadline,
-    isKnobPageWay,
     KNOB_MAX_PAYLOAD_BYTES,
     KNOB_PAGE_FLAGS,
     KNOB_PAGE_LIST,
@@ -174,7 +173,9 @@ describe('knob page list: message', () => {
         expect(all.reduce((n, p) => n + p.entries.length, 0)).to.equal(KNOB_PAGE_LIST_MAX_ENTRIES);
         expect(all.reduce((n, p) => n + p.dropped, 0)).to.equal(4);
         expect(all[0].total).to.equal(100);
-        // a target beyond the list counts as "-"
+        // a direction without any target is an empty field
+        expect(knobPageSideField({ first: { entry: undefined, icon: 'A', color: '1' } })).to.equal('');
+        // a target beyond the limit counts as "-"
         const last = all.flatMap(p => p.entries)[95];
         expect(last.right?.first.entry).to.equal(undefined);
         expect(last.left?.first.entry).to.equal(94);
@@ -219,8 +220,12 @@ describe('knob page list: fields', () => {
         };
         expect(knobPageSideField(double)).to.equal('1:-?A:B?1:2');
         expect(parseKnobPageSide('1:-?A:B?1:2')).to.deep.equal(double);
-        expect(parseKnobPageSide('-?A?1')).to.deep.equal({ first: { entry: undefined, icon: 'A', color: '1' } });
-        // a target beyond the list counts as "-"
+        expect(parseKnobPageSide('-?A?1')).to.deep.equal({
+            first: { entry: undefined, icon: 'A', color: '1' },
+        });
+        // a direction without any target is an empty field
+        expect(knobPageSideField({ first: { entry: undefined, icon: 'A', color: '1' } })).to.equal('');
+        // a target beyond the limit counts as "-"
         expect(parseKnobPageSide('96?A?1')?.first.entry).to.equal(undefined);
         expect(parseKnobPageSide('x?A?1')).to.equal(undefined);
         expect(parseKnobPageSide('3')).to.equal(undefined);
@@ -253,19 +258,12 @@ describe('knob page list: fields', () => {
     });
 
     it('events', () => {
-        expect(lines('events')).to.deep.equal([
-            knobPageGoEvent(7, 4),
-            knobPageGoEvent(10, 95, 'r1'),
-            knobPageListEvent(7),
-            knobPageListEvent(0),
-        ]);
-        expect(parseKnobPageGo('7', '4')).to.deep.equal({ generation: 7, position: 4 });
-        expect(parseKnobPageGo('7', '4', '')).to.deep.equal({ generation: 7, position: 4 });
-        expect(parseKnobPageGo('10', '95', 'r1')).to.deep.equal({ generation: 10, position: 95, way: 'r1' });
-        expect(parseKnobPageGo('10', '95', 'x1')).to.equal(undefined);
+        expect(lines('events')).to.deep.equal([knobPageGoEvent(7, 4), knobPageListEvent(7), knobPageListEvent(0)]);
+        expect(parseKnobPageGo('7', '4')).to.deep.equal({
+            generation: 7,
+            position: 4,
+        });
         expect(parseKnobPageGo('a', '1')).to.equal(undefined);
         expect(parseKnobPageGo('1', undefined)).to.equal(undefined);
-        expect(['l1', 'r1', 'l2', 'r2'].every(isKnobPageWay)).to.equal(true);
-        expect(isKnobPageWay('l3')).to.equal(false);
     });
 });

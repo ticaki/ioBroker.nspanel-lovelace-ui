@@ -3312,7 +3312,7 @@ export class Panel extends BaseClass {
             }
             case 'pageGo': {
                 // a knob pages through its page list itself and asks for the page it stops on
-                await this.navigation.onPageGo(parseKnobPageGo(event.id, event.action, event.opt));
+                await this.navigation.onPageGo(parseKnobPageGo(event.id, event.action));
                 break;
             }
             case 'pageList': {

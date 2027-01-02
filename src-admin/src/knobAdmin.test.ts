@@ -9,6 +9,8 @@ import {
     type AdminPanelConfig,
     type ChartEntry,
     type MenuEntry,
+    type NavigationMap,
+    type PanelListEntry,
     type PageConfigEntry,
     type ScreensaverItemConfig,
 } from '../../src/lib/types/adminShareConfig';
@@ -23,6 +25,8 @@ import {
     knobCardSupport,
     knobImageLargeOf,
     knobImageOf,
+    knobLevelIssues,
+    knobPageListSize,
     knobListCanAdd,
     knobListEntryCount,
     knobListExcess,
@@ -291,5 +295,78 @@ describe('admin knob - chart pages', () => {
 
     it('tells how many hours a bar of a long window covers', () => {
         expect([1, 24, 60, 61, 168, 720].map(knobBarsJoined)).to.deep.equal([1, 1, 1, 2, 3, 12]);
+    });
+});
+
+describe('knob: size of a level', () => {
+    const chain = (count: number): NavigationMap =>
+        Array.from({ length: count }, (_, i) => ({
+            page: i === 0 ? 'main' : `p${i}`,
+            ...(i > 0 ? { prev: i === 1 ? 'main' : `p${i - 1}` } : {}),
+            ...(i < count - 1 ? { next: `p${i + 1}` } : {}),
+        }));
+    const knob: AdminPanelConfig = {
+        id: '1',
+        name: 'Dreh',
+        topic: 'knob/topic',
+        model: 'knob',
+    };
+    const on = (navigationMap: NavigationMap): PanelListEntry[] => [
+        {
+            panelName: 'A1',
+            friendlyName: 'Dreh',
+            panelTopic: 'knob/topic',
+            navigationMap,
+        },
+    ];
+    const page = (uniqueName: string, prev?: string): MenuEntry => ({
+        uniqueName,
+        headline: uniqueName,
+        card: 'cardGrid',
+        pageItems: [],
+        navigationAssignment: [{ topic: 'knob/topic', navigation: prev ? { prev } : {} }],
+    });
+
+    it('counts the level and every target outside of it once, not the sub level', () => {
+        expect(knobPageListSize([])).to.equal(0);
+        expect(knobPageListSize(chain(96))).to.equal(96);
+        const map = chain(96).map(e => ({
+            ...e,
+            home: 'screensaver_target_of_none',
+            parent: 'up',
+        }));
+        expect(knobPageListSize([...map, { page: 'up' }, { page: 'x', nodeType: 'stateRef' }])).to.equal(98);
+        // two levels of 60 pages each
+        const below = chain(60).map(e => ({
+            page: `s_${e.page}`,
+            ...(e.prev ? { prev: `s_${e.prev}` } : {}),
+            ...(e.next ? { next: `s_${e.next}` } : {}),
+        }));
+        expect(knobPageListSize([...chain(60), ...below])).to.equal(60);
+    });
+
+    it('names a knob above the limit, no other panel', () => {
+        expect(knobLevelIssues([knob], on(chain(96)), [])).to.deep.equal([]);
+        expect(knobLevelIssues([knob], on(chain(97)), [])).to.deep.equal([{ panel: 'Dreh', kind: 'level', count: 97 }]);
+        expect(knobLevelIssues([{ ...knob, model: 'eu' }], on(chain(97)), [])).to.deep.equal([]);
+    });
+
+    it('takes the unsaved assignment of the edited page into account', () => {
+        const edited = page('new', 'p50');
+        const assignment = edited.navigationAssignment ?? [];
+        const issues = knobLevelIssues([knob], on(chain(96)), [edited], {
+            uniqueName: 'new',
+            node: 'new',
+            assignment,
+        });
+        expect(issues).to.deep.equal([{ panel: 'Dreh', kind: 'level', count: 97 }]);
+    });
+
+    it('without the navigation of the adapter: counts the assigned pages', () => {
+        const entries = Array.from({ length: 97 }, (_, i) => page(`p${i}`));
+        expect(knobLevelIssues([knob], undefined, entries)).to.deep.equal([
+            { panel: 'Dreh', kind: 'assigned', count: 97 },
+        ]);
+        expect(knobLevelIssues([knob], undefined, entries.slice(1))).to.deep.equal([]);
     });
 });

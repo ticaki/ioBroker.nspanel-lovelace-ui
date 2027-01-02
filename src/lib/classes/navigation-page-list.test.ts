@@ -45,6 +45,7 @@ type Bench = {
     pages: Record<string, FakePage>;
     popups: unknown[];
     warnings: string[];
+    errors: string[];
     panel: { hideCards: boolean };
     /** runs the hourly reading of the headlines */
     hour(): Promise<void>;
@@ -62,6 +63,7 @@ async function bench(nodes: Node[], model = 'knob', setup?: (pages: Record<strin
     const sent: string[] = [];
     const popups: unknown[] = [];
     const warnings: string[] = [];
+    const errors: string[] = [];
     const pages: Record<string, FakePage> = {};
     const timers: (() => void)[] = [];
     const result: Bench = {
@@ -70,6 +72,7 @@ async function bench(nodes: Node[], model = 'knob', setup?: (pages: Record<strin
         pages,
         popups,
         warnings,
+        errors,
         panel: { hideCards: false },
         hour: async () => {
             timers.forEach(run => run());
@@ -124,7 +127,13 @@ async function bench(nodes: Node[], model = 'knob', setup?: (pages: Record<strin
             },
         },
     };
-    const log = { silly: noop, debug: noop, info: noop, warn: (m: string) => warnings.push(m), error: noop };
+    const log = {
+        silly: noop,
+        debug: noop,
+        info: noop,
+        warn: (m: string) => warnings.push(m),
+        error: (m: string) => errors.push(m),
+    };
     const library = {
         writedp: async (): Promise<void> => Promise.resolve(),
         getTranslation: (key: string): string => (key === LOCKED_PAGE_TEXT_KEY ? 'Seite gesperrt' : key),
@@ -152,6 +161,27 @@ async function bench(nodes: Node[], model = 'knob', setup?: (pages: Record<strin
     return result;
 }
 
+/**
+ * @param count number of pages: main and p001 ff. joined with next / prev
+ * @param second second target on the right of a page, by its number
+ * @returns an open level
+ */
+function chainOf(count: number, second: Record<number, string> = {}): Node[] {
+    const name = (i: number): string => (i === 0 ? 'main' : `p${String(i).padStart(3, '0')}`);
+    return Array.from({ length: count }, (_, i): Node => {
+        const right = {
+            ...(i < count - 1 ? { single: name(i + 1) } : {}),
+            ...(second[i] ? { double: second[i] } : {}),
+        };
+        return {
+            name: name(i),
+            page: name(i),
+            ...(i > 0 ? { left: { single: name(i - 1) } } : {}),
+            right,
+        };
+    });
+}
+
 /** the parts of the page lists among the sent messages */
 function listParts(sent: readonly string[]): KnobPageListPart[] {
     return sent
@@ -166,7 +196,10 @@ function listParts(sent: readonly string[]): KnobPageListPart[] {
 }
 
 /** the entries of the newest list among the sent messages */
-function lastList(sent: readonly string[]): { head: KnobPageListPart; entries: KnobPageEntry[] } {
+function lastList(sent: readonly string[]): {
+    head: KnobPageListPart;
+    entries: KnobPageEntry[];
+} {
     const parts = listParts(sent);
     const head = parts[parts.length - 1];
     const own = parts.filter(p => p.generation === head.generation);
@@ -310,43 +343,51 @@ describe('knob page list: getHeadlinesAndTypes', () => {
         expect(b.nav.navigationConfig[b.nav.currentItem].name).to.equal(navigationErrorPageName);
     });
 
-    it('100 pages: 96 entries around the shown page, targets to the rest are "-", one warning', async () => {
-        const nodes: Node[] = [];
-        for (let i = 0; i < 100; i++) {
-            const name = i === 0 ? 'main' : `p${String(i).padStart(3, '0')}`;
-            const prev = i === 1 ? 'main' : `p${String(i - 1).padStart(3, '0')}`;
-            const next = `p${String(i + 1).padStart(3, '0')}`;
-            nodes.push({
-                name,
-                page: name,
-                ...(i > 0 ? { left: { single: prev } } : {}),
-                ...(i < 99 ? { right: { single: next } } : {}),
-            });
-        }
-        const b = await bench(nodes);
+    it('100 pages: the list is cut after 96, no window, one error; targets to the rest are no target', async () => {
+        const b = await bench(chainOf(100, { 95: 'main' }));
         await b.nav.setCurrentPage();
         const { head, entries } = lastList(b.sent);
         expect(entries.length).to.equal(KNOB_PAGE_LIST_MAX_ENTRIES);
         expect(head).to.include({ level: 96, position: 0, ring: false, total: 96 });
-        expect(entries[95].right?.first.entry).to.equal(undefined);
+        // the last entry: next is cut off, the second target (start page) is still there
+        expect(targets(entries[95], 'right')).to.deep.equal([undefined, 0]);
         expect(entries[95].left?.first.entry).to.equal(94);
         for (const payload of b.sent.filter(m => m.startsWith('pageList~'))) {
             expect(knobByteLength(payload)).to.be.at.most(KNOB_MAX_PAYLOAD_BYTES);
         }
-        expect(b.warnings.length).to.equal(1);
-        // the end of the chain is another window: the list follows the shown page, still 96 and no second warning
-        await b.nav.setTargetPageByName('p099');
-        const end = lastList(b.sent);
-        expect(end.entries.length).to.equal(KNOB_PAGE_LIST_MAX_ENTRIES);
-        expect(end.head.position).to.equal(95);
-        expect(end.entries[0].left?.first.entry).to.equal(undefined);
-        expect(b.warnings.length).to.equal(1);
-        // "-" on the right of the last entry of the first window: pageGo with the way
-        await b.nav.setTargetPageByName('main');
-        const first = lastList(b.sent);
+        expect(b.errors.length).to.equal(1);
+        expect(b.errors[0]).to.include('Panel "p"').and.include('100 pages').and.include('96');
+        expect(b.warnings).to.deep.equal([]);
+        // a page that is cut off: no entry in pageType, no other list, no second error
         b.sent.length = 0;
-        await b.nav.onPageGo({ generation: first.head.generation, position: 95, way: 'r1' });
-        expect(b.nav.currentItem).to.equal(96);
+        await b.nav.setTargetPageByName('p099');
+        expect(b.sent).to.deep.equal(['pageType~cardGrid']);
+        await b.nav.setTargetPageByName('p099');
+        expect(b.sent).to.deep.equal(['pageType~cardGrid', 'pageType~cardGrid']);
+        // asked for again: the same entries, the position is none of them
+        b.sent.length = 0;
+        b.nav.resendPageList();
+        expect(lastList(b.sent).head).to.include({ position: 96, total: 96 });
+        expect(b.errors.length).to.equal(1);
+    });
+
+    it('96 pages and a target outside of them: the extra entry is cut, the direction stays empty', async () => {
+        const nodes = chainOf(96, { 95: 'other' });
+        delete nodes[95].right?.single;
+        nodes.push({ name: 'other', page: 'other' });
+        const b = await bench(nodes);
+        await b.nav.setCurrentPage();
+        const { head, entries } = lastList(b.sent);
+        expect(head).to.include({ level: 96, total: 96 });
+        expect(entries[95].right).to.equal(undefined);
+        expect(b.errors.length).to.equal(1);
+    });
+
+    it('96 pages fit: nothing is cut, no error', async () => {
+        const b = await bench(chainOf(96));
+        await b.nav.setCurrentPage();
+        expect(lastList(b.sent).head).to.include({ level: 96, total: 96 });
+        expect(b.errors).to.deep.equal([]);
     });
 });
 
@@ -447,28 +488,6 @@ describe('knob page list: events', () => {
         await b.nav.onPageGo({ generation, position: 5 });
         expect(b.saver).to.equal(1);
         expect(b.sent).to.deep.equal([]);
-    });
-
-    it('pageGo with a way: the target of the entry by the rule of the navigation', async () => {
-        const b = await bench(CHAIN);
-        await b.nav.setTargetPageByName('s2');
-        const generation = lastList(b.sent).head.generation;
-        for (const [way, node] of [
-            ['l1', 's1'],
-            ['l2', 'other'],
-            ['r1', 's3'],
-            ['r2', 'main'],
-        ] as const) {
-            await b.nav.setTargetPageByName('s2');
-            const list = lastList(b.sent).head.generation;
-            await b.nav.onPageGo({ generation: list, position: 1, way });
-            expect(b.nav.navigationConfig[b.nav.currentItem].name, way).to.equal(node);
-        }
-        expect(generation).to.be.greaterThan(0);
-        // one target only: it holds for the second assignment too
-        await b.nav.setTargetPageByName('s1');
-        await b.nav.onPageGo({ generation: lastList(b.sent).head.generation, position: 0, way: 'l2' });
-        expect(b.nav.navigationConfig[b.nav.currentItem].name).to.equal('main');
     });
 
     it('pageGo with another generation or an entry beyond the list: stays and sends the list again', async () => {

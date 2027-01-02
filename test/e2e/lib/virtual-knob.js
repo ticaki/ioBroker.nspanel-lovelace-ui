@@ -142,7 +142,7 @@ class KnobValidator {
         if (part.entries.length === 0 || part.first + part.entries.length > part.total) {
             problems.push(`${part.entries.length} entries from ${part.first} on of ${part.total}`);
         }
-        if (part.level > part.total || part.position >= part.total) {
+        if (part.level > part.total || part.position > part.total) {
             problems.push(`level ${part.level}, position ${part.position} of ${part.total}`);
         }
         for (const [k, entry] of part.entries.entries()) {

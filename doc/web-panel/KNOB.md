@@ -536,7 +536,6 @@ richtung  <ziel>?<symbol>?<farbe>          doppelt belegt: <ziel1>:<ziel2>?<symb
 
 pageType~<karte>~<generation>?<stelle>     die Seite ist dieser Eintrag der Liste
 event,pageGo,<generation>,<stelle>         diese Seite zeigen
-event,pageGo,<generation>,<stelle>,<weg>   das Ziel dieses Eintrags zeigen, <weg> = l1 | r1 | l2 | r2
 event,pageList,<generation>                Liste bitte, 0 = der Knob hat keine
 ```
 
@@ -544,16 +543,21 @@ event,pageList,<generation>                Liste bitte, 0 = der Knob hat keine
 |---|---|
 | Generation | `1` bis `65535`, jede Liste mit anderem Inhalt bekommt eine neue |
 | `<erster>?<gesamt>` | wie bei den [Listen](#mehrere-nachrichten): Die Liste kommt in so vielen Nachrichten, wie sie mit 1017 Byte braucht. Gültig ist sie erst mit dem letzten Teil, bis dahin gilt die alte |
-| Stelle | Eintrag, auf dem die Navigation des Adapters steht |
+| Stelle | Eintrag, auf dem die Navigation des Adapters steht. `<gesamt>`, wenn sie auf einer abgeschnittenen Seite steht (siehe unten) |
 | Ebene | Zahl der Einträge der Ebene, sie stehen vorn in Blätter-Reihenfolge, dahinter die Zusatzeinträge |
 | Ring | `1` = die Ebene schließt sich. Nur für die Anzeige, geblättert wird nach den Zielen |
 | Überschrift | wie in der Titelzeile der Seite, höchstens 39 Byte |
 | Seitenart | der Name aus `pageType`, eine Liste als Ellipse mit `?1` dahinter, der Bildschirmschoner als `screensaver` |
-| Ziel | Nummer eines Eintrags, `-` = es gibt ein Ziel, das nicht in der Liste steht (nur über 96 Einträgen) |
+| Ziel | Nummer eines Eintrags. Eine Richtung ohne Ziel ist ein leeres Feld, fehlt bei doppelter Belegung nur eines, steht dort `-` |
 | Symbol, Farbe | die Felder der Navigation dieser Seite, mit zwei Zielen `erste:zweite` |
 | Merkmale | `1` = gesperrt, `2` = die Seite blättert erst durch ihre eigenen Einträge |
 
-Höchstens 96 Einträge. Hat eine Ebene mehr, schickt der Adapter die Seiten um die aktuelle und meldet das einmal im Log.
+96 Einträge (Ebene und Zusatzeinträge zusammen) sind die Obergrenze je Ebene. Mehr ist ein **Konfigurationsfehler**: Der
+Adapter meldet ihn einmal je Start als Fehler im Log (Panel, Zahl der Seiten) und schneidet die Liste in
+Blätter-Reihenfolge nach 96 Einträgen ab, erst die Seiten der Ebene, dann die Zusatzeinträge, soweit Platz ist. Verweise
+auf Abgeschnittenes sind „kein Ziel“, und das `pageType` einer abgeschnittenen Seite hat kein Feld 2. Im Admin steht
+bei den Knobs einer Seite ein Fehlerhinweis (Reiter „Navigation“ der Seite), solange eine Ebene darüber liegt. Läuft der
+Adapter mit dem Panel nicht, zählt der Admin nur die zugewiesenen Seiten.
 
 ### Wann der Adapter die Liste schickt
 
@@ -573,7 +577,7 @@ bei jedem gezielten Sprung, nie eine Zwischenseite.
 
 ### Verhalten in der Seitenwahl
 
-Vorlage ist die Firmware 0.0.22 (`pageStep()`, `previewShow()`, `previewEnd()`, `tickPages()`, `onPageList()`), der
+Vorlage ist die Firmware ab 0.0.22 (`pageStep()`, `previewShow()`, `previewEnd()`, `tickPages()`, `onPageList()`), der
 Zwilling folgt ihr Regel für Regel.
 
 - Drehen verschiebt nur die Auswahl, 2 Schritte je Seite wie bisher. Es geht kein Ereignis hinaus. Im selben Bild
@@ -601,7 +605,7 @@ Zwilling folgt ihr Regel für Regel.
   (`pageType` ist da), bewirkt er nichts.
 - Auf einem Zusatzeintrag führt nur die Gegenrichtung zurück, beide Pfeile sind blass (der Eintrag hat keine Ziele).
   Weiter geht es erst mit der Liste der neuen Ebene.
-- Ziel `-`: sofort `pageGo` mit dem Weg, Platzhalter „unbekannt“ ohne Überschrift. Nur dafür wird der Weg gesendet.
+- Kein Ziel (leeres Feld, `-`, eine Nummer, die kein Eintrag ist): Der Pfeil ist blass, der Schritt wird ignoriert.
 - Ist die gezeigte Seite eine mit Merkmal `2`, sendet Drehen wie ohne Liste `buttonPress2,<Pfeil>,button`: Nur der
   Adapter weiß, ob die Seite selbst weiterblättert.
 - Ohne gültige Liste (Start) und auf einer Seite ohne Stelle gilt das alte Verhalten: je Seite ein Ereignis.
@@ -617,7 +621,8 @@ Zwilling folgt ihr Regel für Regel.
 ![Blättern: Überschrift und Platzhalter](../Pictures/nsknob/web/seitenwahl-platzhalter.png)
 
 Beispiele: `knob-pageList-ring.txt`, `-chain.txt` (offene Ebene mit Zusatzeinträgen), `-parts.txt` (drei Nachrichten),
-`-update.txt` (geänderte Überschrift), `-overflow.txt` (100 Einträge, nur zum Testen) und `-events.txt`.
+`-update.txt` (geänderte Überschrift), `-overflow.txt` (100 Einträge, schickt der Adapter nie, nur zum Testen) und
+`-events.txt`.
 
 ## Aufbau (`src-web/src/knob/`)
 

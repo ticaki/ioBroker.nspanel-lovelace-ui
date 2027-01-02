@@ -101,8 +101,13 @@ function target(t: KnobPageTarget): KnobTarget {
  * @returns what the page selection draws
  */
 export function pageSideNavigation(side: KnobPageSide | undefined): KnobNavigation {
-    if (!side) {
-        return { id: '', there: false, first: { icon: '', color: COLORS.white }, second: undefined };
+    if (!side || (side.first.entry === undefined && side.second?.entry === undefined)) {
+        return {
+            id: '',
+            there: false,
+            first: { icon: '', color: COLORS.white },
+            second: undefined,
+        };
     }
     return { id: '', there: true, first: target(side.first), second: side.second ? target(side.second) : undefined };
 }
