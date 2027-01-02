@@ -34,10 +34,12 @@ __export(tools_exports, {
   TILT_OPEN_PERCENT: () => TILT_OPEN_PERCENT,
   alignText: () => alignText,
   buildScrollingText: () => buildScrollingText,
+  buildWifiQrContent: () => buildWifiQrContent,
   compareVersions: () => compareVersions,
   deepAssign: () => deepAssign,
   default: () => tools_default,
   dropIconFontWithoutGlyphs: () => dropIconFontWithoutGlyphs,
+  escapeWifiQrValue: () => escapeWifiQrValue,
   formatHMS: () => formatHMS,
   formatInSelText: () => formatInSelText,
   getBatteryPowerColor: () => getBatteryPowerColor,
@@ -927,6 +929,13 @@ function toPanelLineBreaks(text) {
 function getPayloadRemoveTilde(...s) {
   return s.map((i) => i.replaceAll("~", "-")).join("~");
 }
+function escapeWifiQrValue(value) {
+  return value.replace(/[\\;,:"]/g, "\\$&");
+}
+function buildWifiQrContent(type, ssid, password, hidden) {
+  const pass = type === "nopass" ? "" : escapeWifiQrValue(password);
+  return `WIFI:T:${type};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? "true" : ""};`;
+}
 function getPayloadArray(s) {
   return s.join("~");
 }
@@ -1294,9 +1303,11 @@ function shortenHeadline(text, model, maxBytes) {
   TILT_OPEN_PERCENT,
   alignText,
   buildScrollingText,
+  buildWifiQrContent,
   compareVersions,
   deepAssign,
   dropIconFontWithoutGlyphs,
+  escapeWifiQrValue,
   formatHMS,
   formatInSelText,
   getBatteryPowerColor,
