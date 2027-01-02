@@ -1,7 +1,7 @@
 import { Page } from '../classes/Page';
 import type { PageInterface } from '../classes/PageInterface';
 import { Color } from '../const/Color';
-import { getPayload, getPayloadRemoveTilde } from '../const/tools';
+import { buildWifiQrContent, getPayload, getPayloadRemoveTilde } from '../const/tools';
 import type * as pages from '../types/pages';
 import type { IncomingEvent } from '../types/types';
 import * as globals from '../types/function-and-const';
@@ -221,9 +221,8 @@ export class PageQR extends Page {
                     break;
                 case 1: {
                     this.log.debug(`qrType = wifi`);
-                    // an open network has no password - neither on the card nor inside the code
-                    const pass = wlantype === 'nopass' ? '' : password;
-                    message.textQR = `WIFI:T:${wlantype};S:${ssidurltel};P:${pass};${wlanhidden ? `H:${wlanhidden}` : `H:`};`;
+                    // only the content of the code is escaped, the card shows SSID and password as entered
+                    message.textQR = buildWifiQrContent(wlantype, ssidurltel, password, wlanhidden);
                     message.optionalValue1 = ssidurltel;
                     break;
                 }
