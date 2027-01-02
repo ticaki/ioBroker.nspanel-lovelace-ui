@@ -13,7 +13,7 @@ import { enumListHits, enumListItemOf, enumListOf, type EnumListIcon, type EnumL
 import { HEADLINE_FONT_TEXT_MAX_BYTES, withHeadlineFont } from '../const/headline-font';
 import { isHeadlineFont, type HeadlineFont } from '../types/adminShareConfig';
 import { isKnobModel, knobPageEntryType } from '../types/knob';
-import { findHeadlineSource } from './page-headline-source';
+import { findHeadlineSource, hasStateHeadline } from './page-headline-source';
 
 //interface Page extends BaseClass | PageConfig..
 export type PageConfigAll = pages.PageBase;
@@ -106,7 +106,7 @@ export class Page extends BaseClassPage {
             return { text: '', fromState: false };
         }
         const text = (await source.getString()) ?? '';
-        return { text: this.library.getTranslation(text), fromState: source.options.type !== 'const' };
+        return { text: this.library.getTranslation(text), fromState: hasStateHeadline(this.headlineItems()) };
     }
 
     /**

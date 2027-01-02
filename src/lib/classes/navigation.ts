@@ -122,6 +122,8 @@ type NavigationItem = {
 type PageHeadline = {
     /** the field of the entry */
     text: string;
+    /** what the page has shown since, from a state: the entry takes it over with the next reading */
+    shown: string | undefined;
     /** what the data item of the headline said last, undefined = never read */
     read: string | undefined;
     /** the headline comes from a state: it is read again every {@link HEADLINE_READ_INTERVAL} */
@@ -145,8 +147,11 @@ type SentPageList = NavigationPageList & {
     content: string;
 };
 
-/** headlines that come from a state are read again this often (ms) */
-export const HEADLINE_READ_INTERVAL = 3_600_000;
+/**
+ * The page list of a knob follows a headline that comes from a state only this often (ms). There is no subscription for
+ * it and a page that shows a new value does not bring a new list either.
+ */
+export const HEADLINE_READ_INTERVAL = 600_000;
 
 export interface NavigationConfig {
     adapter: AdapterClassDefinition;
@@ -1328,8 +1333,9 @@ export class Navigation extends BaseClass {
     }
 
     /**
-     * A page sends its content with this headline (panel model `knob`): the entry of the page list follows. The list
-     * goes out again when the headline or the flags of an entry changed.
+     * A page sends its content with this headline (panel model `knob`). The list goes out again at once when the flags of
+     * its entry changed, or a headline that is no state (text of another device, translation). The value of a state is
+     * only kept: the entry follows with the next reading ({@link HEADLINE_READ_INTERVAL}).
      *
      * @param page the page
      * @param headline its headline as shown, before it is shortened for the title line
@@ -1341,10 +1347,25 @@ export class Navigation extends BaseClass {
         const text = cutKnobPageHeadline(headline);
         const flags = this.pageFlags(page);
         const known = this.pageHeadlines.get(page);
+        // never read = it may be a state
+        if (known && (known.fromState || known.read === undefined)) {
+            known.shown = text;
+            if (known.flags !== flags) {
+                known.flags = flags;
+                this.refreshPageList();
+            }
+            return;
+        }
         if (known && known.text === text && known.flags === flags) {
             return;
         }
-        this.pageHeadlines.set(page, { text, read: known?.read, fromState: known?.fromState ?? false, flags });
+        this.pageHeadlines.set(page, {
+            text,
+            shown: undefined,
+            read: known?.read,
+            fromState: known?.fromState ?? false,
+            flags,
+        });
         this.refreshPageList();
     }
 
@@ -1358,7 +1379,7 @@ export class Navigation extends BaseClass {
         for (const item of [...this.database]) {
             const page = item?.page;
             const known = page ? this.pageHeadlines.get(page) : undefined;
-            if (!page || (onlyStates && known && !known.fromState)) {
+            if (!page || (onlyStates && known && known.read !== undefined && !known.fromState)) {
                 continue;
             }
             let read: { text: string; fromState: boolean };
@@ -1370,16 +1391,21 @@ export class Navigation extends BaseClass {
             }
             if (known && known.read === undefined) {
                 // the page has shown its headline already: that one stays until the data item says something new
+                known.text = known.shown ?? known.text;
+                known.shown = undefined;
                 known.read = read.text;
                 known.fromState = read.fromState;
             } else if (!known || known.read !== read.text) {
                 this.pageHeadlines.set(page, {
                     text: cutKnobPageHeadline(read.text),
+                    shown: undefined,
                     read: read.text,
                     fromState: read.fromState,
                     flags: this.pageFlags(page),
                 });
             } else {
+                known.text = known.shown ?? known.text;
+                known.shown = undefined;
                 known.fromState = read.fromState;
             }
         }

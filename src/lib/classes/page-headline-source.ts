@@ -35,3 +35,19 @@ export function findHeadlineSource(items: unknown): HeadlineSource | undefined {
     const data: unknown = Array.isArray(first.data) ? first.data[0] : first.data;
     return isRecord(data) && isHeadlineSource(data.headline) ? data.headline : undefined;
 }
+
+/**
+ * @param items the data items of a page (`items` of the page class), or several of them
+ * @returns true when one of the headlines the page may show comes from a state (a page with several devices or heating
+ *   circuits has one for each)
+ */
+export function hasStateHeadline(items: unknown): boolean {
+    return (Array.isArray(items) ? items : [items]).some(
+        (item: unknown) =>
+            isRecord(item) &&
+            (Array.isArray(item.data) ? item.data : [item.data]).some(
+                (data: unknown) =>
+                    isRecord(data) && isHeadlineSource(data.headline) && data.headline.options.type !== 'const',
+            ),
+    );
+}

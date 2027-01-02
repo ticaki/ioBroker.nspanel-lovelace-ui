@@ -47,7 +47,7 @@ type Bench = {
     warnings: string[];
     errors: string[];
     panel: { hideCards: boolean };
-    /** runs the hourly reading of the headlines */
+    /** runs the regular reading of the headlines */
     hour(): Promise<void>;
     saver: number;
 };
@@ -567,7 +567,7 @@ describe('knob page list: kept up to date by the adapter', () => {
         expect(lastList(b.sent).entries[1].headline).to.equal('Neu');
     });
 
-    it('headlines from a state are read every hour, the others are not', async () => {
+    it('headlines from a state are read every 10 minutes, the others are not', async () => {
         let reads = 0;
         const b = await bench(RING, 'knob', pages => {
             pages.a.fromState = true;
@@ -591,6 +591,54 @@ describe('knob page list: kept up to date by the adapter', () => {
         expect(entries.map(e => e.headline)).to.deep.equal(['H main', 'Heizung 22°C', 'H b', 'H c']);
     });
 
+    it('the value of a state headline on the open page sends no list, the entry follows with the next reading', async () => {
+        expect(HEADLINE_READ_INTERVAL).to.equal(600_000);
+        const b = await bench(RING, 'knob', pages => {
+            pages.a.fromState = true;
+        });
+        await b.nav.setTargetPageByName('a');
+        b.sent.length = 0;
+        for (let i = 0; i < 50; i++) {
+            b.pages.a.headline = `${i} W`;
+            b.nav.onHeadlineShown(b.pages.a, `${i} W`);
+        }
+        expect(b.sent).to.deep.equal([]);
+        // neither does a pageType or a jump bring it
+        await b.nav.setTargetPageByName('b');
+        b.nav.refreshPageList();
+        expect(b.sent).to.deep.equal(['pageType~cardGrid~1?2']);
+        b.sent.length = 0;
+        await b.hour();
+        expect(b.sent).to.have.length(1);
+        expect(lastList(b.sent).head.generation).to.equal(2);
+        expect(lastList(b.sent).entries[1].headline).to.equal('49 W');
+        // nothing new: nothing sent
+        b.sent.length = 0;
+        await b.hour();
+        expect(b.sent).to.deep.equal([]);
+    });
+
+    it('a structural change still goes out at once, also on a page with a state headline', async () => {
+        const b = await bench(RING, 'knob', pages => {
+            pages.a.fromState = true;
+        });
+        await b.nav.setCurrentPage();
+        b.sent.length = 0;
+        b.pages.a.pagesItself = true;
+        b.nav.onHeadlineShown(b.pages.a, 'H a');
+        expect(lastList(b.sent).entries[1].flags).to.equal(KNOB_PAGE_FLAGS.pagesItself);
+    });
+
+    it('delete stops the reading', async () => {
+        const b = await bench(RING);
+        const cleared: unknown[] = [];
+        b.nav.adapter.clearInterval = (timer: unknown): number => cleared.push(timer);
+        const timer = b.nav.headlineInterval;
+        expect(timer).to.not.equal(undefined);
+        await b.nav.delete();
+        expect(cleared).to.deep.equal([timer]);
+    });
+
     it('what a page has shown stays until its state says something new', async () => {
         const b = await bench(RING, 'knob', pages => {
             pages.a.fromState = true;
@@ -598,6 +646,8 @@ describe('knob page list: kept up to date by the adapter', () => {
         await b.nav.setCurrentPage();
         // the page translates its headline another way than the reading does
         b.nav.onHeadlineShown(b.pages.a, 'shown');
+        await b.hour();
+        expect(lastList(b.sent).entries[1].headline).to.equal('shown');
         b.sent.length = 0;
         await b.hour();
         expect(b.sent).to.deep.equal([]);
@@ -725,6 +775,11 @@ describe('knob page list: pageType of a page', () => {
         page.items = { data: { headline: { getString: async () => 'Bad', options: { type: 'const' } } } };
         expect(await page.readListHeadline()).to.deep.equal({ text: 'Bad', fromState: false });
         page.items = { data: [{ headline: { getString: async () => 'Kreis 1', options: { type: 'triggered' } } }] };
+        expect(await page.readListHeadline()).to.deep.equal({ text: 'Kreis 1', fromState: true });
+        // the headline of another circuit is a state
+        const fixed = { getString: async () => 'Kreis 1', options: { type: 'const' } };
+        const state = { getString: async () => 'Kreis 2', options: { type: 'triggered' } };
+        page.items = { data: [{ headline: fixed }, { headline: state }] };
         expect(await page.readListHeadline()).to.deep.equal({ text: 'Kreis 1', fromState: true });
         expect(page.getKnobPageType()).to.equal('cardGrid');
         expect(page.knobPagesItself()).to.equal(false);

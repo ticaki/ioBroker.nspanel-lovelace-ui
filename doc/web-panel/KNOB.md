@@ -572,7 +572,7 @@ Adapter mit dem Panel nicht, zählt der Admin nur die zugewiesenen Seiten.
 | erzeugte Unterseite (Gerätedetails), Popup als Seite | nichts, ihr `pageType` hat kein Feld 2 |
 
 Die Überschriften liest der Adapter beim Start des Knobs aus den Seiten, ohne sie zu zeigen. Zeigt eine Seite später
-eine andere Überschrift als ihr Eintrag, geht die Liste neu hinaus. Überschriften aus einem State liest er jede Stunde
+eine andere Überschrift als ihr Eintrag, geht die Liste neu hinaus. Überschriften aus einem State liest er alle 10 Minuten
 neu. `pageGo` springt direkt zur Seite des Eintrags: Seite, „Seite gesperrt“, Systemseite oder Bildschirmschoner wie
 bei jedem gezielten Sprung, nie eine Zwischenseite.
 
