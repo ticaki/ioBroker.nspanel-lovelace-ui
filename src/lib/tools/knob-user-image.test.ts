@@ -67,6 +67,8 @@ interface Fixture {
     image: KnobUserImage;
     /** value of the state */
     state: { val: unknown };
+    /** the object of the state, cleared = there is no such datapoint */
+    object: { exists: boolean };
     /** writes the state: value and trigger */
     write: (val: unknown, id?: string) => void;
     listeners: Map<string, StatePatternListener>;
@@ -97,6 +99,7 @@ describe('lib/tools/knob-user-image', () => {
         const logs: string[] = [];
         const log = (level: string) => (m: string) => logs.push(`${level}: ${m}`);
         const state: { val: unknown } = { val: null };
+        const object = { exists: true };
         const files = new Map<string, Buffer>();
         const listeners = new Map<string, StatePatternListener>();
         const changes: (string | undefined)[] = [];
@@ -106,7 +109,9 @@ describe('lib/tools/knob-user-image', () => {
         const adapter = {
             namespace: 'nspanel-lovelace-ui.0',
             log: { debug: log('debug'), info: log('info'), warn: log('warn'), error: log('error') },
-            getForeignStateAsync: async (): Promise<unknown> => Promise.resolve(state),
+            getForeignStateAsync: async (): Promise<unknown> => Promise.resolve(object.exists ? state : null),
+            getForeignObjectAsync: async (): Promise<unknown> =>
+                Promise.resolve(object.exists ? { type: 'state' } : null),
             readFileAsync: async (id: string, name: string): Promise<{ file: Buffer }> => {
                 const file = files.get(`${id}/${name}`);
                 return file ? Promise.resolve({ file }) : Promise.reject(new Error('Not exists'));
@@ -154,7 +159,20 @@ describe('lib/tools/knob-user-image', () => {
             state.val = val;
             listeners.get(`${source}*`)?.(id, { val, ack: true, ts: 1, lc: 1, from: '' } as ioBroker.State);
         };
-        return { image, state, write, listeners, files, logs, changes, requests, answers, decoded: () => count, clock };
+        return {
+            image,
+            state,
+            object,
+            write,
+            listeners,
+            files,
+            logs,
+            changes,
+            requests,
+            answers,
+            decoded: () => count,
+            clock,
+        };
     }
 
     /** lets everything that is ready run, including real file reads */
@@ -450,6 +468,43 @@ describe('lib/tools/knob-user-image', () => {
         expect(logs).to.have.length(1);
         expect(logs[0]).to.contain('http://cam/a.jpg');
         expect(logs[0]).to.not.match(/tim|ss@|geheim/);
+        await image.stop();
+    });
+
+    it('an empty datapoint is logged as debug only, every time', async () => {
+        for (const val of [null, undefined, '']) {
+            const { image, state, logs, changes } = setup();
+            state.val = val;
+            await image.start();
+            image.setActive(true);
+            await settle();
+            image.setActive(false);
+            image.setActive(true);
+            await settle();
+            expect(logs, String(val)).to.deep.equal(
+                Array(2).fill(`debug: NSKnob: no new picture from state ${STATE}: there is no value`),
+            );
+            expect(changes).to.deep.equal([undefined]);
+            await image.stop();
+        }
+    });
+
+    it('a datapoint that does not exist is warned about once, with its id', async () => {
+        const { image, object, logs, changes } = setup();
+        object.exists = false;
+        await image.start();
+        image.setActive(true);
+        await settle();
+        image.setActive(false);
+        image.setActive(true);
+        await settle();
+        expect(logs).to.have.length(2);
+        expect(logs[0]).to.match(/^warn: .*there is no datapoint with this id/);
+        expect(logs[0]).to.contain(STATE);
+        expect(logs[1]).to.match(/^debug: .*there is no datapoint with this id/);
+        // no picture: the weather picture is shown
+        expect(image.id).to.equal(undefined);
+        expect(changes).to.deep.equal([undefined]);
         await image.stop();
     });
 

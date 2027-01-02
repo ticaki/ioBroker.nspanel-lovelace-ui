@@ -111,7 +111,13 @@ interface SourceContent {
 /** the part of the adapter used here */
 export type KnobUserImageAdapter = Pick<
     ioBroker.Adapter,
-    'log' | 'namespace' | 'getForeignStateAsync' | 'readFileAsync' | 'setTimeout' | 'clearTimeout'
+    | 'log'
+    | 'namespace'
+    | 'getForeignObjectAsync'
+    | 'getForeignStateAsync'
+    | 'readFileAsync'
+    | 'setTimeout'
+    | 'clearTimeout'
 >;
 
 /** the part of the states controller used here */
@@ -325,8 +331,12 @@ export class KnobUserImage {
         const { kind, source } = this.options;
         const value: unknown = kind === 'url' ? source : (await this.adapter.getForeignStateAsync(source))?.val;
         const empty = value === undefined || value === null || value === '';
-        // an empty datapoint is the normal case: there is just no picture at the moment
+        // an empty datapoint is the normal case: there is just no picture at the moment. No datapoint at all is a
+        // mistake, e.g. a typing error in the id
         if (empty && kind === 'state') {
+            if (!(await this.adapter.getForeignObjectAsync(source))) {
+                throw new Error('there is no datapoint with this id');
+            }
             this.adapter.log.debug(`NSKnob: no new picture from ${this.sourceForLog()}: there is no value`);
             return;
         }
