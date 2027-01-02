@@ -934,7 +934,8 @@ function escapeWifiQrValue(value) {
 }
 function buildWifiQrContent(type, ssid, password, hidden) {
   const pass = type === "nopass" ? "" : escapeWifiQrValue(password);
-  return `WIFI:T:${type};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? "true" : ""};`;
+  const encryption = type === "WPA2" || type === "WPA3" ? "WPA" : type;
+  return `WIFI:T:${encryption};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? "true" : ""};`;
 }
 function getPayloadArray(s) {
   return s.join("~");

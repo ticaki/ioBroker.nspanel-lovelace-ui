@@ -365,6 +365,18 @@ const genericStateObjects = {
           },
           native: {}
         },
+        httpApi: {
+          _id: "",
+          type: "state",
+          common: {
+            name: "StateObjects.httpApi",
+            type: "boolean",
+            role: "switch",
+            read: true,
+            write: true
+          },
+          native: {}
+        },
         buttons: {
           _channel: {
             _id: "",
@@ -1407,6 +1419,19 @@ const genericStateObjects = {
               write: false,
               def: 100,
               unit: "%"
+            },
+            native: {}
+          },
+          httpApiRestore: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "StateObjects.httpApiRestore",
+              type: "boolean",
+              role: "indicator",
+              read: true,
+              write: false,
+              def: false
             },
             native: {}
           },
@@ -2881,6 +2906,17 @@ const InternalStates = {
         write: true,
         states: globals.screenSaverInfoIcons,
         def: "none"
+      }
+    },
+    "cmd/httpApi": {
+      val: false,
+      ack: true,
+      common: {
+        name: "",
+        type: "boolean",
+        role: "switch",
+        read: true,
+        write: true
       }
     },
     "cmd/hideCards": {

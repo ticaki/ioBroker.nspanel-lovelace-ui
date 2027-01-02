@@ -19,7 +19,9 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var system_templates_exports = {};
 __export(system_templates_exports, {
   systemNavigation: () => systemNavigation,
-  systemPages: () => systemPages
+  systemOptionPageName: () => systemOptionPageName,
+  systemPages: () => systemPages,
+  withoutHttpApiItem: () => withoutHttpApiItem
 });
 module.exports = __toCommonJS(system_templates_exports);
 var import_Color = require("../const/Color");
@@ -1296,12 +1298,14 @@ const NetworkOption = {
   ],
   items: void 0
 };
+const systemOptionPageName = "///SystemOption";
+const httpApiItemState = "cmd/httpApi";
 const SystemOption = {
   //type: 'sonstiges',
   //card: 'cardEntities',
   dpInit: "",
   alwaysOn: "none",
-  uniqueID: "///SystemOption",
+  uniqueID: systemOptionPageName,
   config: {
     card: "cardEntities",
     data: {
@@ -1332,6 +1336,28 @@ const SystemOption = {
         },
         text: { true: { type: "const", constVal: "Hide Cards" }, false: void 0 },
         setValue1: { type: "internal", dp: "cmd/hideCards" }
+      }
+    },
+    // HTTP API of Tasmota (SetOption128), left out on a web panel without hardware, see withoutHttpApiItem()
+    {
+      role: "",
+      type: "switch",
+      data: {
+        entity1: {
+          value: { type: "internal", dp: httpApiItemState }
+        },
+        icon: {
+          true: {
+            value: { type: "const", constVal: "api" },
+            color: { type: "const", constVal: import_Color.Color.Green }
+          },
+          false: {
+            value: { type: "const", constVal: "api-off" },
+            color: { type: "const", constVal: import_Color.Color.Red }
+          }
+        },
+        text: { true: { type: "const", constVal: "HTTP-API" }, false: void 0 },
+        setValue1: { type: "internal", dp: httpApiItemState }
       }
     }
   ],
@@ -1475,9 +1501,20 @@ const systemNavigation = [
     right: { double: import_default_pages.mainPageName }
   }
 ];
+function withoutHttpApiItem(servicePages) {
+  const page = servicePages.find((p) => p.uniqueID === systemOptionPageName);
+  if (page?.pageItems) {
+    page.pageItems = page.pageItems.filter((item) => {
+      const value = item && "data" in item && item.data && "entity1" in item.data ? item.data.entity1?.value : void 0;
+      return !(value && "dp" in value && value.dp === httpApiItemState);
+    });
+  }
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   systemNavigation,
-  systemPages
+  systemOptionPageName,
+  systemPages,
+  withoutHttpApiItem
 });
 //# sourceMappingURL=system-templates.js.map

@@ -21,12 +21,13 @@ __export(tasmota_wifi_exports, {
   getWifiPowerSaveBacklog: () => getWifiPowerSaveBacklog,
   isValidSleep: () => isValidSleep,
   parseTasmotaWifiSleep: () => parseTasmotaWifiSleep,
-  parseWifiPowerSave: () => parseWifiPowerSave
+  parseWifiPowerSave: () => parseWifiPowerSave,
+  readSetOptionFlag5: () => readSetOptionFlag5
 });
 module.exports = __toCommonJS(tasmota_wifi_exports);
 const SETOPTION_FLAG5_INDEX = 4;
-const SETOPTION127_BIT = 13;
-function parseWifiPowerSave(setOption) {
+const SETOPTION_FLAG5_FIRST = 114;
+function readSetOptionFlag5(setOption, option) {
   if (!Array.isArray(setOption) || setOption.length <= SETOPTION_FLAG5_INDEX) {
     return void 0;
   }
@@ -34,9 +35,11 @@ function parseWifiPowerSave(setOption) {
   if (typeof hex !== "string" || !/^[0-9a-fA-F]{1,8}$/.test(hex)) {
     return void 0;
   }
-  const flag5 = parseInt(hex, 16);
-  const noSleep = (flag5 >>> SETOPTION127_BIT & 1) === 1;
-  return !noSleep;
+  return (parseInt(hex, 16) >>> option - SETOPTION_FLAG5_FIRST & 1) === 1;
+}
+function parseWifiPowerSave(setOption) {
+  const noSleep = readSetOptionFlag5(setOption, 127);
+  return noSleep === void 0 ? void 0 : !noSleep;
 }
 function parseTasmotaWifiSleep(status) {
   const result = { wifiPowerSave: void 0, sleep: void 0 };
@@ -68,6 +71,7 @@ function getWifiPowerSaveBacklog(powerSave, sleep) {
   getWifiPowerSaveBacklog,
   isValidSleep,
   parseTasmotaWifiSleep,
-  parseWifiPowerSave
+  parseWifiPowerSave,
+  readSetOptionFlag5
 });
 //# sourceMappingURL=tasmota-wifi.js.map

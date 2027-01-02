@@ -835,7 +835,7 @@ const KNOB_PAGE_FLAGS = {
 const KNOB_PAGE_TYPE_POSITION_FIELD = 2;
 const KNOB_PAGE_GO_METHOD = "pageGo";
 const KNOB_PAGE_LIST_METHOD = "pageList";
-const KNOB_PAGE_GO_DELAY_MS = 300;
+const KNOB_PAGE_GO_DELAY_MS = 200;
 const KNOB_PAGE_GO_TIMEOUT_MS = 3e3;
 const knobUtf8 = new TextEncoder();
 function knobByteLength(text) {

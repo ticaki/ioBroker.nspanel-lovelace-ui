@@ -37,6 +37,7 @@ var import_screensaver_info_font = require("../const/screensaver-info-font");
 var import_panel_message = require("./panel-message");
 var import_double_press = require("./double-press");
 var import_latest_value_queue = require("../tools/latest-value-queue");
+var import_http_api = require("../tools/http-api");
 var import_tasmota_wifi = require("../tools/tasmota-wifi");
 var import_panel_online = require("../tools/panel-online");
 var import_screensaver = require("../pages/screensaver");
@@ -189,6 +190,8 @@ class Panel extends import_library.BaseClass {
   overrideLightPopup = true;
   //  Override light popup config type.
   hideCards = false;
+  /** HTTP API of Tasmota (SetOption128) as the device reported it last, undefined = unknown */
+  httpApi;
   buttons;
   /** Double press of the hardware buttons (admin only), `null` on a side = none: a press acts at once. */
   buttonsDouble;
@@ -526,7 +529,11 @@ class Panel extends import_library.BaseClass {
     }
     this.info.internal.pageCount = options.pages.length;
     this.info.internal.servicePageCount = import_system_templates.systemPages.length;
-    options.pages = options.pages.concat(structuredClone(import_system_templates.systemPages));
+    const servicePages = structuredClone(import_system_templates.systemPages);
+    if (this.isVirtual && !this.isClone) {
+      (0, import_system_templates.withoutHttpApiItem)(servicePages);
+    }
+    options.pages = options.pages.concat(servicePages);
     this.pageOrigins.classify(options.pages, "system");
     options.navigation = (options.navigation || []).concat(structuredClone(import_system_templates.systemNavigation));
     let scsFound = 0;
@@ -1125,6 +1132,7 @@ class Panel extends import_library.BaseClass {
       if (targetPage !== this.screenSaver) {
         await this.setStandby(false);
       }
+      this.refreshHttpApi(targetPage);
       return;
     }
     if (targetPage && targetPage !== this._activePage) {
@@ -1141,6 +1149,7 @@ class Panel extends import_library.BaseClass {
       if (targetPage !== this.screenSaver) {
         await this.setStandby(false);
       }
+      this.refreshHttpApi(targetPage);
       return;
     }
     if (targetSleep !== this._activePage.sleep) {
@@ -1500,6 +1509,9 @@ class Panel extends import_library.BaseClass {
           await this.library.writedp(`panels.${this.name}.cmd.tempOffset`, offset, def);
           this.log.debug(`Received TempOffset ${offset} from panel, write to state.`);
           return;
+        } else if ((0, import_http_api.parseHttpApiAnswer)(msg) !== void 0) {
+          await this.onHttpApi((0, import_http_api.parseHttpApiAnswer)(msg));
+          return;
         } else if ("nextion" in msg && typeof msg.nextion === "string") {
           const codes = msg.nextion.replace(/^bytes\('|'\)$/g, "").split("FFFFFF");
           if (codes.includes("24")) {
@@ -1531,6 +1543,9 @@ class Panel extends import_library.BaseClass {
             if (this.library.readdb(`panels.${this.name}.cmd.wifiPowerSave`)) {
               await this.library.cleanUpTree([], [`panels.${this.name}.cmd.wifiPowerSave`], 4);
             }
+            if (this.library.readdb(`panels.${this.name}.cmd.httpApi`)) {
+              await this.library.cleanUpTree([], [`panels.${this.name}.cmd.httpApi`], 4);
+            }
             return;
           }
         }
@@ -1538,6 +1553,7 @@ class Panel extends import_library.BaseClass {
     } else if (topic.endsWith("/tele/LWT")) {
     } else if (topic.endsWith("/tele/INFO1")) {
       await this.handleInfo1(message);
+      void this.adapter.httpApi?.onPanelReport(this.name, this.topic);
       this.restartLoops();
     } else if (topic.endsWith("/tele/STATE")) {
       this.info.tasmota.sts = JSON.parse(message);
@@ -1603,6 +1619,8 @@ class Panel extends import_library.BaseClass {
             this.info.tasmota.sts = data.StatusSTS;
             this.info.tasmota.sensors = data.StatusSNS;
             await this.writeWifiPowerSave(data);
+            await this.onHttpApi((0, import_http_api.parseHttpApiStatus)(data));
+            void this.adapter.httpApi?.onPanelReport(this.name, this.topic, (0, import_http_api.parseHttpApiStatus)(data));
             await this.setStatus("connected");
             await this.writeInfo();
             break;
@@ -2027,6 +2045,10 @@ class Panel extends import_library.BaseClass {
           }
           break;
         }
+        case "httpApi": {
+          await this.switchHttpApi(!!state.val);
+          break;
+        }
         case "wifiPowerSave": {
           this.sendWifiPowerSave(!!state.val);
           break;
@@ -2400,6 +2422,52 @@ class Panel extends import_library.BaseClass {
         this.requestStatusTasmota();
       }
     }, 1500);
+  }
+  /**
+   * Keeps the HTTP API of Tasmota (SetOption128) as the device reported it: `cmd.httpApi` (ack) and the switch on the
+   * service page. The setting lives in Tasmota, the adapter only mirrors it.
+   *
+   * @param on reported state, undefined = the message does not tell it
+   */
+  async onHttpApi(on) {
+    if (on === void 0 || !this.hasTasmotaWifi()) {
+      return;
+    }
+    this.httpApi = on;
+    await this.library.writedp(
+      `panels.${this.name}.cmd.httpApi`,
+      on,
+      definition.genericStateObjects.panel.panels.cmd.httpApi
+    );
+    await this.statesControler.setInternalState(`${this.name}/cmd/httpApi`, on, true);
+  }
+  /**
+   * Switches the HTTP API of Tasmota on or off, it takes effect at once. The answer of Tasmota writes the state.
+   *
+   * @param on true = SetOption128 1, false = SetOption128 0
+   */
+  async switchHttpApi(on) {
+    if (!this.hasTasmotaWifi()) {
+      return;
+    }
+    await this.adapter.httpApi?.cancel(this.name);
+    this.log.debug(`switching the HTTP API ${on ? "on" : "off"}`);
+    this.sendToTasmota(`${this.topic}/cmnd/SetOption128`, on ? "1" : "0");
+  }
+  /**
+   * The service page with the switch of the HTTP API was opened: asks Tasmota for the state, somebody may have changed
+   * it in the console. A web clone asks through its hardware panel.
+   *
+   * @param page the page shown now
+   */
+  refreshHttpApi(page) {
+    if (page?.name !== import_system_templates.systemOptionPageName) {
+      return;
+    }
+    const panel = this.isClone ? this.controller.panels.find((p) => p.name === this.name && !p.isVirtual) : this;
+    if (panel?.hasTasmotaWifi()) {
+      panel.sendToTasmota(`${panel.topic}/cmnd/SetOption128`, "");
+    }
   }
   requestStatusTasmota() {
     this.sendToTasmota(`${this.topic}/cmnd/STATUS0`, "");
@@ -3505,6 +3573,10 @@ class Panel extends import_library.BaseClass {
           }
           break;
         }
+        case "cmd/httpApi": {
+          await this.switchHttpApi(!!state.val);
+          break;
+        }
         case "cmd/buzzer": {
           if (typeof state.val === "string" && state.val.trim()) {
             this.sendToTasmota(`${this.topic}/cmnd/Buzzer`, state.val.trim());
@@ -3627,6 +3699,9 @@ ${this.info.tasmota.onlineVersion}`;
       }
       case "cmd/hideCards": {
         return this.hideCards;
+      }
+      case "cmd/httpApi": {
+        return this.httpApi ?? false;
       }
       case "cmd/isBuzzerAllowed": {
         return this.isBuzzerAllowed;
