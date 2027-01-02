@@ -2791,7 +2791,7 @@
     "knobClock": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
-      "knobCfg": "knobCfg~0~30~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~1",
+      "knobCfg": "knobCfg~0~30~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~1~2",
       "pageList": "pageList~<generation>~0?2~0~2~1~Knob Clock~cardGrid~1?{U+E730}?65535~1?{U+E733}?65535~~Service-Unlock~cardAlarm~0?{U+E730}?65535~0?{U+E733}?65535~",
       "pageType": "pageType~cardGrid~<generation>?0",
       "timeout": "timeout~2"
@@ -2799,7 +2799,7 @@
     "knobClockWeb": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Clock~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~1",
-      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~1",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~1~2",
       "pageList": "pageList~<generation>~0?2~0~2~1~Knob Clock~cardGrid~1?{U+E730}?65535~1?{U+E733}?65535~~Service-Unlock~cardAlarm~0?{U+E730}?65535~0?{U+E733}?65535~",
       "pageType": "pageType~cardGrid~<generation>?0",
       "timeout": "timeout~2"
@@ -3528,7 +3528,7 @@
     "knob": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~1~0~0",
+      "knobCfg": "knobCfg~1~45~<images>~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~1~0~0~2",
       "pageList": "pageList~<generation>~0?5~0~5~1~Knob Main~cardGrid~4?{U+E730}?65535~1?{U+E733}?65535~~Knob Many~cardGrid~0?{U+E730}?65535~2?{U+E733}?65535~2~Knob Thermo~cardThermo2~1?{U+E730}?65535~3?{U+E733}?65535~~Knob Popups~cardGrid~2:0?{U+E730}:{U+E736}?65535:65535~4?{U+E733}?65535~~Service-Unlock~cardAlarm~3?{U+E730}?65535~0?{U+E733}?65535~",
       "pageType": "pageType~cardGrid~<generation>?0",
       "timeout": "timeout~15"
@@ -3536,7 +3536,7 @@
     "knobWeb": {
       "dimmode": "dimmode~<dim>~<dim>~0~65535",
       "entityUpd": "entityUpd~Knob Main~button~bSubPrev~{U+E730}~65535~~~button~bSubNext~{U+E733}~65535~~~light2~0?0~{U+E335}~35921~Lamp~0~switch~0?1~{U+E905}~31:2047~Two colors~0~shutter2~0?2~{U+FD43}~63488~Blind~~button~0?3~{U+F2A7}~65504~Long press~0~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~9",
-      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~0",
+      "knobCfg": "knobCfg~0~30~/knobimg/~On?Off?Close?White tone?Color?Saturation?Brightness?Cannot be shown here?No answer?Up?Stop?Down?Position?Slats?Time?Level?No title?Volume?Previous?Next?Pause?Play?Shuffle?No entries?No data?Mo?Tu?We?Th?Fr?Sa?Su?Open?Wrong?locked?deleted?Delete?Options?Code missing~0~0~0~2",
       "pageList": "pageList~<generation>~0?5~0~5~1~Knob Main~cardGrid~4?{U+E730}?65535~1?{U+E733}?65535~~Knob Many~cardGrid~0?{U+E730}?65535~2?{U+E733}?65535~2~Knob Thermo~cardThermo2~1?{U+E730}?65535~3?{U+E733}?65535~~Knob Popups~cardGrid~2:0?{U+E730}:{U+E736}?65535:65535~4?{U+E733}?65535~~Service-Unlock~cardAlarm~3?{U+E730}?65535~0?{U+E733}?65535~",
       "pageType": "pageType~cardGrid~<generation>?0",
       "timeout": "timeout~2"

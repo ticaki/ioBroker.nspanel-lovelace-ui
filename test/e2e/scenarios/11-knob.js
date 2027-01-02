@@ -110,9 +110,10 @@ module.exports = ctx => {
                     expect(web.slice(1, 4)).to.deep.equal(['0', '30', '/knobimg/']);
                     // screensaver by hand only: the page keeps the normal timeout, no jump right after the start
                     expect([device[5], web[5]]).to.deep.equal(['1', '0']);
-                    // always all fields, the last one the kind of the screensaver: both show the ring
-                    expect([device.length, web.length]).to.deep.equal([8, 8]);
+                    // always all fields: both show the ring and enter a code like a safe
+                    expect([device.length, web.length]).to.deep.equal([9, 9]);
                     expect([device[7], web[7]]).to.deep.equal(['0', '0']);
+                    expect([device[8], web[8]]).to.deep.equal(['2', '2']);
                     await ctx.knobWeb.waitFor(p => p === 'timeout~2', { what: 'short timeout after the start' });
                     await ctx.knob.settle(600);
                     expect(ctx.knob.payloads()).to.include('timeout~15').and.to.not.include('timeout~2');
@@ -680,8 +681,8 @@ module.exports = ctx => {
                 const start = await ctx.waitForValue(id, 0);
                 expect(start.ack).to.equal(true);
                 const before = ctx.knob.findLast(isCfg).split('~');
-                expect(before).to.have.length(8);
-                expect(before.slice(6)).to.deep.equal(['0', '0']);
+                expect(before).to.have.length(9);
+                expect(before.slice(6)).to.deep.equal(['0', '0', '2']);
                 await ctx.knob.settle(600);
                 const mark = ctx.knob.mark();
                 const webMark = ctx.knobWeb.mark();
@@ -693,7 +694,7 @@ module.exports = ctx => {
                     since: mark,
                     what: 'knobCfg with the acceleration',
                 });
-                expect(cfg.split('~')).to.deep.equal([...before.slice(0, 6), '100', '0']);
+                expect(cfg.split('~')).to.deep.equal([...before.slice(0, 6), '100', '0', '2']);
                 const confirmed = await ctx.waitForState(id, (val, st) => val === 100 && !!st && st.ack);
                 expect(confirmed.val).to.equal(100);
                 await ctx.knob.settle(600);
@@ -758,7 +759,7 @@ module.exports = ctx => {
                     for (const name of CLOCKS.panels) {
                         const sent = ctx[name].payloads();
                         const cfg = sent.findLast(p => p.startsWith('knobCfg~'));
-                        expect(cfg.split('~'), name).to.have.length(8);
+                        expect(cfg.split('~'), name).to.have.length(9);
                         expect(cfg.split('~')[7], name).to.equal('1');
                         expect(sent.indexOf(cfg), name).to.be.below(sent.findIndex(p => p.startsWith('pageType~card')));
                     }

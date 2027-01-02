@@ -6,6 +6,7 @@ const { panelFrameCrc } = require('../../../build/lib/tools/crc16');
 
 const {
     KNOB_ALARM_FIELD_COUNT,
+    KNOB_CFG_FIELD_COUNT,
     KNOB_LIST_FIELD_COUNT,
     KNOB_LIST_KIND_FIELD,
     KNOB_LIST_MAX_ENTRIES,
@@ -86,7 +87,7 @@ class KnobValidator {
                       ? 96
                       : 86
                   : cmd === 'knobCfg'
-                    ? 7
+                    ? KNOB_CFG_FIELD_COUNT
                     : cmd === 'entityUpdateDetail2'
                       ? KNOB_SELECT_FIELD_COUNT
                       : fields;
