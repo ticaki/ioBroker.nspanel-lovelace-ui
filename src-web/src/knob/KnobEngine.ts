@@ -31,6 +31,7 @@ import {
 } from '../../../src/lib/types/knob';
 import { isScreensaverPage, parseCommand, renderCurrentPageEvent, startupEvent } from '../protocol/commands';
 import { toNumber } from '../protocol/split';
+import { AlarmDeck, type AlarmInput } from './alarm';
 import { COLORS, mixColor, pureHue, type RGB } from './colors';
 import { DIAL, readClock } from './dial';
 import {
@@ -105,6 +106,7 @@ import {
     timerWatch,
 } from './popups';
 import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
+import { ringBack, type SlipBack, SlipGuard } from './slip';
 import { listName, messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
 
 export type KnobScene = 'start' | 'saver' | 'page';
@@ -211,6 +213,8 @@ export interface KnobEngineOptions {
     ack: (seq: number | undefined) => void;
     /** widths of texts, decides how many sections a message has */
     measure: TextMeasure;
+    /** 0 to below 1, where the wheel of the alarm page starts */
+    random?: () => number;
     log?: (message: string) => void;
 }
 
@@ -453,6 +457,10 @@ export class KnobEngine {
 
     /** QR page: its entries are shown, one at a time, instead of the code */
     qrInfo = false;
+    /** alarm and unlock page: wheel, code and what the adapter answered, see `alarm.ts` */
+    readonly alarm: AlarmDeck;
+    /** the page that follows an open door is there and waits until its bolts are in */
+    private alarmNext = false;
     /** chart page: the chart and where it stands, see `chart.ts` */
     readonly charts = new ChartDeck();
     /**
@@ -512,6 +520,8 @@ export class KnobEngine {
     clickWait = -1;
     private clickSecond = false;
     private rushed = false;
+    /** steps right in front of a press do not count */
+    private readonly slips = new SlipGuard();
     /** times of the last steps in ms */
     private stepTimes: number[] = [];
     private pushCount = 0;
@@ -596,6 +606,13 @@ export class KnobEngine {
 
     constructor(options: KnobEngineOptions) {
         this.options = options;
+        this.alarm = new AlarmDeck({
+            send: event => this.send(event),
+            lock: seconds => {
+                this.lock = Math.max(this.lock, seconds);
+            },
+            random: options.random ?? Math.random,
+        });
     }
 
     // ---- information ---------------------------------------------------------------------------------------------
@@ -629,6 +646,25 @@ export class KnobEngine {
     /** a QR page: the code or its entries, see {@link qrInfo} */
     get isQr(): boolean {
         return this.scene === 'page' && this.page.view === 'qr';
+    }
+
+    /** an alarm or unlock page */
+    get isAlarm(): boolean {
+        return this.scene === 'page' && this.page.view === 'alarm';
+    }
+
+    /** alarm page: how a code is entered. Like the command of the firmware it is not stored and nothing sets it in normal use */
+    get alarmInput(): AlarmInput {
+        return this.alarm.input;
+    }
+
+    set alarmInput(how: AlarmInput) {
+        this.alarm.setInput(how, !this.isAlarm || this.browse);
+    }
+
+    /** the alarm page gets the input */
+    private get alarmLive(): boolean {
+        return this.isAlarm && !this.browse && this.overlay === 'none';
     }
 
     /** list page: how it is drawn */
@@ -880,6 +916,7 @@ export class KnobEngine {
         return (
             this.loading ||
             this.awaiting ||
+            this.alarmNext ||
             this.noteDue !== undefined ||
             this.changeSwap ||
             this.leaving > 0 ||
@@ -1046,6 +1083,9 @@ export class KnobEngine {
         if (this.isQr) {
             parts.push(this.qrInfo);
         }
+        if (this.isAlarm) {
+            parts.push(this.alarm.signature);
+        }
         if (this.dialMode) {
             parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
             parts.push(this.zOwn ? this.zText : '');
@@ -1142,6 +1182,7 @@ export class KnobEngine {
         if (this.scene === 'start' && this.overlay === 'none') {
             return;
         }
+        this.slips.keep(dir, this.slipView, () => this.stand(woke));
         if (this.scene === 'saver') {
             this.awake = true;
             this.presses = Math.max(1, this.presses);
@@ -1198,6 +1239,9 @@ export class KnobEngine {
             // three steps per entry, never accelerated
             this.roll.step(dir, dt);
             this.hint = 0;
+        } else if (this.isAlarm) {
+            this.alarm.step(dir, dt, { down: this.down, slipped, changing: this.changing });
+            this.hint = 0;
         } else if (this.isChart) {
             // the chart turns with the wheel, nothing is sent
             this.charts.step(dir, dt);
@@ -1250,8 +1294,13 @@ export class KnobEngine {
                 this.finishOut();
             }
             this.idle = 0;
-            // nobody knows what a press hits on a dimmed display: the whole gesture only wakes
-            this.downWake = this.wakePage();
+            // nobody knows what a press hits on a dimmed display: the whole gesture only wakes, also when a step that
+            // slipped in front of it has lit the page already
+            const dimmed = this.slips.take(this.slipView);
+            this.downWake = this.wakePage() || dimmed;
+            if (this.downWake) {
+                this.clickWait = -1;
+            }
             if (this.onSaver) {
                 this.awake = true;
                 this.presses++;
@@ -1266,6 +1315,9 @@ export class KnobEngine {
             }
             if (this.clickWait >= 0) {
                 this.clickSecond = true;
+            }
+            if (!this.downDone && !this.downMute && this.alarmLive) {
+                this.alarm.press();
             }
             if (this.overlay === 'popup' && this.popup instanceof SelectPopup) {
                 this.popup.hold();
@@ -1286,6 +1338,9 @@ export class KnobEngine {
             // also the second press of a double click
             this.downWake = false;
             this.lock = Math.max(this.lock, DOUBLE_CLICK);
+        }
+        if (this.alarm.release(this.downDone || this.downMute)) {
+            return;
         }
         if (this.downDone || this.downMute) {
             return;
@@ -1315,7 +1370,8 @@ export class KnobEngine {
             return;
         }
         this.idle = 0;
-        if (this.wakePage()) {
+        const dimmed = this.slips.take(this.slipView);
+        if (this.wakePage() || dimmed) {
             return;
         }
         if (this.onSaver) {
@@ -1324,6 +1380,155 @@ export class KnobEngine {
             return;
         }
         this.longPress();
+    }
+
+    // ---- steps in front of a press -------------------------------------------------------------------------------
+
+    /**
+     * What a stand belongs to (`slip.ts`): if any of it changed it does not count any more. Only what a place or a value
+     * means, not where it stands.
+     */
+    private get slipView(): string {
+        const { popup } = this;
+        const shown = this.overlay === 'popup' && popup;
+        return JSON.stringify([
+            ...[this.scene, this.overlay, this.closing, this.browse, this.change, this.page.card, this.page.title],
+            ...[this.awaiting, this.contentReady, this.asked?.at, this.shownAt, this.pageListGeneration],
+            ...[this.overlay === 'note' && this.note?.id, this.overlay === 'light' && [this.lamp.id, this.lamp.ready]],
+            this.overlay === 'light' && [this.level, this.adjust, this.lampOptions],
+            shown && [popup.id, popup.ready, popup.level, popup.serial, popup.options.map(option => option.key)],
+            shown instanceof SelectPopup && shown.store.total,
+            ...[this.heatFocus, this.deck.level, this.qrInfo, this.saverKind],
+            this.isList ? this.list.total : this.isChart ? this.charts.serial : this.items.map(item => item.id),
+            // from "code missing" a step leads back to the input
+            this.isAlarm && (this.alarm.state === 'empty' ? 'input' : this.alarm.state),
+        ]);
+    }
+
+    /**
+     * Keeps everything turning can change.
+     *
+     * @param woke the step that follows has just lit a dimmed page
+     */
+    private stand(woke: boolean): SlipBack {
+        const { presses, pushCount, textPage, valueText, switchText, switchIn } = this;
+        const shown = this.standShown();
+        return undone => {
+            if (this.rotation * undone > 0) {
+                this.rotation = Math.abs(this.rotation) > Math.abs(undone) ? this.rotation - undone : 0;
+            }
+            this.presses = presses;
+            this.pushCount = pushCount;
+            if ((this.overlay === 'note' || this.overlay === 'news') && this.textPage !== textPage) {
+                this.showText(textPage);
+            }
+            shown();
+            this.valueText = valueText;
+            this.switchText = switchText;
+            this.switchIn = switchIn;
+            return woke;
+        };
+    }
+
+    /** the part of {@link stand} that differs: the selection or the value of what is shown */
+    private standShown(): () => void {
+        if (this.overlay === 'light') {
+            return this.standLamp();
+        }
+        if (this.overlay === 'popup') {
+            return this.popup?.stand() ?? (() => {});
+        }
+        if (this.overlay === 'none') {
+            if (this.scene === 'page' && this.browse) {
+                return this.standPick();
+            }
+            if (this.isList) {
+                return this.roll.stand();
+            }
+            if (this.isChart) {
+                return this.charts.stand();
+            }
+            if (this.isAlarm) {
+                return this.alarm.stand();
+            }
+            if (this.analog) {
+                return this.standDial();
+            }
+        }
+        const ring = { ...this.ring };
+        const { heatSet, heatOwn, heatGot, temperatureIn } = this;
+        const temperature = { ...this.fTemp };
+        const volume = this.overlay === 'none' && this.isMedia ? this.deck.stand() : undefined;
+        return () => {
+            this.ring = ringBack(this.ring, ring, this.overlay === 'none' ? this.count : 0);
+            if (this.overlay === 'none' && this.isThermo) {
+                this.heatSet = heatSet;
+                this.heatOwn = heatOwn;
+                this.heatGot = heatGot;
+                this.temperatureIn = temperatureIn;
+                this.fTemp = temperature;
+            }
+            volume?.();
+        };
+    }
+
+    private standLamp(): () => void {
+        const ring = { ...this.ring };
+        const lamp = { ...this.lamp };
+        const { hueTarget } = this;
+        const follows = [this.fBright, this.fWhite, this.fSat].map(follow => [follow, { ...follow }] as const);
+        return () => {
+            const places = this.lampOptions.length;
+            this.ring = ringBack(this.ring, ring, places > 2 ? places : 0);
+            this.lamp = lamp;
+            this.hueTarget = hueTarget;
+            for (const [follow, before] of follows) {
+                Object.assign(follow, before);
+            }
+        };
+    }
+
+    private standDial(): () => void {
+        const { zValue, zPos, zOwn, zFine, zDue, zRot, zHold, zGot } = this;
+        return () => {
+            this.zValue = zValue;
+            this.zPos = zPos;
+            this.zOwn = zOwn;
+            this.zFine = zFine;
+            this.zDue = zDue;
+            this.zRot = zRot;
+            this.zHold = zHold;
+            this.zGot = zGot;
+            if (zOwn) {
+                this.setDialText();
+            }
+        };
+    }
+
+    /** page selection: where it stood in the page list. Without a list every page was already asked for */
+    private standPick(): () => void {
+        const { queued, second } = this;
+        const pick = this.pick && { ...this.pick };
+        return () => {
+            const now = this.pick;
+            if (now && !pick && this.missed && this.shownAt !== undefined) {
+                // the shown page got a new state meanwhile: it stays a preview and is asked for again
+                this.pick = { at: this.shownAt, rest: 0 };
+                this.showPick();
+            } else if (now && !pick) {
+                this.endPick(false);
+            } else if (pick && now?.at !== pick.at) {
+                if (!now) {
+                    this.loading = true;
+                    this.loadTime = 0;
+                    this.contentReady = false;
+                }
+                this.pick = { ...pick, rest: 0 };
+                this.showPick();
+            }
+            this.queued = queued;
+            this.second = second;
+        };
     }
 
     // ---- one frame -----------------------------------------------------------------------------------------------
@@ -1336,6 +1541,7 @@ export class KnobEngine {
     tick(dt: number): void {
         const less = (v: number, by = dt): number => Math.max(0, v - by);
         this.idle += dt;
+        this.slips.tick(dt);
         this.lock = less(this.lock);
         this.showName = less(this.showName);
         this.showList = less(this.showList);
@@ -1427,6 +1633,7 @@ export class KnobEngine {
         this.tickPagePopup(dt);
         this.tickThermo(dt);
         this.tickMedia(dt);
+        this.tickAlarm(dt);
         if (this.overlay === 'light') {
             this.tickLamp(dt);
         } else if (this.overlay === 'popup') {
@@ -1722,6 +1929,7 @@ export class KnobEngine {
                     : '0'
                 : (Math.abs(this.zValue) < 1e-9 ? 0 : this.zValue).toFixed(3).replace(/\.?0+$/, '');
         if (this.zRot !== 0 || value !== this.zSent) {
+            this.slips.valueSent();
             this.send(`${KNOB_ROTATE_METHOD},${this.zRot || this.zLast},${value}`);
             this.zSent = value;
             this.zGap = KNOB_ROTATE_INTERVAL_MS / 1000;
@@ -1864,6 +2072,7 @@ export class KnobEngine {
         if (this.qrInfo) {
             this.showQr(false);
         }
+        this.alarm.abort();
         if (this.browse && this.page.view !== 'notice') {
             this.browse = false;
             this.ring = ringState(this.restPlace);
@@ -1977,6 +2186,7 @@ export class KnobEngine {
             return;
         }
         this.flushTemperature();
+        this.slips.valueSent();
         this.send(navigationEvent(target, this.second));
         this.startLoad();
     }
@@ -2107,6 +2317,7 @@ export class KnobEngine {
         this.asked = undefined;
         this.loadTime = 0;
         this.swapPage();
+        this.alarm.fresh();
     }
 
     /**
@@ -2259,6 +2470,7 @@ export class KnobEngine {
         this.contentReady = false;
         this.placeholder = undefined;
         this.swapPage();
+        this.alarm.fresh();
         this.second = false;
         this.secondFade = 0;
         this.title = this.page.title;
@@ -2377,6 +2589,7 @@ export class KnobEngine {
         this.titleAlpha = 1;
         this.heatFocus = this.direct && this.isThermo && !this.browse;
         this.deck.fresh(this.direct);
+        this.alarm.fresh();
     }
 
     /**
@@ -2397,6 +2610,8 @@ export class KnobEngine {
         }
         this.pick = undefined;
         this.asked = undefined;
+        this.alarmNext = false;
+        this.alarm.wipe();
         this.loading = false;
         this.change = 'out';
         this.changeTime = 0;
@@ -2432,6 +2647,7 @@ export class KnobEngine {
      */
     private swapPage(keep = false): void {
         this.page = this.nextPage;
+        this.alarm.content(this.page.alarm);
         this.heldChart = undefined;
         this.contentSerial++;
         if (this.listComing) {
@@ -2508,6 +2724,42 @@ export class KnobEngine {
             this.qrInfo = false;
         }
         this.title = this.page.title;
+    }
+
+    /** the open alarm page got a new state: input, wheel and everything that moves stay */
+    private updateAlarm(args: readonly string[]): void {
+        const before = this.page.alarm;
+        const { rest } = this.alarm;
+        this.nextPage = parsePage(this.page.card, args);
+        this.swapPage(true);
+        this.alarm.update(before, rest);
+        this.title = this.page.title;
+        if (this.browse || this.enter > 0) {
+            this.snapSerial++;
+            if (this.browse) {
+                this.alarm.settle();
+            }
+        }
+    }
+
+    private tickAlarm(dt: number): void {
+        if (!this.isAlarm) {
+            this.alarm.wipe();
+            return;
+        }
+        const over = this.alarm.tick(dt, {
+            down: this.down,
+            leaving: this.change === 'out',
+            awaiting: this.awaiting,
+        });
+        if (!over) {
+            return;
+        }
+        if (!this.alarmNext) {
+            this.alarm.done();
+        } else if (this.overlay === 'none' && this.change === 'none') {
+            this.go('page', this.nextPage.view === 'notice', true);
+        }
     }
 
     /** the chart is back at rest: the message that was held back counts, with its headline and navigation */
@@ -2701,6 +2953,11 @@ export class KnobEngine {
             this.popupBack = false;
             this.sameCard = back && this.scene === 'page';
             this.nextCard = pageType;
+            this.alarmNext = false;
+            if (this.alarmLive && pageType !== this.page.card) {
+                // another page after an input: the door opens
+                this.alarm.leaves();
+            }
             // the list of the coming page is empty; a part of the page before cannot come any more
             this.nextList.clear();
             this.listComing = false;
@@ -2855,7 +3112,7 @@ export class KnobEngine {
             return;
         }
         if (!this.awaiting) {
-            if (this.changeSwap || this.contentReady) {
+            if (this.changeSwap || this.contentReady || this.alarmNext) {
                 // new state of the page that is just coming
                 this.nextPage = parsePage(this.nextCard, args);
                 this.takeList(this.nextPage, true);
@@ -2863,6 +3120,10 @@ export class KnobEngine {
                 // behind the preview only a list takes its new state. Everything else remembers that something is
                 // missing: turned back onto this page, it stays a preview and is asked for again
                 this.missed = true;
+            } else if (this.isAlarm) {
+                if (!this.loading) {
+                    this.updateAlarm(args);
+                }
             } else if (this.scene === 'page' && (!this.loading || this.pick)) {
                 this.nextPage = parsePage(this.page.card, args);
                 this.takeList(this.nextPage, false);
@@ -2878,6 +3139,16 @@ export class KnobEngine {
         this.shownAt = this.nextAt;
         this.missed = false;
         this.nextPage = parsePage(this.nextCard, args);
+        if (this.isAlarm && !this.browse && !this.loading && this.nextCard === this.page.card) {
+            if (this.nextPage.alarm.id === this.page.alarm.id) {
+                // the same page again: the answer to the code, or back from a message
+                this.updateAlarm(args);
+                return;
+            }
+            if (this.alarmLive) {
+                this.alarm.leaves();
+            }
+        }
         if (this.loading) {
             this.takeList(this.nextPage, true);
             if (this.pick && this.pick.at !== this.shownAt) {
@@ -2895,6 +3166,11 @@ export class KnobEngine {
         } else {
             // the page changed on its own: entered at once
             this.takeList(this.nextPage, true);
+            if (this.alarmLive && this.alarm.opening) {
+                // the bolts are just going in: the page comes after them, see `tickAlarm()`
+                this.alarmNext = true;
+                return;
+            }
             this.go('page', this.nextPage.view === 'notice', true);
         }
     }
@@ -2951,6 +3227,9 @@ export class KnobEngine {
         }
         if (this.scene === 'page' && this.browse) {
             return this.hasSecondTarget;
+        }
+        if (this.isAlarm) {
+            return this.alarm.waits;
         }
         const item = this.chosen;
         if (!item?.second) {
@@ -3057,6 +3336,10 @@ export class KnobEngine {
             this.clickQr();
             return;
         }
+        if (this.isAlarm) {
+            this.alarm.click();
+            return;
+        }
         if (this.isThermo && !this.heatFocus) {
             this.focusThermo(true);
         } else if (this.hasSetItem && this.selected === 0) {
@@ -3159,6 +3442,10 @@ export class KnobEngine {
             this.charts.click();
             return;
         }
+        if (this.isAlarm) {
+            this.alarm.double();
+            return;
+        }
         this.clickItem(true);
     }
 
@@ -3204,6 +3491,10 @@ export class KnobEngine {
         }
         if (this.browse) {
             this.toSaver();
+            return;
+        }
+        if (this.isAlarm && (this.alarmNext || this.alarm.back())) {
+            // the page behind the door is there already, or from the roller back to the input
             return;
         }
         if (this.qrInfo) {
@@ -3532,7 +3823,10 @@ export class KnobEngine {
     private newPopup(name: KnobPopupName, item: PopupItem): void {
         const { timerTotals, shutterMoves, timerWatch: watch, settings } = this;
         const host: PopupHost = {
-            send: event => this.send(`buttonPress2,${event}`),
+            send: event => {
+                this.slips.valueSent();
+                this.send(`buttonPress2,${event}`);
+            },
             value: event => this.sendValue(`buttonPress2,${event}`),
             toggle: event => this.sendSwitch(`buttonPress2,${event}`),
             flush: () => this.flushValues(),
@@ -4101,6 +4395,7 @@ export class KnobEngine {
         this.valueGap = Math.max(0, this.valueGap - dt);
         if (this.valueText !== '') {
             if (this.valueGap <= 0) {
+                this.slips.valueSent();
                 this.send(this.valueText);
                 this.valueText = '';
                 this.valueGap = VALUE_INTERVAL;
@@ -4108,6 +4403,7 @@ export class KnobEngine {
         } else if (this.switchText !== '') {
             this.switchIn -= dt;
             if (this.switchIn <= 0) {
+                this.slips.valueSent();
                 this.send(this.switchText);
                 this.switchText = '';
             }
@@ -4257,6 +4553,7 @@ export class KnobEngine {
         if (this.temperatureIn >= 0) {
             this.temperatureIn = -1;
             this.heatOwn = OWN_VALUE_TIME;
+            this.slips.valueSent();
             this.send(`buttonPress2,${this.page.heat.id},tempUpd,${this.heatSet}`);
         }
     }

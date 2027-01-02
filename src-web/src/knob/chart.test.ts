@@ -335,7 +335,7 @@ describe('knob charts: bars are selected like the entries of a menu', () => {
     it('an empty chart: nothing to turn, nothing to press', () => {
         for (const name of ['cardChart-empty', 'cardLChart-empty', 'cardPChart-empty']) {
             const b = chartPage(name);
-            b.turn(9).press().run(0.5);
+            b.turn(9).rest().press().run(0.5);
             expect(b.engine.charts, name).toMatchObject({ empty: true, selected: -1, atRest: true });
             expect(b.took(), name).toEqual([]);
             expect(b.engine.text('noData')).toBe('Keine Daten');

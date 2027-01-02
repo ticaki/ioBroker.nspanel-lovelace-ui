@@ -198,7 +198,7 @@ describe('KnobEngine: screensaver', () => {
 
     it('stays when the adapter sends the screensaver again while it is being left', () => {
         const b = new Bench().toSaver();
-        b.turn(1).press().run(0.1);
+        b.turn(1).rest().press().run(0.1);
         b.send('pageType~cardGrid').run(0.02);
         b.send(...example('screensaver')).run(1);
         expect(b.engine).toMatchObject({ stateName: 'saver', loading: false });
@@ -262,13 +262,19 @@ describe('KnobEngine: screensaver', () => {
         expect(b.engine.stateName).toBe('saver');
     });
 
-    it('a step that slips before the button closes is a turn: it wakes and the press is the second one', () => {
+    it('a step that slips right before the button closes is none: the press wakes and is the first one', () => {
         for (const standby of [0, 15]) {
             const b = new Bench().toSaver();
             b.send(`dimmode~${standby}~80~0~65535`);
             b.took();
             b.turn(1, 0.02).press().run(0.5);
-            expect(b.took()).toEqual(['rotate,1', 'buttonPress2,screensaver,bExit,2']);
+            expect(b.took()).toEqual(['buttonPress2,screensaver,bExit,1']);
+            // one that was meant wakes, the press is the second one
+            const c = new Bench().toSaver();
+            c.send(`dimmode~${standby}~80~0~65535`);
+            c.took();
+            c.turn(1, 0.02).rest().press().run(0.5);
+            expect(c.took()).toEqual(['rotate,1', 'buttonPress2,screensaver,bExit,2']);
         }
         // one that slips while the button is down changes nothing
         const b = new Bench().toSaver();
@@ -479,7 +485,7 @@ describe('KnobEngine: page selection', () => {
 
     it('two targets: switching drops a started step, an update of the page keeps the choice', () => {
         const b = selection(DOUBLE);
-        b.turn(-1).run(0.1).double().turn(-1).run(0.1);
+        b.turn(-1).rest().double().turn(-1).run(0.1);
         expect(b.took()).toEqual([]);
         b.send(DOUBLE.replace('Decke', 'Lampe')).run(0.1);
         expect(b.engine.second).toBe(true);
@@ -658,7 +664,7 @@ describe('KnobEngine: thermostat', () => {
 
     it('sends the last target before leaving the page', () => {
         const b = new Bench().toPage('cardThermo2');
-        b.turn(1).hold().run(0.05).turn(2);
+        b.turn(1).rest().hold().run(0.05).turn(2);
         expect(b.took()).toEqual(['buttonPress2,bad,tempUpd,220', 'buttonPress2,bSubNext,button']);
     });
 });
@@ -1314,6 +1320,11 @@ describe('KnobEngine: only events of the protocol', () => {
                 b.turn(random(2) ? 1 : -1, 1 / 60);
                 now += 1 / 60;
             } else if (z < 50) {
+                if (random(2)) {
+                    // steps right in front of a press do not count
+                    b.rest();
+                    now += 0.35;
+                }
                 b.engine.key(true);
             } else if (z < 62) {
                 b.engine.key(false);

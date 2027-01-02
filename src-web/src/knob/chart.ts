@@ -23,6 +23,7 @@ import {
     knobChartTime,
 } from '../../../src/lib/types/knob';
 import { clamp, ringParam, type RingState, ringState, ringStep, ringTick, smooth } from './motion';
+import { ringBack, sameTurn } from './slip';
 
 /** bars and line: radius of the field in the middle, of the drawing area and of the labels at the rim */
 export const CHART = {
@@ -734,6 +735,25 @@ export class ChartDeck {
             return;
         }
         this.home();
+    }
+
+    /** everything turning changes, see `slip.ts` */
+    stand(): () => void {
+        const { selecting } = this;
+        const ring = { ...this.ring };
+        const line = { ...this.line };
+        return () => {
+            const { chart } = this;
+            this.ring = ringBack(
+                this.ring,
+                ring,
+                chart?.kind === 'pie' ? chart.slices.length : (this.bars?.places ?? 0),
+            );
+            const { pos } = this.line;
+            const target = sameTurn(line.target, pos, 360);
+            this.line = { ...line, pos, target, wheel: line.wheel + target - line.target };
+            this.selecting = selecting;
+        };
     }
 
     /** glides to rest on the shorter way */

@@ -361,18 +361,18 @@ describe('knob popups: shutter', () => {
 
         // field 2 = 25 closed, shown as 75 open
         const c = select(send('popupShutter2', { 2: 25 }), 'position');
-        c.press().run(0.5).turn(2).press().run(0.5);
+        c.press().run(0.5).turn(2).rest().press().run(0.5);
         expect(c.took()).toEqual(['buttonPress2,3?0,positionSlider,20']);
         // field 22 = 0: the closed part itself is shown
         const d = select(send('popupShutter2', { 2: 25, 22: 0 }), 'position');
         expect(d.engine.popup).toMatchObject({ position: 25, open: 75 });
-        d.press().run(0.5).turn(2).press().run(0.5);
+        d.press().run(0.5).turn(2).rest().press().run(0.5);
         expect(d.took()).toEqual(['buttonPress2,3?0,positionSlider,30']);
     });
 
     it('a long press or 10 s without a turn drop the target', () => {
         const b = select(send('popupShutter', {}), 'position');
-        b.press().run(0.5).turn(4).hold().run(0.2);
+        b.press().run(0.5).turn(4).rest().hold().run(0.2);
         expect(b.engine.popup?.level).toBe('options');
         b.press().run(0.5).turn(4).run(9);
         expect(b.engine.popup?.level).toBe('adjust');
@@ -383,7 +383,7 @@ describe('knob popups: shutter', () => {
 
     it('slats: a value is set like the position, without one the buttons open', () => {
         const b = select(send('popupShutter-tilt', {}), 'tilt');
-        b.press().run(0.5).turn(2).press().run(0.3);
+        b.press().run(0.5).turn(2).rest().press().run(0.3);
         expect(b.took()).toEqual(['buttonPress2,3?0,tiltSlider,35']);
 
         const c = select(send('popupShutter-tilt', { 19: 'disable' }), 'tilt');
@@ -475,7 +475,7 @@ describe('knob popups: timer', () => {
     it('press, press starts: the time always goes first', () => {
         const b = open('timer', 'popupTimer');
         b.took();
-        b.turn(1).press().run(0.2);
+        b.turn(1).rest().press().run(0.2);
         expect(keys(b)).toEqual(['begin', 'clear', 'time', 'close']);
         b.press().run(1);
         expect(b.took()).toEqual(['buttonPress2,3?0,timer-start,00:6:0', 'buttonPress2,3?0,timer-begin']);
@@ -488,7 +488,7 @@ describe('knob popups: timer', () => {
         const b = open('timer', 'popupTimer');
         b.press().run(0.5);
         b.took();
-        select(b, 'time').press().run(0.3).turn(1).press().run(0.2).turn(-15).press().run(0.5);
+        select(b, 'time').press().run(0.3).turn(1).rest().press().run(0.02).turn(-15).rest().press().run(0.5);
         expect(b.took()).toEqual(['buttonPress2,3?0,timer-start,00:6:45']);
         expect(b.engine.popup).toMatchObject({ level: 'options', minutes: 6, seconds: 45 });
         // 0:00 cannot be started, the time is asked for
@@ -739,7 +739,7 @@ describe('knob popups: slider', () => {
     it('three: a press selects which one is set, the last value of each is sent', () => {
         const b = open('number', 'popupSlider-3');
         b.took();
-        b.turn(3, 0.02).press().run(0.2);
+        b.turn(3, 0.02).rest().press().run(0.2);
         expect(keys(b)).toEqual(['slider1', 'slider2', 'slider3', 'close']);
         // the second one has a grid of 5 for -50 to 50: two steps are 4.4, nearer to -15 than to -10
         select(b, 'slider2').press().run(0.3).turn(-2).run(0.5);
@@ -813,7 +813,7 @@ describe('knob: a popup as a page', () => {
         b.hold().run(0.2);
         expect(b.took()).toEqual(['buttonPress2,popupLight,bExit']);
         // until the other page is there it stays and sends nothing
-        b.turn(5).press().run(0.5);
+        b.turn(5).rest().press().run(0.5);
         expect(b.took()).toEqual([]);
         expect(b.engine.stateName).toBe('light');
         b.send('pageType~cardGrid').run(0.2);

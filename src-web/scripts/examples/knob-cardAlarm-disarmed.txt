@@ -1,0 +1,5 @@
+# alarm system, disarmed: four actions, the plate opens the roller
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Alarmanlage~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~alarm~Anwesend~A1~Abwesend~A2~Nacht~A3~Urlaub~A4~~2016~enable~disable~~~~~1~

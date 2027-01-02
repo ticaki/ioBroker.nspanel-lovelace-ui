@@ -1,0 +1,5 @@
+# door without a code: field 31 = 0
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Haustür~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~tuer~entsperren~U1~~~~~~~~55907~enable~enable~~~~~0~

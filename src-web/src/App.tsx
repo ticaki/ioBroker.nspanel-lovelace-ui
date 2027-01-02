@@ -5,6 +5,7 @@ import { cardStage } from './cards/stageLayout';
 import { ConnectingScreen } from './components/ConnectingScreen';
 import { DeviceFrame } from './components/DeviceFrame';
 import { loadIconPaths } from './icons/iconData';
+import { ALARM_INPUTS, type AlarmInput } from './knob/alarm';
 import { KnobEngine } from './knob/KnobEngine';
 import { KnobPanel } from './knob/KnobPanel';
 import { CanvasMeasure } from './knob/KnobRenderer';
@@ -41,6 +42,8 @@ export interface AppProps {
     mockButtons?: boolean;
     /** `extensions` of the mock hello (`?extensions=1` allows the web panel extensions), default false */
     mockExtensions?: boolean;
+    /** how a code is entered on the alarm page of the mock `knob` */
+    mockAlarmInput?: AlarmInput;
 }
 
 interface AppState {
@@ -119,6 +122,11 @@ export function mockButtonsFromLocation(location: Location = window.location): b
 export function mockExtensionsFromLocation(location: Location = window.location): boolean {
     const extensions = new URLSearchParams(location.search).get('extensions');
     return extensions === '1' || extensions === 'true';
+}
+
+/** `?alarmInput=2` - how a code is entered on the alarm page of the mock `knob`, like `NluiKnobAlarmInput` of the firmware */
+export function mockAlarmInputFromLocation(location: Location = window.location): AlarmInput {
+    return ALARM_INPUTS[Number(new URLSearchParams(location.search).get('alarmInput'))] ?? 'random';
 }
 
 export class App extends React.Component<AppProps, AppState> {
@@ -205,6 +213,9 @@ export class App extends React.Component<AppProps, AppState> {
             measure: measure.width,
             log: message => console.debug(`[knob] ${message}`),
         });
+        if (this.props.mock && this.props.mockAlarmInput) {
+            engine.alarmInput = this.props.mockAlarmInput;
+        }
         return { engine, measure };
     }
 

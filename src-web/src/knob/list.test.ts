@@ -301,7 +301,7 @@ describe('knob lists: turning and pressing', () => {
 
     it('an empty list: nothing to turn, nothing to press', () => {
         const b = listPage(...example('cardEntities-empty'));
-        b.turn(9).press().run(0.5).double().run(0.5);
+        b.turn(9).rest().press().run(0.5).double().run(0.5);
         expect(b.took()).toEqual([]);
         expect(b.engine).toMatchObject({ stateName: 'page', listSelected: undefined, listTotal: 0 });
         expect(b.engine.text('noEntries')).toBe('Keine Einträge');
@@ -447,8 +447,8 @@ describe('knob lists: the gap of the ellipse', () => {
     });
 
     it('a click in the gap does nothing', () => {
-        const b = atEnd().turn(3, 0.05);
-        b.press().run(0.5).double().run(0.3);
+        const b = atEnd().turn(3, 0.05).rest();
+        b.press().run(0.3).double().run(0.3);
         expect(b.took()).toEqual([]);
         b.run(2).press().run(0.1);
         expect(b.took()).toEqual(['pageOpenDetail,popupTimer,6?11']);
@@ -590,7 +590,7 @@ describe('knob lists: selection popup', () => {
     });
 
     it('a long press and the timeout only close', () => {
-        const b = opened().send(answer).run(0.5).turn(3).hold();
+        const b = opened().send(answer).run(0.5).turn(3).rest().hold();
         expect(b.took()).toEqual(['buttonPress2,popupInSel,bExit']);
         const c = opened().send(answer).run(25);
         expect(c.took()).toEqual(['buttonPress2,popupInSel,bExit']);

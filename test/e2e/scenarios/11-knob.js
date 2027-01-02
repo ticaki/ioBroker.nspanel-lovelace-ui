@@ -1704,6 +1704,36 @@ module.exports = ctx => {
                 }
             });
 
+            it('browser twin: no code, then the right one during the lockout, which goes on while the page is left', async function () {
+                this.timeout(90_000);
+                const name = 'knobWeb';
+                const id = (await open(name, ALARM.door, HEADLINES.door))[14];
+                // "code missing" was confirmed on the wheel: the field behind the action is empty
+                const empty = await enter(name, HEADLINES.door, id, 'U1', '');
+                expect(extra(empty.f)).to.deep.equal(['2', '1', 'fail']);
+                // during the lockout no code is checked, every attempt doubles it
+                for (const seconds of ['4', '8']) {
+                    const again = await enter(name, HEADLINES.door, id, 'U1', String(ALARM.pin));
+                    expect(extra(again.f)).to.deep.equal([seconds, '1', 'fail']);
+                    expect(again.f[17]).to.equal(` ${seconds} s`);
+                }
+                // opened again: field 30 is what is left, the text still names the whole time, the result came once
+                await toMainPage(ctx[name], HEADLINES.main);
+                const back = await open(name, ALARM.door, HEADLINES.door);
+                expect(Number(back[KNOB_ALARM_FIELDS.lockSeconds])).to.be.within(1, 8);
+                expect(back[17]).to.equal(' 8 s');
+                expect(back[KNOB_ALARM_FIELDS.result]).to.equal('');
+                const mark = ctx[name].mark();
+                await ctx[name].waitFor(p => isMenuUpdate(HEADLINES.door)(p) && p.split('~')[25] === 'enable', {
+                    since: mark,
+                    timeout: 15_000,
+                    what: `${name}: end of the lockout`,
+                });
+                // the right code opens and resets the counter
+                const right = await enter(name, HEADLINES.door, id, 'U1', String(ALARM.pin));
+                expect(extra(right.f)).to.deep.equal(['', '1', 'ok']);
+            });
+
             it('alarm system without a code: arm and disarm', async function () {
                 this.timeout(60_000);
                 for (const name of names) {

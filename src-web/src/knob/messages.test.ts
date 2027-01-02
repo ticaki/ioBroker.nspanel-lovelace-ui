@@ -123,11 +123,12 @@ describe('knob messages', () => {
         expect(placeholderOf('cardSchedule', true)).toBe('ellipse');
         expect(placeholderOf('cardGrid2')).toBe('grid');
         expect(placeholderOf('screensaver')).toBe('unknown');
-        for (const card of ['cardThermo', 'cardPower', 'cardAlarm']) {
+        for (const card of ['cardThermo', 'cardPower']) {
             expect(page('cardGrid-6', card)).toMatchObject({ view: 'notice', title: 'Wohnen', items: [] });
         }
         expect(placeholderOf('cardGrid3')).toBe('grid');
         expect(placeholderOf('cardThermo2')).toBe('thermo');
+        expect(placeholderOf('cardAlarm')).toBe('alarm');
         expect(placeholderOf('cardPower')).toBe('unknown');
     });
 

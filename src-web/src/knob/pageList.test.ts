@@ -189,10 +189,10 @@ describe('page selection with the page list', () => {
         expect(asked(b)).toEqual(['pageGo,7,0']);
     });
 
-    it('a click asks at once and enters the page as soon as its content is there', () => {
+    it('a click enters the page as soon as its content is there, the page is asked for only once', () => {
         // entry 0 has one target per direction: the click does not wait for a second one
         const b = selection('ring', '7?1');
-        b.turn(-2, 0.02).press();
+        b.turn(-2, 0.02).rest().press();
         b.run(0.02);
         expect(asked(b)).toEqual(['pageGo,7,0']);
         expect(b.engine.stateName).toBe('browse');
@@ -201,13 +201,44 @@ describe('page selection with the page list', () => {
         expect(asked(b)).toEqual([]);
         // where a double click does something the click waits 300 ms as before
         const c = selection('ring', '7?0');
-        c.turn(2, 0.02).press();
-        c.run(0.1);
-        expect(asked(c)).toEqual([]);
-        c.run(0.3);
+        c.turn(2, 0.02).rest().press();
+        c.run(0.4);
         expect(asked(c)).toEqual(['pageGo,7,1']);
         c.send('pageType~cardThermo2~7?1', THERMO).run(1);
         expect(c.engine).toMatchObject({ stateName: 'page', pageSelection: 1 });
+    });
+
+    it('a press right after turning counts for the page before', () => {
+        // back to the shown page: it is entered at once, nothing is asked
+        const b = selection('ring', '7?0');
+        b.turn(2, 0.02);
+        expect(b.engine).toMatchObject({ pageSelection: 1, title: 'Heizung' });
+        b.press().run(0.5);
+        expect(b.engine).toMatchObject({ stateName: 'page', pageSelection: 0, title: 'Wohnen', loading: false });
+        expect(asked(b)).toEqual([]);
+        // two pages on, the second one right before the press: the first one comes
+        const c = selection('ring', '7?0');
+        c.turn(2, 0.02).run(0.25).turn(2, 0.02);
+        expect(c.engine.pageSelection).toBe(2);
+        c.run(0.03).press().run(0.4);
+        expect(c.engine).toMatchObject({ pageSelection: 1, title: 'Heizung' });
+        expect(asked(c)).toEqual(['pageGo,7,1']);
+        c.send('pageType~cardThermo2~7?1', THERMO).run(1);
+        expect(c.engine).toMatchObject({ stateName: 'page', isThermo: true });
+        // a step that was only started
+        const d = selection('ring', '7?0');
+        d.turn(1, 0.02).press().run(0.5);
+        expect(d.engine).toMatchObject({ stateName: 'page', pageSelection: 0 });
+        expect(asked(d)).toEqual([]);
+    });
+
+    it('a press right after turning: what the shown page missed meanwhile is asked for again', () => {
+        const b = selection('ring', '7?0');
+        b.turn(2, 0.02).send(GRID).press().run(0.4);
+        expect(b.engine).toMatchObject({ pageSelection: 0, loading: true });
+        expect(asked(b)).toEqual(['pageGo,7,0']);
+        b.send('pageType~cardGrid~7?0', GRID).run(1);
+        expect(b.engine).toMatchObject({ stateName: 'page', loading: false });
     });
 
     it('only one request on its way; an overtaken answer is taken but not shown, the next request follows', () => {
@@ -270,8 +301,9 @@ describe('page selection with the page list', () => {
 
     it('second targets: the double click switches, turning follows the second target, then the first count again', () => {
         const b = selection('ring', '7?1');
-        b.turn(2, 0.02);
+        b.turn(2, 0.02).rest();
         expect(b.engine).toMatchObject({ pageSelection: 2, hasSecondTarget: true });
+        expect(asked(b)).toEqual(['pageGo,7,2']);
         // in the preview: the second target on the right of entry 2 is the start page
         b.double().run(0.1);
         expect(b.engine.second).toBe(true);
@@ -279,24 +311,30 @@ describe('page selection with the page list', () => {
         expect(b.engine).toMatchObject({ pageSelection: 0, title: 'Wohnzimmer', second: false });
         // the start page has one target per direction: no arc, no waiting for a second click
         expect(b.engine.hasSecondTarget).toBe(false);
-        // the double click started the 300 ms again: only the request for the target goes out
+        // only one request at a time: the one for the target follows the answer
         b.run(0.35);
+        expect(asked(b)).toEqual([]);
+        b.send('pageType~cardGrid~7?2', GRID).run(0.35);
         expect(asked(b)).toEqual(['pageGo,7,0']);
         expect(b.engine).toMatchObject({ pageSelection: 0, title: 'Wohnzimmer', placeholder: 'grid' });
     });
 
-    it('a double click in the preview starts the 300 ms again, as on the device', () => {
+    it('a double click right after turning counts for the page before, a later one does not ask again', () => {
+        // the page before has one target per direction: the first click enters it
+        const a = selection('ring', '7?1');
+        a.turn(2, 0.02).run(0.1);
+        a.double().run(0.2);
+        expect(a.engine).toMatchObject({ stateName: 'page', pageSelection: 1, second: false, loading: false });
+        expect(asked(a)).toEqual([]);
         const b = selection('ring', '7?1');
-        b.turn(2, 0.02).run(0.1);
-        // 0.1 s rested, the double click takes its time too: without the reset the request would be out by now
-        b.double().run(0.2);
-        expect(b.engine.second).toBe(true);
-        expect(asked(b)).toEqual([]);
-        b.run(0.15);
+        b.turn(2, 0.02).rest();
         expect(asked(b)).toEqual(['pageGo,7,2']);
+        b.double().run(0.5);
+        expect(b.engine).toMatchObject({ pageSelection: 2, second: true });
+        expect(asked(b)).toEqual([]);
         // an entry with one target per direction: the double click does nothing, it is two clicks
         const c = selection('ring', '7?1');
-        c.turn(-2, 0.02);
+        c.turn(-2, 0.02).rest();
         expect(c.engine).toMatchObject({ pageSelection: 0, hasSecondTarget: false });
         c.double().run(0.05);
         expect(c.engine.second).toBe(false);
@@ -678,6 +716,10 @@ describe('page selection with the page list', () => {
         const b = selection('ring', '7?0');
         b.turn(4, 0.02).hold();
         expect(asked(b)).toEqual(['sleepReached,cardGrid']);
+        // the request is out, its page is not there yet
+        const c = selection('ring', '7?0');
+        c.turn(4, 0.02).rest().hold();
+        expect(asked(c)).toEqual(['pageGo,7,2', 'sleepReached,cardGrid']);
     });
 
     it('a restart of the knob forgets the list', () => {

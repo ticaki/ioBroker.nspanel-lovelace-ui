@@ -1,0 +1,5 @@
+# door as sent by PageAlarm to a knob: one action, field 31 = a code is needed, 30 lockout, 32 result
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Haustür~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~tuer~entsperren~U1~~~~~~~~55907~enable~enable~~~~~1~

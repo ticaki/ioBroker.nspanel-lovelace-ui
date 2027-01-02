@@ -13,6 +13,7 @@ import {
 import type { RGB } from './colors';
 import { marqueeOffset, marqueeTurn } from './media';
 import { clamp, ringParam, ringSnap, type RingState, ringState, ringStep, ringTick } from './motion';
+import { ringBack } from './slip';
 
 /** half the width of a circle with radius `r` around the middle for a block: its middle `y`, half its height `h` */
 export function chord(y: number, h: number, r: number): number {
@@ -342,6 +343,20 @@ export class ListRoll {
             this.ring.target = ringSnap(this.ring);
             this.ring.settling = true;
         }
+    }
+
+    /** everything turning changes, see `slip.ts`: also a pulled end and a jump to the other one go back */
+    stand(): () => void {
+        const { steps, stepsIdle, from } = this;
+        const ring = { ...this.ring };
+        const jump = this.jump && { ...this.jump };
+        return () => {
+            this.ring = ringBack(this.ring, ring, this.kind === 'ellipse' ? this.round : 0);
+            this.steps = steps;
+            this.stepsIdle = stepsIdle;
+            this.from = from;
+            this.jump = jump;
+        };
     }
 
     /** slowly back to the first entry */

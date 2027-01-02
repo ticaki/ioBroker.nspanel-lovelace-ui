@@ -2,6 +2,7 @@
  * Draws the state of the {@link KnobEngine} on a canvas of 240 x 240 px, the resolution of the display: metal track,
  * rim, picture, ring, popups. Geometry, sizes and colors are the ones of the firmware.
  */
+import { ALARM_GROUND, alarmColor, alarmFlash, alarmMark, drawAlarm, drawAlarmLatch } from './alarmDrawing';
 import { glyphToName, iconPath } from '../icons/iconData';
 import placeholdersUrl from './assets/placeholders.webp';
 import startFramesUrl from './assets/start-frames.webp';
@@ -91,6 +92,7 @@ import {
 import {
     buildArchLine,
     buildMount,
+    buildSafe,
     type Mount,
     neutralPicture,
     paintRim,
@@ -300,6 +302,8 @@ export class KnobRenderer {
     /** the line of the arch that runs on to the rim and what is below it */
     private readonly archLine: { line: Context; under: Context } | undefined;
     private newsKey = '';
+    /** what stands still on the alarm page, calculated when the first one is shown */
+    private safe: HTMLCanvasElement | undefined;
 
     private readonly startImage: HTMLImageElement;
     private readonly startFrames: HTMLImageElement;
@@ -547,8 +551,9 @@ export class KnobRenderer {
     /** moves the lights towards their colors, true while they are on their way */
     private glide(e: KnobEngine, dt: number): boolean {
         const saver = e.scene !== 'page';
-        const rim = rimColor(this.sceneColor(e), saver);
-        const field = withLuminance(rim, saver ? 0.014 : 0.022, 0.6);
+        // the rim of the alarm page tells its state
+        const rim = e.isAlarm ? alarmColor(e.alarm) : rimColor(this.sceneColor(e), saver);
+        const field = e.isAlarm ? ALARM_GROUND : withLuminance(rim, saver ? 0.014 : 0.022, 0.6);
         const snap = this.serials.snap !== e.snapSerial;
         this.serials.snap = e.snapSerial;
         if (e.change !== 'out' && e.change !== 'in') {
@@ -1148,7 +1153,7 @@ export class KnobRenderer {
         let weight = e.browse ? 1 - (1 - e.enter) ** 2 : e.enter ** 2;
         if (e.change !== 'none') {
             weight = view.seen;
-            if (e.isMedia || e.isList || e.isChart || e.isQr) {
+            if (e.isMedia || e.isList || e.isChart || e.isQr || e.isAlarm) {
                 // no metal track: the plain field and the rim
                 page.fillStyle = css(this.field);
                 page.fillRect(0, 0, SIZE, SIZE);
@@ -1202,6 +1207,10 @@ export class KnobRenderer {
             this.drawQrPage(g, e, view, true);
             return;
         }
+        if (e.isAlarm) {
+            this.drawAlarmPage(g, e, view, true);
+            return;
+        }
         this.paintMount(g, this.field, this.rim, saver);
         if (saver) {
             this.drawClock(g, e);
@@ -1245,12 +1254,14 @@ export class KnobRenderer {
                 this.drawChartPage(g, e, view, false);
             } else if (e.isQr) {
                 this.drawQrPage(g, e, view, false);
+            } else if (e.isAlarm) {
+                this.drawAlarmPage(g, e, view, false);
             } else {
                 this.paintMount(g, this.field, this.rim, false);
             }
             if (e.isThermo) {
                 this.drawThermo(g, e, view);
-            } else if (!e.isNotice && !e.isMedia && !e.isList && !e.isChart && !e.isQr) {
+            } else if (!e.isNotice && !e.isMedia && !e.isList && !e.isChart && !e.isQr && !e.isAlarm) {
                 this.drawRing(g, e, view);
             }
         }
@@ -1719,8 +1730,9 @@ export class KnobRenderer {
 
     /** arrows and heading of the page selection; the heading wanders to its place in the page */
     private drawHead(g: Context, e: KnobEngine, seen: number): void {
-        // a chart has its headline in the field in the middle, a QR page around the top: drawn with the page
-        const none = e.isNotice || e.isChart || e.isQr;
+        // a chart has its headline in the field in the middle, a QR page around the top, the alarm page in the door:
+        // drawn with the page
+        const none = e.isNotice || e.isChart || e.isQr || e.isAlarm;
         const home = e.isThermo ? 76 : none ? undefined : e.isMedia ? MEDIA.head.y : e.isList ? LIST_HEAD.y : 81;
         // media page: below the arch and the volume scale the headline is gone
         const rest = e.isMedia ? (1 - e.deck.arch) * (1 - e.deck.scale) : 1;
@@ -1934,6 +1946,42 @@ export class KnobRenderer {
         }
         if (info) {
             this.paintRim(g, this.rim);
+        }
+    }
+
+    // ---- alarm page ----------------------------------------------------------------------------------------------
+
+    /**
+     * An alarm or unlock page, see `alarmDrawing.ts`.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param view `live` = as it moves
+     * @param bright the entered page; otherwise what stands behind the page selection, where the headline is big
+     */
+    private drawAlarmPage(g: Context, e: KnobEngine, view: View, bright: boolean): void {
+        this.safe ??= pixelLayer(buildSafe(this.target.canvas.width)).canvas;
+        const { alarm } = e;
+        drawAlarm(this, g, this.safe, {
+            deck: alarm,
+            title: bright ? e.title : '',
+            text: key => e.text(key),
+            rim: this.rim,
+        });
+        if (view.seen < 1) {
+            g.fillStyle = css(this.field, 1 - view.seen);
+            g.fillRect(0, 0, SIZE, SIZE);
+        }
+        if (!bright) {
+            return;
+        }
+        const flash = alarmFlash(alarm, this.rim);
+        if (flash) {
+            this.paintRim(g, this.rim, flash);
+        }
+        this.paintRim(g, this.rim, view.seen < 1 ? undefined : alarmMark(alarm));
+        if (view.seen >= 1) {
+            drawAlarmLatch(g, alarm);
         }
     }
 

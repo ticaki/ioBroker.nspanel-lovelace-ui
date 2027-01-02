@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import {
     App,
     mockButtonsFromLocation,
+    mockAlarmInputFromLocation,
     mockExtensionsFromLocation,
     mockFromLocation,
     mockModelFromLocation,
@@ -20,6 +21,7 @@ if (container) {
                 mockModel={mockModelFromLocation()}
                 mockButtons={mockButtonsFromLocation()}
                 mockExtensions={mockExtensionsFromLocation()}
+                mockAlarmInput={mockAlarmInputFromLocation()}
             />
         </React.StrictMode>,
     );

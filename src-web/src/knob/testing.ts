@@ -2,8 +2,8 @@
  * Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`.
  *
  * The list of the examples is read when this file is transformed and vitest keeps that result (`.vitest-cache`): after
- * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the QR
- * page (`knob-cardQR*.txt`, seven files).
+ * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the ten
+ * files of the alarm page (`knob-cardAlarm*.txt`).
  */
 import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';
@@ -64,6 +64,8 @@ export const measure: TextMeasure = (text, size) => Math.ceil(text.length * size
 /** an engine, everything it sent and a clock */
 export class Bench {
     private sent: string[] = [];
+    /** where the wheel of the alarm page starts: a tenth per digit */
+    random = 0.35;
     readonly acks: (number | undefined)[] = [];
     readonly log: string[] = [];
     private time = 1000;
@@ -77,6 +79,7 @@ export class Bench {
             ack: seq => this.acks.push(seq),
             log: message => this.log.push(message),
             measure,
+            random: () => this.random,
         });
     }
 
@@ -113,6 +116,11 @@ export class Bench {
             this.run(each);
         }
         return this;
+    }
+
+    /** long enough after the last step that a press counts for it, see `slip.ts` */
+    rest(): this {
+        return this.run(0.35);
     }
 
     press(seconds = 0.05): this {

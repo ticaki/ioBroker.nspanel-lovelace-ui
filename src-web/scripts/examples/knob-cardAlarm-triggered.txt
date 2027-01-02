@@ -1,0 +1,5 @@
+# alarm system, triggered: digits would be allowed, but there is no action
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Alarmanlage~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~alarm~Ausgelöst~~~~~~~~~63488~enable~enable~~~~~1~

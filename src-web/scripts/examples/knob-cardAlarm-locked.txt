@@ -1,0 +1,5 @@
+# after a wrong code: the text names the whole lockout, field 30 what is left of it
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Haustür~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~tuer~Gesperrt für~~ 8 s~~~~~~旅~63488~disable~enable~~~~5~1~fail

@@ -378,6 +378,7 @@ describe('analog clock: turning sets the value of the main icon', () => {
     it('the last value goes out before the press', () => {
         const b = analog('number');
         b.turn(2, 1 / 60)
+            .rest()
             .press()
             .run(0.1);
         expect(b.took()).toEqual(['rotate,1,37', 'rotate,1,39', 'buttonPress2,screensaver,bExit,2']);

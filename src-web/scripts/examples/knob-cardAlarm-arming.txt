@@ -1,0 +1,5 @@
+# alarm system on its way to armed: no input, only a hint
+timeout~60
+dimmode~15~80~0~65535
+pageType~cardAlarm
+entityUpd~Alarmanlage~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~alarm~Aktivierung~~~~~~~~~62848~disable~enable~~~~~1~

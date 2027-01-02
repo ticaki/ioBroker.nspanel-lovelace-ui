@@ -270,6 +270,18 @@ export class MediaDeck {
         return next;
     }
 
+    /** everything turning changes, see `slip.ts` */
+    stand(): () => void {
+        const { volume, volumeHold, volumeOpen } = this;
+        const follow = { ...this.follow };
+        return () => {
+            this.volume = volume;
+            this.volumeHold = volumeHold;
+            this.volumeOpen = volumeOpen;
+            this.follow = follow;
+        };
+    }
+
     /** pause / play was pressed: the other state is shown at once, the one of the adapter does not count for a while */
     togglePlay(): void {
         this.playing = !this.playing;

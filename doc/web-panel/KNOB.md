@@ -23,6 +23,14 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 - Auf dem Display lässt sich nichts antippen, ein Klick irgendwo auf dem Display ist ein Druck auf den Knopf.
 - 3 Schritte je Platz in Ring, Menü, Buttons und Listen, 2 je Seite. Werte: [die Anzeige folgt dem Rad](#die-anzeige-folgt-dem-rad),
   ein Schritt sind 6° der Anzeige.
+- **Schritte in den letzten 300 ms vor einem Druck zählen nicht** (`slip.ts`, wie in der Firmware ab 0.0.25): Wer drückt,
+  dreht leicht mit. Es gilt der Stand 0,3 s davor, überall: Ring, Listen, Diagramme, Popups, Meldungen, Seitenwahl,
+  beide Bildschirmschoner, Tresor. Die Auswahl springt dorthin zurück, ein noch nicht gesendeter Wert wird
+  zurückgenommen. Was schon hinaus ist, bleibt: Helligkeit, Lautstärke, Lüfter, Regler und Analoguhr senden den ersten
+  Schritt sofort, ohne Seitenliste auch das Blättern. Vor dem Druck also kurz anhalten. Auf einer abgedunkelten Seite
+  weckt ein Schritt mit sofortigem Druck nur, im Bildschirmschoner trägt der Druck dann die 1.
+- Nach einem Druck gilt erst der zweite Schritt als Drehen: Ein einzelner bei gedrücktem Knopf stellt keinen Wert und
+  bricht den Druck nicht ab, der zweite schon.
 - Gezeichnet wird in den Koordinaten des Displays (240 × 240), aber in der Auflösung des Bildschirms, höchstens
   720 CSS-Pixel groß. Punkt für Punkt vergrößert sähe es aus wie ein Mosaik, am Gerät sieht niemand die Bildpunkte.
 - Ohne Verbindung verfallen alle Eingaben.
@@ -40,7 +48,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `cardThermo2` | Thermostat |
 | `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
 | `cardChart`, `cardLChart`, `cardPChart` | [Diagramme](#diagramme): Balken, Linie und Torte um ein Mittelfeld, sie drehen mit dem Rad |
-| `cardAlarm` (Alarm und Unlock) | am Gerät eine eigene Seite, im Zwilling noch die Ersatzseite. Der Adapter schickt beiden dasselbe: die 26 Felder des NSPanels, dahinter 27–29 leer, 30 Restsperre in Sekunden, 31 Code nötig (`1`/`0`), 32 Ergebnis der letzten Eingabe (`ok`/`fail`, nur einmal) |
+| `cardAlarm` (Alarm und Unlock) | [Tresor](#alarm-und-unlock-tresor): Zahlenkranz, Code mit Drehen und Drücken |
 | `cardQR` | [QR-Seite](#qr-seite): Code auf hellem Grund, ein Druck zeigt Netzname, Passwort oder Schalter einzeln |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
@@ -617,6 +625,59 @@ Eintrag (Netzname, Adresse, Nummer), 21–26 das Passwort (`text`) oder der Scha
 Rechnung in `qr.ts`, Zeichnung in `qrDrawing.ts`. Beispiele: `knob-cardQR.txt`, `-short`, `-long`, `-hidden`, `-switch`,
 `-url`, `-free`.
 
+## Alarm und Unlock: Tresor
+
+Die Seite `cardAlarm` (Firmware ab 0.0.25) als Tresortür. Außen dreht der Kranz mit den Ziffern 0 bis 9 und einem
+Messingfeld, oben steht ein Fenster fest, in der Mitte liegt die Tür mit Riegeln, Griffkreuz und Codefenster.
+
+![Zustände](../Pictures/nsknob/web/tresor-zustaende.png)
+
+| Zustand | Riegel | Kante | Eingabe |
+|---|---|---|---|
+| Tür, scharf, ausgelöst und entschärfbar | zu | grau | ja |
+| unscharf | offen, der Spalt leuchtet grün | grau | ja |
+| wird scharf, wird unscharf | halb | orange | nein, im Codefenster steht der Hinweis |
+| ausgelöst | zu | orange | nein |
+| Sperre nach falschem Code | wie davor | rot | nein, die Sekunden zählen herunter |
+
+| Eingabe | Wirkung |
+|---|---|
+| Drehen | wählt, 3 Schritte je Platz, rechts herum die nächste größere Ziffer |
+| Klick auf eine Ziffer | übernimmt sie sofort, höchstens 10 |
+| Klick auf das Messingfeld | eine Aktion: sendet Code und Aktion. Mehrere: öffnet die Walze mit den Aktionen, dort sendet der Klick |
+| Doppelklick | löscht die letzte Ziffer (zweiter Klick binnen 0,25 s) |
+| langer Druck | leert den Code und geht in die Seitenwahl. Aus der Walze nur zurück zur Eingabe, der Code bleibt |
+
+- Nach 30 s ohne Eingabe ist der Code weg, ebenso beim Verlassen und Abdunkeln.
+- Ohne Code kommt erst „Code fehlt“ (3 s), der zweite Druck sendet trotzdem. Ist kein Code nötig (Feld 31 = `0`), steht
+  das Messingfeld gleich oben und der erste Druck sendet.
+- **Nachricht:** die 26 Felder des NSPanels, dahinter 27–29 leer, 30 Restsperre in Sekunden, 31 Code nötig (`1`/`0`),
+  32 Ergebnis der letzten Eingabe (`ok`/`fail`, nur einmal). Gesendet wird `buttonPress2,<id>,<Aktion>,<Code>`.
+- **Antwort:** Feld 32 entscheidet. Füllt der Adapter die Felder und nennt kein Ergebnis, ist die Nachricht noch keine
+  Antwort. Fehlen die Felder (älterer Adapter), heißt eine Sperre „falsch“ und alles andere „richtig“, die Sekunden
+  kommen dann aus dem Text. Nach 3 s: „Keine Antwort“.
+- **Tür mit Ziel:** Das nächste `pageType` heißt „Offen“. Die neue Seite ist sofort quittiert und erscheint nach 1,4 s,
+  wenn die Riegel eingefahren sind. Bildschirmschoner und Meldungen warten nicht.
+- **Der Code** steht nur in `AlarmDeck` und im gesendeten Ereignis, nie im Log, in den Attributen des Canvas oder im
+  Schlüssel des Bildes. `data-selected` bleibt auf dieser Seite leer, `data-level` nennt den Zustand.
+
+**Eingabeart** (am Gerät `NluiKnobAlarmInput`, im Zwilling nur im Mock: `?alarmInput=`, sonst immer `0`)
+
+| Wert | Start | Ziffer übernehmen |
+|---|---|---|
+| `0` (Vorgabe) | zufällige Ziffer | Druck |
+| `1` | immer 0 | Druck |
+| `2` | immer 0 | wie ein Tresor: Richtungswechsel, die letzte mit dem Druck, der auch sendet |
+
+Bei `2` übernimmt die Umkehr die Ziffer, sobald der Kranz einen ganzen Platz (3 Schritte) zurück ist. Ein oder zwei
+Schritte Zittern tun nichts, die erste Richtung ist frei, das Messingfeld ist keine Ziffer. Dieselbe Ziffer zweimal: eine
+volle Umdrehung weiter, dann umkehren.
+
+![Eingabeart 2 mit dem Code 3-7-2](../Pictures/nsknob/web/tresor-eingabeart-2.png)
+
+Beispiele: `knob-cardAlarm.txt` (Tür), `-old.txt` (Adapter ohne die neuen Felder), `-nocode.txt`, `-disarmed.txt`,
+`-armed.txt`, `-arming.txt`, `-pending.txt`, `-triggered.txt`, `-triggered-disarm.txt`, `-locked.txt`.
+
 ## Seitenliste und lokales Blättern
 
 In der Seitenwahl schickte der Knob früher je Seite ein Ereignis, und der Adapter lieferte jede Zwischenseite ganz aus.
@@ -685,11 +746,11 @@ Zwilling folgt ihr Regel für Regel.
   stehen Überschrift und Pfeile mit Symbol und Farbe aus dem Eintrag, der Bogen der doppelten Belegung und der
   verschwommene Platzhalter der Seitenart blenden in 0,2 s ein. Den alten Inhalt einer Seite zeigt der Knob dabei nie.
 - Platzhalter sind die Bilder der Firmware (`nlui_ui_platzhalter.h`): Ring, Heizung, Musik, Liste als Walze, Liste als
-  Ellipse (`cardEntities?1`), Balken (`cardChart`), Linie (`cardLChart`), Torte (`cardPChart`), Rollladen und
-  „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardAlarm`, `cardQR` und der
+  Ellipse (`cardEntities?1`), Balken (`cardChart`), Linie (`cardLChart`), Torte (`cardPChart`), Tresor (`cardAlarm`, aus
+  einem Bild des Zwillings), Rollladen und „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardQR` und der
   Bildschirmschoner als Ziel. Ob eine Liste Walze oder Ellipse ist, weiß nur die Seitenliste, ohne sie gilt die Walze.
-- Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick fordert sofort an und betritt die Seite, sobald ihr
-  Inhalt da ist. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
+- Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick betritt die Seite, sobald ihr
+  Inhalt da ist. Kommt er früher als 300 ms nach dem letzten Schritt, gilt er der Seite davor. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
 - Nur eine Anforderung ist unterwegs. Die nächste folgt, wenn der Inhalt der Antwort übernommen ist, oder nach 3 s
   („Keine Antwort“, die Auswahl fällt auf die gezeigte Seite zurück). Die 3 s gelten auch, wenn `pageType` schon da ist
   und nur der Inhalt fehlt. Kommt er danach noch, wird die Seite wie bei einem Sprung betreten.
@@ -700,7 +761,8 @@ Zwilling folgt ihr Regel für Regel.
   Anforderung unterwegs, oder kam hinter der Vorschau ein neuer Stand der gezeigten Seite, bleibt sie Vorschau und wird
   mit `pageGo` auf die eigene Stelle neu angefordert. Nur Listen übernehmen einen neuen Stand hinter der Vorschau.
 - Der Doppelklick wählt die zweite Belegung, Drehen folgt dann dem zweiten Ziel. Nach jedem Schritt gilt wieder die
-  erste. In der Vorschau setzt er die 300 ms zurück, so geht nur die Anforderung für das Ziel hinaus. Hat der gewählte
+  erste. Die Anforderung für den gewählten Eintrag ist dann schon unterwegs (ein Druck zählt erst 300 ms nach dem letzten
+  Schritt), die für das Ziel folgt auf ihre Antwort. Hat der gewählte
   Eintrag keine doppelte Belegung, bewirkt er nichts.
 - Ein langer Druck gilt der gezeigten Seite und beendet die Vorschau ohne `pageGo`. Kommt gerade eine Seite
   (`pageType` ist da), bewirkt er nichts.
@@ -745,6 +807,8 @@ Beispiele: `knob-pageList-ring.txt`, `-chain.txt` (offene Ebene mit Zusatzeintr�
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
 | `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr; Cover der Mediaseite 112 × 112 mit Speicher für vier |
 | `chart.ts`, `chartDrawing.ts` | Diagramme: Lage auf dem Kreis, Skala, Raster und Kurve der Linie, Winkel der Torte, Drehen und Fangen, zurückgehaltene Werte (`ChartDeck`); Zeichnung mit Mittelfeld, Erhebung, Randschrift und Naht |
+| `alarm.ts`, `alarmDrawing.ts` | Tresor: Kranz, Code, Eingabearten, Antwort des Adapters (`AlarmDeck`); Zeichnung, der feste Untergrund entsteht in `buildSafe()` in `mount.ts` |
+| `slip.ts` | Schritte kurz vor einem Druck zählen nicht: die Stände vor den letzten Schritten (`SlipGuard`). Jeder Teil sagt mit `stand()`, was Drehen an ihm ändert |
 | `qr.ts`, `qrDrawing.ts` | QR-Seite: Kodierung, Modulgröße, Überschrift, Schriftstufen und Umbruch der Werte; Zeichnung von Code und Einträgen. Schrift `assets/dejavu-sans-mono-700.woff2` (Lizenz in `public/licenses/`) |
 | `media.ts` | Mediaseite: eigene Lautstärke und eigener Zustand mit Haltezeit, Position, Ebenen, Lauftext, Optionen |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
@@ -840,7 +904,8 @@ firmware 0.0.15.
 - Von Hand: `http://localhost:4174/demo?mock=1&model=knob`, Nachrichten mit `window.__panel.dispatch('…')`,
   gesendete Ereignisse in `window.__panel.sent`.
 - Bilder: `node scripts/screenshot.mjs --model knob --in scripts/examples/knob-cardGrid-6.txt --wait 4000`. Eigene
-  Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`.
+  Zeilen: `@turn <Schritte>`, `@press`, `@double`, `@hold`. Nach `@turn` mindestens `@sleep 350`, sonst zählt der Druck nicht
+  für die neue Stelle. `--alarm-input 2` öffnet den Mock mit dieser Eingabeart des Tresors.
 - Das Canvas trägt den Zustand als Attribute: `data-page` (`start`, `ready`, `saver`, `browse`, `page`, `light`,
   `shutter`, `timer`, `fan`, `slider`, `select`, `note`, `news`), `data-card`, `data-title`, `data-selected`, `data-level`, `data-look`, `data-loading`,
   `data-picture`, `data-saver` (`ring` oder `analog`, nur im Bildschirmschoner), `data-page-list` (Generation der
@@ -851,10 +916,10 @@ firmware 0.0.15.
 
 ## Unterschiede zum Gerät
 
-Stand: Firmware 0.0.24. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
+Stand: Firmware 0.0.25. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
 dem, was nur ein Gerät hat.
 
-| Thema | Gerät (Firmware 0.0.24) | Zwilling |
+| Thema | Gerät (Firmware 0.0.25) | Zwilling |
 |---|---|---|
 | Farbtiefe | 16 Bit | volle Farbtiefe |
 | Auflösung | 240 × 240, Punkt für Punkt | Koordinaten des Displays, gezeichnet in der Auflösung des Bildschirms |
@@ -865,6 +930,10 @@ dem, was nur ein Gerät hat.
 | Timer | Hinweis „angehalten“ | fehlt, `knobCfg` hat dafür keinen Text |
 | Analoguhr | Zeiger, Bögen, Lasche und Tafel Punkt für Punkt | in der Auflösung des Bildschirms, Randkante wie auf allen Seiten des Zwillings (Licht in der Kante) |
 | Listen: Einträge | aus vorgerechneten Blöcken verkleinert kopiert | stufenlos in der Auflösung des Bildschirms gezeichnet, Icons zwischen den Rastgrößen dadurch schärfer |
+| Tresor: Zeichnung | Streifen je Ziffer, Punkt für Punkt | in der Auflösung des Bildschirms, Gravur aus zwei versetzten Kopien |
+| Tresor: Code im Speicher | wird nach dem Senden überschrieben | die Seite vergisst ihn, den Speicher räumt der Browser |
+| Tresor: Eingabeart | Kommando `NluiKnobAlarmInput` | nur im Mock (`?alarmInput=`) |
+| Schritt vor dem Druck in der Seitenwahl, dahinter kam ein neuer Stand der gezeigten Seite | der neue Stand fehlt bis zur nächsten Nachricht | die Seite wird neu angefordert |
 | Diagramme: Zeichnung | ein Durchgang über den Ring aus Tabellen, Randschrift als gebogene Maske | in der Auflösung des Bildschirms gezeichnet, Randschrift Zeichen für Zeichen gedreht |
 | Diagramme: Fläche, Kante, Fassung | Torte mit den festen Farben des Entwurfs, Kante oben in der Farbe des Stücks nur außerhalb der Stücke | Fläche und Kante in der Farbe des Diagramms (Stil A2) wie auf allen Seiten des Zwillings |
 | Diagramme: Überschrift von Balken und Linie | wandert beim Betreten aus der Seitenwahl ins Mittelfeld | blendet in der Seitenwahl groß aus und steht dann klein im Mittelfeld |

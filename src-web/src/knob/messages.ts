@@ -6,6 +6,8 @@
 import {
     clampKnobAcceleration,
     KNOB_ACCELERATION_DEFAULT,
+    KNOB_ALARM_CODE,
+    KNOB_ALARM_FIELDS,
     isKnobMode,
     KNOB_CFG_FIELDS,
     KNOB_CFG_MODE,
@@ -24,6 +26,7 @@ import {
     KNOB_TEXTS,
     KNOB_WEATHER_FIELDS,
     knobHasSecondFunction,
+    type KnobAlarmResult,
     type KnobChart,
     type KnobListEntry,
     type KnobListKind,
@@ -92,7 +95,7 @@ export interface KnobItem {
 }
 
 /** what the knob draws for a card */
-export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'chart' | 'qr' | 'notice';
+export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'chart' | 'qr' | 'alarm' | 'notice';
 
 /** what one `entityUpd` of a list page says about the list, the entries as the knob draws them */
 export interface KnobListContent extends ListPart<KnobItem> {
@@ -111,8 +114,9 @@ export type KnobPlaceholder =
     | 'list'
     | 'ellipse'
     | 'bar'
-    | 'line';
-/** the pictures of the firmware (`nlui_ui_platzhalter.h`) in its order; `chart` is the pie */
+    | 'line'
+    | 'alarm';
+/** the pictures in the order of the firmware; `chart` is the pie, `alarm` the safe */
 export const KNOB_PLACEHOLDERS: readonly KnobPlaceholder[] = [
     'grid',
     'thermo',
@@ -124,6 +128,7 @@ export const KNOB_PLACEHOLDERS: readonly KnobPlaceholder[] = [
     'ellipse',
     'bar',
     'line',
+    'alarm',
 ];
 
 export interface KnobHeatLine {
@@ -155,6 +160,48 @@ export interface KnobQr {
     password: KnobItem | undefined;
 }
 
+/** `entityUpd` of `cardAlarm`, alarm and unlock: fields 14 to 26 as on the NSPanel, 30 to 32 only for a knob */
+export interface KnobAlarm {
+    /** goes back in every event */
+    id: string;
+    /** what the code can do, `U1` = open the door, `A…` = arm, `D…` = disarm */
+    actions: readonly { text: string; action: string }[];
+    /** the first text without an action */
+    hint: string;
+    /** character of the icon font, empty = none */
+    icon: string;
+    color: RGB;
+    /** digits can be entered (field 25) */
+    keys: boolean;
+    /** the icon blinks (field 26) */
+    blinks: boolean;
+    /** field 30 exists, the lockout does not have to be read from the text */
+    exact: boolean;
+    /** the adapter fills the fields 30 to 32 */
+    complete: boolean;
+    /** seconds of the lockout, 0 = none */
+    lockSeconds: number;
+    /** undefined = unknown */
+    codeNeeded: boolean | undefined;
+    /** result of the last input, undefined = the message names none */
+    result: KnobAlarmResult | undefined;
+}
+
+export const EMPTY_ALARM: KnobAlarm = {
+    id: '',
+    actions: [],
+    hint: '',
+    icon: '',
+    color: COLORS.white,
+    keys: false,
+    blinks: false,
+    exact: false,
+    complete: false,
+    lockSeconds: 0,
+    codeNeeded: undefined,
+    result: undefined,
+};
+
 export interface KnobPage {
     card: string;
     view: KnobView;
@@ -172,6 +219,8 @@ export interface KnobPage {
     chart: KnobChart | undefined;
     /** a QR page, `items` are its entries */
     qr: KnobQr | undefined;
+    /** the alarm or unlock page */
+    alarm: KnobAlarm;
 }
 
 export interface KnobSaver {
@@ -493,7 +542,7 @@ export function parseSelection(args: readonly string[]): KnobSelection {
  *
  * @param card name of the card as in `pageType`
  * @param ellipse a list that is drawn as an ellipse; only the page list knows that before the content is there
- * @returns the picture; `unknown` for everything the knob has no picture for (`cardPower`, `cardAlarm`, the
+ * @returns the picture; `unknown` for everything the knob has no picture for (`cardPower`, `cardQR`, the
  *          screensaver as a target)
  */
 export function placeholderOf(card: string, ellipse = false): KnobPlaceholder {
@@ -508,6 +557,9 @@ export function placeholderOf(card: string, ellipse = false): KnobPlaceholder {
     }
     if (card === 'cardMedia') {
         return 'media';
+    }
+    if (card === 'cardAlarm') {
+        return 'alarm';
     }
     if (card === 'cardChart') {
         return 'bar';
@@ -589,6 +641,45 @@ function readQr(f: Fields): { qr: KnobQr; items: KnobItem[] } {
     return { qr: { text: f.text(QR_TEXT_FIELD), password }, items };
 }
 
+/** fields of `cardAlarm`: four pairs of text and action from 15 on */
+const ALARM_FIELDS = { id: 14, actions: 15, pairs: 4, icon: 23, color: 24, keys: 25, blinks: 26 } as const;
+
+/** the seconds in a text like `8 s`, 0 = there are none */
+function secondsIn(text: string): number {
+    return Number(/(?<!\d)(\d{1,6}) *s(?![\p{L}\d])/u.exec(text)?.[1] ?? 0);
+}
+
+function readAlarm(f: Fields, count: number): KnobAlarm {
+    const { id, actions: first, pairs, icon, color: colorField, keys, blinks } = ALARM_FIELDS;
+    const { lockSeconds, codeRequired, result } = KNOB_ALARM_FIELDS;
+    const all = Array.from({ length: pairs }, (_, i) => ({
+        text: f.clean(first + 2 * i).trimStart(),
+        action: f.text(first + 1 + 2 * i),
+    })).filter(({ text }) => text !== '');
+    const actions = all.filter(({ action }) => action !== '');
+    const hints = all.filter(({ action }) => action === '').map(({ text }) => text);
+    const exact = count >= lockSeconds;
+    const open = f.text(keys) !== 'disable';
+    // an older adapter names the lockout in the text only; where something can be entered there is none
+    const told = actions.length || open ? 0 : (hints.map(secondsIn).find(seconds => seconds > 0) ?? 0);
+    const answer = f.text(result);
+    const need = f.text(codeRequired);
+    return {
+        id: f.text(id),
+        actions,
+        hint: hints[0] ?? '',
+        icon: isIconGlyph(f.text(icon)) ? f.text(icon) : '',
+        color: f.text(colorField) === '' ? COLORS.white : color(f.text(colorField)),
+        keys: open,
+        blinks: f.text(blinks) === 'enable',
+        exact,
+        complete: [lockSeconds, codeRequired, result].some(n => f.text(n) !== ''),
+        lockSeconds: exact ? Math.max(0, Math.trunc(f.number(lockSeconds))) : told,
+        codeNeeded: need === KNOB_ALARM_CODE.required ? true : need === KNOB_ALARM_CODE.none ? false : undefined,
+        result: answer === 'ok' || answer === 'fail' ? answer : undefined,
+    };
+}
+
 /** first field and number of the entries of cardThermo2 */
 const HEAT_ITEMS_FIRST_FIELD = 63;
 const HEAT_MAX_ITEMS = 9;
@@ -613,7 +704,9 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
                 ? 'chart'
                 : card === 'cardQR'
                   ? 'qr'
-                  : 'notice';
+                  : card === 'cardAlarm'
+                    ? 'alarm'
+                    : 'notice';
     const qr = view === 'qr' ? readQr(f) : undefined;
     const items: KnobItem[] = qr?.items ?? [];
     if (view === 'ring' || view === 'thermo') {
@@ -650,6 +743,7 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
                   )
                 : undefined,
         qr: qr?.qr,
+        alarm: view === 'alarm' ? readAlarm(f, args.length) : EMPTY_ALARM,
     };
 }
 

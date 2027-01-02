@@ -26,6 +26,7 @@ import {
     ringTick,
     ringWrap,
 } from './motion';
+import { ringBack } from './slip';
 import { listName, type TextMeasure } from './text';
 
 /** the names of the protocol */
@@ -460,6 +461,21 @@ export abstract class KnobPopup {
         this.rest = 0;
     }
 
+    /** everything turning changes, see `slip.ts` */
+    stand(): () => void {
+        const ring = { ...this.ring };
+        const values = this.standValues();
+        return () => {
+            this.ring = ringBack(this.ring, ring, this.options.length > 2 ? this.options.length : 0);
+            values();
+        };
+    }
+
+    /** the values of {@link stand} */
+    protected standValues(): () => void {
+        return () => {};
+    }
+
     /** one level back, false = it was the first one */
     back(): boolean {
         if (this.level === 'adjust') {
@@ -746,6 +762,15 @@ export class ShutterPopup extends KnobPopup {
         this.target = clamp(5 * (dir > 0 ? Math.floor(this.target / 5) + 1 : Math.ceil(this.target / 5) - 1), 0, 100);
     }
 
+    protected override standValues(): () => void {
+        const { target } = this;
+        const follow = { ...this.follow };
+        return () => {
+            this.target = target;
+            Object.assign(this.follow, follow);
+        };
+    }
+
     protected override confirm(): void {
         if (this.adjusting === 'tilt') {
             this.host.send(`${this.id},tiltSlider,${this.target}`);
@@ -984,6 +1009,22 @@ export class TimerPopup extends KnobPopup {
         }
     }
 
+    protected override standValues(): () => void {
+        const { minutes, seconds, sendIn } = this;
+        const totals = this.host.timerTotals;
+        const total = totals.get(this.id);
+        return () => {
+            this.minutes = minutes;
+            this.seconds = seconds;
+            this.sendIn = sendIn;
+            if (total === undefined) {
+                totals.delete(this.id);
+            } else {
+                totals.set(this.id, total);
+            }
+        };
+    }
+
     protected override confirm(): void {
         if (this.part === 'minutes') {
             this.part = 'seconds';
@@ -1206,6 +1247,16 @@ export class FanPopup extends KnobPopup {
         this.touch();
     }
 
+    protected override standValues(): () => void {
+        const { on, speed } = this;
+        const follow = { ...this.follow };
+        return () => {
+            this.on = on;
+            this.speed = speed;
+            Object.assign(this.follow, follow);
+        };
+    }
+
     private switchTo(on: boolean): void {
         this.on = on;
         if (!on) {
@@ -1385,6 +1436,17 @@ export class SliderPopup extends KnobPopup {
         this.touch();
     }
 
+    protected override standValues(): () => void {
+        const values = this.sliders.map(slider => slider.value);
+        const follows = this.follows.map(follow => ({ ...follow }));
+        return () => {
+            this.sliders.forEach((slider, i) => {
+                slider.value = values[i] ?? slider.value;
+            });
+            this.follows.forEach((follow, i) => Object.assign(follow, follows[i]));
+        };
+    }
+
     protected choose(key: string): void {
         // the last value of the slider before must not be replaced by one of this
         this.host.flush();
@@ -1487,6 +1549,10 @@ export class SelectPopup extends KnobPopup {
         if (this.ready) {
             this.roll.step(dir, dt);
         }
+    }
+
+    override stand(): () => void {
+        return this.roll.stand();
     }
 
     /** selects and closes, also the entry that is active already; an entry that is not known yet does nothing */

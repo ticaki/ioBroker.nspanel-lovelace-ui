@@ -265,6 +265,10 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         } else if (engine.isMedia) {
             canvas.dataset.selected = engine.mediaOptions[engine.selected]?.key ?? '';
             canvas.dataset.level = engine.deck.level;
+        } else if (engine.isAlarm) {
+            // the state, never what is entered: the digit at the top would give the code away
+            canvas.dataset.selected = '';
+            canvas.dataset.level = engine.alarm.state;
         } else {
             canvas.dataset.selected = String(engine.selected);
             canvas.dataset.level = engine.heatFocus ? 'focus' : engine.second ? 'second' : '';

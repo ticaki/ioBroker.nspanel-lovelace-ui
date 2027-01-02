@@ -61,8 +61,11 @@ function fieldDistance(x: number, y: number): number {
     return -(d2 + (d1 - d2) * h - 14 * h * (1 - h));
 }
 
-function metalHeight(x: number, y: number): number {
-    const a = fieldDistance(x, y);
+/** distance outwards from the edge of what lies in the middle, negative = inside */
+type Distance = (x: number, y: number) => number;
+
+function metalHeight(x: number, y: number, distance: Distance): number {
+    const a = distance(x, y);
     if (a <= 0) {
         return 0;
     }
@@ -86,16 +89,16 @@ const LIGHT2 = unit([0.6, 0.62, 0.5]);
 const HALF = unit([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
 const HALF2 = unit([LIGHT2[0], LIGHT2[1], LIGHT2[2] + 1]);
 
-function metalColor(x: number, y: number, a: number, outer: number): RGB {
+function metalColor(x: number, y: number, outer: number, distance: Distance = fieldDistance): RGB {
     const e = 0.6;
     const normal = unit([
-        -(metalHeight(x + e, y) - metalHeight(x - e, y)) / (2 * e),
-        -(metalHeight(x, y + e) - metalHeight(x, y - e)) / (2 * e),
+        -(metalHeight(x + e, y, distance) - metalHeight(x - e, y, distance)) / (2 * e),
+        -(metalHeight(x, y + e, distance) - metalHeight(x, y - e, distance)) / (2 * e),
         1,
     ]);
     const light = 0.34 + lit(normal, LIGHT) + 0.16 * lit(normal, LIGHT2);
     const gloss = 0.62 * lit(normal, HALF) ** 26 + 0.62 * 0.28 * lit(normal, HALF2) ** (26 * 1.4);
-    const occlusion = 0.35 + 0.65 * smooth(a / 5) * (0.55 + 0.45 * smooth(outer / 6));
+    const occlusion = 0.35 + 0.65 * smooth(distance(x, y) / 5) * (0.55 + 0.45 * smooth(outer / 6));
     const channel = (base: number, tint: number): number =>
         clamp((base * light + 255 * gloss * tint * 0.42) * occlusion, 0, 255);
     return { r: channel(25, 0.95), g: channel(27, 0.98), b: channel(31, 1.05) };
@@ -137,7 +140,7 @@ export function buildMount(size: number = SIZE): Mount {
     eachPixel(smoothSize, (i, x, y, r) => {
         const a = fieldDistance(x, y);
         if (a > -1) {
-            const c = metalColor(x, y, a, 120.5 - r);
+            const c = metalColor(x, y, 120.5 - r);
             metal.data.set([c.r, c.g, c.b, 255 * clamp(a + 0.8, 0, 1)], 4 * i);
             if (a > 6 && r < 112 && i % 7 === 0) {
                 ring.push(luminance(c));
@@ -189,6 +192,55 @@ export function buildMount(size: number = SIZE): Mount {
         },
         ringLuminance: brightest(ring),
     };
+}
+
+/** the door of the safe (alarm page), radii in px: its plate and the inner edge of the wheel around it */
+export const SAFE = { plate: 57, wheel: 69 } as const;
+
+/** turned steel: fine grooves around the middle, two streaks of light across */
+function steelColor(x: number, y: number, r: number, grain: number): RGB {
+    const { plate } = SAFE;
+    const along = (degrees: number): number => {
+        const w = (degrees * Math.PI) / 180;
+        return r > 0 ? Math.abs(x * Math.sin(w) - y * Math.cos(w)) / r : 1;
+    };
+    const towards = r > 0 ? (x * LIGHT[0] + y * LIGHT[1]) / (r * Math.hypot(LIGHT[0], LIGHT[1])) : 0;
+    let level = (0.5 + 0.55 * along(-42) ** 7 + 0.16 * along(38) ** 9) * grain;
+    if (r > plate - 4.6) {
+        // the chamfer catches the light from the upper left
+        level = 0.62 + 0.62 * towards;
+    } else if (r > plate - 6) {
+        level = 0.22;
+    }
+    return { r: clamp(88 * level, 0, 255), g: clamp(96 * level, 0, 255), b: clamp(106 * level, 0, 255) };
+}
+
+/**
+ * What stands still on the alarm page: the plate of the door, the dark gap around it and the round track of the wheel.
+ *
+ * @param size pixels of the canvas per side
+ */
+export function buildSafe(size: number = SIZE): PixelLayer {
+    const layer = newLayer(Math.min(size, SIZE * SMOOTH_SCALE));
+    // a groove is a third of a px wide, each one has its own brightness
+    let seed = 11;
+    const grains = Array.from({ length: 3 * SAFE.plate + 6 }, () => {
+        seed = (seed * 48_271) % 2_147_483_647;
+        return 0.93 + 0.14 * (seed / 2_147_483_647);
+    });
+    const gap = { r: 4, g: 5, b: 6 };
+    const track: Distance = (x, y) => Math.hypot(x, y) - SAFE.wheel;
+    eachPixel(layer.size, (i, x, y, r) => {
+        let c: RGB = gap;
+        if (r < SAFE.plate + 0.5) {
+            const steel = steelColor(x, y, r, grains[Math.floor(3 * r)] ?? 1);
+            c = mixColor(gap, steel, Math.min(1, SAFE.plate + 0.5 - r));
+        } else if (r > SAFE.wheel - 0.8) {
+            c = mixColor(gap, metalColor(x, y, 120.5 - r, track), Math.min(1, r - SAFE.wheel + 0.8));
+        }
+        layer.data.set([c.r, c.g, c.b, 255], 4 * i);
+    });
+    return layer;
 }
 
 /** where the line of the arch leaves the joint and how it reaches the rim, like the firmware */
