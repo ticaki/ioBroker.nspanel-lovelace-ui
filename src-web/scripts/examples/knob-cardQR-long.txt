@@ -1,0 +1,5 @@
+# QR page: a password of 63 characters
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardQR
+entityUpd~WLAN Ferienwohnung~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~WIFI:T:WPA2;S:Ferienwohnung Seeblick 5GHz;P:xK9#mQ2vL!pR7wZ4tB8nY1cF6hJ3dG5sA0eU-Il1O0o_qPz+Mr&Tk=Vb?Wn%Xyz;H:;~text~5?0~~1374~SSID~Ferienwohnung Seeblick 5GHz~text~5?1~~1374~Password~xK9#mQ2vL!pR7wZ4tB8nY1cF6hJ3dG5sA0eU-Il1O0o_qPz+Mr&Tk=Vb?Wn%Xyz

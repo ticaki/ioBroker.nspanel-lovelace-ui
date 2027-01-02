@@ -17,6 +17,11 @@ export function cssFont(size: FontSize, px: number = size): string {
     return `${size === 12 ? 500 : 600} ${px}px ${FAMILY}`;
 }
 
+/** css font of the values of the QR page: every character has the same width, `1 l I 0 O` are told apart */
+export function monoFont(px: number): string {
+    return `700 ${px}px 'DejaVu Sans Mono', monospace`;
+}
+
 /** radius of the picture in the middle, its flat top above the middle */
 export const FIELD_RADIUS = 66;
 export const FIELD_FLAT = 52;

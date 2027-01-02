@@ -92,7 +92,7 @@ export interface KnobItem {
 }
 
 /** what the knob draws for a card */
-export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'chart' | 'notice';
+export type KnobView = 'ring' | 'list' | 'thermo' | 'media' | 'chart' | 'qr' | 'notice';
 
 /** what one `entityUpd` of a list page says about the list, the entries as the knob draws them */
 export interface KnobListContent extends ListPart<KnobItem> {
@@ -147,6 +147,14 @@ export interface KnobHeat {
     lines: readonly [KnobHeatLine, KnobHeatLine];
 }
 
+/** `entityUpd` of `cardQR` */
+export interface KnobQr {
+    /** text of the code */
+    text: string;
+    /** the entry that is the password, undefined = there is none */
+    password: KnobItem | undefined;
+}
+
 export interface KnobPage {
     card: string;
     view: KnobView;
@@ -162,6 +170,8 @@ export interface KnobPage {
     list: KnobListContent | undefined;
     /** a chart page: bars, line or pie */
     chart: KnobChart | undefined;
+    /** a QR page, `items` are its entries */
+    qr: KnobQr | undefined;
 }
 
 export interface KnobSaver {
@@ -550,6 +560,35 @@ function readHeat(f: Fields): KnobHeat {
     };
 }
 
+/** text of the code of cardQR, behind it its two entries: always the text, then the password or the switch */
+const QR_TEXT_FIELD = 14;
+const QR_ITEM_FIELDS = [15, 21] as const;
+
+/**
+ * Entries and code of `cardQR`. An entry without name and value is none (free text, network without a password), a
+ * hidden password has a name only - the same as on the HMI.
+ */
+function readQr(f: Fields): { qr: KnobQr; items: KnobItem[] } {
+    const items: KnobItem[] = [];
+    let password: KnobItem | undefined;
+    for (const at of QR_ITEM_FIELDS) {
+        const type = f.text(at);
+        if (type === '' || type === 'disabled' || type === 'delete') {
+            continue;
+        }
+        // blanks belong to the name of a network and to a password
+        const item = { ...readItem(f, at), value: f.text(at + 5) };
+        if (item.kind !== 'switch' && item.name === '' && item.value === '') {
+            continue;
+        }
+        if (at === QR_ITEM_FIELDS[1] && item.kind !== 'switch') {
+            password = item;
+        }
+        items.push(item);
+    }
+    return { qr: { text: f.text(QR_TEXT_FIELD), password }, items };
+}
+
 /** first field and number of the entries of cardThermo2 */
 const HEAT_ITEMS_FIRST_FIELD = 63;
 const HEAT_MAX_ITEMS = 9;
@@ -572,8 +611,11 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
               ? 'media'
               : isKnobChartCard(card)
                 ? 'chart'
-                : 'notice';
-    const items: KnobItem[] = [];
+                : card === 'cardQR'
+                  ? 'qr'
+                  : 'notice';
+    const qr = view === 'qr' ? readQr(f) : undefined;
+    const items: KnobItem[] = qr?.items ?? [];
     if (view === 'ring' || view === 'thermo') {
         const ring = view === 'ring';
         const first = ring ? KNOB_ITEMS_FIRST_FIELD : HEAT_ITEMS_FIRST_FIELD;
@@ -607,6 +649,7 @@ export function parsePage(card: string, args: readonly string[]): KnobPage {
                       ['entityUpd', ...args].map((t, n) => (n >= 15 ? cleanText(t) : t)),
                   )
                 : undefined,
+        qr: qr?.qr,
     };
 }
 

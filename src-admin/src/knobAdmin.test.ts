@@ -75,11 +75,12 @@ describe('knobAdmin', () => {
             'cardLChart',
             'cardPChart',
             'cardAlarm',
+            'cardQR',
             'popupPage',
         ]) {
             expect(knobCardSupport(card), card).to.equal('full');
         }
-        for (const card of ['cardThermo', 'cardPower', 'cardQR', 'cardTrash']) {
+        for (const card of ['cardThermo', 'cardPower', 'cardTrash']) {
             expect(knobCardSupport(card), card).to.equal('placeholder');
         }
     });

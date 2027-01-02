@@ -1,0 +1,5 @@
+# QR page with a free text: no entries, a press does nothing
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardQR
+entityUpd~Hinweis~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~Bitte die Fenster schließen~text~5?0~~1374~~~text~5?1~~1374~~

@@ -1,0 +1,5 @@
+# QR page: short name and password, code of version 3
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardQR
+entityUpd~Gäste-WLAN~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~WIFI:T:WPA2;S:Gast;P:kaffee2024;H:;~text~5?0~~1374~SSID~Gast~text~5?1~~1374~Password~kaffee2024

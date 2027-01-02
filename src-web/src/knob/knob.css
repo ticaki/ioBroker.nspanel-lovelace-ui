@@ -1,3 +1,11 @@
 /* The knob draws with Noto Sans medium (12 px) and semi-bold, like its firmware */
 @import '@fontsource/noto-sans/500.css';
 @import '@fontsource/noto-sans/600.css';
+
+/* values of the QR page: DejaVu Sans Mono Bold 2.37 (Latin, Greek, Cyrillic), license: public/licenses/dejavu-sans-mono.txt */
+@font-face {
+    font-family: 'DejaVu Sans Mono';
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/dejavu-sans-mono-700.woff2') format('woff2');
+}

@@ -495,7 +495,7 @@ function nativeConfig(ports) {
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages, ...knobs.chartPages, ...knobs.alarmPages],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages, ...knobs.chartPages, ...knobs.alarmPages, ...knobs.qrPages],
         screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {

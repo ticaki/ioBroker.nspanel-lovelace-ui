@@ -41,6 +41,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
 | `cardChart`, `cardLChart`, `cardPChart` | [Diagramme](#diagramme): Balken, Linie und Torte um ein Mittelfeld, sie drehen mit dem Rad |
 | `cardAlarm` (Alarm und Unlock) | am Gerät eine eigene Seite, im Zwilling noch die Ersatzseite. Der Adapter schickt beiden dasselbe: die 26 Felder des NSPanels, dahinter 27–29 leer, 30 Restsperre in Sekunden, 31 Code nötig (`1`/`0`), 32 Ergebnis der letzten Eingabe (`ok`/`fail`, nur einmal) |
+| `cardQR` | [QR-Seite](#qr-seite): Code auf hellem Grund, ein Druck zeigt Netzname, Passwort oder Schalter einzeln |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
 | `popupShutter`, `popupShutter2` | Rollladen |
@@ -519,6 +520,26 @@ Was der Adapter für den Knob anders macht als für ein NSPanel (dessen Nachrich
 Der Knob behält die letzten 60 Balken, die ersten 240 Punkte, 32 X-Striche und 8 Stücke. Beispiele:
 `scripts/examples/knob-cardChart*.txt`, `knob-cardLChart*.txt`, `knob-cardPChart*.txt`.
 
+## QR-Seite
+
+`cardQR` ist auf der Leitung die Nachricht des NSPanels, ohne weitere Felder: Feld 14 der Text des Codes, 15–20 der erste
+Eintrag (Netzname, Adresse, Nummer), 21–26 das Passwort (`text`) oder der Schalter (`switch`).
+
+- **Code:** heller Grund über das ganze Display, schwarze Module in der größten ganzen Pixelgröße, bei der die Ecken ein
+  Modul vom Rand entfernt bleiben: Version 1 7 px, 2 6 px, 3 5 px, 4 und 5 4 px, 6 bis 9 3 px. Kodiert werden Bytes mit
+  Fehlerkorrektur L, passt M in dieselbe Version, dann M. Überschrift gebogen darüber (18, 16, 14 oder 12 px), erst was mit
+  12 px nicht passt, wird abgeschnitten.
+- **Einträge:** Ein Druck zeigt sie einzeln: Icon, Name, Wert. Drei Schritte wechseln den Eintrag, im Kreis. Werte stehen in
+  DejaVu Sans Mono, das Passwort in Vierergruppen, Ziffern gelb, Sonderzeichen orange, Leerzeichen als blaues `␣`.
+- **Druck** auf einem Schalter sendet `buttonPress2,<id>,OnOff,<0|1>`, auf jedem anderen Eintrag führt er zum Code zurück.
+  **Lang:** Einträge → Code → Seitenwahl.
+- Ein Eintrag ohne Name und Wert zählt nicht. Ohne Einträge (freier Text) tut ein Druck nichts. Ein verborgenes Passwort hat
+  nur einen Namen, mit Schalter kommt gar keins.
+- Nach dem Timeout steht wieder der Code da, auch auf einer abgedunkelten Seite.
+
+Rechnung in `qr.ts`, Zeichnung in `qrDrawing.ts`. Beispiele: `knob-cardQR.txt`, `-short`, `-long`, `-hidden`, `-switch`,
+`-url`, `-free`.
+
 ## Seitenliste und lokales Blättern
 
 In der Seitenwahl schickte der Knob früher je Seite ein Ereignis, und der Adapter lieferte jede Zwischenseite ganz aus.
@@ -588,7 +609,7 @@ Zwilling folgt ihr Regel für Regel.
   verschwommene Platzhalter der Seitenart blenden in 0,2 s ein. Den alten Inhalt einer Seite zeigt der Knob dabei nie.
 - Platzhalter sind die Bilder der Firmware (`nlui_ui_platzhalter.h`): Ring, Heizung, Musik, Liste als Walze, Liste als
   Ellipse (`cardEntities?1`), Balken (`cardChart`), Linie (`cardLChart`), Torte (`cardPChart`), Rollladen und
-  „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardAlarm` und der
+  „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardAlarm`, `cardQR` und der
   Bildschirmschoner als Ziel. Ob eine Liste Walze oder Ellipse ist, weiß nur die Seitenliste, ohne sie gilt die Walze.
 - Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick fordert sofort an und betritt die Seite, sobald ihr
   Inhalt da ist. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
@@ -647,6 +668,7 @@ Beispiele: `knob-pageList-ring.txt`, `-chain.txt` (offene Ebene mit Zusatzeintr�
 | `dial.ts` | Analoguhr: Grund aus Bild, Rand und Fassung, Farben aus dem Bild, Ausweichen vor den Zeigern, Kontrast der Temperatur |
 | `images.ts` | Bild des Favoriten laden und prüfen, 148 × 132 für den Ring und 197 × 197 für die Analoguhr; Cover der Mediaseite 112 × 112 mit Speicher für vier |
 | `chart.ts`, `chartDrawing.ts` | Diagramme: Lage auf dem Kreis, Skala, Raster und Kurve der Linie, Winkel der Torte, Drehen und Fangen, zurückgehaltene Werte (`ChartDeck`); Zeichnung mit Mittelfeld, Erhebung, Randschrift und Naht |
+| `qr.ts`, `qrDrawing.ts` | QR-Seite: Kodierung, Modulgröße, Überschrift, Schriftstufen und Umbruch der Werte; Zeichnung von Code und Einträgen. Schrift `assets/dejavu-sans-mono-700.woff2` (Lizenz in `public/licenses/`) |
 | `media.ts` | Mediaseite: eigene Lautstärke und eigener Zustand mit Haltezeit, Position, Ebenen, Lauftext, Optionen |
 | `KnobPanel.tsx` | Canvas, Eingaben, Hilfe, Hinweis ohne Verbindung |
 

@@ -451,6 +451,8 @@ export class KnobEngine {
     /** counts the parts the shown list got */
     listSerial = 0;
 
+    /** QR page: its entries are shown, one at a time, instead of the code */
+    qrInfo = false;
     /** chart page: the chart and where it stands, see `chart.ts` */
     readonly charts = new ChartDeck();
     /**
@@ -622,6 +624,11 @@ export class KnobEngine {
     /** a chart page: bars, line or pie */
     get isChart(): boolean {
         return this.scene === 'page' && this.page.view === 'chart';
+    }
+
+    /** a QR page: the code or its entries, see {@link qrInfo} */
+    get isQr(): boolean {
+        return this.scene === 'page' && this.page.view === 'qr';
     }
 
     /** list page: how it is drawn */
@@ -1036,6 +1043,9 @@ export class KnobEngine {
         if (this.isChart) {
             parts.push(this.charts.signature);
         }
+        if (this.isQr) {
+            parts.push(this.qrInfo);
+        }
         if (this.dialMode) {
             parts.push(this.hour, this.minute, r(this.dialShown), r(this.dialSwitch), r(this.dialPanel));
             parts.push(this.zOwn ? this.zText : '');
@@ -1192,6 +1202,11 @@ export class KnobEngine {
             // the chart turns with the wheel, nothing is sent
             this.charts.step(dir, dt);
             this.hint = 0;
+        } else if (this.isQr) {
+            // only between the entries, like in a menu; the code stands still
+            if (this.qrInfo && this.items.length > 1) {
+                ringStep(this.ring, ringParam(), dir, dt);
+            }
         } else if (this.analog) {
             // no ring: turning sets the value of the main icon
             this.turnDial(dir, dt);
@@ -1846,6 +1861,9 @@ export class KnobEngine {
         this.clickWait = -1;
         this.heatFocus = false;
         this.deck.enter(this.direct);
+        if (this.qrInfo) {
+            this.showQr(false);
+        }
         if (this.browse && this.page.view !== 'notice') {
             this.browse = false;
             this.ring = ringState(this.restPlace);
@@ -2325,6 +2343,7 @@ export class KnobEngine {
 
     private enterScene(scene: KnobScene, browse: boolean): void {
         this.scene = scene;
+        this.qrInfo = false;
         this.browse = browse && scene === 'page';
         this.pick = undefined;
         this.asked = undefined;
@@ -2484,6 +2503,9 @@ export class KnobEngine {
         );
         if (now !== at) {
             this.ring = ringState(now);
+        }
+        if (!this.items.length) {
+            this.qrInfo = false;
         }
         this.title = this.page.title;
     }
@@ -2946,7 +2968,14 @@ export class KnobEngine {
 
     private shortClick(): void {
         const state = (): string =>
-            [this.overlay, this.scene, this.browse, this.change, this.isMedia ? this.deck.level : ''].join();
+            [
+                this.overlay,
+                this.scene,
+                this.browse,
+                this.change,
+                this.isMedia ? this.deck.level : '',
+                this.qrInfo,
+            ].join();
         const before = state();
         this.click();
         if (this.closing || this.loading || before !== state()) {
@@ -3024,6 +3053,10 @@ export class KnobEngine {
             this.clickMedia();
             return;
         }
+        if (this.isQr) {
+            this.clickQr();
+            return;
+        }
         if (this.isThermo && !this.heatFocus) {
             this.focusThermo(true);
         } else if (this.hasSetItem && this.selected === 0) {
@@ -3031,6 +3064,25 @@ export class KnobEngine {
         } else {
             this.clickItem(false);
         }
+    }
+
+    /** QR page: a switch is set, anything else changes between the code and its entries - if it has some */
+    private clickQr(): void {
+        const item = this.qrInfo ? this.items[this.selected] : undefined;
+        if (item?.kind === 'switch') {
+            this.send(`buttonPress2,${item.id},OnOff,${isOn(item) ? 0 : 1}`);
+        } else if (this.qrInfo || this.items.length > 0) {
+            this.showQr(!this.qrInfo);
+        }
+    }
+
+    /**
+     * @param info the entries, always from the first one on; false = the code
+     */
+    private showQr(info: boolean): void {
+        this.keepPicture(0.2);
+        this.qrInfo = info;
+        this.ring = ringState();
     }
 
     /**
@@ -3152,6 +3204,11 @@ export class KnobEngine {
         }
         if (this.browse) {
             this.toSaver();
+            return;
+        }
+        if (this.qrInfo) {
+            // entries -> code -> page selection
+            this.showQr(false);
             return;
         }
         this.browse = true;

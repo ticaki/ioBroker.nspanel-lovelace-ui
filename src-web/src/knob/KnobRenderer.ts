@@ -74,6 +74,7 @@ import {
     ringSpots,
     smooth,
 } from './motion';
+import { drawQrCode, drawQrInfo } from './qrDrawing';
 import { isSideArrow, navigationTarget, secondTargetColor } from './navigation';
 import {
     ARCH_LINE,
@@ -532,6 +533,10 @@ export class KnobRenderer {
         if (e.isChart) {
             return chartColor(e.charts);
         }
+        if (e.isQr) {
+            const item = e.qrInfo ? e.items[e.topIndex] : undefined;
+            return item ? accentColor(item) : COLORS.blue;
+        }
         // the most frequent color of the entries, gray ones are mostly "off" and do not count
         const colors: WeightedColor[] = e.items
             .map(item => ({ ...accentColor(item), w: 1 }))
@@ -795,7 +800,7 @@ export class KnobRenderer {
     }
 
     /** text on a circle, `angle` = its middle, upright at the top and at the bottom */
-    private arcText(
+    arcText(
         g: Context,
         text: string,
         angle: number,
@@ -1143,7 +1148,7 @@ export class KnobRenderer {
         let weight = e.browse ? 1 - (1 - e.enter) ** 2 : e.enter ** 2;
         if (e.change !== 'none') {
             weight = view.seen;
-            if (e.isMedia || e.isList || e.isChart) {
+            if (e.isMedia || e.isList || e.isChart || e.isQr) {
                 // no metal track: the plain field and the rim
                 page.fillStyle = css(this.field);
                 page.fillRect(0, 0, SIZE, SIZE);
@@ -1193,6 +1198,10 @@ export class KnobRenderer {
             this.drawChartPage(g, e, view, true);
             return;
         }
+        if (e.isQr) {
+            this.drawQrPage(g, e, view, true);
+            return;
+        }
         this.paintMount(g, this.field, this.rim, saver);
         if (saver) {
             this.drawClock(g, e);
@@ -1234,12 +1243,14 @@ export class KnobRenderer {
                 this.drawList(g, e, view, false);
             } else if (e.isChart) {
                 this.drawChartPage(g, e, view, false);
+            } else if (e.isQr) {
+                this.drawQrPage(g, e, view, false);
             } else {
                 this.paintMount(g, this.field, this.rim, false);
             }
             if (e.isThermo) {
                 this.drawThermo(g, e, view);
-            } else if (!e.isNotice && !e.isMedia && !e.isList && !e.isChart) {
+            } else if (!e.isNotice && !e.isMedia && !e.isList && !e.isChart && !e.isQr) {
                 this.drawRing(g, e, view);
             }
         }
@@ -1708,8 +1719,8 @@ export class KnobRenderer {
 
     /** arrows and heading of the page selection; the heading wanders to its place in the page */
     private drawHead(g: Context, e: KnobEngine, seen: number): void {
-        // a chart has its headline in the field in the middle, drawn with the chart
-        const none = e.isNotice || e.isChart;
+        // a chart has its headline in the field in the middle, a QR page around the top: drawn with the page
+        const none = e.isNotice || e.isChart || e.isQr;
         const home = e.isThermo ? 76 : none ? undefined : e.isMedia ? MEDIA.head.y : e.isList ? LIST_HEAD.y : 81;
         // media page: below the arch and the volume scale the headline is gone
         const rest = e.isMedia ? (1 - e.deck.arch) * (1 - e.deck.scale) : 1;
@@ -1888,6 +1899,41 @@ export class KnobRenderer {
         g.restore();
         if (bright) {
             this.paintRim(g, this.rim, mark);
+        }
+    }
+
+    // ---- QR page -------------------------------------------------------------------------------------------------
+
+    /**
+     * A QR page: the code on a bright ground without rim, or an entry on the plain field.
+     *
+     * @param g where to draw
+     * @param e the engine
+     * @param view `live` = as it moves
+     * @param bright the entered page; otherwise what stands behind the page selection, where the headline is big
+     */
+    private drawQrPage(g: Context, e: KnobEngine, view: View, bright: boolean): void {
+        const info = bright && e.qrInfo;
+        if (info) {
+            g.fillStyle = css(this.field);
+            g.fillRect(0, 0, SIZE, SIZE);
+            drawQrInfo(this, g, {
+                items: e.items,
+                password: e.page.qr?.password,
+                title: e.page.title,
+                pos: view.pos,
+                on: e.text('on'),
+                off: e.text('off'),
+            });
+        } else {
+            drawQrCode(this, g, e.page.qr?.text ?? '', bright ? e.page.title : '', this.rim);
+        }
+        if (view.seen < 1) {
+            g.fillStyle = css(this.field, 1 - view.seen);
+            g.fillRect(0, 0, SIZE, SIZE);
+        }
+        if (info) {
+            this.paintRim(g, this.rim);
         }
     }
 

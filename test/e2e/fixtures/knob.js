@@ -50,6 +50,8 @@ const HEADLINES = {
     pie: 'Knob Pie',
     door: 'Knob Door',
     alarm: 'Knob Alarm',
+    qr: 'Knob QR',
+    qrSwitch: 'Knob Guest',
 };
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
@@ -144,12 +146,15 @@ const CHARTS = {
  */
 const ALARM = { door: 'knob_door', alarm: 'knob_alarm', pin: 1234, arm: 'Away', disarm: 'Off' };
 
+/** The two QR pages: a wifi with its password, one with a switch. Reached with `cmd.goToNavigationPoint`. */
+const QR = { wifi: 'knob_qr', guest: 'knob_guest', ssid: 'Guest Net', password: 'abc 1l0O-xyz' };
+
 const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], alarmPages: object[], screensaver: object, clockScreensavers: object[] }}
+ * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], alarmPages: object[], qrPages: object[], screensaver: object, clockScreensavers: object[] }}
  *   additions to the admin configuration
  */
 function knobConfig(IDS, item) {
@@ -340,6 +345,23 @@ function knobConfig(IDS, item) {
         alarm(ALARM.door, HEADLINES.door, 'unlock', ALARM.pin),
         alarm(ALARM.alarm, HEADLINES.alarm, 'alarm', undefined),
     ];
+    /** the pages of `cardQR`, behind all other pages like the lists */
+    const qr = (uniqueName, headline, setState) => ({
+        card: 'cardQR',
+        uniqueName,
+        headline,
+        selType: 1,
+        ssidUrlTel: QR.ssid,
+        wlantype: 'WPA2',
+        wlanhidden: false,
+        qrPass: QR.password,
+        pwdhidden: false,
+        setState,
+        hidden: false,
+        alwaysOn: 'none',
+        navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+    });
+    const qrPages = [qr(QR.wifi, HEADLINES.qr, ''), qr(QR.guest, HEADLINES.qrSwitch, IDS.knobSwitch)];
     const clock = {
         mode: 'tiles',
         favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
@@ -438,7 +460,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, mediaPage, listPages, chartPages, alarmPages, screensaver, clockScreensavers };
+    return { pages, mediaPage, listPages, chartPages, alarmPages, qrPages, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -454,6 +476,7 @@ module.exports = {
     LIST,
     CHARTS,
     ALARM,
+    QR,
     mediaState,
     HOST,
     MANY,

@@ -1,0 +1,5 @@
+# QR page with a web address: one entry
+timeout~20
+dimmode~15~80~0~65535
+pageType~cardQR
+entityUpd~Hausordnung~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~URL:https://www.example.org/ferienwohnung/hausordnung~text~5?0~~1374~URL / Website~https://www.example.org/ferienwohnung/hausordnung~text~5?1~~1374~~

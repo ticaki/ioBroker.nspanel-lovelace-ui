@@ -8,7 +8,7 @@ import type { KnobEngine } from './KnobEngine';
 import { type CanvasMeasure, KnobRenderer } from './KnobRenderer';
 import { SIZE } from './mount';
 import { SelectPopup } from './popups';
-import { cssFont } from './text';
+import { cssFont, monoFont } from './text';
 
 export interface KnobPanelProps {
     engine: KnobEngine;
@@ -142,7 +142,9 @@ export class KnobPanel extends React.Component<KnobPanelProps, KnobPanelState> {
         this.createRenderer();
         // a canvas does not wait for its fonts: everything is measured and drawn again when they are there
         document.fonts.addEventListener('loadingdone', this.onFonts);
-        void Promise.all([document.fonts.load(cssFont(12)), document.fonts.load(cssFont(14))]).then(this.onFonts);
+        void Promise.all([cssFont(12), cssFont(14), monoFont(18)].map(font => document.fonts.load(font))).then(
+            this.onFonts,
+        );
         window.addEventListener('resize', this.onResize);
         window.addEventListener('wheel', this.onWheel, { passive: false });
         window.addEventListener('keydown', this.onKeyDown);

@@ -2,8 +2,8 @@
  * Helpers of the tests: an engine with its events, the example messages of `scripts/examples/knob-*.txt`.
  *
  * The list of the examples is read when this file is transformed and vitest keeps that result (`.vitest-cache`): after
- * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the
- * signal (`knob-popupNotify4*.txt`, three files).
+ * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the QR
+ * page (`knob-cardQR*.txt`, seven files).
  */
 import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';

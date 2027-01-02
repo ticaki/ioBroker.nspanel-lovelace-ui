@@ -48,7 +48,7 @@ const BOTH = { panels: ['knob', 'knobWeb'] };
  * differs from an NSPanel: `knobCfg` at the start, the crc in front of every message without a Berry driver, 20 items
  * per page with the mask of the second functions, two colors per icon, `pageType` for every page, the screensaver with
  * favorit and picture, `rotate`, no input lock after a page change, a list page and the selection popup whole and in
- * several messages, the three chart pages in the form of the knob, the alarm page with its three fields more - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
+ * several messages, the three chart pages in the form of the knob, the alarm page with its three fields more, the QR page as it is - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
  *
  * @param {import('../lib/context').E2EContext} ctx shared context
  */
@@ -1680,6 +1680,63 @@ module.exports = ctx => {
                     const back = await enter(name, HEADLINES.alarm, f[14], second, '');
                     expect(back.f.slice(15, 17), name).to.deep.equal([label[first], first]);
                     expect(extra(back.f), name).to.deep.equal(['', '0', 'ok']);
+                }
+            });
+        });
+
+        describe('QR page', () => {
+            const { QR } = ctx.config.knob;
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const open = async (name, page, headline) => {
+                await ctx[name].settle(600);
+                const mark = ctx[name].mark();
+                await ctx.setState(ctx.panelState(PANELS[name].id, 'cmd.goToNavigationPoint'), page);
+                const payload = await ctx[name].waitFor(isMenuUpdate(headline), {
+                    since: mark,
+                    what: `${name}: ${headline}`,
+                });
+                const sent = ctx[name].payloads(mark);
+                expect(sent.findIndex(isPageType('cardQR')), name).to.be.within(0, sent.indexOf(payload) - 1);
+                return payload.split('~');
+            };
+
+            before(async function () {
+                this.timeout(60_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+                await ctx.setState(IDS.knobSwitch, false, true);
+            });
+
+            step(
+                'the 26 fields of the NSPanel: code, network and password',
+                async () => {
+                    for (const name of Object.keys(PANELS)) {
+                        const f = await open(name, QR.wifi, HEADLINES.qr);
+                        expect(f.length - 1, name).to.equal(26);
+                        expect(f[14], name).to.include(`S:${QR.ssid};`).and.include(`P:${QR.password};`);
+                        expect([f[15], f[20]], name).to.deep.equal(['text', QR.ssid]);
+                        expect([f[21], f[26]], name).to.deep.equal(['text', QR.password]);
+                    }
+                },
+                BOTH,
+            );
+
+            it('a switch instead of the password, set with OnOff', async function () {
+                this.timeout(60_000);
+                for (const name of Object.keys(PANELS)) {
+                    const f = await open(name, QR.guest, HEADLINES.qrSwitch);
+                    expect([f[21], f[26]], name).to.deep.equal(['switch', '0']);
+                    expect(f.slice(15).join('~'), name).to.not.include(QR.password);
+                    for (const value of ['1', '0']) {
+                        const mark = await press(ctx[name], buttonPress(f[22], 'OnOff', value));
+                        await ctx.waitForValue(IDS.knobSwitch, value === '1');
+                        // the device confirms it
+                        await ctx.setState(IDS.knobSwitch, value === '1', true);
+                        await ctx[name].waitFor(
+                            p => isMenuUpdate(HEADLINES.qrSwitch)(p) && p.split('~')[26] === value,
+                            { since: mark, what: `${name}: switch ${value}` },
+                        );
+                    }
                 }
             });
         });
