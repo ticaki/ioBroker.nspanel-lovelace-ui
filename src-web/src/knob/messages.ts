@@ -728,7 +728,7 @@ export function parseLargeNote(args: readonly string[]): KnobNote {
     };
 }
 
-/** `entityUpdateDetail` of popupNotify4: two colors and an icon, a press anywhere is the right button */
+/** `entityUpdateDetail` of popupNotify4: two colors and an icon, a short press is the right button */
 export function parseSignal(args: readonly string[]): KnobNote {
     const f = new Fields(args);
     const color1 = color(f.text(3));

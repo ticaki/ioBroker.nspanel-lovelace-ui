@@ -375,8 +375,8 @@ Das braucht eine **TFT ab 6.4.0**: Der Adapter hängt `¬1` bzw. `¬2` an die Ü
 ## 9. Signal (nur Sonoff NSKnob)
 
 Mit **`signal: true`** füllt die Meldung am Sonoff NSKnob das ganze Display mit einer Farbe, auf Wunsch blinkend. Es gibt
-keinen Text, keine Knöpfe und kein Zeitlimit: **Jeder Druck ist das OK** und wirkt wie der rechte Knopf aus Abschnitt 4
-(Rückmeldung in `.buttonRight`, die Meldung ist quittiert). Drehen tut nichts. Die Helligkeit ist dabei 90 %, danach gilt
+keinen Text, keine Knöpfe und kein Zeitlimit: **Ein kurzer Druck ist das OK** und wirkt wie der rechte Knopf aus
+Abschnitt 4 (Rückmeldung in `.buttonRight`, die Meldung ist quittiert). Ein langer Druck schließt ohne Antwort. Drehen tut nichts. Die Helligkeit ist dabei 90 %, danach gilt
 wieder die eingestellte.
 
 | Feld | Bedeutung |

@@ -3126,12 +3126,7 @@ export class KnobEngine {
             return;
         }
         if (this.overlay === 'note') {
-            if (this.note?.look === 'signal') {
-                // every press is the OK
-                this.clickNote();
-            } else {
-                this.exitNote();
-            }
+            this.exitNote();
             return;
         }
         // on the screensaver a long press only brightens

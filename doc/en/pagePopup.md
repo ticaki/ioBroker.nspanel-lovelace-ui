@@ -373,8 +373,8 @@ This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the h
 ## 9. Signal (Sonoff NSKnob only)
 
 With **`signal: true`** the message fills the whole display of a Sonoff NSKnob with one colour, blinking if wanted. There
-is no text, no button and no time limit: **every press is the OK** and acts like the right button of section 4 (feedback in
-`.buttonRight`, the message is acknowledged). Turning does nothing. The brightness is 90 % meanwhile, afterwards the
+is no text, no button and no time limit: **a short press is the OK** and acts like the right button of section 4 (feedback
+in `.buttonRight`, the message is acknowledged). A long press closes it without an answer. Turning does nothing. The brightness is 90 % meanwhile, afterwards the
 configured one applies again.
 
 | Field | Meaning |

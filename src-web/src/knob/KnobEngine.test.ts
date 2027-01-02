@@ -978,7 +978,7 @@ describe('KnobEngine: message', () => {
         expect(c.took()).toEqual([]);
     });
 
-    it('a signal: two colors, turning does nothing, every press is button3, no timeout', () => {
+    it('a signal: two colors, turning does nothing, a press is button3, no timeout', () => {
         const SIGNAL = ['pageType~popupNotify4', exampleLine('popupNotify4', 'entityUpdateDetail')] as const;
         const b = new Bench().toPage('cardGrid-6');
         b.send(...SIGNAL).run(0.2);
@@ -993,11 +993,13 @@ describe('KnobEngine: message', () => {
         expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button3']);
         b.run(0.5);
         expect(b.engine.stateName).toBe('page');
-        // the next one in the queue, answered by a long press
+        // the next one in the queue: a long press closes it without an answer, like every message
         b.send(...SIGNAL)
             .run(0.7)
             .hold();
-        expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button3']);
+        expect(b.took()).toEqual(['buttonPress2,popupNotify4,bExit']);
+        b.run(0.5);
+        expect(b.engine.stateName).toBe('page');
     });
 
     it('a signal is bright on a dark screensaver', () => {
