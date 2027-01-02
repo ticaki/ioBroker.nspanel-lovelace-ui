@@ -300,6 +300,11 @@ class PageAlarm extends import_Page.Page {
     if (this.pin == "-1") {
       this.pin = this.adapter.config.pw1 ? this.adapter.config.pw1 : "";
     }
+    if (this.isKnob && (0, import_knob.isKnobCodeTooLong)(this.neededPin)) {
+      this.log.warn(
+        `alarm page ${this.name}: the PIN has more than ${import_knob.KNOB_ALARM_MAX_DIGITS} digits and cannot be entered on a NSKnob`
+      );
+    }
   }
   /**
    * Build the current message payload and send it to the panel.

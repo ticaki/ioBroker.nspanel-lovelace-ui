@@ -23,6 +23,7 @@ __export(knob_exports, {
   KNOB_ALARM_CODE: () => KNOB_ALARM_CODE,
   KNOB_ALARM_FIELDS: () => KNOB_ALARM_FIELDS,
   KNOB_ALARM_FIELD_COUNT: () => KNOB_ALARM_FIELD_COUNT,
+  KNOB_ALARM_MAX_DIGITS: () => KNOB_ALARM_MAX_DIGITS,
   KNOB_CFG: () => KNOB_CFG,
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
@@ -163,6 +164,7 @@ __export(knob_exports, {
   cutKnobPageHeadline: () => cutKnobPageHeadline,
   isKnobChartCard: () => isKnobChartCard,
   isKnobChartEmpty: () => isKnobChartEmpty,
+  isKnobCodeTooLong: () => isKnobCodeTooLong,
   isKnobCoverImageId: () => isKnobCoverImageId,
   isKnobImageSetting: () => isKnobImageSetting,
   isKnobLargeImageId: () => isKnobLargeImageId,
@@ -560,6 +562,10 @@ const KNOB_ALARM_FIELDS = {
   result: 32
 };
 const KNOB_ALARM_FIELD_COUNT = 32;
+const KNOB_ALARM_MAX_DIGITS = 10;
+function isKnobCodeTooLong(code) {
+  return code.length > KNOB_ALARM_MAX_DIGITS;
+}
 const KNOB_ALARM_CODE = { none: "0", required: "1" };
 function knobAlarmTail(lockSeconds, codeRequired, result) {
   return [
@@ -1660,6 +1666,7 @@ function knobCoverKind(glyph) {
   KNOB_ALARM_CODE,
   KNOB_ALARM_FIELDS,
   KNOB_ALARM_FIELD_COUNT,
+  KNOB_ALARM_MAX_DIGITS,
   KNOB_CFG,
   KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT,
@@ -1800,6 +1807,7 @@ function knobCoverKind(glyph) {
   cutKnobPageHeadline,
   isKnobChartCard,
   isKnobChartEmpty,
+  isKnobCodeTooLong,
   isKnobCoverImageId,
   isKnobImageSetting,
   isKnobLargeImageId,

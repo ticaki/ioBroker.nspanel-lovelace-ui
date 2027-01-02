@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "Op de knob staat één balk voor %s uur: hij toont hoogstens 60 balken en voegt de uren samen (hun gemiddelde).",
     "knob_chart_barsOutward": "Op de knob: balken van binnen naar buiten",
     "knob_chart_barsOutwardHelp": "Uit: de balken groeien van de rand naar het midden, grote waarden komen dicht bij het midden. Aan: ze groeien van het midden naar de rand.",
+    "knob_code_tooLong": "De pincode heeft meer dan %s cijfers en kan op de knob niet worden ingevoerd: %s",
     "knob_firmware": "Knob-firmware",
     "knob_focusTimeout": "Focus-time-out (seconden)",
     "knob_focusTimeoutHelp": "De knob laat de focus los na deze tijd zonder invoer. 0 = nooit. Werkt na het opslaan.",

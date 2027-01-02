@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "Na knobie jeden słupek obejmuje %s godz.: pokazuje najwyżej 60 słupków i łączy godziny (ich średnia).",
     "knob_chart_barsOutward": "Na knobie: słupki od środka do krawędzi",
     "knob_chart_barsOutwardHelp": "Wyłączone: słupki rosną od krawędzi do środka, duże wartości zbliżają się do środka. Włączone: rosną od środka do krawędzi.",
+    "knob_code_tooLong": "Kod PIN ma więcej niż %s cyfr i nie można go wprowadzić na Knobie: %s",
     "knob_firmware": "Oprogramowanie knoba",
     "knob_focusTimeout": "Limit czasu fokusu (sekundy)",
     "knob_focusTimeoutHelp": "Knob traci fokus po tym czasie bez obsługi. 0 = nigdy. Działa po zapisaniu.",

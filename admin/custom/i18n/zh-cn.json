@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "在旋钮上一根柱形代表 %s 小时：它最多显示 60 根柱形，并把各小时合并（取平均值）。",
     "knob_chart_barsOutward": "在旋钮上：柱形从中心向边缘",
     "knob_chart_barsOutwardHelp": "关：柱形从边缘向中心生长，数值大时靠近中心。开：柱形从中心向边缘生长。",
+    "knob_code_tooLong": "PIN 码超过 %s 位数字，无法在旋钮上输入：%s",
     "knob_firmware": "旋钮固件",
     "knob_focusTimeout": "焦点超时（秒）",
     "knob_focusTimeoutHelp": "无操作达到此时间后，旋钮取消焦点。0 = 从不。保存后生效。",
