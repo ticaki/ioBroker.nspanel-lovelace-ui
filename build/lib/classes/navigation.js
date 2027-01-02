@@ -277,9 +277,12 @@ class Navigation extends import_library.BaseClass {
         if (this.unload) {
           return;
         }
-        this.log.warn(
-          `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})${inTime ? "" : " and goes on without its end"}.`
-        );
+        const text = `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})`;
+        if (inTime) {
+          this.log.debug(`${text}.`);
+        } else {
+          this.log.warn(`${text} and goes on without its end.`);
+        }
       }
       this.runningSwitch = current;
       await this.switchContext.run(current, async () => {
@@ -345,7 +348,7 @@ class Navigation extends import_library.BaseClass {
   async activateItem(item) {
     const current = this.switchContext.getStore();
     if (current && this.isSuperseded(current) && !this.navigationConfig[item.index]?.optional) {
-      this.log.warn(
+      this.log.debug(
         `Page switch #${current.nr} to "${item.page.name}" skipped, #${this.switchRequested} followed.`
       );
       this.skippedPage = { page: item.page, nr: current.nr };
