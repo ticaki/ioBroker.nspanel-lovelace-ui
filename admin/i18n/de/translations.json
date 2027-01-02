@@ -1612,6 +1612,7 @@
     "qr_pwd_hidden": "Passwort nicht am Panel anzeigen",
     "qr_pwd_hidden_hint": "Der QR-Code enthält das Passwort weiterhin.",
     "qr_set_state": "Schalter/Status, um WLAN zu aktivieren",
+    "qr_tilde_hint": "Enthält „~“: Am Panel wird daraus „-“, der QR-Code ist dann falsch.",
     "qr_type": "QR-Code-Typ",
     "qr_type_free": "Freitext",
     "qr_type_tel": "Telefon",

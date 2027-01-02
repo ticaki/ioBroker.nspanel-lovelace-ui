@@ -1612,6 +1612,7 @@
     "qr_pwd_hidden": "Nie pokazuj hasła na panelu",
     "qr_pwd_hidden_hint": "Kod QR nadal zawiera hasło.",
     "qr_set_state": "Przełącznik/stan, aby włączyć Wi-Fi",
+    "qr_tilde_hint": "Zawiera „~”: na panelu zmienia się w „-”, kod QR jest wtedy błędny.",
     "qr_type": "Typ kodu QR",
     "qr_type_free": "Dowolny tekst",
     "qr_type_tel": "Telefon",

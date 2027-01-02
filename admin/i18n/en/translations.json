@@ -1612,6 +1612,7 @@
     "qr_pwd_hidden": "Do not show the password on the panel",
     "qr_pwd_hidden_hint": "The QR code still contains the password.",
     "qr_set_state": "Switch / state to enable WiFi",
+    "qr_tilde_hint": "Contains “~”: the panel shows “-” instead, the QR code is wrong.",
     "qr_type": "QR Code Type",
     "qr_type_free": "Free Text",
     "qr_type_tel": "Phone",
