@@ -40,7 +40,7 @@ Laufzeit etwa 3 Minuten (der erste Lauf länger: `@iobroker/testing` installiert
 5. Szenario 11 verbindet zusätzlich einen NSKnob (`lib/virtual-knob.js`, MQTT mit CRC, ohne Berry) und seinen Browser-Zwilling;
    ihre Seiten stehen in `fixtures/knob.js`. Die anderen Szenarien sehen beide nicht.
    Ihre Strukturprüfung (`KnobValidator`) kennt die Listenkarten (`cardEntities`, `cardSchedule`: jeder Teil 136 Felder mit
-   Lage `<erster>?<gesamt>` und Art) und das Auswahl-Popup (`entityUpdateDetail2` mit 8 Feldern, ohne CR LF).
+   Lage `<erster>?<gesamt>` und Art) und das Auswahl-Popup (`entityUpdateDetail2` mit 8 Feldern, ohne CR LF), dazu `cardAlarm` mit 32 Feldern.
    Szenario 12 (Licht und Timer als Seite) verbindet ebenso ein eigenes NSPanel (TFT 6.1.0, Quittung mit CRC) und ein
    eigenes Web-Panel aus `fixtures/popup-page.js`.
 6. Die Szenarien in `scenarios/` laufen in dieser Reihenfolge in **einer** Adapter-Sitzung.

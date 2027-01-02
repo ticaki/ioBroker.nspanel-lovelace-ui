@@ -40,6 +40,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `cardThermo2` | Thermostat |
 | `cardMedia` | [Mediaplayer](#mediaplayer): Cover, Titel, Lautstärke, Optionen im Bogen |
 | `cardChart`, `cardLChart`, `cardPChart` | [Diagramme](#diagramme): Balken, Linie und Torte um ein Mittelfeld, sie drehen mit dem Rad |
+| `cardAlarm` (Alarm und Unlock) | am Gerät eine eigene Seite, im Zwilling noch die Ersatzseite. Der Adapter schickt beiden dasselbe: die 26 Felder des NSPanels, dahinter 27–29 leer, 30 Restsperre in Sekunden, 31 Code nötig (`1`/`0`), 32 Ergebnis der letzten Eingabe (`ok`/`fail`, nur einmal) |
 | alle übrigen Karten, auch `cardThermo` | Ersatzseite, man kann nur weiterblättern |
 | `popupLight` | Licht |
 | `popupShutter`, `popupShutter2` | Rollladen |

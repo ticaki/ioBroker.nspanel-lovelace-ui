@@ -4,7 +4,15 @@ import { Color } from '../const/Color';
 import { Icons } from '../const/icon_mapping';
 import { knobTexts } from '../const/knob-texts';
 import { Dataitem } from '../controller/data-item';
-import { KNOB_CFG_FIELD_COUNT, KNOB_CFG_FIELDS, KNOB_MAX_ITEMS, KNOB_PANEL_DEFAULTS, KNOB_TEXTS } from '../types/knob';
+import {
+    KNOB_CFG_FIELD_COUNT,
+    KNOB_CFG_FIELDS,
+    KNOB_IMAGE_BASE_MAX_LENGTH,
+    KNOB_MAX_ITEMS,
+    KNOB_MAX_PAYLOAD_BYTES,
+    KNOB_PANEL_DEFAULTS,
+    KNOB_TEXTS,
+} from '../types/knob';
 import { fitKnobItems, fitKnobText, hasKnobSecondFunction, knobCfgPayload } from './knob-message';
 import { PageItem } from './pageItem';
 import { POPUP_NOTIFY3_ICONS, popupNotify3Message, supportsPopupNotify3, usePopupNotify3 } from './popupNotify3';
@@ -136,7 +144,7 @@ describe('lib/pages/knob-message - second function', () => {
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
         expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0)).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall?Keine Einträge?Keine Daten?Mo?Di?Mi?Do?Fr?Sa?So~0~0~0',
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall?Keine Einträge?Keine Daten?Mo?Di?Mi?Do?Fr?Sa?So?Offen?Falsch?gesperrt?gelöscht?Löschen?Optionen?Code fehlt~0~0~0',
         );
         expect(
             knobCfgPayload(
@@ -155,7 +163,7 @@ describe('lib/pages/knob-message - settings', () => {
         );
         expect(analog).to.match(/~0~0~1$/);
         expect(analog.split('~')).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
-        expect(Buffer.byteLength(analog, 'utf8')).to.equal(300);
+        expect(Buffer.byteLength(analog, 'utf8')).to.equal(361);
         // always all fields, the value as the knob takes it
         for (const [value, field] of [
             [100, '100'],
@@ -167,6 +175,18 @@ describe('lib/pages/knob-message - settings', () => {
             const fields = knobCfgPayload(KNOB_PANEL_DEFAULTS, '', knobTexts('en'), value).split('~');
             expect(fields, String(value)).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
             expect(fields[KNOB_CFG_FIELDS.acceleration], String(value)).to.equal(field);
+        }
+    });
+
+    it('stays far below the limit of a message in every language, with the longest address', () => {
+        for (const language of ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn'] as const) {
+            const longest = knobCfgPayload(
+                { mode: 'direct', focusTimeout: 99_999, manualScreensaver: true, screensaver: 'analog' },
+                'h'.repeat(KNOB_IMAGE_BASE_MAX_LENGTH),
+                knobTexts(language),
+                100,
+            );
+            expect(Buffer.byteLength(longest, 'utf8'), language).to.be.at.most(KNOB_MAX_PAYLOAD_BYTES - 200);
         }
     });
 

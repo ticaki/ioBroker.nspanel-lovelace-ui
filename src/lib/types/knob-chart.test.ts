@@ -47,7 +47,7 @@ describe('lib/types/knob - chart pages', () => {
 
     it('text 25 is "no data", the texts 26 to 32 are the days from Monday on, in every language', () => {
         expect(KNOB_TEXTS[24]).to.equal('noData');
-        expect(KNOB_TEXTS.slice(25)).to.deep.equal([...KNOB_DAY_TEXTS]);
+        expect(KNOB_TEXTS.slice(25, 32)).to.deep.equal([...KNOB_DAY_TEXTS]);
         expect(knobTexts('de').noData).to.equal('Keine Daten');
         expect(KNOB_DAY_TEXTS.map(day => knobTexts('de')[day])).to.deep.equal([
             'Mo',

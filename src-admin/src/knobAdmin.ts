@@ -222,6 +222,7 @@ export function knobCardSupport(card: string): KnobCardSupport {
         case 'cardChart':
         case 'cardLChart':
         case 'cardPChart':
+        case 'cardAlarm':
         case popupPageCard:
             return 'full';
         default:

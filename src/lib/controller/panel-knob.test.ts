@@ -130,7 +130,7 @@ describe('lib/controller/panel - knob', () => {
         panel['sendKnobCfg']();
         expect(sent).to.have.length(1);
         expect(sent[0]).to.match(
-            /^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe\?Kein Titel\?.*\?Zufall\?Keine Einträge\?Keine Daten\?Mo\?Di\?Mi\?Do\?Fr\?Sa\?So~0~0~0$/,
+            /^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe\?Kein Titel\?.*\?Zufall\?Keine Einträge\?Keine Daten\?Mo\?Di\?Mi\?Do\?Fr\?Sa\?So\?Offen\?.*\?Code fehlt~0~0~0$/,
         );
         expect(panel.knobSaverKind).to.equal('ring');
         for (const model of OTHER_MODELS) {

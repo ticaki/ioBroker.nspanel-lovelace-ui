@@ -3,6 +3,8 @@ import sinon from 'sinon';
 import { Page } from '../classes/Page';
 import { PageAlarm } from './pageAlarm';
 import { Controller } from '../controller/controller';
+import { knobTexts } from '../const/knob-texts';
+import { KNOB_ALARM_FIELD_COUNT, KNOB_ALARM_FIELDS, KNOB_TEXTS } from '../types/knob';
 
 /**
  * On the first start of a new alarm/unlock page the status object did not exist yet when the data
@@ -674,5 +676,221 @@ describe('lib/pages/pageAlarm - shared PIN lockout', () => {
         await controller.delete();
         expect(controller.globalPinLocks.size).to.equal(0);
         expect(activeTimers(timers)).to.have.length(0);
+    });
+});
+
+/**
+ * NSKnob: the same message as for the NSPanel plus the fields 27 to 32 - the seconds left of the lockout, whether a code
+ * is needed and the result of the last input.
+ */
+describe('lib/pages/pageAlarm - model knob', () => {
+    const NAV = 'button~bSubPrev~~65535~~~button~bSubNext~~65535~~';
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => {
+        // only the clock: the timers of the page are collected by the fake adapter
+        clock = sinon.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+        sinon.stub(Page.prototype, 'update').resolves();
+    });
+    afterEach(() => {
+        clock.restore();
+        sinon.restore();
+    });
+
+    const text = (val: string): { getTranslatedString: () => Promise<string>; getString: () => Promise<string> } => ({
+        getTranslatedString: async () => Promise.resolve(val),
+        getString: async () => Promise.resolve(val),
+    });
+
+    function createModelPage(
+        model: string,
+        alarmType: 'alarm' | 'unlock',
+        status: string,
+        data: Record<string, unknown> = {},
+    ): ReturnType<typeof createLockPage> {
+        const result = createLockPage(alarmType, status);
+        Object.assign(result.page, {
+            basePanel: { name: 'panel1', info: { nspanel: { model } } },
+            getNavigation: (): string => NAV,
+            items: {
+                card: 'cardAlarm',
+                data: { headline: text('Haus'), button1: text('Anwesend'), button5: text('Aus'), ...data },
+            },
+        });
+        return result;
+    }
+
+    /**
+     * @param message an entityUpd
+     * @returns its fields, field 1 is the headline
+     */
+    const fieldsOf = (message: string | undefined): string[] => (message ?? '').split('~');
+    const tail = (message: string | undefined): string[] => fieldsOf(message).slice(27);
+
+    const STATES = [
+        ['unlock', 'armed'],
+        ['unlock', 'triggered'],
+        ['alarm', 'disarmed'],
+        ['alarm', 'armed'],
+        ['alarm', 'arming'],
+        ['alarm', 'pending'],
+        ['alarm', 'triggered'],
+        ['alarm', 'triggeredDisarmable'],
+    ] as const;
+
+    it('fields 1 to 26 are those of the NSPanel in every state, behind them code needed and nothing else', async () => {
+        for (const [type, status] of STATES) {
+            const knob = createModelPage('knob', type, status);
+            const eu = createModelPage('eu', type, status);
+            await knob.page.update();
+            await eu.page.update();
+            const f = fieldsOf(knob.sent[0]);
+            expect(f.length - 1, `${type} ${status}`).to.equal(KNOB_ALARM_FIELD_COUNT);
+            expect(f.slice(0, 27).join('~'), `${type} ${status}`).to.equal(eu.sent[0]);
+            expect(f.slice(27), `${type} ${status}`).to.deep.equal(['', '', '', '', '1', '']);
+            expect(f[14], `${type} ${status}`).to.equal('alarm1');
+        }
+    });
+
+    it('every other model gets exactly the message of before, also after an input', async () => {
+        for (const model of ['eu', 'us-l', 'us-p', 'web-l', 'web-p']) {
+            const { page, sent, timers } = createModelPage(model, 'unlock', 'armed');
+            await page.update();
+            const icon = fieldsOf(sent[0])[23];
+            expect(sent[0], model).to.equal(
+                `entityUpd~Haus~${NAV}~alarm1~unlock~U1~~~~~~~${icon}~${fieldsOf(sent[0])[24]}~enable~enable`,
+            );
+            await page.onButtonEvent({ action: 'U1', opt: '1234' });
+            // a door without a target: no answer, as before
+            expect(sent, model).to.have.length(1);
+            expect(timers, model).to.have.length(0);
+            await page.onButtonEvent({ action: 'U1', opt: '0000' });
+            expect(fieldsOf(sent[1]), model).to.have.length(27);
+        }
+    });
+
+    it('field 31 is 0 without a code', async () => {
+        const { page, sent } = createModelPage('knob', 'alarm', 'disarmed');
+        page.pin = '';
+        await page.update();
+        expect(tail(sent[0])).to.deep.equal(['', '', '', '', '0', '']);
+    });
+
+    it('a wrong code: fail once, the seconds count down and end with the lockout', async () => {
+        for (const type of ['alarm', 'unlock'] as const) {
+            const { page, sent, timers } = createModelPage('knob', type, 'armed');
+            const action = type === 'alarm' ? 'D1' : 'U1';
+            await page.onButtonEvent({ action, opt: '0000' });
+            expect(tail(sent.at(-1)), type).to.deep.equal(['', '', '', '2', '1', 'fail']);
+            // an attempt during the lockout doubles it
+            await page.onButtonEvent({ action, opt: '1234' });
+            expect(tail(sent.at(-1)), type).to.deep.equal(['', '', '', '4', '1', 'fail']);
+            clock.tick(1500);
+            await page.update();
+            expect(tail(sent.at(-1)), type).to.deep.equal(['', '', '', '3', '1', '']);
+            // the text for the HMI stays the whole time
+            expect(fieldsOf(sent.at(-1))[17], type).to.equal(' 4 s');
+            clock.tick(2499);
+            await page.update();
+            expect(tail(sent.at(-1))[3], type).to.equal('1');
+            clock.tick(1);
+            await fire(activeTimers(timers)[0]);
+            expect(tail(sent.at(-1)), type).to.deep.equal(['', '', '', '', '1', '']);
+        }
+    });
+
+    it('the right code: ok once, with the new status', async () => {
+        for (const [status, action, text1] of [
+            ['disarmed', 'A1', 'Aus'],
+            ['armed', 'D1', 'Anwesend'],
+            ['triggeredDisarmable', 'D1', 'Anwesend'],
+        ]) {
+            const { page, sent, timers } = createModelPage('knob', 'alarm', status);
+            await page.onButtonEvent({ action, opt: '1234' });
+            expect(activeTimers(timers), status).to.have.length(1);
+            await fire(activeTimers(timers)[0]);
+            expect(sent, status).to.have.length(1);
+            expect(fieldsOf(sent[0])[15], status).to.equal(text1);
+            expect(tail(sent[0]), status).to.deep.equal(['', '', '', '', '1', 'ok']);
+            await page.update();
+            expect(tail(sent[1])[5], status).to.equal('');
+        }
+    });
+
+    it('with a confirmation from outside: ok together with arming', async () => {
+        const approved = { getBoolean: async (): Promise<boolean> => Promise.resolve(true) };
+        const { page, sent, timers } = createModelPage('knob', 'alarm', 'disarmed', { approved });
+        await page.onButtonEvent({ action: 'A1', opt: '1234' });
+        await fire(activeTimers(timers)[0]);
+        expect(fieldsOf(sent[0])[15]).to.equal('arming');
+        expect(tail(sent[0])).to.deep.equal(['', '', '', '', '1', 'ok']);
+    });
+
+    it('a door without a target answers ok as well', async () => {
+        const { page, sent, timers } = createModelPage('knob', 'unlock', 'armed');
+        await page.onButtonEvent({ action: 'U1', opt: '1234' });
+        await fire(activeTimers(timers)[0]);
+        expect(sent).to.have.length(1);
+        expect(fieldsOf(sent[0])[16]).to.equal('U1');
+        expect(fieldsOf(sent[0])[KNOB_ALARM_FIELDS.result]).to.equal('ok');
+    });
+
+    it('a door with a target: the next page is the answer, the door has no old result when it is shown again', async () => {
+        sinon.stub(Page.prototype as any, 'onVisibilityChange').resolves();
+        const { page, sent, timers } = createModelPage('knob', 'unlock', 'armed', { setNavi: text('flur') });
+        const targets: string[] = [];
+        page.basePanel.navigation = {
+            setTargetPageByName: async (name: string): Promise<void> => {
+                targets.push(name);
+                page.visibility = false;
+                await page.onVisibilityChange(false);
+            },
+        };
+        await page.onButtonEvent({ action: 'U1', opt: '1234' });
+        expect(targets).to.deep.equal(['flur']);
+        expect(timers).to.have.length(0);
+        page.visibility = true;
+        await page.onVisibilityChange(true);
+        await page.update();
+        expect(sent).to.have.length(1);
+        expect(tail(sent[0])).to.deep.equal(['', '', '', '', '1', '']);
+    });
+
+    it('shared status: both knobs show the lockout, only the one with the input the result', async () => {
+        const a = createModelPage('knob', 'alarm', 'disarmed');
+        const b = createModelPage('knob', 'alarm', 'disarmed');
+        const controller: any = Object.create(Controller.prototype);
+        Object.assign(controller, {
+            adapter: createFakeAdapter([]),
+            globalPinLocks: new Map(),
+            panels: [a, b].map(p => ({ getPagebyUniqueID: (): unknown => p.page })),
+        });
+        for (const p of [a, b]) {
+            p.page.isGlobal = true;
+            p.page.basePanel.controller = controller;
+        }
+        await a.page.onButtonEvent({ action: 'A1', opt: '0000' });
+        expect(tail(a.sent.at(-1))).to.deep.equal(['', '', '', '2', '1', 'fail']);
+        expect(tail(b.sent.at(-1))).to.deep.equal(['', '', '', '2', '1', '']);
+    });
+
+    it('the page list and pageType name the page cardAlarm', () => {
+        const { page } = createModelPage('knob', 'unlock', 'armed');
+        page.card = 'cardAlarm';
+        expect(page.getKnobPageType()).to.equal('cardAlarm');
+        page.basePanel.navigation = { knobPageTypeField: (): string => '7?2' };
+        expect(page.getPageTypePayload()).to.equal('pageType~cardAlarm~7?2');
+    });
+
+    it('the texts 33 to 39 of knobCfg', () => {
+        expect(KNOB_TEXTS.slice(32).map(key => knobTexts('de')[key])).to.deep.equal([
+            'Offen',
+            'Falsch',
+            'gesperrt',
+            'gelöscht',
+            'Löschen',
+            'Optionen',
+            'Code fehlt',
+        ]);
+        expect(KNOB_TEXTS[8]).to.equal('noAnswer');
     });
 });

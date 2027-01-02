@@ -5,6 +5,7 @@ import { Color } from '../const/Color';
 import { genericStateObjects } from '../const/definition';
 import { Icons } from '../const/icon_mapping';
 import { getPayload, getPayloadRemoveTilde } from '../const/tools';
+import { isKnobModel, knobAlarmTail, type KnobAlarmResult } from '../types/knob';
 import type * as pages from '../types/pages';
 import * as globals from '../types/function-and-const';
 import type { IncomingEvent, nsPanelState } from '../types/types';
@@ -45,6 +46,8 @@ export class PinLock {
     failCount: number = 0;
     /** wait time of the running lockout in seconds, as shown on the panel */
     lockSeconds: number = 0;
+    /** time the running lockout ends (ms since epoch) */
+    private lockedUntil: number = 0;
     private timeout: ioBroker.Timeout | undefined | null = null;
 
     /**
@@ -61,6 +64,14 @@ export class PinLock {
         return !!this.timeout;
     }
 
+    /** @returns whole seconds until the running lockout ends, at least 1; undefined without a lockout */
+    get remainingSeconds(): number | undefined {
+        if (!this.locked) {
+            return undefined;
+        }
+        return Math.min(this.lockSeconds, Math.max(1, Math.ceil((this.lockedUntil - Date.now()) / 1000)));
+    }
+
     /**
      * Count a failed PIN attempt and (re)start the lockout with 2^failCount seconds.
      * The timer duration is capped to the largest value setTimeout accepts (2^31-1 ms),
@@ -71,6 +82,7 @@ export class PinLock {
         this.failCount++;
         const delayMs = Math.min(2 ** this.failCount * 1000, MAX_TIMEOUT_MS);
         this.lockSeconds = Math.floor(delayMs / 1000);
+        this.lockedUntil = Date.now() + delayMs;
         this.timeout = this.timers.setTimeout(() => {
             // lift the lockout before the panels get the free numpad
             this.timeout = null;
@@ -216,6 +228,8 @@ export class PageAlarm extends Page {
     private pin: string = '0';
     /** own PIN lockout of a page without shared status */
     private localPinLock: PinLock | undefined;
+    /** panel model `knob`: result of the last input, until an `entityUpd` took it along */
+    private inputResult: KnobAlarmResult | undefined;
 
     constructor(config: PageInterface, options: pages.PageBase) {
         super(config, options);
@@ -345,6 +359,8 @@ export class PageAlarm extends Page {
         message.intNameEntity = this.id;
         message.headline = (data.headline && (await data.headline.getTranslatedString())) ?? this.name;
         message.navigation = this.getNavigation();
+        // read together with the status and the lockout the message is built from
+        const knobFields = this.takeKnobFields();
         if (this.alarmType === 'alarm') {
             if (this.pinLock.locked) {
                 message.button1 = `${this.library.getTranslation('locked_for')}`;
@@ -462,10 +478,41 @@ export class PageAlarm extends Page {
         //message.numpad = 'enable';
         //message.flashing = 'enable';
 
-        this.sendToPanel(this.getMessage(message), false);
+        this.sendToPanel(this.getMessage(message, knobFields), false);
     }
 
-    private getMessage(message: Partial<pages.PageAlarmMessage>): string {
+    /** @returns true if the page is shown on a NSKnob */
+    private get isKnob(): boolean {
+        return isKnobModel(this.basePanel.info?.nspanel?.model);
+    }
+
+    /**
+     * The fields only a knob gets behind the message of the NSPanel. The result of the last input is taken: the next
+     * message has none any more.
+     *
+     * @returns the fields 27 to 32, empty for every other panel model
+     */
+    private takeKnobFields(): string[] {
+        if (!this.isKnob) {
+            return [];
+        }
+        const result = this.inputResult;
+        this.inputResult = undefined;
+        return knobAlarmTail(this.pinLock.remainingSeconds, !!this.pin, result);
+    }
+
+    /**
+     * Another page is shown or this one is shown anew: a result nobody saw is out of date (a door that leads to another
+     * page).
+     *
+     * @param val - true if the page becomes visible
+     */
+    protected async onVisibilityChange(val: boolean): Promise<void> {
+        this.inputResult = undefined;
+        await super.onVisibilityChange(val);
+    }
+
+    private getMessage(message: Partial<pages.PageAlarmMessage>, knobFields: readonly string[] = []): string {
         let result: pages.PageAlarmMessage = PageAlarmMessageDefault;
         result = { ...result, ...message };
         return getPayload(
@@ -486,6 +533,7 @@ export class PageAlarm extends Page {
                 result.numpad,
                 result.flashing,
             ),
+            ...knobFields,
         );
     }
 
@@ -585,6 +633,7 @@ export class PageAlarm extends Page {
             const pinLock = this.pinLock;
             if (this.pin && pinLock.locked) {
                 pinLock.fail();
+                this.inputResult = 'fail';
                 this.log.warn(
                     `PIN attempt during lockout rejected. try ${pinLock.failCount}! Delay next attempt by ${pinLock.lockSeconds} seconds`,
                 );
@@ -593,6 +642,7 @@ export class PageAlarm extends Page {
             }
             if (this.pin && this.pin != value) {
                 pinLock.fail();
+                this.inputResult = 'fail';
                 this.log.warn(
                     `Wrong pin entered. try ${pinLock.failCount}! Delay next attempt by ${pinLock.lockSeconds} seconds`,
                 );
@@ -600,6 +650,7 @@ export class PageAlarm extends Page {
                 return;
             }
             pinLock.reset();
+            this.inputResult = 'ok';
             this.log.debug(`Alarm event ${button}`);
             switch (button) {
                 case 'A1':
@@ -661,6 +712,10 @@ export class PageAlarm extends Page {
                     await this.setStatus('armed');
                     break;
                 }
+            }
+            // a knob waits for the result, also where nothing changes on the page (a door without a target)
+            if (this.isKnob && this.visibility && this.inputResult && !this.updatePanelTimeout) {
+                this.delayUpdate();
             }
         }
         //if (event.page && event.id && this.pageItems) {

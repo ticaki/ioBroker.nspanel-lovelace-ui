@@ -11,7 +11,8 @@
  * `entityUpd` and come in several messages, the selection popup (`popupInSel`) adds the fields 7 and 8 of
  * `entityUpdateDetail2`, text 24 of `knobCfg` belongs to them. The chart pages (`cardChart`, `cardLChart`, `cardPChart`)
  * add a label for the middle to every bar and x tick, two fields behind the values of bars and line, the sum of the
- * pie in field 16 and the texts 25 to 32 of `knobCfg`. E9: the pages of a level as a list (`pageList`) the knob pages
+ * pie in field 16 and the texts 25 to 32 of `knobCfg`. The alarm and unlock page (`cardAlarm`) adds the fields 27 to 32
+ * of its `entityUpd` and the texts 33 to 39 of `knobCfg`. E9: the pages of a level as a list (`pageList`) the knob pages
  * through itself, field 2 of the `pageType` of a card and the events `pageGo` and `pageList`.
  *
  * Pure data and guards, shared by the adapter, the admin and the web panel - do not import adapter code here.
@@ -248,6 +249,13 @@ export const KNOB_TEXTS = [
     'friday',
     'saturday',
     'sunday',
+    'open',
+    'wrong',
+    'locked',
+    'deleted',
+    'delete',
+    'options',
+    'codeMissing',
 ] as const;
 export type KnobText = (typeof KNOB_TEXTS)[number];
 
@@ -644,6 +652,48 @@ export function knobPartKey(payload: string): string | undefined {
             : undefined;
     }
     return undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// alarm and unlock page (cardAlarm): fields 1 to 26 as on the NSPanel, behind them 27 to 32
+
+/** fields of the `entityUpd` of `cardAlarm` only a knob gets, counted from 1 behind the command */
+export const KNOB_ALARM_FIELDS = {
+    /** seconds until the lockout after a wrong code ends, empty = no lockout */
+    lockSeconds: 30,
+    /** {@link KNOB_ALARM_CODE}, empty = unknown */
+    codeRequired: 31,
+    /** {@link KnobAlarmResult} of the last input, only in the first `entityUpd` after it, else empty */
+    result: 32,
+} as const;
+/** number of fields of the `entityUpd` of `cardAlarm`; 27 to 29 belong to a button of the HMI and stay empty */
+export const KNOB_ALARM_FIELD_COUNT = 32;
+/** field "code required": the length of the code is never sent */
+export const KNOB_ALARM_CODE = { none: '0', required: '1' } as const;
+/** result of an input: the code was right or not needed (`ok`), or it was rejected (`fail`) */
+export type KnobAlarmResult = 'ok' | 'fail';
+
+/**
+ * The fields 27 to 32 of the `entityUpd` of `cardAlarm`.
+ *
+ * @param lockSeconds seconds until the lockout ends, undefined = no lockout
+ * @param codeRequired whether an action needs the code
+ * @param result result of the input this message answers, undefined = it answers none
+ * @returns the six fields
+ */
+export function knobAlarmTail(
+    lockSeconds: number | undefined,
+    codeRequired: boolean,
+    result: KnobAlarmResult | undefined,
+): string[] {
+    return [
+        '',
+        '',
+        '',
+        lockSeconds === undefined ? '' : String(lockSeconds),
+        codeRequired ? KNOB_ALARM_CODE.required : KNOB_ALARM_CODE.none,
+        result ?? '',
+    ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------

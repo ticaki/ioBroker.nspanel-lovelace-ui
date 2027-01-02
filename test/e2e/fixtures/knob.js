@@ -48,6 +48,8 @@ const HEADLINES = {
     bars: 'Knob Bars',
     line: 'Knob Line',
     pie: 'Knob Pie',
+    door: 'Knob Door',
+    alarm: 'Knob Alarm',
 };
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
@@ -136,12 +138,18 @@ const CHARTS = {
     sum: '9,90 kWh',
 };
 
+/**
+ * The two pages of `cardAlarm`: a door with a code and without a target, an alarm system without a code. Reached with
+ * `cmd.goToNavigationPoint`.
+ */
+const ALARM = { door: 'knob_door', alarm: 'knob_alarm', pin: 1234, arm: 'Away', disarm: 'Off' };
+
 const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], screensaver: object, clockScreensavers: object[] }}
+ * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], alarmPages: object[], screensaver: object, clockScreensavers: object[] }}
  *   additions to the admin configuration
  */
 function knobConfig(IDS, item) {
@@ -307,6 +315,31 @@ function knobConfig(IDS, item) {
         },
     ];
     /** what the two clocks share: items at the rim are configured and never sent */
+    /** the pages of `cardAlarm`, behind all other pages like the lists */
+    const alarm = (uniqueName, headline, alarmType, pin) => ({
+        card: 'cardAlarm',
+        uniqueName,
+        headline,
+        alarmType,
+        pin,
+        button1: alarmType === 'alarm' ? ALARM.arm : '',
+        button2: '',
+        button3: '',
+        button4: '',
+        button5: alarmType === 'alarm' ? ALARM.disarm : '',
+        button6: '',
+        button7: '',
+        button8: '',
+        approved: false,
+        global: false,
+        hidden: false,
+        alwaysOn: 'none',
+        navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+    });
+    const alarmPages = [
+        alarm(ALARM.door, HEADLINES.door, 'unlock', ALARM.pin),
+        alarm(ALARM.alarm, HEADLINES.alarm, 'alarm', undefined),
+    ];
     const clock = {
         mode: 'tiles',
         favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
@@ -405,7 +438,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, mediaPage, listPages, chartPages, screensaver, clockScreensavers };
+    return { pages, mediaPage, listPages, chartPages, alarmPages, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -420,6 +453,7 @@ module.exports = {
     PRESETS,
     LIST,
     CHARTS,
+    ALARM,
     mediaState,
     HOST,
     MANY,

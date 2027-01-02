@@ -293,6 +293,13 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
         friday: 'Fr',
         saturday: 'Sa',
         sunday: 'Su',
+        open: 'Open',
+        wrong: 'Wrong',
+        locked: 'locked',
+        deleted: 'deleted',
+        delete: 'Delete',
+        options: 'Options',
+        codeMissing: 'Code missing',
     },
 };
 

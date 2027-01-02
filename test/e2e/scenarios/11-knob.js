@@ -7,6 +7,8 @@ const { press, toMainPage, protocolCheck } = require('../lib/steps');
 const { step } = require('../lib/snapshot');
 const { sleep } = require('../lib/context');
 const {
+    KNOB_ALARM_FIELD_COUNT,
+    KNOB_ALARM_FIELDS,
     KNOB_LIST_FIELD_COUNT,
     KNOB_LIST_KIND_FIELD,
     KNOB_LIST_POSITION_FIELD,
@@ -46,7 +48,7 @@ const BOTH = { panels: ['knob', 'knobWeb'] };
  * differs from an NSPanel: `knobCfg` at the start, the crc in front of every message without a Berry driver, 20 items
  * per page with the mask of the second functions, two colors per icon, `pageType` for every page, the screensaver with
  * favorit and picture, `rotate`, no input lock after a page change, a list page and the selection popup whole and in
- * several messages, the three chart pages in the form of the knob - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
+ * several messages, the three chart pages in the form of the knob, the alarm page with its three fields more - and never a command for a Nextion display, a Berry driver or the normal Tasmota image.
  *
  * @param {import('../lib/context').E2EContext} ctx shared context
  */
@@ -1558,6 +1560,99 @@ module.exports = ctx => {
                 },
                 BOTH,
             );
+        });
+
+        describe('alarm and unlock page', () => {
+            const { ALARM } = ctx.config.knob;
+            const PANELS = { knob: KNOB, knobWeb: KNOB_WEB };
+            const names = Object.keys(PANELS);
+            /** the three fields only a knob gets: seconds of the lockout, code needed, result */
+            const extra = f => [
+                f[KNOB_ALARM_FIELDS.lockSeconds],
+                f[KNOB_ALARM_FIELDS.codeRequired],
+                f[KNOB_ALARM_FIELDS.result],
+            ];
+            const open = async (name, page, headline) => {
+                await ctx[name].settle(600);
+                const mark = ctx[name].mark();
+                await ctx.setState(ctx.panelState(PANELS[name].id, 'cmd.goToNavigationPoint'), page);
+                const payload = await ctx[name].waitFor(isMenuUpdate(headline), {
+                    since: mark,
+                    what: `${name}: ${headline}`,
+                });
+                const sent = ctx[name].payloads(mark);
+                expect(sent.findIndex(isPageType('cardAlarm')), name).to.be.within(0, sent.indexOf(payload) - 1);
+                const f = payload.split('~');
+                expect(f.length - 1, name).to.equal(KNOB_ALARM_FIELD_COUNT);
+                expect(f.slice(27, 30), name).to.deep.equal(['', '', '']);
+                return f;
+            };
+            /** sends a code with an action and waits for the next content of the page */
+            const enter = async (name, headline, id, action, code) => {
+                const mark = await press(ctx[name], buttonPress(id, action, code));
+                const answer = await ctx[name].waitFor(isMenuUpdate(headline), {
+                    since: mark,
+                    what: `${name}: answer to ${action}`,
+                });
+                return { f: answer.split('~'), mark: ctx[name].mark() };
+            };
+
+            before(async function () {
+                this.timeout(60_000);
+                await toMainPage(ctx.knob, HEADLINES.main);
+                await toMainPage(ctx.knobWeb, HEADLINES.main);
+            });
+
+            step(
+                'door: one action, a code is needed, no lockout and no result',
+                async () => {
+                    for (const name of names) {
+                        const f = await open(name, ALARM.door, HEADLINES.door);
+                        expect(f.slice(16, 23), name).to.deep.equal(['U1', '', '', '', '', '', '']);
+                        expect(f.slice(25, 27), name).to.deep.equal(['enable', 'enable']);
+                        expect(extra(f), name).to.deep.equal(['', '1', '']);
+                    }
+                },
+                BOTH,
+            );
+
+            it('door: a wrong code locks for 2 s, the right one is ok also without a target', async function () {
+                this.timeout(60_000);
+                for (const name of names) {
+                    const id = (await open(name, ALARM.door, HEADLINES.door))[14];
+                    const wrong = await enter(name, HEADLINES.door, id, 'U1', '0000');
+                    expect(extra(wrong.f), name).to.deep.equal(['2', '1', 'fail']);
+                    expect(wrong.f[25], name).to.equal('disable');
+                    const free = (
+                        await ctx[name].waitFor(p => isMenuUpdate(HEADLINES.door)(p) && p.split('~')[25] === 'enable', {
+                            since: wrong.mark,
+                            what: `${name}: end of the lockout`,
+                        })
+                    ).split('~');
+                    expect(extra(free), name).to.deep.equal(['', '1', '']);
+                    const right = await enter(name, HEADLINES.door, id, 'U1', String(ALARM.pin));
+                    expect(extra(right.f), name).to.deep.equal(['', '1', 'ok']);
+                }
+            });
+
+            it('alarm system without a code: arm and disarm', async function () {
+                this.timeout(60_000);
+                for (const name of names) {
+                    const f = await open(name, ALARM.alarm, HEADLINES.alarm);
+                    expect(extra(f), name).to.deep.equal(['', '0', '']);
+                    // a new page starts armed or disarmed, one input each leads to the other state and back
+                    const first = f[16] === 'A1' ? 'A1' : 'D1';
+                    const second = first === 'A1' ? 'D1' : 'A1';
+                    const label = { A1: ALARM.arm, D1: ALARM.disarm };
+                    expect(f.slice(15, 17), name).to.deep.equal([label[first], first]);
+                    const other = await enter(name, HEADLINES.alarm, f[14], first, '');
+                    expect(other.f.slice(15, 17), name).to.deep.equal([label[second], second]);
+                    expect(extra(other.f), name).to.deep.equal(['', '0', 'ok']);
+                    const back = await enter(name, HEADLINES.alarm, f[14], second, '');
+                    expect(back.f.slice(15, 17), name).to.deep.equal([label[first], first]);
+                    expect(extra(back.f), name).to.deep.equal(['', '0', 'ok']);
+                }
+            });
         });
 
         describe('page list', () => {

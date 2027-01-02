@@ -5,6 +5,7 @@ const { VirtualWebPanel } = require('./virtual-webpanel');
 const { panelFrameCrc } = require('../../../build/lib/tools/crc16');
 
 const {
+    KNOB_ALARM_FIELD_COUNT,
     KNOB_LIST_FIELD_COUNT,
     KNOB_LIST_KIND_FIELD,
     KNOB_LIST_MAX_ENTRIES,
@@ -35,7 +36,7 @@ const GRID_FIELDS = 134;
  * an eu panel): size of one message and number of fields (src/lib/types/knob.ts). A knob with the analog clock gets
  * `weatherUpdate` with 96 fields, every other one with 86. A list card (`cardEntities`, `cardSchedule`) comes in parts
  * of 136 fields with the position `<first>?<total>` and the kind of the list, the selection popup in parts of 8 fields.
- * The page list (`pageList`) has a head of 5 fields and entries of 5 fields, at most 96 of them; the `pageType` of a card
+ * `cardAlarm` has 32 fields. The page list (`pageList`) has a head of 5 fields and entries of 5 fields, at most 96 of them; the `pageType` of a card
  * names an entry of the list sent last (`<generation>?<position>`) or nothing.
  */
 class KnobValidator {
@@ -78,7 +79,9 @@ class KnobValidator {
               ? GRID_FIELDS
               : cmd === 'entityUpd' && this.card === 'cardThermo2'
                 ? 116
-                : cmd === 'weatherUpdate'
+                : cmd === 'entityUpd' && this.card === 'cardAlarm'
+                  ? KNOB_ALARM_FIELD_COUNT
+                  : cmd === 'weatherUpdate'
                   ? this.analog
                       ? 96
                       : 86
