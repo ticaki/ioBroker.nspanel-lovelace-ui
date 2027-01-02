@@ -284,7 +284,7 @@ describe('lib/pages/pageQR - panel model knob', () => {
 
     it('wifi: text of the code, network and password with their names', async () => {
         const f = fieldsOf((await createPage('knob', PAGES.wifi)).sent[0]);
-        expect(f[14]).to.equal('WIFI:T:WPA2;S:FRITZ!Box 7590 Gäste;P:Sonne-1l0O-Regen_84;H:;');
+        expect(f[14]).to.equal('WIFI:T:WPA;S:FRITZ!Box 7590 Gäste;P:Sonne-1l0O-Regen_84;H:;');
         expect(f.slice(19, 21)).to.deep.equal(['SSID', 'FRITZ!Box 7590 Gäste']);
         expect(f[21]).to.equal('text');
         expect(f.slice(25, 27)).to.deep.equal(['Password', 'Sonne-1l0O-Regen_84']);

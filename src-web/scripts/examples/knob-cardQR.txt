@@ -2,4 +2,4 @@
 timeout~20
 dimmode~15~80~0~65535
 pageType~cardQR
-entityUpd~Gäste-WLAN~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~WIFI:T:WPA2;S:FRITZ!Box 7590 Gäste;P:Sonne-1l0O-Regen_84;H:;~text~5?0~~1374~SSID~FRITZ!Box 7590 Gäste~text~5?1~~1374~Password~Sonne-1l0O-Regen_84
+entityUpd~Gäste-WLAN~button~bSubPrev~~65535~~~button~bSubNext~~65535~~~WIFI:T:WPA;S:FRITZ!Box 7590 Gäste;P:Sonne-1l0O-Regen_84;H:;~text~5?0~~1374~SSID~FRITZ!Box 7590 Gäste~text~5?1~~1374~Password~Sonne-1l0O-Regen_84
