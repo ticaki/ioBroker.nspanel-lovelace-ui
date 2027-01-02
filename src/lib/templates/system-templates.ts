@@ -1325,12 +1325,17 @@ const NetworkOption: PageBase = {
     items: undefined,
 };
 
+/** name of the service page with the switches of the panel */
+export const systemOptionPageName = '///SystemOption';
+/** internal state behind the switch of the HTTP API */
+const httpApiItemState = 'cmd/httpApi';
+
 const SystemOption: PageBase = {
     //type: 'sonstiges',
     //card: 'cardEntities',
     dpInit: '',
     alwaysOn: 'none',
-    uniqueID: '///SystemOption',
+    uniqueID: systemOptionPageName,
     config: {
         card: 'cardEntities',
         data: {
@@ -1361,6 +1366,28 @@ const SystemOption: PageBase = {
                 },
                 text: { true: { type: 'const', constVal: 'Hide Cards' }, false: undefined },
                 setValue1: { type: 'internal', dp: 'cmd/hideCards' },
+            },
+        },
+        // HTTP API of Tasmota (SetOption128), left out on a web panel without hardware, see withoutHttpApiItem()
+        {
+            role: '',
+            type: 'switch',
+            data: {
+                entity1: {
+                    value: { type: 'internal', dp: httpApiItemState },
+                },
+                icon: {
+                    true: {
+                        value: { type: 'const', constVal: 'api' },
+                        color: { type: 'const', constVal: Color.Green },
+                    },
+                    false: {
+                        value: { type: 'const', constVal: 'api-off' },
+                        color: { type: 'const', constVal: Color.Red },
+                    },
+                },
+                text: { true: { type: 'const', constVal: 'HTTP-API' }, false: undefined },
+                setValue1: { type: 'internal', dp: httpApiItemState },
             },
         },
     ],
@@ -1530,3 +1557,19 @@ export const systemNavigation: NavigationItemConfig[] = [
         right: { double: mainPageName },
     },
 ];
+
+/**
+ * Removes the switch of the HTTP API from the service pages of a web panel without hardware: there is no Tasmota behind it.
+ *
+ * @param servicePages own copy of {@link systemPages}, changed in place
+ */
+export function withoutHttpApiItem(servicePages: PageBase[]): void {
+    const page = servicePages.find(p => p.uniqueID === systemOptionPageName);
+    if (page?.pageItems) {
+        page.pageItems = page.pageItems.filter(item => {
+            const value =
+                item && 'data' in item && item.data && 'entity1' in item.data ? item.data.entity1?.value : undefined;
+            return !(value && 'dp' in value && value.dp === httpApiItemState);
+        });
+    }
+}

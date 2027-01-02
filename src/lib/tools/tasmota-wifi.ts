@@ -12,8 +12,26 @@
  */
 const SETOPTION_FLAG5_INDEX = 4;
 
-/** Bit of SetOption127 in `flag5` (127 − 114). */
-const SETOPTION127_BIT = 13;
+/** Number of the first option in `flag5`. */
+const SETOPTION_FLAG5_FIRST = 114;
+
+/**
+ * Reads one of SetOption114–145 from `StatusLOG.SetOption`.
+ *
+ * @param setOption the array `StatusLOG.SetOption` (hex strings) from `Status 0` or `Status 3`
+ * @param option number of the option
+ * @returns true = 1, false = 0, undefined if the array is missing or does not look like Tasmota's
+ */
+export function readSetOptionFlag5(setOption: unknown, option: number): boolean | undefined {
+    if (!Array.isArray(setOption) || setOption.length <= SETOPTION_FLAG5_INDEX) {
+        return undefined;
+    }
+    const hex: unknown = setOption[SETOPTION_FLAG5_INDEX];
+    if (typeof hex !== 'string' || !/^[0-9a-fA-F]{1,8}$/.test(hex)) {
+        return undefined;
+    }
+    return ((parseInt(hex, 16) >>> (option - SETOPTION_FLAG5_FIRST)) & 1) === 1;
+}
 
 /**
  * Reads the WiFi power saving from `StatusLOG.SetOption`.
@@ -23,16 +41,8 @@ const SETOPTION127_BIT = 13;
  *          undefined if the array is missing or does not look like Tasmota's
  */
 export function parseWifiPowerSave(setOption: unknown): boolean | undefined {
-    if (!Array.isArray(setOption) || setOption.length <= SETOPTION_FLAG5_INDEX) {
-        return undefined;
-    }
-    const hex: unknown = setOption[SETOPTION_FLAG5_INDEX];
-    if (typeof hex !== 'string' || !/^[0-9a-fA-F]{1,8}$/.test(hex)) {
-        return undefined;
-    }
-    const flag5 = parseInt(hex, 16);
-    const noSleep = ((flag5 >>> SETOPTION127_BIT) & 1) === 1;
-    return !noSleep;
+    const noSleep = readSetOptionFlag5(setOption, 127);
+    return noSleep === undefined ? undefined : !noSleep;
 }
 
 /** What the adapter needs from a `Status 0` answer for the WiFi power saving. */

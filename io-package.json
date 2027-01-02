@@ -218,6 +218,7 @@
     "webAllowExtensions": false,
     "knobPort": 8091,
     "knobHost": "",
+    "httpApiTemporary": true,
     "panels": [],
     "pageQRpwd1": "",
     "pageQRpwd2": "",

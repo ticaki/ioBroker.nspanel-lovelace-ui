@@ -49,6 +49,7 @@ export const genericStateObjects: {
                 activated: ioBroker.StateObject;
                 tempOffset: ioBroker.StateObject;
                 wifiPowerSave: ioBroker.StateObject;
+                httpApi: ioBroker.StateObject;
                 buttons: customChannelType & {
                     left: ioBroker.StateObject;
                     right: ioBroker.StateObject;
@@ -124,7 +125,10 @@ export const genericStateObjects: {
             };
             info: customChannelType & {
                 status: ioBroker.StateObject;
-            } & ChangeTypeOfKeysForState<Required<types.PanelInfo>, ioBroker.StateObject>;
+            } & { nspanel: { httpApiRestore: ioBroker.StateObject } } & ChangeTypeOfKeysForState<
+                    Required<types.PanelInfo>,
+                    ioBroker.StateObject
+                >;
             alarm: customChannelType & {
                 cardAlarm: customChannelType & {
                     status: ioBroker.StateObject;
@@ -451,6 +455,18 @@ export const genericStateObjects: {
                     type: 'state',
                     common: {
                         name: 'StateObjects.wifiPowerSave',
+                        type: 'boolean',
+                        role: 'switch',
+                        read: true,
+                        write: true,
+                    },
+                    native: {},
+                },
+                httpApi: {
+                    _id: '',
+                    type: 'state',
+                    common: {
+                        name: 'StateObjects.httpApi',
                         type: 'boolean',
                         role: 'switch',
                         read: true,
@@ -1503,6 +1519,19 @@ export const genericStateObjects: {
                             write: false,
                             def: 100,
                             unit: '%',
+                        },
+                        native: {},
+                    },
+                    httpApiRestore: {
+                        _id: '',
+                        type: 'state',
+                        common: {
+                            name: 'StateObjects.httpApiRestore',
+                            type: 'boolean',
+                            role: 'indicator',
+                            read: true,
+                            write: false,
+                            def: false,
                         },
                         native: {},
                     },
@@ -2982,6 +3011,17 @@ export const InternalStates: { panel: Record<NSPanel.PanelInternalCommand, types
                 write: true,
                 states: globals.screenSaverInfoIcons,
                 def: 'none',
+            },
+        },
+        'cmd/httpApi': {
+            val: false,
+            ack: true,
+            common: {
+                name: '',
+                type: 'boolean',
+                role: 'switch',
+                read: true,
+                write: true,
             },
         },
         'cmd/hideCards': {

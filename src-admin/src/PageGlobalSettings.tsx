@@ -306,6 +306,8 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
         const defaultValueCardThermo = data.defaultValueCardThermo ?? false;
         const pw1 = data.pw1 ?? '';
         const rememberLastSite = data.rememberLastSite ?? false;
+        // missing in a configuration stored before the option existed: on
+        const httpApiTemporary = data.httpApiTemporary ?? true;
         const weatherEntity = data.weatherEntity ?? '';
         const weatherEntities = this.state.weatherEntities ?? [];
         // keep a stored instance visible even if it is not in the list (adapter removed, list not loaded yet)
@@ -604,6 +606,29 @@ class PageGlobalSettings extends ConfigGeneric<ConfigGenericProps & { theme?: an
                         }
                     />
                     <FormHelperText>{this.getText('rememberLastSiteHint')}</FormHelperText>
+                </Box>
+
+                {/* HTTP API of Tasmota (SetOption128) for processes of the adapter */}
+                <Box sx={boxStyle}>
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={httpApiTemporary}
+                                onChange={this.handleCheckboxChange('httpApiTemporary')}
+                                disabled={!alive}
+                            />
+                        }
+                        label={
+                            <span>
+                                {this.getText('httpApiTemporary')}
+                                <DocHelp
+                                    topic="maintain.globalSettings"
+                                    sx={{ ml: 0.25 }}
+                                />
+                            </span>
+                        }
+                    />
+                    <FormHelperText>{this.getText('httpApiTemporaryHint')}</FormHelperText>
                 </Box>
 
                 {/* NSKnob: picture server */}

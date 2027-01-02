@@ -16,6 +16,18 @@ Diese Einstellungen gelten für **alle Panels der Instanz** gemeinsam — anders
 | **cardThermo2 → Werte in Zehnteln** | Betrifft nur `cardThermo2`: Sind Minimum, Maximum und Schrittweite in Zehnteln angegeben (25 = 2,5 °C) oder direkt (2,5 = 2,5 °C). |
 | **Service-Pin** | Zahlen-PIN für die Serviceseiten des Panels. Wird verschlüsselt gespeichert. |
 | **Letzte Seite merken** | Das Panel merkt sich die zuletzt geöffnete Seite und nutzt sie als Startseite — bis zum nächsten Neustart des Panels. |
+| **HTTP-API eines Panels vorübergehend einschalten** | Vorgabe: an. Für Berry-Treiber, TFT über die Tasmota-Tools, Neustart, Zurücksetzen, Einrichtung und das Firmware-Update des NSKnob spricht der Adapter das Panel per HTTP an. Ist die HTTP-API dort aus, schaltet er sie für den Vorgang ein und danach wieder aus. Ohne Haken führt er den Vorgang dann nicht aus und meldet, dass die HTTP-API aus ist. |
+
+## HTTP-API am Panel ein- und ausschalten
+
+Die HTTP-API von Tasmota (`SetOption128`) nimmt Befehle aus dem Netzwerk ohne Umweg über MQTT an. Für den normalen Betrieb braucht der Adapter sie nicht. Sie lässt sich im laufenden Betrieb schalten, ohne Neustart:
+
+- **Am Panel:** auf den Serviceseiten (`///unlock`, geschützt mit dem *Service-Pin*) unter *Overview* → *System* → **HTTP-API**. Am NSKnob steht der Eintrag in derselben Liste.
+- **Per Datenpunkt:** `panels.<id>.cmd.httpApi` (`true`/`false`, ohne Bestätigung schreiben).
+
+Angezeigt wird immer der Stand des Panels, auch wenn jemand die Option auf der Tasmota-Konsole ändert: Der Adapter liest ihn beim Verbinden, beim Öffnen der Serviceseite und alle fünf Minuten. Web-Panels ohne Hardware haben den Schalter nicht.
+
+Ein **neues** Panel kennt der Adapter noch nicht über MQTT. Für die erste Einrichtung muss die HTTP-API deshalb von Hand eingeschaltet sein ([Adapterinstallation](Adapter-Installation)).
 
 ## Hinweise
 

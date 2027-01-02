@@ -11,6 +11,7 @@ import { PanelSend } from './panel-message';
 import { DoublePressDetector } from './double-press';
 import type { PanelDoubleButtons } from '../configuration/panel-buttons';
 import { LatestValueQueue } from '../tools/latest-value-queue';
+import { parseHttpApiAnswer, parseHttpApiStatus } from '../tools/http-api';
 import { getWifiPowerSaveBacklog, parseTasmotaWifiSleep } from '../tools/tasmota-wifi';
 import { writePanelOnline } from '../tools/panel-online';
 
@@ -41,7 +42,7 @@ import { PageEntities } from '../pages/pageEntities';
 import type { BaseTriggeredPage } from '../classes/baseClassPage';
 import { PagePopup } from '../pages/pagePopup';
 import { PagePopupItem } from '../pages/pagePopupItem';
-import { systemNavigation, systemPages } from '../templates/system-templates';
+import { systemNavigation, systemOptionPageName, systemPages, withoutHttpApiItem } from '../templates/system-templates';
 import { PageAlarm } from '../pages/pageAlarm';
 import { PageQR } from '../pages/pageQR';
 import { Dataitem } from './data-item';
@@ -297,6 +298,8 @@ export class Panel extends BaseClass {
     public lightPopupV2: boolean = true; //  Enable Light Popup v2, created in 2025.
     public overrideLightPopup: boolean = true; //  Override light popup config type.
     public hideCards: boolean = false;
+    /** HTTP API of Tasmota (SetOption128) as the device reported it last, undefined = unknown */
+    private httpApi: boolean | undefined;
     readonly buttons: panelConfigPartial['buttons'];
     /** Double press of the hardware buttons (admin only), `null` on a side = none: a press acts at once. */
     readonly buttonsDouble: PanelDoubleButtons;
@@ -688,7 +691,11 @@ export class Panel extends BaseClass {
         this.info.internal.servicePageCount = systemPages.length;
         // clones: pages and nodes are changed per panel (Page.init() replaces the item configs, Navigation
         // patches the service node), the templates are shared by all panels
-        options.pages = options.pages.concat(structuredClone(systemPages));
+        const servicePages = structuredClone(systemPages);
+        if (this.isVirtual && !this.isClone) {
+            withoutHttpApiItem(servicePages);
+        }
+        options.pages = options.pages.concat(servicePages);
         this.pageOrigins.classify(options.pages, 'system');
         options.navigation = (options.navigation || []).concat(structuredClone(systemNavigation));
 
@@ -1369,6 +1376,7 @@ export class Panel extends BaseClass {
             if (targetPage !== this.screenSaver) {
                 await this.setStandby(false);
             }
+            this.refreshHttpApi(targetPage);
             return;
         }
 
@@ -1386,6 +1394,7 @@ export class Panel extends BaseClass {
             if (targetPage !== this.screenSaver) {
                 await this.setStandby(false);
             }
+            this.refreshHttpApi(targetPage);
             return;
         }
 
@@ -1777,6 +1786,9 @@ export class Panel extends BaseClass {
                     await this.library.writedp(`panels.${this.name}.cmd.tempOffset`, offset, def);
                     this.log.debug(`Received TempOffset ${offset} from panel, write to state.`);
                     return;
+                } else if (parseHttpApiAnswer(msg) !== undefined) {
+                    await this.onHttpApi(parseHttpApiAnswer(msg));
+                    return;
                 } else if ('nextion' in msg && typeof msg.nextion === 'string') {
                     // Raw Nextion return codes forwarded by the berry driver, e.g. "bytes('24')" or "bytes('24FFFFFF24')".
                     // 0x24 = serial buffer overflow: the display drops every frame until tasmota is restarted.
@@ -1816,6 +1828,9 @@ export class Panel extends BaseClass {
                         if (this.library.readdb(`panels.${this.name}.cmd.wifiPowerSave`)) {
                             await this.library.cleanUpTree([], [`panels.${this.name}.cmd.wifiPowerSave`], 4);
                         }
+                        if (this.library.readdb(`panels.${this.name}.cmd.httpApi`)) {
+                            await this.library.cleanUpTree([], [`panels.${this.name}.cmd.httpApi`], 4);
+                        }
                         return;
                     }
                     /*this.adapter.setTimeout(async () => {
@@ -1853,6 +1868,7 @@ export class Panel extends BaseClass {
             // deaktiviert, weils zu falschen offline meldungen kommen.
         } else if (topic.endsWith('/tele/INFO1')) {
             await this.handleInfo1(message);
+            void this.adapter.httpApi?.onPanelReport(this.name, this.topic);
             this.restartLoops();
         } else if (topic.endsWith('/tele/STATE')) {
             this.info.tasmota.sts = JSON.parse(message) as Types.TasmotaTeleState;
@@ -1922,6 +1938,8 @@ export class Panel extends BaseClass {
                         this.info.tasmota.sts = data.StatusSTS;
                         this.info.tasmota.sensors = data.StatusSNS;
                         await this.writeWifiPowerSave(data);
+                        await this.onHttpApi(parseHttpApiStatus(data));
+                        void this.adapter.httpApi?.onPanelReport(this.name, this.topic, parseHttpApiStatus(data));
                         await this.setStatus('connected');
 
                         await this.writeInfo();
@@ -2389,6 +2407,10 @@ export class Panel extends BaseClass {
                     }
                     break;
                 }
+                case 'httpApi': {
+                    await this.switchHttpApi(!!state.val);
+                    break;
+                }
                 case 'wifiPowerSave': {
                     this.sendWifiPowerSave(!!state.val);
                     break;
@@ -2802,6 +2824,56 @@ export class Panel extends BaseClass {
                 this.requestStatusTasmota();
             }
         }, 1500);
+    }
+
+    /**
+     * Keeps the HTTP API of Tasmota (SetOption128) as the device reported it: `cmd.httpApi` (ack) and the switch on the
+     * service page. The setting lives in Tasmota, the adapter only mirrors it.
+     *
+     * @param on reported state, undefined = the message does not tell it
+     */
+    private async onHttpApi(on: boolean | undefined): Promise<void> {
+        if (on === undefined || !this.hasTasmotaWifi()) {
+            return;
+        }
+        this.httpApi = on;
+        await this.library.writedp(
+            `panels.${this.name}.cmd.httpApi`,
+            on,
+            definition.genericStateObjects.panel.panels.cmd.httpApi,
+        );
+        await this.statesControler.setInternalState(`${this.name}/cmd/httpApi`, on, true);
+    }
+
+    /**
+     * Switches the HTTP API of Tasmota on or off, it takes effect at once. The answer of Tasmota writes the state.
+     *
+     * @param on true = SetOption128 1, false = SetOption128 0
+     */
+    private async switchHttpApi(on: boolean): Promise<void> {
+        if (!this.hasTasmotaWifi()) {
+            return;
+        }
+        // the user decides: a process that switched it on for a while restores nothing any more
+        await this.adapter.httpApi?.cancel(this.name);
+        this.log.debug(`switching the HTTP API ${on ? 'on' : 'off'}`);
+        this.sendToTasmota(`${this.topic}/cmnd/SetOption128`, on ? '1' : '0');
+    }
+
+    /**
+     * The service page with the switch of the HTTP API was opened: asks Tasmota for the state, somebody may have changed
+     * it in the console. A web clone asks through its hardware panel.
+     *
+     * @param page the page shown now
+     */
+    private refreshHttpApi(page: Page | undefined): void {
+        if (page?.name !== systemOptionPageName) {
+            return;
+        }
+        const panel = this.isClone ? this.controller.panels.find(p => p.name === this.name && !p.isVirtual) : this;
+        if (panel?.hasTasmotaWifi()) {
+            panel.sendToTasmota(`${panel.topic}/cmnd/SetOption128`, '');
+        }
     }
 
     requestStatusTasmota(): void {
@@ -4017,6 +4089,10 @@ export class Panel extends BaseClass {
                     }
                     break;
                 }
+                case 'cmd/httpApi': {
+                    await this.switchHttpApi(!!state.val);
+                    break;
+                }
                 case 'cmd/buzzer': {
                     if (typeof state.val === 'string' && state.val.trim()) {
                         this.sendToTasmota(`${this.topic}/cmnd/Buzzer`, state.val.trim());
@@ -4139,6 +4215,9 @@ export class Panel extends BaseClass {
             }
             case 'cmd/hideCards': {
                 return this.hideCards;
+            }
+            case 'cmd/httpApi': {
+                return this.httpApi ?? false;
             }
             case 'cmd/isBuzzerAllowed': {
                 return this.isBuzzerAllowed;

@@ -69,6 +69,8 @@ declare global {
             //onlyStartFromSystemConfig: boolean;
             logUnknownTokens: boolean;
         
+            /** the adapter may switch the HTTP API of a panel (SetOption128) on for processes that need it, missing = true */
+            httpApiTemporary: boolean;
             // tasmota Admin
             useTasmotaAdmin: boolean;
             tasmotaAdmin: string;

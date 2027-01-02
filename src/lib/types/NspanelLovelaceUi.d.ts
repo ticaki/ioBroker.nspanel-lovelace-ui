@@ -5,6 +5,7 @@ import type { Controller } from '../controller/controller';
 import type { MQTTClientClass, MQTTServerClass } from '../classes/mqtt';
 import type { NSPanel } from './NSPanel';
 import type { KnobImageServer } from '../tools/knob-image-server';
+import type { HttpApiControl } from '../tools/http-api';
 
 declare class NspanelLovelaceUi extends utils.Adapter {
     library: Library;
@@ -13,6 +14,8 @@ declare class NspanelLovelaceUi extends utils.Adapter {
     controller: Controller | undefined;
     /** pictures of the knobs, undefined without a panel of the model `knob` */
     knobImages?: KnobImageServer;
+    /** HTTP API of the panels (SetOption128), undefined until MQTT is set up */
+    httpApi?: HttpApiControl;
     unload: boolean;
     testSuccessful: boolean;
     async fetch(url: string, init?: RequestInit, timeout?: number): Promise<unknown>;

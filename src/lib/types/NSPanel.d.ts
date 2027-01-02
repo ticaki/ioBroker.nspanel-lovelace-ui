@@ -167,6 +167,7 @@ export namespace NSPanel {
         | 'cmd/screenSaverDoubleClick'
         | 'cmd/screenSaverLayout'
         | 'cmd/hideCards'
+        | 'cmd/httpApi'
         | 'cmd/buzzer'
         | 'cmd/NotificationCustomRight'
         | 'cmd/NotificationCustomMid'

@@ -16,6 +16,18 @@ These settings apply to **all panels of the instance** together — unlike the p
 | **cardThermo2 → values in tenths** | Only affects `cardThermo2`: are minimum, maximum and step given in tenths (25 = 2.5 °C) or directly (2.5 = 2.5 °C). |
 | **Service PIN** | Numeric PIN for the panel's service pages. Stored encrypted. |
 | **Remember last page** | The panel remembers the page last opened and uses it as its start page — until the panel restarts. |
+| **Switch the HTTP API of a panel on temporarily** | Default: on. For the Berry driver, the TFT via the Tasmota tools, restart, reset, setup and the firmware update of the NSKnob the adapter talks to the panel over HTTP. If the HTTP API is off there, it switches it on for the process and off again afterwards. Unticked, it does not carry out the process then and reports that the HTTP API is off. |
+
+## Switching the HTTP API at the panel
+
+The HTTP API of Tasmota (`SetOption128`) accepts commands from the network without MQTT. The adapter does not need it for normal operation. It can be switched while everything is running, without a restart:
+
+- **At the panel:** on the service pages (`///unlock`, protected by the *Service PIN*) under *Overview* → *System* → **HTTP-API**. On the NSKnob the entry is in the same list.
+- **By datapoint:** `panels.<id>.cmd.httpApi` (`true`/`false`, written without acknowledgement).
+
+The state shown is always the one of the panel, also when somebody changes the option in the Tasmota console: the adapter reads it when the panel connects, when the service page is opened and every five minutes. Web panels without hardware do not have the switch.
+
+The adapter does not know a **new** panel over MQTT yet. For the first setup the HTTP API therefore has to be switched on by hand ([adapter installation](Adapter-Installation)).
 
 ## Notes
 

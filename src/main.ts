@@ -55,6 +55,7 @@ import {
     parseFirmwareVersion,
     type KnobUpdateError,
 } from './lib/tools/knob-firmware';
+import { HttpApiControl, HttpApiOffError, type HttpApiTarget } from './lib/tools/http-api';
 import { KnobImageServer } from './lib/tools/knob-image-server';
 import { isKnobModel, KNOB_PORT_DEFAULT } from './lib/types/knob';
 import {
@@ -212,6 +213,8 @@ class NspanelLovelaceUi extends utils.Adapter {
     public versionJson: { data: Record<string, string>; timestamp: number } | undefined = undefined;
     /** Zwischenstände der dreistufigen Panel-Einrichtung, nach Topic */
     private nsPanelInitSessions: Map<string, NsPanelInitSession> = new Map();
+    /** switches the HTTP API of the panels (SetOption128) on for the processes that need it */
+    httpApi: HttpApiControl | undefined;
     /** Zentrale Credentials dieser Instanz: Id -> Fingerabdruck der Werte beim letzten Auflösen */
     private watchedCredentials: Map<string, string | undefined> = new Map();
     /** Credentials, deren Änderung noch zu prüfen ist - siehe onObjectChange */
@@ -853,6 +856,7 @@ class NspanelLovelaceUi extends utils.Adapter {
             if (!this.mqttClient) {
                 return;
             }
+            this.httpApi = this.createHttpApiControl(this.mqttClient);
             await this.mqttClient.waitConnectAsync(5000);
             if (pauseAdapter) {
                 return;
@@ -1165,22 +1169,31 @@ class NspanelLovelaceUi extends utils.Adapter {
             try {
                 const state = this.library.readdb(`panels.${tasmota.id}.info.nspanel.firmwareUpdate`);
                 if (state && typeof state.val === 'number' && state.val >= 100) {
-                    // a knob has no Berry driver that could be flashing
-                    if (!isKnobModel(tasmota.model) && (await this.isTasmotaFlashing(tasmota.ip))) {
-                        this.log.info(`Panel with ip ${tasmota.ip} is flashing a TFT right now - no restart sent.`);
-                        return;
-                    }
-                    this.log.debug(`Force an MQTT reconnect from the Nspanel with the ip ${tasmota.ip} in 10 seconds!`);
-                    await this.fetch(
-                        `http://${tasmota.ip}/cm?` +
-                            `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
-                            `&cmnd=Restart 1`,
-                        this.knobInit(tasmota, tasmota.ip),
-                    );
+                    const restart = async (): Promise<void> => {
+                        // a knob has no Berry driver that could be flashing
+                        if (!isKnobModel(tasmota.model) && (await this.isTasmotaFlashing(tasmota.ip))) {
+                            this.log.info(`Panel with ip ${tasmota.ip} is flashing a TFT right now - no restart sent.`);
+                            return;
+                        }
+                        this.log.debug(
+                            `Force an MQTT reconnect from the Nspanel with the ip ${tasmota.ip} in 10 seconds!`,
+                        );
+                        await this.fetch(
+                            `http://${tasmota.ip}/cm?` +
+                                `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
+                                `&cmnd=Restart 1`,
+                            this.knobInit(tasmota, tasmota.ip),
+                        );
+                    };
+                    await this.withHttpApi({ tasmotaIP: tasmota.ip }, restart, { restarts: true });
                 } else {
                     this.log.debug(`Panel with ip ${tasmota.ip}: no pending firmware update, no restart needed`);
                 }
             } catch (e: unknown) {
+                if (e instanceof HttpApiOffError) {
+                    this.log.warn(`No restart after the connection to MQTT: ${e.message}`);
+                    return;
+                }
                 this.log.warn(
                     `Error: This usually means that the NSpanel with ip ${tasmota.ip} is not online or has not been set up properly in the configuration! Error: ${formatErrorForLog(e)}`,
                 );
@@ -2076,12 +2089,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
 
                 case 'nsPanelInitStep1': {
-                    await this.nsPanelInitStep1(obj);
+                    await this.runNsPanelInitStep(obj, () => this.nsPanelInitStep1(obj));
                     break;
                 }
 
                 case 'nsPanelInitStep2': {
-                    await this.nsPanelInitStep2(obj);
+                    await this.runNsPanelInitStep(obj, () => this.nsPanelInitStep2(obj));
                     break;
                 }
 
@@ -2092,7 +2105,7 @@ class NspanelLovelaceUi extends utils.Adapter {
                 }
 
                 case 'nsPanelInitStep3': {
-                    await this.nsPanelInitStep3(obj);
+                    await this.runNsPanelInitStep(obj, () => this.nsPanelInitStep3(obj));
                     break;
                     //Backlog UrlFetch https://raw.githubusercontent.com/joBr99/nspanel-lovelace-ui/main/tasmota/autoexec.be; Restart 1
                     //Backlog UpdateDriverVersion https://raw.githubusercontent.com/joBr99/nspanel-lovelace-ui/main/tasmota/autoexec.be; Restart 1
@@ -2132,46 +2145,56 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     : undefined;
                                 const restart = obj.message.restart === true;
 
-                                this.log.info(`Installing berry on tasmota with IP ${tasmotaIP}`);
-                                if (this.mqttClient && topic) {
-                                    // safe install: autoexec.be -> autoexec.bak, download, then commit or restore
-                                    await this.fetch(this.getBerryInstallUrl(tasmotaIP, version));
-                                    try {
-                                        await this.mqttClient.waitTasmotaUrlFetch(topic, 10_000);
-                                    } catch (e: unknown) {
-                                        this.log.error(
-                                            `Did not receive download confirmation from tasmota ${tasmotaIP} after berry install${restart ? ' - no restart' : ''}: ${String(e)}`,
-                                        );
-                                        await this.finishBerryInstall(tasmotaIP, false, false);
-                                        if (obj.callback) {
-                                            this.sendTo(
-                                                obj.from,
-                                                obj.command,
-                                                { error: 'sendToRequestFailBerry' },
-                                                obj.callback,
+                                const install = async (): Promise<boolean> => {
+                                    this.log.info(`Installing berry on tasmota with IP ${tasmotaIP}`);
+                                    if (this.mqttClient && topic) {
+                                        // safe install: autoexec.be -> autoexec.bak, download, then commit or restore
+                                        await this.fetch(this.getBerryInstallUrl(tasmotaIP, version));
+                                        try {
+                                            await this.mqttClient.waitTasmotaUrlFetch(topic, 10_000);
+                                        } catch (e: unknown) {
+                                            this.log.error(
+                                                `Did not receive download confirmation from tasmota ${tasmotaIP} after berry install${restart ? ' - no restart' : ''}: ${String(e)}`,
+                                            );
+                                            await this.finishBerryInstall(tasmotaIP, false, false);
+                                            if (obj.callback) {
+                                                this.sendTo(
+                                                    obj.from,
+                                                    obj.command,
+                                                    { error: 'sendToRequestFailBerry' },
+                                                    obj.callback,
+                                                );
+                                            }
+                                            return false;
+                                        }
+                                        if (restart) {
+                                            this.log.info(
+                                                `Restarting tasmota with IP ${tasmotaIP} after berry install`,
                                             );
                                         }
-                                        break;
+                                        // renames autoexec.bak to autoexec.old (and restarts) in one backlog
+                                        await this.finishBerryInstall(tasmotaIP, true, restart);
+                                    } else {
+                                        // no topic known - no confirmation possible: old command sequence and behavior
+                                        await this.fetch(
+                                            getTasmotaCommandUrl(
+                                                tasmotaIP,
+                                                getBerryLegacyInstallCommand(this.config.berryUrl, version),
+                                                this.getTasmotaLogin(),
+                                            ),
+                                        );
+                                        if (restart) {
+                                            await this.delay(3000);
+                                            this.log.info(
+                                                `Restarting tasmota with IP ${tasmotaIP} after berry install`,
+                                            );
+                                            await this.fetch(this.getRestartTasmotaUrl(tasmotaIP));
+                                        }
                                     }
-                                    if (restart) {
-                                        this.log.info(`Restarting tasmota with IP ${tasmotaIP} after berry install`);
-                                    }
-                                    // renames autoexec.bak to autoexec.old (and restarts) in one backlog
-                                    await this.finishBerryInstall(tasmotaIP, true, restart);
-                                } else {
-                                    // no topic known - no confirmation possible: old command sequence and behavior
-                                    await this.fetch(
-                                        getTasmotaCommandUrl(
-                                            tasmotaIP,
-                                            getBerryLegacyInstallCommand(this.config.berryUrl, version),
-                                            this.getTasmotaLogin(),
-                                        ),
-                                    );
-                                    if (restart) {
-                                        await this.delay(3000);
-                                        this.log.info(`Restarting tasmota with IP ${tasmotaIP} after berry install`);
-                                        await this.fetch(this.getRestartTasmotaUrl(tasmotaIP));
-                                    }
+                                    return true;
+                                };
+                                if (!(await this.withHttpApi(obj.message, install, { restarts: restart }))) {
+                                    break;
                                 }
                                 if (obj.callback) {
                                     this.sendTo(obj.from, obj.command, [], obj.callback);
@@ -2179,7 +2202,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             } catch (e: unknown) {
                                 this.log.error(`Error: while installing berry - ${formatErrorForLog(e)}`);
                                 if (obj.callback) {
-                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail6' }, obj.callback);
+                                    this.sendTo(
+                                        obj.from,
+                                        obj.command,
+                                        { error: this.requestErrorKey(e, 'sendToRequestFail6') },
+                                        obj.callback,
+                                    );
                                 }
                             }
                             break;
@@ -2226,10 +2254,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
                                     `&cmnd=Backlog ${cmnd}`;
                                 this.log.debug(redactSecretsInText(url));
-                                await this.markTftFlashStarting(
-                                    this.config.panels.find(p => p && p.ip === obj.message.tasmotaIP)?.id,
-                                );
-                                await this.fetch(url);
+                                await this.withHttpApi(obj.message, async () => {
+                                    await this.markTftFlashStarting(
+                                        this.config.panels.find(p => p && p.ip === obj.message.tasmotaIP)?.id,
+                                    );
+                                    await this.fetch(url);
+                                });
 
                                 if (obj.callback) {
                                     this.sendTo(obj.from, obj.command, [], obj.callback);
@@ -2237,7 +2267,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             } catch (e: unknown) {
                                 this.log.error(`Error: ${formatErrorForLog(e)}`);
                                 if (obj.callback) {
-                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail8' }, obj.callback);
+                                    this.sendTo(
+                                        obj.from,
+                                        obj.command,
+                                        { error: this.requestErrorKey(e, 'sendToRequestFail8') },
+                                        obj.callback,
+                                    );
                                 }
                             }
                             break;
@@ -2360,7 +2395,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
                                     `&cmnd=Restart 1`;
                                 this.log.debug(redactSecretsInText(url));
-                                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
+                                await this.withHttpApi(
+                                    obj.message,
+                                    () => this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP)),
+                                    { restarts: true },
+                                );
 
                                 if (obj.callback) {
                                     this.sendTo(obj.from, obj.command, [], obj.callback);
@@ -2368,7 +2407,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             } catch (e: unknown) {
                                 this.log.error(`Error: ${formatErrorForLog(e)}`);
                                 if (obj.callback) {
-                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail11' }, obj.callback);
+                                    this.sendTo(
+                                        obj.from,
+                                        obj.command,
+                                        { error: this.requestErrorKey(e, 'sendToRequestFail11') },
+                                        obj.callback,
+                                    );
                                 }
                             }
                             break;
@@ -2391,7 +2435,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     `Resetting the MQTT TLS fingerprint and restarting tasmota with IP ${obj.message.tasmotaIP}`,
                                 );
                                 this.log.debug(redactSecretsInText(url));
-                                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
+                                await this.withHttpApi(
+                                    obj.message,
+                                    () => this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP)),
+                                    { restarts: true },
+                                );
 
                                 if (obj.callback) {
                                     this.sendTo(obj.from, obj.command, [], obj.callback);
@@ -2399,7 +2447,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             } catch (e: unknown) {
                                 this.log.error(`Error: ${formatErrorForLog(e)}`);
                                 if (obj.callback) {
-                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail13' }, obj.callback);
+                                    this.sendTo(
+                                        obj.from,
+                                        obj.command,
+                                        { error: this.requestErrorKey(e, 'sendToRequestFail13') },
+                                        obj.callback,
+                                    );
                                 }
                             }
                             break;
@@ -2419,7 +2472,11 @@ class NspanelLovelaceUi extends utils.Adapter {
                                     `${this.config.useTasmotaAdmin ? `user=admin&password=${this.config.tasmotaAdminPassword}` : ``}` +
                                     `&cmnd=reset 4`;
                                 this.log.debug(`Reset to factory defaults tasmota with IP ${obj.message.tasmotaIP}`);
-                                await this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP));
+                                await this.withHttpApi(
+                                    obj.message,
+                                    () => this.fetch(url, this.knobInit(obj.message, obj.message.tasmotaIP)),
+                                    { forget: true },
+                                );
 
                                 if (obj.callback) {
                                     this.sendTo(obj.from, obj.command, [], obj.callback);
@@ -2427,7 +2484,12 @@ class NspanelLovelaceUi extends utils.Adapter {
                             } catch (e: unknown) {
                                 this.log.error(`Error: ${formatErrorForLog(e)}`);
                                 if (obj.callback) {
-                                    this.sendTo(obj.from, obj.command, { error: 'sendToRequestFail12' }, obj.callback);
+                                    this.sendTo(
+                                        obj.from,
+                                        obj.command,
+                                        { error: this.requestErrorKey(e, 'sendToRequestFail12') },
+                                        obj.callback,
+                                    );
                                 }
                             }
                             break;
@@ -3528,7 +3590,15 @@ class NspanelLovelaceUi extends utils.Adapter {
         if (typeof tasmotaIP !== 'string' || !tasmotaIP) {
             return { error: 'sendToDeviceNotFound' };
         }
-        const version = await this.getTasmotaFirmware(tasmotaIP, this.knobInit(message, tasmotaIP));
+        let version: string | undefined;
+        try {
+            version = await this.withHttpApi(message, () =>
+                this.getTasmotaFirmware(tasmotaIP, this.knobInit(message, tasmotaIP)),
+            );
+        } catch (e: unknown) {
+            this.log.error(formatErrorForLog(e));
+            return { error: this.requestErrorKey(e, 'sendToTasmotaNotReachable') };
+        }
         if (version === undefined) {
             return { error: 'sendToTasmotaNotReachable' };
         }
@@ -4175,10 +4245,12 @@ class NspanelLovelaceUi extends utils.Adapter {
         const beta = typeof message.useBetaTFT === 'boolean' ? message.useBetaTFT : this.config.useBetaTFT === true;
         let error: string | undefined;
         try {
-            error = await this.updateKnob(message.topic, message.tasmotaIP, beta);
+            error = await this.withHttpApi(message, () => this.updateKnob(message.topic, message.tasmotaIP, beta), {
+                restarts: true,
+            });
         } catch (e: unknown) {
             this.log.error(`NSKnob update: ${formatErrorForLog(e)}`);
-            error = 'sendToRequestFail8';
+            error = this.requestErrorKey(e, 'sendToRequestFail8');
         }
         this.answerMessage(obj, error ? { error } : { result: 'ok' });
     }
@@ -4239,6 +4311,108 @@ class NspanelLovelaceUi extends utils.Adapter {
      */
     private knobInit(target: unknown, tasmotaIP: string): RequestInit | undefined {
         return this.isKnobRequest(target) ? knobRequestInit(tasmotaIP) : undefined;
+    }
+
+    /**
+     * @param client MQTT client of the adapter
+     * @returns the control of the HTTP API of the panels
+     */
+    private createHttpApiControl(client: MQTT.MQTTClientClass): HttpApiControl {
+        const restoreId = (id: string): string => `panels.${id}.info.nspanel.httpApiRestore`;
+        return new HttpApiControl({
+            // a configuration stored before the option existed has no value
+            allowed: () => this.config.httpApiTemporary !== false,
+            publish: (topic, payload) => client.publish(topic, payload, { qos: 1 }),
+            subscribe: (topic, listener) => client.subscribe(topic, listener),
+            unsubscribe: listener => client.removeByFunction(listener),
+            timer: (callback, ms) => {
+                const timeout = this.setTimeout(callback, ms);
+                return () => this.clearTimeout(timeout);
+            },
+            isRestorePending: id => this.library.readdb(restoreId(id))?.val === true,
+            setRestorePending: async (id, pending) =>
+                await this.library.writedp(
+                    restoreId(id),
+                    pending,
+                    definition.genericStateObjects.panel.panels.info.nspanel.httpApiRestore,
+                ),
+            log: this.log,
+        });
+    }
+
+    /**
+     * Runs a process that talks to a panel over HTTP, with its HTTP API switched on meanwhile, see {@link HttpApiControl}.
+     *
+     * @param message message of the admin with `tasmotaIP` and / or `topic`
+     * @param work the process
+     * @param after what the process does to the panel
+     * @returns the result of the process
+     */
+    private async withHttpApi<T>(
+        message: unknown,
+        work: () => Promise<T>,
+        after?: Parameters<HttpApiControl['run']>[2],
+    ): Promise<T> {
+        return this.httpApi ? await this.httpApi.run(this.httpApiTarget(message), work, after) : await work();
+    }
+
+    /**
+     * @param message message of the admin with `tasmotaIP` and / or `topic`
+     * @returns the panel of the panel table, undefined for a device that is not in it
+     */
+    private httpApiTarget(message: unknown): HttpApiTarget | undefined {
+        if (typeof message !== 'object' || message === null) {
+            return undefined;
+        }
+        const ip = 'tasmotaIP' in message ? message.tasmotaIP : undefined;
+        const topic = 'topic' in message ? message.topic : undefined;
+        const panels = (this.config.panels ?? []).filter(p => p && p.kind !== 'web' && p.id && p.topic);
+        const entry = panels.find(p => !!ip && p.ip === ip) ?? panels.find(p => !!topic && p.topic === topic);
+        return entry && { id: entry.id, topic: entry.topic, referer: this.isKnobRequest(message) };
+    }
+
+    /**
+     * One step of the setup of a panel with its HTTP API switched on meanwhile. The steps come in separate messages and
+     * every one of them ends with the panel connected to MQTT, so each one restores the HTTP API itself.
+     *
+     * @param obj message of the admin
+     * @param step the step
+     */
+    private async runNsPanelInitStep(obj: ioBroker.Message, step: () => Promise<void>): Promise<void> {
+        const topic: unknown = obj.message?.tasmotaTopic;
+        const target = this.httpApiTarget({ tasmotaIP: obj.message?.tasmotaIP, model: obj.message?.model, topic });
+        if (!this.httpApi) {
+            await step();
+            return;
+        }
+        try {
+            await this.httpApi.run(
+                // the second and third step: the panel already has its new topic
+                target && typeof topic === 'string' && this.nsPanelInitSessions.has(topic)
+                    ? { ...target, topic }
+                    : target,
+                step,
+                {
+                    // the first step may give the panel another topic
+                    topic: () =>
+                        typeof topic === 'string' && this.nsPanelInitSessions.has(topic)
+                            ? topic
+                            : (target?.topic ?? ''),
+                },
+            );
+        } catch (e: unknown) {
+            this.log.error(`Setup of ${String(topic)}: ${formatErrorForLog(e)}`);
+            this.answerMessage(obj, { error: this.requestErrorKey(e, 'sendToRequestFail4') });
+        }
+    }
+
+    /**
+     * @param e error of a request to a panel
+     * @param key key of the translation for every other error
+     * @returns key of the translation for the admin
+     */
+    private requestErrorKey(e: unknown, key: string): string {
+        return e instanceof HttpApiOffError ? 'sendToHttpApiOff' : key;
     }
 
     /** @returns login of the Tasmota web interface from the adapter config */
