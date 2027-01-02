@@ -7,13 +7,19 @@ import * as path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { crc32 } from 'node:zlib';
 import { KNOB_IMAGE_HEADER, type KnobImageFormat } from '../types/knob';
-import type { PictureLimits } from './knob-cover-decode';
 
 /** memory of the worker thread in MB, besides the buffers of the picture */
 const WORKER_HEAP_MB = 128;
 
 /** the part of the adapter used here */
 export type KnobPictureAdapter = Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout'>;
+
+/** how large a picture may be to be decoded, and how much memory a JPEG may take for it */
+export interface PictureLimits {
+    maxSide: number;
+    maxPixels: number;
+    maxMemoryMb: number;
+}
 
 /** what the worker thread gets */
 export interface DecodeJob {

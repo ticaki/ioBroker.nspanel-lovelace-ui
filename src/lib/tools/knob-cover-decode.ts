@@ -7,18 +7,13 @@
 import * as jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { KNOB_IMAGE_COVER } from '../types/knob';
+import type { PictureLimits } from './knob-picture';
 
 /** a picture with more points on one side is not decoded */
 export const COVER_MAX_SIDE = 4096;
 /** a picture with more points is not decoded: 8 million are 32 MB as RGBA */
 export const COVER_MAX_PIXELS = 8_000_000;
 
-/** how large a picture may be to be decoded, and how much memory a JPEG may take for it */
-export interface PictureLimits {
-    maxSide: number;
-    maxPixels: number;
-    maxMemoryMb: number;
-}
 /** limits of a cover */
 export const COVER_LIMITS: Readonly<PictureLimits> = {
     maxSide: COVER_MAX_SIDE,

@@ -164,6 +164,18 @@ describe('lib/tools/knob-user-image', () => {
         }
     }
 
+    /**
+     * Waits in real time for something that reads a file of the host.
+     *
+     * @param done true when it has happened
+     */
+    async function until(done: () => boolean): Promise<void> {
+        for (let i = 0; i < 400 && !done(); i++) {
+            await new Promise(resolve => realTimeout(resolve, 5));
+        }
+        await settle();
+    }
+
     describe('kind of the value', () => {
         const photo = jpg(RED).toString('base64');
 
@@ -331,29 +343,25 @@ describe('lib/tools/knob-user-image', () => {
             const red = image.id;
             expect(red).to.match(/^u-/);
             const file = path.join(folder, 'b.jpg');
-            const readFile = async (): Promise<void> => {
-                await new Promise(resolve => realTimeout(resolve, 60));
-                await settle();
-            };
             fs.writeFileSync(file, jpg(BLUE));
             clock.tick(USER_IMAGE_MIN_INTERVAL_MS);
             write(file);
-            await readFile();
+            await until(() => image.id !== red);
             const blue = image.id;
             expect(blue).to.not.equal(red);
             // the same path with new content: every write counts
             fs.writeFileSync(file, jpg(RED));
             clock.tick(USER_IMAGE_MIN_INTERVAL_MS);
             write(file);
-            await readFile();
+            await until(() => image.id !== blue);
             expect(image.id).to.equal(red);
             expect(logs).to.deep.equal([]);
             // a folder, a missing file: the picture stays
             clock.tick(USER_IMAGE_MIN_INTERVAL_MS);
             write(folder);
-            await readFile();
+            await until(() => logs.length === 1);
             write(path.join(folder, 'missing.jpg'));
-            await readFile();
+            await until(() => logs.length === 2);
             expect(image.id).to.equal(red);
             expect(logs).to.have.length(2);
             await image.stop();
@@ -467,8 +475,9 @@ describe('lib/tools/knob-user-image', () => {
             ['/vis.0/none.jpg', 'ENOENT'],
             ['http://cam/none.jpg', 'HTTP 404'],
         ] as const) {
+            const count = logs.length;
             write(value);
-            await settle();
+            await until(() => logs.length > count);
             expect(logs.at(-1), reason).to.match(/^debug: /);
             expect(logs.at(-1)).to.contain(reason);
             expect(logs.at(-1)?.length).to.be.lessThan(300);
