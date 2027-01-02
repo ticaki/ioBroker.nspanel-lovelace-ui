@@ -460,6 +460,20 @@ function clockTimerLeaves(config: unknown): Leaf[] {
 }
 
 /**
+ * State with the picture of a screensaver of the panel model `knob`.
+ *
+ * @param config `Page.config` of the screensaver
+ * @returns the state
+ */
+function knobImageLeaves(config: unknown): Leaf[] {
+    if (!isRecord(config) || config.knobImage !== 'state' || typeof config.knobImageSource !== 'string') {
+        return [];
+    }
+    const id = config.knobImageSource.trim();
+    return id ? [{ id, field: { key: 'knob_image' }, access: ['read', 'trigger'] }] : [];
+}
+
+/**
  * States of a media page the code builds from the player (`pageMedia`: squeezebox group volume, sonos favorites).
  *
  * @param page the page
@@ -1082,7 +1096,9 @@ export function collectStateUsages(
                     panel.name,
                 ),
                 ...mediaRuntimeLeaves(page),
-                ...(page.kind === 'screensaver' ? clockTimerLeaves(page.config) : []),
+                ...(page.kind === 'screensaver'
+                    ? [...clockTimerLeaves(page.config), ...knobImageLeaves(page.config)]
+                    : []),
             ];
             if (page.card === 'cardThermo2') {
                 // the circuits are a list in `data`, each one a place of its own

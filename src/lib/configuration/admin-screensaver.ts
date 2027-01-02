@@ -13,7 +13,13 @@ import type {
     ScreensaverMrIconConfig,
     ScreensaverNotifyConfig,
 } from '../types/adminShareConfig';
-import { isKnobImageSetting, isKnobLargeImageId, type KnobImageSetting, type KnobLargeImageId } from '../types/knob';
+import {
+    isKnobImageSetting,
+    isKnobImageSourceKind,
+    isKnobLargeImageId,
+    type KnobImageSetting,
+    type KnobLargeImageId,
+} from '../types/knob';
 import type * as pages from '../types/pages';
 import { Color } from '../const/Color';
 import {
@@ -287,6 +293,7 @@ export function applyScreensaverEntry(page: pages.PageBase, entry: ScreensaverEn
         screensaverSwipe: boolean;
         clockTimer?: ScreensaverClockTimer;
         knobImage?: KnobImageSetting;
+        knobImageSource?: string;
         knobImageLarge?: KnobLargeImageId;
     };
     config.card = screensaverCardOfMode(entry.mode);
@@ -298,6 +305,9 @@ export function applyScreensaverEntry(page: pages.PageBase, entry: ScreensaverEn
     }
     if (isKnobImageSetting(entry.knobImage)) {
         config.knobImage = entry.knobImage;
+    }
+    if (isKnobImageSourceKind(entry.knobImage) && typeof entry.knobImageSource === 'string') {
+        config.knobImageSource = entry.knobImageSource.trim();
     }
     if (isKnobLargeImageId(entry.knobImageLarge)) {
         config.knobImageLarge = entry.knobImageLarge;

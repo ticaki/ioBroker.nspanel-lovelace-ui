@@ -1299,10 +1299,15 @@ export type ScreensaverEntry = {
     rotationTime?: number;
     screensaverSwipe?: boolean;
     /**
-     * panel model `knob` only: the picture in the middle, `none` or an own one; undefined = the weather picture that
-     * belongs to the icon of the favorit
+     * panel model `knob` only: the picture in the middle, `none`, an uploaded one or `url` / `state` = the one of
+     * {@link knobImageSource}; undefined = the weather picture that belongs to the icon of the favorit
      */
     knobImage?: KnobImageSetting;
+    /**
+     * panel model `knob` only: where the picture comes from. `knobImage` = `url`: its address (http, https), `state`:
+     * id of a state with an address, a path or the picture as base64. Counts for the ring and the analog clock.
+     */
+    knobImageSource?: string;
     /**
      * panel model `knob` only: the own picture of {@link knobImage} in the size of the analog clock (197 x 197), a
      * second file. Missing (a picture uploaded before there was the clock) = the analog clock shows the weather picture.

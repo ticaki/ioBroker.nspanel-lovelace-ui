@@ -7,11 +7,9 @@
  * thread, and every failure only means "no cover".
  */
 import { createHash } from 'node:crypto';
-import * as path from 'node:path';
-import { Worker } from 'node:worker_threads';
-import { crc32 } from 'node:zlib';
-import { KNOB_IMAGE_COVER, KNOB_IMAGE_HEADER, knobCoverImageId } from '../types/knob';
-import { coverInfo, isCoverSizeAllowed } from './knob-cover-decode';
+import { KNOB_IMAGE_COVER, knobCoverImageId } from '../types/knob';
+import { COVER_LIMITS, coverInfo, isCoverSizeAllowed } from './knob-cover-decode';
+import { knobPictureFile, PictureDecoder, PictureFetcher } from './knob-picture';
 
 /** covers kept in memory: 20 * 37 648 bytes = 750 KB */
 export const KNOB_COVER_MEMORY = 20;
@@ -23,8 +21,6 @@ export const COVER_MAX_BYTES = 5 * 1024 * 1024;
 export const COVER_FETCH_TIMEOUT_MS = 5000;
 /** decoding a picture may take this long */
 export const COVER_DECODE_TIMEOUT_MS = 4000;
-/** memory of the worker thread in MB, besides the buffers of the picture */
-const WORKER_HEAP_MB = 128;
 
 /** the part of the adapter used here */
 export type KnobCoverAdapter = Pick<ioBroker.Adapter, 'log' | 'readFileAsync' | 'setTimeout' | 'clearTimeout'>;
@@ -46,19 +42,7 @@ export interface KnobCoverOptions {
  * @returns the file in the format of the knob pictures
  */
 export function knobCoverFile(pixels: Uint8Array): Buffer {
-    const format = KNOB_IMAGE_COVER;
-    if (pixels.length !== format.fileBytes - format.headerBytes) {
-        throw new Error(`wrong number of pixels: ${pixels.length}`);
-    }
-    const file = Buffer.alloc(format.fileBytes);
-    file.write(format.magic, KNOB_IMAGE_HEADER.magic, 'latin1');
-    file.writeUInt8(format.version, KNOB_IMAGE_HEADER.version);
-    file.writeUInt8(format.format, KNOB_IMAGE_HEADER.format);
-    file.writeUInt16LE(format.width, KNOB_IMAGE_HEADER.width);
-    file.writeUInt16LE(format.height, KNOB_IMAGE_HEADER.height);
-    file.writeUInt32LE(crc32(pixels), KNOB_IMAGE_HEADER.crc32);
-    file.set(pixels, format.headerBytes);
-    return file;
+    return knobPictureFile(pixels, KNOB_IMAGE_COVER);
 }
 
 /**
@@ -83,24 +67,6 @@ export function coverFileSource(source: string): { id: string; name: string } | 
     return { id, name };
 }
 
-/**
- * What the worker thread answers.
- *
- * @param message its message
- * @returns the pixels
- */
-function pixelsOf(message: unknown): Uint8Array {
-    if (typeof message === 'object' && message !== null) {
-        if ('pixels' in message && message.pixels instanceof Uint8Array) {
-            return message.pixels;
-        }
-        if ('error' in message) {
-            throw new Error(String(message.error));
-        }
-    }
-    throw new Error('no answer of the decoder');
-}
-
 export class KnobCovers {
     private readonly adapter: KnobCoverAdapter;
     private readonly options: KnobCoverOptions;
@@ -109,10 +75,8 @@ export class KnobCovers {
     /** source -> id, '' = no cover; the oldest first */
     private readonly sources = new Map<string, string>();
     private readonly loading = new Map<string, Promise<string>>();
-    /** one picture is decoded at a time */
-    private queue: Promise<unknown> = Promise.resolve();
-    private readonly workers = new Set<Worker>();
-    private readonly requests = new Set<AbortController>();
+    private readonly fetcher: PictureFetcher;
+    private readonly decoder: PictureDecoder;
     private stopped = false;
 
     /**
@@ -122,6 +86,8 @@ export class KnobCovers {
     constructor(adapter: KnobCoverAdapter, options: KnobCoverOptions = {}) {
         this.adapter = adapter;
         this.options = options;
+        this.fetcher = new PictureFetcher(adapter);
+        this.decoder = new PictureDecoder(adapter);
     }
 
     /**
@@ -192,12 +158,8 @@ export class KnobCovers {
     /** Stops everything that is still loading, nothing is kept */
     stop(): void {
         this.stopped = true;
-        for (const request of this.requests) {
-            request.abort();
-        }
-        for (const worker of this.workers) {
-            void worker.terminate();
-        }
+        this.fetcher.stop();
+        this.decoder.stop();
         this.files.clear();
         this.sources.clear();
     }
@@ -218,9 +180,7 @@ export class KnobCovers {
             throw new Error(`picture too large: ${info.width} x ${info.height}`);
         }
         const decode = this.options.decode ?? ((picture: Buffer): Promise<Uint8Array> => this.decode(picture));
-        const job = this.queue.then(() => decode(data));
-        this.queue = job.catch(() => undefined);
-        const file = knobCoverFile(await job);
+        const file = knobCoverFile(await decode(data));
         const id = knobCoverImageId(createHash('sha256').update(file).digest('hex').slice(0, 8));
         if (this.stopped) {
             throw new Error('stopped');
@@ -249,88 +209,27 @@ export class KnobCovers {
     }
 
     private async fetchUrl(url: string): Promise<Buffer> {
-        const request = new AbortController();
-        this.requests.add(request);
-        const timer = this.adapter.setTimeout(
-            () => request.abort(new Error('timeout')),
-            this.options.fetchTimeoutMs ?? COVER_FETCH_TIMEOUT_MS,
-        );
-        try {
-            const response = await fetch(url, {
-                signal: request.signal,
-                headers: { Accept: 'image/jpeg,image/png;q=0.9,image/*;q=0.5' },
-            });
-            if (!response.ok || !response.body) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-            if (Number(response.headers.get('content-length') ?? 0) > COVER_MAX_BYTES) {
-                throw new Error('too many bytes announced');
-            }
-            const chunks: Uint8Array[] = [];
-            let bytes = 0;
-            for await (const chunk of response.body) {
-                bytes += chunk.length;
-                if (bytes > COVER_MAX_BYTES) {
-                    throw new Error('too many bytes');
-                }
-                chunks.push(chunk);
-            }
-            return Buffer.concat(chunks);
-        } finally {
-            this.adapter.clearTimeout(timer);
-            this.requests.delete(request);
-            // ends a body that was not read to its end
-            request.abort();
+        const { data } = await this.fetcher.fetch(url, {
+            timeoutMs: this.options.fetchTimeoutMs ?? COVER_FETCH_TIMEOUT_MS,
+            maxBytes: COVER_MAX_BYTES,
+        });
+        if (!data) {
+            throw new Error('HTTP 304');
         }
+        return data;
     }
 
     /**
-     * Decodes in a worker thread of its own that is stopped after {@link COVER_DECODE_TIMEOUT_MS}.
+     * Decodes in a worker thread that is stopped after {@link COVER_DECODE_TIMEOUT_MS}.
      *
      * @param data content of a JPEG or PNG file
      * @returns 112 x 112 points as R, G, B
      */
     private decode(data: Buffer): Promise<Uint8Array> {
-        return new Promise<Uint8Array>((resolve, reject) => {
-            const extension = path.extname(__filename);
-            const worker = new Worker(path.join(__dirname, `knob-cover-worker${extension}`), {
-                workerData: new Uint8Array(data),
-                resourceLimits: { maxOldGenerationSizeMb: WORKER_HEAP_MB },
-                // the unit tests run the TypeScript sources
-                execArgv: extension === '.ts' ? ['--require', 'tsx/cjs'] : [],
-                stdout: true,
-                stderr: true,
-            });
-            this.workers.add(worker);
-            let done = false;
-            const running: { timer?: ioBroker.Timeout } = {};
-            const finish = (result: Uint8Array | Error): void => {
-                if (done) {
-                    return;
-                }
-                done = true;
-                this.adapter.clearTimeout(running.timer);
-                this.workers.delete(worker);
-                void worker.terminate();
-                if (result instanceof Error) {
-                    reject(result);
-                } else {
-                    resolve(result);
-                }
-            };
-            running.timer = this.adapter.setTimeout(
-                () => finish(new Error('decoding took too long')),
-                this.options.decodeTimeoutMs ?? COVER_DECODE_TIMEOUT_MS,
-            );
-            worker.once('message', (message: unknown) => {
-                try {
-                    finish(pixelsOf(message));
-                } catch (e) {
-                    finish(e instanceof Error ? e : new Error(String(e)));
-                }
-            });
-            worker.once('error', e => finish(e instanceof Error ? e : new Error(String(e))));
-            worker.once('exit', code => finish(new Error(`decoder ended with code ${code}`)));
-        });
+        const { width, height } = KNOB_IMAGE_COVER;
+        return this.decoder.decode(
+            { data, target: { width, height }, limits: COVER_LIMITS },
+            this.options.decodeTimeoutMs ?? COVER_DECODE_TIMEOUT_MS,
+        );
     }
 }

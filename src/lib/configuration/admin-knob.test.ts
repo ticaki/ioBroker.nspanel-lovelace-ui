@@ -72,6 +72,22 @@ describe('lib/configuration - admin fields of the knob', () => {
         }
     });
 
+    it('the source of a picture that may change, only for an address and a state', () => {
+        for (const [knobImage, knobImageSource, expected] of [
+            ['url', ' http://cam/a.jpg ', 'http://cam/a.jpg'],
+            ['state', '0_userdata.0.picture', '0_userdata.0.picture'],
+            ['none', 'http://cam/a.jpg', undefined],
+            [undefined, 'http://cam/a.jpg', undefined],
+            ['url', undefined, undefined],
+        ] as const) {
+            const page = { uniqueID: '', pageItems: [], config: {} } as unknown as PageBase;
+            applyScreensaverEntry(page, { ...emptyScreensaverEntry('x', 'tiles'), knobImage, knobImageSource });
+            const config = page.config ?? {};
+            expect('knobImageSource' in config ? config.knobImageSource : undefined).to.equal(expected);
+            expect('knobImage' in config ? config.knobImage : undefined).to.equal(knobImage);
+        }
+    });
+
     it('what turning does with the main icon: only "set", only on the main icon, also for a template', () => {
         expect(screensaverItemToScript(saverItem({ knobRotate: 'set' }), 'mainIcon')).to.include({
             ScreensaverEntityKnobRotate: 'set',

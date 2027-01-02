@@ -2133,17 +2133,56 @@ export const KNOB_IMAGE_HEADER = {
     crc32: 12,
 } as const;
 
-/** picture of the screensaver: `none` or the id of an own picture; not set = weather picture of the favorit icon */
-export type KnobImageSetting = 'none' | `u-${string}`;
+/** id of an own picture that was uploaded in the admin, in the size of the ring */
+export type KnobOwnImageId = `u-${string}`;
+
+/** where a picture that may change comes from: a fixed address or a state (`ScreensaverEntry.knobImageSource`) */
+export type KnobImageSourceKind = 'url' | 'state';
+
+/**
+ * picture of the screensaver: `none`, the id of an uploaded picture, or `url` / `state` = the adapter fetches it from
+ * `ScreensaverEntry.knobImageSource`; not set = weather picture of the favorit icon
+ */
+export type KnobImageSetting = 'none' | KnobImageSourceKind | KnobOwnImageId;
+
+/**
+ * Type guard for the id of an uploaded picture.
+ *
+ * @param value value to check
+ * @returns true for `u-<8 hex>`
+ */
+export function isKnobOwnImageId(value: unknown): value is KnobOwnImageId {
+    return typeof value === 'string' && /^u-[0-9a-f]{8}$/.test(value);
+}
+
+/**
+ * Type guard for a picture the adapter fetches.
+ *
+ * @param value value to check
+ * @returns true for `url` and `state`
+ */
+export function isKnobImageSourceKind(value: unknown): value is KnobImageSourceKind {
+    return value === 'url' || value === 'state';
+}
+
+/**
+ * An address as it may leave the instance (export, dump): name and password in front of the host are cut off.
+ *
+ * @param url address of a picture
+ * @returns the address without them
+ */
+export function knobImageUrlWithoutLogin(url: string): string {
+    return url.replace(/^(\s*https?:\/\/)[^/?#]*@/i, '$1');
+}
 
 /**
  * Type guard for the picture of the screensaver.
  *
  * @param value value to check
- * @returns true for `none` and the id of an own picture (`u-<8 hex>`)
+ * @returns true for `none`, `url`, `state` and the id of an own picture (`u-<8 hex>`)
  */
 export function isKnobImageSetting(value: unknown): value is KnobImageSetting {
-    return typeof value === 'string' && (value === 'none' || /^u-[0-9a-f]{8}$/.test(value));
+    return value === 'none' || isKnobImageSourceKind(value) || isKnobOwnImageId(value);
 }
 
 /** id of an own picture in the size of the analog clock (`ScreensaverEntry.knobImageLarge`) */

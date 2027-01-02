@@ -223,6 +223,83 @@ set the datapoint" at the main icon the adapter writes its datapoint while you t
 The weather pictures of the analog clock are photos; at night they show a crescent or, around the full moon, the full
 moon. Weather pictures generated with Juggernaut XL (Ragnarok) by RunDiffusion/KandooAI.
 
+## Nutzerbilder im Bildschirmschoner
+
+Ring und Analoguhr können statt des Wetterbilds ein Bild von dir zeigen, auch eins, das sich ändert.
+
+![Quer- und Hochformat auf beiden Bildschirmschonern](../Pictures/nsknob/web/nutzerbilder.png)
+
+Im Admin: **Bildschirmschoner** öffnen, rechts bei **„Bild im Mittelfeld (Knob)“** die Quelle wählen. Die Wahl gilt für
+diesen Bildschirmschoner, egal ob das Panel ihn als Ring oder als Analoguhr zeigt. Sollen zwei Knobs verschiedene
+Bilder zeigen, bekommt jeder seinen eigenen Bildschirmschoner.
+
+![Einstellung im Admin](../Pictures/nsknob/web/nutzerbilder-admin.png)
+
+| Quelle | Beispiel | Wann kommt ein neues Bild? |
+|---|---|---|
+| **Eigenes Bild** | Datei im Browser hochladen | nie von selbst |
+| **Feste Adresse (HTTP)** | `http://192.168.1.20/snapshot.jpg` | nur beim Öffnen des Bildschirmschoners |
+| **Aus einem Datenpunkt**, Wert ist eine Adresse | `http://192.168.1.20/snapshot.jpg` | wenn sich die Adresse ändert und beim Öffnen |
+| **Aus einem Datenpunkt**, Wert ist ein Pfad | `/0_userdata.0/bilder/tuer.jpg` oder `/opt/bilder/tuer.jpg` | bei jedem Schreiben, auch mit demselben Pfad, und beim Öffnen |
+| **Aus einem Datenpunkt**, Wert ist Base64 | `data:image/jpeg;base64,/9j/4AAQ…` oder nur `/9j/4AAQ…` | bei jedem Schreiben und beim Öffnen |
+
+Was im Datenpunkt steht, erkennt der Adapter selbst. Ein Pfad gilt zuerst in den Dateien von ioBroker (Admin, Reiter
+„Dateien“), sonst im Dateisystem des Rechners, auf dem der Adapter läuft.
+
+**Gut zu wissen**
+
+- JPEG oder PNG, höchstens 8 MB und 12,5 Millionen Bildpunkte (keine Seite über 4096). Der Adapter schneidet mittig zu,
+  das Bild füllt das Feld immer ganz.
+- Höchstens alle 5 Sekunden ein neues Bild. Wird der Datenpunkt schneller geschrieben, gilt der letzte Stand.
+- Ist ein neues Bild nicht erreichbar oder nicht lesbar, bleibt das letzte stehen. Gab es seit dem Start des Adapters
+  noch keins, erscheint das Wetterbild. Der erste Fehler steht als Warnung im Log, alle weiteren nur im Debug-Log.
+- Datenpunkte anderer Adapter müssen bestätigt geschrieben sein (`ack`), bei `0_userdata.0` und `alias.0` ist es egal.
+- Name und Passwort in der Adresse (`http://name:passwort@kamera/bild.jpg`) gehen als Basic-Anmeldung. Ins Log und in den
+  Export eines Panels kommen sie nicht.
+
+**Beispiel-Skript** für den JavaScript-Adapter: Tür offen oder zu, je nachdem ein anderes Bild. Die beiden Bilder
+liegen unter „Dateien“ in `0_userdata.0`, Ordner `bilder`. Der Datenpunkt `0_userdata.0.knob.bild` (Typ Zeichenkette) ist im
+Bildschirmschoner ausgewählt.
+
+```js
+on({ id: '0_userdata.0.haustuer', change: 'ne' }, async () => {
+    await sleep(100);
+    const offen = getState('0_userdata.0.haustuer').val;
+    if (offen) {
+        setState('0_userdata.0.knob.bild', '/0_userdata.0/bilder/offen.jpg', true);
+    } else {
+        setState('0_userdata.0.knob.bild', '/0_userdata.0/bilder/zu.jpg', true);
+    }
+});
+```
+
+**Beispiel mit Base64:** Beim Klingeln kommt das Bild der Kamera auf den Knob.
+
+```js
+on({ id: '0_userdata.0.klingel', val: true }, async () => {
+    await sleep(100);
+    httpGet('http://192.168.1.20/snapshot.jpg', { responseType: 'arraybuffer' }, (err, response) => {
+        if (err) {
+            console.error(err);
+            return;
+        }
+        setState('0_userdata.0.knob.bild', Buffer.from(response.data).toString('base64'), true);
+    });
+});
+```
+
+**Technik:** `src/lib/tools/knob-user-image.ts` holt das Bild, ein eigener Thread dekodiert es (`knob-picture.ts`), die
+Kennung `u-<8 Hex>` / `u197-<8 Hex>` kommt aus dem Inhalt der fertigen Datei. Gleiches Bild, gleiche Kennung, kein neuer
+Abruf. Bei einer Adresse fragt der Adapter mit `If-None-Match` / `If-Modified-Since`. Die Bilder liegen nur im Speicher
+(das aktuelle und das davor). Der Zwilling lässt beim Wechsel das alte Nutzerbild stehen, bis das neue da ist, höchstens 1 s.
+
+**English:** Both screensavers of the knob can show a picture of yours instead of the weather picture, also one that
+changes. In the admin open the screensaver and choose the source at "Picture in the middle (knob)": a fixed address
+(looked up only when the screensaver opens) or a datapoint whose value is an HTTP address, a path (files of ioBroker
+like `/0_userdata.0/pictures/door.jpg`, otherwise the host) or the picture as Base64 - the adapter recognizes which.
+Writing a path or Base64 shows the new picture at once, at most one every 5 seconds. JPEG or PNG, at most 8 MB. If a new
+picture cannot be read the last one stays.
+
 ## Mediaplayer
 
 Die Mediaseite `cardMedia` (Firmware ab 0.0.17, Schnittstelle in `10-mediaplayer.md` des Knob-Projekts). Der Knob

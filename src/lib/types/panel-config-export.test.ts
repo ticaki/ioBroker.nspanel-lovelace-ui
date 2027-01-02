@@ -264,6 +264,18 @@ describe('lib/types/panelConfigExport', () => {
             expect(group.notify.map(n => n.id)).to.deep.equal(['n1']);
             expect(native.screensaverConfig?.[1].panels).to.deep.equal([OTHER, TOPIC]);
         });
+        it('the address of a knob picture goes without name and password', () => {
+            for (const [knobImage, knobImageSource, expected] of [
+                ['url', 'http://tim:geheim@cam/a.jpg?x=@', 'http://cam/a.jpg?x=@'],
+                ['url', 'https://cam/a@b.jpg', 'https://cam/a@b.jpg'],
+                ['state', '0_userdata.0.picture', '0_userdata.0.picture'],
+            ] as const) {
+                const entry = { ...screensaver('mine', [TOPIC]), knobImage, knobImageSource };
+                const group = exportScreensaverOfPanel({ screensaverConfig: [entry] }, TOPIC);
+                expect(group.entry?.knobImageSource).to.equal(expected);
+                expect(entry.knobImageSource).to.equal(knobImageSource);
+            }
+        });
         it('no entry: null', () => {
             expect(exportScreensaverOfPanel({ screensaverConfig: [] }, TOPIC)).to.deep.equal({
                 entry: null,

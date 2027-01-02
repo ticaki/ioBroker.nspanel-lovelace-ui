@@ -11,6 +11,8 @@ import {
     KNOB_IMAGE_HEADER,
     type KnobImageFormat,
     type KnobImageSize,
+    isKnobLargeImageId,
+    isKnobOwnImageId,
     knobImageSizeOfId,
     KNOB_WEB_IMAGE_BASE,
 } from '../../../src/lib/types/knob';
@@ -94,15 +96,29 @@ export interface KnobImagesOptions {
     fetch?: (url: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'arrayBuffer'>>;
 }
 
+/** an own picture that changes to another one: the one before stays this long at most while the new one loads */
+const PICTURE_KEEP_MS = 1000;
+
+/**
+ * @param id id of a picture
+ * @returns true for a picture of the user, in any size
+ */
+function isOwnPicture(id: string): boolean {
+    return isKnobOwnImageId(id) || isKnobLargeImageId(id);
+}
+
 export class KnobImages {
     private readonly options: KnobImagesOptions;
     private readonly fetchFn: NonNullable<KnobImagesOptions['fetch']>;
     private key = '';
     private abort: AbortController | undefined;
     private retry: ReturnType<typeof setTimeout> | undefined;
-    /** RGBA of the wanted picture, undefined = none or not there yet */
+    private keep: ReturnType<typeof setTimeout> | undefined;
+    /** id of {@link picture}, '' = none */
+    private shownId = '';
+    /** RGBA of the picture that is shown, undefined = none or the wanted one is not there yet */
     picture: Uint8ClampedArray | undefined;
-    /** size of the wanted picture, by its id */
+    /** size of the wanted picture, by its id; a picture kept from before has the same one */
     size: KnobImageSize = 'small';
 
     constructor(options: KnobImagesOptions) {
@@ -123,14 +139,18 @@ export class KnobImages {
         }
         this.stop();
         this.key = key;
-        this.size = knobImageSizeOfId(id) ?? 'small';
-        if (this.picture) {
-            this.picture = undefined;
-            this.options.onChange();
-        }
+        const size = knobImageSizeOfId(id) ?? 'small';
         const url = knobImageUrl(base, id);
+        // a picture of the user that changes: from one to the next, without the empty field between them
+        const stays = url !== undefined && size === this.size && isOwnPicture(id) && isOwnPicture(this.shownId);
+        this.size = size;
+        if (stays) {
+            this.keep = setTimeout(() => this.drop(), PICTURE_KEEP_MS);
+        } else {
+            this.drop();
+        }
         if (url) {
-            void this.load(key, url, 0);
+            void this.load(key, id, url, 0);
         }
     }
 
@@ -142,10 +162,28 @@ export class KnobImages {
             clearTimeout(this.retry);
             this.retry = undefined;
         }
+        this.endKeep();
         this.key = '';
     }
 
-    private async load(key: string, url: string, attempt: number): Promise<void> {
+    private endKeep(): void {
+        if (this.keep !== undefined) {
+            clearTimeout(this.keep);
+            this.keep = undefined;
+        }
+    }
+
+    /** nothing is shown any more */
+    private drop(): void {
+        this.endKeep();
+        this.shownId = '';
+        if (this.picture) {
+            this.picture = undefined;
+            this.options.onChange();
+        }
+    }
+
+    private async load(key: string, id: string, url: string, attempt: number): Promise<void> {
         const abort = new AbortController();
         this.abort = abort;
         const timer = setTimeout(() => abort.abort(), LOAD_TIMEOUT_MS);
@@ -167,11 +205,16 @@ export class KnobImages {
             return;
         }
         if (picture) {
+            this.endKeep();
             this.picture = picture;
+            this.shownId = id;
             this.options.onChange();
-        } else if (again) {
+            return;
+        }
+        this.drop();
+        if (again) {
             const wait = RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)];
-            this.retry = setTimeout(() => void this.load(key, url, attempt + 1), wait);
+            this.retry = setTimeout(() => void this.load(key, id, url, attempt + 1), wait);
         }
     }
 }

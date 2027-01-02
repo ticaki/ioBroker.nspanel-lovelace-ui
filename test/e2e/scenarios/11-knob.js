@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const jpeg = require('jpeg-js');
 const { expect } = require('chai');
 const { buttonPress, color565, icon, isMenuUpdate, parseMenuUpdate } = require('../lib/protocol');
 const { press, toMainPage, protocolCheck } = require('../lib/steps');
@@ -740,7 +741,9 @@ module.exports = ctx => {
                     for (const name of CLOCKS.panels) {
                         const since = marks[name];
                         await ctx[name].waitFor('pageType~screensaver5~', { since });
-                        const f = (await ctx[name].waitFor(isWeather, { since })).split('~');
+                        // the one with a picture from a state first looks it up, until then the field is empty
+                        const hasPicture = p => isWeather(p) && p.split('~')[80] !== '';
+                        const f = (await ctx[name].waitFor(hasPicture, { since, what: 'picture' })).split('~');
                         fields[name] = f;
                         expect(f.length - 1, name).to.equal(96);
                         expect(f.slice(3, 7), name).to.include.members([icon('weather-sunny'), '21,5°C']);
@@ -864,6 +867,43 @@ module.exports = ctx => {
                 },
                 CLOCKS,
             );
+
+            it('a picture in a state: every write shows it, the last good one stays', async function () {
+                this.timeout(60_000);
+                const isPicture = p => isWeather(p) && /^u197-[0-9a-f]{8}$/.test(p.split('~')[80]);
+                const photo = color => {
+                    const data = Buffer.alloc(300 * 500 * 4);
+                    for (let i = 0; i < data.length; i += 4) {
+                        data.set([...color, 255], i);
+                    }
+                    return jpeg.encode({ width: 300, height: 500, data }, 80).data.toString('base64');
+                };
+                const ids = [];
+                for (const value of [photo([200, 30, 30]), `data:image/jpeg;base64,${photo([30, 30, 200])}`]) {
+                    const mark = ctx.knobClock.mark();
+                    await ctx.setState(IDS.knobPicture, value, true);
+                    // at most one picture in 5 s
+                    const payload = await ctx.knobClock.waitFor(isPicture, {
+                        since: mark,
+                        timeout: 15_000,
+                        what: 'weatherUpdate with the picture of the state',
+                    });
+                    ids.push(payload.split('~')[80]);
+                }
+                expect(ids[0]).to.not.equal(ids[1]);
+                const base = ctx.knobClock
+                    .findLast(p => p.startsWith('knobCfg~'))
+                    .split('~')[3]
+                    .replace(HOST, '127.0.0.1');
+                const data = Buffer.from(await (await fetch(`${base}${ids[1]}.rgb`)).arrayBuffer());
+                expect(data.length).to.equal(116_443);
+                expect(data[16 + 2]).to.be.above(150);
+                // no picture: nothing is sent
+                const mark = ctx.knobClock.mark();
+                await ctx.setState(IDS.knobPicture, 'nothing', true);
+                await ctx.knobClock.settle(6000);
+                expect(ctx.knobClock.payloads(mark).filter(isWeather)).to.deep.equal([]);
+            });
 
             it('a value sets nothing once the screensaver is left, and never on the ring', async () => {
                 const mark = await press(ctx.knobClock, buttonPress('screensaver', 'bExit', 2));

@@ -4,9 +4,11 @@ import {
     KNOB_PAGE_LIST_MAX_ENTRIES,
     isKnobCodeTooLong,
     isKnobImageSetting,
+    isKnobImageSourceKind,
     isKnobLargeImageId,
     isKnobListCard,
     isKnobModel,
+    isKnobOwnImageId,
     knobChartBarBlock,
     knobPanelConfig,
     type KnobImageSetting,
@@ -90,7 +92,8 @@ export function withKnobSecondColor<
  * The picture in the middle of the screensaver.
  *
  * @param entry screensaver
- * @returns `none`, the id of an own picture or undefined for the weather picture (also for an invalid value)
+ * @returns `none`, the id of an own picture, `url` / `state` ({@link knobImageSourceOf}) or undefined for the weather
+ *   picture (also for an invalid value)
  */
 export function knobImageOf(entry: ScreensaverEntry): KnobImageSetting | undefined {
     return isKnobImageSetting(entry.knobImage) ? entry.knobImage : undefined;
@@ -114,7 +117,11 @@ export function withKnobImage(
     } else {
         out.knobImage = image;
     }
-    if (image !== undefined && image !== 'none' && isKnobLargeImageId(large)) {
+    if (!isKnobImageSourceKind(image) || image !== entry.knobImage) {
+        // an address is no state id and the other way round
+        delete out.knobImageSource;
+    }
+    if (isKnobOwnImageId(image) && isKnobLargeImageId(large)) {
         out.knobImageLarge = large;
     } else {
         delete out.knobImageLarge;
@@ -128,10 +135,42 @@ export function withKnobImage(
  *   picture
  */
 export function knobImageLargeOf(entry: ScreensaverEntry): KnobLargeImageId | undefined {
-    const image = knobImageOf(entry);
-    return image !== undefined && image !== 'none' && isKnobLargeImageId(entry.knobImageLarge)
+    return isKnobOwnImageId(knobImageOf(entry)) && isKnobLargeImageId(entry.knobImageLarge)
         ? entry.knobImageLarge
         : undefined;
+}
+
+/**
+ * @param entry screensaver
+ * @returns the address or the state id the picture comes from, '' without one
+ */
+export function knobImageSourceOf(entry: ScreensaverEntry): string {
+    return isKnobImageSourceKind(entry.knobImage) && typeof entry.knobImageSource === 'string'
+        ? entry.knobImageSource
+        : '';
+}
+
+/**
+ * @param entry screensaver whose picture is `url` or `state`, stays unchanged
+ * @param source the address or the state id
+ * @returns a copy of the screensaver
+ */
+export function withKnobImageSource(entry: ScreensaverEntry, source: string): ScreensaverEntry {
+    return { ...entry, knobImageSource: source.trim() };
+}
+
+/**
+ * What is wrong with the source of the picture.
+ *
+ * @param entry screensaver
+ * @returns key of the text, undefined = nothing (also when the picture needs no source)
+ */
+export function knobImageSourceError(entry: ScreensaverEntry): string | undefined {
+    const source = knobImageSourceOf(entry);
+    if (entry.knobImage === 'url') {
+        return /^https?:\/\/[^/]/i.test(source) ? undefined : 'knob_image_urlInvalid';
+    }
+    return entry.knobImage === 'state' && source === '' ? 'knob_image_stateMissing' : undefined;
 }
 
 /**

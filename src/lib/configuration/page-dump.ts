@@ -16,6 +16,7 @@ import {
     stripPageForExport,
     type ExportNative,
 } from '../types/panelConfigExport';
+import { knobImageUrlWithoutLogin } from '../types/knob';
 import { PAGE_DUMP_FORMAT, PAGE_DUMP_VERSION, type PageDumpKind } from '../types/pageDump';
 
 /** what a panel reports about a page or its screensaver (`Panel.getPageDumpRuntime`) */
@@ -340,6 +341,9 @@ export function buildPageDump(input: PageDumpInput): Record<string, unknown> {
     const stored = toPlainJson(buildStored(input));
     const config = toPlainJson(runtime.config);
     const strippedRuntime = stripRuntimeSecrets(config);
+    if (isRecord(config) && config.knobImage === 'url' && typeof config.knobImageSource === 'string') {
+        config.knobImageSource = knobImageUrlWithoutLogin(config.knobImageSource);
+    }
     const runtimeOut: Record<string, unknown> = {
         name: runtime.name,
         card: runtime.card,

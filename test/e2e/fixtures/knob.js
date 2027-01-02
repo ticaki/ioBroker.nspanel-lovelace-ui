@@ -378,6 +378,9 @@ function knobConfig(IDS, item) {
             ...clock,
             name: 'knobclock',
             panels: [KNOB_CLOCK.topic],
+            // empty at first: the weather picture
+            knobImage: 'state',
+            knobImageSource: IDS.knobPicture,
             mainIcon: {
                 state: IDS.knobDim,
                 headline: 'Dimmer',

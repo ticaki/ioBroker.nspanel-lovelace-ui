@@ -58,7 +58,15 @@ import { commonNameText, screensaverEntryObjectIds, screensaverItemLabel } from 
 import { loadAdapterColorTheme, rgbToHex } from '../adapterColorTheme';
 import { AlexaTimerSelect } from './AlexaTimerSelect';
 import { KnobImageSettings } from './KnobImageSettings';
-import { analogClockPanels, knobImageLargeOf, knobImageOf, withKnobImage } from '../knobAdmin';
+import {
+    analogClockPanels,
+    knobImageLargeOf,
+    knobImageOf,
+    knobImageSourceError,
+    knobImageSourceOf,
+    withKnobImage,
+    withKnobImageSource,
+} from '../knobAdmin';
 import { KNOB_SCREENSAVER_SLOTS, isKnobModel } from '../../../src/lib/types/knob';
 import { Color, type ColorThemenInterface } from '../../../src/lib/const/Color';
 import icons from '../icons.json';
@@ -2998,7 +3006,7 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
 
     /** the weather settings, for a knob with the picture in the middle above them */
     private renderSideColumn(): React.JSX.Element {
-        const { entry, alive, oContext } = this.props;
+        const { entry, alive, oContext, theme } = this.props;
         if (this.knobs() === 'none') {
             return this.renderWeatherBox();
         }
@@ -3011,8 +3019,13 @@ export class ScreensaverEditor extends React.Component<ScreensaverEditorProps, S
                     large={knobImageLargeOf(entry)}
                     analog={this.analog() !== 'none'}
                     onChange={(image, large) => this.props.onEntryChange(withKnobImage(this.props.entry, image, large))}
+                    source={knobImageSourceOf(entry)}
+                    sourceError={knobImageSourceError(entry)}
+                    onSourceChange={source => this.props.onEntryChange(withKnobImageSource(this.props.entry, source))}
                     getText={this.props.getText}
                     socket={oContext.socket}
+                    theme={theme}
+                    themeType={oContext.themeType ?? (theme?.palette?.mode || 'light')}
                     namespace={`${oContext.adapterName}.${oContext.instance ?? 0}`}
                     disabled={!alive}
                 />

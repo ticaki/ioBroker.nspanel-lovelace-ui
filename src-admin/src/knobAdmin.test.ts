@@ -26,6 +26,8 @@ import {
     knobCodeIssue,
     knobImageLargeOf,
     knobImageOf,
+    knobImageSourceError,
+    knobImageSourceOf,
     knobLevelIssues,
     knobPageListSize,
     knobListCanAdd,
@@ -37,6 +39,7 @@ import {
     knobUpdatePending,
     parseFocusTimeout,
     withKnobImage,
+    withKnobImageSource,
     withKnobListEllipse,
     withKnobSecondColor,
     isAssignedToKnob,
@@ -242,6 +245,27 @@ describe('knobAdmin', () => {
         expect(withKnobImage(own, undefined)).to.deep.equal(entry);
         expect(knobImageLargeOf(Object.assign({}, entry, { knobImageLarge: 'u197-89abcdef' }))).to.equal(undefined);
         expect(knobImageLargeOf(Object.assign({}, own, { knobImageLarge: 'u-89abcdef' }))).to.equal(undefined);
+    });
+
+    it('keeps the source of the picture only for the kind it belongs to', () => {
+        const entry = emptyScreensaverEntry('knob', 'tiles');
+        const own = withKnobImage(entry, 'u-0123abcd', 'u197-89abcdef');
+        const url = withKnobImage(own, 'url');
+        expect(url).to.not.have.property('knobImageLarge');
+        expect(knobImageSourceOf(url)).to.equal('');
+        expect(knobImageSourceError(url)).to.equal('knob_image_urlInvalid');
+        const camera = withKnobImageSource(url, ' http://cam/a.jpg ');
+        expect(knobImageSourceOf(camera)).to.equal('http://cam/a.jpg');
+        expect(knobImageSourceError(camera)).to.equal(undefined);
+        expect(knobImageSourceError(withKnobImageSource(url, 'cam/a.jpg'))).to.equal('knob_image_urlInvalid');
+        const state = withKnobImage(camera, 'state');
+        expect(knobImageSourceOf(state)).to.equal('');
+        expect(knobImageSourceError(state)).to.equal('knob_image_stateMissing');
+        expect(knobImageSourceError(withKnobImageSource(state, '0_userdata.0.picture'))).to.equal(undefined);
+        expect(knobImageLargeOf(Object.assign({}, state, { knobImageLarge: 'u197-89abcdef' }))).to.equal(undefined);
+        expect(withKnobImage(camera, undefined)).to.deep.equal(entry);
+        expect(knobImageSourceOf(Object.assign({}, entry, { knobImageSource: 'x' }))).to.equal('');
+        expect(knobImageSourceError(entry)).to.equal(undefined);
     });
 
     it('counts the panels that show the analog clock', () => {

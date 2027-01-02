@@ -662,6 +662,8 @@ export type screensaverDataItemOptions = {
     screensaverSwipe: boolean;
     /** panel model `knob`: picture in the middle (ScreensaverEntry.knobImage) */
     knobImage?: KnobImageSetting;
+    /** panel model `knob`: address or state the picture comes from (ScreensaverEntry.knobImageSource) */
+    knobImageSource?: string;
     /** panel model `knob`: the own picture in the size of the analog clock (ScreensaverEntry.knobImageLarge) */
     knobImageLarge?: KnobLargeImageId;
     /** only from the admin: timer instead of the clock */

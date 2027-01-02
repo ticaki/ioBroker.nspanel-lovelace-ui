@@ -35,6 +35,7 @@ import {
     type ScreensaverClockTimer,
 } from '../types/adminShareConfig';
 import {
+    isKnobImageSourceKind,
     isKnobLargeImageId,
     isKnobModel,
     KNOB_SCREENSAVER_SLOTS,
@@ -51,6 +52,7 @@ import {
 } from '../types/knob';
 import { itemPopup } from './popup-page';
 import { fitKnobItems } from './knob-message';
+import type { KnobUserImage } from '../tools/knob-user-image';
 import {
     applyScreensaverNotify,
     mergeScreensaverNotify,
@@ -296,6 +298,8 @@ export class Screensaver extends Page {
     private knobZenith: KnobZenithValue | undefined;
     /** analog clock of a knob: the value written last after a `rotate`, the same one is not written again */
     private knobZenithWritten: number | boolean | undefined;
+    /** knob: the picture in the middle, when it comes from an address or a state ({@link initKnobUserImage}) */
+    private knobUserImage: KnobUserImage | undefined;
     /** a touch cleared the active notification on the HMI: it takes `weatherUpdate` and `color~` again */
     private notifyHidden: boolean = false;
     public headingNotification: string = '';
@@ -459,6 +463,34 @@ export class Screensaver extends Page {
             }
         }
         await this.initClockTimer();
+        await this.initKnobUserImage();
+    }
+
+    /** Knob: the picture from an address or a state, in the size of the screensaver this panel shows */
+    private async initKnobUserImage(): Promise<void> {
+        const config = this.config;
+        if (!this.isKnob || this.knobUserImage || !config || !('knobImage' in config)) {
+            return;
+        }
+        const { knobImage: kind, knobImageSource: source } = config;
+        if (!isKnobImageSourceKind(kind) || !source) {
+            return;
+        }
+        if (kind === 'state' && (source.includes('*') || source.startsWith(`${this.adapter.namespace}.`))) {
+            this.log.warn(
+                `Screensaver '${this.name}' of panel '${this.basePanel.friendlyName || this.basePanel.name}': the state '${source}' cannot be the source of the picture - it must be one state outside of this adapter.`,
+            );
+            return;
+        }
+        this.knobUserImage = await this.adapter.knobImages?.openUserImage({
+            kind,
+            source,
+            size: knobImageSizeOf(this.basePanel.knobSaverKind),
+            states: this.controller.statesControler,
+            onChange: () => void this.update(),
+        });
+        // in case the screensaver was opened meanwhile
+        this.knobUserImage?.setActive(this.visibility);
     }
 
     /**
@@ -1958,6 +1990,7 @@ export class Screensaver extends Page {
     async onVisibilityChange(v: boolean): Promise<void> {
         //await super.onVisibilityChange(v);
         this.closeIndicatorPopup();
+        this.knobUserImage?.setActive(v);
         this.step = 0;
         if (v) {
             // a freshly shown screensaver must be rendered immediately and completely
@@ -2817,8 +2850,9 @@ export class Screensaver extends Page {
     }
 
     /**
-     * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
-     * is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
+     * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon
+     * that is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog
+     * clock is replaced by the weather picture there, as is a picture from an address or a state that never was there.
      *
      * @param message the places of the screensaver
      * @param size size of the picture: `large` for the analog clock
@@ -2830,6 +2864,11 @@ export class Screensaver extends Page {
         if (setting === 'none') {
             return '';
         }
+        if (isKnobImageSourceKind(setting)) {
+            // empty while the first one is on its way: no weather picture that would be replaced at once
+            const id = this.knobUserImage?.id;
+            return id ?? this.knobWeatherImageId(message, size);
+        }
         if (setting && size === 'small') {
             return setting;
         }
@@ -2837,6 +2876,15 @@ export class Screensaver extends Page {
         if (setting && isKnobLargeImageId(large)) {
             return large;
         }
+        return this.knobWeatherImageId(message, size);
+    }
+
+    /**
+     * @param message the places of the screensaver
+     * @param size size of the picture
+     * @returns id of the weather picture of the icon of the favorit, '' = none
+     */
+    private knobWeatherImageId(message: pages.screensaverMessage, size: KnobImageSize): string {
         const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split('~')[2] ?? '');
         const image = knobWeatherImage(glyph);
         return (image && this.adapter.knobImages?.weatherImageId(image, size, knobFullMoon(new Date()))) || '';
@@ -3059,6 +3107,11 @@ export class Screensaver extends Page {
         this.alexaTimer?.removeListener(this.onTimerItemChange);
         this.alexaTimer = undefined;
         await this.releaseTimerPatterns();
+        const userImage = this.knobUserImage;
+        this.knobUserImage = undefined;
+        if (userImage) {
+            await this.adapter.knobImages?.closeUserImage(userImage);
+        }
     }
     goLeft(): void {}
     goRight(): void {}

@@ -1,23 +1,41 @@
 /**
- * The picture in the middle of the knob screensaver: weather picture of the favorite, none or an own one. An own
- * picture is cut out and converted in the browser (KnobImageDialog) and stored in the file storage of the instance, the
- * adapter only delivers it.
+ * The picture in the middle of the knob screensaver: weather picture of the favorite, none, an own one, or one that may
+ * change and comes from an address or a state. An own picture is cut out and converted in the browser
+ * (KnobImageDialog) and stored in the file storage of the instance, the adapter only delivers it. The other ones the
+ * adapter fetches itself (src/lib/tools/knob-user-image.ts).
  */
 import React from 'react';
-import { Alert, Box, Button, FormControl, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    FormControl,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
+    TextField,
+    Typography,
+} from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import type { ConfigGenericProps } from '@iobroker/json-config';
-import { KNOB_IMAGE, type KnobImageSetting, type KnobLargeImageId } from '../../../src/lib/types/knob';
+import type { IobTheme, ThemeType } from '@iobroker/gui-components';
+import {
+    KNOB_IMAGE,
+    isKnobImageSourceKind,
+    isKnobOwnImageId,
+    type KnobImageSetting,
+    type KnobLargeImageId,
+    type KnobOwnImageId,
+} from '../../../src/lib/types/knob';
 import {
     decodeKnobImage,
-    isKnobOwnImageId,
     knobImageFile,
     knobImageId,
     knobLargeImageId,
     shadeKnobPreview,
-    type KnobOwnImageId,
     type KnobOwnPicture,
 } from '../knobImage';
+import { EntitySelector } from './EntitySelector';
 import { KnobImageDialog } from './KnobImageDialog';
 
 interface KnobImageSettingsProps {
@@ -25,12 +43,19 @@ interface KnobImageSettingsProps {
     value: KnobImageSetting | undefined;
     /** the own picture in the size of the analog clock, missing = an upload from before the analog clock */
     large?: KnobLargeImageId;
+    /** address or state id of a picture the adapter fetches, '' = none yet */
+    source: string;
+    /** key of the text that says what is wrong with {@link source} */
+    sourceError?: string;
+    onSourceChange: (source: string) => void;
     /** `large` only comes with an own picture that was just stored */
     onChange: (value: KnobImageSetting | undefined, large?: KnobLargeImageId) => void;
     /** a panel of the screensaver shows the analog clock - it needs the large picture */
     analog?: boolean;
     getText: (key: string) => string;
     socket: ConfigGenericProps['oContext']['socket'];
+    theme: IobTheme;
+    themeType: ThemeType;
     /** `<adapter>.<instance>`, the file storage of the pictures */
     namespace: string;
     disabled?: boolean;
@@ -112,7 +137,7 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
             }
             return;
         }
-        this.props.onChange(mode === 'none' ? 'none' : undefined);
+        this.props.onChange(mode === 'none' || isKnobImageSourceKind(mode) ? mode : undefined);
     };
 
     private handleDialogClose = (): void => {
@@ -161,6 +186,55 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
         }
     };
 
+    /** address or state of a picture the adapter fetches */
+    private renderSource(): React.JSX.Element | null {
+        const { value, source, sourceError, onSourceChange, getText, socket, theme, themeType, disabled } = this.props;
+        if (!isKnobImageSourceKind(value)) {
+            return null;
+        }
+        return (
+            <Box
+                sx={{ mt: 1 }}
+                data-knob="image-source"
+            >
+                {value === 'url' ? (
+                    <TextField
+                        fullWidth
+                        variant="standard"
+                        label={getText('knob_image_urlLabel')}
+                        value={source}
+                        onChange={event => onSourceChange(event.target.value)}
+                        placeholder="http://192.168.1.20/snapshot.jpg"
+                        helperText={getText('knob_image_urlHint')}
+                        disabled={disabled}
+                        slotProps={{ inputLabel: { shrink: true } }}
+                    />
+                ) : (
+                    <EntitySelector
+                        label={getText('knob_image_stateLabel')}
+                        value={source}
+                        onChange={onSourceChange}
+                        socket={socket}
+                        theme={theme}
+                        themeType={themeType}
+                        dialogName="selectKnobImageState"
+                        helperText={getText('knob_image_stateHint')}
+                        disabled={disabled}
+                    />
+                )}
+                {sourceError && (
+                    <Alert
+                        severity="warning"
+                        sx={{ mt: 1 }}
+                        data-knob="image-source-error"
+                    >
+                        {getText(sourceError)}
+                    </Alert>
+                )}
+            </Box>
+        );
+    }
+
     render(): React.JSX.Element {
         const { value, large, analog, getText, disabled } = this.props;
         const { stored, dialogOpen, error, saving } = this.state;
@@ -197,8 +271,19 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
                             control={<Radio size="small" />}
                             label={getText('knob_image_own')}
                         />
+                        <FormControlLabel
+                            value="url"
+                            control={<Radio size="small" />}
+                            label={getText('knob_image_url')}
+                        />
+                        <FormControlLabel
+                            value="state"
+                            control={<Radio size="small" />}
+                            label={getText('knob_image_state')}
+                        />
                     </RadioGroup>
                 </FormControl>
+                {this.renderSource()}
                 {own && (
                     <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                         {current && current.pixels !== 'missing' && (
@@ -252,7 +337,7 @@ export class KnobImageSettings extends React.Component<KnobImageSettingsProps, K
                     color="text.secondary"
                     sx={{ display: 'block', mt: 1 }}
                 >
-                    {getText('knob_image_hint')}
+                    {getText(isKnobImageSourceKind(value) ? 'knob_image_sourceHint' : 'knob_image_hint')}
                 </Typography>
                 <KnobImageDialog
                     open={dialogOpen}

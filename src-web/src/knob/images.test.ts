@@ -83,6 +83,53 @@ describe('pictures of the knob', () => {
         expect(t.changed()).toBe(2);
     });
 
+    it('a picture of the user stays until the next one is there, at most a second', async () => {
+        const { images: loader, changed } = images([
+            { status: 200, body: file() },
+            { status: 200, body: file() },
+            { status: 404 },
+        ]);
+        loader.want('/knobimg/', 'u-00000001');
+        await vi.advanceTimersByTimeAsync(0);
+        const first = loader.picture;
+        expect(first).toBeDefined();
+        loader.want('/knobimg/', 'u-00000002');
+        expect(loader.picture).toBe(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(loader.picture).toBeDefined();
+        expect(loader.picture).not.toBe(first);
+        expect(changed()).toBe(2);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(loader.picture).toBeDefined();
+        // missing on the server: gone at once
+        loader.want('/knobimg/', 'u-00000003');
+        expect(loader.picture).toBeDefined();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(loader.picture).toBeUndefined();
+        expect(changed()).toBe(3);
+    });
+
+    it('a picture of another size or a weather picture takes the place of the one before at once', async () => {
+        for (const next of ['u197-00000002', 'w-regen-00000000', '']) {
+            const { images: loader } = images([{ status: 200, body: file() }]);
+            loader.want('/knobimg/', 'u-00000001');
+            await vi.advanceTimersByTimeAsync(0);
+            expect(loader.picture).toBeDefined();
+            loader.want('/knobimg/', next);
+            expect(loader.picture, next).toBeUndefined();
+            loader.stop();
+        }
+        // a server that hangs: the old one goes after a second
+        const loader = new KnobImages({ onChange: () => undefined, fetch: () => new Promise(() => undefined) });
+        Object.assign(loader, { picture: new Uint8ClampedArray(4), shownId: 'u-00000001' });
+        loader.want('/knobimg/', 'u-00000002');
+        await vi.advanceTimersByTimeAsync(999);
+        expect(loader.picture).toBeDefined();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(loader.picture).toBeUndefined();
+        loader.stop();
+    });
+
     it('missing on the server: no picture, not asked again', async () => {
         const t = images([{ status: 404 }]);
         t.images.want('/knobimg/', 'w-regen-9b1f04ce');

@@ -65,6 +65,8 @@ const IDS = {
     /** scenario 11: what the main icon of the analog clock shows and sets - not in STATES */
     knobDim: `${BASE}.knobDim`,
     knobSwitch: `${BASE}.knobSwitch`,
+    /** picture of the analog clock (scenario 11), empty until the scenario writes one - not in STATES */
+    knobPicture: `${BASE}.knobPicture`,
     /** scenario 11: the sockets of the list pages, one for all entries but one - not in STATES */
     knobList: `${BASE}.knobList`,
     knobListSet: `${BASE}.knobList.SET`,
@@ -160,6 +162,7 @@ const OBJECTS = {
     [IDS.knobTarget]: state('Knob target', 'number', 'level.temperature', true, { unit: '°C' }),
     [IDS.knobDim]: state('Knob dimmer', 'number', 'level.dimmer', true, { min: 0, max: 100, step: 5, unit: '%' }),
     [IDS.knobSwitch]: state('Knob switch', 'boolean', 'switch', true),
+    [IDS.knobPicture]: state('Knob picture', 'string', 'text', true),
     [IDS.knobList]: channel('E2E List', 'socket'),
     [IDS.knobListSet]: state('switch', 'boolean', 'switch', true),
     [IDS.knobListOwn]: channel('E2E List own', 'socket'),

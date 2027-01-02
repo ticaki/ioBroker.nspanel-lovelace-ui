@@ -184,6 +184,7 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
 - (ticaki) Sonoff NSKnob: new simple notification (`popupNotify4`, needs an upcoming knob firmware) - the whole display blinks in `color1`/`color2` with or without a big icon, a press is the OK, a long press closes it without an answer. `setPopupNotification` or `cmd.pagePopup.*` with `signal`, `blink`, `color1`, `color2`; all other panels ignore these fields and show the notification as before
 - (ticaki) Sonoff NSKnob: QR page (`cardQR`, needs an upcoming knob firmware) - the code as large as the round display allows, a press shows network, password or the switch one at a time. The NSPanels are unchanged
 - (ticaki) Sonoff NSKnob: with several waiting notifications the next one appears after a press - before, the knob went back to its page
+- (ticaki) Sonoff NSKnob: own pictures that change on both screensavers - from a fixed HTTP address (looked up when the screensaver opens) or from a datapoint with an HTTP address, a path or the picture as Base64 (shown with every write)
 - (ticaki) New page type: the light and the timer popup can be used as a page - X leads to the previous page
 - (ticaki) Web panel: the light popup opened by a long press on a screensaver indicator shows the name of the light
 

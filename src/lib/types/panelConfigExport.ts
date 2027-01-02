@@ -21,7 +21,7 @@ import {
     type ScreensaverEntry,
     type ScreensaverNotifyConfig,
 } from './adminShareConfig';
-import { isKnobModel, type KnobPanelConfig } from './knob';
+import { isKnobModel, knobImageUrlWithoutLogin, type KnobPanelConfig } from './knob';
 
 /** format marker of an exported panel configuration */
 export const PANEL_CONFIG_FORMAT = 'nspanel-lovelace-ui.panelConfig';
@@ -321,6 +321,9 @@ export function exportScreensaverOfPanel(native: ExportNative, topic: string): E
     }
     const entry = structuredClone(normalizeScreensaverEntry(hit));
     entry.panels = [];
+    if (entry.knobImage === 'url' && typeof entry.knobImageSource === 'string') {
+        entry.knobImageSource = knobImageUrlWithoutLogin(entry.knobImageSource);
+    }
     const ids = new Set((entry.notify ?? []).filter(id => typeof id === 'string'));
     const notify = (native.screensaverNotify ?? []).filter(n => n && ids.has(n.id)).map(n => structuredClone(n));
     return { entry, notify };

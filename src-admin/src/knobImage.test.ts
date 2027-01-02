@@ -8,6 +8,7 @@ import {
     isKnobImageSetting,
     isKnobLargeImageId,
     knobImageSizeOfId,
+    isKnobOwnImageId,
 } from '../../src/lib/types/knob';
 import {
     KNOB_CROP_DEFAULT,
@@ -15,7 +16,6 @@ import {
     crc32,
     decodeKnobImage,
     encodeKnobImage,
-    isKnobOwnImageId,
     knobCropMoved,
     knobCropRect,
     knobFieldCoverage,

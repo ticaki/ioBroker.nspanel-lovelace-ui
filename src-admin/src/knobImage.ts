@@ -3,12 +3,11 @@ import {
     KNOB_IMAGE_EXTENSION,
     KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
-    isKnobImageSetting,
     isKnobLargeImageId,
     knobOwnImageId,
-    type KnobImageSetting,
     type KnobImageSize,
     type KnobLargeImageId,
+    type KnobOwnImageId,
 } from '../../src/lib/types/knob';
 
 /**
@@ -18,9 +17,6 @@ import {
  * The hash is computed here and not with `crypto.subtle`: that exists only in a secure context, the admin mostly runs
  * over plain HTTP.
  */
-
-/** id of an own picture, `none` is no picture */
-export type KnobOwnImageId = Exclude<KnobImageSetting, 'none'>;
 
 /** width and height of a picture file (KNOB_IMAGE or KNOB_IMAGE_LARGE) */
 export interface KnobImageDimensions {
@@ -274,16 +270,6 @@ export function decodeKnobImage(
         out[i * 4 + 3] = 0xff;
     }
     return out;
-}
-
-/**
- * Type guard for the id of an own picture.
- *
- * @param value value to check
- * @returns true for `u-<8 hex>`
- */
-export function isKnobOwnImageId(value: unknown): value is KnobOwnImageId {
-    return isKnobImageSetting(value) && value !== 'none';
 }
 
 /**

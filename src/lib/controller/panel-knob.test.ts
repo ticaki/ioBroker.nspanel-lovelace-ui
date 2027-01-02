@@ -5,6 +5,7 @@ import { Page } from '../classes/Page';
 import { Icons } from '../const/icon_mapping';
 import { Screensaver } from '../pages/screensaver';
 import { crcPrefix, panelFrameCrc } from '../tools/crc16';
+import type { KnobUserImageOptions } from '../tools/knob-user-image';
 import type { NSpanelModel } from '../types/types';
 import {
     KNOB_CFG_FIELD_COUNT,
@@ -801,6 +802,83 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             saver({ kind: 'ring', config: { knobImage: 'u-1a2b3c4d', knobImageLarge: 'u197-5e6f7a8b' } }),
         );
         expect(ring[KNOB_WEATHER_FIELDS.image]).to.equal('u-1a2b3c4d');
+    });
+
+    it('picture from an address or a state: both screensavers, the weather picture only when there is none', async () => {
+        for (const kind of ['ring', 'analog'] as const) {
+            const opened: KnobUserImageOptions[] = [];
+            const active: boolean[] = [];
+            let closed = 0;
+            const userImage: { id: string | undefined; setActive: (v: boolean) => void } = {
+                id: '',
+                setActive: v => active.push(v),
+            };
+            const s = saver({
+                kind,
+                config: { knobImage: 'state', knobImageSource: '0_userdata.0.picture' },
+            });
+            const images = s.adapter.knobImages;
+            Object.assign(images ?? {}, {
+                openUserImage: async (options: KnobUserImageOptions): Promise<object> => {
+                    opened.push(options);
+                    return Promise.resolve(userImage);
+                },
+                closeUserImage: async (): Promise<void> => Promise.resolve(void closed++),
+            });
+            Object.defineProperty(s, 'controller', { value: { statesControler: {} } });
+            await s['initKnobUserImage']();
+            await s['initKnobUserImage']();
+            expect(opened).to.have.length(1);
+            expect(opened[0]).to.include({
+                kind: 'state',
+                source: '0_userdata.0.picture',
+                size: kind === 'analog' ? 'large' : 'small',
+            });
+            expect(active).to.deep.equal([true]);
+            const weatherId = `${kind === 'analog' ? 'w197' : 'w'}-teilweise-bewoelkt-00000000`;
+            for (const [id, expected] of [
+                ['', ''],
+                [undefined, weatherId],
+                ['u-1a2b3c4d', 'u-1a2b3c4d'],
+            ] as const) {
+                userImage.id = id;
+                expect((await weather(s))[KNOB_WEATHER_FIELDS.image], `${kind} ${id}`).to.equal(expected);
+            }
+            // the screensaver opens and closes, the page ends
+            Object.assign(s, { clearTimerTick: noop, sendType: noop, rotationLoop: async () => Promise.resolve() });
+            Object.assign(s, { sendTimeAfterRender: async () => Promise.resolve(), resetLastMessage: noop });
+            await s.onVisibilityChange(false);
+            await s.onVisibilityChange(true);
+            expect(active).to.deep.equal([true, false, true]);
+            expect(closed).to.equal(0);
+            const end = sinon.stub(Page.prototype, 'delete').resolves();
+            try {
+                Object.assign(s, { collectWaits: new Set(), clockTimerListeners: new Set(), timerPatterns: [] });
+                await s.delete();
+                await s.delete();
+            } finally {
+                end.restore();
+            }
+            expect(closed).to.equal(1);
+        }
+    });
+
+    it('picture from an address or a state: no other model and no own state asks for one', async () => {
+        for (const [model, config] of [
+            ['eu', { knobImage: 'state', knobImageSource: '0_userdata.0.picture' }],
+            ['knob', { knobImage: 'state', knobImageSource: 'nspanel-lovelace-ui.0.x' }],
+            ['knob', { knobImage: 'state', knobImageSource: '0_userdata.0.*' }],
+            ['knob', { knobImage: 'url', knobImageSource: '' }],
+            ['knob', { knobImage: 'none' }],
+            ['knob', {}],
+        ] as const) {
+            const s = saver({ model, config });
+            let opened = 0;
+            Object.assign(s.adapter, { namespace: 'nspanel-lovelace-ui.0' });
+            Object.assign(s.adapter.knobImages ?? {}, { openUserImage: () => opened++ });
+            await s['initKnobUserImage']();
+            expect(opened, JSON.stringify(config)).to.equal(0);
+        }
     });
 
     it('weather photo: the storm for the tornado icon, the night with the moon of the day', async () => {

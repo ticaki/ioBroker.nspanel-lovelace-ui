@@ -1,8 +1,9 @@
 /**
  * Pictures in the middle of the screensaver of a NSKnob: the weather photos of the adapter (`templates/knob`, one
  * size for the ring and one for the analog clock) and the pictures the admin stored in the files of the instance
- * (`knob/<id>.rgb`), and the covers of its media page ({@link KnobCovers}, in memory only). The knob loads them over
- * plain HTTP from a port of its own, the browser twin over the web panel server ({@link KnobImageServer.getFile}).
+ * (`knob/<id>.rgb`), the pictures it fetches for the user ({@link KnobUserImage}) and the covers of the media page
+ * ({@link KnobCovers}), both in memory only. The knob loads them over plain HTTP from a port of its own, the browser
+ * twin over the web panel server ({@link KnobImageServer.getFile}).
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -11,8 +12,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
     isKnobCoverImageId,
-    isKnobImageSetting,
     isKnobLargeImageId,
+    isKnobOwnImageId,
     KNOB_IMAGE,
     KNOB_IMAGE_COVER,
     KNOB_IMAGE_EXTENSION,
@@ -31,6 +32,8 @@ import {
 } from '../types/knob';
 import { KnobCovers } from './knob-cover';
 import { knobPhotoFile } from './knob-photo';
+import { PictureDecoder, PictureFetcher } from './knob-picture';
+import { KnobUserImage, type KnobUserImageOptions } from './knob-user-image';
 import { isUsableServerIp } from './tft-server';
 import { registerUsedResource } from './used-resources';
 
@@ -129,6 +132,10 @@ export class KnobImageServer {
     };
     /** the covers of the media pages, made while a knob shows one */
     readonly covers: KnobCovers;
+    /** the pictures of the user that may change, one per screensaver that shows one */
+    private readonly userImages = new Set<KnobUserImage>();
+    private readonly fetcher: PictureFetcher;
+    private readonly decoder: PictureDecoder;
     private server: http.Server | undefined;
     private port = 0;
 
@@ -140,6 +147,8 @@ export class KnobImageServer {
         this.adapter = adapter;
         this.options = options;
         this.covers = new KnobCovers(adapter);
+        this.fetcher = new PictureFetcher(adapter);
+        this.decoder = new PictureDecoder(adapter);
         this.key = createHmac('sha256', options.secret).update('knob-images').digest('hex').slice(0, KEY_LENGTH);
         for (const size of KNOB_IMAGE_SIZES) {
             const folder = path.join(options.templatePath, KNOB_IMAGE_FOLDERS[size]);
@@ -173,6 +182,27 @@ export class KnobImageServer {
     }
 
     /**
+     * A picture of the user that may change, for one screensaver. End it with {@link closeUserImage}.
+     *
+     * @param options where it comes from and who wants it
+     * @returns the picture, its state is subscribed
+     */
+    async openUserImage(options: KnobUserImageOptions): Promise<KnobUserImage> {
+        const image = new KnobUserImage(this.adapter, { fetcher: this.fetcher, decoder: this.decoder }, options);
+        this.userImages.add(image);
+        await image.start();
+        return image;
+    }
+
+    /**
+     * @param image a picture of {@link openUserImage}, its state is unsubscribed
+     */
+    async closeUserImage(image: KnobUserImage): Promise<void> {
+        this.userImages.delete(image);
+        await image.stop();
+    }
+
+    /**
      * A picture by the last part of its address.
      *
      * @param name `<id>.rgb`
@@ -191,8 +221,14 @@ export class KnobImageServer {
         }
         const weather = this.weather.get(id);
         const large = isKnobLargeImageId(id);
-        if (weather || id === 'none' || !(large || isKnobImageSetting(id))) {
+        if (weather || !(large || isKnobOwnImageId(id))) {
             return weather;
+        }
+        for (const image of this.userImages) {
+            const file = image.getFile(id);
+            if (file) {
+                return file;
+            }
         }
         try {
             const { file } = await this.adapter.readFileAsync(
@@ -289,6 +325,11 @@ export class KnobImageServer {
     /** Stops the server */
     async stop(): Promise<void> {
         this.covers.stop();
+        this.fetcher.stop();
+        this.decoder.stop();
+        for (const image of [...this.userImages]) {
+            await this.closeUserImage(image);
+        }
         const server = this.server;
         this.server = undefined;
         if (server) {

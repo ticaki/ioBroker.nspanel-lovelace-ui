@@ -17,6 +17,7 @@ import {
     parseConfigDeepLink,
     stripConfigDeepLink,
     toStateUsagesRequest,
+    type StateUsage,
 } from '../types/stateUsages';
 
 const NS = 'nspanel-lovelace-ui.0';
@@ -386,6 +387,23 @@ describe('lib/tools/state-usages', () => {
             const timer = usages.filter(u => u.pattern);
             expect(timer.map(u => u.id)).to.deep.equal(['x.0.t*.active', 'x.0.t*.data']);
             expect(timer[0].where).to.deep.equal(['Standard', 'Timer']);
+        });
+
+        it('screensaver: the state with the picture of a knob, not its fixed address', () => {
+            const ss = (config: object): UsagePageSource =>
+                page({
+                    name: 'scr-admin',
+                    kind: 'screensaver',
+                    card: 'screensaver5',
+                    config: { card: 'screensaver5', ...config },
+                    origin: { kind: 'adminScreensaver', name: 'Knob' },
+                    items: [],
+                });
+            const usages = (config: object): StateUsage[] => collectStateUsages([panel('Knob', [ss(config)])], OPTIONS);
+            const state = usages({ knobImage: 'state', knobImageSource: '0_userdata.0.picture' });
+            expect(state.map(u => [u.id, u.access])).to.deep.equal([['0_userdata.0.picture', ['read', 'trigger']]]);
+            expect(usages({ knobImage: 'url', knobImageSource: 'http://cam/a.jpg' })).to.deep.equal([]);
+            expect(usages({ knobImage: 'state' })).to.deep.equal([]);
         });
 
         it('screensaver: weather items the adapter added are named and linked by their weather item', () => {
