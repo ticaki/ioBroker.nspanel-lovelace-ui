@@ -2689,13 +2689,13 @@
   },
   "11 Knob › QR page › the 26 fields of the NSPanel: code, network and password": {
     "knob": {
-      "entityUpd": "entityUpd~Knob QR~~~~~~~~~~~~~WIFI:T:WPA2;S:Guest Net;P:abc 1l0O-xyz;H:;~text~13?0~{U+E5A8}~65222~SSID~Guest Net~text~13?1~{U+EFC1}~65222~Password~abc 1l0O-xyz",
+      "entityUpd": "entityUpd~Knob QR~~~~~~~~~~~~~WIFI:T:WPA;S:Guest Net;P:abc 1l0O-xyz;H:;~text~13?0~{U+E5A8}~65222~SSID~Guest Net~text~13?1~{U+EFC1}~65222~Password~abc 1l0O-xyz",
       "pageList": "pageList~<generation>~0?1~0~1~0~Knob QR~cardQR~~~",
       "pageType": "pageType~cardQR~<generation>?0",
       "timeout": "timeout~15"
     },
     "knobWeb": {
-      "entityUpd": "entityUpd~Knob QR~~~~~~~~~~~~~WIFI:T:WPA2;S:Guest Net;P:abc 1l0O-xyz;H:;~text~13?0~{U+E5A8}~65222~SSID~Guest Net~text~13?1~{U+EFC1}~65222~Password~abc 1l0O-xyz",
+      "entityUpd": "entityUpd~Knob QR~~~~~~~~~~~~~WIFI:T:WPA;S:Guest Net;P:abc 1l0O-xyz;H:;~text~13?0~{U+E5A8}~65222~SSID~Guest Net~text~13?1~{U+EFC1}~65222~Password~abc 1l0O-xyz",
       "pageList": "pageList~<generation>~0?1~0~1~0~Knob QR~cardQR~~~",
       "pageType": "pageType~cardQR~<generation>?0",
       "timeout": "timeout~15"
