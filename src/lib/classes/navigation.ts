@@ -393,10 +393,12 @@ export class Navigation extends BaseClass {
                 if (this.unload) {
                     return;
                 }
-                // Preliminary diagnosis, deliberately on warn: shows whether and how often page switches collide.
-                this.log.warn(
-                    `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})${inTime ? '' : ' and goes on without its end'}.`,
-                );
+                const text = `Page switch #${current.nr} (${label}) waited ${Date.now() - start} ms for #${before.nr} (${before.label})`;
+                if (inTime) {
+                    this.log.debug(`${text}.`);
+                } else {
+                    this.log.warn(`${text} and goes on without its end.`);
+                }
             }
             this.runningSwitch = current;
             await this.switchContext.run(current, async () => {
@@ -467,8 +469,7 @@ export class Navigation extends BaseClass {
     private async activateItem(item: NonNullable<NavigationItem>): Promise<void> {
         const current = this.switchContext.getStore();
         if (current && this.isSuperseded(current) && !this.navigationConfig[item.index]?.optional) {
-            // Preliminary diagnosis, deliberately on warn (see queuePageSwitch).
-            this.log.warn(
+            this.log.debug(
                 `Page switch #${current.nr} to "${item.page.name}" skipped, #${this.switchRequested} followed.`,
             );
             this.skippedPage = { page: item.page, nr: current.nr };

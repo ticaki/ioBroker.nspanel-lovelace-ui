@@ -8,6 +8,7 @@ interface Fixture {
     nav: any;
     /** what the panel did, in order: `start <page>` and `end <page>` of setActivePage, `screensaver`, `popup` */
     calls: string[];
+    debug: string[];
     warn: string[];
     error: string[];
     /** lets the setActivePage of this page go on; without an entry a page is active at once */
@@ -25,6 +26,7 @@ interface Fixture {
  */
 function setup(nodes: Record<string, unknown>[], slow: string[] = [], hidden: string[] = []): Fixture {
     const calls: string[] = [];
+    const debug: string[] = [];
     const warn: string[] = [];
     const error: string[] = [];
     const gates: Fixture['gates'] = {};
@@ -60,7 +62,8 @@ function setup(nodes: Record<string, unknown>[], slow: string[] = [], hidden: st
     };
     const log = {
         silly: noop,
-        debug: noop,
+        // only what the queue tells about waiting and leaving out
+        debug: (m: string) => void (m.startsWith('Page switch #') && debug.push(m)),
         info: noop,
         warn: (m: string) => warn.push(m),
         error: (m: string) => error.push(m),
@@ -90,7 +93,7 @@ function setup(nodes: Record<string, unknown>[], slow: string[] = [], hidden: st
     });
     nav.log = log;
     nav.library = library;
-    return { nav, calls, warn, error, gates, timers };
+    return { nav, calls, debug, warn, error, gates, timers };
 }
 
 const tick = async (): Promise<void> => new Promise(resolve => setImmediate(resolve));
@@ -122,7 +125,7 @@ async function onA(nodes: Record<string, unknown>[], slow: string[] = [], hidden
 }
 
 describe('lib/classes/navigation - page switches one after the other', () => {
-    it('a single switch does not wait and does not warn, the position moves at once', async () => {
+    it('a single switch does not wait and logs nothing, the position moves at once', async () => {
         const f = await onA(ring());
         f.nav.goRight(true);
         // as before: position and the start of the activation before the call returns
@@ -134,11 +137,12 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         await f.nav.setTargetPageByName('a');
         await f.nav.setPageByIndex(f.nav.currentItem);
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start c', 'end c', 'start a', 'end a', 'start a', 'end a']);
+        expect(f.debug).to.deep.equal([]);
         expect(f.warn).to.deep.equal([]);
         expect(f.timers.size).to.equal(0);
     });
 
-    it('two quick steps: the second waits for the first, one warning, two nodes on', async () => {
+    it('two quick steps: the second waits for the first, logged on debug only, two nodes on', async () => {
         const f = await onA(ring(), ['b']);
         f.nav.goRight(true);
         f.nav.goRight(true);
@@ -151,9 +155,10 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         await tick();
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start c', 'end c']);
         expect(current(f.nav)).to.equal('c');
-        expect(f.warn).to.have.length(1);
-        expect(f.warn[0]).to.match(/^Page switch #3 \(step right\) waited \d+ ms for #2 \(step right\)\.$/);
+        expect(f.debug).to.have.length(1);
+        expect(f.debug[0]).to.match(/^Page switch #3 \(step right\) waited \d+ ms for #2 \(step right\)\.$/);
         expect(f.timers.size).to.equal(0);
+        expect(f.warn).to.deep.equal([]);
         expect(f.error).to.deep.equal([]);
     });
 
@@ -169,10 +174,10 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         // c was the turn of #3 while #4 was already asked for
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start d', 'end d']);
         expect(current(f.nav)).to.equal('d');
-        expect(f.warn).to.have.length(3);
-        expect(f.warn[0]).to.match(/^Page switch #3 \(step right\) waited \d+ ms for #2 \(step right\)\.$/);
-        expect(f.warn[1]).to.equal('Page switch #3 to "c" skipped, #4 followed.');
-        expect(f.warn[2]).to.match(/^Page switch #4 \(step right\) waited \d+ ms for #3 \(step right\)\.$/);
+        expect(f.debug).to.have.length(3);
+        expect(f.debug[0]).to.match(/^Page switch #3 \(step right\) waited \d+ ms for #2 \(step right\)\.$/);
+        expect(f.debug[1]).to.equal('Page switch #3 to "c" skipped, #4 followed.');
+        expect(f.debug[2]).to.match(/^Page switch #4 \(step right\) waited \d+ ms for #3 \(step right\)\.$/);
         expect(f.nav.skippedPage).to.equal(undefined);
         expect(f.timers.size).to.equal(0);
     });
@@ -190,7 +195,7 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         await Promise.all(all);
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start c', 'end c']);
         expect(current(f.nav)).to.equal('c');
-        expect(f.warn.filter(m => m.includes('skipped'))).to.deep.equal([
+        expect(f.debug.filter(m => m.includes('skipped'))).to.deep.equal([
             'Page switch #3 to "c" skipped, #5 followed.',
             'Page switch #4 to "d" skipped, #5 followed.',
         ]);
@@ -205,8 +210,8 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         f.gates.b.open();
         await tick();
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start c', 'end c', 'notificationNext', 'start d', 'end d']);
-        expect(f.warn.filter(m => m.includes('skipped'))).to.deep.equal([]);
-        expect(f.warn).to.have.length(2);
+        expect(f.debug.filter(m => m.includes('skipped'))).to.deep.equal([]);
+        expect(f.debug).to.have.length(2);
     });
 
     it('a locked page between: its notification comes, on the page left out before', async () => {
@@ -233,7 +238,7 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         await tick();
         expect(f.calls).to.deep.equal(['start b', 'end b', 'start d', 'end d']);
         expect(current(f.nav)).to.equal('d');
-        expect(f.warn).to.have.length(1);
+        expect(f.debug).to.have.length(1);
     });
 
     it('a last switch without a target shows the page left out before it', async () => {
@@ -270,7 +275,7 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         expect(f.calls).to.deep.equal(['start b', 'start c', 'end c']);
         expect(current(f.nav)).to.equal('c');
         expect(f.error).to.deep.equal(['Navigation right failed: boom']);
-        expect(f.warn).to.have.length(1);
+        expect(f.debug).to.have.length(1);
         // a failing target by name rejects its caller as before, the queue goes on
         const g = await onA(ring(), ['b']);
         const first = g.nav.setTargetPageByName('b');
@@ -283,10 +288,10 @@ describe('lib/classes/navigation - page switches one after the other', () => {
         expect(message).to.equal('boom');
         expect(g.calls).to.deep.equal(['start b', 'start c', 'end c']);
         await g.nav.setTargetPageByName('d');
-        expect(g.warn).to.have.length(1);
+        expect(g.debug).to.have.length(1);
     });
 
-    it('a switch that never ends blocks the next one only for the maximum time', async () => {
+    it('a switch that never ends blocks the next one only for the maximum time, with a warning', async () => {
         const f = await onA(ring(), ['b']);
         f.nav.goRight(true);
         f.nav.goRight(true);
