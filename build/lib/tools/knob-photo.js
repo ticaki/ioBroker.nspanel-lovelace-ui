@@ -32,8 +32,8 @@ __export(knob_photo_exports, {
 });
 module.exports = __toCommonJS(knob_photo_exports);
 var jpeg = __toESM(require("jpeg-js"));
-var import_node_zlib = require("node:zlib");
 var import_knob = require("../types/knob");
+var import_knob_picture = require("./knob-picture");
 function knobPhotoFile(file, size) {
   const format = import_knob.KNOB_IMAGE_FORMATS[size];
   const picture = jpeg.decode(file, { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 16 });
@@ -41,14 +41,7 @@ function knobPhotoFile(file, size) {
   if (picture.width !== format.width || picture.height !== format.height || pixels.length !== format.fileBytes - format.headerBytes) {
     throw new Error(`not a picture of ${format.width} x ${format.height}`);
   }
-  const header = Buffer.alloc(format.headerBytes);
-  header.write(format.magic, import_knob.KNOB_IMAGE_HEADER.magic, "latin1");
-  header.writeUInt8(format.version, import_knob.KNOB_IMAGE_HEADER.version);
-  header.writeUInt8(format.format, import_knob.KNOB_IMAGE_HEADER.format);
-  header.writeUInt16LE(format.width, import_knob.KNOB_IMAGE_HEADER.width);
-  header.writeUInt16LE(format.height, import_knob.KNOB_IMAGE_HEADER.height);
-  header.writeUInt32LE((0, import_node_zlib.crc32)(pixels), import_knob.KNOB_IMAGE_HEADER.crc32);
-  return Buffer.concat([header, pixels]);
+  return (0, import_knob_picture.knobPictureFile)(pixels, format);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

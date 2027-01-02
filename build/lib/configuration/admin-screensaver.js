@@ -200,6 +200,9 @@ function applyScreensaverEntry(page, entry) {
   if ((0, import_knob.isKnobImageSetting)(entry.knobImage)) {
     config.knobImage = entry.knobImage;
   }
+  if ((0, import_knob.isKnobImageSourceKind)(entry.knobImage) && typeof entry.knobImageSource === "string") {
+    config.knobImageSource = entry.knobImageSource.trim();
+  }
   if ((0, import_knob.isKnobLargeImageId)(entry.knobImageLarge)) {
     config.knobImageLarge = entry.knobImageLarge;
   }

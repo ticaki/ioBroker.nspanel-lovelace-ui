@@ -159,6 +159,9 @@ function exportScreensaverOfPanel(native, topic) {
   }
   const entry = structuredClone((0, import_adminShareConfig.normalizeScreensaverEntry)(hit));
   entry.panels = [];
+  if (entry.knobImage === "url" && typeof entry.knobImageSource === "string") {
+    entry.knobImageSource = (0, import_knob.knobImageUrlWithoutLogin)(entry.knobImageSource);
+  }
   const ids = new Set((entry.notify ?? []).filter((id) => typeof id === "string"));
   const notify = (native.screensaverNotify ?? []).filter((n) => n && ids.has(n.id)).map((n) => structuredClone(n));
   return { entry, notify };

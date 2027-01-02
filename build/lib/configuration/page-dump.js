@@ -28,6 +28,7 @@ __export(page_dump_exports, {
 });
 module.exports = __toCommonJS(page_dump_exports);
 var import_panelConfigExport = require("../types/panelConfigExport");
+var import_knob = require("../types/knob");
 var import_pageDump = require("../types/pageDump");
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -221,6 +222,9 @@ function buildPageDump(input) {
   const stored = toPlainJson(buildStored(input));
   const config = toPlainJson(runtime.config);
   const strippedRuntime = stripRuntimeSecrets(config);
+  if (isRecord(config) && config.knobImage === "url" && typeof config.knobImageSource === "string") {
+    config.knobImageSource = (0, import_knob.knobImageUrlWithoutLogin)(config.knobImageSource);
+  }
   const runtimeOut = {
     name: runtime.name,
     card: runtime.card

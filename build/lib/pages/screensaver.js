@@ -145,6 +145,8 @@ class Screensaver extends import_Page.Page {
   knobZenith;
   /** analog clock of a knob: the value written last after a `rotate`, the same one is not written again */
   knobZenithWritten;
+  /** knob: the picture in the middle, when it comes from an address or a state ({@link initKnobUserImage}) */
+  knobUserImage;
   /** a touch cleared the active notification on the HMI: it takes `weatherUpdate` and `color~` again */
   notifyHidden = false;
   headingNotification = "";
@@ -295,6 +297,32 @@ class Screensaver extends import_Page.Page {
       }
     }
     await this.initClockTimer();
+    await this.initKnobUserImage();
+  }
+  /** Knob: the picture from an address or a state, in the size of the screensaver this panel shows */
+  async initKnobUserImage() {
+    const config = this.config;
+    if (!this.isKnob || this.knobUserImage || !config || !("knobImage" in config)) {
+      return;
+    }
+    const { knobImage: kind, knobImageSource: source } = config;
+    if (!(0, import_knob.isKnobImageSourceKind)(kind) || !source) {
+      return;
+    }
+    if (kind === "state" && (source.includes("*") || source.startsWith(`${this.adapter.namespace}.`))) {
+      this.log.warn(
+        `Screensaver '${this.name}' of panel '${this.basePanel.friendlyName || this.basePanel.name}': the state '${source}' cannot be the source of the picture - it must be one state outside of this adapter.`
+      );
+      return;
+    }
+    this.knobUserImage = await this.adapter.knobImages?.openUserImage({
+      kind,
+      source,
+      size: (0, import_knob.knobImageSizeOf)(this.basePanel.knobSaverKind),
+      states: this.controller.statesControler,
+      onChange: () => void this.update()
+    });
+    this.knobUserImage?.setActive(this.visibility);
   }
   /**
    * Connects the states of the timer. A timer that can not run is dropped with one warning, the clock stays.
@@ -1546,6 +1574,7 @@ class Screensaver extends import_Page.Page {
   }
   async onVisibilityChange(v) {
     this.closeIndicatorPopup();
+    this.knobUserImage?.setActive(v);
     this.step = 0;
     if (v) {
       this.lastUpdateTs = 0;
@@ -2278,8 +2307,9 @@ class Screensaver extends import_Page.Page {
     return this.isKnob && this.basePanel?.knobSaverKind === "analog";
   }
   /**
-   * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon that
-   * is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog clock is replaced by the weather picture there.
+   * The picture in the middle of a knob: the one set for the screensaver, otherwise the weather picture of the icon
+   * that is shown; the photos of the night follow the moon. An own picture without a file in the size of the analog
+   * clock is replaced by the weather picture there, as is a picture from an address or a state that never was there.
    *
    * @param message the places of the screensaver
    * @param size size of the picture: `large` for the analog clock
@@ -2291,6 +2321,10 @@ class Screensaver extends import_Page.Page {
     if (setting === "none") {
       return "";
     }
+    if ((0, import_knob.isKnobImageSourceKind)(setting)) {
+      const id = this.knobUserImage?.id;
+      return id ?? this.knobWeatherImageId(message, size);
+    }
     if (setting && size === "small") {
       return setting;
     }
@@ -2298,6 +2332,14 @@ class Screensaver extends import_Page.Page {
     if (setting && (0, import_knob.isKnobLargeImageId)(large)) {
       return large;
     }
+    return this.knobWeatherImageId(message, size);
+  }
+  /**
+   * @param message the places of the screensaver
+   * @param size size of the picture
+   * @returns id of the weather picture of the icon of the favorit, '' = none
+   */
+  knobWeatherImageId(message, size) {
     const glyph = tools.stripIconFontSuffix(message.options.favorit[0]?.split("~")[2] ?? "");
     const image = (0, import_knob.knobWeatherImage)(glyph);
     return image && this.adapter.knobImages?.weatherImageId(image, size, (0, import_knob.knobFullMoon)(/* @__PURE__ */ new Date())) || "";
@@ -2507,6 +2549,11 @@ class Screensaver extends import_Page.Page {
     this.alexaTimer?.removeListener(this.onTimerItemChange);
     this.alexaTimer = void 0;
     await this.releaseTimerPatterns();
+    const userImage = this.knobUserImage;
+    this.knobUserImage = void 0;
+    if (userImage) {
+      await this.adapter.knobImages?.closeUserImage(userImage);
+    }
   }
   goLeft() {
   }

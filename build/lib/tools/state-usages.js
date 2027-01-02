@@ -292,6 +292,13 @@ function clockTimerLeaves(config) {
   }
   return out;
 }
+function knobImageLeaves(config) {
+  if (!isRecord(config) || config.knobImage !== "state" || typeof config.knobImageSource !== "string") {
+    return [];
+  }
+  const id = config.knobImageSource.trim();
+  return id ? [{ id, field: { key: "knob_image" }, access: ["read", "trigger"] }] : [];
+}
 function mediaRuntimeLeaves(page) {
   if (page.card !== "cardMedia" || !Array.isArray(page.resolved)) {
     return [];
@@ -695,7 +702,7 @@ function collectStateUsages(panels, options) {
           panel.name
         ),
         ...mediaRuntimeLeaves(page),
-        ...page.kind === "screensaver" ? clockTimerLeaves(page.config) : []
+        ...page.kind === "screensaver" ? [...clockTimerLeaves(page.config), ...knobImageLeaves(page.config)] : []
       ];
       if (page.card === "cardThermo2") {
         const data = isRecord(page.config) ? page.config.data : void 0;

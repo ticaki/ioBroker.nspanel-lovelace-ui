@@ -167,10 +167,12 @@ __export(knob_exports, {
   isKnobCodeTooLong: () => isKnobCodeTooLong,
   isKnobCoverImageId: () => isKnobCoverImageId,
   isKnobImageSetting: () => isKnobImageSetting,
+  isKnobImageSourceKind: () => isKnobImageSourceKind,
   isKnobLargeImageId: () => isKnobLargeImageId,
   isKnobListCard: () => isKnobListCard,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
+  isKnobOwnImageId: () => isKnobOwnImageId,
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   isKnobWeatherPhoto: () => isKnobWeatherPhoto,
@@ -190,6 +192,7 @@ __export(knob_exports, {
   knobImageFormatOfId: () => knobImageFormatOfId,
   knobImageSizeOf: () => knobImageSizeOf,
   knobImageSizeOfId: () => knobImageSizeOfId,
+  knobImageUrlWithoutLogin: () => knobImageUrlWithoutLogin,
   knobListPlaceholderColor: () => knobListPlaceholderColor,
   knobListPosition: () => knobListPosition,
   knobMediaExtension: () => knobMediaExtension,
@@ -1241,8 +1244,17 @@ const KNOB_IMAGE_HEADER = {
   /** uint32, CRC32 (zlib) of the pixels */
   crc32: 12
 };
+function isKnobOwnImageId(value) {
+  return typeof value === "string" && /^u-[0-9a-f]{8}$/.test(value);
+}
+function isKnobImageSourceKind(value) {
+  return value === "url" || value === "state";
+}
+function knobImageUrlWithoutLogin(url) {
+  return url.replace(/^(\s*https?:\/\/)[^/?#]*@/i, "$1");
+}
 function isKnobImageSetting(value) {
-  return typeof value === "string" && (value === "none" || /^u-[0-9a-f]{8}$/.test(value));
+  return value === "none" || isKnobImageSourceKind(value) || isKnobOwnImageId(value);
 }
 function isKnobLargeImageId(value) {
   return typeof value === "string" && /^u197-[0-9a-f]{8}$/.test(value);
@@ -1810,10 +1822,12 @@ function knobCoverKind(glyph) {
   isKnobCodeTooLong,
   isKnobCoverImageId,
   isKnobImageSetting,
+  isKnobImageSourceKind,
   isKnobLargeImageId,
   isKnobListCard,
   isKnobMode,
   isKnobModel,
+  isKnobOwnImageId,
   isKnobSaverKind,
   isKnobTasmotaVersion,
   isKnobWeatherPhoto,
@@ -1833,6 +1847,7 @@ function knobCoverKind(glyph) {
   knobImageFormatOfId,
   knobImageSizeOf,
   knobImageSizeOfId,
+  knobImageUrlWithoutLogin,
   knobListPlaceholderColor,
   knobListPosition,
   knobMediaExtension,

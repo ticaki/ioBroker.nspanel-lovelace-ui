@@ -43,6 +43,8 @@ var path = __toESM(require("node:path"));
 var import_knob = require("../types/knob");
 var import_knob_cover = require("./knob-cover");
 var import_knob_photo = require("./knob-photo");
+var import_knob_picture = require("./knob-picture");
+var import_knob_user_image = require("./knob-user-image");
 var import_tft_server = require("./tft-server");
 var import_used_resources = require("./used-resources");
 const KNOB_IMAGE_FOLDER = "knob";
@@ -88,6 +90,10 @@ class KnobImageServer {
   };
   /** the covers of the media pages, made while a knob shows one */
   covers;
+  /** the pictures of the user that may change, one per screensaver that shows one */
+  userImages = /* @__PURE__ */ new Set();
+  fetcher;
+  decoder;
   server;
   port = 0;
   /**
@@ -98,6 +104,8 @@ class KnobImageServer {
     this.adapter = adapter;
     this.options = options;
     this.covers = new import_knob_cover.KnobCovers(adapter);
+    this.fetcher = new import_knob_picture.PictureFetcher(adapter);
+    this.decoder = new import_knob_picture.PictureDecoder(adapter);
     this.key = (0, import_node_crypto.createHmac)("sha256", options.secret).update("knob-images").digest("hex").slice(0, KEY_LENGTH);
     for (const size of import_knob.KNOB_IMAGE_SIZES) {
       const folder = path.join(options.templatePath, import_knob.KNOB_IMAGE_FOLDERS[size]);
@@ -125,6 +133,25 @@ class KnobImageServer {
     return this.weatherIds[size].get((0, import_knob.knobWeatherPhoto)(name, fullMoon));
   }
   /**
+   * A picture of the user that may change, for one screensaver. End it with {@link closeUserImage}.
+   *
+   * @param options where it comes from and who wants it
+   * @returns the picture, its state is subscribed
+   */
+  async openUserImage(options) {
+    const image = new import_knob_user_image.KnobUserImage(this.adapter, { fetcher: this.fetcher, decoder: this.decoder }, options);
+    this.userImages.add(image);
+    await image.start();
+    return image;
+  }
+  /**
+   * @param image a picture of {@link openUserImage}, its state is unsubscribed
+   */
+  async closeUserImage(image) {
+    this.userImages.delete(image);
+    await image.stop();
+  }
+  /**
    * A picture by the last part of its address.
    *
    * @param name `<id>.rgb`
@@ -143,8 +170,14 @@ class KnobImageServer {
     }
     const weather = this.weather.get(id);
     const large = (0, import_knob.isKnobLargeImageId)(id);
-    if (weather || id === "none" || !(large || (0, import_knob.isKnobImageSetting)(id))) {
+    if (weather || !(large || (0, import_knob.isKnobOwnImageId)(id))) {
       return weather;
+    }
+    for (const image of this.userImages) {
+      const file = image.getFile(id);
+      if (file) {
+        return file;
+      }
     }
     try {
       const { file } = await this.adapter.readFileAsync(
@@ -233,6 +266,11 @@ class KnobImageServer {
   /** Stops the server */
   async stop() {
     this.covers.stop();
+    this.fetcher.stop();
+    this.decoder.stop();
+    for (const image of [...this.userImages]) {
+      await this.closeUserImage(image);
+    }
     const server = this.server;
     this.server = void 0;
     if (server) {
