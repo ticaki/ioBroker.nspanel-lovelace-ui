@@ -7,7 +7,9 @@ import {
     clampKnobAcceleration,
     cutKnobListText,
     cutKnobMediaText,
+    KNOB_ALARM_INPUT_DEFAULT,
     KNOB_CFG,
+    KNOB_CFG_ALARM_INPUT,
     KNOB_CFG_MODE,
     KNOB_CFG_SAVER_KIND,
     KNOB_COLOR_SEPARATOR,
@@ -31,6 +33,7 @@ import {
     knobSecondFunctionMask,
     type KnobListKind,
     type KnobPanelConfig,
+    type KnobAlarmInput,
     type KnobText,
 } from '../types/knob';
 
@@ -182,13 +185,14 @@ export function hasKnobSecondFunction(payload: string, traits: KnobItemTraits | 
 }
 
 /**
- * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>`.
+ * The settings of a knob: `knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>~<alarmInput>`.
  * Always all fields, also when only one changed: the knob takes a missing one for its default.
  *
  * @param config settings of the panel
  * @param imageBase start of the picture address, '' = no pictures
  * @param texts texts of the user interface
  * @param acceleration acceleration of turning a value, 0 to 100
+ * @param alarmInput how a code is entered on the alarm page
  * @returns the message
  */
 export function knobCfgPayload(
@@ -196,6 +200,7 @@ export function knobCfgPayload(
     imageBase: string,
     texts: Readonly<Record<KnobText, string>>,
     acceleration: number,
+    alarmInput: KnobAlarmInput,
 ): string {
     return [
         KNOB_CFG,
@@ -206,6 +211,7 @@ export function knobCfgPayload(
         config.manualScreensaver ? '1' : '0',
         String(clampKnobAcceleration(acceleration)),
         KNOB_CFG_SAVER_KIND[config.screensaver] ?? KNOB_CFG_SAVER_KIND.ring,
+        String(KNOB_CFG_ALARM_INPUT[alarmInput] ?? KNOB_CFG_ALARM_INPUT[KNOB_ALARM_INPUT_DEFAULT]),
     ].join('~');
 }
 

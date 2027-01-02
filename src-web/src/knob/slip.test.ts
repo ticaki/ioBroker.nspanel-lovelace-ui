@@ -195,7 +195,10 @@ describe('steps in front of a press: pages', () => {
     });
 
     it('alarm page: the digit before, also one that turning back has just taken over', () => {
-        const b = new Bench().toPage('cardAlarm');
+        const b = new Bench();
+        // a press takes a digit over, the wheel starts at 3
+        b.engine.alarmInput = 'random';
+        b.toPage('cardAlarm');
         slip(b, 3);
         expect(b.engine.alarm.place).toBe(4);
         b.press().run(0.4);
@@ -212,7 +215,9 @@ describe('steps in front of a press: pages', () => {
         c.run(0.4);
         expect(c.took()).toEqual(['buttonPress2,tuer,U1,4']);
         // the roller with the actions
-        const d = new Bench().toPage('cardAlarm-disarmed');
+        const d = new Bench();
+        d.engine.alarmInput = 'random';
+        d.toPage('cardAlarm-disarmed');
         d.turn(-12, 0.04).rest().press().run(0.5);
         expect(d.engine.alarm.place).toBe(10);
         expect(d.engine.alarm.state).toBe('options');

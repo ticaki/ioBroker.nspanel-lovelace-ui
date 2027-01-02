@@ -1,7 +1,8 @@
 /**
  * The settings of one knob (`native.panels[].knob`): operating mode, focus timeout, which screensaver it shows (ring or
- * analog clock) and whether the screensaver only opens by hand. Below them the acceleration of turning, which is a
- * state and not part of the configuration. Used in the panel card and in the dialog of a web panel.
+ * analog clock) and whether the screensaver only opens by hand. Below them the acceleration of turning and the way a
+ * code is entered on the alarm page, which are states and not part of the configuration. Used in the panel card and in
+ * the dialog of a web panel.
  */
 import React from 'react';
 import {
@@ -26,6 +27,7 @@ import {
 } from '../../../src/lib/types/knob';
 import { parseFocusTimeout } from '../knobAdmin';
 import { KnobAccelerationSlider, type KnobAccelerationSocket } from './KnobAccelerationSlider';
+import { KnobAlarmInputSelect } from './KnobAlarmInputSelect';
 
 export interface KnobPanelSettingsProps {
     /** `knob` of the panel, missing values = defaults */
@@ -37,6 +39,8 @@ export interface KnobPanelSettingsProps {
     disabled?: boolean;
     /** the state with the acceleration of turning; missing for a panel the adapter does not know yet */
     acceleration?: { socket: KnobAccelerationSocket; stateId: string };
+    /** the state with the way a code is entered; missing like `acceleration` */
+    alarmInput?: { socket: KnobAccelerationSocket; stateId: string };
 }
 
 interface KnobPanelSettingsState {
@@ -85,7 +89,7 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
     };
 
     render(): React.JSX.Element {
-        const { getText, id, disabled, acceleration } = this.props;
+        const { getText, id, disabled, acceleration, alarmInput } = this.props;
         const { mode, focusTimeout, manualScreensaver, screensaver } = knobPanelConfig(this.props.value);
         const text = this.state.timeoutText ?? String(focusTimeout);
         const invalid = parseFocusTimeout(text) === undefined;
@@ -177,6 +181,15 @@ export class KnobPanelSettings extends React.Component<KnobPanelSettingsProps, K
                     <KnobAccelerationSlider
                         socket={acceleration.socket}
                         stateId={acceleration.stateId}
+                        getText={getText}
+                        disabled={disabled}
+                    />
+                ) : null}
+                {alarmInput ? (
+                    <KnobAlarmInputSelect
+                        id={id}
+                        socket={alarmInput.socket}
+                        stateId={alarmInput.stateId}
                         getText={getText}
                         disabled={disabled}
                     />

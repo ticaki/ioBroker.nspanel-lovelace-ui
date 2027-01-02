@@ -5,7 +5,7 @@
  * The code stands in {@link AlarmDeck} only. It never gets into a signature, an attribute or a log: there only its length
  * counts. It is dropped when it is sent, when the page is left or dimmed and 30 s after the last input.
  */
-import { KNOB_ALARM_MAX_DIGITS } from '../../../src/lib/types/knob';
+import { KNOB_ALARM_INPUT_DEFAULT, KNOB_ALARM_MAX_DIGITS, type KnobAlarmInput } from '../../../src/lib/types/knob';
 import { type KnobAlarm, EMPTY_ALARM } from './messages';
 import {
     clamp,
@@ -25,13 +25,10 @@ export const ALARM_PLACES = 11;
 /** the place of the brass plate */
 export const ALARM_PLATE = 10;
 
-/**
- * How a code is entered. `random` = starts at a random digit, a press takes the digit over; `zero` = the same, always
- * from 0 on; `safe` = like a real safe: changing the direction takes the digit over, the press takes the last one and
- * sends.
- */
-export const ALARM_INPUTS = ['random', 'zero', 'safe'] as const;
-export type AlarmInput = (typeof ALARM_INPUTS)[number];
+/** how a code is entered, see {@link KnobAlarmInput} */
+export type AlarmInput = KnobAlarmInput;
+/** all ways, each at the place of its number in `knobCfg` field 8 */
+export const ALARM_INPUTS: readonly AlarmInput[] = ['random', 'zero', 'safe'];
 
 /**
  * `input` = a code can be entered (or nothing at all, see {@link AlarmDeck.ready}), `empty` = "code missing", `options` =
@@ -123,7 +120,7 @@ export class AlarmDeck {
     /** the plate shows that there are several actions; stays as it was during a lockout */
     several = false;
     private code = '';
-    private how: AlarmInput = 'random';
+    private how: AlarmInput = KNOB_ALARM_INPUT_DEFAULT;
     /** the action that is sent when "code missing" is confirmed */
     private pick = 0;
     private sentDoor = false;

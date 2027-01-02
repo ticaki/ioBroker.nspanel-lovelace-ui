@@ -27,6 +27,7 @@ import {
     isKnobTasmotaVersion,
     KNOB_CFG,
     KNOB_CFG_FIELD_COUNT,
+    KNOB_CFG_ALARM_INPUT,
     KNOB_CFG_FIELDS,
     KNOB_CFG_SAVER_KIND,
     KNOB_COVER_ICONS,
@@ -84,6 +85,7 @@ import {
     parseKnobColors,
     parseKnobNavigationPair,
     parseKnobRotate,
+    parseKnobAlarmInput,
     parseKnobSaverKind,
     parseKnobWeatherExtension,
     type KnobZenithValue,
@@ -477,6 +479,7 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
             );
             expect(fields[KNOB_CFG_FIELDS.manualScreensaver], file).to.match(/^[01]$/);
             expect(fields[KNOB_CFG_FIELDS.acceleration], file).to.match(/^(\d|[1-9]\d|100)$/);
+            expect(fields[KNOB_CFG_FIELDS.alarmInput], file).to.equal('2');
             const base = fields[KNOB_CFG_FIELDS.imageBase];
             expect(base === '' || base.endsWith('/'), file).to.equal(true);
             expect(base.length, file).to.be.at.most(KNOB_IMAGE_BASE_MAX_LENGTH);
@@ -551,11 +554,23 @@ describe('lib/types - examples of the knob messages (src-web/scripts/examples/kn
 describe('lib/types/knob - analog clock', () => {
     it('knobCfg field 7: 0 = ring, 1 = analog clock, everything else the ring', () => {
         expect(KNOB_CFG_FIELDS.saverKind).to.equal(7);
-        expect(KNOB_CFG_FIELD_COUNT).to.equal(7);
+        expect(KNOB_CFG_FIELD_COUNT).to.equal(8);
         expect(KNOB_CFG_SAVER_KIND).to.deep.equal({ ring: '0', analog: '1' });
         expect(parseKnobSaverKind('1')).to.equal('analog');
         for (const field of ['0', '', '2', 'analog', undefined]) {
             expect(parseKnobSaverKind(field), String(field)).to.equal('ring');
+        }
+    });
+
+    it('knobCfg field 8: 2 = like a safe, 0 and 1 = a press per digit, everything else the safe', () => {
+        expect(KNOB_CFG_FIELDS.alarmInput).to.equal(8);
+        expect(KNOB_CFG_ALARM_INPUT).to.deep.equal({ random: 0, zero: 1, safe: 2 });
+        expect(['0', '1', '2', 0, 1, 2].map(parseKnobAlarmInput)).to.deep.equal([
+            ...['random', 'zero', 'safe'],
+            ...['random', 'zero', 'safe'],
+        ]);
+        for (const field of ['', '3', '00', 'safe', -1, 1.5, true, null, undefined]) {
+            expect(parseKnobAlarmInput(field), String(field)).to.equal('safe');
         }
     });
 

@@ -661,13 +661,26 @@ Messingfeld, oben steht ein Fenster fest, in der Mitte liegt die Tür mit Riegel
 - **Der Code** steht nur in `AlarmDeck` und im gesendeten Ereignis, nie im Log, in den Attributen des Canvas oder im
   Schlüssel des Bildes. `data-selected` bleibt auf dieser Seite leer, `data-level` nennt den Zustand.
 
-**Eingabeart** (am Gerät `NluiKnobAlarmInput`, im Zwilling nur im Mock: `?alarmInput=`, sonst immer `0`)
+**Eingabeart:** im Admin am Knob wählbar, Tab „NSPanel-Einstellungen“, in der Kachel des Knob unter „Code-Eingabe
+(Alarm, Unlock)“ (beim Browser-Zwilling im Dialog des Web-Panels). Die Auswahl schreibt in den Datenpunkt
+`panels.<id>.cmd.knobAlarmInput` (Zahl, Vorgabe 2). Wie bei der [Dreh-Beschleunigung](#dreh-beschleunigung) gibt es
+nichts zu speichern und keinen Neustart: Der Adapter schickt dem Knob sofort ein neues `knobCfg` mit dem Wert in
+**Feld 8**. Fehlt das Feld oder ist es leer oder unbekannt, gilt 2. Ein angefangener Code ist nur dann weg, wenn sich
+die Art ändert.
 
-| Wert | Start | Ziffer übernehmen |
-|---|---|---|
-| `0` (Vorgabe) | zufällige Ziffer | Druck |
-| `1` | immer 0 | Druck |
-| `2` | immer 0 | wie ein Tresor: Richtungswechsel, die letzte mit dem Druck, der auch sendet |
+| Wert | im Admin | Start | Ziffer übernehmen |
+|---|---|---|---|
+| `2` (Vorgabe) | Wie ein Tresor | immer 0 | Richtungswechsel, die letzte mit dem Druck, der auch sendet |
+| `0` | Ziffer per Druck, zufällige Startziffer | zufällige Ziffer | Druck |
+| `1` | Ziffer per Druck, Start bei 0 | immer 0 | Druck |
+
+Das Gerät braucht dafür eine Firmware, die Feld 8 liest. Bis 0.0.27 tut sie das nicht, dort gilt `NluiKnobAlarmInput`
+(Vorgabe `0`). Im Mock des Zwillings geht `?alarmInput=0|1|2` vor `knobCfg`.
+
+**English:** The way the code is entered is chosen in the admin at the knob ("Code entry (alarm, unlock)"): like a safe
+(default, changing the direction takes a digit over), or a press per digit with the wheel starting at a random digit or
+at 0. It is the state `panels.<id>.cmd.knobAlarmInput` (2, 0, 1) and field 8 of `knobCfg`, so it takes effect at once.
+The knob itself needs a firmware that reads field 8 (newer than 0.0.27), the web panel twin follows it already.
 
 Bei `2` übernimmt die Umkehr die Ziffer, sobald der Kranz einen ganzen Platz (3 Schritte) zurück ist. Ein oder zwei
 Schritte Zittern tun nichts, die erste Richtung ist frei, das Messingfeld ist keine Ziffer. Dieselbe Ziffer zweimal: eine
@@ -932,7 +945,7 @@ dem, was nur ein Gerät hat.
 | Listen: Einträge | aus vorgerechneten Blöcken verkleinert kopiert | stufenlos in der Auflösung des Bildschirms gezeichnet, Icons zwischen den Rastgrößen dadurch schärfer |
 | Tresor: Zeichnung | Streifen je Ziffer, Punkt für Punkt | in der Auflösung des Bildschirms, Gravur aus zwei versetzten Kopien |
 | Tresor: Code im Speicher | wird nach dem Senden überschrieben | die Seite vergisst ihn, den Speicher räumt der Browser |
-| Tresor: Eingabeart | Kommando `NluiKnobAlarmInput` | nur im Mock (`?alarmInput=`) |
+| Tresor: Eingabeart | Kommando `NluiKnobAlarmInput`, `knobCfg` Feld 8 liest sie bis 0.0.27 nicht | `knobCfg` Feld 8 (Vorgabe Tresor), im Mock auch `?alarmInput=` |
 | Schritt vor dem Druck in der Seitenwahl, dahinter kam ein neuer Stand der gezeigten Seite | der neue Stand fehlt bis zur nächsten Nachricht | die Seite wird neu angefordert |
 | Diagramme: Zeichnung | ein Durchgang über den Ring aus Tabellen, Randschrift als gebogene Maske | in der Auflösung des Bildschirms gezeichnet, Randschrift Zeichen für Zeichen gedreht |
 | Diagramme: Fläche, Kante, Fassung | Torte mit den festen Farben des Entwurfs, Kante oben in der Farbe des Stücks nur außerhalb der Stücke | Fläche und Kante in der Farbe des Diagramms (Stil A2) wie auf allen Seiten des Zwillings |

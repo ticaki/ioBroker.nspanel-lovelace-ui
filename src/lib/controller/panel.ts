@@ -80,10 +80,14 @@ import {
     clampKnobAcceleration,
     isKnobModel,
     KNOB_ACCELERATION_DEFAULT,
+    KNOB_ALARM_INPUT_DEFAULT,
+    KNOB_CFG_ALARM_INPUT,
     KNOB_WEB_IMAGE_BASE,
     knobPanelConfig,
+    parseKnobAlarmInput,
     parseKnobPageGo,
     parseKnobRotate,
+    type KnobAlarmInput,
     type KnobSaverKind,
 } from '../types/knob';
 import { getKnobFirmware, type KnobFirmware } from '../tools/knob-firmware';
@@ -224,6 +228,8 @@ export class Panel extends BaseClass {
     private loopTimeout: ioBroker.Timeout | undefined;
     /** NSKnob: acceleration of turning a value (`cmd.knobAcceleration`), 0 to 100 */
     private knobAcceleration: number = KNOB_ACCELERATION_DEFAULT;
+    /** NSKnob: how a code is entered on the alarm page (`cmd.knobAlarmInput`) */
+    private knobAlarmInput: KnobAlarmInput = KNOB_ALARM_INPUT_DEFAULT;
     /** NSKnob: a `knobCfg` with changed settings waits, see scheduleKnobCfg */
     private knobCfgTimeout: ioBroker.Timeout | undefined;
     private pages: (Page | undefined)[] = [];
@@ -956,6 +962,14 @@ export class Panel extends BaseClass {
                 `panels.${this.name}.cmd.knobAcceleration`,
                 this.knobAcceleration,
                 definition.genericStateObjects.panel.panels.cmd.knobAcceleration,
+            );
+            this.knobAlarmInput = parseKnobAlarmInput(
+                this.library.readdb(`panels.${this.name}.cmd.knobAlarmInput`)?.val,
+            );
+            await this.library.writedp(
+                `panels.${this.name}.cmd.knobAlarmInput`,
+                KNOB_CFG_ALARM_INPUT[this.knobAlarmInput],
+                definition.genericStateObjects.panel.panels.cmd.knobAlarmInput,
             );
         }
         await this.handleDoubleButtonStates();
@@ -2148,6 +2162,18 @@ export class Panel extends BaseClass {
                     }
                     break;
                 }
+                case 'knobAlarmInput': {
+                    if (this.isKnob) {
+                        this.knobAlarmInput = parseKnobAlarmInput(state.val);
+                        await this.library.writedp(
+                            `panels.${this.name}.cmd.knobAlarmInput`,
+                            KNOB_CFG_ALARM_INPUT[this.knobAlarmInput],
+                            definition.genericStateObjects.panel.panels.cmd.knobAlarmInput,
+                        );
+                        this.scheduleKnobCfg();
+                    }
+                    break;
+                }
                 case 'screenSaver.doubleClick': {
                     if (state && state.val != null) {
                         await this.statesControler.setInternalState(
@@ -2429,6 +2455,7 @@ export class Panel extends BaseClass {
                 imageBase,
                 knobTexts(this.library.getLocalLanguage()),
                 this.knobAcceleration,
+                this.knobAlarmInput,
             ),
             false,
         );

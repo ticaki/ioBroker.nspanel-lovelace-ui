@@ -12,7 +12,7 @@
  * the stage alone; `--buttons 0` opens the mock with `?buttons=0` (no hardware buttons);
  * `--extensions 1` opens it with `?extensions=1` (web panel extensions allowed, e.g. the controls of cardSchedule);
  * `--alarm-input` opens it with `?alarmInput=…`: how a code is entered on the alarm page of the `knob` (0 from a random digit
- * on, 1 from 0 on, 2 like a real safe).
+ * on, 1 from 0 on, 2 like a real safe), without it as `knobCfg` says (the safe).
  *
  * Needs a running `npm start` (vite dev server) or `vite preview` on the port and the
  * globally installed puppeteer (`npm i -g puppeteer`). One payload per line, empty lines
@@ -57,7 +57,7 @@ const KNOB_FRAME = { width: 200, height: 116 };
 const frame = process.argv.includes('--frame');
 const showButtons = !isKnob && arg('buttons', '1') !== '0';
 const extensions = arg('extensions', '0') === '1';
-const alarmInput = Number(arg('alarm-input', '0'));
+const alarmInput = arg('alarm-input', '');
 // theme.hardwareButtonsHeight
 const HARDWARE_BUTTONS_HEIGHT = 68;
 if (!input) {

@@ -464,6 +464,45 @@ describe('alarm page: the ways to enter a code', () => {
     });
 });
 
+describe('alarm page: the way knobCfg names (field 8)', () => {
+    const cfg = (field: string): string => `knobCfg~0~30~~~0~0~0${field}`;
+    function page(...before: string[]): Bench {
+        const b = new Bench();
+        b.engine.reset('0.0.25');
+        b.send(...before, ...example('cardAlarm')).run(4);
+        return b;
+    }
+
+    it('is the safe without knobCfg, without the field and with 2', () => {
+        for (const before of [[], [cfg('')], [cfg('~')], [cfg('~2')]]) {
+            expect(page(...before).engine.alarm, before.join()).toMatchObject({ input: 'safe', place: 0 });
+        }
+        expect(page(cfg('~1')).engine.alarm).toMatchObject({ input: 'zero', place: 0 });
+        expect(page(cfg('~0')).engine.alarm.input).toBe('random');
+    });
+
+    it('drops a started code only when the way changes', () => {
+        const b = page(cfg('~1'));
+        type(b, '47');
+        b.send(cfg('~1')).run(1);
+        expect(b.engine.alarm.length).toBe(2);
+        b.send(cfg('~2')).run(1);
+        expect(b.engine.alarm).toMatchObject({ input: 'safe', length: 0, place: 0 });
+        // a new start of the knob begins with the safe again
+        b.send(cfg('~0')).run(1);
+        b.engine.reset('0.0.25');
+        expect(b.engine.alarm.input).toBe('safe');
+    });
+
+    it('does not count once the way was set by hand (`?alarmInput=` of the mock)', () => {
+        const b = new Bench();
+        b.engine.alarmInput = 'zero';
+        b.engine.reset('0.0.25');
+        b.send(cfg('~2'), ...example('cardAlarm')).run(4);
+        expect(b.engine.alarm.input).toBe('zero');
+    });
+});
+
 describe('alarm page: page selection, placeholder, secrecy', () => {
     it('has a placeholder of its own and can be passed and entered', () => {
         const b = new Bench().toPage('cardGrid-6');

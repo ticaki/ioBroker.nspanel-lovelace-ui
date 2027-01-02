@@ -130,7 +130,7 @@ export function knobPanelConfig(config: Partial<KnobPanelConfig> | null | undefi
 export const KNOB_PORT_DEFAULT = 8091;
 
 // ---------------------------------------------------------------------------------------------------------------
-// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>
+// E1: knobCfg~<mode>~<focus>~<imageBase>~<texts>~<screensaver>~<acceleration>~<saverKind>~<alarmInput>
 
 /** name of the message with the settings */
 export const KNOB_CFG = 'knobCfg';
@@ -151,10 +151,12 @@ export const KNOB_CFG_FIELDS = {
     acceleration: 6,
     /** {@link KNOB_CFG_SAVER_KIND}: 0 = ring, 1 = analog clock; missing, empty or unknown = 0 (firmware 0.0.16) */
     saverKind: 7,
+    /** {@link KNOB_CFG_ALARM_INPUT}: how a code is entered on the alarm page; missing, empty or unknown = 2 */
+    alarmInput: 8,
 } as const;
 
 /** number of fields the adapter sends - always all of them: the knob takes a missing field for its default */
-export const KNOB_CFG_FIELD_COUNT = 7;
+export const KNOB_CFG_FIELD_COUNT = 8;
 
 /** kind of the screensaver as sent in field 7 */
 export const KNOB_CFG_SAVER_KIND: Readonly<Record<KnobSaverKind, '0' | '1'>> = { ring: '0', analog: '1' };
@@ -167,6 +169,30 @@ export const KNOB_CFG_SAVER_KIND: Readonly<Record<KnobSaverKind, '0' | '1'>> = {
  */
 export function parseKnobSaverKind(field: string | undefined): KnobSaverKind {
     return field === KNOB_CFG_SAVER_KIND.analog ? 'analog' : 'ring';
+}
+
+/**
+ * How a code is entered on the alarm and unlock page (`cardAlarm`): `safe` = like a real safe, changing the direction
+ * takes the digit over and the press takes the last one and sends; `random` = a press takes each digit over, the wheel
+ * starts at a random digit; `zero` = the same, it starts at 0.
+ */
+export type KnobAlarmInput = 'safe' | 'random' | 'zero';
+/** all ways, in the order of the admin */
+export const KNOB_ALARM_INPUTS: readonly KnobAlarmInput[] = ['safe', 'random', 'zero'];
+/** used without a setting, also by the knob when field 8 is missing */
+export const KNOB_ALARM_INPUT_DEFAULT: KnobAlarmInput = 'safe';
+/** the way as sent in field 8 and as stored in the state `cmd.knobAlarmInput` (the numbers of `NluiKnobAlarmInput`) */
+export const KNOB_CFG_ALARM_INPUT: Readonly<Record<KnobAlarmInput, 0 | 1 | 2>> = { random: 0, zero: 1, safe: 2 };
+
+/**
+ * Reads field 8 of {@link KNOB_CFG} or the value of the state `cmd.knobAlarmInput`.
+ *
+ * @param value content of the field or value of the state, undefined when it is missing
+ * @returns the way of the number, {@link KNOB_ALARM_INPUT_DEFAULT} for everything else
+ */
+export function parseKnobAlarmInput(value: unknown): KnobAlarmInput {
+    const text = typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+    return KNOB_ALARM_INPUTS.find(input => String(KNOB_CFG_ALARM_INPUT[input]) === text) ?? KNOB_ALARM_INPUT_DEFAULT;
 }
 
 /** no acceleration: every step of the encoder is one step of the value */

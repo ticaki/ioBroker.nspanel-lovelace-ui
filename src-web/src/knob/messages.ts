@@ -6,6 +6,7 @@
 import {
     clampKnobAcceleration,
     KNOB_ACCELERATION_DEFAULT,
+    KNOB_ALARM_INPUT_DEFAULT,
     KNOB_ALARM_CODE,
     KNOB_ALARM_FIELDS,
     isKnobMode,
@@ -33,6 +34,7 @@ import {
     type KnobMedia,
     type KnobMode,
     knobNumberField,
+    type KnobAlarmInput,
     type KnobSaverKind,
     type KnobText,
     type KnobZenithValue,
@@ -40,6 +42,7 @@ import {
     parseKnobColors,
     parseKnobListPart,
     parseKnobMedia,
+    parseKnobAlarmInput,
     parseKnobSaverKind,
     parseKnobSelectPart,
     parseKnobWeatherExtension,
@@ -308,6 +311,8 @@ export interface KnobSettings {
     acceleration: number;
     /** the screensaver the adapter wants, the engine takes it over between two screensavers */
     saverKind: KnobSaverKind;
+    /** how a code is entered on the alarm page */
+    alarmInput: KnobAlarmInput;
     /** start of the picture addresses, empty = no pictures */
     imageBase: string;
     texts: Readonly<Record<KnobText, string>>;
@@ -320,6 +325,7 @@ export const KNOB_SETTINGS_DEFAULT: KnobSettings = {
     focusTimeout: 30,
     acceleration: KNOB_ACCELERATION_DEFAULT,
     saverKind: 'ring',
+    alarmInput: KNOB_ALARM_INPUT_DEFAULT,
     imageBase: '',
     texts: {
         on: 'On',
@@ -905,7 +911,7 @@ export function parseNews(args: readonly string[]): KnobNews | undefined {
 
 /**
  * `knobCfg`; a missing or empty field keeps its value, only an empty picture address means "no pictures" and a
- * missing acceleration "none" and a missing kind of the screensaver the ring - like the firmware.
+ * missing acceleration "none", a missing kind of the screensaver the ring and a missing way to enter a code the safe.
  *
  * @param args fields behind `knobCfg`
  * @param prev the settings so far
@@ -932,6 +938,7 @@ export function parseSettings(args: readonly string[], prev: KnobSettings): Knob
         focusTimeout: Math.max(0, f.number(KNOB_CFG_FIELDS.focusTimeout, prev.focusTimeout)),
         acceleration: clampKnobAcceleration(f.text(KNOB_CFG_FIELDS.acceleration)),
         saverKind: parseKnobSaverKind(args[KNOB_CFG_FIELDS.saverKind - 1]),
+        alarmInput: parseKnobAlarmInput(args[KNOB_CFG_FIELDS.alarmInput - 1]),
         imageBase:
             args.length < KNOB_CFG_FIELDS.imageBase
                 ? prev.imageBase

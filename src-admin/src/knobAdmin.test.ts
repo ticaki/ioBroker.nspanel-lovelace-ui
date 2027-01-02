@@ -1,5 +1,11 @@
 import { expect } from 'chai';
-import { KNOB_LIST_MAX_ENTRIES } from '../../src/lib/types/knob';
+import {
+    KNOB_ALARM_INPUTS,
+    KNOB_ALARM_INPUT_DEFAULT,
+    KNOB_CFG_ALARM_INPUT,
+    KNOB_LIST_MAX_ENTRIES,
+    parseKnobAlarmInput,
+} from '../../src/lib/types/knob';
 import {
     ALL_PANELS_SPECIAL_ID,
     emptyScreensaverEntry,
@@ -22,6 +28,7 @@ import {
     hasScreensaverAction,
     isKnobSetupUnknown,
     knobAccelerationStateId,
+    knobAlarmInputStateId,
     knobCardSupport,
     knobCodeIssue,
     knobImageLargeOf,
@@ -337,6 +344,26 @@ describe('admin knob - acceleration of turning', () => {
         expect(knobAccelerationStateId('nspanel-lovelace-ui.1', 'web_0a1b')).to.equal(
             'nspanel-lovelace-ui.1.panels.web_0a1b.cmd.knobAcceleration',
         );
+    });
+});
+
+describe('admin knob - entry of the alarm code', () => {
+    it('is the state of the panel the adapter listens to', () => {
+        expect(knobAlarmInputStateId('nspanel-lovelace-ui.0', 'A0_B1_C2_D3_E4_F5')).to.equal(
+            'nspanel-lovelace-ui.0.panels.A0_B1_C2_D3_E4_F5.cmd.knobAlarmInput',
+        );
+    });
+
+    it('offers the safe first as the default, every way with the number the adapter sends', () => {
+        expect(KNOB_ALARM_INPUTS).to.deep.equal(['safe', 'random', 'zero']);
+        expect(KNOB_ALARM_INPUT_DEFAULT).to.equal('safe');
+        expect(KNOB_ALARM_INPUTS.map(input => KNOB_CFG_ALARM_INPUT[input])).to.deep.equal([2, 0, 1]);
+        for (const input of KNOB_ALARM_INPUTS) {
+            expect(parseKnobAlarmInput(KNOB_CFG_ALARM_INPUT[input]), input).to.equal(input);
+        }
+        for (const value of [null, undefined, '', 7, 'x', true]) {
+            expect(parseKnobAlarmInput(value), String(value)).to.equal('safe');
+        }
     });
 });
 

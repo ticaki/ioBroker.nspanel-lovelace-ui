@@ -5,6 +5,7 @@ import { Icons } from '../const/icon_mapping';
 import { knobTexts } from '../const/knob-texts';
 import { Dataitem } from '../controller/data-item';
 import {
+    KNOB_ALARM_INPUT_DEFAULT,
     KNOB_CFG_FIELD_COUNT,
     KNOB_CFG_FIELDS,
     KNOB_IMAGE_BASE_MAX_LENGTH,
@@ -143,8 +144,8 @@ describe('lib/pages/knob-message - second function', () => {
 
 describe('lib/pages/knob-message - settings', () => {
     it('builds the message of the interface description', () => {
-        expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0)).to.equal(
-            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall?Keine Einträge?Keine Daten?Mo?Di?Mi?Do?Fr?Sa?So?Offen?Falsch?gesperrt?gelöscht?Löschen?Optionen?Code fehlt~0~0~0',
+        expect(knobCfgPayload(KNOB_PANEL_DEFAULTS, 'http://1.2.3.4:8091/k/', knobTexts('de'), 0, 'safe')).to.equal(
+            'knobCfg~0~30~http://1.2.3.4:8091/k/~An?Aus?Schließen?Weißton?Farbe?Sättigung?Helligkeit?Hier nicht darstellbar?Keine Antwort?Auf?Stopp?Zu?Position?Lamellen?Zeit?Stufe?Kein Titel?Lautstärke?Zurück?Weiter?Pause?Start?Zufall?Keine Einträge?Keine Daten?Mo?Di?Mi?Do?Fr?Sa?So?Offen?Falsch?gesperrt?gelöscht?Löschen?Optionen?Code fehlt~0~0~0~2',
         );
         expect(
             knobCfgPayload(
@@ -152,18 +153,20 @@ describe('lib/pages/knob-message - settings', () => {
                 '',
                 knobTexts('en'),
                 50,
+                'random',
             ),
-        ).to.match(/^knobCfg~1~0~~On\?.*~1~50~0$/);
+        ).to.match(/^knobCfg~1~0~~On\?.*~1~50~0~0$/);
         // field 7: the analog clock, the message of the interface description
         const analog = knobCfgPayload(
             { ...KNOB_PANEL_DEFAULTS, screensaver: 'analog' },
             'http://192.168.1.7:8091/3f9a1c0d5e7b2468/',
             knobTexts('de'),
             0,
+            'zero',
         );
-        expect(analog).to.match(/~0~0~1$/);
+        expect(analog).to.match(/~0~0~1~1$/);
         expect(analog.split('~')).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
-        expect(Buffer.byteLength(analog, 'utf8')).to.equal(361);
+        expect(Buffer.byteLength(analog, 'utf8')).to.equal(363);
         // always all fields, the value as the knob takes it
         for (const [value, field] of [
             [100, '100'],
@@ -172,9 +175,22 @@ describe('lib/pages/knob-message - settings', () => {
             [12.4, '12'],
             [NaN, '0'],
         ] as const) {
-            const fields = knobCfgPayload(KNOB_PANEL_DEFAULTS, '', knobTexts('en'), value).split('~');
+            const fields = knobCfgPayload(KNOB_PANEL_DEFAULTS, '', knobTexts('en'), value, 'safe').split('~');
             expect(fields, String(value)).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
             expect(fields[KNOB_CFG_FIELDS.acceleration], String(value)).to.equal(field);
+        }
+    });
+
+    it('field 8: how a code is entered on the alarm page, always sent', () => {
+        for (const [input, field] of [
+            [KNOB_ALARM_INPUT_DEFAULT, '2'],
+            ['safe', '2'],
+            ['random', '0'],
+            ['zero', '1'],
+        ] as const) {
+            const fields = knobCfgPayload(KNOB_PANEL_DEFAULTS, '', knobTexts('en'), 0, input).split('~');
+            expect(fields, input).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
+            expect(fields[KNOB_CFG_FIELDS.alarmInput], input).to.equal(field);
         }
     });
 
@@ -185,6 +201,7 @@ describe('lib/pages/knob-message - settings', () => {
                 'h'.repeat(KNOB_IMAGE_BASE_MAX_LENGTH),
                 knobTexts(language),
                 100,
+                'safe',
             );
             expect(Buffer.byteLength(longest, 'utf8'), language).to.be.at.most(KNOB_MAX_PAYLOAD_BYTES - 200);
         }

@@ -318,6 +318,13 @@ describe('knob messages', () => {
         // the acceleration: field 6, missing or empty = none
         expect([KNOB_SETTINGS_DEFAULT.acceleration, a.acceleration, b.acceleration]).toEqual([0, 0, 50]);
         expect(parseSettings(['0'], b).acceleration).toBe(0);
+        // the way to enter a code: field 8, missing, empty or unknown = like a safe
+        const entry = (v: string): string[] => ['0', '30', '', '', '0', '0', '0', v];
+        expect([KNOB_SETTINGS_DEFAULT.alarmInput, a.alarmInput, b.alarmInput]).toEqual(['safe', 'safe', 'safe']);
+        expect(['0', '1', '2', '', '9'].map(v => parseSettings(entry(v), b).alarmInput)).toEqual([
+            ...['random', 'zero', 'safe', 'safe', 'safe'],
+        ]);
+        expect(parseSettings(['0'], parseSettings(entry('0'), b)).alarmInput).toBe('safe');
         const fields = (value: string): string[] => ['0', '30', '', '', '0', value];
         expect(['', '7', '100', '250', '-4', 'x', '12.6'].map(v => parseSettings(fields(v), b).acceleration)).toEqual([
             0, 7, 100, 100, 0, 0, 13,

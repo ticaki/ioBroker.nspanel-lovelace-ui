@@ -131,7 +131,7 @@ describe('lib/controller/panel - knob', () => {
         panel['sendKnobCfg']();
         expect(sent).to.have.length(1);
         expect(sent[0]).to.match(
-            /^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe\?Kein Titel\?.*\?Zufall\?Keine Einträge\?Keine Daten\?Mo\?Di\?Mi\?Do\?Fr\?Sa\?So\?Offen\?.*\?Code fehlt~0~0~0$/,
+            /^knobCfg~1~5~http:\/\/1\.2\.3\.4:8091\/10\.0\.0\.2\/~An\?Aus\?.*\?Stufe\?Kein Titel\?.*\?Zufall\?Keine Einträge\?Keine Daten\?Mo\?Di\?Mi\?Do\?Fr\?Sa\?So\?Offen\?.*\?Code fehlt~0~0~0~2$/,
         );
         expect(panel.knobSaverKind).to.equal('ring');
         for (const model of OTHER_MODELS) {
@@ -186,7 +186,7 @@ describe('lib/controller/panel - knob', () => {
             expect(fields).to.have.length(KNOB_CFG_FIELD_COUNT + 1);
             expect(fields.slice(0, 4)).to.deep.equal(['knobCfg', '1', '5', 'http://1.2.3.4:8091/10.0.0.2/']);
             expect(fields[KNOB_CFG_FIELDS.texts].split('?')).to.have.length(KNOB_TEXTS.length);
-            expect(fields.slice(5)).to.deep.equal(['0', '50', '0']);
+            expect(fields.slice(5)).to.deep.equal(['0', '50', '0', '2']);
         });
 
         it('a dragged slider sends once, the last value', async () => {
@@ -244,6 +244,66 @@ describe('lib/controller/panel - knob', () => {
             Object.assign(gone.panel, { unload: true });
             gone.run();
             expect(gone.sent).to.deep.equal([]);
+        });
+    });
+
+    describe('entry of the alarm code', () => {
+        const ID = 'panels.A0.cmd.knobAlarmInput';
+        function timed(model: NSpanelModel): ReturnType<typeof setup> & { run: () => void; timers: (() => void)[] } {
+            const base = setup(model);
+            const timers: (() => void)[] = [];
+            Object.assign(base.panel.adapter, {
+                setTimeout: (callback: () => void): number => timers.push(callback),
+                clearTimeout: (): void => void timers.splice(0),
+            });
+            return { ...base, timers, run: (): void => timers.splice(0).forEach(callback => callback()) };
+        }
+        const write = (panel: Panel, val: unknown): Promise<void> =>
+            panel.onStateChange(ID, { val, ack: false } as never);
+        const field = (payload: string): string => payload.split('~')[KNOB_CFG_FIELDS.alarmInput];
+
+        it('is the safe until something else is written', () => {
+            const { panel, sent } = setup('knob');
+            panel['sendKnobCfg']();
+            expect(sent.map(field)).to.deep.equal(['2']);
+        });
+
+        it('a written way is confirmed and sent with all fields, without a new page', async () => {
+            const { panel, sent, written, run } = timed('knob');
+            for (const value of [0, 1, 2]) {
+                await write(panel, value);
+                run();
+            }
+            expect(written.map(w => w.slice(0, 2))).to.deep.equal([
+                [ID, 0],
+                [ID, 1],
+                [ID, 2],
+            ]);
+            expect(sent.map(field)).to.deep.equal(['0', '1', '2']);
+            expect(
+                sent.every(p => p.startsWith('knobCfg~') && p.split('~').length === KNOB_CFG_FIELD_COUNT + 1),
+            ).to.equal(true);
+        });
+
+        it('takes the safe for a value that is no way', async () => {
+            for (const value of [7, -1, 'x', null]) {
+                const { panel, sent, written, run } = timed('knob');
+                await write(panel, value);
+                run();
+                expect(written[0].slice(0, 2), String(value)).to.deep.equal([ID, 2]);
+                expect(sent.map(field), String(value)).to.deep.equal(['2']);
+            }
+        });
+
+        it('ignores a confirmed value and another model', async () => {
+            const { panel, sent, written, timers } = timed('knob');
+            await panel.onStateChange(ID, { val: 0, ack: true } as never);
+            expect([sent, written, timers]).to.deep.equal([[], [], []]);
+            for (const model of OTHER_MODELS) {
+                const other = timed(model);
+                await write(other.panel, 0);
+                expect([other.sent, other.written, other.timers], model).to.deep.equal([[], [], []]);
+            }
         });
     });
 

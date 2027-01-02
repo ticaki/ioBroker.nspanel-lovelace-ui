@@ -302,6 +302,8 @@ export class KnobEngine {
     saver: KnobSaver = EMPTY_SAVER;
     private saverItems: readonly KnobItem[] = saverRing(EMPTY_SAVER);
     settings: KnobSettings = KNOB_SETTINGS_DEFAULT;
+    /** set with {@link alarmInput}, undefined = the one of `knobCfg` */
+    private alarmInputFixed: AlarmInput | undefined;
     /**
      * Language of the few texts the adapter does not send: German, English only if the texts of the adapter are. The
      * browser is not asked, protection against fingerprinting makes it claim to be English.
@@ -653,13 +655,23 @@ export class KnobEngine {
         return this.scene === 'page' && this.page.view === 'alarm';
     }
 
-    /** alarm page: how a code is entered. Like the command of the firmware it is not stored and nothing sets it in normal use */
+    /** alarm page: how a code is entered, as `knobCfg` says unless it was set here */
     get alarmInput(): AlarmInput {
         return this.alarm.input;
     }
 
+    /** the mock and the tests choose the way themselves, `knobCfg` does not change it then */
     set alarmInput(how: AlarmInput) {
+        this.alarmInputFixed = how;
         this.alarm.setInput(how, !this.isAlarm || this.browse);
+    }
+
+    /** the way of `knobCfg` counts from now on; a code that was started is only dropped when the way changes */
+    private useAlarmInput(): void {
+        const how = this.alarmInputFixed ?? this.settings.alarmInput;
+        if (how !== this.alarm.input) {
+            this.alarm.setInput(how, !this.isAlarm || this.browse);
+        }
     }
 
     /** the alarm page gets the input */
@@ -1121,6 +1133,7 @@ export class KnobEngine {
         this.down = false;
         this.toStart();
         this.useSaverKind();
+        this.useAlarmInput();
         this.sendStartup();
     }
 
@@ -2856,6 +2869,7 @@ export class KnobEngine {
             }
             case 'knobCfg':
                 this.settings = parseSettings(args, this.settings);
+                this.useAlarmInput();
                 if (this.isMedia && !this.browse && !this.deck.selecting && this.direct) {
                     // "select at once" counts there at once
                     this.deck.enter(true);

@@ -56,6 +56,17 @@ export function knobAccelerationStateId(namespace: string, panelId: string): str
     return `${namespace}.panels.${panelId}.cmd.knobAcceleration`;
 }
 
+/**
+ * The state with the way a code is entered on the alarm page, written directly by the admin like the acceleration.
+ *
+ * @param namespace `<adapter>.<instance>`
+ * @param panelId id of the panel (`native.panels[].id`)
+ * @returns full id of the state
+ */
+export function knobAlarmInputStateId(namespace: string, panelId: string): string {
+    return `${namespace}.panels.${panelId}.cmd.knobAlarmInput`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // fields of the configuration only a knob has
 

@@ -124,9 +124,13 @@ export function mockExtensionsFromLocation(location: Location = window.location)
     return extensions === '1' || extensions === 'true';
 }
 
-/** `?alarmInput=2` - how a code is entered on the alarm page of the mock `knob`, like `NluiKnobAlarmInput` of the firmware */
-export function mockAlarmInputFromLocation(location: Location = window.location): AlarmInput {
-    return ALARM_INPUTS[Number(new URLSearchParams(location.search).get('alarmInput'))] ?? 'random';
+/**
+ * `?alarmInput=0|1|2` - how a code is entered on the alarm page of the mock `knob`, whatever `knobCfg` says;
+ * undefined without a valid value.
+ */
+export function mockAlarmInputFromLocation(location: Location = window.location): AlarmInput | undefined {
+    const value = new URLSearchParams(location.search).get('alarmInput');
+    return value === null || value === '' ? undefined : ALARM_INPUTS[Number(value)];
 }
 
 export class App extends React.Component<AppProps, AppState> {

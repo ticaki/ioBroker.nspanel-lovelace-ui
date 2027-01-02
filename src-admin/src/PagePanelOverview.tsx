@@ -67,7 +67,12 @@ import { resolveTasmotaTimeZone, uniqueTasmotaTimeZones, type TasmotaTimeZone } 
 import { DocButton, DocHelp, DocTooltip } from './components/DocHelp';
 import type { KnobAccelerationSocket } from './components/KnobAccelerationSlider';
 import { KnobPanelSettings } from './components/KnobPanelSettings';
-import { KNOB_INIT_CHECK_COMMAND, isKnobSetupUnknown, knobAccelerationStateId } from './knobAdmin';
+import {
+    KNOB_INIT_CHECK_COMMAND,
+    isKnobSetupUnknown,
+    knobAccelerationStateId,
+    knobAlarmInputStateId,
+} from './knobAdmin';
 import { isKnobModel, knobPanelConfig, type KnobPanelConfig } from '../../src/lib/types/knob';
 
 interface PanelConfig {
@@ -655,6 +660,23 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
             ? {
                   socket: this.props.oContext.socket,
                   stateId: knobAccelerationStateId(`${this.adapterName}.${this.instance}`, panelId),
+              }
+            : undefined;
+    }
+
+    /**
+     * Where the selection of the way a code is entered on a knob reads and writes.
+     *
+     * @param panelId id of the panel, missing for a panel that was not saved yet
+     * @returns socket and state, undefined without an id
+     */
+    private knobAlarmInput(
+        panelId: string | null | undefined,
+    ): { socket: KnobAccelerationSocket; stateId: string } | undefined {
+        return panelId
+            ? {
+                  socket: this.props.oContext.socket,
+                  stateId: knobAlarmInputStateId(`${this.adapterName}.${this.instance}`, panelId),
               }
             : undefined;
     }
@@ -2059,6 +2081,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                             getText={(key: string): string => this.getText(key)}
                                             disabled={!panel.id}
                                             acceleration={this.knobAcceleration(panel.id)}
+                                            alarmInput={this.knobAlarmInput(panel.id)}
                                         />
                                     ) : null}
 
@@ -2314,6 +2337,7 @@ class PagePanelOverview extends ConfigGeneric<ConfigGenericProps & { theme?: any
                                     onChange={this.handleWebPanelKnobChange}
                                     getText={(key: string): string => this.getText(key)}
                                     acceleration={this.knobAcceleration(webPanelDialog.editId)}
+                                    alarmInput={this.knobAlarmInput(webPanelDialog.editId)}
                                 />
                             ) : (
                                 <>
