@@ -27,6 +27,7 @@ var import_Color = require("../const/Color");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_tools = require("../const/tools");
 var import_popupNotify3 = require("./popupNotify3");
+var import_popupNotify4 = require("./popupNotify4");
 var import_notify_icon_text = require("./notify-icon-text");
 var import_headline_font = require("../const/headline-font");
 var import_adminShareConfig = require("../types/adminShareConfig");
@@ -40,7 +41,7 @@ class PagePopup extends import_Page.Page {
   detailsArray = [];
   reminderTimeout;
   debouceUpdateTimeout;
-  /** warnings of popupNotify3 already logged (update runs again and again for the same entry) */
+  /** warnings of popupNotify3 and popupNotify4 already logged (update runs again and again for the same entry) */
   notify3Warnings = /* @__PURE__ */ new Set();
   tempItem;
   items;
@@ -116,12 +117,12 @@ class PagePopup extends import_Page.Page {
     if (this.basePanel.lastCard !== hmiPage) {
       this.sendType();
     }
-    if (hmiPage === import_popupNotify3.POPUP_NOTIFY3) {
+    if (hmiPage !== "popupNotify") {
       if (this.rotationTimeout) {
         this.adapter.clearTimeout(this.rotationTimeout);
         this.rotationTimeout = void 0;
       }
-      const { payload, warnings } = (0, import_popupNotify3.popupNotify3Message)({
+      const { payload, warnings } = hmiPage === import_popupNotify4.POPUP_NOTIFY4 ? (0, import_popupNotify4.popupNotify4Message)(this.id, details) : (0, import_popupNotify3.popupNotify3Message)({
         id: this.id,
         details,
         queueLength: this.detailsArray.length,
@@ -212,12 +213,16 @@ ${message.text}`;
     };
   }
   /**
-   * The HMI page for an entry: popupNotify3 for an entry with icon when the panel has it, else popupNotify.
+   * The HMI page for an entry: popupNotify4 for a signal on a knob, popupNotify3 for an entry with icon when the panel
+   * has it, else popupNotify.
    *
    * @param details the entry, undefined = classic
    * @param log log why an entry with icon stays classic (once per reason)
    */
   hmiPageFor(details, log = false) {
+    if ((0, import_popupNotify4.usePopupNotify4)(details, this.basePanel.info.nspanel.model)) {
+      return import_popupNotify4.POPUP_NOTIFY4;
+    }
     const choice = (0, import_popupNotify3.usePopupNotify3)(details, this.notify3Target());
     if (log && choice.warning) {
       this.warnOnce([choice.warning]);
@@ -233,7 +238,7 @@ ${message.text}`;
     }
   }
   /**
-   * `pageType~popupNotify3` for an entry shown there, `pageType~popupNotify` otherwise.
+   * `pageType~popupNotify3` or `pageType~popupNotify4` for an entry shown there, `pageType~popupNotify` otherwise.
    *
    * @returns the pageType message of the first entry
    */
@@ -241,8 +246,8 @@ ${message.text}`;
     return `pageType~${this.hmiPageFor(this.detailsArray[0])}`;
   }
   /**
-   * Loads the HMI page of the first entry. popupNotify as every page; popupNotify3 is not a card of its own, so
-   * `lastCard` holds the HMI page name and a change between the two pages always loads the page.
+   * Loads the HMI page of the first entry. popupNotify as every page; popupNotify3 and popupNotify4 are no cards of their
+   * own, so `lastCard` holds the HMI page name and a change between the pages always loads the page.
    *
    * @param force load the page even if the panel shows it already
    */
@@ -401,11 +406,11 @@ ${message.text}`;
    */
   resolveIcons(details) {
     const model = this.basePanel.info.nspanel.model;
-    const { details: resolved, removed } = (0, import_notify_icon_text.resolveNotifyIcons)(
-      details,
-      model,
-      this.hmiPageFor(details) === import_popupNotify3.POPUP_NOTIFY3
-    );
+    const hmiPage = this.hmiPageFor(details);
+    if (hmiPage === import_popupNotify4.POPUP_NOTIFY4) {
+      return details;
+    }
+    const { details: resolved, removed } = (0, import_notify_icon_text.resolveNotifyIcons)(details, model, hmiPage === import_popupNotify3.POPUP_NOTIFY3);
     for (const r of removed) {
       this.log.warn((0, import_notify_icon_text.removedNotifyIconsWarning)(this.basePanel.name, model, details.id, r));
     }
@@ -454,8 +459,8 @@ ${message.text}`;
    * Handle button events for the notify popup.
    *
    * Behavior:
-   * - Only processes events when this page is a `popupNotify` (HMI page popupNotify or popupNotify3 - same events,
-   *   popupNotify3 sends no button2).
+   * - Only processes events when this page is a `popupNotify` (HMI page popupNotify, popupNotify3 or popupNotify4 - same
+   *   events, popupNotify3 sends no button2, a press on popupNotify4 is button3).
    * - Reacts to `action === "notifyAction"`.
    *   - If `setValue2` exists: writes `true` to `setValue1` on "yes", otherwise to `setValue2`.
    *   - Else: writes boolean to `setValue1` based on `opt === "yes"`.
@@ -482,6 +487,9 @@ ${message.text}`;
       this.adapter.clearTimeout(this.rotationTimeout);
     }
     this.rotationTimeout = void 0;
+    if ((0, import_knob.isKnobModel)(this.basePanel.info.nspanel.model)) {
+      this.basePanel.lastCard = "";
+    }
     switch (_event.opt) {
       case "button3":
         {

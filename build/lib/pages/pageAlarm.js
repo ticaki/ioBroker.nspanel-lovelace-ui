@@ -443,6 +443,13 @@ class PageAlarm extends import_Page.Page {
     return (0, import_knob.isKnobModel)(this.basePanel.info?.nspanel?.model);
   }
   /**
+   * The PIN an input needs, empty = none. On a knob `0` is no PIN: the admin stores it for a new page and for a field
+   * that was cleared. Every other model asks for the 0.
+   */
+  get neededPin() {
+    return this.isKnob && this.pin === "0" ? "" : this.pin;
+  }
+  /**
    * The fields only a knob gets behind the message of the NSPanel. The result of the last input is taken: the next
    * message has none any more.
    *
@@ -454,7 +461,7 @@ class PageAlarm extends import_Page.Page {
     }
     const result = this.inputResult;
     this.inputResult = void 0;
-    return (0, import_knob.knobAlarmTail)(this.pinLock.remainingSeconds, !!this.pin, result);
+    return (0, import_knob.knobAlarmTail)(this.pinLock.remainingSeconds, !!this.neededPin, result);
   }
   /**
    * Another page is shown or this one is shown anew: a result nobody saw is out of date (a door that leads to another
@@ -567,7 +574,8 @@ class PageAlarm extends import_Page.Page {
         return;
       }
       const pinLock = this.pinLock;
-      if (this.pin && pinLock.locked) {
+      const pin = this.neededPin;
+      if (pin && pinLock.locked) {
         pinLock.fail();
         this.inputResult = "fail";
         this.log.warn(
@@ -576,7 +584,7 @@ class PageAlarm extends import_Page.Page {
         await this.updatePinLockPages();
         return;
       }
-      if (this.pin && this.pin != value) {
+      if (pin && pin != value) {
         pinLock.fail();
         this.inputResult = "fail";
         this.log.warn(

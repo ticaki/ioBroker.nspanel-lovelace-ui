@@ -78,6 +78,7 @@ var import_state_usages = require("../tools/state-usages");
 var import_admin_screensaver = require("../configuration/admin-screensaver");
 var import_berry_driver = require("../const/berry-driver");
 var import_popupNotify3 = require("../pages/popupNotify3");
+var import_popupNotify4 = require("../pages/popupNotify4");
 var import_screensaver_info_icon = require("../pages/screensaver-info-icon");
 var import_screensaver_notify_queue = require("../pages/screensaver-notify-queue");
 var import_knob = require("../types/knob");
@@ -1968,6 +1969,11 @@ class Panel extends import_library.BaseClass {
             iconBlinkColor: (0, import_tools.getRGBFromValue)(
               this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)?.val
             ),
+            signal: this.library.readdb(`panels.${this.name}.cmd.pagePopup.signal`)?.val === true,
+            blink: this.library.readdb(`panels.${this.name}.cmd.pagePopup.blink`)?.val === true,
+            // no defaults: empty = the ones of popupNotify4
+            color1: (0, import_tools.getRGBFromValue)(this.library.readdb(`panels.${this.name}.cmd.pagePopup.color1`)?.val),
+            color2: (0, import_tools.getRGBFromValue)(this.library.readdb(`panels.${this.name}.cmd.pagePopup.color2`)?.val),
             alwaysOn: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)?.val ?? true),
             buzzer: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)?.val ?? false)
           };
@@ -2733,7 +2739,7 @@ class Panel extends import_library.BaseClass {
         if (event.id == "screensaver") {
           await this.onScreensaverTouch(event);
         } else if (event.action === "bExit") {
-          if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3) {
+          if (event.id !== "popupNotify" && event.id !== import_popupNotify3.POPUP_NOTIFY3 && event.id !== import_popupNotify4.POPUP_NOTIFY4) {
             if (this._activePage instanceof import_pagePopupItem.PagePopupItem && this._activePage.isOwnPopup(event.id)) {
               await this.leavePopupPage(this._activePage);
             } else {

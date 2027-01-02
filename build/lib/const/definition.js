@@ -1197,6 +1197,58 @@ const genericStateObjects = {
             },
             native: {}
           },
+          signal: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "signal",
+              type: "boolean",
+              role: "switch",
+              read: true,
+              write: true,
+              def: false
+            },
+            native: {}
+          },
+          blink: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "blink",
+              type: "boolean",
+              role: "switch",
+              read: true,
+              write: true,
+              def: false
+            },
+            native: {}
+          },
+          color1: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "color1",
+              type: "string",
+              role: "json",
+              read: true,
+              write: true,
+              def: ""
+            },
+            native: {}
+          },
+          color2: {
+            _id: "",
+            type: "state",
+            common: {
+              name: "color2",
+              type: "string",
+              role: "json",
+              read: true,
+              write: true,
+              def: ""
+            },
+            native: {}
+          },
           alwaysOn: {
             _id: "",
             type: "state",

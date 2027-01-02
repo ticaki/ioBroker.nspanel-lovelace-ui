@@ -815,6 +815,11 @@ class Controller extends Library.BaseClass {
       largeIcon: temp.largeIcon === true,
       buttonLeftIcon: typeof temp.buttonLeftIcon === "string" ? temp.buttonLeftIcon : void 0,
       buttonRightIcon: typeof temp.buttonRightIcon === "string" ? temp.buttonRightIcon : void 0,
+      // undefined is left out of the JSON: an entry without `signal` stays as it was
+      signal: temp.signal === true ? true : void 0,
+      blink: temp.blink === true || temp.blink === 1 ? true : void 0,
+      color1: temp.color1 != null ? (0, import_tools.getRGBFromValue)(temp.color1) : void 0,
+      color2: temp.color2 != null ? (0, import_tools.getRGBFromValue)(temp.color2) : void 0,
       textSize: typeof temp.textSize === "string" ? temp.textSize : typeof temp.textSize === "number" ? String(temp.textSize) : void 0,
       colorHeadline: temp.colorHeadline != null ? (0, import_tools.getRGBFromValue)(temp.colorHeadline) : void 0,
       colorText: temp.colorText != null ? (0, import_tools.getRGBFromValue)(temp.colorText) : void 0,

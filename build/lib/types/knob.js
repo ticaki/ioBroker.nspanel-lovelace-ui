@@ -998,6 +998,7 @@ const KNOB_POPUPS = [
   "popupSlider",
   "popupNotify",
   "popupNotify3",
+  "popupNotify4",
   "popupInSel"
 ];
 const KNOB_SCREENSAVER_SLOTS = { favorit: 1, bottom: 5, indicator: 7, mainIcon: 1 };
