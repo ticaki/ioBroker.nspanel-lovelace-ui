@@ -775,6 +775,47 @@ describe('lib/pages/pageAlarm - model knob', () => {
         expect(tail(sent[0])).to.deep.equal(['', '', '', '', '0', '']);
     });
 
+    it('PIN 0 is no code on a knob: field 31 is 0 and an input without a code is accepted', async () => {
+        for (const [type, action] of [
+            ['alarm', 'A1'],
+            ['unlock', 'U1'],
+        ] as const) {
+            const { page, sent, timers, warns } = createModelPage('knob', type, type === 'alarm' ? 'disarmed' : 'armed');
+            page.pin = '0';
+            await page.update();
+            expect(tail(sent[0]), type).to.deep.equal(['', '', '', '', '0', '']);
+            await page.onButtonEvent({ action, opt: '' });
+            expect(page.pinLock.failCount, type).to.equal(0);
+            expect(warns, type).to.deep.equal([]);
+            await fire(activeTimers(timers)[0]);
+            expect(tail(sent[1]), type).to.deep.equal(['', '', '', '', '0', 'ok']);
+        }
+    });
+
+    it('only exactly 0 is no code on a knob', async () => {
+        for (const pin of ['00', '10', '1234']) {
+            const { page, sent } = createModelPage('knob', 'alarm', 'disarmed');
+            page.pin = pin;
+            await page.onButtonEvent({ action: 'A1', opt: '' });
+            expect(tail(sent.at(-1)), pin).to.deep.equal(['', '', '', '2', '1', 'fail']);
+        }
+    });
+
+    it('PIN 0 stays a PIN on every other model: nothing entered is wrong, 0 is right', async () => {
+        for (const model of ['eu', 'us-l', 'us-p', 'web-l', 'web-p']) {
+            const wrong = createModelPage(model, 'alarm', 'disarmed');
+            wrong.page.pin = '0';
+            await wrong.page.onButtonEvent({ action: 'A1', opt: '' });
+            expect(wrong.page.status, model).to.equal('disarmed');
+            expect(wrong.page.pinLock.failCount, model).to.equal(1);
+            const right = createModelPage(model, 'alarm', 'disarmed');
+            right.page.pin = '0';
+            await right.page.onButtonEvent({ action: 'A1', opt: '0' });
+            expect(right.page.status, model).to.equal('armed');
+            expect(right.page.pinLock.failCount, model).to.equal(0);
+        }
+    });
+
     it('a wrong code: fail once, the seconds count down and end with the lockout', async () => {
         for (const type of ['alarm', 'unlock'] as const) {
             const { page, sent, timers } = createModelPage('knob', type, 'armed');

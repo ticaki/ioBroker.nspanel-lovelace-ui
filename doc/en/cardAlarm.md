@@ -63,7 +63,7 @@ The field **PIN** accepts digits only; the eye icon shows them in clear text. Th
 
 Four peculiarities worth knowing:
 
-- **A page without a PIN cannot be configured here.** An empty field is stored as `0`, and `0` is a valid PIN — so it is still prompted for, and on the panel the `0` has to be entered.
+- **A page without a PIN cannot be configured here.** An empty field is stored as `0`, and `0` is a valid PIN — so it is still prompted for, and on the panel the `0` has to be entered. Exception Sonoff NSKnob (also in the web panel): there `0` means "no code needed", so anyone can switch without entering anything.
 - **Leading zeros are dropped.** The entry is turned into a number: `0123` becomes `123`. On the panel `123` then has to be typed in; `0123` counts as a failed attempt.
 - **There is no length check** — neither a minimum nor a maximum, and no error message.
 - **The central service PIN cannot be reached from here.** The adapter knows the special value `-1` for it: if that is the PIN, the card uses the *Service-Pin* from the [global settings](globelSettings). The input field, however, strips every character except digits, the minus sign included — only the adapter's own built-in system page `///unlock` sets that value.

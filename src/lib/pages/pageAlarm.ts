@@ -487,6 +487,14 @@ export class PageAlarm extends Page {
     }
 
     /**
+     * The PIN an input needs, empty = none. On a knob `0` is no PIN: the admin stores it for a new page and for a field
+     * that was cleared. Every other model asks for the 0.
+     */
+    private get neededPin(): string {
+        return this.isKnob && this.pin === '0' ? '' : this.pin;
+    }
+
+    /**
      * The fields only a knob gets behind the message of the NSPanel. The result of the last input is taken: the next
      * message has none any more.
      *
@@ -498,7 +506,7 @@ export class PageAlarm extends Page {
         }
         const result = this.inputResult;
         this.inputResult = undefined;
-        return knobAlarmTail(this.pinLock.remainingSeconds, !!this.pin, result);
+        return knobAlarmTail(this.pinLock.remainingSeconds, !!this.neededPin, result);
     }
 
     /**
@@ -631,7 +639,8 @@ export class PageAlarm extends Page {
             }*/
             // during a running lockout every PIN attempt is rejected without checking the PIN - also the correct one
             const pinLock = this.pinLock;
-            if (this.pin && pinLock.locked) {
+            const pin = this.neededPin;
+            if (pin && pinLock.locked) {
                 pinLock.fail();
                 this.inputResult = 'fail';
                 this.log.warn(
@@ -640,7 +649,7 @@ export class PageAlarm extends Page {
                 await this.updatePinLockPages();
                 return;
             }
-            if (this.pin && this.pin != value) {
+            if (pin && pin != value) {
                 pinLock.fail();
                 this.inputResult = 'fail';
                 this.log.warn(

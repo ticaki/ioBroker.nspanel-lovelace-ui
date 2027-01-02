@@ -63,7 +63,7 @@ Das Feld **Pin** nimmt nur Ziffern; das Augensymbol zeigt sie im Klartext. Die P
 
 Vier Eigenheiten, die man kennen sollte:
 
-- **Eine Seite ohne PIN lässt sich hier nicht einstellen.** Ein leeres Feld wird als `0` gespeichert, und `0` ist eine gültige PIN — abgefragt wird also trotzdem, und am Panel ist dann die `0` einzugeben.
+- **Eine Seite ohne PIN lässt sich hier nicht einstellen.** Ein leeres Feld wird als `0` gespeichert, und `0` ist eine gültige PIN — abgefragt wird also trotzdem, und am Panel ist dann die `0` einzugeben. Ausnahme Sonoff NSKnob (auch im Web-Panel): Dort heißt `0` „kein Code nötig“, jeder kann also ohne Eingabe schalten.
 - **Führende Nullen fallen weg.** Die Eingabe wird in eine Zahl verwandelt: Aus `0123` wird `123`. Am Panel muss dann `123` eingetippt werden; `0123` gilt als Fehlversuch.
 - **Es gibt keine Längenprüfung** — weder nach unten noch nach oben, und keine Fehlermeldung.
 - **Der zentrale Service-Pin ist von hier nicht erreichbar.** Der Adapter kennt dafür den Sonderwert `-1`: Steht er als PIN, verwendet die Karte den *Service-Pin* aus den [globalen Einstellungen](globelSettings). Das Eingabefeld entfernt aber jedes Zeichen außer Ziffern, das Minus also mit — den Wert setzt nur die eingebaute Systemseite `///unlock` des Adapters.
