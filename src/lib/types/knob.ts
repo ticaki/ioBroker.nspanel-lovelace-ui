@@ -1300,7 +1300,7 @@ export const KNOB_PAGE_GO_METHOD = 'pageGo';
 /** event: send the list */
 export const KNOB_PAGE_LIST_METHOD = 'pageList';
 /** the selection rests this long before the knob asks for its page (ms) */
-export const KNOB_PAGE_GO_DELAY_MS = 300;
+export const KNOB_PAGE_GO_DELAY_MS = 200;
 /** without an answer the request counts as lost after this time (ms) */
 export const KNOB_PAGE_GO_TIMEOUT_MS = 3000;
 

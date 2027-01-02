@@ -762,8 +762,8 @@ Zwilling folgt ihr Regel für Regel.
   Ellipse (`cardEntities?1`), Balken (`cardChart`), Linie (`cardLChart`), Torte (`cardPChart`), Tresor (`cardAlarm`, aus
   einem Bild des Zwillings), Rollladen und „unbekannt“. „Unbekannt“ bekommen leere und unbekannte Seitenarten, `cardPower`, `cardQR` und der
   Bildschirmschoner als Ziel. Ob eine Liste Walze oder Ellipse ist, weiß nur die Seitenliste, ohne sie gilt die Walze.
-- Steht die Auswahl 300 ms, fordert der Knob die Seite an. Ein Klick betritt die Seite, sobald ihr
-  Inhalt da ist. Kommt er früher als 300 ms nach dem letzten Schritt, gilt er der Seite davor. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
+- Steht die Auswahl 200 ms (`KNOB_PAGE_GO_DELAY_MS`, wie die Firmware ab 0.0.29), fordert der Knob die Seite an. Ein Klick betritt die Seite, sobald ihr
+  Inhalt da ist. Kommt er nach dem letzten Schritt, bevor die Anforderung hinaus ist, gilt er der Seite davor. Solange der Knopf gedrückt ist, geht keine Anforderung hinaus.
 - Nur eine Anforderung ist unterwegs. Die nächste folgt, wenn der Inhalt der Antwort übernommen ist, oder nach 3 s
   („Keine Antwort“, die Auswahl fällt auf die gezeigte Seite zurück). Die 3 s gelten auch, wenn `pageType` schon da ist
   und nur der Inhalt fehlt. Kommt er danach noch, wird die Seite wie bei einem Sprung betreten.
@@ -774,8 +774,8 @@ Zwilling folgt ihr Regel für Regel.
   Anforderung unterwegs, oder kam hinter der Vorschau ein neuer Stand der gezeigten Seite, bleibt sie Vorschau und wird
   mit `pageGo` auf die eigene Stelle neu angefordert. Nur Listen übernehmen einen neuen Stand hinter der Vorschau.
 - Der Doppelklick wählt die zweite Belegung, Drehen folgt dann dem zweiten Ziel. Nach jedem Schritt gilt wieder die
-  erste. Die Anforderung für den gewählten Eintrag ist dann schon unterwegs (ein Druck zählt erst 300 ms nach dem letzten
-  Schritt), die für das Ziel folgt auf ihre Antwort. Hat der gewählte
+  erste. Die Anforderung für den gewählten Eintrag ist dann schon unterwegs (ein Druck davor gilt
+  der Seite davor), die für das Ziel folgt auf ihre Antwort. Hat der gewählte
   Eintrag keine doppelte Belegung, bewirkt er nichts.
 - Ein langer Druck gilt der gezeigten Seite und beendet die Vorschau ohne `pageGo`. Kommt gerade eine Seite
   (`pageType` ist da), bewirkt er nichts.
@@ -789,7 +789,7 @@ Zwilling folgt ihr Regel für Regel.
 - Ohne gültige Liste (Start) und auf einer Seite ohne Stelle gilt das alte Verhalten: je Seite ein Ereignis.
 - Neue Liste (auch dieselbe Generation noch einmal) mit gleich vielen Einträgen und derselben Ebene, die Auswahl steht
   nicht auf einem Zusatzeintrag: Die Auswahl bleibt, die `<stelle>` zählt dabei nicht. Eine Anforderung, die unterwegs
-  ist, geht nach 300 ms mit der neuen Generation neu hinaus. Sonst fällt die Auswahl auf die `<stelle>` der Liste: Ist
+  ist, geht nach 200 ms mit der neuen Generation neu hinaus. Sonst fällt die Auswahl auf die `<stelle>` der Liste: Ist
   eine Seite unterwegs, bleibt der Platzhalter stehen, sonst endet die Vorschau.
 - Außerhalb der Vorschau nennt die `<stelle>` einer neuen Liste die gezeigte Seite, außer auf einer Seite ohne Feld 2.
 - Eine Liste ohne Einträge gilt nie. Eine `<stelle>`, die kein Eintrag ist, heißt: keine Stelle.

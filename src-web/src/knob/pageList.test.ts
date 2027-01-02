@@ -1,6 +1,6 @@
 /**
  * The page list of a knob (interface document 4.11): the store of its parts and the page selection that pages through
- * the list itself - nothing is sent while the wheel turns, the page the selection stops on is asked for after 300 ms.
+ * the list itself - nothing is sent while the wheel turns, the page the selection stops on is asked for after 200 ms.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -143,8 +143,8 @@ describe('page selection with the page list', () => {
             titleAlpha: 1,
             stateName: 'browse',
         });
-        // the selection rests for 300 ms: exactly one request, for the page it stands on
-        b.run(0.2);
+        // the selection rests for 200 ms: exactly one request, for the page it stands on
+        b.run(0.15);
         expect(b.took()).toEqual([]);
         b.run(0.15);
         expect(b.took()).toEqual(['pageGo,9,18']);
@@ -220,11 +220,20 @@ describe('page selection with the page list', () => {
         const c = selection('ring', '7?0');
         c.turn(2, 0.02).run(0.25).turn(2, 0.02);
         expect(c.engine.pageSelection).toBe(2);
-        c.run(0.03).press().run(0.4);
+        c.run(0.03).press();
+        // its request went out while it rested, it is not sent twice
+        c.run(0.4);
         expect(c.engine).toMatchObject({ pageSelection: 1, title: 'Heizung' });
         expect(asked(c)).toEqual(['pageGo,7,1']);
         c.send('pageType~cardThermo2~7?1', THERMO).run(1);
         expect(c.engine).toMatchObject({ stateName: 'page', isThermo: true });
+        // once the request is out (200 ms) the page it asked for stays, also within the 300 ms of a slip
+        const e = selection('ring', '7?0');
+        e.turn(2, 0.02).run(0.23);
+        expect(asked(e)).toEqual(['pageGo,7,1']);
+        e.press().run(0.1);
+        expect(e.engine.pageSelection).toBe(1);
+        expect(asked(e)).toEqual([]);
         // a step that was only started
         const d = selection('ring', '7?0');
         d.turn(1, 0.02).press().run(0.5);
@@ -364,7 +373,7 @@ describe('page selection with the page list', () => {
         expect(b.engine).toMatchObject({ pageSelection: 0, second: false });
     });
 
-    it('an extra entry: headline and stand-in, asked for after 300 ms; turning on does nothing, back leads back', () => {
+    it('an extra entry: headline and stand-in, asked for after 200 ms; turning on does nothing, back leads back', () => {
         const b = selection('chain', '8?1');
         b.turn(-2, 0.02);
         expect(b.engine.pageSelection).toBe(0);
@@ -551,7 +560,7 @@ describe('page selection with the page list', () => {
         expect(asked(b)).toEqual(['pageGo,7,1']);
         b.send(...exampleLines('pageList-update', 'pageList')).run(0.05);
         expect(b.engine).toMatchObject({ pageListGeneration: 12, pageSelection: 1, title: 'Heizung 21,5°C' });
-        b.run(0.2);
+        b.run(0.1);
         expect(asked(b)).toEqual([]);
         b.run(0.15);
         expect(asked(b)).toEqual(['pageGo,12,1']);
@@ -567,8 +576,8 @@ describe('page selection with the page list', () => {
         b.turn(4, 0.02);
         b.send(...moved).run(0.05);
         expect(b.engine).toMatchObject({ pageListGeneration: 13, pageSelection: 2, title: 'Küche', loading: true });
-        // nothing was on its way: the 300 ms run on
-        b.run(0.3);
+        // nothing was on its way: the 200 ms run on
+        b.run(0.2);
         expect(asked(b)).toEqual(['pageGo,13,2']);
         // the same generation once more while the request is on its way: it goes out again
         b.send(...moved).run(0.05);
