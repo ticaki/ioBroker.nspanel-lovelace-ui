@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Bild auswählen",
     "knob_image_unreadable": "Der Browser kann diese Datei nicht als Bild lesen.",
     "knob_image_zoom": "Zoom",
+    "knob_level_assigned": "Knob %s: %s Seiten sind zugewiesen, mehr als %s. Ob eine Blätter-Ebene darüber liegt, lässt sich erst prüfen, wenn der Adapter mit diesem Panel läuft.",
+    "knob_level_tooBig": "Knob %s: Eine Blätter-Ebene hat %s Einträge (Seiten und ihre Ziele außerhalb der Ebene), höchstens %s sind möglich. Die Seiten darüber hinaus zeigt der Knob nicht. Bitte die Ebene aufteilen, z. B. mit einer Unterebene.",
     "knob_list_ellipse": "Am Knob als Ellipse zeigen",
     "knob_list_ellipseHelp": "Aus: Walze, der gewählte Eintrag steht in der Mitte, der vorige darüber und der nächste darunter. An: Ellipse, das Icon steht groß links, alle weiteren Einträge liegen als Bogenstücke im Rand.",
     "knob_list_full": "Eine Liste am Knob hat höchstens %s Einträge. Ein weiterer lässt sich nicht anlegen.",

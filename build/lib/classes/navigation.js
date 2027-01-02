@@ -856,44 +856,25 @@ class Navigation extends import_library.BaseClass {
     return extra;
   }
   /**
-   * A level with more than {@link KNOB_PAGE_LIST_MAX_ENTRIES} entries (level and extra entries together): the
-   * entries around the page the navigation stands on stay.
+   * The entries of a level: its nodes in paging order, behind them the targets outside of it. More than
+   * {@link KNOB_PAGE_LIST_MAX_ENTRIES} is a configuration error: it is reported once and the list is cut there.
    *
    * @param level all nodes of the level in paging order
    * @param current node the navigation stands on
-   * @returns the nodes of the level that become entries, in paging order
+   * @returns the nodes that become entries and how many of them are nodes of the level
    */
-  cutLevel(level, current) {
-    const all = new Set(level);
-    const fits = (nodes) => nodes.length + this.extraNodesOf(nodes, all).length <= import_knob.KNOB_PAGE_LIST_MAX_ENTRIES;
-    if (fits(level)) {
-      return [...level];
-    }
-    if (!this.pageListCutReported) {
+  entryNodesOf(level, current) {
+    const nodes = [...level, ...this.extraNodesOf(level, new Set(level))];
+    if (nodes.length > import_knob.KNOB_PAGE_LIST_MAX_ENTRIES && !this.pageListCutReported) {
       this.pageListCutReported = true;
-      this.log.warn(
-        `The level of page "${this.navigationConfig[current]?.name}" has ${level.length} pages, a knob gets at most ${import_knob.KNOB_PAGE_LIST_MAX_ENTRIES} entries: only the pages around the shown one are in its page list.`
+      this.log.error(
+        `Panel "${this.panel.friendlyName}": the level of page "${this.navigationConfig[current]?.name}" has ${level.length} pages (${nodes.length} with the targets outside of it), a knob takes at most ${import_knob.KNOB_PAGE_LIST_MAX_ENTRIES}. Split the level, the pages beyond the limit are cut off.`
       );
     }
-    let order = [...level];
-    if (this.isRing(level)) {
-      const shift = (level.indexOf(current) + Math.ceil(level.length / 2)) % level.length;
-      order = [...level.slice(shift), ...level.slice(0, shift)];
-    }
-    let from = Math.max(0, order.indexOf(current));
-    let to = from + 1;
-    for (let grown = true; grown; ) {
-      grown = false;
-      if (to < order.length && fits(order.slice(from, to + 1))) {
-        to++;
-        grown = true;
-      }
-      if (from > 0 && fits(order.slice(from - 1, to))) {
-        from--;
-        grown = true;
-      }
-    }
-    return order.slice(from, to);
+    return {
+      nodes: nodes.slice(0, import_knob.KNOB_PAGE_LIST_MAX_ENTRIES),
+      level: Math.min(level.length, import_knob.KNOB_PAGE_LIST_MAX_ENTRIES)
+    };
   }
   /**
    * @param page a page
@@ -928,7 +909,7 @@ class Navigation extends import_library.BaseClass {
    */
   pageSideOf(index, d, entryOf) {
     const targets = this.targetsOf(index, d);
-    if (!targets) {
+    if (!targets || entryOf(targets.first) === void 0 && (targets.second === void 0 || entryOf(targets.second) === void 0)) {
       return void 0;
     }
     const fields = this.buildNavigationString(d, index).split("~");
@@ -948,21 +929,35 @@ class Navigation extends import_library.BaseClass {
     };
   }
   /**
-   * @param levelNodes all nodes of the level in paging order
-   * @param shown the nodes of the level that become entries
+   * @param list nodes of the entries and of the level
+   * @param list.nodes nodes of the entries
+   * @param list.levelNodes all nodes of the level
    * @param current node the navigation stands on
-   * @param position entry to name when `current` is none
+   * @param otherwise position when `current` is no node of the level and no entry
+   * @returns the entry of `current`; a page of the level that is cut off has none, that is the number of entries
+   */
+  static pagePosition(list, current, otherwise) {
+    const entry = list.nodes.indexOf(current);
+    if (entry !== -1) {
+      return entry;
+    }
+    return list.levelNodes.includes(current) ? list.nodes.length : otherwise;
+  }
+  /**
+   * @param levelNodes all nodes of the level in paging order
+   * @param current node the navigation stands on
+   * @param otherwise entry to name when `current` is none
    * @returns the list
    */
-  buildPageList(levelNodes, shown, current, position = 0) {
-    const nodes = [...shown, ...this.extraNodesOf(shown, new Set(levelNodes))];
+  buildPageList(levelNodes, current, otherwise = 0) {
+    const { nodes, level } = this.entryNodesOf(levelNodes, current);
     const entryOf = (node) => {
       const entry = nodes.indexOf(node);
       return entry === -1 ? void 0 : entry;
     };
     const entries = nodes.map((node, entry) => {
       const base = this.pageEntryOf(node);
-      if (entry >= shown.length) {
+      if (entry >= level) {
         return base;
       }
       const left = this.pageSideOf(node, "left", entryOf);
@@ -970,9 +965,9 @@ class Navigation extends import_library.BaseClass {
       return { ...base, ...left ? { left } : {}, ...right ? { right } : {} };
     });
     return {
-      position: entryOf(current) ?? position,
-      level: shown.length,
-      ring: shown.length === levelNodes.length && this.isRing(levelNodes),
+      position: Navigation.pagePosition({ nodes, levelNodes }, current, otherwise),
+      level,
+      ring: this.isRing(nodes.slice(0, level)),
       entries,
       nodes,
       levelNodes: [...levelNodes]
@@ -991,8 +986,7 @@ class Navigation extends import_library.BaseClass {
     if (!this.database[current]) {
       return void 0;
     }
-    const level = this.collectLevel(current);
-    return this.buildPageList(level, this.cutLevel(level, current), current);
+    return this.buildPageList(this.collectLevel(current), current);
   }
   /**
    * @param list a list
@@ -1040,7 +1034,7 @@ class Navigation extends import_library.BaseClass {
    * @returns the same level and the same entries with their present content
    */
   rebuildPageList(sent) {
-    return this.buildPageList(sent.levelNodes, sent.nodes.slice(0, sent.level), this.currentItem, sent.position);
+    return this.buildPageList(sent.levelNodes, this.currentItem, sent.position);
   }
   /**
    * Something an entry shows may have changed (headline, lock, flags, a target): when the list the knob has differs
@@ -1072,8 +1066,7 @@ class Navigation extends import_library.BaseClass {
       return "";
     }
     let sent = this.sentPageList;
-    const entry = sent ? sent.nodes.indexOf(this.currentItem) : -1;
-    if (sent && entry !== -1 && entry < sent.level) {
+    if (sent && sent.levelNodes.includes(this.currentItem)) {
       this.refreshPageList();
       sent = this.sentPageList;
     } else {
@@ -1098,14 +1091,13 @@ class Navigation extends import_library.BaseClass {
       this.sendNewPageList();
       return;
     }
-    const position = sent.nodes.indexOf(this.currentItem);
-    this.sendPageList({ ...sent, position: position === -1 ? sent.position : position }, sent.generation);
+    const position = Navigation.pagePosition(sent, this.currentItem, sent.position);
+    this.sendPageList({ ...sent, position }, sent.generation);
   }
   /**
-   * The knob asks for a page of its list (`event,pageGo,<generation>,<position>[,<way>]`): the navigation jumps to
-   * the node of the entry, no page between is shown. With a way the target of the entry in this direction is meant.
-   * With another generation than the one of the list sent last, or an entry beyond it, the navigation stays where
-   * it is and the list goes out again.
+   * The knob asks for a page of its list (`event,pageGo,<generation>,<position>`): the navigation jumps to the node
+   * of the entry, no page between is shown. With another generation than the one of the list sent last, or an entry
+   * beyond it, the navigation stays where it is and the list goes out again.
    *
    * @param go the event, undefined for invalid fields
    */
@@ -1114,15 +1106,7 @@ class Navigation extends import_library.BaseClass {
       return;
     }
     const sent = this.sentPageList;
-    let node = go && sent && go.generation === sent.generation ? sent.nodes[go.position] : void 0;
-    if (node !== void 0 && go?.way) {
-      const targets = this.targetsOf(node, go.way.startsWith("l") ? "left" : "right");
-      node = targets ? go.way.endsWith("2") ? targets.second ?? targets.first : targets.first : void 0;
-      if (node === void 0) {
-        this.log.debug(`pageGo: entry ${go.position} has no target ${go.way}.`);
-        return;
-      }
-    }
+    const node = go && sent && go.generation === sent.generation ? sent.nodes[go.position] : void 0;
     if (node === void 0) {
       this.log.debug(
         `pageGo ${go ? `${go.generation}/${go.position}` : "(invalid)"} does not fit page list ${sent?.generation ?? "none"} - send the list again.`

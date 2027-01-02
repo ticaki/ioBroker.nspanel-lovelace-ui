@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Choose picture",
     "knob_image_unreadable": "The browser cannot read this file as a picture.",
     "knob_image_zoom": "Zoom",
+    "knob_level_assigned": "Knob %s: %s pages are assigned, more than %s. Whether a paging level is above the limit can only be checked while the adapter runs with this panel.",
+    "knob_level_tooBig": "Knob %s: one paging level has %s entries (pages and their targets outside of the level), at most %s are possible. The knob does not show the pages beyond that. Please split the level, e.g. with a sub level.",
     "knob_list_ellipse": "Show as an ellipse on the knob",
     "knob_list_ellipseHelp": "Off: roller, the selected entry is in the middle with the previous one above and the next one below. On: ellipse, the icon is large on the left and all other entries lie as arcs on the rim.",
     "knob_list_full": "A list on the knob has at most %s entries. No further entry can be added.",

@@ -2833,7 +2833,7 @@ class Panel extends import_library.BaseClass {
         break;
       }
       case "pageGo": {
-        await this.navigation.onPageGo((0, import_knob.parseKnobPageGo)(event.id, event.action, event.opt));
+        await this.navigation.onPageGo((0, import_knob.parseKnobPageGo)(event.id, event.action));
         break;
       }
       case "pageList": {

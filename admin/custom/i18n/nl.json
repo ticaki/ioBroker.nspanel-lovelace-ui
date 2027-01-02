@@ -1138,6 +1138,8 @@
     "knob_image_selectFile": "Afbeelding kiezen",
     "knob_image_unreadable": "De browser kan dit bestand niet als afbeelding lezen.",
     "knob_image_zoom": "Zoom",
+    "knob_level_assigned": "Knob %s: er zijn %s pagina’s toegewezen, meer dan %s. Of een bladerniveau boven de grens ligt, kan pas worden gecontroleerd als de adapter met dit paneel draait.",
+    "knob_level_tooBig": "Knob %s: één bladerniveau heeft %s items (pagina’s en hun doelen buiten het niveau), er zijn er hoogstens %s mogelijk. De pagina’s daarboven toont de Knob niet. Splits het niveau, bijv. met een subniveau.",
     "knob_list_ellipse": "Op de knob als ellips tonen",
     "knob_list_ellipseHelp": "Uit: rol, het gekozen item staat in het midden, het vorige erboven en het volgende eronder. Aan: ellips, het pictogram staat groot links en alle andere items liggen als boogjes in de rand.",
     "knob_list_full": "Een lijst op de knob heeft hoogstens %s items. Er kan geen item meer worden toegevoegd.",

@@ -117,7 +117,6 @@ __export(knob_exports, {
   KNOB_PAGE_LIST_SCREENSAVER: () => KNOB_PAGE_LIST_SCREENSAVER,
   KNOB_PAGE_LIST_SEPARATOR: () => KNOB_PAGE_LIST_SEPARATOR,
   KNOB_PAGE_TYPE_POSITION_FIELD: () => KNOB_PAGE_TYPE_POSITION_FIELD,
-  KNOB_PAGE_WAYS: () => KNOB_PAGE_WAYS,
   KNOB_PANEL_DEFAULTS: () => KNOB_PANEL_DEFAULTS,
   KNOB_PIE_MAX_SLICES: () => KNOB_PIE_MAX_SLICES,
   KNOB_PIE_NAME_CHARS: () => KNOB_PIE_NAME_CHARS,
@@ -167,7 +166,6 @@ __export(knob_exports, {
   isKnobListCard: () => isKnobListCard,
   isKnobMode: () => isKnobMode,
   isKnobModel: () => isKnobModel,
-  isKnobPageWay: () => isKnobPageWay,
   isKnobSaverKind: () => isKnobSaverKind,
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   isKnobWeatherPhoto: () => isKnobWeatherPhoto,
@@ -786,10 +784,6 @@ const KNOB_PAGE_GO_METHOD = "pageGo";
 const KNOB_PAGE_LIST_METHOD = "pageList";
 const KNOB_PAGE_GO_DELAY_MS = 300;
 const KNOB_PAGE_GO_TIMEOUT_MS = 3e3;
-const KNOB_PAGE_WAYS = ["l1", "r1", "l2", "r2"];
-function isKnobPageWay(value) {
-  return KNOB_PAGE_WAYS.some((way) => way === value);
-}
 const knobUtf8 = new TextEncoder();
 function knobByteLength(text) {
   return knobUtf8.encode(text).length;
@@ -813,7 +807,7 @@ function parseKnobPageEntryType(type) {
   return type.endsWith(KNOB_PAGE_LIST_ELLIPSE) ? { card: type.slice(0, -KNOB_PAGE_LIST_ELLIPSE.length), ellipse: true } : { card: type, ellipse: false };
 }
 function knobPageSideField(side) {
-  if (!side) {
+  if (!side || side.first.entry === void 0 && side.second?.entry === void 0) {
     return "";
   }
   const target = (t) => t.entry === void 0 ? KNOB_PAGE_LIST_NO_ENTRY : String(t.entry);
@@ -949,21 +943,14 @@ function parseKnobPageTypePosition(field) {
   const match = /^(\d{1,5})\?(\d{1,5})$/.exec(field ?? "");
   return match && Number(match[1]) > 0 ? { generation: Number(match[1]), position: Number(match[2]) } : void 0;
 }
-function parseKnobPageGo(generation, position, way) {
+function parseKnobPageGo(generation, position) {
   if (!/^\d{1,5}$/.test(generation ?? "") || !/^\d{1,5}$/.test(position ?? "")) {
     return void 0;
   }
-  const go = { generation: Number(generation), position: Number(position) };
-  if (way) {
-    if (!isKnobPageWay(way)) {
-      return void 0;
-    }
-    go.way = way;
-  }
-  return go;
+  return { generation: Number(generation), position: Number(position) };
 }
-function knobPageGoEvent(generation, position, way) {
-  return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}${way ? `,${way}` : ""}`;
+function knobPageGoEvent(generation, position) {
+  return `event,${KNOB_PAGE_GO_METHOD},${generation},${position}`;
 }
 function knobPageListEvent(generation) {
   return `event,${KNOB_PAGE_LIST_METHOD},${generation}`;
@@ -1735,7 +1722,6 @@ function knobCoverKind(glyph) {
   KNOB_PAGE_LIST_SCREENSAVER,
   KNOB_PAGE_LIST_SEPARATOR,
   KNOB_PAGE_TYPE_POSITION_FIELD,
-  KNOB_PAGE_WAYS,
   KNOB_PANEL_DEFAULTS,
   KNOB_PIE_MAX_SLICES,
   KNOB_PIE_NAME_CHARS,
@@ -1785,7 +1771,6 @@ function knobCoverKind(glyph) {
   isKnobListCard,
   isKnobMode,
   isKnobModel,
-  isKnobPageWay,
   isKnobSaverKind,
   isKnobTasmotaVersion,
   isKnobWeatherPhoto,
