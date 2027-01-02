@@ -603,8 +603,10 @@ Zwilling folgt ihr Regel für Regel.
   Eintrag keine doppelte Belegung, bewirkt er nichts.
 - Ein langer Druck gilt der gezeigten Seite und beendet die Vorschau ohne `pageGo`. Kommt gerade eine Seite
   (`pageType` ist da), bewirkt er nichts.
-- Auf einem Zusatzeintrag führt nur die Gegenrichtung zurück, beide Pfeile sind blass (der Eintrag hat keine Ziele).
-  Weiter geht es erst mit der Liste der neuen Ebene.
+- Auf einem Zusatzeintrag (er hat keine Ziele) führt nur die Gegenrichtung zurück, weiter geht es erst mit der Liste
+  der neuen Ebene. Dieser Pfeil ist hell und weiß, der
+  andere blass. Der Rückweg gilt nur für die laufende Auswahl. Nach einem Sprung auf einen Zusatzeintrag gibt es keinen,
+  und ist er die gezeigte Seite, geht je Schritt das Ereignis wie ohne Liste hinaus.
 - Kein Ziel (leeres Feld, `-`, eine Nummer, die kein Eintrag ist): Der Pfeil ist blass, der Schritt wird ignoriert.
 - Ist die gezeigte Seite eine mit Merkmal `2`, sendet Drehen wie ohne Liste `buttonPress2,<Pfeil>,button`: Nur der
   Adapter weiß, ob die Seite selbst weiterblättert.
@@ -747,10 +749,10 @@ firmware 0.0.15.
 
 ## Unterschiede zum Gerät
 
-Stand: Firmware 0.0.22. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
+Stand: Firmware 0.0.24. Bedienung, Zeiten und Regeln sind dieselben, die Unterschiede liegen in der Zeichnung und in
 dem, was nur ein Gerät hat.
 
-| Thema | Gerät (Firmware 0.0.22) | Zwilling |
+| Thema | Gerät (Firmware 0.0.24) | Zwilling |
 |---|---|---|
 | Farbtiefe | 16 Bit | volle Farbtiefe |
 | Auflösung | 240 × 240, Punkt für Punkt | Koordinaten des Displays, gezeichnet in der Auflösung des Bildschirms |
@@ -766,8 +768,6 @@ dem, was nur ein Gerät hat.
 | Diagramme: Überschrift von Balken und Linie | wandert beim Betreten aus der Seitenwahl ins Mittelfeld | blendet in der Seitenwahl groß aus und steht dann klein im Mittelfeld |
 | Diagramme: Darstellungs-Schalter | `NluiKnobChartBar`, `NluiKnobChartLine`, `NluiKnobChartSeam` | gibt es nicht, die Vorgaben sind fest |
 | Mehrere Browser am selben Zwilling | – | nur der bediente sieht die Seitenwahl, die anderen zeigen die Seite gleich betreten |
-| Seitenliste: Ziel `-`, während eine andere Anforderung unterwegs ist | die Firmware fordert es nie an, die Vorschau bleibt auf „unbekannt“ stehen, bis ein langer Druck oder eine fremde Seite sie beendet | fordert es an, sobald die Antwort auf die erste Anforderung übernommen ist |
-| Seitenliste: gezeigte Seite ist ein Zusatzeintrag (schickt der Adapter nie) | blättert lokal, nur zurück zur Herkunft der letzten Vorschau | sendet je Schritt das Ereignis wie ohne Liste |
 | Seitenliste: in der Vorschau legt sich etwas darüber (Popup vom Adapter) | die Vorschau bleibt darunter stehen | die Vorschau endet |
 | Seitenliste: Überschrift, wenn der Inhalt eintrifft | blendet mit dem Bild neu ein | bleibt stehen, wenn die Seite dieselbe Überschrift hat |
 | Seitenliste: unvollständiger Kopf von `pageList` | fehlende Felder gelten als 0 bzw. keine Stelle | die Nachricht wird verworfen |

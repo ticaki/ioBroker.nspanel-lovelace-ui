@@ -180,7 +180,10 @@ export interface Lamp {
 interface PagePick {
     /** number of the entry */
     at: number;
-    /** the entry the selection came from and the direction it was turned in */
+    /**
+     * the entry the selection came from and the direction it was turned in, the only way back from an extra entry.
+     * It counts for the running selection only: where the selection falls without a step, there is none
+     */
     from?: { at: number; dir: 1 | -1 };
     /** seconds the selection rests on this entry */
     rest: number;
@@ -538,8 +541,7 @@ export class KnobEngine {
     /** the local selection of the page selection (preview), undefined = it stands on the shown page */
     private pick: PagePick | undefined;
     /**
-     * the request for a page that is on its way (`pageGo`), only one at a time, until its content is taken;
-     * `at` undefined = the target that is no entry
+     * the request for a page that is on its way (`pageGo`), only one at a time, until its content is taken
      */
     private asked: { at: number } | undefined;
     /** behind the preview a new state of the shown page was not taken: turned back onto it, it is asked for again */
@@ -891,23 +893,40 @@ export class KnobEngine {
         return to !== undefined && this.pageLists.list?.entries[to] ? to : undefined;
     }
 
+    /**
+     * Where a step of the local selection leads, for the arrows as for the step itself. An extra entry has no targets
+     * of its own: from there it only goes back to where the selection came from.
+     *
+     * @param pick the local selection
+     * @param dir 1 = right
+     * @returns the entry, undefined = nowhere
+     */
+    private pickTargetOf(pick: PagePick, dir: 1 | -1): number | undefined {
+        const list = this.pageLists.list;
+        if (list && pick.at >= list.level) {
+            return pick.from?.dir === -dir ? pick.from.at : undefined;
+        }
+        return this.pageTargetOf(list?.entries[pick.at], dir);
+    }
+
     /** where turning goes nowhere the arrow is pale */
     canBrowse(dir: 1 | -1): boolean {
         if (this.pick) {
-            // as the entry says; an extra entry has no targets, also where turning leads back
-            return this.pageTargetOf(this.pickEntry, dir) !== undefined;
+            return this.pickTargetOf(this.pick, dir) !== undefined;
         }
         if (this.loading) {
             return true;
         }
-        // on an entry of the level the list decides, as the step does - a page that pages by itself asks the adapter
+        // on an entry of the level header and list both have to name a target, on every other page only the header -
+        // a page that pages by itself asks the adapter
+        const there = dir > 0 ? this.page.right.there : this.page.left.there;
         const list = this.pageLists.list;
         const at = this.shownAt;
         const entry = list && at !== undefined && at < list.level ? list.entries[at] : undefined;
         if (entry && (entry.flags & KNOB_PAGE_FLAGS.pagesItself) === 0) {
-            return this.pageTargetOf(entry, dir) !== undefined;
+            return there && this.pageTargetOf(entry, dir) !== undefined;
         }
-        return dir > 0 ? this.page.right.there : this.page.left.there;
+        return there;
     }
 
     /** the entry of the page list the local selection stands on */
@@ -1965,24 +1984,13 @@ export class KnobEngine {
             // only the adapter knows whether the shown page pages on by itself
             return false;
         }
-        let to: number;
-        let back: PagePick['from'];
-        if (from >= list.level) {
-            // an extra entry leads on only with the list of its level: back to where the selection came from
-            if (pick?.from?.dir !== -dir) {
-                this.kick = 0;
-                return true;
-            }
-            to = pick.from.at;
-        } else {
-            const target = this.pageTargetOf(entry, dir);
-            if (target === undefined) {
-                this.kick = 0;
-                return true;
-            }
-            to = target;
-            back = { at: from, dir };
+        const to = pick ? this.pickTargetOf(pick, dir) : this.pageTargetOf(entry, dir);
+        if (to === undefined) {
+            this.kick = 0;
+            return true;
         }
+        // from an extra entry back there is no way back to it
+        const back: PagePick['from'] = from < list.level ? { at: from, dir } : undefined;
         this.flushTemperature();
         // after every step the first targets count again
         this.second = false;
@@ -2153,6 +2161,7 @@ export class KnobEngine {
             return;
         }
         pick.at = position;
+        pick.from = undefined;
         if (this.asked || this.awaiting || this.contentReady) {
             // the page for it is on its way: the stand-in stays
             if (this.asked) {
@@ -2699,6 +2708,7 @@ export class KnobEngine {
             } else if (!asked || asked.at !== at) {
                 // not asked for (jump from ioBroker): the selection falls onto this page
                 pick.at = at;
+                pick.from = undefined;
                 this.asked = undefined;
                 this.showPick();
                 this.typeKnown = kind;

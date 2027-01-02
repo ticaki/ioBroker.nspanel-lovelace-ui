@@ -333,9 +333,10 @@ describe('page selection with the page list', () => {
         // the only target on the left of the first page is the page above, entry 7
         b.turn(-2, 0.02);
         expect(b.engine).toMatchObject({ pageSelection: 7, title: 'Übersicht', placeholder: 'grid' });
-        // an extra entry has no targets: both arrows are pale as on the device, also the one that leads back
+        // an extra entry has no targets: only the arrow that leads back is bright, as on the device
         expect(b.engine.canBrowse(-1)).toBe(false);
-        expect(b.engine.canBrowse(1)).toBe(false);
+        expect(b.engine.canBrowse(1)).toBe(true);
+        expect(b.engine.navigation(1).first.color).toBe(pageSideNavigation(undefined).first.color);
         b.turn(-2, 0.02);
         expect(b.engine.pageSelection).toBe(7);
         b.turn(2, 0.02);
@@ -345,6 +346,44 @@ describe('page selection with the page list', () => {
         // the adapter sends the list of that level, then the page
         b.send(...exampleLines('pageList-ring', 'pageList'), 'pageType~cardGrid~7?0', GRID).run(1);
         expect(b.engine).toMatchObject({ pageListGeneration: 7, pageSelection: 0, loading: false, title: 'Wohnen' });
+    });
+
+    it('an extra entry reached to the right: only the left arrow leads back', () => {
+        const b = selection('chain', '8?6');
+        b.turn(2, 0.02);
+        expect(b.engine.pageSelection).toBe(9);
+        expect(b.engine.canBrowse(1)).toBe(false);
+        expect(b.engine.canBrowse(-1)).toBe(true);
+        b.turn(-2, 0.02);
+        expect(b.engine.pageSelection).toBe(6);
+    });
+
+    it('a jump onto an extra entry: the way the selection came does not count any more', () => {
+        const b = selection('chain', '8?1');
+        b.turn(-2, 0.02).turn(-2, 0.02);
+        expect(b.engine.canBrowse(1)).toBe(true);
+        // not asked for: the selection falls onto the page, from there is no way back
+        b.send('pageType~cardGrid~8?8');
+        expect(b.engine.pageSelection).toBe(8);
+        expect(b.engine.canBrowse(-1)).toBe(false);
+        expect(b.engine.canBrowse(1)).toBe(false);
+        b.turn(2, 0.02).turn(-2, 0.02);
+        expect(b.engine.pageSelection).toBe(8);
+    });
+
+    it('an extra entry as the shown page: turning asks the adapter, whatever was selected before', () => {
+        const b = selection('chain', '8?1');
+        b.turn(-2, 0.02).turn(-2, 0.02);
+        b.send('pageType~cardGrid~8?7', GRID).run(1);
+        expect(b.engine.pageSelection).toBe(7);
+        b.took();
+        b.turn(2, 0.02);
+        expect(asked(b)).toEqual([expect.stringMatching(/^buttonPress2,/)]);
+    });
+
+    it('a shown page of the level: bright only where header and list both name a target', () => {
+        const b = selection('chain', '8?1', undefined, GRID.replace(/^entityUpd~([^~]*)~[^~]*~/, 'entityUpd~$1~~'));
+        expect(b.engine.canBrowse(-1)).toBe(false);
     });
 
     it('the screensaver as a target: asked for like a page', () => {
