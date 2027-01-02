@@ -462,7 +462,7 @@ describe('lib/tools/knob-user-image', () => {
         expect(image.id).to.equal(undefined);
         expect(changes).to.deep.equal([undefined]);
         expect(logs).to.have.length(1);
-        expect(logs[0]).to.match(/^warn: .*there is no value/);
+        expect(logs[0]).to.match(/^debug: .*there is no value/);
         write(jpg(RED).toString('base64'));
         await settle();
         const red = image.id;
@@ -478,7 +478,8 @@ describe('lib/tools/knob-user-image', () => {
             const count = logs.length;
             write(value);
             await until(() => logs.length > count);
-            expect(logs.at(-1), reason).to.match(/^debug: /);
+            // the empty datapoint did not use up the one warning
+            expect(logs.at(-1), reason).to.match(value === 'hello' ? /^warn: / : /^debug: /);
             expect(logs.at(-1)).to.contain(reason);
             expect(logs.at(-1)?.length).to.be.lessThan(300);
         }

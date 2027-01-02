@@ -324,13 +324,15 @@ export class KnobUserImage {
     private async refresh(enter: boolean): Promise<void> {
         const { kind, source } = this.options;
         const value: unknown = kind === 'url' ? source : (await this.adapter.getForeignStateAsync(source))?.val;
+        const empty = value === undefined || value === null || value === '';
+        // an empty datapoint is the normal case: there is just no picture at the moment
+        if (empty && kind === 'state') {
+            this.adapter.log.debug(`NSKnob: no new picture from ${this.sourceForLog()}: there is no value`);
+            return;
+        }
         const found = userImageSource(value);
         if (!found || (kind === 'url' && found.kind !== 'url')) {
-            throw new Error(
-                value === undefined || value === null || value === ''
-                    ? 'there is no value'
-                    : 'the value is no address, no path and no picture in base64',
-            );
+            throw new Error(empty ? 'there is no value' : 'the value is no address, no path and no picture in base64');
         }
         if (found.kind === 'url' && !enter && found.url === this.lastUrl?.url) {
             return;
