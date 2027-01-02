@@ -674,13 +674,13 @@ die Art ändert.
 | `0` | Ziffer per Druck, zufällige Startziffer | zufällige Ziffer | Druck |
 | `1` | Ziffer per Druck, Start bei 0 | immer 0 | Druck |
 
-Das Gerät braucht dafür eine Firmware, die Feld 8 liest. Bis 0.0.27 tut sie das nicht, dort gilt `NluiKnobAlarmInput`
+Das Gerät braucht dafür eine Firmware, die Feld 8 liest. Bis 0.0.28 tut sie das nicht, dort gilt `NluiKnobAlarmInput`
 (Vorgabe `0`). Im Mock des Zwillings geht `?alarmInput=0|1|2` vor `knobCfg`.
 
 **English:** The way the code is entered is chosen in the admin at the knob ("Code entry (alarm, unlock)"): like a safe
 (default, changing the direction takes a digit over), or a press per digit with the wheel starting at a random digit or
 at 0. It is the state `panels.<id>.cmd.knobAlarmInput` (2, 0, 1) and field 8 of `knobCfg`, so it takes effect at once.
-The knob itself needs a firmware that reads field 8 (newer than 0.0.27), the web panel twin follows it already.
+The knob itself needs a firmware that reads field 8 (newer than 0.0.28), the web panel twin follows it already.
 
 Bei `2` übernimmt die Umkehr die Ziffer, sobald der Kranz einen ganzen Platz (3 Schritte) zurück ist. Ein oder zwei
 Schritte Zittern tun nichts, die erste Richtung ist frei, das Messingfeld ist keine Ziffer. Dieselbe Ziffer zweimal: eine
@@ -945,7 +945,7 @@ dem, was nur ein Gerät hat.
 | Listen: Einträge | aus vorgerechneten Blöcken verkleinert kopiert | stufenlos in der Auflösung des Bildschirms gezeichnet, Icons zwischen den Rastgrößen dadurch schärfer |
 | Tresor: Zeichnung | Streifen je Ziffer, Punkt für Punkt | in der Auflösung des Bildschirms, Gravur aus zwei versetzten Kopien |
 | Tresor: Code im Speicher | wird nach dem Senden überschrieben | die Seite vergisst ihn, den Speicher räumt der Browser |
-| Tresor: Eingabeart | Kommando `NluiKnobAlarmInput`, `knobCfg` Feld 8 liest sie bis 0.0.27 nicht | `knobCfg` Feld 8 (Vorgabe Tresor), im Mock auch `?alarmInput=` |
+| Tresor: Eingabeart | Kommando `NluiKnobAlarmInput`, `knobCfg` Feld 8 liest sie bis 0.0.28 nicht | `knobCfg` Feld 8 (Vorgabe Tresor), im Mock auch `?alarmInput=` |
 | Schritt vor dem Druck in der Seitenwahl, dahinter kam ein neuer Stand der gezeigten Seite | der neue Stand fehlt bis zur nächsten Nachricht | die Seite wird neu angefordert |
 | Diagramme: Zeichnung | ein Durchgang über den Ring aus Tabellen, Randschrift als gebogene Maske | in der Auflösung des Bildschirms gezeichnet, Randschrift Zeichen für Zeichen gedreht |
 | Diagramme: Fläche, Kante, Fassung | Torte mit den festen Farben des Entwurfs, Kante oben in der Farbe des Stücks nur außerhalb der Stücke | Fläche und Kante in der Farbe des Diagramms (Stil A2) wie auf allen Seiten des Zwillings |
