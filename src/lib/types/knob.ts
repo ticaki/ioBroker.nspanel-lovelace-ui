@@ -1985,7 +1985,7 @@ export const KNOB_IMAGE = {
     format: 1,
 } as const;
 
-/** the picture of the analog clock: the same format in 197 x 197; the weather photos are `templates/knob/197/<name>.jpg` */
+/** the picture of the analog clock: the same format in 197 x 197 */
 export const KNOB_IMAGE_LARGE = {
     ...KNOB_IMAGE,
     width: 197,
@@ -2039,8 +2039,8 @@ export const KNOB_IMAGE_FORMATS: Readonly<Record<KnobImageSize, typeof KNOB_IMAG
 };
 /** what stands behind `w` and `u` in the id of a picture */
 export const KNOB_IMAGE_ID_SIZE: Readonly<Record<KnobImageSize, string>> = { small: '', large: '197' };
-/** sub folder of the weather photos of the analog clock in `templates/knob` */
-export const KNOB_IMAGE_LARGE_FOLDER = '197';
+/** sub folder of `templates/knob` with the weather photos in this size */
+export const KNOB_IMAGE_FOLDERS: Readonly<Record<KnobImageSize, string>> = { small: '148', large: '197' };
 
 /**
  * The picture size a screensaver shows.
@@ -2060,11 +2060,7 @@ export function knobImageSizeOf(kind: KnobSaverKind): KnobImageSize {
  * @param size size of the picture
  * @returns `w-<name>-<hash>` or `w197-<name>-<hash>`
  */
-export function knobWeatherImageId(
-    name: KnobWeatherImage | KnobWeatherPhoto,
-    hash: string,
-    size: KnobImageSize = 'small',
-): string {
+export function knobWeatherImageId(name: KnobWeatherPhoto, hash: string, size: KnobImageSize = 'small'): string {
     return `w${KNOB_IMAGE_ID_SIZE[size]}-${name}-${hash}`;
 }
 
@@ -2151,7 +2147,7 @@ export function isKnobLargeImageId(value: unknown): value is KnobLargeImageId {
     return typeof value === 'string' && /^u197-[0-9a-f]{8}$/.test(value);
 }
 
-/** the drawn weather pictures of the ring, file `templates/knob/<name>.rgb`; they name the weather of an icon */
+/** the kinds of weather an icon stands for, {@link knobWeatherPhoto} gives the photo of one */
 export const KNOB_WEATHER_IMAGES = [
     'sonnig',
     'klare-nacht',
@@ -2178,7 +2174,8 @@ export type KnobWeatherImage = (typeof KNOB_WEATHER_IMAGES)[number];
 /** extension of the weather photos in the package, the adapter decodes them into the format of the knob */
 export const KNOB_WEATHER_PHOTO_EXTENSION = '.jpg';
 /**
- * the weather photos of the analog clock, file `templates/knob/197/<name>.jpg` (197 x 197). The storm stands for the
+ * the weather photos, files `templates/knob/197/<name>.jpg` (analog clock) and `templates/knob/148/<name>.jpg` (ring, a
+ * part of the same photo). The storm stands for the
  * tornado icon (the adapter shows it for dangerous wind as well), the two night pictures exist with a crescent and with
  * a full moon.
  */
@@ -2207,7 +2204,7 @@ export const KNOB_WEATHER_PHOTOS = [
 ] as const;
 export type KnobWeatherPhoto = (typeof KNOB_WEATHER_PHOTOS)[number];
 
-/** the weather that has another photo than the drawn picture of the same name, per moon: [crescent, full moon] */
+/** the weather whose photo has another name, per moon: [crescent, full moon] */
 const WEATHER_PHOTO_OF: Partial<Record<KnobWeatherImage, readonly [KnobWeatherPhoto, KnobWeatherPhoto]>> = {
     'klare-nacht': ['klare-nacht-sichel', 'klare-nacht-vollmond'],
     'teilweise-bewoelkt-nacht': ['wolkig-nacht-sichel', 'wolkig-nacht-vollmond'],
@@ -2225,9 +2222,9 @@ export function isKnobWeatherPhoto(value: unknown): value is KnobWeatherPhoto {
 }
 
 /**
- * The photo of the analog clock for a weather.
+ * The photo of a weather.
  *
- * @param image the weather, named like its drawn picture
+ * @param image the weather
  * @param fullMoon the night pictures with the full moon instead of the crescent
  * @returns name of the photo
  */

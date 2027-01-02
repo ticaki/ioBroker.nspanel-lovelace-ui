@@ -44,7 +44,10 @@ function analog(name: string, ...after: string[]): Bench {
 
 /** the file of a weather photo of the package as the picture server delivers it */
 function photoFile(name: string): ArrayBuffer {
-    const file = knobPhotoFile(readFileSync(new URL(`../../../templates/knob/197/${name}.jpg`, import.meta.url)));
+    const file = knobPhotoFile(
+        readFileSync(new URL(`../../../templates/knob/197/${name}.jpg`, import.meta.url)),
+        'large',
+    );
     return new Uint8Array(file).buffer;
 }
 

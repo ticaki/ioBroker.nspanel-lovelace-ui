@@ -75,18 +75,19 @@ function mockCover(hash: string): Buffer {
 
 /**
  * The dev server and `vite preview` answer `/knobimg/w-<name>-<hash>.rgb` like the adapter with the weather picture of
- * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the photo of the analog clock,
- * decoded like the adapter does. A cover of the media page (`c112-<hash>.rgb`) is a picture made of its id.
+ * the package, so the mock of the `knob` shows one as well; `w197-<name>-<hash>.rgb` is the one of the analog clock. A
+ * cover of the media page (`c112-<hash>.rgb`) is a picture made of its id.
  */
 /**
  * A weather photo of the package as the picture file the adapter makes of it (src/lib/tools/knob-photo.ts).
  *
  * @param name name of the photo
- * @returns header and RGB888, 197 x 197
+ * @param folder its size: `148` = ring, `197` = analog clock
+ * @returns header and RGB888
  */
-async function knobPhoto(name: string): Promise<Buffer> {
+async function knobPhoto(name: string, folder: '148' | '197'): Promise<Buffer> {
     const jpeg = await import('jpeg-js');
-    const file = await readFile(new URL(`../templates/knob/197/${name}.jpg`, import.meta.url));
+    const file = await readFile(new URL(`../templates/knob/${folder}/${name}.jpg`, import.meta.url));
     const { data, width, height } = jpeg.decode(file, { useTArray: true, formatAsRGBA: false });
     const header = Buffer.alloc(16);
     header.write('KIMG', 0, 'latin1');
@@ -107,10 +108,7 @@ function knobPictures(): Plugin {
         }
         const match = /^\/w(197)?-([a-z-]+)-[0-9a-f]{8}\.rgb$/.exec(req.url ?? '');
         const name = match?.[2] ?? 'none';
-        const picture = match?.[1]
-            ? knobPhoto(name)
-            : readFile(new URL(`../templates/knob/${name}.rgb`, import.meta.url));
-        picture.then(
+        knobPhoto(name, match?.[1] ? '197' : '148').then(
             data => res.setHeader('Content-Type', 'application/octet-stream').end(data),
             () => {
                 res.statusCode = 404;

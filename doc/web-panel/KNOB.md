@@ -139,8 +139,8 @@ läuft `timeout` ab.
 
 **Bild des Favoriten:** Geladen wird `<bildbasis><kennung>.rgb` aus `knobCfg`, geprüft auf Größe, Kopf und
 Prüfsumme, immer vom eigenen Server (`/knobimg/`). Fehlt das Bild, zeigt der Zwilling das Symbol des Favoriten groß.
-Der Entwicklungsserver (`npm start`) liefert unter `/knobimg/` die Wetterbilder aus `templates/knob/`, die Fotos der
-Analoguhr (`templates/knob/197/*.jpg`) dekodiert er dafür wie der Adapter.
+Der Entwicklungsserver (`npm start`) liefert unter `/knobimg/` die Wetterfotos aus `templates/knob/148/` (Ring) und
+`templates/knob/197/` (Analoguhr), dekodiert wie im Adapter.
 
 **Texte** kommen aus `knobCfg`. Nur die Texte der Startanimation, die drei Texte danach („Verbunden!“,
 „Warmdrehen …“, „Los geht's!“) und die Bedienhilfe stehen im Zwilling: deutsch, englisch nur, wenn der Adapter
@@ -172,8 +172,9 @@ mit `knobCfg` Feld 7. Die Seitenart bleibt `screensaver5`, nur die Darstellung w
   Symbol `weather-tornado` (der Adapter zeigt es auch bei gefährlichem Wind) gibt es das Bild `sturm`. Die beiden
   Nachtbilder (klare Nacht, teilweise bewölkte Nacht) gibt es mit Sichel und mit Vollmond: Der Adapter rechnet die
   Mondphase aus dem Datum und nimmt den Vollmond, solange mindestens die Hälfte des Monds beleuchtet ist (`knobFullMoon`).
-  Neu bauen: `node tools/build-knob-photos.mjs <Ordner mit den Rohbildern>`. Der Ring behält seine gezeichneten Bilder
-  (`templates/knob/<name>.rgb`, `tools/build-knob-images.mjs`).
+  Neu bauen: `node tools/build-knob-photos.mjs <Ordner mit den Rohbildern>`. Dasselbe Werkzeug schneidet aus
+  denselben Fotos die Fassung für den Ring (148 × 132, `templates/knob/148/<name>.jpg`, Kennung `w-<name>-<8 Hex>`).
+  Ihr Ausschnitt ist je Motiv so gewählt, dass Sonne, Mond oder Blitz über der Uhrzeit steht (`RING_PARTS`).
   Wetterbilder erzeugt mit Juggernaut XL (Ragnarok) von RunDiffusion/KandooAI.
 
 | sonnig | Sturm | klare Nacht, Vollmond |

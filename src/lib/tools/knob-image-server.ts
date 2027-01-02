@@ -1,6 +1,6 @@
 /**
- * Pictures in the middle of the screensaver of a NSKnob: the weather pictures of the adapter (`templates/knob`, drawn
- * ones for the ring and photos for the analog clock) and the pictures the admin stored in the files of the instance
+ * Pictures in the middle of the screensaver of a NSKnob: the weather photos of the adapter (`templates/knob`, one
+ * size for the ring and one for the analog clock) and the pictures the admin stored in the files of the instance
  * (`knob/<id>.rgb`), and the covers of its media page ({@link KnobCovers}, in memory only). The knob loads them over
  * plain HTTP from a port of its own, the browser twin over the web panel server ({@link KnobImageServer.getFile}).
  */
@@ -19,9 +19,8 @@ import {
     KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
     KNOB_IMAGE_ID_PATTERN,
-    KNOB_IMAGE_LARGE_FOLDER,
+    KNOB_IMAGE_FOLDERS,
     KNOB_IMAGE_SIZES,
-    KNOB_WEATHER_IMAGES,
     KNOB_WEATHER_PHOTO_EXTENSION,
     KNOB_WEATHER_PHOTOS,
     knobWeatherImageId,
@@ -42,7 +41,7 @@ const KEY_LENGTH = 16;
 
 /** Settings of the server */
 export interface KnobImageServerOptions {
-    /** directory with the weather pictures `<name>.rgb`, the photos of the analog clock in `197/<name>.jpg` */
+    /** directory with the weather photos: `148/<name>.jpg` for the ring, `197/<name>.jpg` for the analog clock */
     templatePath: string;
     /** secret of the ioBroker system, the path of the pictures is made from it */
     secret: string;
@@ -124,7 +123,7 @@ export class KnobImageServer {
     private readonly key: string;
     /** id -> weather picture */
     private readonly weather = new Map<string, Buffer>();
-    private readonly weatherIds: Record<KnobImageSize, Map<KnobWeatherImage | KnobWeatherPhoto, string>> = {
+    private readonly weatherIds: Record<KnobImageSize, Map<KnobWeatherPhoto, string>> = {
         small: new Map(),
         large: new Map(),
     };
@@ -142,19 +141,12 @@ export class KnobImageServer {
         this.options = options;
         this.covers = new KnobCovers(adapter);
         this.key = createHmac('sha256', options.secret).update('knob-images').digest('hex').slice(0, KEY_LENGTH);
-        const photos = path.join(options.templatePath, KNOB_IMAGE_LARGE_FOLDER);
         for (const size of KNOB_IMAGE_SIZES) {
-            for (const name of size === 'large' ? KNOB_WEATHER_PHOTOS : KNOB_WEATHER_IMAGES) {
+            const folder = path.join(options.templatePath, KNOB_IMAGE_FOLDERS[size]);
+            for (const name of KNOB_WEATHER_PHOTOS) {
                 try {
-                    const data =
-                        size === 'large'
-                            ? knobPhotoFile(
-                                  fs.readFileSync(path.join(photos, `${name}${KNOB_WEATHER_PHOTO_EXTENSION}`)),
-                              )
-                            : fs.readFileSync(path.join(options.templatePath, `${name}${KNOB_IMAGE_EXTENSION}`));
-                    if (!isKnobImageFile(data, size)) {
-                        throw new Error('no picture for the knob');
-                    }
+                    const file = fs.readFileSync(path.join(folder, `${name}${KNOB_WEATHER_PHOTO_EXTENSION}`));
+                    const data = knobPhotoFile(file, size);
                     const hash = createHash('sha256').update(data).digest('hex').slice(0, 8);
                     const id = knobWeatherImageId(name, hash, size);
                     this.weather.set(id, data);
@@ -167,8 +159,8 @@ export class KnobImageServer {
     }
 
     /**
-     * @param name the weather, named like its drawn picture
-     * @param size size of the picture: `small` for the drawn one of the ring, `large` for the photo of the analog clock
+     * @param name the weather
+     * @param size size of the photo: `small` for the ring, `large` for the analog clock
      * @param fullMoon the photos of the night with the full moon instead of the crescent
      * @returns its id, undefined if the picture is missing
      */
@@ -177,7 +169,7 @@ export class KnobImageServer {
         size: KnobImageSize = 'small',
         fullMoon: boolean = false,
     ): string | undefined {
-        return this.weatherIds[size].get(size === 'large' ? knobWeatherPhoto(name, fullMoon) : name);
+        return this.weatherIds[size].get(knobWeatherPhoto(name, fullMoon));
     }
 
     /**

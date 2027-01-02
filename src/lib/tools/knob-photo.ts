@@ -1,20 +1,21 @@
 /**
- * The weather photos of the analog clock of a NSKnob are part of the package as JPEG (`templates/knob/197/<name>.jpg`,
- * built by `tools/build-knob-photos.mjs`). This makes the picture file of the knob out of one. Without the adapter, the
- * development server of the web panel uses it as well.
+ * The weather photos of a NSKnob are part of the package as JPEG, in the size of the analog clock
+ * (`templates/knob/197/<name>.jpg`) and of the ring (`templates/knob/148/<name>.jpg`), built by
+ * `tools/build-knob-photos.mjs`. This makes the picture file of the knob out of one.
  */
 import * as jpeg from 'jpeg-js';
 import { crc32 } from 'node:zlib';
-import { KNOB_IMAGE_HEADER, KNOB_IMAGE_LARGE } from '../types/knob';
+import { KNOB_IMAGE_FORMATS, KNOB_IMAGE_HEADER, type KnobImageSize } from '../types/knob';
 
 /**
  * Decodes a weather photo.
  *
- * @param file content of the JPEG file, 197 x 197
- * @returns the picture file of the knob: header and RGB888 ({@link KNOB_IMAGE_LARGE})
+ * @param file content of the JPEG file
+ * @param size `large` = 197 x 197 for the analog clock, `small` = 148 x 132 for the ring
+ * @returns the picture file of the knob: header and RGB888 ({@link KNOB_IMAGE_FORMATS})
  */
-export function knobPhotoFile(file: Uint8Array): Buffer {
-    const format = KNOB_IMAGE_LARGE;
+export function knobPhotoFile(file: Uint8Array, size: KnobImageSize): Buffer {
+    const format = KNOB_IMAGE_FORMATS[size];
     const picture = jpeg.decode(file, { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 16 });
     const pixels = Buffer.from(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength);
     if (

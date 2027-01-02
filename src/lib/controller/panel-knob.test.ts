@@ -588,7 +588,7 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             adapter: {
                 knobImages: {
                     weatherImageId: (name: KnobWeatherImage, size = 'small', fullMoon = false): string =>
-                        size === 'large' ? `w197-${knobWeatherPhoto(name, fullMoon)}-00000000` : `w-${name}-00000000`,
+                        `w${size === 'large' ? '197' : ''}-${knobWeatherPhoto(name, fullMoon)}-00000000`,
                 },
             },
             basePanel: {
@@ -824,9 +824,9 @@ describe('lib/pages/screensaver - knob with the analog clock', () => {
             );
             expect(await image(Icons.GetIcon('weather-tornado'))).to.equal('w197-sturm-00000000');
             expect(await image(Icons.GetIcon('weather-sunny'))).to.equal('w197-sonnig-00000000');
-            // the ring keeps its drawn pictures
-            expect(await image(Icons.GetIcon('weather-night'), 'ring')).to.equal('w-klare-nacht-00000000');
-            expect(await image(Icons.GetIcon('weather-tornado'), 'ring')).to.equal('w-tornado-00000000');
+            // the ring shows the same photos
+            expect(await image(Icons.GetIcon('weather-night'), 'ring')).to.equal('w-klare-nacht-vollmond-00000000');
+            expect(await image(Icons.GetIcon('weather-tornado'), 'ring')).to.equal('w-sturm-00000000');
             // an icon without a weather has no picture
             expect(await image(Icons.GetIcon('home'))).to.equal('');
         } finally {

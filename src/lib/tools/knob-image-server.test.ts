@@ -5,9 +5,12 @@ import * as path from 'node:path';
 import { crc32 } from 'node:zlib';
 import {
     KNOB_IMAGE,
+    KNOB_IMAGE_FOLDERS,
+    KNOB_IMAGE_FORMATS,
     KNOB_IMAGE_HEADER,
     KNOB_IMAGE_ID_PATTERN,
     KNOB_IMAGE_LARGE,
+    KNOB_IMAGE_SIZES,
     KNOB_WEATHER_IMAGES,
     KNOB_WEATHER_PHOTOS,
     knobWeatherPhoto,
@@ -44,47 +47,37 @@ function setup(options: { host?: string } = {}): { server: KnobImageServer; logs
 }
 
 describe('lib/tools/knob-image-server', () => {
-    it('has all weather pictures in the format of the knob', () => {
+    it('has the weather photos of both sizes, decoded into the format of the knob', async () => {
         const { server, logs } = setup();
         expect(logs).to.deep.equal([]);
-        for (const name of KNOB_WEATHER_IMAGES) {
-            const id = server.weatherImageId(name);
-            expect(id, name).to.match(new RegExp(`^w-${name}-[0-9a-f]{8}$`));
-            expect(id, name).to.match(KNOB_IMAGE_ID_PATTERN);
-            const data = server['weather'].get(id ?? '');
-            expect(data && isKnobImageFile(data), name).to.equal(true);
-            expect(data?.readUInt32LE(KNOB_IMAGE_HEADER.crc32), name).to.equal(
-                crc32(data?.subarray(KNOB_IMAGE.headerBytes) ?? ''),
+        expect(server['weather'].size).to.equal(2 * KNOB_WEATHER_PHOTOS.length);
+        for (const size of KNOB_IMAGE_SIZES) {
+            const format = KNOB_IMAGE_FORMATS[size];
+            const folder = path.join(TEMPLATES, KNOB_IMAGE_FOLDERS[size]);
+            expect(fs.readdirSync(folder).sort(), size).to.deep.equal(
+                KNOB_WEATHER_PHOTOS.map(name => `${name}.jpg`).sort(),
             );
+            const ids = new Set<string>();
+            for (const name of KNOB_WEATHER_PHOTOS) {
+                const id = server['weatherIds'][size].get(name);
+                expect(id, name).to.match(new RegExp(`^w${size === 'large' ? '197' : ''}-${name}-[0-9a-f]{8}$`));
+                expect(id, name).to.match(KNOB_IMAGE_ID_PATTERN);
+                ids.add(id ?? '');
+                const data = await server.getFile(`${id}.rgb`);
+                expect(data?.length, name).to.equal(format.fileBytes);
+                expect(data && isKnobImageFile(data, size), name).to.equal(true);
+                expect(data && isKnobImageFile(data, size === 'large' ? 'small' : 'large'), name).to.equal(false);
+                expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.width), name).to.equal(format.width);
+                expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.height), name).to.equal(format.height);
+                expect(data?.readUInt32LE(KNOB_IMAGE_HEADER.crc32), name).to.equal(
+                    crc32(data?.subarray(KNOB_IMAGE.headerBytes) ?? ''),
+                );
+                // a photo, not a plain surface
+                expect(new Set(data?.subarray(KNOB_IMAGE.headerBytes)).size, name).to.be.greaterThan(64);
+                expect(fs.statSync(path.join(folder, `${name}.jpg`)).size, name).to.be.lessThan(40_000);
+            }
+            expect(ids.size, size).to.equal(KNOB_WEATHER_PHOTOS.length);
         }
-    });
-
-    it('has the weather photos of the analog clock, decoded into the format of the knob', async () => {
-        const { server, logs } = setup();
-        expect(logs).to.deep.equal([]);
-        expect(server['weather'].size).to.equal(KNOB_WEATHER_IMAGES.length + KNOB_WEATHER_PHOTOS.length);
-        const files = fs.readdirSync(path.join(TEMPLATES, '197')).sort();
-        expect(files).to.deep.equal(KNOB_WEATHER_PHOTOS.map(name => `${name}.jpg`).sort());
-        const ids = new Set<string>();
-        for (const name of KNOB_WEATHER_PHOTOS) {
-            const id = server['weatherIds'].large.get(name);
-            expect(id, name).to.match(new RegExp(`^w197-${name}-[0-9a-f]{8}$`));
-            expect(id, name).to.match(KNOB_IMAGE_ID_PATTERN);
-            ids.add(id ?? '');
-            const data = await server.getFile(`${id}.rgb`);
-            expect(data?.length, name).to.equal(KNOB_IMAGE_LARGE.fileBytes);
-            expect(data && isKnobImageFile(data, 'large'), name).to.equal(true);
-            expect(data && isKnobImageFile(data), name).to.equal(false);
-            expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.width), name).to.equal(197);
-            expect(data?.readUInt16LE(KNOB_IMAGE_HEADER.height), name).to.equal(197);
-            expect(data?.readUInt32LE(KNOB_IMAGE_HEADER.crc32), name).to.equal(
-                crc32(data?.subarray(KNOB_IMAGE.headerBytes) ?? ''),
-            );
-            // a photo, not a plain surface
-            expect(new Set(data?.subarray(KNOB_IMAGE.headerBytes)).size, name).to.be.greaterThan(64);
-            expect(fs.statSync(path.join(TEMPLATES, '197', `${name}.jpg`)).size, name).to.be.lessThan(40_000);
-        }
-        expect(ids.size).to.equal(KNOB_WEATHER_PHOTOS.length);
     });
 
     it('gives the photo of a weather: every one, the storm for the tornado, the night by the moon', () => {
@@ -95,12 +88,14 @@ describe('lib/tools/knob-image-server', () => {
                 const id = server.weatherImageId(name, 'large', fullMoon);
                 expect(id, name).to.match(new RegExp(`^w197-${photo}-[0-9a-f]{8}$`));
                 expect(id, name).to.not.equal(server.weatherImageId(name));
-                // the drawn picture of the ring does not care about the moon
-                expect(server.weatherImageId(name, 'small', fullMoon), name).to.equal(server.weatherImageId(name));
+                // the ring shows a part of the same photo
+                expect(server.weatherImageId(name, 'small', fullMoon), name).to.match(
+                    new RegExp(`^w-${photo}-[0-9a-f]{8}$`),
+                );
             }
         }
         expect(server.weatherImageId('tornado', 'large')).to.match(/^w197-sturm-/);
-        expect(server.weatherImageId('tornado')).to.match(/^w-tornado-/);
+        expect(server.weatherImageId('tornado')).to.match(/^w-sturm-/);
         expect(server.weatherImageId('klare-nacht', 'large')).to.match(/^w197-klare-nacht-sichel-/);
         expect(server.weatherImageId('klare-nacht', 'large', true)).to.match(/^w197-klare-nacht-vollmond-/);
         expect(server.weatherImageId('teilweise-bewoelkt-nacht', 'large')).to.match(/^w197-wolkig-nacht-sichel-/);
@@ -110,11 +105,14 @@ describe('lib/tools/knob-image-server', () => {
         expect(server.weatherImageId('sonnig', 'large', true)).to.equal(server.weatherImageId('sonnig', 'large'));
     });
 
-    it('a file that is no photo of 197 x 197 is refused', () => {
-        expect(() => knobPhotoFile(Buffer.from('no picture'))).to.throw();
+    it('a file that is no photo of the size is refused', () => {
+        expect(() => knobPhotoFile(Buffer.from('no picture'), 'large')).to.throw();
         const small = jpeg.encode({ data: Buffer.alloc(4 * 148 * 132, 255), width: 148, height: 132 }, 90).data;
-        expect(() => knobPhotoFile(small)).to.throw('not a picture of 197 x 197');
-        const photo = knobPhotoFile(fs.readFileSync(path.join(TEMPLATES, '197', 'sturm.jpg')));
+        expect(() => knobPhotoFile(small, 'large')).to.throw('not a picture of 197 x 197');
+        expect(isKnobImageFile(knobPhotoFile(small, 'small'), 'small')).to.equal(true);
+        const storm = fs.readFileSync(path.join(TEMPLATES, '197', 'sturm.jpg'));
+        expect(() => knobPhotoFile(storm, 'small')).to.throw('not a picture of 148 x 132');
+        const photo = knobPhotoFile(storm, 'large');
         expect(isKnobImageFile(photo, 'large')).to.equal(true);
     });
 
