@@ -329,6 +329,35 @@ module.exports = ctx => {
             );
         });
 
+        describe('signal', () => {
+            step(
+                'is popupNotify4 with blink, two colors and the icon, a press answers with button3',
+                async () => {
+                    const mark = ctx.knob.mark();
+                    await sendTo('setPopupNotification', {
+                        panel: KNOB.topic,
+                        id: 'e2e-signal',
+                        signal: true,
+                        blink: true,
+                        color1: '#ff0000',
+                        color2: '#ffff00',
+                        icon: 'bell-ring',
+                    });
+                    await ctx.knob.waitFor(p => p === 'pageType~popupNotify4', { since: mark });
+                    const fields = (await ctx.knob.waitFor('entityUpdateDetail~', { since: mark })).split('~');
+                    expect(fields.slice(2)).to.deep.equal([
+                        '1',
+                        color565('#ff0000'),
+                        color565('#ffff00'),
+                        icon('bell-ring'),
+                    ]);
+                    const answered = await press(ctx.knob, buttonPress(fields[1], 'notifyAction', 'button3'));
+                    await ctx.knob.waitFor(isMenuUpdate(HEADLINES.main), { since: answered });
+                },
+                DEVICE,
+            );
+        });
+
         describe('popups', () => {
             /** @type {Record<string, { type: string, id: string }>} items of the page by name */
             let items;

@@ -884,6 +884,11 @@ export class Controller extends Library.BaseClass {
             largeIcon: temp.largeIcon === true,
             buttonLeftIcon: typeof temp.buttonLeftIcon === 'string' ? temp.buttonLeftIcon : undefined,
             buttonRightIcon: typeof temp.buttonRightIcon === 'string' ? temp.buttonRightIcon : undefined,
+            // undefined is left out of the JSON: an entry without `signal` stays as it was
+            signal: temp.signal === true ? true : undefined,
+            blink: temp.blink === true || temp.blink === 1 ? true : undefined,
+            color1: temp.color1 != null ? getRGBFromValue(temp.color1) : undefined,
+            color2: temp.color2 != null ? getRGBFromValue(temp.color2) : undefined,
             textSize:
                 typeof temp.textSize === 'string'
                     ? temp.textSize
@@ -922,6 +927,10 @@ export class Controller extends Library.BaseClass {
              largeIcon?: boolean; // true: big icon (popupNotify3, TFT 6.2.0+, web panels)
              buttonLeftIcon?: string; // popupNotify3 (TFT 6.2.0+), MDI name
              buttonRightIcon?: string; // popupNotify3 (TFT 6.2.0+), MDI name
+             signal?: boolean; // true: popupNotify4, whole display in color1/color2 (knob only, others ignore it)
+             blink?: boolean; // popupNotify4: changes every second
+             color1?: {r:number,g:number,b:number} | string; // popupNotify4: ground, default red
+             color2?: {r:number,g:number,b:number} | string; // popupNotify4: icon (default white), without icon second color of the ground (default black)
              alwaysOn?: boolean;
              buzzer?: boolean | string;
          };

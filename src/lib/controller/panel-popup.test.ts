@@ -83,6 +83,23 @@ describe('Panel.onStateChange - cmd.pagePopup.activate', () => {
         expect(details[0]).to.not.have.property('headlineFont');
     });
 
+    it('takes the fields of popupNotify4 from their states, empty colors stay open', async () => {
+        const base = 'panels.NSPanel1.cmd.pagePopup.';
+        const { panel, details } = withDb({
+            [`${base}signal`]: { val: true },
+            [`${base}blink`]: { val: true },
+            [`${base}color1`]: { val: '#ff0000' },
+            [`${base}color2`]: { val: '' },
+        });
+        await activate(panel);
+        expect(details[0]).to.include({ signal: true, blink: true });
+        expect(details[0].color1).to.include({ r: 255, g: 0, b: 0 });
+        expect(details[0]).to.not.have.property('color2');
+        const old = withDb({});
+        await activate(old.panel);
+        expect(old.details[0]).to.include({ signal: false, blink: false });
+    });
+
     it('fires on every write without ack and resets the button to false with ack', async () => {
         for (const val of [true, false]) {
             const { panel, details, writes } = withDb({});

@@ -85,6 +85,7 @@ const CARDS = new Set([
     'popupNotify',
     'popupNotify2',
     'popupNotify3',
+    'popupNotify4',
 ]);
 
 /**
@@ -483,6 +484,15 @@ class PayloadValidator {
             if (f.length === 13) {
                 p.field(f, 12, isColor, 'second icon color');
             }
+            return;
+        }
+        if (this.card === 'popupNotify4') {
+            // id~blink~color1~color2~icon (popupNotify4Message, knob only)
+            p.check(f.length === 6, `entityUpdateDetail of popupNotify4 has 5 fields, got ${f.length - 1}`);
+            p.field(f, 2, s => s === '0' || s === '1', '0 or 1');
+            p.field(f, 3, isColor, 'color');
+            p.field(f, 4, isColor, 'color');
+            p.field(f, 5, s => s === '' || isGlyph(s), 'icon or empty');
             return;
         }
         const id = f[1] ?? '';

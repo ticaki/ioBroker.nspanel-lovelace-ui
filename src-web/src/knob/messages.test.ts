@@ -8,6 +8,7 @@ import {
     KNOB_SETTINGS_DEFAULT,
     type KnobPage,
     parseLargeNote,
+    parseSignal,
     parseLight,
     parseNews,
     parseNote,
@@ -259,6 +260,28 @@ describe('knob messages', () => {
         expect(long).toMatchObject({ look: 'large', seconds: 60, color2: { r: 255, g: 255, b: 255 } });
         expect(long.buttons.map(b => b.number)).toEqual([3]);
         expect(long.text).toContain('fertig. Bitte');
+    });
+
+    it('reads a signal: with an icon the ground changes to black, without one to color2', () => {
+        const [red, yellow] = [
+            { r: 255, g: 0, b: 0 },
+            { r: 255, g: 255, b: 0 },
+        ];
+        const black = { r: 0, g: 0, b: 0 };
+        const m = parseSignal(args('popupNotify4', 'entityUpdateDetail'));
+        expect(m).toMatchObject({
+            id: 'popupNotify',
+            look: 'signal',
+            icon: '\uF501',
+            color: COLORS.pureWhite,
+            seconds: 0,
+        });
+        expect(m.grounds).toEqual([red, black]);
+        expect(m.buttons.map(b => b.number)).toEqual([3]);
+        const plain = args('popupNotify4-noicon', 'entityUpdateDetail');
+        expect(parseSignal(plain)).toMatchObject({ icon: '', grounds: [red, yellow] });
+        // blink = 0: the ground stays
+        expect(parseSignal(plain.with(1, '0')).grounds).toEqual([red]);
     });
 
     it('reads a headline, both texts empty remove it', () => {

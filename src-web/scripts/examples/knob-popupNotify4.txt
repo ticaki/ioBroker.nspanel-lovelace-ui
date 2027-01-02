@@ -1,0 +1,6 @@
+# NSKnob popupNotify4 (signal): blink, color1, color2, icon as glyph. With an icon the ground changes between color1 and
+# black every second, the icon has color2. No text, no buttons, no timeout; a press is the right button (button3).
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify4
+entityUpdateDetail~popupNotify~1~63488~65535~

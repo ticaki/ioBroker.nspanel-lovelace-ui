@@ -382,6 +382,17 @@ export type PagePopupDataDetails = {
     buttonLeftIcon?: string;
     /** popupNotify3: MDI name of the icon on the right button (button3), empty = button hidden */
     buttonRightIcon?: string;
+    /**
+     * true: show the entry as popupNotify4 (knob only) - the whole display in `color1`/`color2` with the `icon`, a press
+     * is the right button. Every other model ignores the field and shows the entry as before.
+     */
+    signal?: boolean;
+    /** popupNotify4: the ground changes every second, otherwise it stays in `color1` */
+    blink?: boolean;
+    /** popupNotify4: color of the ground, default red */
+    color1?: RGB;
+    /** popupNotify4: color of the icon (default white), without an icon the second color of the ground (default black) */
+    color2?: RGB;
     alwaysOn?: boolean;
     buzzer?: boolean | string;
 };

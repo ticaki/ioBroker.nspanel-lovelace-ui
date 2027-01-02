@@ -72,6 +72,7 @@ import {
 import { findScreensaverEntry } from '../configuration/admin-screensaver';
 import { buildRule3, hasBerryWatchdog, isEmulatorDriverVersion, parseDriverVersion } from '../const/berry-driver';
 import { POPUP_NOTIFY3 } from '../pages/popupNotify3';
+import { POPUP_NOTIFY4 } from '../pages/popupNotify4';
 import { SCREENSAVER_INFO_ICON_ID } from '../pages/screensaver-info-icon';
 import { parseScreensaverNotifyDetails } from '../pages/screensaver-notify-queue';
 import type { NSPanel } from '../types/NSPanel';
@@ -2326,6 +2327,11 @@ export class Panel extends BaseClass {
                         iconBlinkColor: getRGBFromValue(
                             this.library.readdb(`panels.${this.name}.cmd.pagePopup.iconBlinkColor`)?.val,
                         ),
+                        signal: this.library.readdb(`panels.${this.name}.cmd.pagePopup.signal`)?.val === true,
+                        blink: this.library.readdb(`panels.${this.name}.cmd.pagePopup.blink`)?.val === true,
+                        // no defaults: empty = the ones of popupNotify4
+                        color1: getRGBFromValue(this.library.readdb(`panels.${this.name}.cmd.pagePopup.color1`)?.val),
+                        color2: getRGBFromValue(this.library.readdb(`panels.${this.name}.cmd.pagePopup.color2`)?.val),
                         alwaysOn: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.alwaysOn`)?.val ?? true),
                         buzzer: !!(this.library.readdb(`panels.${this.name}.cmd.pagePopup.buzzer`)?.val ?? false),
                     };
@@ -3184,7 +3190,7 @@ export class Panel extends BaseClass {
                 if (event.id == 'screensaver') {
                     await this.onScreensaverTouch(event);
                 } else if (event.action === 'bExit') {
-                    if (event.id !== 'popupNotify' && event.id !== POPUP_NOTIFY3) {
+                    if (event.id !== 'popupNotify' && event.id !== POPUP_NOTIFY3 && event.id !== POPUP_NOTIFY4) {
                         if (this._activePage instanceof PagePopupItem && this._activePage.isOwnPopup(event.id)) {
                             await this.leavePopupPage(this._activePage);
                         } else {

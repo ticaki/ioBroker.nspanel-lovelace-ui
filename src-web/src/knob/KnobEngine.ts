@@ -69,6 +69,7 @@ import {
     parseNote,
     parsePage,
     parseSaver,
+    parseSignal,
     parseSettings,
     placeholderOf,
     tenthsText,
@@ -107,6 +108,20 @@ import { saverExitEvent, saverIndicatorEvent, saverRing } from './saverEvents';
 import { listName, messageSections, type NewsPage, newsPages, noteFrame, type TextMeasure } from './text';
 
 export type KnobScene = 'start' | 'saver' | 'page';
+
+/** the pages of a message and how their `entityUpdateDetail` is read */
+const NOTE_PAGES = { popupNotify: parseNote, popupNotify3: parseLargeNote, popupNotify4: parseSignal } as const;
+type KnobNotePage = keyof typeof NOTE_PAGES;
+
+function isNotePage(pageType: string): pageType is KnobNotePage {
+    return Object.hasOwn(NOTE_PAGES, pageType);
+}
+
+/** the page a message came with */
+function notePage(note: KnobNote | undefined): KnobNotePage {
+    return note?.look === 'large' ? 'popupNotify3' : note?.look === 'signal' ? 'popupNotify4' : 'popupNotify';
+}
+
 /** `popup` = shutter, timer, fan or slider */
 export type KnobOverlay = 'none' | 'light' | 'popup' | 'note' | 'news';
 /** levels of the light popup */
@@ -526,7 +541,7 @@ export class KnobEngine {
     private sameCard = false;
     private popupBack = false;
     /** page type of a message whose content is not there yet */
-    private noteDue: 'popupNotify' | 'popupNotify3' | undefined;
+    private noteDue: KnobNotePage | undefined;
     private newsDue = false;
     private saverFresh = false;
     private typeKnown: KnobPlaceholder | undefined;
@@ -2717,7 +2732,7 @@ export class KnobEngine {
             this.undrawn.push({ event: renderCurrentPageEvent(pageType), age: 0 });
             return;
         }
-        if (pageType === 'popupNotify' || pageType === 'popupNotify3') {
+        if (isNotePage(pageType)) {
             after.push(() => this.wakePage());
             // a message instead of the page that was asked for ("page locked"): the selection falls back
             if (!this.awaiting && !this.contentReady) {
@@ -3111,7 +3126,12 @@ export class KnobEngine {
             return;
         }
         if (this.overlay === 'note') {
-            this.exitNote();
+            if (this.note?.look === 'signal') {
+                // every press is the OK
+                this.clickNote();
+            } else {
+                this.exitNote();
+            }
             return;
         }
         // on the screensaver a long press only brightens
@@ -3247,7 +3267,10 @@ export class KnobEngine {
 
     private layoutNote(note: KnobNote): void {
         const { measure } = this.options;
-        if (note.look === 'large') {
+        if (note.look === 'signal') {
+            // shows no text
+            this.notePages = [];
+        } else if (note.look === 'large') {
             this.noteSections = messageSections(measure, note.text);
         } else {
             this.notePages = newsPages(measure, note.heading, note.text, noteFrame(note.look === 'icon'));
@@ -3260,6 +3283,9 @@ export class KnobEngine {
             return this.newsPages.length;
         }
         if (this.overlay === 'note') {
+            if (this.note?.look === 'signal') {
+                return 1;
+            }
             return this.note?.look === 'large' ? this.noteSections.length : this.notePages.length;
         }
         return 1;
@@ -3296,11 +3322,11 @@ export class KnobEngine {
     private onDetail(args: readonly string[]): void {
         const id = args[0] ?? '';
         if (this.noteDue !== undefined) {
-            const large = this.noteDue === 'popupNotify3';
+            const page = this.noteDue;
             this.noteDue = undefined;
-            this.showNote(large ? parseLargeNote(args) : parseNote(args), true);
+            this.showNote(NOTE_PAGES[page](args), true);
         } else if (this.overlay === 'note' && !this.closing && id === this.note?.id) {
-            this.showNote(this.note.look === 'large' ? parseLargeNote(args) : parseNote(args), false);
+            this.showNote(NOTE_PAGES[notePage(this.note)](args), false);
         } else if ((this.overlay === 'light' || this.pagePopup === 'light') && id === this.lamp.id) {
             this.onLight(parseLight(args));
             this.seen = true;
@@ -3361,7 +3387,7 @@ export class KnobEngine {
 
     /** closes the message without an answer */
     private exitNote(): void {
-        this.send(`buttonPress2,${this.note?.look === 'large' ? 'popupNotify3' : 'popupNotify'},bExit`);
+        this.send(`buttonPress2,${notePage(this.note)},bExit`);
         this.leavePopup();
     }
 

@@ -22,6 +22,7 @@ Contents:
 - [Big icon (from TFT 6.2.0)](#6-big-icon-from-tft-620)
 - [Fonts (textSize)](#7-fonts-textsize)
 - [Icons in the texts (`${icon:name}`)](#8-icons-in-the-texts-iconname)
+- [Signal (Sonoff NSKnob only)](#9-signal-sonoff-nsknob-only)
 - [Pitfalls](#pitfalls)
 
 ## 1. Way 1: the states
@@ -45,6 +46,7 @@ Each panel carries a set of fields under
 | `iconBlinkColor` | json | empty | Second icon colour: the icon alternates between `iconColor` and this colour every second. Empty = no blinking. From TFT 6.4.0 and on the web panel, older TFTs ignore it. |
 | `largeIcon` | boolean | false | Show the message with a big icon, see [Big icon](#6-big-icon-from-tft-620). |
 | `buttonLeftIcon` / `buttonRightIcon` | string | empty | Only with `largeIcon`: icon on the left/right button. Left is "No / Next", right is "Yes / OK" – so the tick goes on the right. |
+| `signal`, `blink`, `color1`, `color2` | boolean / json | false / empty | Sonoff NSKnob only: the whole display blinks instead of a text, see [Signal](#9-signal-sonoff-nsknob-only). |
 | `textSize` | number 0–5, 8 | 3 | Font, and with it how many lines fit, see [Fonts (textSize)](#7-fonts-textsize). `6`/`7` count as `3`. |
 | `buzzer` | boolean | false | One beep when the message appears. |
 | `alwaysOn` | boolean | **true** | The popup stays until someone closes it or a script removes it. With `false` it closes after the screensaver timeout of the panel, see [How long it stays](#how-long-it-stays). |
@@ -101,6 +103,10 @@ type PagePopupDataDetails = {
     largeIcon?: boolean;         // true → big icon (from TFT 6.2.0)
     buttonLeftIcon?: string;     // only with largeIcon: name of the icon
     buttonRightIcon?: string;    // only with largeIcon: name of the icon
+    signal?: boolean;            // Sonoff NSKnob only: the whole display in one color
+    blink?: boolean;             // only with signal: changes every second
+    color1?: { r: number; g: number; b: number } | string; // only with signal
+    color2?: { r: number; g: number; b: number } | string; // only with signal
     alwaysOn?: boolean;          // only the boolean false turns it off ('false' counts as true)
     buzzer?: boolean | string;   // true or a Tasmota pattern
 };
@@ -363,6 +369,39 @@ The web panels follow EU (landscape) or us-p (portrait).
 | `2` | **All characters** – also Cyrillic and Polish, `€` except on us-p; without icons. |
 
 This needs a **TFT 6.4.0 or newer**: the adapter appends `¬1` or `¬2` to the headline (and cuts it to at most 39 bytes for that); an older TFT shows these characters visibly. The same choice exists for the page headlines in the admin, see [Headline: icons and font](PageConfig#headline-icons-and-font).
+
+## 9. Signal (Sonoff NSKnob only)
+
+With **`signal: true`** the message fills the whole display of a Sonoff NSKnob with one colour, blinking if wanted. There
+is no text, no button and no time limit: **every press is the OK** and acts like the right button of section 4 (feedback in
+`.buttonRight`, the message is acknowledged). Turning does nothing. The brightness is 90 % meanwhile, afterwards the
+configured one applies again.
+
+| Field | Meaning |
+|---|---|
+| **`signal`** | `true` switches on this look. It goes before `largeIcon`. |
+| **`blink`** | `true` = changes every second. Without it the background stays in `color1`. |
+| **`color1`** | Colour of the background, default red. |
+| **`color2`** | With an icon: colour of the icon (default white), the background changes between `color1` and black. Without an icon: second colour of the background (default black). |
+| **`icon`** | Big icon in the middle, any MDI icon. Empty = no icon. An unknown name shows `information-outline`. |
+
+```javascript
+sendTo('nspanel-lovelace-ui.0', 'setPopupNotification', {
+    id: 'water',
+    signal: true,
+    blink: true,
+    color1: '#ff0000',
+    color2: '#ffffff',
+    icon: 'water-alert',
+    headline: 'Water',                 // for all other panels
+    text: 'Leak in the basement',
+});
+```
+
+All other panels do not have this page. They ignore the four fields `signal`, `blink`, `color1` and `color2` and show the
+message as usual – fill in `headline` and `text` for them, otherwise they show *Missing Headline* / *Missing Text*. Or send
+the message only to the knob with `panel`. `signal` keeps its value as a state: set it back to `false` for a normal message
+afterwards.
 
 ## Pitfalls
 

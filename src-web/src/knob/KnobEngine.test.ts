@@ -978,6 +978,36 @@ describe('KnobEngine: message', () => {
         expect(c.took()).toEqual([]);
     });
 
+    it('a signal: two colors, turning does nothing, every press is button3, no timeout', () => {
+        const SIGNAL = ['pageType~popupNotify4', exampleLine('popupNotify4', 'entityUpdateDetail')] as const;
+        const b = new Bench().toPage('cardGrid-6');
+        b.send(...SIGNAL).run(0.2);
+        expect(b.engine).toMatchObject({ stateName: 'note', note: { look: 'signal' }, textPages: 1, brightness: 100 });
+        // a press on its way does not hit it
+        b.press().run(0.6);
+        expect(b.took()).toEqual([]);
+        b.turn(-5).turn(5).run(300);
+        expect(b.took()).toEqual([]);
+        expect(b.engine.stateName).toBe('note');
+        b.press();
+        expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button3']);
+        b.run(0.5);
+        expect(b.engine.stateName).toBe('page');
+        // the next one in the queue, answered by a long press
+        b.send(...SIGNAL)
+            .run(0.7)
+            .hold();
+        expect(b.took()).toEqual(['buttonPress2,popupNotify,notifyAction,button3']);
+    });
+
+    it('a signal is bright on a dark screensaver', () => {
+        const b = new Bench().toSaver();
+        b.send('dimmode~0~80~0~65535').run(0.1);
+        expect(b.engine.brightness).toBe(0);
+        b.send('pageType~popupNotify4', exampleLine('popupNotify4-noicon', 'entityUpdateDetail')).run(0.7);
+        expect(b.engine.brightness).toBe(100);
+    });
+
     it('is bright and can be answered on a dark screensaver', () => {
         const b = new Bench().toSaver();
         b.send('dimmode~0~80~0~65535', ...NOTE).run(0.7);

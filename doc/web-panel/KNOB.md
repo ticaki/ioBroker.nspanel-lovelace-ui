@@ -49,6 +49,7 @@ Danach übernimmt ein eigener Zweig: Er benutzt weder `PanelStore` noch die Kart
 | `popupThermo` | gibt es am Knob nicht: kurzer Hinweis, dann `bExit` |
 | `popupNotify` | Meldung im Stil der Schlagzeile, ein Icon steht darüber, Buttons unten |
 | `popupNotify3` | große Meldung: Icon in der Mitte, gebogener Text, Buttons mit Icons oben |
+| `popupNotify4` | Signal: Vollfläche in `color1`, mit `blink` = `1` jede Sekunde im Wechsel mit Schwarz (mit Icon) oder `color2` (ohne Icon). Kein Text, keine Buttons, kein Zeitlimit, jeder Druck sendet `notifyAction,button3`. Felder: `entityUpdateDetail~<id>~<blink>~<color1>~<color2>~<icon>`, `color2` ist mit Icon dessen Farbe. Das Gerät stellt dafür 90 % Helligkeit ein, der Zwilling zeigt volle Helligkeit |
 | `pageList` | [Seitenliste](#seitenliste-und-lokales-blättern): die Seiten der Ebene, der Knob blättert darin selbst |
 | `knobCfg`, `timeout`, `dimmode` | Einstellungen, Abdunkeln |
 

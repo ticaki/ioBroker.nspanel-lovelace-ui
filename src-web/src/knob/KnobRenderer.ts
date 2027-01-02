@@ -2551,6 +2551,10 @@ export class KnobRenderer {
 
     private renderNote(e: KnobEngine): void {
         const { note } = e;
+        if (note?.grounds) {
+            this.renderSignal(e, note, note.grounds);
+            return;
+        }
         if (note && note.look !== 'large') {
             this.renderNoteText(e, note);
             return;
@@ -2613,6 +2617,17 @@ export class KnobRenderer {
         if (note.seconds > 0) {
             const part = clamp(e.noteLeft / note.seconds, 0, 1);
             this.arc(g, middle - 60 * part, middle + 60 * part, 117, 3.2, COLORS.white);
+        }
+    }
+
+    /** popupNotify4: nothing but the color of this second and the icon, at once and without the metal ring */
+    private renderSignal(e: KnobEngine, note: KnobNote, grounds: readonly [RGB, ...RGB[]]): void {
+        const g = this.target;
+        g.fillStyle = css(grounds[Math.floor(e.overlayTime) % grounds.length] ?? grounds[0]);
+        g.fillRect(0, 0, SIZE, SIZE);
+        const name = note.icon ? glyphToName(note.icon) : undefined;
+        if (name) {
+            this.namedIcon(g, name, 120, 120, 150, note.color, { shadow: false });
         }
     }
 

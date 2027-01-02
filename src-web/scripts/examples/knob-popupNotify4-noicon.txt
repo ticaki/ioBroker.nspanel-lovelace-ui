@@ -1,0 +1,6 @@
+# NSKnob popupNotify4 (signal) without an icon (field 5 empty): the ground changes between color1 and color2 every second.
+# Without a color2 the adapter sends 0 (black).
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify4
+entityUpdateDetail~popupNotify~1~63488~65504~

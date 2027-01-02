@@ -205,11 +205,11 @@ export interface KnobNoteButton {
 
 /**
  * Looks of a message: `text` = like the headline, `icon` = the same with the icon above, `large` = popupNotify3, a big
- * icon in the middle and one curved line of text at a time.
+ * icon in the middle and one curved line of text at a time, `signal` = popupNotify4, the whole display in one color.
  */
-export type KnobNoteLook = 'text' | 'icon' | 'large';
+export type KnobNoteLook = 'text' | 'icon' | 'large' | 'signal';
 
-/** `entityUpdateDetail` of popupNotify and popupNotify3 */
+/** `entityUpdateDetail` of popupNotify, popupNotify3 and popupNotify4 */
 export interface KnobNote {
     id: string;
     look: KnobNoteLook;
@@ -224,6 +224,8 @@ export interface KnobNote {
     color: RGB;
     /** the icon blinks between `color` and this one */
     color2: RGB | undefined;
+    /** `signal` only: the colors of the whole display, they take turns every second; one = no change */
+    grounds?: readonly [RGB, ...RGB[]];
 }
 
 /** `notify` on the screensaver */
@@ -723,6 +725,28 @@ export function parseLargeNote(args: readonly string[]): KnobNote {
         icon: isIconGlyph(f.text(2)) ? f.text(2) : '',
         color: iconColor,
         color2: f.text(12) === '' ? undefined : color(f.text(12)),
+    };
+}
+
+/** `entityUpdateDetail` of popupNotify4: two colors and an icon, a press anywhere is the right button */
+export function parseSignal(args: readonly string[]): KnobNote {
+    const f = new Fields(args);
+    const color1 = color(f.text(3));
+    const color2 = color(f.text(4));
+    const icon = isIconGlyph(f.text(5)) ? f.text(5) : '';
+    return {
+        id: f.text(1),
+        look: 'signal',
+        heading: '',
+        headingColor: color1,
+        buttons: [{ text: '', icon: '', color: color1, number: 3 }],
+        text: '',
+        textColor: color2,
+        seconds: 0,
+        icon,
+        color: color2,
+        color2: undefined,
+        grounds: f.text(2) === '1' ? [color1, icon ? { r: 0, g: 0, b: 0 } : color2] : [color1],
     };
 }
 

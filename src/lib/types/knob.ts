@@ -1651,6 +1651,7 @@ export const KNOB_POPUPS = [
     'popupSlider',
     'popupNotify',
     'popupNotify3',
+    'popupNotify4',
     'popupInSel',
 ] as const;
 
