@@ -1612,6 +1612,7 @@
     "qr_pwd_hidden": "Wachtwoord niet op het paneel tonen",
     "qr_pwd_hidden_hint": "De QR-code bevat het wachtwoord nog steeds.",
     "qr_set_state": "Schakel / status in om WiFi in te schakelen",
+    "qr_tilde_hint": "Bevat \"~\": op het paneel wordt dit \"-\", de QR-code klopt dan niet.",
     "qr_type": "QR-codetype",
     "qr_type_free": "Vrije tekst",
     "qr_type_tel": "Telefoon",
