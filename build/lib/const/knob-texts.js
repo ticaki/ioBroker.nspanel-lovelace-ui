@@ -54,7 +54,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Th",
     friday: "Fr",
     saturday: "Sa",
-    sunday: "Su"
+    sunday: "Su",
+    open: "Open",
+    wrong: "Wrong",
+    locked: "locked",
+    deleted: "deleted",
+    delete: "Delete",
+    options: "Options",
+    codeMissing: "Code missing"
   },
   de: {
     on: "An",
@@ -88,7 +95,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Do",
     friday: "Fr",
     saturday: "Sa",
-    sunday: "So"
+    sunday: "So",
+    open: "Offen",
+    wrong: "Falsch",
+    locked: "gesperrt",
+    deleted: "gel\xF6scht",
+    delete: "L\xF6schen",
+    options: "Optionen",
+    codeMissing: "Code fehlt"
   },
   es: {
     on: "Encendido",
@@ -122,7 +136,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Ju",
     friday: "Vi",
     saturday: "S\xE1",
-    sunday: "Do"
+    sunday: "Do",
+    open: "Abierto",
+    wrong: "Incorrecto",
+    locked: "bloqueado",
+    deleted: "borrado",
+    delete: "Borrar",
+    options: "Opciones",
+    codeMissing: "Falta c\xF3digo"
   },
   fr: {
     on: "Allum\xE9",
@@ -156,7 +177,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Je",
     friday: "Ve",
     saturday: "Sa",
-    sunday: "Di"
+    sunday: "Di",
+    open: "Ouvert",
+    wrong: "Incorrect",
+    locked: "bloqu\xE9",
+    deleted: "effac\xE9",
+    delete: "Effacer",
+    options: "Options",
+    codeMissing: "Code manquant"
   },
   it: {
     on: "Acceso",
@@ -190,7 +218,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Gi",
     friday: "Ve",
     saturday: "Sa",
-    sunday: "Do"
+    sunday: "Do",
+    open: "Aperto",
+    wrong: "Errato",
+    locked: "bloccato",
+    deleted: "cancellato",
+    delete: "Cancella",
+    options: "Opzioni",
+    codeMissing: "Manca codice"
   },
   nl: {
     on: "Aan",
@@ -224,7 +259,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Do",
     friday: "Vr",
     saturday: "Za",
-    sunday: "Zo"
+    sunday: "Zo",
+    open: "Open",
+    wrong: "Fout",
+    locked: "geblokkeerd",
+    deleted: "gewist",
+    delete: "Wissen",
+    options: "Opties",
+    codeMissing: "Code ontbreekt"
   },
   pl: {
     on: "W\u0142.",
@@ -258,7 +300,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Cz",
     friday: "Pt",
     saturday: "So",
-    sunday: "Nd"
+    sunday: "Nd",
+    open: "Otwarte",
+    wrong: "B\u0142\u0119dny",
+    locked: "zablokowane",
+    deleted: "usuni\u0119to",
+    delete: "Usu\u0144",
+    options: "Opcje",
+    codeMissing: "Brak kodu"
   },
   pt: {
     on: "Ligado",
@@ -292,7 +341,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Qui",
     friday: "Sex",
     saturday: "S\xE1b",
-    sunday: "Dom"
+    sunday: "Dom",
+    open: "Aberto",
+    wrong: "Incorreto",
+    locked: "bloqueado",
+    deleted: "apagado",
+    delete: "Apagar",
+    options: "Op\xE7\xF5es",
+    codeMissing: "Falta c\xF3digo"
   },
   ru: {
     on: "\u0412\u043A\u043B.",
@@ -326,7 +382,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "\u0427\u0442",
     friday: "\u041F\u0442",
     saturday: "\u0421\u0431",
-    sunday: "\u0412\u0441"
+    sunday: "\u0412\u0441",
+    open: "\u041E\u0442\u043A\u0440\u044B\u0442\u043E",
+    wrong: "\u041D\u0435\u0432\u0435\u0440\u043D\u043E",
+    locked: "\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u043A\u0430",
+    deleted: "\u0443\u0434\u0430\u043B\u0435\u043D\u043E",
+    delete: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C",
+    options: "\u041E\u043F\u0446\u0438\u0438",
+    codeMissing: "\u041D\u0435\u0442 \u043A\u043E\u0434\u0430"
   },
   uk: {
     on: "\u0423\u0432\u0456\u043C\u043A.",
@@ -360,7 +423,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "\u0427\u0442",
     friday: "\u041F\u0442",
     saturday: "\u0421\u0431",
-    sunday: "\u041D\u0434"
+    sunday: "\u041D\u0434",
+    open: "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u043E",
+    wrong: "\u041D\u0435\u0432\u0456\u0440\u043D\u043E",
+    locked: "\u0431\u043B\u043E\u043A\u0443\u0432\u0430\u043D\u043D\u044F",
+    deleted: "\u0432\u0438\u0434\u0430\u043B\u0435\u043D\u043E",
+    delete: "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438",
+    options: "\u041E\u043F\u0446\u0456\u0457",
+    codeMissing: "\u041D\u0435\u043C\u0430\u0454 \u043A\u043E\u0434\u0443"
   },
   "zh-cn": {
     on: "\u5F00",
@@ -394,7 +464,14 @@ const KNOB_INTERFACE_TEXTS = {
     thursday: "Th",
     friday: "Fr",
     saturday: "Sa",
-    sunday: "Su"
+    sunday: "Su",
+    open: "\u5DF2\u6253\u5F00",
+    wrong: "\u9519\u8BEF",
+    locked: "\u5DF2\u9501\u5B9A",
+    deleted: "\u5DF2\u5220\u9664",
+    delete: "\u5220\u9664",
+    options: "\u9009\u9879",
+    codeMissing: "\u7F3A\u5C11\u5BC6\u7801"
   }
 };
 function knobTexts(language) {

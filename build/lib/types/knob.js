@@ -20,6 +20,9 @@ var knob_exports = {};
 __export(knob_exports, {
   KNOB_ACCELERATION_DEFAULT: () => KNOB_ACCELERATION_DEFAULT,
   KNOB_ACCELERATION_MAX: () => KNOB_ACCELERATION_MAX,
+  KNOB_ALARM_CODE: () => KNOB_ALARM_CODE,
+  KNOB_ALARM_FIELDS: () => KNOB_ALARM_FIELDS,
+  KNOB_ALARM_FIELD_COUNT: () => KNOB_ALARM_FIELD_COUNT,
   KNOB_CFG: () => KNOB_CFG,
   KNOB_CFG_FIELDS: () => KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT: () => KNOB_CFG_FIELD_COUNT,
@@ -54,12 +57,12 @@ __export(knob_exports, {
   KNOB_IMAGE_BASE_MAX_LENGTH: () => KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER: () => KNOB_IMAGE_COVER,
   KNOB_IMAGE_EXTENSION: () => KNOB_IMAGE_EXTENSION,
+  KNOB_IMAGE_FOLDERS: () => KNOB_IMAGE_FOLDERS,
   KNOB_IMAGE_FORMATS: () => KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER: () => KNOB_IMAGE_HEADER,
   KNOB_IMAGE_ID_PATTERN: () => KNOB_IMAGE_ID_PATTERN,
   KNOB_IMAGE_ID_SIZE: () => KNOB_IMAGE_ID_SIZE,
   KNOB_IMAGE_LARGE: () => KNOB_IMAGE_LARGE,
-  KNOB_IMAGE_LARGE_FOLDER: () => KNOB_IMAGE_LARGE_FOLDER,
   KNOB_IMAGE_SIZES: () => KNOB_IMAGE_SIZES,
   KNOB_IMAGE_TAG: () => KNOB_IMAGE_TAG,
   KNOB_IMAGE_TAG_PATTERN: () => KNOB_IMAGE_TAG_PATTERN,
@@ -170,6 +173,7 @@ __export(knob_exports, {
   isKnobTasmotaVersion: () => isKnobTasmotaVersion,
   isKnobWeatherPhoto: () => isKnobWeatherPhoto,
   knobAcceleratedSteps: () => knobAcceleratedSteps,
+  knobAlarmTail: () => knobAlarmTail,
   knobByteLength: () => knobByteLength,
   knobChartBarBlock: () => knobChartBarBlock,
   knobChartLabel: () => knobChartLabel,
@@ -353,7 +357,14 @@ const KNOB_TEXTS = [
   "thursday",
   "friday",
   "saturday",
-  "sunday"
+  "sunday",
+  "open",
+  "wrong",
+  "locked",
+  "deleted",
+  "delete",
+  "options",
+  "codeMissing"
 ];
 const KNOB_MAX_ITEMS = 20;
 const KNOB_ITEM_FIELDS = 6;
@@ -539,6 +550,26 @@ function knobPartKey(payload) {
     return position && fields.length === KNOB_SELECT_FIELD_COUNT + 1 ? `select ${fields[KNOB_SELECT_FIELDS.id]} ${position.first}` : void 0;
   }
   return void 0;
+}
+const KNOB_ALARM_FIELDS = {
+  /** seconds until the lockout after a wrong code ends, empty = no lockout */
+  lockSeconds: 30,
+  /** {@link KNOB_ALARM_CODE}, empty = unknown */
+  codeRequired: 31,
+  /** {@link KnobAlarmResult} of the last input, only in the first `entityUpd` after it, else empty */
+  result: 32
+};
+const KNOB_ALARM_FIELD_COUNT = 32;
+const KNOB_ALARM_CODE = { none: "0", required: "1" };
+function knobAlarmTail(lockSeconds, codeRequired, result) {
+  return [
+    "",
+    "",
+    "",
+    lockSeconds === void 0 ? "" : String(lockSeconds),
+    codeRequired ? KNOB_ALARM_CODE.required : KNOB_ALARM_CODE.none,
+    result ?? ""
+  ];
 }
 const KNOB_CHART_CARDS = ["cardChart", "cardLChart", "cardPChart"];
 function isKnobChartCard(card) {
@@ -1166,7 +1197,7 @@ const KNOB_IMAGE_FORMATS = {
   large: KNOB_IMAGE_LARGE
 };
 const KNOB_IMAGE_ID_SIZE = { small: "", large: "197" };
-const KNOB_IMAGE_LARGE_FOLDER = "197";
+const KNOB_IMAGE_FOLDERS = { small: "148", large: "197" };
 function knobImageSizeOf(kind) {
   return kind === "analog" ? "large" : "small";
 }
@@ -1625,6 +1656,9 @@ function knobCoverKind(glyph) {
 0 && (module.exports = {
   KNOB_ACCELERATION_DEFAULT,
   KNOB_ACCELERATION_MAX,
+  KNOB_ALARM_CODE,
+  KNOB_ALARM_FIELDS,
+  KNOB_ALARM_FIELD_COUNT,
   KNOB_CFG,
   KNOB_CFG_FIELDS,
   KNOB_CFG_FIELD_COUNT,
@@ -1659,12 +1693,12 @@ function knobCoverKind(glyph) {
   KNOB_IMAGE_BASE_MAX_LENGTH,
   KNOB_IMAGE_COVER,
   KNOB_IMAGE_EXTENSION,
+  KNOB_IMAGE_FOLDERS,
   KNOB_IMAGE_FORMATS,
   KNOB_IMAGE_HEADER,
   KNOB_IMAGE_ID_PATTERN,
   KNOB_IMAGE_ID_SIZE,
   KNOB_IMAGE_LARGE,
-  KNOB_IMAGE_LARGE_FOLDER,
   KNOB_IMAGE_SIZES,
   KNOB_IMAGE_TAG,
   KNOB_IMAGE_TAG_PATTERN,
@@ -1775,6 +1809,7 @@ function knobCoverKind(glyph) {
   isKnobTasmotaVersion,
   isKnobWeatherPhoto,
   knobAcceleratedSteps,
+  knobAlarmTail,
   knobByteLength,
   knobChartBarBlock,
   knobChartLabel,

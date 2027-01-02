@@ -34,8 +34,8 @@ module.exports = __toCommonJS(knob_photo_exports);
 var jpeg = __toESM(require("jpeg-js"));
 var import_node_zlib = require("node:zlib");
 var import_knob = require("../types/knob");
-function knobPhotoFile(file) {
-  const format = import_knob.KNOB_IMAGE_LARGE;
+function knobPhotoFile(file, size) {
+  const format = import_knob.KNOB_IMAGE_FORMATS[size];
   const picture = jpeg.decode(file, { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 16 });
   const pixels = Buffer.from(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength);
   if (picture.width !== format.width || picture.height !== format.height || pixels.length !== format.fileBytes - format.headerBytes) {

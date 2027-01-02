@@ -77,7 +77,7 @@ function isNavigationItemConfig(a) {
   }
   return true;
 }
-const HEADLINE_READ_INTERVAL = 36e5;
+const HEADLINE_READ_INTERVAL = 6e5;
 class Navigation extends import_library.BaseClass {
   panel;
   database = [];
@@ -1117,8 +1117,9 @@ class Navigation extends import_library.BaseClass {
     await this.setPageByIndex(node);
   }
   /**
-   * A page sends its content with this headline (panel model `knob`): the entry of the page list follows. The list
-   * goes out again when the headline or the flags of an entry changed.
+   * A page sends its content with this headline (panel model `knob`). The list goes out again at once when the flags of
+   * its entry changed, or a headline that is no state (text of another device, translation). The value of a state is
+   * only kept: the entry follows with the next reading ({@link HEADLINE_READ_INTERVAL}).
    *
    * @param page the page
    * @param headline its headline as shown, before it is shortened for the title line
@@ -1130,10 +1131,24 @@ class Navigation extends import_library.BaseClass {
     const text = (0, import_knob.cutKnobPageHeadline)(headline);
     const flags = this.pageFlags(page);
     const known = this.pageHeadlines.get(page);
+    if (known && (known.fromState || known.read === void 0)) {
+      known.shown = text;
+      if (known.flags !== flags) {
+        known.flags = flags;
+        this.refreshPageList();
+      }
+      return;
+    }
     if (known && known.text === text && known.flags === flags) {
       return;
     }
-    this.pageHeadlines.set(page, { text, read: known?.read, fromState: known?.fromState ?? false, flags });
+    this.pageHeadlines.set(page, {
+      text,
+      shown: void 0,
+      read: known?.read,
+      fromState: known?.fromState ?? false,
+      flags
+    });
     this.refreshPageList();
   }
   /**
@@ -1146,7 +1161,7 @@ class Navigation extends import_library.BaseClass {
     for (const item of [...this.database]) {
       const page = item?.page;
       const known = page ? this.pageHeadlines.get(page) : void 0;
-      if (!page || onlyStates && known && !known.fromState) {
+      if (!page || onlyStates && known && known.read !== void 0 && !known.fromState) {
         continue;
       }
       let read;
@@ -1157,16 +1172,21 @@ class Navigation extends import_library.BaseClass {
         continue;
       }
       if (known && known.read === void 0) {
+        known.text = known.shown ?? known.text;
+        known.shown = void 0;
         known.read = read.text;
         known.fromState = read.fromState;
       } else if (!known || known.read !== read.text) {
         this.pageHeadlines.set(page, {
           text: (0, import_knob.cutKnobPageHeadline)(read.text),
+          shown: void 0,
           read: read.text,
           fromState: read.fromState,
           flags: this.pageFlags(page)
         });
       } else {
+        known.text = known.shown ?? known.text;
+        known.shown = void 0;
         known.fromState = read.fromState;
       }
     }

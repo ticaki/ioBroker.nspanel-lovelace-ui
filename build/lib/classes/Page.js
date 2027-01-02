@@ -127,7 +127,7 @@ class Page extends import_baseClassPage.BaseClassPage {
       return { text: "", fromState: false };
     }
     const text = await source.getString() ?? "";
-    return { text: this.library.getTranslation(text), fromState: source.options.type !== "const" };
+    return { text: this.library.getTranslation(text), fromState: (0, import_page_headline_source.hasStateHeadline)(this.headlineItems()) };
   }
   /**
    * @returns the data items of the page that hold its headline (`items` of the page class)

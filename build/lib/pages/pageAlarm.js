@@ -37,6 +37,7 @@ var import_Color = require("../const/Color");
 var import_definition = require("../const/definition");
 var import_icon_mapping = require("../const/icon_mapping");
 var import_tools = require("../const/tools");
+var import_knob = require("../types/knob");
 var globals = __toESM(require("../types/function-and-const"));
 const PageAlarmMessageDefault = {
   event: "entityUpd",
@@ -72,10 +73,19 @@ class PinLock {
   failCount = 0;
   /** wait time of the running lockout in seconds, as shown on the panel */
   lockSeconds = 0;
+  /** time the running lockout ends (ms since epoch) */
+  lockedUntil = 0;
   timeout = null;
   /** @returns true while a lockout is running */
   get locked() {
     return !!this.timeout;
+  }
+  /** @returns whole seconds until the running lockout ends, at least 1; undefined without a lockout */
+  get remainingSeconds() {
+    if (!this.locked) {
+      return void 0;
+    }
+    return Math.min(this.lockSeconds, Math.max(1, Math.ceil((this.lockedUntil - Date.now()) / 1e3)));
   }
   /**
    * Count a failed PIN attempt and (re)start the lockout with 2^failCount seconds.
@@ -87,6 +97,7 @@ class PinLock {
     this.failCount++;
     const delayMs = Math.min(2 ** this.failCount * 1e3, MAX_TIMEOUT_MS);
     this.lockSeconds = Math.floor(delayMs / 1e3);
+    this.lockedUntil = Date.now() + delayMs;
     this.timeout = this.timers.setTimeout(() => {
       this.timeout = null;
       this.onExpire();
@@ -200,6 +211,8 @@ class PageAlarm extends import_Page.Page {
   pin = "0";
   /** own PIN lockout of a page without shared status */
   localPinLock;
+  /** panel model `knob`: result of the last input, until an `entityUpd` took it along */
+  inputResult;
   constructor(config, options) {
     super(config, options);
     if (options.config && options.config.card == "cardAlarm") {
@@ -312,6 +325,7 @@ class PageAlarm extends import_Page.Page {
     message.intNameEntity = this.id;
     message.headline = (data.headline && await data.headline.getTranslatedString()) ?? this.name;
     message.navigation = this.getNavigation();
+    const knobFields = this.takeKnobFields();
     if (this.alarmType === "alarm") {
       if (this.pinLock.locked) {
         message.button1 = `${this.library.getTranslation("locked_for")}`;
@@ -422,9 +436,37 @@ class PageAlarm extends import_Page.Page {
         message.flashing = "enable";
       }
     }
-    this.sendToPanel(this.getMessage(message), false);
+    this.sendToPanel(this.getMessage(message, knobFields), false);
   }
-  getMessage(message) {
+  /** @returns true if the page is shown on a NSKnob */
+  get isKnob() {
+    return (0, import_knob.isKnobModel)(this.basePanel.info?.nspanel?.model);
+  }
+  /**
+   * The fields only a knob gets behind the message of the NSPanel. The result of the last input is taken: the next
+   * message has none any more.
+   *
+   * @returns the fields 27 to 32, empty for every other panel model
+   */
+  takeKnobFields() {
+    if (!this.isKnob) {
+      return [];
+    }
+    const result = this.inputResult;
+    this.inputResult = void 0;
+    return (0, import_knob.knobAlarmTail)(this.pinLock.remainingSeconds, !!this.pin, result);
+  }
+  /**
+   * Another page is shown or this one is shown anew: a result nobody saw is out of date (a door that leads to another
+   * page).
+   *
+   * @param val - true if the page becomes visible
+   */
+  async onVisibilityChange(val) {
+    this.inputResult = void 0;
+    await super.onVisibilityChange(val);
+  }
+  getMessage(message, knobFields = []) {
     let result = PageAlarmMessageDefault;
     result = { ...result, ...message };
     return (0, import_tools.getPayload)(
@@ -444,7 +486,8 @@ class PageAlarm extends import_Page.Page {
         result.iconColor,
         result.numpad,
         result.flashing
-      )
+      ),
+      ...knobFields
     );
   }
   async onStateChange(id, _state) {
@@ -526,6 +569,7 @@ class PageAlarm extends import_Page.Page {
       const pinLock = this.pinLock;
       if (this.pin && pinLock.locked) {
         pinLock.fail();
+        this.inputResult = "fail";
         this.log.warn(
           `PIN attempt during lockout rejected. try ${pinLock.failCount}! Delay next attempt by ${pinLock.lockSeconds} seconds`
         );
@@ -534,6 +578,7 @@ class PageAlarm extends import_Page.Page {
       }
       if (this.pin && this.pin != value) {
         pinLock.fail();
+        this.inputResult = "fail";
         this.log.warn(
           `Wrong pin entered. try ${pinLock.failCount}! Delay next attempt by ${pinLock.lockSeconds} seconds`
         );
@@ -541,6 +586,7 @@ class PageAlarm extends import_Page.Page {
         return;
       }
       pinLock.reset();
+      this.inputResult = "ok";
       this.log.debug(`Alarm event ${button}`);
       switch (button) {
         case "A1":
@@ -599,6 +645,9 @@ class PageAlarm extends import_Page.Page {
           await this.setStatus("armed");
           break;
         }
+      }
+      if (this.isKnob && this.visibility && this.inputResult && !this.updatePanelTimeout) {
+        this.delayUpdate();
       }
     }
   }

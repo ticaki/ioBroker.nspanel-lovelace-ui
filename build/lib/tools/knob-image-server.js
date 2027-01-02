@@ -99,16 +99,12 @@ class KnobImageServer {
     this.options = options;
     this.covers = new import_knob_cover.KnobCovers(adapter);
     this.key = (0, import_node_crypto.createHmac)("sha256", options.secret).update("knob-images").digest("hex").slice(0, KEY_LENGTH);
-    const photos = path.join(options.templatePath, import_knob.KNOB_IMAGE_LARGE_FOLDER);
     for (const size of import_knob.KNOB_IMAGE_SIZES) {
-      for (const name of size === "large" ? import_knob.KNOB_WEATHER_PHOTOS : import_knob.KNOB_WEATHER_IMAGES) {
+      const folder = path.join(options.templatePath, import_knob.KNOB_IMAGE_FOLDERS[size]);
+      for (const name of import_knob.KNOB_WEATHER_PHOTOS) {
         try {
-          const data = size === "large" ? (0, import_knob_photo.knobPhotoFile)(
-            fs.readFileSync(path.join(photos, `${name}${import_knob.KNOB_WEATHER_PHOTO_EXTENSION}`))
-          ) : fs.readFileSync(path.join(options.templatePath, `${name}${import_knob.KNOB_IMAGE_EXTENSION}`));
-          if (!isKnobImageFile(data, size)) {
-            throw new Error("no picture for the knob");
-          }
+          const file = fs.readFileSync(path.join(folder, `${name}${import_knob.KNOB_WEATHER_PHOTO_EXTENSION}`));
+          const data = (0, import_knob_photo.knobPhotoFile)(file, size);
           const hash = (0, import_node_crypto.createHash)("sha256").update(data).digest("hex").slice(0, 8);
           const id = (0, import_knob.knobWeatherImageId)(name, hash, size);
           this.weather.set(id, data);
@@ -120,13 +116,13 @@ class KnobImageServer {
     }
   }
   /**
-   * @param name the weather, named like its drawn picture
-   * @param size size of the picture: `small` for the drawn one of the ring, `large` for the photo of the analog clock
+   * @param name the weather
+   * @param size size of the photo: `small` for the ring, `large` for the analog clock
    * @param fullMoon the photos of the night with the full moon instead of the crescent
    * @returns its id, undefined if the picture is missing
    */
   weatherImageId(name, size = "small", fullMoon = false) {
-    return this.weatherIds[size].get(size === "large" ? (0, import_knob.knobWeatherPhoto)(name, fullMoon) : name);
+    return this.weatherIds[size].get((0, import_knob.knobWeatherPhoto)(name, fullMoon));
   }
   /**
    * A picture by the last part of its address.

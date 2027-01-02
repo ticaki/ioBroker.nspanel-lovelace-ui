@@ -18,7 +18,8 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var page_headline_source_exports = {};
 __export(page_headline_source_exports, {
-  findHeadlineSource: () => findHeadlineSource
+  findHeadlineSource: () => findHeadlineSource,
+  hasStateHeadline: () => hasStateHeadline
 });
 module.exports = __toCommonJS(page_headline_source_exports);
 function isRecord(value) {
@@ -35,8 +36,16 @@ function findHeadlineSource(items) {
   const data = Array.isArray(first.data) ? first.data[0] : first.data;
   return isRecord(data) && isHeadlineSource(data.headline) ? data.headline : void 0;
 }
+function hasStateHeadline(items) {
+  return (Array.isArray(items) ? items : [items]).some(
+    (item) => isRecord(item) && (Array.isArray(item.data) ? item.data : [item.data]).some(
+      (data) => isRecord(data) && isHeadlineSource(data.headline) && data.headline.options.type !== "const"
+    )
+  );
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  findHeadlineSource
+  findHeadlineSource,
+  hasStateHeadline
 });
 //# sourceMappingURL=page-headline-source.js.map
