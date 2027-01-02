@@ -44,7 +44,7 @@ setPopupNotification - shows a notification popup page on the panels (queue of a
  colorHeadline/colorText/colorButtonLeft/colorButtonMid/colorButtonRight/iconColor/iconBlinkColor: "#rrggbb" or {r,g,b};
  icon: MDI icon name; largeIcon: boolean (big icon page, TFT >= 6.2.0); buttonLeftIcon/buttonRightIcon: MDI names (only with largeIcon);
  signal: boolean (only Sonoff NSKnob, every other panel ignores it and shows headline/text/icon as usual: the whole display in color1, a press is the right button, no text/buttons/timeout);
- with signal: blink: boolean (changes every second), color1/color2: "#rrggbb" or {r,g,b} - with icon the ground changes color1/black and the icon has color2, without icon the ground changes color1/color2 (missing = black);
+ with signal: blink: boolean (changes every second), color1/color2: "#rrggbb" or {r,g,b} - with icon the ground changes color1/black and the icon has color2, without icon the ground changes color1/color2; color2 missing = black;
  textSize: 0-5 or 8 (font; missing = 24 px); headlineFont: 1 (icons) | 2 (all characters), TFT >= 6.4.0;
  alwaysOn: boolean (default true = stays until closed; false = closes with the screensaver timeout); buzzer: true or a Tasmota buzzer string.
  "\${icon:name}" in headline/text/button labels becomes the icon. "~" is replaced by "-".

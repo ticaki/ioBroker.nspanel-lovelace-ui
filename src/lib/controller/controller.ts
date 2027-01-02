@@ -930,7 +930,7 @@ export class Controller extends Library.BaseClass {
              signal?: boolean; // true: popupNotify4, whole display in color1/color2 (knob only, others ignore it)
              blink?: boolean; // popupNotify4: changes every second
              color1?: {r:number,g:number,b:number} | string; // popupNotify4: ground, default red
-             color2?: {r:number,g:number,b:number} | string; // popupNotify4: icon (default white), without icon second color of the ground (default black)
+             color2?: {r:number,g:number,b:number} | string; // popupNotify4: icon, without icon second color of the ground, default black
              alwaysOn?: boolean;
              buzzer?: boolean | string;
          };

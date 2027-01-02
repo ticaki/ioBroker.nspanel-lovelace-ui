@@ -780,7 +780,11 @@ describe('lib/pages/pageAlarm - model knob', () => {
             ['alarm', 'A1'],
             ['unlock', 'U1'],
         ] as const) {
-            const { page, sent, timers, warns } = createModelPage('knob', type, type === 'alarm' ? 'disarmed' : 'armed');
+            const { page, sent, timers, warns } = createModelPage(
+                'knob',
+                type,
+                type === 'alarm' ? 'disarmed' : 'armed',
+            );
             page.pin = '0';
             await page.update();
             expect(tail(sent[0]), type).to.deep.equal(['', '', '', '', '0', '']);

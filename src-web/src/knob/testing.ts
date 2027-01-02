@@ -3,7 +3,7 @@
  *
  * The list of the examples is read when this file is transformed and vitest keeps that result (`.vitest-cache`): after
  * adding an example this file has to change as well, otherwise the tests do not see the new file. Last added: the
- * signal (`knob-popupNotify4*.txt`).
+ * signal (`knob-popupNotify4*.txt`, three files).
  */
 import { KnobEngine } from './KnobEngine';
 import type { TextMeasure } from './text';

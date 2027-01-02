@@ -106,14 +106,10 @@ describe('lib/pages/popupNotify4', () => {
             { blink: true, color1: RED, color2: BLUE, icon: 'bell-ring' },
             ['1', c(RED), c(BLUE), glyph],
         ],
-        [
-            'icon without color2: white icon',
-            { blink: true, color1: RED, icon: 'bell-ring' },
-            ['1', c(RED), '65535', glyph],
-        ],
+        ['icon without color2: black icon', { blink: true, color1: RED, icon: 'bell-ring' }, ['1', c(RED), '0', glyph]],
         ['no icon, both colors', { blink: true, color1: RED, color2: BLUE }, ['1', c(RED), c(BLUE), '']],
         ['no icon, no color2: black', { blink: true, color1: BLUE }, ['1', c(BLUE), '0', '']],
-        ['blink false', { blink: false, color1: BLUE, icon: 'bell-ring' }, ['0', c(BLUE), '65535', glyph]],
+        ['blink false', { blink: false, color1: BLUE, icon: 'bell-ring' }, ['0', c(BLUE), '0', glyph]],
         ['blink missing, no icon', { color1: BLUE, color2: RED }, ['0', c(BLUE), c(RED), '']],
         ['nothing set: red', {}, ['0', c(RED), '0', '']],
     ] as const) {
@@ -127,7 +123,7 @@ describe('lib/pages/popupNotify4', () => {
     it('an unknown icon stays an icon: information-outline with a warning', () => {
         const details = { ...entry({ signal: true, color1: RED }), icon: 'nope' as 'cancel' };
         const { payload, warnings } = popupNotify4Message('pop', details);
-        expect(payload.split('~').slice(4)).to.deep.equal(['65535', Icons.GetIcon('information-outline')]);
+        expect(payload.split('~').slice(4)).to.deep.equal(['0', Icons.GetIcon('information-outline')]);
         expect(warnings).to.deep.equal(["popupNotify4: unknown icon 'nope' - showing information-outline"]);
     });
 
@@ -135,7 +131,7 @@ describe('lib/pages/popupNotify4', () => {
         for (const isVirtual of [false, true]) {
             const details = entry({ signal: true, largeIcon: true, blink: true, color1: RED, icon: 'bell-ring' });
             const { sent } = await show(details, 'knob', isVirtual);
-            expect(sent).to.deep.equal(['pageType~popupNotify4', `entityUpdateDetail~pop~1~${c(RED)}~65535~${glyph}`]);
+            expect(sent).to.deep.equal(['pageType~popupNotify4', `entityUpdateDetail~pop~1~${c(RED)}~0~${glyph}`]);
         }
     });
 

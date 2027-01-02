@@ -384,7 +384,7 @@ wieder die eingestellte.
 | **`signal`** | `true` schaltet die Darstellung ein. Hat Vorrang vor `largeIcon`. |
 | **`blink`** | `true` = Wechsel im Sekundentakt. Ohne bleibt der Hintergrund fest in `color1`. |
 | **`color1`** | Farbe des Hintergrunds, Vorgabe Rot. |
-| **`color2`** | Mit Icon: Farbe des Icons (Vorgabe Weiß), der Hintergrund wechselt zwischen `color1` und Schwarz. Ohne Icon: zweite Farbe des Hintergrunds (Vorgabe Schwarz). |
+| **`color2`** | Mit Icon: Farbe des Icons, der Hintergrund wechselt zwischen `color1` und Schwarz. Ohne Icon: zweite Farbe des Hintergrunds. Vorgabe ist Schwarz; ein schwarzes Icon ist nur auf `color1` zu sehen. |
 | **`icon`** | Großes Icon in der Mitte, jedes MDI-Icon. Leer = ohne Icon. Ein unbekannter Name zeigt `information-outline`. |
 
 ```javascript

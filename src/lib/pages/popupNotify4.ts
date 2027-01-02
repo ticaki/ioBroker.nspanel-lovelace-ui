@@ -25,9 +25,8 @@ export const NOTIFY4_FALLBACK_ICON = 'information-outline';
 
 /** color1 of an entry without one */
 const DEFAULT_COLOR1: RGB = Color.Red;
-/** color2 of an entry without one: the icon or, without an icon, the second color of the ground */
-const DEFAULT_COLOR2_ICON: RGB = Color.White;
-const DEFAULT_COLOR2_GROUND: RGB = { r: 0, g: 0, b: 0 };
+/** color2 of an entry without one, with and without an icon: a black icon is seen on color1 only, that is wanted */
+const DEFAULT_COLOR2: RGB = { r: 0, g: 0, b: 0 };
 
 /**
  * Whether an entry is shown with popupNotify4: it asks for it with `signal: true` and the model has the page.
@@ -62,7 +61,7 @@ export function popupNotify4Message(
         id,
         details.blink === true ? '1' : '0',
         String(Color.rgb_dec565(details.color1 ?? DEFAULT_COLOR1)),
-        String(Color.rgb_dec565(details.color2 ?? (icon ? DEFAULT_COLOR2_ICON : DEFAULT_COLOR2_GROUND))),
+        String(Color.rgb_dec565(details.color2 ?? DEFAULT_COLOR2)),
         icon ? Icons.GetIcon(icon) : '',
     );
     return { payload, warnings };

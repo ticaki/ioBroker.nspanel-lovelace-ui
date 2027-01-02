@@ -391,7 +391,7 @@ export type PagePopupDataDetails = {
     blink?: boolean;
     /** popupNotify4: color of the ground, default red */
     color1?: RGB;
-    /** popupNotify4: color of the icon (default white), without an icon the second color of the ground (default black) */
+    /** popupNotify4: color of the icon, without an icon the second color of the ground, default black */
     color2?: RGB;
     alwaysOn?: boolean;
     buzzer?: boolean | string;

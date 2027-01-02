@@ -1,0 +1,5 @@
+# NSKnob popupNotify4 (signal) with an icon, without a color2: the adapter sends 0, the black icon is seen on color1 only.
+timeout~20
+dimmode~15~80~0~65535
+pageType~popupNotify4
+entityUpdateDetail~popupNotify~1~63488~0~

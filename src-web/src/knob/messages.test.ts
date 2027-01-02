@@ -278,6 +278,12 @@ describe('knob messages', () => {
         });
         expect(m.grounds).toEqual([red, black]);
         expect(m.buttons.map(b => b.number)).toEqual([3]);
+        // without a color2 the icon is black, it disappears on the black ground
+        expect(parseSignal(args('popupNotify4-nocolor2', 'entityUpdateDetail'))).toMatchObject({
+            icon: '\uF501',
+            color: black,
+            grounds: [red, black],
+        });
         const plain = args('popupNotify4-noicon', 'entityUpdateDetail');
         expect(parseSignal(plain)).toMatchObject({ icon: '', grounds: [red, yellow] });
         // blink = 0: the ground stays

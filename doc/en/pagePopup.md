@@ -382,7 +382,7 @@ configured one applies again.
 | **`signal`** | `true` switches on this look. It goes before `largeIcon`. |
 | **`blink`** | `true` = changes every second. Without it the background stays in `color1`. |
 | **`color1`** | Colour of the background, default red. |
-| **`color2`** | With an icon: colour of the icon (default white), the background changes between `color1` and black. Without an icon: second colour of the background (default black). |
+| **`color2`** | With an icon: colour of the icon, the background changes between `color1` and black. Without an icon: second colour of the background. The default is black; a black icon is only seen on `color1`. |
 | **`icon`** | Big icon in the middle, any MDI icon. Empty = no icon. An unknown name shows `information-outline`. |
 
 ```javascript
