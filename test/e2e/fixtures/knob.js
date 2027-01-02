@@ -52,6 +52,8 @@ const HEADLINES = {
     alarm: 'Knob Alarm',
     qr: 'Knob QR',
     qrSwitch: 'Knob Guest',
+    /** start value of the state that is the headline of its page */
+    fromState: 'Knob 1 W',
 };
 /** the lamp as a page */
 const LAMP = { page: 'knob_lamp', title: 'Knob Lamp' };
@@ -149,12 +151,15 @@ const ALARM = { door: 'knob_door', alarm: 'knob_alarm', pin: 1234, arm: 'Away', 
 /** The two QR pages: a wifi with its password, one with a switch. Reached with `cmd.goToNavigationPoint`. */
 const QR = { wifi: 'knob_qr', guest: 'knob_guest', ssid: 'Guest Net', password: 'abc 1l0O-xyz' };
 
+/** The page with its headline from a state. Reached with `cmd.goToNavigationPoint`. */
+const HEADLINE_PAGE = 'knob_headline';
+
 const COLORS = { on: '#ff0000', on2: '#ffff00', off: '#0000ff', off2: '#00ffff' };
 
 /**
  * @param {Record<string, string>} IDS state ids of fixtures/config.js
  * @param {(id: string, name: string) => object} item admin page item
- * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], alarmPages: object[], qrPages: object[], screensaver: object, clockScreensavers: object[] }}
+ * @returns {{ pages: object[], mediaPage: object, listPages: object[], chartPages: object[], alarmPages: object[], qrPages: object[], headlinePage: object, screensaver: object, clockScreensavers: object[] }}
  *   additions to the admin configuration
  */
 function knobConfig(IDS, item) {
@@ -319,7 +324,6 @@ function knobConfig(IDS, item) {
             navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
         },
     ];
-    /** what the two clocks share: items at the rim are configured and never sent */
     /** the pages of `cardAlarm`, behind all other pages like the lists */
     const alarm = (uniqueName, headline, alarmType, pin) => ({
         card: 'cardAlarm',
@@ -362,6 +366,15 @@ function knobConfig(IDS, item) {
         navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
     });
     const qrPages = [qr(QR.wifi, HEADLINES.qr, ''), qr(QR.guest, HEADLINES.qrSwitch, IDS.knobSwitch)];
+    /** a page with its headline from a state, behind all other pages like the lists */
+    const headlinePage = {
+        card: 'cardGrid',
+        uniqueName: HEADLINE_PAGE,
+        headline: IDS.knobHeadline,
+        pageItems: [item(IDS.knobList, 'Socket')],
+        navigationAssignment: [KNOB, KNOB_WEB].map(p => ({ topic: p.topic })),
+    };
+    /** what the two clocks share: items at the rim are configured and never sent */
     const clock = {
         mode: 'tiles',
         favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
@@ -414,6 +427,9 @@ function knobConfig(IDS, item) {
         // a knob shows `tiles` only, whatever is configured
         mode: 'standard',
         panels: [KNOB.topic, KNOB_WEB.topic],
+        // empty at first: the weather picture
+        knobImage: 'state',
+        knobImageSource: IDS.knobPicture,
         favorit: { state: IDS.temperature, unit: '°C', decimals: 1, iconOn: 'weather-sunny', iconOff: 'weather-sunny' },
         mainIcon: {
             state: IDS.temperature,
@@ -463,7 +479,7 @@ function knobConfig(IDS, item) {
         rotationTime: 0,
         notify: [],
     };
-    return { pages, mediaPage, listPages, chartPages, alarmPages, qrPages, screensaver, clockScreensavers };
+    return { pages, mediaPage, listPages, chartPages, alarmPages, qrPages, headlinePage, screensaver, clockScreensavers };
 }
 
 module.exports = {
@@ -480,6 +496,7 @@ module.exports = {
     CHARTS,
     ALARM,
     QR,
+    HEADLINE_PAGE,
     mediaState,
     HOST,
     MANY,

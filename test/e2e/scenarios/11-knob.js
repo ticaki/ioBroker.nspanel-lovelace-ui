@@ -93,7 +93,10 @@ module.exports = ctx => {
                             .payloads()
                             .filter((p, i, all) => p !== all[i - 1])
                             .map(p => p.split('~', 2));
-                        const start = sent.findLastIndex(f => f[0] === 'dimmode');
+                        // not the dimmode every panel gets at the full hour
+                        const start = sent.findLastIndex(
+                            (f, i) => f[0] === 'dimmode' && sent[i + 1]?.[0] === 'knobCfg',
+                        );
                         return sent.slice(start, start + 5).map(f => (f[0] === 'pageType' ? f.join('~') : f[0]));
                     };
                     // the page list of the start level goes out in front of the first page
@@ -233,6 +236,37 @@ module.exports = ctx => {
                 },
                 DEVICE,
             );
+
+            it('a new value of a state headline: drawn with the page, the page list waits for its next reading', async function () {
+                this.timeout(30_000);
+                // early in the run: the headlines are read every 10 minutes from the start of the adapter on
+                const isList = p => p.startsWith('pageList~');
+                const value = 'Knob 2 W';
+                let mark = ctx.knob.mark();
+                await ctx.setState(
+                    ctx.panelState(KNOB.id, 'cmd.goToNavigationPoint'),
+                    ctx.config.knob.HEADLINE_PAGE,
+                );
+                await ctx.knob.waitFor(isMenuUpdate(HEADLINES.fromState), { since: mark, what: 'page with its headline' });
+                const list = ctx.knob.payloads(mark).filter(isList);
+                expect(list).to.have.length(1);
+                expect(parseKnobPageListPart(list[0].split('~').slice(1)).entries[0].headline).to.equal(
+                    HEADLINES.fromState,
+                );
+                await ctx.knob.settle(1100);
+                mark = ctx.knob.mark();
+                await ctx.setState(IDS.knobHeadline, value, true);
+                // a page reads its headline when it is drawn, here for the new state of its item
+                await ctx.setState(IDS.knobListSet, true, true);
+                await ctx.knob.waitFor(isMenuUpdate(value), { since: mark, what: 'page with the new headline' });
+                await ctx.knob.settle(1100);
+                const sent = ctx.knob.payloads(mark);
+                expect(sent.filter(p => isList(p) || p.startsWith('pageType~'))).to.deep.equal([]);
+                await ctx.setState(IDS.knobHeadline, HEADLINES.fromState, true);
+                mark = ctx.knob.mark();
+                await ctx.setState(IDS.knobListSet, false, true);
+                await ctx.knob.waitFor(isMenuUpdate(HEADLINES.fromState), { since: mark, what: 'the first headline' });
+            });
         });
 
         describe('events', () => {
@@ -497,7 +531,9 @@ module.exports = ctx => {
                     for (const name of ['knob', 'knobWeb']) {
                         const since = marks[name];
                         await ctx[name].waitFor('pageType~screensaver5~', { since });
-                        const f = (await ctx[name].waitFor('weatherUpdate~', { since })).split('~');
+                        // a picture from a state is looked up first, until then the field is empty
+                        const hasPicture = p => p.startsWith('weatherUpdate~') && p.split('~')[80] !== '';
+                        const f = (await ctx[name].waitFor(hasPicture, { since, what: 'picture' })).split('~');
                         expect(f.slice(3, 7)).to.include.members([icon('weather-sunny'), '21,5°C']);
                         expect([f[11], f[12]]).to.deep.equal(['Hum', '48%']);
                         expect(f[39]).to.equal(icon('power-off'));
@@ -868,9 +904,14 @@ module.exports = ctx => {
                 CLOCKS,
             );
 
-            it('a picture in a state: every write shows it, the last good one stays', async function () {
+            it('a picture in a state: every write shows it on both screensavers, the last good one stays', async function () {
                 this.timeout(60_000);
                 const isPicture = p => isWeather(p) && /^u197-[0-9a-f]{8}$/.test(p.split('~')[80]);
+                const isSmall = p => isWeather(p) && /^u-[0-9a-f]{8}$/.test(p.split('~')[80]);
+                // the ring of the first knob has the same state as source
+                const shown = await press(ctx.knob, 'event,sleepReached,cardGrid');
+                await ctx.knob.waitFor('weatherUpdate~', { since: shown });
+                const small = [];
                 const photo = color => {
                     const data = Buffer.alloc(300 * 500 * 4);
                     for (let i = 0; i < data.length; i += 4) {
@@ -881,6 +922,7 @@ module.exports = ctx => {
                 const ids = [];
                 for (const value of [photo([200, 30, 30]), `data:image/jpeg;base64,${photo([30, 30, 200])}`]) {
                     const mark = ctx.knobClock.mark();
+                    const ring = ctx.knob.mark();
                     await ctx.setState(IDS.knobPicture, value, true);
                     // at most one picture in 5 s
                     const payload = await ctx.knobClock.waitFor(isPicture, {
@@ -889,8 +931,15 @@ module.exports = ctx => {
                         what: 'weatherUpdate with the picture of the state',
                     });
                     ids.push(payload.split('~')[80]);
+                    const onRing = await ctx.knob.waitFor(isSmall, {
+                        since: ring,
+                        timeout: 15_000,
+                        what: 'ring screensaver with the picture of the state',
+                    });
+                    small.push(onRing.split('~')[80]);
                 }
                 expect(ids[0]).to.not.equal(ids[1]);
+                expect(small[0]).to.not.equal(small[1]);
                 const base = ctx.knobClock
                     .findLast(p => p.startsWith('knobCfg~'))
                     .split('~')[3]

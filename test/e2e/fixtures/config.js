@@ -67,6 +67,8 @@ const IDS = {
     knobSwitch: `${BASE}.knobSwitch`,
     /** picture of the analog clock (scenario 11), empty until the scenario writes one - not in STATES */
     knobPicture: `${BASE}.knobPicture`,
+    /** scenario 11: headline of a page, the page list follows it every 10 minutes only - not in STATES */
+    knobHeadline: `${BASE}.knobHeadline`,
     /** scenario 11: the sockets of the list pages, one for all entries but one - not in STATES */
     knobList: `${BASE}.knobList`,
     knobListSet: `${BASE}.knobList.SET`,
@@ -163,6 +165,7 @@ const OBJECTS = {
     [IDS.knobDim]: state('Knob dimmer', 'number', 'level.dimmer', true, { min: 0, max: 100, step: 5, unit: '%' }),
     [IDS.knobSwitch]: state('Knob switch', 'boolean', 'switch', true),
     [IDS.knobPicture]: state('Knob picture', 'string', 'text', true),
+    [IDS.knobHeadline]: state('Knob headline', 'string', 'text', true),
     [IDS.knobList]: channel('E2E List', 'socket'),
     [IDS.knobListSet]: state('switch', 'boolean', 'switch', true),
     [IDS.knobListOwn]: channel('E2E List own', 'socket'),
@@ -244,6 +247,7 @@ const EXTRA_STATES = {
     [IDS.knobTarget]: 21,
     [IDS.knobDim]: 35,
     [IDS.knobSwitch]: false,
+    [IDS.knobHeadline]: knob.HEADLINES.fromState,
     [IDS.knobListSet]: false,
     [IDS.knobListOwnSet]: false,
     [IDS.knobChartTicks]: JSON.stringify(knob.CHARTS.ticks),
@@ -498,7 +502,7 @@ function nativeConfig(ports) {
         ],
         knobPort: ports.knob,
         knobHost: knob.HOST,
-        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages, ...knobs.chartPages, ...knobs.alarmPages, ...knobs.qrPages],
+        pageConfig: [...PAGE_CONFIG, ...knobs.pages, ...popups.pages, knobs.mediaPage, ...knobs.listPages, ...knobs.chartPages, ...knobs.alarmPages, ...knobs.qrPages, knobs.headlinePage],
         screensaverConfig: [...SCREENSAVER_CONFIG, knobs.screensaver, ...knobs.clockScreensavers, popups.screensaver],
         screensaverNotify: [
             {

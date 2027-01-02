@@ -19,7 +19,7 @@ npm run test:e2e
 - Snapshots nach einer gewollten Änderung neu aufnehmen: `UPDATE_SNAPSHOTS=1 npm run test:e2e` (siehe
   [Snapshots](#snapshots)).
 
-Laufzeit etwa 3 Minuten (der erste Lauf länger: `@iobroker/testing` installiert js-controller 6.0.11 per npm).
+Laufzeit etwa 12 Minuten (der erste Lauf länger: `@iobroker/testing` installiert js-controller 6.0.11 per npm).
 
 ## Was passiert
 
@@ -142,7 +142,8 @@ Screensaver-Drosselung von 1 s).
 - Normalisiert: `time~` und `date~` fehlen ganz (Inhalt und Zeitpunkt hängen an der Uhr), die Helligkeiten von
   `dimmode~` (Tag/Nacht) werden `<dim>`, Icon-Glyphen stehen als `{U+E50E}` im Snapshot. Ein `dimmode~`, das
   zwischen xx:00:00 und xx:00:10 ankommt, fehlt: der Adapter schickt es zur vollen Stunde an alle Panels
-  (`minuteLoop`, `minute === 0`), egal welcher Schritt gerade läuft. Alle anderen `dimmode~` bleiben im Vergleich.
+  (`minuteLoop`, `minute === 0`), egal welcher Schritt gerade läuft. Ausnahme: Schritte
+  mit `fromStart` – beim Start bekommt ein Panel immer eines. Alle anderen `dimmode~` bleiben im Vergleich.
 - Name = Titelpfad unter `E2E` (`05 Screensaver ⇄ page › …`), ein einzelner Schritt per `--grep` vergleicht mit
   demselben Eintrag. „Snapshot › has no stale entries“ prüft nur bei einem vollen Lauf.
 - Fehlt ein Eintrag, schlägt der Schritt mit Hinweis fehl.
