@@ -1259,6 +1259,29 @@ export function toPanelLineBreaks(text: string): string {
 export function getPayloadRemoveTilde(...s: string[]): string {
     return s.map(i => i.replaceAll('~', '-')).join('~');
 }
+/**
+ * Escape a value of a wifi qr code (`WIFI:T:…;S:…;P:…;H:;`): `\ ; , : "` get a leading backslash.
+ *
+ * @param value SSID or password as entered
+ * @returns the value as it has to stand inside the code
+ */
+export function escapeWifiQrValue(value: string): string {
+    return value.replace(/[\\;,:"]/g, '\\$&');
+}
+
+/**
+ * Content of the qr code which joins a wifi network.
+ *
+ * @param type encryption (`WPA`, `WPA2`, `WPA3`, `WEP` or `nopass`)
+ * @param ssid name of the network, unescaped
+ * @param password password, unescaped - left out for an open network
+ * @param hidden true if the network does not broadcast its name
+ * @returns `WIFI:T:…;S:…;P:…;H:…;`
+ */
+export function buildWifiQrContent(type: string, ssid: string, password: string, hidden: boolean): string {
+    const pass = type === 'nopass' ? '' : escapeWifiQrValue(password);
+    return `WIFI:T:${type};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? 'true' : ''};`;
+}
 export function getPayloadArray(s: any[]): string {
     return s.join('~');
 }
