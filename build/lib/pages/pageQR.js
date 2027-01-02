@@ -241,8 +241,7 @@ class PageQR extends import_Page.Page {
           break;
         case 1: {
           this.log.debug(`qrType = wifi`);
-          const pass = wlantype === "nopass" ? "" : password;
-          message.textQR = `WIFI:T:${wlantype};S:${ssidurltel};P:${pass};${wlanhidden ? `H:${wlanhidden}` : `H:`};`;
+          message.textQR = (0, import_tools.buildWifiQrContent)(wlantype, ssidurltel, password, wlanhidden);
           message.optionalValue1 = ssidurltel;
           break;
         }
