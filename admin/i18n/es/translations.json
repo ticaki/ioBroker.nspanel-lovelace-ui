@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "En el knob una barra abarca %s horas: muestra como máximo 60 barras y agrupa las horas (su media).",
     "knob_chart_barsOutward": "En el knob: barras del centro hacia el borde",
     "knob_chart_barsOutwardHelp": "Desactivado: las barras crecen del borde hacia el centro, los valores grandes se acercan al centro. Activado: crecen del centro hacia el borde.",
+    "knob_code_tooLong": "El PIN tiene más de %s dígitos y no se puede introducir en el knob: %s",
     "knob_firmware": "Firmware del knob",
     "knob_focusTimeout": "Tiempo de espera del foco (segundos)",
     "knob_focusTimeoutHelp": "El knob abandona el foco tras este tiempo sin uso. 0 = nunca. Surte efecto al guardar.",

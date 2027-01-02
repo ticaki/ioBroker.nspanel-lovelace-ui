@@ -835,6 +835,12 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
         );
     }
 
+    /** service PIN of the instance, '' without one */
+    private get servicePin(): string {
+        const pin: unknown = this.props.data?.pw1;
+        return typeof pin === 'string' ? pin : '';
+    }
+
     renderItem(_error: string, _disabled: boolean, _defaultValue?: unknown): React.JSX.Element {
         const currentEntry = this.state.entries.find(e => e.uniqueName === this.state.selected);
 
@@ -851,6 +857,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                 oContext={this.props.oContext}
                 getText={(key: string) => this.getText(key)}
                 panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
+                servicePin={this.servicePin}
                 pagesList={this.state.pagesList}
                 navigationPanelProps={{
                     ...this.props,
@@ -891,6 +898,7 @@ class PageConfigManager extends ConfigGeneric<ConfigGenericProps & { theme?: any
                         entry={currentEntry}
                         entries={this.state.entries}
                         panels={Array.isArray(this.props.data?.panels) ? this.props.data.panels : []}
+                        servicePin={this.servicePin}
                         getText={(key: string) => this.getText(key)}
                         variant="alert"
                     />

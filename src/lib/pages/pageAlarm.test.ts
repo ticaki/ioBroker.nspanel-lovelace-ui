@@ -103,6 +103,36 @@ describe('lib/pages/pageAlarm - init', () => {
         const statusWrites = writes.filter(w => w.dp === `${PATH}.status`).map(w => w.val);
         expect(statusWrites).to.deep.equal([undefined, 0]);
     });
+
+    it('a knob: one warning with the name of the page if the PIN has more than 10 digits, never the PIN itself', async () => {
+        const warnings = async (model: string, pin: string, pw1 = ''): Promise<string[]> => {
+            const { page } = createPage([], new Set());
+            const warns: string[] = [];
+            const create = page.basePanel.statesControler.createDataItems;
+            page.basePanel.statesControler.createDataItems = async (config: any): Promise<any> => {
+                const items = await create(config);
+                return { ...items, data: { ...items.data, pin: { getString: async () => Promise.resolve(pin) } } };
+            };
+            page.basePanel.info = { nspanel: { model } };
+            page.adapter.config = { pw1 };
+            page.name = 'door';
+            page.log = { warn: (msg: string): void => void warns.push(msg) };
+            await page.init();
+            return warns;
+        };
+        for (const [pin, pw1] of [
+            ['12345678901', ''],
+            ['-1', '12345678901'],
+        ]) {
+            const warns = await warnings('knob', pin, pw1);
+            expect(warns).to.have.length(1);
+            expect(warns[0]).to.include('door').and.not.include('12345678901');
+            expect(await warnings('eu', pin, pw1)).to.deep.equal([]);
+        }
+        expect(await warnings('knob', '1234567890', '12345678901')).to.deep.equal([]);
+        expect(await warnings('knob', '-1', '1234567890')).to.deep.equal([]);
+        expect(await warnings('knob', '0')).to.deep.equal([]);
+    });
 });
 
 /**

@@ -5,7 +5,13 @@ import { Color } from '../const/Color';
 import { genericStateObjects } from '../const/definition';
 import { Icons } from '../const/icon_mapping';
 import { getPayload, getPayloadRemoveTilde } from '../const/tools';
-import { isKnobModel, knobAlarmTail, type KnobAlarmResult } from '../types/knob';
+import {
+    isKnobCodeTooLong,
+    isKnobModel,
+    KNOB_ALARM_MAX_DIGITS,
+    knobAlarmTail,
+    type KnobAlarmResult,
+} from '../types/knob';
 import type * as pages from '../types/pages';
 import * as globals from '../types/function-and-const';
 import type { IncomingEvent, nsPanelState } from '../types/types';
@@ -332,6 +338,11 @@ export class PageAlarm extends Page {
             (this.items && this.items.data && this.items.data.pin && (await this.items.data.pin.getString())) ?? '';
         if (this.pin == '-1') {
             this.pin = this.adapter.config.pw1 ? this.adapter.config.pw1 : '';
+        }
+        if (this.isKnob && isKnobCodeTooLong(this.neededPin)) {
+            this.log.warn(
+                `alarm page ${this.name}: the PIN has more than ${KNOB_ALARM_MAX_DIGITS} digits and cannot be entered on a NSKnob`,
+            );
         }
     }
 

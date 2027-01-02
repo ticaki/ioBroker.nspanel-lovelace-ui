@@ -668,6 +668,17 @@ export const KNOB_ALARM_FIELDS = {
 } as const;
 /** number of fields of the `entityUpd` of `cardAlarm`; 27 to 29 belong to a button of the HMI and stay empty */
 export const KNOB_ALARM_FIELD_COUNT = 32;
+/** digits of the longest code that can be entered with the wheel */
+export const KNOB_ALARM_MAX_DIGITS = 10;
+
+/**
+ * @param code code of an alarm or unlock page
+ * @returns true if it cannot be entered on a knob
+ */
+export function isKnobCodeTooLong(code: string): boolean {
+    return code.length > KNOB_ALARM_MAX_DIGITS;
+}
+
 /** field "code required": the length of the code is never sent */
 export const KNOB_ALARM_CODE = { none: '0', required: '1' } as const;
 /** result of an input: the code was right or not needed (`ok`), or it was rejected (`fail`) */

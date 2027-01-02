@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "On the knob one bar covers %s hours: it shows at most 60 bars and joins the hours (their average).",
     "knob_chart_barsOutward": "On the knob: bars from the middle to the rim",
     "knob_chart_barsOutwardHelp": "Off: the bars grow from the rim to the middle, large values come close to the centre. On: they grow from the middle to the rim.",
+    "knob_code_tooLong": "The PIN has more than %s digits and cannot be entered on the knob: %s",
     "knob_firmware": "Knob firmware",
     "knob_focusTimeout": "Focus timeout (seconds)",
     "knob_focusTimeoutHelp": "The knob drops the focus after this time without input. 0 = never. Takes effect after saving.",

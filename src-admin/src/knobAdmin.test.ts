@@ -23,6 +23,7 @@ import {
     isKnobSetupUnknown,
     knobAccelerationStateId,
     knobCardSupport,
+    knobCodeIssue,
     knobImageLargeOf,
     knobImageOf,
     knobLevelIssues,
@@ -81,6 +82,44 @@ describe('knobAdmin', () => {
         for (const card of ['cardThermo', 'cardPower', 'cardQR', 'cardTrash']) {
             expect(knobCardSupport(card), card).to.equal('placeholder');
         }
+    });
+
+    it('names the knobs a PIN with more than 10 digits cannot be entered on', () => {
+        const alarm = (pin: number, ...topics: string[]): PageConfigEntry => ({
+            card: 'cardAlarm',
+            uniqueName: 'door',
+            headline: '',
+            alarmType: 'unlock',
+            button1: '',
+            button2: '',
+            button3: '',
+            button4: '',
+            button5: '',
+            button6: '',
+            button7: '',
+            button8: '',
+            pin,
+            navigationAssignment: topics.map(topic => ({ topic })),
+        });
+        const issue = (entry: PageConfigEntry, servicePin = ''): string[] =>
+            knobCodeIssue(entry, [entry], panels, servicePin);
+        expect(issue(alarm(12345678901, 'eu', 'knob', 'twin'))).to.deep.equal(['Knob', 'twin']);
+        expect(issue(alarm(1234567890, 'knob'))).to.deep.equal([]);
+        expect(issue(alarm(0, 'knob'), '12345678901')).to.deep.equal([]);
+        expect(issue(alarm(12345678901, 'eu'))).to.deep.equal([]);
+        // the service PIN of the instance
+        expect(issue(alarm(-1, 'knob'), '12345678901')).to.deep.equal(['Knob']);
+        expect(issue(alarm(-1, 'knob'), '1234567890')).to.deep.equal([]);
+        expect(issue(menu('cardGrid', 'knob'), '12345678901')).to.deep.equal([]);
+        // a page link counts with its own panels and the PIN of its target
+        const link: PageConfigEntry = {
+            card: pageLinkCard,
+            uniqueName: 'link',
+            target: 'door',
+            navigationAssignment: [{ topic: 'knob' }],
+        };
+        expect(knobCodeIssue(link, [alarm(12345678901, 'eu'), link], panels, '')).to.deep.equal(['Knob']);
+        expect(knobCodeIssue(link, [link], panels, '')).to.deep.equal([]);
     });
 
     it('finds the list pages of a knob', () => {

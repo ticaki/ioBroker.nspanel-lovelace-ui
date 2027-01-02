@@ -1119,6 +1119,7 @@
     "knob_chart_barsJoined": "Am Knob steht ein Balken für %s Stunden: Er zeigt höchstens 60 Balken und fasst die Stunden zusammen (ihr Mittelwert).",
     "knob_chart_barsOutward": "Am Knob: Balken von innen nach außen",
     "knob_chart_barsOutwardHelp": "Aus: Die Balken wachsen vom Rand zur Mitte, große Werte kommen der Mitte nahe. An: Sie wachsen von der Mitte zum Rand.",
+    "knob_code_tooLong": "Die PIN ist länger als %s Ziffern und lässt sich am Knob nicht eingeben: %s",
     "knob_firmware": "Knob-Firmware",
     "knob_focusTimeout": "Fokus-Timeout (Sekunden)",
     "knob_focusTimeoutHelp": "Nach dieser Zeit ohne Eingabe gibt der Knob den Fokus auf. 0 = nie. Wirkt nach dem Speichern.",

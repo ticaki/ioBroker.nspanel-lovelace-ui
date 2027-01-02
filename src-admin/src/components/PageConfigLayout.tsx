@@ -223,6 +223,8 @@ export interface PageConfigLayoutProps {
     navigationPanelProps: any;
     /** Konfigurierte Panels für den Panel-Filter */
     panels?: AdminPanelConfig[];
+    /** service PIN of the instance */
+    servicePin: string;
     /** Seitennamen, die der Adapter bereits kennt (Skript- und Systemseiten) */
     pagesList?: string[];
 }
@@ -544,6 +546,7 @@ export class PageConfigLayout extends React.Component<PageConfigLayoutProps, Pag
                         entry={entry}
                         entries={entries}
                         panels={this.props.panels ?? []}
+                        servicePin={this.props.servicePin}
                         getText={this.props.getText}
                         variant="icon"
                     />

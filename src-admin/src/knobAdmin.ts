@@ -2,6 +2,7 @@ import {
     KNOB_CHART_MAX_BARS,
     KNOB_LIST_MAX_ENTRIES,
     KNOB_PAGE_LIST_MAX_ENTRIES,
+    isKnobCodeTooLong,
     isKnobImageSetting,
     isKnobLargeImageId,
     isKnobListCard,
@@ -272,12 +273,53 @@ export function knobPageIssue(
     if (support === undefined || support === 'full') {
         return undefined;
     }
-    const knobs = assignedPanels(entry.navigationAssignment, panels).filter(p => isKnobModel(p.model));
-    return knobs.length ? { support, panels: knobs.map(p => p.name || p.topic || '') } : undefined;
+    const names = knobNamesOf(entry, panels);
+    return names.length ? { support, panels: names } : undefined;
+}
+
+/**
+ * @param entry a page
+ * @param panels configured panels
+ * @returns names of the knobs it is assigned to
+ */
+function knobNamesOf(entry: PageConfigEntry, panels: readonly AdminPanelConfig[]): string[] {
+    return assignedPanels(entry.navigationAssignment, panels)
+        .filter(p => isKnobModel(p.model))
+        .map(p => p.name || p.topic || '');
 }
 
 /** i18n key of the text of an issue, `%s` = names of the knobs */
 export const KNOB_PAGE_ISSUE_KEY = 'knob_page_placeholder';
+
+/** PIN of an alarm or unlock page that stands for the service PIN of the instance */
+const SERVICE_PIN = '-1';
+
+/**
+ * The knobs an alarm or unlock page is assigned to although its PIN is too long to be entered there. Only a hint, the
+ * page can be stored.
+ *
+ * @param entry the page
+ * @param entries all pages, for the target of a page link
+ * @param panels configured panels
+ * @param servicePin service PIN of the instance
+ * @returns names of the knobs, empty = no issue
+ */
+export function knobCodeIssue(
+    entry: PageConfigEntry,
+    entries: readonly PageConfigEntry[],
+    panels: readonly AdminPanelConfig[],
+    servicePin: string,
+): string[] {
+    const page = isPageLinkEntry(entry) ? entries.find(e => e && e.uniqueName === entry.target) : entry;
+    if (!page || isPageLinkEntry(page) || page.card !== 'cardAlarm') {
+        return [];
+    }
+    const pin = String(page.pin ?? '');
+    return isKnobCodeTooLong(pin === SERVICE_PIN ? servicePin : pin) ? knobNamesOf(entry, panels) : [];
+}
+
+/** i18n key of the text about a PIN that is too long, `%s` = largest number of digits, names of the knobs */
+export const KNOB_CODE_ISSUE_KEY = 'knob_code_tooLong';
 
 // ---------------------------------------------------------------------------------------------------------------
 // page list: a level of the navigation is limited
