@@ -27,8 +27,21 @@ describe('lib/const/tools - wifi qr code', () => {
 
     it('escapes SSID and password inside the code', () => {
         expect(buildWifiQrContent('WPA2', 'Home;Net', 'ab;cd', false)).to.equal(
-            'WIFI:T:WPA2;S:Home\\;Net;P:ab\\;cd;H:;',
+            'WIFI:T:WPA;S:Home\\;Net;P:ab\\;cd;H:;',
         );
+    });
+
+    it('writes T:WPA for every WPA generation, WEP and nopass unchanged', () => {
+        for (const type of ['WPA', 'WPA2', 'WPA3']) {
+            expect(buildWifiQrContent(type, 'net', 'pw', false), type).to.equal('WIFI:T:WPA;S:net;P:pw;H:;');
+        }
+        expect(buildWifiQrContent('WEP', 'net', 'pw', false)).to.equal('WIFI:T:WEP;S:net;P:pw;H:;');
+        expect(buildWifiQrContent('nopass', 'net', '', false)).to.equal('WIFI:T:nopass;S:net;P:;H:;');
+    });
+
+    it('SSID and password of full length with 32 escaped characters fit into the text buffer of the HMI', () => {
+        const text = buildWifiQrContent('WPA3', ';'.repeat(32), 'p'.repeat(63), true);
+        expect(Buffer.byteLength(text)).to.equal(151); // cardQR.vaQR txt_maxl (HMI/tools/qr_text_buffer.py)
     });
 
     it('empty password', () => {

@@ -163,6 +163,9 @@ The buzzer command follows Tasmota's format: `tone,duration,count,frequency`
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) QR page: the WiFi QR code contains `T:WPA` for WPA, WPA2 and WPA3, the only value the format knows for them
+- (ticaki) QR page (admin): hint when SSID/content or password contains a `~`, the panel replaces it by `-` and the QR code is wrong
+- (ticaki) HMI 6.4.1 (comes later): QR page takes WiFi codes with an SSID and password of full length (151 instead of 80 bytes)
 - (ticaki) QR page: `\ ; , : "` in the WiFi name and password are escaped inside the WiFi QR code, such networks could not be joined by scanning; the texts `SSID`, `Password`, `WiFi on/off`, `Telephone` and `URL / Website` on the card are translated
 - (ticaki) **Behaviour change** slider popup (`popupSlider`): sliders with a range other than 0-100 showed and wrote wrong values (range 10-30 and value 20 was shown as 14, setting 20 wrote 50; range 0-255 and value 128 was shown as 326). The slider now shows the value of the datapoint and writes exactly the chosen value. Whoever compensated this in a script or alias has to remove that again. Range 0-100 and entities with `minScale`/`maxScale` are unchanged
 - (ticaki) **Behaviour change** shutter popup (`popupShutter`): with the option "closed is zero" switched off the tilt slider wrote the inverted value (shown 30, moved to 40, written 60). The tilt is now written as it is shown; the display of the tilt does not change

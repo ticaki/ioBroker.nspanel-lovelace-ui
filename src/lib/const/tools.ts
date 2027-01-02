@@ -1271,6 +1271,8 @@ export function escapeWifiQrValue(value: string): string {
 /**
  * Content of the qr code which joins a wifi network.
  *
+ * The format knows one value for all WPA generations: `WPA`, `WPA2` and `WPA3` are written as `T:WPA`.
+ *
  * @param type encryption (`WPA`, `WPA2`, `WPA3`, `WEP` or `nopass`)
  * @param ssid name of the network, unescaped
  * @param password password, unescaped - left out for an open network
@@ -1279,7 +1281,8 @@ export function escapeWifiQrValue(value: string): string {
  */
 export function buildWifiQrContent(type: string, ssid: string, password: string, hidden: boolean): string {
     const pass = type === 'nopass' ? '' : escapeWifiQrValue(password);
-    return `WIFI:T:${type};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? 'true' : ''};`;
+    const encryption = type === 'WPA2' || type === 'WPA3' ? 'WPA' : type;
+    return `WIFI:T:${encryption};S:${escapeWifiQrValue(ssid)};P:${pass};H:${hidden ? 'true' : ''};`;
 }
 export function getPayloadArray(s: any[]): string {
     return s.join('~');

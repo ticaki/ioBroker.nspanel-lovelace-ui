@@ -57,8 +57,9 @@ The field below it carries the actual content and **changes its label** with the
 
 Three things the adapter does with the texts, worth knowing when a code does not work:
 
-- **A tilde `~` is replaced by `-`.** This applies to the whole message sent to the panel, so to SSID and password as well. A password containing a tilde arrives changed — without any notice.
-- **Special characters in the WiFi code are not escaped.** If the SSID or password contains a `;`, `:`, `,` or `\`, that breaks the structure of the `WIFI:` code and the scanner reads nonsense. Whoever has such characters in the password has to write the QR card off for it.
+- **A tilde `~` is replaced by `-`.** This applies to the whole message sent to the panel, so to SSID and password as well - the code is wrong then. The editor shows a hint below the field in this case; saving is still possible. It cannot check a password from the central credentials.
+- **Special characters in the WiFi code are escaped.** `;`, `:`, `,`, `"` and `\` in SSID or password get a leading backslash inside the `WIFI:` code, as the format demands. The card shows SSID and password as entered.
+- **The length of the code is limited on the panel.** From HMI 6.4.1 on it is 151 bytes: SSID (32) and WiFi password (63) in full length plus 32 escaped characters. Up to HMI 6.4.0 it is 80 bytes, a longer code is cut off and useless.
 - **The headline runs through the dictionary of the adapter.** If it happens to carry a keyword of the adapter translation (`hidden`, for instance), the panel shows the translated text instead of the entry.
 
 ## 4. WiFi: encryption, password, hidden network
@@ -69,7 +70,7 @@ These fields only appear for the type **WiFi**, in this order: WiFi Encryption, 
 
 ### WiFi Encryption
 
-**WiFi Encryption** — the choices are *No Password*, *WPA*, *WPA2*, *WPA3* and *WEP*. A new page is created with **WPA2**, and exactly that value goes into the QR code. The same applies to pages without a stored encryption, for instance from the old table (see [section 9](#9-taken-over-from-the-old-table)): interface and code both read `WPA2`. A WPA-only or WEP network therefore needs a deliberate choice.
+**WiFi Encryption** — the choices are *No Password*, *WPA*, *WPA2*, *WPA3* and *WEP*. A new page is created with **WPA2**, and the same applies to pages without a stored encryption, for instance from the old table (see [section 9](#9-taken-over-from-the-old-table)). For WPA, WPA2 and WPA3 the QR code always contains `T:WPA`, the format knows only this value for them. A WEP network therefore needs a deliberate choice.
 
 ### WiFi Password
 
@@ -178,7 +179,7 @@ Since **2.0.0** the button **Take script over into admin** in the tab `Maintain`
 - **`No Password` does not delete the stored password.** It no longer reaches the panel, but it stays in the configuration and shows up again as soon as an encryption is chosen.
 - **A switch state once set also works after a type change.** Then a WiFi switch hangs on a URL or phone card.
 - **Locked password field although no credential entry exists.** Set the select box back to **Use the login / password field** first.
-- **Special characters break the WiFi code**: `;`, `:`, `,`, `\` are not escaped, `~` becomes `-`, leading and trailing spaces are trimmed.
+- **Tilde and spaces**: `~` becomes `-` (the editor points it out), leading and trailing spaces are trimmed.
 - **No field is required, no check runs.** An empty content field produces an empty code; that only becomes apparent on the panel, because the editor has no preview.
 - **Everything greyed out:** the instance is not running. The editor can be used with a running instance only.
 - **The page is missing on the panel:** check the panel assignment — without an assignment the page is not built.

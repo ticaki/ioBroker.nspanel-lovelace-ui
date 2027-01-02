@@ -56,8 +56,9 @@ Das Feld darunter trägt den eigentlichen Inhalt und **wechselt seine Beschriftu
 
 Drei Dinge, die der Adapter mit den Texten macht und die man wissen muss, wenn ein Code nicht funktioniert:
 
-- **Eine Tilde `~` wird durch `-` ersetzt.** Das gilt für die ganze Nachricht ans Panel, also auch für SSID und Passwort. Ein Passwort mit Tilde kommt am Panel verändert an — ohne jede Meldung.
-- **Sonderzeichen im WLAN-Code werden nicht geschützt.** Enthält SSID oder Passwort ein `;`, `:`, `,` oder `\`, bricht das die Struktur des `WIFI:`-Codes, und der Scanner liest Unsinn. Wer solche Zeichen im Passwort hat, muss die QR-Karte dafür abschreiben.
+- **Eine Tilde `~` wird durch `-` ersetzt.** Das gilt für die ganze Nachricht ans Panel, also auch für SSID und Passwort – der Code ist dann falsch. Der Editor zeigt in diesem Fall einen Hinweis unter dem Feld; gespeichert wird trotzdem. Ein Passwort aus den zentralen Zugangsdaten kann er nicht prüfen.
+- **Sonderzeichen im WLAN-Code werden maskiert.** `;`, `:`, `,`, `"` und `\` in SSID oder Passwort bekommen im `WIFI:`-Code einen Backslash vorangestellt, wie es das Format verlangt. Auf der Karte stehen SSID und Passwort wie eingegeben.
+- **Die Länge des Codes ist am Panel begrenzt.** Ab HMI 6.4.1 sind es 151 Byte: SSID (32) und WLAN-Passwort (63) in voller Länge plus 32 maskierte Zeichen. Bis HMI 6.4.0 sind es 80 Byte, ein längerer Code wird abgeschnitten und ist unbrauchbar.
 - **Die Überschrift läuft durch das Wörterbuch des Adapters.** Trägt sie zufällig ein Schlüsselwort der Adapter-Übersetzung (etwa `hidden`), zeigt das Panel den übersetzten Text statt der Eingabe.
 
 ## 4. WLAN: Verschlüsselung, Passwort, verstecktes Netz
@@ -67,7 +68,7 @@ Diese Felder erscheinen nur beim Typ **WLAN**, in dieser Reihenfolge: WLAN-Versc
 
 ### WLAN-Verschlüsselung
 
-**WLAN-Verschlüsselung** — zur Wahl stehen *No Password*, *WPA*, *WPA2*, *WPA3* und *WEP*. Die Einträge sind in der Oberfläche englisch, auch in der deutschen Fassung. Eine neue Seite wird mit **WPA2** angelegt; genau dieser Wert steht dann auch im QR-Code. Dasselbe gilt für Seiten ohne gespeicherte Verschlüsselung, etwa aus der alten Tabelle (siehe [Abschnitt 9](#9-übernahme-aus-der-alten-tabelle)): Oberfläche und Code zeigen `WPA2`. Ein reines WPA- oder WEP-Netz braucht also eine bewusste Wahl.
+**WLAN-Verschlüsselung** — zur Wahl stehen *No Password*, *WPA*, *WPA2*, *WPA3* und *WEP*. Die Einträge sind in der Oberfläche englisch, auch in der deutschen Fassung. Eine neue Seite wird mit **WPA2** angelegt; dasselbe gilt für Seiten ohne gespeicherte Verschlüsselung, etwa aus der alten Tabelle (siehe [Abschnitt 9](#9-übernahme-aus-der-alten-tabelle)). Im QR-Code steht für WPA, WPA2 und WPA3 immer `T:WPA`, das Format kennt dafür nur diesen Wert. Ein WEP-Netz braucht also eine bewusste Wahl.
 
 ### WLAN-Passwort
 
@@ -176,7 +177,7 @@ Seit **2.0.0** räumt der Knopf **Skript in Admin übernehmen** im Tab `Wartung`
 - **`No Password` löscht das gespeicherte Passwort nicht.** Aufs Panel gelangt es nicht mehr, in der Konfiguration bleibt es stehen und erscheint wieder, sobald eine Verschlüsselung gewählt wird.
 - **Ein gesetzter Schalter-Datenpunkt wirkt auch nach einem Typwechsel.** Dann hängt ein WLAN-Schalter an einer URL- oder Telefonkarte.
 - **Gesperrtes Passwortfeld trotz fehlendem Zugangsdaten-Eintrag.** Erst das Auswahlfeld auf **Login / Passwort-Feld nutzen** zurückstellen.
-- **Sonderzeichen brechen den WLAN-Code**: `;`, `:`, `,`, `\` werden nicht geschützt, `~` wird zu `-`, führende und abschließende Leerzeichen werden abgeschnitten.
+- **Tilde und Leerzeichen**: `~` wird zu `-` (der Editor weist darauf hin), führende und abschließende Leerzeichen werden abgeschnitten.
 - **Kein Feld ist Pflicht, keine Prüfung läuft.** Ein leeres Inhaltsfeld erzeugt einen leeren Code; auffällig wird das erst am Panel, denn der Editor hat keine Vorschau.
 - **Alles ausgegraut:** Die Instanz läuft nicht. Der Editor ist nur bei laufender Instanz bedienbar.
 - **Die Seite fehlt am Panel:** Panel-Zuweisung prüfen — ohne Zuweisung wird die Seite nicht gebaut.
